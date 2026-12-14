@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine sound mixer</title>
+<meta name="claude:search" content="An engine sound mixer: pick an engine recording, drag a rev slider or run a sweep, and shape how the engine sounds at each rev point with rhythm, tone, bass, mid, high, level, modulation and crossfade. Settings blend between rev points and can be copied out. A dark workshop panel with a large rev counter and sliders, like a mixing desk.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe6,#14130f);--panel:light-dark(#fffdf7,#1f1d18);--ink:light-dark(#1b1a16,#efe9da);--dim:light-dark(#6b665a,#a59e8c);--acc:#e2721b;--acc2:light-dark(#2f6b4f,#6fc59a);--line:light-dark(#ddd5c3,#34302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#1b1a16;color:#efe9da;padding:20px 16px 0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font:800 clamp(30px,5vw,46px)/1.05 Archivo,sans-serif;margin:0 0 6px}
+header p{margin:0 0 16px;color:#c9c1ad;max-width:70ch}
+.top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding-bottom:20px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.gauge{background:#0e0d0b;border-radius:14px;padding:16px;color:#efe9da}
+.rpm{font:800 clamp(56px,10vw,96px)/1 Archivo,sans-serif;color:var(--acc);letter-spacing:-1px}
+.rpm small{font-size:18px;color:#a59e8c;font-weight:500;margin-left:6px}
+canvas{width:100%;height:120px;display:block;margin-top:10px}
+.state{color:#a59e8c;font-size:14px;margin-top:6px;min-height:21px}
+.drive{display:grid;gap:12px;align-content:start}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:600 16px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #4a453b;background:#2a2721;color:#efe9da;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#1b1a16}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.revs input{width:100%}
+label.big{color:#c9c1ad;font-size:14px}
+main{padding:20px 0 40px}
+.points{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.points button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.points button.on{background:var(--acc);color:#1b1a16;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 2px;font:600 16px Inter,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.card h3 span{color:var(--acc2);font-variant-numeric:tabular-nums}
+.card p{margin:0 0 6px;color:var(--dim);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+h2{font:800 24px/1.1 Archivo,sans-serif;margin:26px 0 8px}
+.note{color:var(--dim);font-size:14px;max-width:75ch}
+textarea{width:100%;min-height:130px;font:13px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.ctl button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Engine sound mixer</h1>
+<p>Your own recordings, played through the engine the game uses. Drag the revs or run a sweep, pick a rev point, and shape the sound there. The game blends your settings between the points.</p>
+<div class="top">
+<div class="gauge">
+<div class="rpm"><span id="rpmv">0</span><small>rpm</small></div>
+<canvas id="cv"></canvas>
+<div class="state" id="st">Loading the recording…</div>
+</div>
+<div class="drive">
+<div class="row">
+<select id="eng" aria-label="Engine"></select>
+<button id="play">Start engine</button>
+<button id="sweep">Sweep</button>
+<button id="byp">Raw recording</button>
+</div>
+<div class="revs"><label class="big" for="rev">Revs</label><input id="rev" type="range" min="0" max="1000" value="0"></div>
+<div class="revs"><label class="big" for="load">Throttle (pulling or coasting)</label><input id="load" type="range" min="0" max="100" value="100"></div>
+<div class="state" id="rec"></div>
+</div>
+</div>
+</div></header>
+<main><div class="wrap">
+<h2>Rev points</h2>
+<p class="note">Each point has its own settings. Pick one to edit it; the revs jump there so you hear what you change. Above the top of the recording, the engine is made from the slice below: its firings played closer together, so the rhythm rises without the sound going squeaky.</p>
+<div class="points" id="pts"></div>
+<div class="grid" id="ctl"></div>
+<h2>The slice used above the recording's top</h2>
+<div class="grid" id="slice"></div>
+<h2>Your mix</h2>
+<p class="note">Copy this and paste it into the thread: the game will use these exact numbers. It is also kept in this browser.</p>
+<div class="row ctl" style="margin-bottom:8px"><button id="copy">Copy settings</button><button id="reset">Reset this engine</button><span class="state" id="cst"></span></div>
+<textarea id="out" readonly aria-label="Settings"></textarea>
+</div></main>
+<script>
+{
+const ENG={
+ diesel6:{name:'6-cylinder diesel (Ranger, Carrier, Surveyor, Drover, Thane)',idle:560,max:2700,take:'diesel 6cyl through the gears'},
+ diesel8:{name:'8-cylinder diesel (Wayfarer, Colossus)',idle:600,max:3200,take:'diesel 8cyl through the gears (interior)'},
+ scout:{name:'Scout, 4-cylinder petrol',idle:620,max:3550,take:'Scout revving'},
+ lr101:{name:'Gunner, petrol V8 (LR101)',idle:800,max:4000,take:'LR101 revving'}
+};
+const KNOBS=[
+ ['speed','Rhythm','How fast the firings come, against the revs: above 1 busier',0.7,1.4,0.01,1,v=>v.toFixed(2)+'×'],
+ ['tone','Tone','Lifts every frequency of the firings themselves: brighter, smaller engine',0.7,1.6,0.01,1,v=>v.toFixed(2)+'×'],
+ ['bass','Bass','Below about 150 Hz',-15,15,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['mid','Mid','Around 800 Hz',-15,15,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['high','High','Above about 3 kHz',-15,15,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['level','Level','How loud at this point',-24,12,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['mod','Modulation','Uneven firing: each beat a little early, late, loud or soft',0,1,0.01,0.15,v=>Math.round(v*100)+'%'],
+ ['fade','Fade across','How long each firing blends into the next: longer is smoother, shorter is crisper',1.2,4,0.05,2,v=>v.toFixed(2)+' firings'],
+ ['grit','Grit','Distortion at the loudest: some is good at full revs',0,1,0.01,0,v=>Math.round(v*100)+'%']
+];
+const $=id=>document.getElementById(id);
+let ctx=null,node=null,eq=null,bypassSrc=null,bank=null,pcmBuf=null,key='diesel6',set=null,cur=0,rpm=0,sweepT=null,playing=false,bypass=false;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function pointsFor(e,b){const hi=Math.min(b.hi*0.97,e.max*0.9),mid=Math.sqrt(hi*e.max);return [e.idle,Math.round(hi),Math.round(mid),e.max]}
+function fresh(k){const e=ENG[k],b=bank;const rp=pointsFor(e,b);const lv=[-9,0,4,6],tn=[1,1,1.05,1.1];
+ return {engine:k,octave:1,slice:{start:Math.max(0,top(b)-1.5),len:1.5},points:rp.map((r,i)=>({rpm:r,speed:1,tone:tn[i],bass:0,mid:0,high:0,level:lv[i],mod:0.15,fade:2,grit:i==3?0.15:0}))}}
+function top(b){
+ // where in the take the revs are highest, held: the middle of the best 1.5 s
+ const W=1.5*b.rate;let bt=0,bv=0;for(let i=0;i<b.marks.length;i++){let s=0,n=0,gap=false;for(let j=i;j<b.marks.length&&b.marks[j][0]-b.marks[i][0]<W;j++){s+=b.marks[j][2];n++;if(j>i&&b.marks[j][0]-b.marks[j-1][0]>b.marks[j-1][1]+2)gap=true}const v=s/n;if(n>3&&!gap&&v>bv){bv=v;bt=b.marks[i][0]}}
+ return (bt+W)/b.rate}
+function at(r){const P=set.points;if(r<=P[0].rpm)return P[0];if(r>=P[P.length-1].rpm)return P[P.length-1];let i=0;while(r>P[i+1].rpm)i++;const u=Math.log(r/P[i].rpm)/Math.log(P[i+1].rpm/P[i].rpm),o={};for(const k of KNOBS)o[k[0]]=P[i][k[0]]+(P[i+1][k[0]]-P[i][k[0]])*u;return o}
+const WORK=`
+class Eng extends AudioWorkletProcessor{
+ constructor(){super();this.pcm=null;this.m=[];this.on=false;this.p={rpm:600,load:1,speed:1,tone:1,mod:0.15,fade:2,cyl:6,oct:1,sl0:0,sl1:0,hi:1000,lo:400};this.src=-1;this.cm=-1;this.wait=0;this.gr=[];this.seed=7;this.moves=0;this.hunt=0;this.ht=0;
+  this.port.onmessage=e=>{const d=e.data;if(d.pcm){this.pcm=d.pcm;this.m=d.marks;this.src=-1;this.gr=[];this.lv()}if(d.p)Object.assign(this.p,d.p);if('on'in d)this.on=d.on}}
+ lv(){// each cycle's loudness, and the take's middle level: every firing is brought most of the way to it, so a quiet
+  // or loud moment of the recording never jumps out; the rise with the revs is the Level setting's
+  const m=this.m,pc=this.pcm,L=[];for(const k of m){let e=0;const a=k[0],b=Math.min(pc.length,a+k[1]);for(let i=a;i<b;i++)e+=pc[i]*pc[i];k[4]=Math.sqrt(e/Math.max(1,b-a))+1e-6;L.push(k[4])}
+  L.sort((a,b)=>a-b);this.ref=L[L.length>>1]||0.1}
+ rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
+ mark(pos){const m=this.m;let a=0,b=m.length-1;while(a<b){const c=(a+b+1)>>1;if(m[c][0]<=pos)a=c;else b=c-1}return a}
+ best(r,from){const m=this.m,want=this.p.load>=0.5?1:0;let bi=0,bc=1e9;for(let i=0;i<m.length;i++){if(i==from)continue;let run=0;for(let k=i;k+1<m.length&&run<12&&m[k+1][0]-m[k][0]<=m[k][1]+2&&Math.abs(Math.log(m[k+1][2]/m[i][2]))<0.08;k++)run++;const c=Math.abs(Math.log(r/m[i][2]))+(m[i][3]!=want?0.03:0)+0.04*(1-run/12)+this.rnd()*0.01;if(c<bc){bc=c;bi=i}}this.moves++;return bi}
+ step(){// the next firing to play, and where the read point goes after it
+  const p=this.p,m=this.m,rr=p.rpm/p.oct;const top=rr>p.hi*0.97;
+  if(this.src<0){this.cm=top?this.mark(p.sl0):this.best(rr,-1);this.src=m[this.cm][0]}
+  const c=this.cm,mk=m[c],fir=sampleRate*120/(mk[2]*p.cyl);const g={pos:this.src-fir*p.fade/2,len:fir*p.fade,t:0,rate:p.tone,amp:Math.min(4,Math.pow(this.ref/mk[4],0.85))*(1+(this.rnd()*2-1)*p.mod*0.3)};
+  this.src+=fir;
+  if(this.src>=mk[0]+mk[1]){const nx=c+1<m.length&&m[c+1][0]-mk[0]<=mk[1]+2?c+1:-1;
+   if(top){if(this.src>=p.sl1||nx<0){this.cm=this.mark(p.sl0);this.src=m[this.cm][0]}else this.cm=nx}
+   else if(nx>=0&&Math.abs(Math.log(rr/m[nx][2]))<0.10)this.cm=nx;
+   else{this.cm=this.best(rr,c);this.src=m[this.cm][0]}}
+  return g}
+ process(_,outs){const o=outs[0][0],pcm=this.pcm,p=this.p;if(!pcm||!this.m.length){o.fill(0);return true}
+  for(let i=0;i<o.length;i++){
+   if(this.on){this.wait--;if(this.wait<=0){const g=this.step();this.gr.push(g);
+     this.ht+=1/48000*0;const per=sampleRate*120/(p.rpm*p.cyl)/p.speed;this.wait+=per*(1+(this.rnd()*2-1)*p.mod*0.06);g.norm=per/(g.len*0.5)}}
+   let v=0;for(let k=this.gr.length-1;k>=0;k--){const g=this.gr[k];const x=g.t/g.len;if(x>=1){this.gr.splice(k,1);continue}
+    const sp=g.pos+g.t*g.rate,ip=Math.floor(sp),fr=sp-ip;const s=ip>=0&&ip+1<pcm.length?pcm[ip]*(1-fr)+pcm[ip+1]*fr:0;
+    v+=s*(0.5-0.5*Math.cos(2*Math.PI*x))*g.amp*Math.min(g.norm,4);g.t+=1}
+   o[i]=v}
+  this.port.postMessage({moves:this.moves});return true}}
+registerProcessor('eng',Eng);`;
+async function load(k){key=k;$('st').textContent='Loading the recording…';stopBypass();
+ const [j,w]=await Promise.all([fetch(k+'.json').then(r=>r.json()),fetch(k+'.wav').then(r=>r.arrayBuffer())]);
+ bank=j;bank.marks=j.marks;
+ if(!ctx){ctx=new AudioContext({sampleRate:48000});await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORK],{type:'text/javascript'})));
+  node=new AudioWorkletNode(ctx,'eng');
+  const b=ctx.createBiquadFilter();b.type='lowshelf';b.frequency.value=150;const m=ctx.createBiquadFilter();m.type='peaking';m.frequency.value=800;m.Q.value=0.8;const h=ctx.createBiquadFilter();h.type='highshelf';h.frequency.value=3000;
+  const pre=ctx.createGain(),sh=ctx.createWaveShaper(),g=ctx.createGain();sh.oversample='2x';
+  node.connect(b);b.connect(m);m.connect(h);h.connect(pre);pre.connect(sh);sh.connect(g);g.connect(ctx.destination);eq={b,m,h,pre,sh,g};
+  node.port.onmessage=e=>{moves=e.data.moves}}
+ const buf=await ctx.decodeAudioData(w.slice(0));pcmBuf=buf;const pcm=buf.getChannelData(0).slice();
+ // leave out any cycle the recording dropped out in (a run of digital silence), so it is never played
+ j.marks=j.marks.filter(mk=>{let z=0;const a=mk[0],e=Math.min(pcm.length,mk[0]+mk[1]);for(let i=a;i<e;i++){if(Math.abs(pcm[i])<1e-4){if(++z>=48)return false}else z=0}return true});bank.marks=j.marks;
+ node.port.postMessage({pcm,marks:j.marks});
+ set=store.get('mix:'+k)||fresh(k);cur=Math.min(cur,3);
+ $('rec').textContent='Recording: '+ENG[k].take+' ('+Math.round(j.lo)+' to '+Math.round(j.hi)+' rpm in it). Above '+Math.round(j.hi)+' rpm the slice makes the sound.';
+ $('rev').value=0;setRpm(ENG[k].idle);drawPoints();drawCtl();drawSlice();push();out();$('st').textContent=playing?'Running':'Ready: press Start engine';}
+let grit=-1;
+function curve(a){const n=1024,c=new Float32Array(n),k=1+a*30;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
+function push(){if(!node||!set)return;const s=at(rpm),e=ENG[key],L=+$('load').value/100;
+ node.port.postMessage({p:{rpm,load:L,speed:s.speed,tone:s.tone,mod:s.mod,fade:s.fade,cyl:bank.cyl,oct:set.octave,sl0:set.slice.start*bank.rate,sl1:(set.slice.start+set.slice.len)*bank.rate,hi:bank.hi,lo:bank.lo}});
+ const t=ctx.currentTime;eq.b.gain.setTargetAtTime(s.bass,t,0.03);eq.m.gain.setTargetAtTime(s.mid,t,0.03);eq.h.gain.setTargetAtTime(s.high,t,0.03);
+ const gl=Math.pow(10,s.level/20)*(0.8+0.2*L);
+ const gq=Math.round(s.grit*20)/20;if(gq!==grit){grit=gq;eq.sh.curve=gq>0?curve(gq):null}
+ eq.pre.gain.setTargetAtTime(gq>0?1+gq*2:1,t,0.03);eq.g.gain.setTargetAtTime(gl*0.9/(gq>0?1+gq:1),t,0.03)}
+function setRpm(r){const e=ENG[key];rpm=Math.max(e.idle,Math.min(e.max,r));$('rpmv').textContent=Math.round(rpm);$('rev').value=Math.round(1000*Math.log(rpm/e.idle)/Math.log(e.max/e.idle));push()}
+$('rev').oninput=()=>{stopSweep();const e=ENG[key];setRpm(e.idle*Math.pow(e.max/e.idle,$('rev').value/1000))};
+$('load').oninput=push;
+function stopSweep(){if(sweepT){cancelAnimationFrame(sweepT);sweepT=null;$('sweep').classList.remove('on')}}
+$('sweep').onclick=async()=>{if(sweepT){stopSweep();return}if(!playing)await start();const e=ENG[key],t0=performance.now();$('sweep').classList.add('on');
+ const legs=[[3,0,0.1],[6,1,1],[2,1,0.9],[5,0,0],[3,0,0.1]];
+ const f=()=>{let t=(performance.now()-t0)/1000,u=0,L=0.1,a=0;for(const g of legs){if(t<g[0]){u=a+(g[1]-a)*(t/g[0]);L=g[2];break}t-=g[0];a=g[1];u=a}
+  $('load').value=L*100;setRpm(e.idle*Math.pow(e.max/e.idle,u));if((performance.now()-t0)/1000<19)sweepT=requestAnimationFrame(f);else stopSweep()};f()};
+async function start(){if(!ctx)return;await ctx.resume();playing=true;node.port.postMessage({on:true});$('play').textContent='Stop engine';$('play').classList.add('on');$('st').textContent='Running'}
+$('play').onclick=async()=>{if(playing){playing=false;node.port.postMessage({on:false});stopSweep();$('play').textContent='Start engine';$('play').classList.remove('on');$('st').textContent='Stopped'}else{stopBypass();await start()}};
+function stopBypass(){if(bypassSrc){try{bypassSrc.stop()}catch(e){}bypassSrc=null}bypass=false;$('byp').classList.remove('on')}
+$('byp').onclick=async()=>{if(bypass){stopBypass();return}if(!ctx)return;await ctx.resume();if(playing)$('play').click();const s=ctx.createBufferSource();s.buffer=pcmBuf;s.connect(ctx.destination);s.start(0,Math.max(0,set.slice.start-10));bypassSrc=s;bypass=true;$('byp').classList.add('on');$('st').textContent='Raw recording, from 10 s before the slice'};
+function drawPoints(){$('pts').innerHTML=set.points.map((p,i)=>'<button data-i="'+i+'" class="'+(i==cur?'on':'')+'">'+['Idle','Recording top','Made: middle','Made: top'][i]+' · '+Math.round(p.rpm)+' rpm</button>').join('');
+ for(const b of $('pts').querySelectorAll('button'))b.onclick=()=>{cur=+b.dataset.i;drawPoints();drawCtl();setRpm(set.points[cur].rpm)}}
+function drawCtl(){const P=set.points[cur];$('ctl').innerHTML=KNOBS.map(k=>'<div class="card"><h3><label for="k_'+k[0]+'">'+k[1]+'</label><span id="v_'+k[0]+'">'+k[7](P[k[0]])+'</span></h3><p>'+k[2]+'</p><input type="range" id="k_'+k[0]+'" min="'+k[3]+'" max="'+k[4]+'" step="'+k[5]+'" value="'+P[k[0]]+'"></div>').join('');
+ for(const k of KNOBS){const el=$('k_'+k[0]);el.oninput=()=>{P[k[0]]=+el.value;$('v_'+k[0]).textContent=k[7](P[k[0]]);save()}}}
+function drawSlice(){const len=pcmBuf.duration;const S=[['start','Slice start','Where in the recording the slice begins',0,Math.max(0,len-0.3),0.05,v=>v.toFixed(2)+' s'],['len','Clip length','How long the slice runs before it starts again',0.3,Math.min(6,len),0.05,v=>v.toFixed(2)+' s']];
+ $('slice').innerHTML=S.map(k=>'<div class="card"><h3><label for="s_'+k[0]+'">'+k[1]+'</label><span id="w_'+k[0]+'">'+k[6](set.slice[k[0]])+'</span></h3><p>'+k[2]+'</p><input type="range" id="s_'+k[0]+'" min="'+k[3]+'" max="'+k[4].toFixed(2)+'" step="'+k[5]+'" value="'+set.slice[k[0]]+'"></div>').join('')+
+ '<div class="card"><h3>Recording\'s revs</h3><p>If the whole engine sounds an octave out, the recording\'s revs were read at half or double.</p><div class="row ctl"><button id="o1" class="'+(set.octave==1?'on':'')+'">As read</button><button id="o2" class="'+(set.octave==2?'on':'')+'">Double</button></div></div>';
+ for(const k of S){const el=$('s_'+k[0]);el.oninput=()=>{set.slice[k[0]]=+el.value;$('w_'+k[0]).textContent=k[6](set.slice[k[0]]);save()}}
+ $('o1').onclick=()=>{set.octave=1;drawSlice();save()};$('o2').onclick=()=>{set.octave=2;drawSlice();save()}}
+function out(){$('out').value=JSON.stringify(set,(k,v)=>typeof v=='number'?Math.round(v*1000)/1000:v)}
+function save(){store.put('mix:'+key,set);push();out()}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('cst').textContent='Copied'}catch(e){$('out').select();$('cst').textContent='Select all and copy'}};
+$('reset').onclick=()=>{set=fresh(key);save();drawPoints();drawCtl();drawSlice()};
+$('eng').innerHTML=Object.keys(ENG).map(k=>'<option value="'+k+'">'+ENG[k].name+'</option>').join('');
+$('eng').onchange=()=>{const was=playing;load($('eng').value)};
+let moves=0;const cv=$('cv'),cx=cv.getContext('2d');const hist=[];
+function draw(){const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w*2){cv.width=w*2;cv.height=h*2}cx.setTransform(2,0,0,2,0,0);cx.clearRect(0,0,w,h);
+ if(ENG[key]){hist.push(rpm);if(hist.length>w)hist.shift();const e=ENG[key],y=r=>h-6-(h-12)*Math.log(r/e.idle)/Math.log(e.max/e.idle);
+  if(bank){cx.fillStyle='rgba(111,197,154,.15)';cx.fillRect(0,y(Math.min(e.max,bank.hi)),w,h-y(Math.min(e.max,bank.hi)));cx.fillStyle='#6fc59a';cx.font='12px Inter';cx.fillText('recorded',6,h-10)}
+  cx.strokeStyle='#e2721b';cx.lineWidth=2;cx.beginPath();hist.forEach((r,i)=>i?cx.lineTo(i,y(r)):cx.moveTo(i,y(r)));cx.stroke()}
+ requestAnimationFrame(draw)}
+draw();
+load('diesel6').catch(e=>{$('st').textContent='Could not load the recording: '+e.message});
+}
+</script>
+</body>
+</html>

@@ -65,6 +65,6 @@ int main(int argc, char** argv)
 	U32(16); U16(1); U16(1); U32(Rate); U32(Rate * 2); U16(2); U16(16);
 	std::fwrite("data", 1, 4, F); U32(uint32_t(Out.size() * 2)); std::fwrite(Out.data(), 2, Out.size(), F);
 	std::fclose(F);
-	std::printf("%s: %.0f-%.0f rpm, %llu cycles played\n", argv[2], Lo, Hi, (unsigned long long)G.GrainsPlayed());
+	std::printf("%s: %.0f-%.0f rpm, %llu cycles played, %llu moves\n", argv[2], Lo, Hi, (unsigned long long)G.GrainsPlayed(), (unsigned long long)G.Moves());
 	return 0;
 }

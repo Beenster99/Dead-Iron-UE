@@ -43,6 +43,18 @@ struct GrainBank
 	double RevDb = 10;
 	std::vector<float> Pcm;
 	std::vector<Grain> Pull, Coast;   // each by rpm, slowest first
+	// (14 Dec 2026) A TAKE bank ("mode": "take"): one recording kept whole, its cycles in the order recorded. The engine
+	// then plays it forward as recorded and only moves within it when the revs asked for are elsewhere (Follow).
+	bool Take = false;
+	struct Mark
+	{
+		uint32_t Start = 0, Len = 0;
+		float Rpm = 0;
+		bool Pull = true;
+		int Next = -1;   // the cycle straight after it on the recording (-1: a gap there)
+		int Run = 0;     // how many cycles follow it on the recording within 8 % of its revs
+	};
+	std::vector<Mark> Seq;
 	bool Valid() const { return Rate > 0 && !Pcm.empty() && (!Pull.empty() || !Coast.empty()); }
 	double Lowest() const;
 	double Highest() const;
@@ -94,5 +106,21 @@ private:
 	double Next01();
 	int Pick(const std::vector<GrainBank::Grain>& L, int Prev);
 	float StreamSample(Stream& St, const std::vector<GrainBank::Grain>& L, double Step);
+	// A take bank: the recording played forward, one read head (and the one fading out after a move).
+	struct Follow
+	{
+		int Cur = -1;
+		double Pos = 0;
+		int Old = -1;
+		double OldPos = 0;
+		uint32_t Fade = 0, FadeLen = 1;
+	} F;
+	int Move(int From);
+	float FollowSample(double Step);
+public:
+	// The take's read head moved somewhere else in the recording this many times (the test: a steady speed holds still).
+	uint64_t Moves() const { return MovesMade; }
+private:
+	uint64_t MovesMade = 0;
 };
 } // namespace DeadIronSim

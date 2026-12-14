@@ -151,6 +151,64 @@ double HeldDb(const GrainBank& B, double Rpm)
 	return 10 * std::log10(Sum / std::max<size_t>(1, N) + 1e-12);
 }
 
+// (14 Dec 2026, the person on the first banks: "complexly incoherent, has different rates, tones and amplitude".) How fast
+// a sound changes: in 50 ms windows, the 95th percentile of the step in level (dB) and in brightness (its zero-crossing
+// rate, in octaves) from one window to the next. A take bank's sweep is held to its own recording's.
+struct Change
+{
+	double LevelDb = 0, ToneOct = 0;
+};
+Change Steps(const float* X, size_t N)
+{
+	const size_t W = Rate / 20;
+	std::vector<double> L, Z;
+	for (size_t a = 0; a + W <= N; a += W)
+	{
+		double E = 0;
+		int Zc = 0;
+		for (size_t i = a; i < a + W; i++)
+		{
+			E += double(X[i]) * X[i];
+			if (i > a && (X[i] >= 0) != (X[i - 1] >= 0)) Zc++;
+		}
+		L.push_back(10 * std::log10(E / W + 1e-12));
+		Z.push_back(std::log2(Zc + 1.0));
+	}
+	const double Top = L.empty() ? 0 : *std::max_element(L.begin(), L.end());
+	std::vector<double> DL, DZ;
+	for (size_t i = 1; i < L.size(); i++)
+		if (L[i] > Top - 40 && L[i - 1] > Top - 40) DL.push_back(std::fabs(L[i] - L[i - 1])), DZ.push_back(std::fabs(Z[i] - Z[i - 1]));
+	auto P95 = [](std::vector<double> V) {
+		if (V.empty()) return 0.0;
+		std::sort(V.begin(), V.end());
+		return V[size_t(0.95 * (V.size() - 1))];
+	};
+	return {P95(DL), P95(DZ)};
+}
+
+// The preview's sweep (Tools/sound/granular_preview): idle, up pulling, top, down coasting, idle.
+std::vector<float> SweepSound(const GrainBank& B, double Idle, double Top)
+{
+	GranularEngine G;
+	G.SetBank(&B, 7);
+	struct Leg { double S, To, Load; } Legs[] = {{3, Idle, 0.1}, {6, Top, 1.0}, {2, Top, 0.9}, {5, Idle, 0.0}, {3, Idle, 0.1}};
+	std::vector<float> Out, Buf(480);
+	double R = Idle;
+	for (const Leg& L : Legs)
+	{
+		const int N = int(L.S * Rate / 480);
+		const double From = R;
+		for (int k = 0; k < N; k++)
+		{
+			R = From * std::pow(L.To / From, (k + 1.0) / N);
+			G.Set(R, L.Load);
+			G.Render(Buf.data(), 480, Rate);
+			Out.insert(Out.end(), Buf.begin(), Buf.end());
+		}
+	}
+	return Out;
+}
+
 int main()
 {
 	SIMTEST_SECTION("A bank of real cycles played at any revs: the firing heard follows the revs asked");
@@ -214,8 +272,23 @@ int main()
 				const Sweep S = Run(B, std::min(Idle, B.Lowest()), std::max(Top, B.Highest()), 24, Idle, Top, false);
 				std::printf("    %s: %zu pulling + %zu coasting cycles, %.0f-%.0f rpm (plays %.0f-%.0f): worst step %.2f dB, worst stretch %.3f at %.0f rpm\n",
 							B.Name.c_str(), B.Pull.size(), B.Coast.size(), B.Lowest(), B.Highest(), Idle, Top, S.WorstJumpDb, S.WorstStretch, S.WorstAt);
-				SIMTEST_CHECK(S.WorstJumpDb < 4.5, (B.Name + ": no loudness jump over 4.5 dB (a real recording's own unevenness allowed for)").c_str());
-				SIMTEST_CHECK(S.WorstStretch < 1.10, (B.Name + ": no cycle stretched more than 10 % between its idle and top").c_str());
+				if (B.Take)
+				{
+					// A take: one recording played forward, so the test is that the sweep never changes faster than the
+					// recording itself does (its own gear changes and throttle included), with a little allowance for the
+					// rev ramp and the moves within it; stretched at most 30 % to meet the revs.
+					const std::vector<float> Sw = SweepSound(B, Idle, Top);
+					const Change Own = Steps(B.Pcm.data(), B.Pcm.size()), Heard = Steps(Sw.data(), Sw.size());
+					std::printf("      take: changes as heard %.2f dB / %.3f oct a 50 ms step, its recording's own %.2f dB / %.3f oct\n", Heard.LevelDb, Heard.ToneOct, Own.LevelDb, Own.ToneOct);
+					SIMTEST_CHECK(Heard.LevelDb <= Own.LevelDb * 1.25 + 0.5, (B.Name + ": its level never jumps more than its own recording's does").c_str());
+					SIMTEST_CHECK(Heard.ToneOct <= Own.ToneOct * 1.25 + 0.02, (B.Name + ": its tone never jumps more than its own recording's does").c_str());
+					SIMTEST_CHECK(S.WorstStretch < 1.31, (B.Name + ": no cycle stretched more than 30 % between its idle and top").c_str());
+				}
+				else
+				{
+					SIMTEST_CHECK(S.WorstJumpDb < 4.5, (B.Name + ": no loudness jump over 4.5 dB (a real recording's own unevenness allowed for)").c_str());
+					SIMTEST_CHECK(S.WorstStretch < 1.10, (B.Name + ": no cycle stretched more than 10 % between its idle and top").c_str());
+				}
 				// (The person's rule, 11 Dec 2026: higher revs are louder. 14 Dec: the first banks came out level, unheard
 				// by this test.)
 				const double Rise = HeldDb(B, Top) - HeldDb(B, Idle);

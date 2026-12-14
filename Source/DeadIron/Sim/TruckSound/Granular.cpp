@@ -91,6 +91,7 @@ bool ReadGrainBank(const Json& J, const std::vector<float>& Pcm, int PcmRate, Gr
 	B.Pcm = Pcm;
 	const Json* G = J.Get("grains");
 	if (!G || !G->IsArray()) return Fail("no grains");
+	B.Take = J.Str("mode", "") == "take";
 	std::vector<float> PullDb, CoastDb;
 	for (const Json& E : G->A)
 	{
@@ -100,6 +101,12 @@ bool ReadGrainBank(const Json& J, const std::vector<float>& Pcm, int PcmRate, Gr
 		if (Start < 0 || Len < 16 || Gr.Rpm <= 0 || Start + Len + B.Xfade > B.Pcm.size()) return Fail("a grain lies outside its sound or has no revs");
 		Gr.Start = uint32_t(Start), Gr.Len = uint32_t(Len);
 		(E.Bool("pull", true) ? B.Pull : B.Coast).push_back(Gr);
+		if (B.Take)
+		{
+			GrainBank::Mark M;
+			M.Start = Gr.Start, M.Len = Gr.Len, M.Rpm = Gr.Rpm, M.Pull = E.Bool("pull", true);
+			B.Seq.push_back(M);
+		}
 		(E.Bool("pull", true) ? PullDb : CoastDb).push_back(float(E.Num("db", -20)));
 	}
 	// By revs, each list, and each grain's gain to its neighbours' level: the median of the nine nearest in revs, so a
@@ -121,6 +128,22 @@ bool ReadGrainBank(const Json& J, const std::vector<float>& Pcm, int PcmRate, Gr
 		}
 		*L = S;
 	}
+	if (B.Take)
+	{
+		// The take's own order: each cycle's successor where the recording runs straight on, and how long a steady run
+		// starts there (a move goes to the start of a long one, so the head settles instead of hopping).
+		for (size_t i = 0; i + 1 < B.Seq.size(); i++)
+			if (B.Seq[i + 1].Start >= B.Seq[i].Start && B.Seq[i + 1].Start - B.Seq[i].Start <= B.Seq[i].Len + 2) B.Seq[i].Next = int(i + 1);
+		for (size_t i = 0; i < B.Seq.size(); i++)
+		{
+			int n = 0;
+			for (int k = B.Seq[i].Next; k >= 0 && n < 40 && std::fabs(std::log(B.Seq[size_t(k)].Rpm / B.Seq[i].Rpm)) < 0.08; k = B.Seq[size_t(k)].Next) n++;
+			B.Seq[i].Run = n;
+			// (A take is heard as recorded: no cycle is levelled against its neighbours.)
+		}
+		for (auto* L : {&B.Pull, &B.Coast})
+			for (auto& Gr : *L) Gr.Gain = 1;
+	}
 	if (!B.Valid()) return Fail("no grains");
 	Out = std::move(B);
 	return true;
@@ -141,7 +164,9 @@ void GranularEngine::SetBank(const GrainBank* Bank, uint32_t Seed)
 	B = Bank && Bank->Valid() ? Bank : nullptr;
 	Rng = Seed * 2654435761u + 12345u;
 	for (Stream& St : S) St = Stream();
+	F = Follow();
 	Played = 0;
+	MovesMade = 0;
 }
 
 void GranularEngine::Set(double InRpm, double InLoad)
@@ -244,11 +269,93 @@ void GranularEngine::Render(float* Out, int N, int OutRate)
 	for (int i = 0; i < N; i++)
 	{
 		float V = 0;
-		if (HavePull && WP > 0.001f) V += WP * StreamSample(S[0], B->Pull, Step);
-		if (HaveCoast && WC > 0.001f) V += WC * StreamSample(S[1], B->Coast, Step);
+		if (B->Take) V = FollowSample(Step);   // (one head through one recording)
+		else
+		{
+			if (HavePull && WP > 0.001f) V += WP * StreamSample(S[0], B->Pull, Step);
+			if (HaveCoast && WC > 0.001f) V += WC * StreamSample(S[1], B->Coast, Step);
+		}
 		Loud += (WantLoud - Loud) * Ease;
 		Out[i] = V * Loud;
 	}
+}
+
+int GranularEngine::Move(int From)
+{
+	// Where in the take to go for these revs: a cycle recorded near them (pulling or coasting as she is), at the start
+	// of a long steady run, never back where it was; a little chance among the best few so a long hold is not one loop.
+	const bool WantPull = Load >= 0.5;
+	int Best[3] = {-1, -1, -1};
+	double Cost[3] = {1e9, 1e9, 1e9};
+	for (size_t i = 0; i < B->Seq.size(); i++)
+	{
+		if (int(i) == From) continue;
+		const GrainBank::Mark& M = B->Seq[i];
+		const double C = std::fabs(std::log(std::max(1.0, Rpm) / M.Rpm)) + (M.Pull != WantPull ? 0.03 : 0.0) + 0.04 * (1.0 - std::min(1.0, M.Run / 12.0));
+		for (int k = 0; k < 3; k++)
+			if (C < Cost[k])
+			{
+				for (int m = 2; m > k; m--) Cost[m] = Cost[m - 1], Best[m] = Best[m - 1];
+				Cost[k] = C, Best[k] = int(i);
+				break;
+			}
+	}
+	int N = 0;
+	while (N < 3 && Best[N] >= 0 && Cost[N] <= Cost[0] + 0.02) N++;
+	++MovesMade;
+	return Best[std::min(N - 1, int(Next01() * N))];
+}
+
+float GranularEngine::FollowSample(double Step)
+{
+	const std::vector<GrainBank::Mark>& Q = B->Seq;
+	if (Q.empty()) return 0.f;
+	auto At = [&](uint32_t Start, double Pos) {
+		const double P = std::min(double(Start) + Pos, double(B->Pcm.size()) - 2.001);
+		const size_t I = size_t(P);
+		const double Fr = P - double(I);
+		return float(B->Pcm[I] * (1 - Fr) + B->Pcm[I + 1] * Fr);
+	};
+	if (F.Cur < 0)
+	{
+		F.Cur = Move(-1);
+		F.Pos = 0;
+	}
+	if (F.Pos >= Q[size_t(F.Cur)].Len)
+	{
+		// The cycle is done: on along the recording if the next cycle is near enough the revs asked for (within 10 %: the
+		// stretch covers it), else move, the old head reading on past the cycle's end (its own recording) as it fades.
+		const int Nx = Q[size_t(F.Cur)].Next;
+		const double Over = F.Pos - Q[size_t(F.Cur)].Len;
+		++Played;
+		if (Nx >= 0 && std::fabs(std::log(std::max(1.0, Rpm) / Q[size_t(Nx)].Rpm)) < 0.25)
+		{
+			F.Cur = Nx;
+			F.Pos = Over;
+		}
+		else
+		{
+			F.Old = F.Cur;
+			F.OldPos = F.Pos;
+			F.Cur = Move(F.Cur);
+			F.Pos = Over;
+			F.FadeLen = std::max<uint32_t>(1, std::min<uint32_t>(B->Xfade, Q[size_t(F.Cur)].Len / 2));
+			F.Fade = 0;
+		}
+	}
+	const GrainBank::Mark& M = Q[size_t(F.Cur)];
+	const double Rate = std::clamp(Rpm / std::max(1.0, double(M.Rpm)), MinStretch, MaxStretch);
+	LastStretch = Rate;
+	float V = At(M.Start, F.Pos);
+	if (F.Old >= 0 && F.Fade < F.FadeLen)
+	{
+		const double U = (F.Fade + 0.5) / F.FadeLen;
+		V = V * float(std::sin(U * 1.5707963267948966)) + At(Q[size_t(F.Old)].Start, F.OldPos) * float(std::cos(U * 1.5707963267948966));
+		F.OldPos += Rate * Step;
+		if (++F.Fade >= F.FadeLen) F.Old = -1;
+	}
+	F.Pos += Rate * Step;
+	return V;
 }
 
 double GranularEngine::RevGain() const

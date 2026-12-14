@@ -1,572 +1,385 @@
 {
  "bank": "lr101",
+ "mode": "take",
  "rate": 48000,
  "cylinders": 8,
- "xfade": 96,
- "idle_rpm": 825.0,
- "top_rpm": 1630,
- "lowest_rpm": 619.0,
- "highest_rpm": 1686.2,
+ "xfade": 240,
+ "idle_rpm": 800.0,
+ "top_rpm": 1600.0,
+ "lowest_rpm": 636.0,
+ "highest_rpm": 1648.6,
+ "seconds": 10.65,
  "grains": [
   {
-   "start": 9401,
-   "len": 9259,
-   "rpm": 622.1,
-   "pull": true,
-   "db": -5.0
+   "start": 480,
+   "len": 9391,
+   "rpm": 726.2,
+   "pull": false,
+   "db": -10.8
   },
   {
-   "start": 18756,
-   "len": 8861,
-   "rpm": 650.0,
+   "start": 9871,
+   "len": 9057,
+   "rpm": 636.0,
    "pull": true,
-   "db": -5.0
+   "db": -12.2
   },
   {
-   "start": 27713,
-   "len": 8371,
-   "rpm": 688.1,
-   "pull": true,
-   "db": -8.3
-  },
-  {
-   "start": 44603,
-   "len": 8154,
-   "rpm": 706.4,
-   "pull": true,
-   "db": -8.3
-  },
-  {
-   "start": 52853,
-   "len": 8070,
-   "rpm": 713.8,
-   "pull": true,
-   "db": -5.2
-  },
-  {
-   "start": 61019,
-   "len": 7781,
-   "rpm": 740.3,
-   "pull": true,
-   "db": -9.8
-  },
-  {
-   "start": 106279,
-   "len": 7346,
-   "rpm": 784.1,
-   "pull": true,
-   "db": -10.0
-  },
-  {
-   "start": 98879,
-   "len": 7304,
-   "rpm": 788.6,
-   "pull": true,
-   "db": -7.1
-  },
-  {
-   "start": 91499,
-   "len": 7284,
-   "rpm": 790.8,
-   "pull": true,
-   "db": -9.5
-  },
-  {
-   "start": 135692,
-   "len": 7252,
-   "rpm": 794.3,
+   "start": 18928,
+   "len": 9336,
+   "rpm": 718.1,
    "pull": true,
    "db": -8.9
   },
   {
-   "start": 143040,
-   "len": 7157,
-   "rpm": 804.8,
+   "start": 28264,
+   "len": 7837,
+   "rpm": 909.1,
    "pull": true,
-   "db": -9.2
+   "db": -13.0
   },
   {
-   "start": 157464,
-   "len": 7104,
-   "rpm": 810.8,
+   "start": 36101,
+   "len": 6014,
+   "rpm": 957.8,
    "pull": true,
-   "db": -8.0
+   "db": -14.7
   },
   {
-   "start": 206304,
-   "len": 6814,
-   "rpm": 845.3,
+   "start": 42115,
+   "len": 5246,
+   "rpm": 1098.0,
    "pull": true,
-   "db": -8.7
+   "db": -14.4
   },
   {
-   "start": 199465,
-   "len": 6743,
-   "rpm": 854.2,
+   "start": 47361,
+   "len": 5869,
+   "rpm": 1150.9,
    "pull": true,
-   "db": -7.7
+   "db": -14.8
   },
   {
-   "start": 240318,
-   "len": 6688,
-   "rpm": 861.2,
-   "pull": true,
-   "db": -8.9
+   "start": 53230,
+   "len": 5765,
+   "rpm": 1112.8,
+   "pull": false,
+   "db": -12.9
   },
   {
-   "start": 247102,
-   "len": 6655,
-   "rpm": 865.5,
-   "pull": true,
-   "db": -8.3
+   "start": 58995,
+   "len": 5414,
+   "rpm": 1063.9,
+   "pull": false,
+   "db": -11.9
   },
   {
-   "start": 233608,
-   "len": 6614,
-   "rpm": 870.9,
-   "pull": true,
-   "db": -8.1
+   "start": 64409,
+   "len": 6102,
+   "rpm": 849.9,
+   "pull": false,
+   "db": -14.5
   },
   {
-   "start": 273769,
-   "len": 6513,
-   "rpm": 884.4,
+   "start": 110402,
+   "len": 9940,
+   "rpm": 726.2,
    "pull": true,
-   "db": -6.0
+   "db": -14.2
   },
   {
-   "start": 299845,
-   "len": 6410,
-   "rpm": 898.6,
-   "pull": true,
-   "db": -7.6
-  },
-  {
-   "start": 293375,
-   "len": 6374,
-   "rpm": 903.7,
-   "pull": true,
-   "db": -8.0
-  },
-  {
-   "start": 286935,
-   "len": 6344,
-   "rpm": 907.9,
-   "pull": true,
-   "db": -7.9
-  },
-  {
-   "start": 306351,
-   "len": 6280,
-   "rpm": 917.2,
-   "pull": true,
-   "db": -7.3
-  },
-  {
-   "start": 312727,
-   "len": 6216,
-   "rpm": 926.6,
+   "start": 120342,
+   "len": 9192,
+   "rpm": 742.7,
    "pull": true,
    "db": -8.8
   },
   {
-   "start": 319039,
-   "len": 6008,
-   "rpm": 958.7,
+   "start": 129534,
+   "len": 6632,
+   "rpm": 868.5,
    "pull": true,
-   "db": -8.0
+   "db": -12.1
   },
   {
-   "start": 325143,
-   "len": 5880,
-   "rpm": 979.6,
+   "start": 136166,
+   "len": 5557,
+   "rpm": 1036.5,
    "pull": true,
-   "db": -8.7
+   "db": -14.3
   },
   {
-   "start": 354183,
-   "len": 5532,
-   "rpm": 1041.2,
+   "start": 141723,
+   "len": 5486,
+   "rpm": 1049.9,
    "pull": true,
-   "db": -7.5
+   "db": -13.7
   },
   {
-   "start": 370904,
-   "len": 5506,
-   "rpm": 1046.1,
+   "start": 147209,
+   "len": 4911,
+   "rpm": 1172.9,
    "pull": true,
-   "db": -9.9
+   "db": -15.0
   },
   {
-   "start": 365324,
-   "len": 5484,
-   "rpm": 1050.3,
+   "start": 152120,
+   "len": 4753,
+   "rpm": 1211.9,
    "pull": true,
-   "db": -9.0
+   "db": -16.3
   },
   {
-   "start": 392883,
-   "len": 5380,
-   "rpm": 1070.6,
+   "start": 156873,
+   "len": 5745,
+   "rpm": 1259.1,
    "pull": true,
-   "db": -7.9
+   "db": -15.1
   },
   {
-   "start": 387423,
-   "len": 5364,
-   "rpm": 1073.8,
+   "start": 213876,
+   "len": 8360,
+   "rpm": 689.0,
    "pull": true,
-   "db": -8.6
+   "db": -14.7
   },
   {
-   "start": 403657,
-   "len": 5241,
-   "rpm": 1099.0,
+   "start": 222236,
+   "len": 6498,
+   "rpm": 886.4,
    "pull": true,
-   "db": -6.6
+   "db": -13.3
   },
   {
-   "start": 398359,
-   "len": 5202,
-   "rpm": 1107.3,
+   "start": 228734,
+   "len": 6062,
+   "rpm": 1063.9,
    "pull": true,
-   "db": -8.7
+   "db": -14.2
   },
   {
-   "start": 414242,
-   "len": 5180,
-   "rpm": 1112.0,
+   "start": 234796,
+   "len": 6899,
+   "rpm": 1052.0,
+   "pull": false,
+   "db": -14.0
+  },
+  {
+   "start": 241695,
+   "len": 7496,
+   "rpm": 768.4,
+   "pull": false,
+   "db": -16.4
+  },
+  {
+   "start": 249191,
+   "len": 6548,
+   "rpm": 803.5,
    "pull": true,
-   "db": -7.6
+   "db": -13.4
   },
   {
-   "start": 429799,
-   "len": 5094,
-   "rpm": 1130.7,
+   "start": 255739,
+   "len": 7302,
+   "rpm": 788.8,
+   "pull": false,
+   "db": -13.3
+  },
+  {
+   "start": 263041,
+   "len": 6521,
+   "rpm": 983.5,
    "pull": true,
-   "db": -9.6
+   "db": -11.0
   },
   {
-   "start": 424686,
-   "len": 5017,
-   "rpm": 1148.1,
+   "start": 269562,
+   "len": 8889,
+   "rpm": 742.7,
    "pull": true,
-   "db": -9.9
+   "db": -9.3
   },
   {
-   "start": 440006,
-   "len": 4927,
-   "rpm": 1169.1,
-   "pull": true,
-   "db": -10.0
-  },
-  {
-   "start": 434989,
-   "len": 4921,
-   "rpm": 1170.5,
-   "pull": true,
-   "db": -10.5
-  },
-  {
-   "start": 445029,
-   "len": 4765,
-   "rpm": 1208.8,
-   "pull": true,
-   "db": -10.7
-  },
-  {
-   "start": 458947,
-   "len": 4167,
-   "rpm": 1382.3,
-   "pull": true,
-   "db": -9.7
-  },
-  {
-   "start": 475426,
-   "len": 3916,
-   "rpm": 1470.9,
-   "pull": true,
-   "db": -7.3
-  },
-  {
-   "start": 483250,
-   "len": 3750,
-   "rpm": 1536.0,
-   "pull": true,
-   "db": -7.9
-  },
-  {
-   "start": 490814,
-   "len": 3638,
-   "rpm": 1583.3,
-   "pull": true,
-   "db": -7.4
-  },
-  {
-   "start": 494548,
-   "len": 3416,
-   "rpm": 1686.2,
-   "pull": true,
-   "db": -11.7
-  },
-  {
-   "start": 0,
-   "len": 9305,
-   "rpm": 619.0,
-   "pull": false,
-   "db": -5.6
-  },
-  {
-   "start": 36180,
-   "len": 8327,
-   "rpm": 691.7,
-   "pull": false,
-   "db": -4.5
-  },
-  {
-   "start": 68896,
-   "len": 7461,
-   "rpm": 772.0,
-   "pull": false,
-   "db": -10.0
-  },
-  {
-   "start": 76453,
-   "len": 7458,
-   "rpm": 772.3,
-   "pull": false,
-   "db": -7.2
-  },
-  {
-   "start": 84007,
-   "len": 7396,
-   "rpm": 778.8,
-   "pull": false,
-   "db": -8.7
-  },
-  {
-   "start": 120983,
-   "len": 7272,
-   "rpm": 792.1,
-   "pull": false,
-   "db": -8.9
-  },
-  {
-   "start": 128351,
-   "len": 7245,
-   "rpm": 795.0,
-   "pull": false,
-   "db": -8.7
-  },
-  {
-   "start": 113721,
-   "len": 7166,
-   "rpm": 803.8,
-   "pull": false,
-   "db": -8.3
-  },
-  {
-   "start": 150293,
-   "len": 7075,
-   "rpm": 814.1,
-   "pull": false,
-   "db": -6.7
-  },
-  {
-   "start": 164664,
-   "len": 6976,
-   "rpm": 825.7,
-   "pull": false,
-   "db": -8.2
-  },
-  {
-   "start": 178704,
-   "len": 6936,
-   "rpm": 830.4,
-   "pull": false,
-   "db": -7.8
-  },
-  {
-   "start": 171736,
-   "len": 6872,
-   "rpm": 838.2,
-   "pull": false,
-   "db": -8.3
-  },
-  {
-   "start": 185736,
-   "len": 6781,
-   "rpm": 849.4,
-   "pull": false,
-   "db": -8.3
-  },
-  {
-   "start": 192613,
-   "len": 6756,
-   "rpm": 852.6,
-   "pull": false,
-   "db": -6.9
-  },
-  {
-   "start": 213214,
-   "len": 6713,
-   "rpm": 858.0,
-   "pull": false,
-   "db": -8.3
-  },
-  {
-   "start": 220023,
-   "len": 6704,
-   "rpm": 859.2,
-   "pull": false,
-   "db": -9.0
-  },
-  {
-   "start": 226823,
-   "len": 6689,
-   "rpm": 861.1,
-   "pull": false,
-   "db": -7.8
-  },
-  {
-   "start": 267090,
-   "len": 6583,
-   "rpm": 875.0,
-   "pull": false,
-   "db": -8.0
-  },
-  {
-   "start": 260439,
-   "len": 6555,
-   "rpm": 878.7,
-   "pull": false,
-   "db": -8.7
-  },
-  {
-   "start": 253853,
-   "len": 6490,
-   "rpm": 887.5,
-   "pull": false,
-   "db": -10.1
-  },
-  {
-   "start": 280378,
+   "start": 278451,
    "len": 6461,
    "rpm": 891.5,
-   "pull": false,
-   "db": -8.8
+   "pull": true,
+   "db": -12.3
   },
   {
-   "start": 337011,
-   "len": 5804,
-   "rpm": 992.4,
-   "pull": false,
-   "db": -7.9
+   "start": 284912,
+   "len": 6174,
+   "rpm": 1028.6,
+   "pull": true,
+   "db": -13.9
   },
   {
-   "start": 331119,
-   "len": 5796,
-   "rpm": 993.8,
-   "pull": false,
-   "db": -13.5
+   "start": 291086,
+   "len": 5185,
+   "rpm": 1110.9,
+   "pull": true,
+   "db": -12.7
   },
   {
-   "start": 342911,
-   "len": 5561,
-   "rpm": 1035.8,
-   "pull": false,
-   "db": -6.4
+   "start": 296271,
+   "len": 4889,
+   "rpm": 1178.2,
+   "pull": true,
+   "db": -16.6
   },
   {
-   "start": 348568,
-   "len": 5519,
-   "rpm": 1043.7,
-   "pull": false,
-   "db": -7.7
+   "start": 301160,
+   "len": 4658,
+   "rpm": 1236.6,
+   "pull": true,
+   "db": -15.8
   },
   {
-   "start": 359811,
-   "len": 5417,
-   "rpm": 1063.3,
+   "start": 342360,
+   "len": 5157,
+   "rpm": 1116.9,
    "pull": false,
-   "db": -6.3
+   "db": -16.3
   },
   {
-   "start": 376506,
-   "len": 5385,
-   "rpm": 1069.6,
+   "start": 347517,
+   "len": 5043,
+   "rpm": 1142.2,
    "pull": false,
-   "db": -5.8
+   "db": -16.0
   },
   {
-   "start": 381987,
-   "len": 5340,
-   "rpm": 1078.7,
+   "start": 352560,
+   "len": 5088,
+   "rpm": 1132.1,
    "pull": false,
-   "db": -7.1
+   "db": -13.2
   },
   {
-   "start": 408994,
-   "len": 5152,
-   "rpm": 1118.0,
+   "start": 357648,
+   "len": 6838,
+   "rpm": 1063.9,
    "pull": false,
-   "db": -6.0
+   "db": -13.8
   },
   {
-   "start": 419518,
-   "len": 5072,
-   "rpm": 1135.6,
-   "pull": false,
-   "db": -6.6
+   "start": 364486,
+   "len": 7283,
+   "rpm": 1005.8,
+   "pull": true,
+   "db": -16.9
   },
   {
-   "start": 449890,
-   "len": 4557,
-   "rpm": 1264.0,
+   "start": 409141,
+   "len": 4138,
+   "rpm": 1541.2,
    "pull": false,
-   "db": -9.8
+   "db": -15.7
   },
   {
-   "start": 454543,
-   "len": 4308,
-   "rpm": 1337.0,
+   "start": 413279,
+   "len": 4540,
+   "rpm": 1648.6,
    "pull": false,
-   "db": -7.7
+   "db": -18.8
   },
   {
-   "start": 463210,
-   "len": 4022,
-   "rpm": 1432.1,
+   "start": 417819,
+   "len": 5201,
+   "rpm": 1331.8,
    "pull": false,
-   "db": -7.7
+   "db": -20.1
   },
   {
-   "start": 467328,
-   "len": 3992,
-   "rpm": 1442.9,
+   "start": 423020,
+   "len": 5146,
+   "rpm": 1331.8,
    "pull": false,
-   "db": -10.7
+   "db": -21.9
   },
   {
-   "start": 471416,
-   "len": 3914,
-   "rpm": 1471.6,
+   "start": 428166,
+   "len": 4881,
+   "rpm": 1180.1,
    "pull": false,
-   "db": -6.5
+   "db": -23.5
   },
   {
-   "start": 479438,
-   "len": 3716,
-   "rpm": 1550.1,
+   "start": 433047,
+   "len": 5588,
+   "rpm": 1030.8,
    "pull": false,
-   "db": -7.4
+   "db": -20.8
   },
   {
-   "start": 487096,
-   "len": 3622,
-   "rpm": 1590.3,
+   "start": 438635,
+   "len": 5614,
+   "rpm": 1026.0,
    "pull": false,
-   "db": -8.3
+   "db": -19.6
+  },
+  {
+   "start": 444249,
+   "len": 5909,
+   "rpm": 974.8,
+   "pull": false,
+   "db": -24.5
+  },
+  {
+   "start": 450158,
+   "len": 7010,
+   "rpm": 950.9,
+   "pull": false,
+   "db": -26.2
+  },
+  {
+   "start": 457168,
+   "len": 7623,
+   "rpm": 909.1,
+   "pull": false,
+   "db": -23.5
+  },
+  {
+   "start": 464791,
+   "len": 6847,
+   "rpm": 841.2,
+   "pull": false,
+   "db": -22.5
+  },
+  {
+   "start": 471638,
+   "len": 6907,
+   "rpm": 833.9,
+   "pull": false,
+   "db": -22.0
+  },
+  {
+   "start": 478545,
+   "len": 6010,
+   "rpm": 831.0,
+   "pull": false,
+   "db": -21.6
+  },
+  {
+   "start": 484555,
+   "len": 7502,
+   "rpm": 767.8,
+   "pull": false,
+   "db": -22.7
+  },
+  {
+   "start": 492057,
+   "len": 7775,
+   "rpm": 740.8,
+   "pull": false,
+   "db": -24.4
+  },
+  {
+   "start": 499832,
+   "len": 9065,
+   "rpm": 768.2,
+   "pull": false,
+   "db": -25.2
   }
  ]
 }

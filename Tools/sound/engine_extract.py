@@ -158,9 +158,10 @@ def pulses(x, times, rpm, cyl, conf, min_conf):
     return np.array(out, dtype=np.int64)
 
 
-def grains(x, times, rpm, conf, lev, cyl, min_conf=0.35):
-    """One engine cycle per grain, from a firing pulse to the pulse `cyl` firings on."""
-    P = pulses(x, times, rpm, cyl, conf, min_conf)
+def grains(x, times, rpm, conf, lev, cyl, min_conf=0.35, whole=False):
+    """One engine cycle per grain, from a firing pulse to the pulse `cyl` firings on. whole: every cycle of the take
+    end to end (a take bank's marks: none left out, so the recording runs on unbroken; tagged with the track's revs)."""
+    P = pulses(x, times, rpm, cyl, conf, 0.0 if whole else min_conf)
     out = []
     i = 0
     while i + cyl < len(P):
@@ -170,7 +171,9 @@ def grains(x, times, rpm, conf, lev, cyl, min_conf=0.35):
         mid = (a + b) / 2 / R
         j = min(len(times) - 1, int(np.searchsorted(times, mid)))
         # (The tracker's reading must agree with the pulses' within 8 %: else it is a missed or a doubled pulse.)
-        if conf[j] >= min_conf and abs(g_rpm / rpm[j] - 1) < 0.08:
+        if whole and abs(g_rpm / rpm[j] - 1) >= 0.08:
+            g_rpm = float(rpm[j])   # (a missed or doubled pulse: the track's reading, the cycle as cut)
+        if whole or (conf[j] >= min_conf and abs(g_rpm / rpm[j] - 1) < 0.08):
             # Pulling or coasting: the revs over the half second about it.
             j0, j1 = max(0, j - 8), min(len(times) - 1, j + 8)
             slope = (np.log(rpm[j1]) - np.log(rpm[j0])) / max(1e-6, times[j1] - times[j0])
@@ -304,6 +307,30 @@ def bank(name, items, idle, top, cyl, keep_per_bin=24):
     return plan
 
 
+def take_bank(name, x, G, idle, top, cyl):
+    """ONE recording kept whole, in its own order (the person, 14 Dec 2026: cycles mixed from many takes came out
+    "incoherent, different rates, tones and amplitude"). The whole take is the bank's sound; each cycle is a mark in it,
+    so the engine plays the take forward as recorded and only moves within it when the revs asked for are elsewhere."""
+    G = [g for g in G if g["db"] > -45]
+    if not G:
+        raise SystemExit("no grains to bank")
+    a0 = max(0, G[0]["a"] - int(0.01 * R))
+    a1 = min(len(x), G[-1]["a"] + G[-1]["len"] + int(0.05 * R))
+    data = np.array(x[a0:a1], dtype=np.float64)
+    peak = np.max(np.abs(data))
+    if peak > 0.97:
+        data *= 0.97 / peak
+    os.makedirs(OUT, exist_ok=True)
+    write(os.path.join(OUT, name + "_grains.wav"), data)
+    meta = [{"start": int(g["a"] - a0), "len": int(g["len"]), "rpm": round(g["rpm"], 1), "pull": g["pull"], "db": round(g["db"], 1)} for g in G]
+    rp = [m["rpm"] for m in meta]
+    plan = {"bank": name, "mode": "take", "rate": R, "cylinders": cyl, "xfade": int(0.005 * R), "idle_rpm": idle, "top_rpm": top,
+            "lowest_rpm": min(rp), "highest_rpm": max(rp), "seconds": round(len(data) / R, 2), "grains": meta}
+    with open(os.path.join(OUT, name + "_grains.json"), "w") as f:
+        json.dump(plan, f, indent=1)
+    return plan
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("files", nargs="+")
@@ -315,6 +342,7 @@ def main():
     ap.add_argument("--start", default="", help="each file's revs at its start, comma separated (0: unknown)")
     ap.add_argument("--report", default="", help="write the report(s) here as JSON")
     ap.add_argument("--bank", default="", help="write a grain bank Data/Sounds/Engines/<bank>_grains.wav + .json")
+    ap.add_argument("--take", action="store_true", help="the bank is the FIRST file alone, kept whole and in order (the way to make one)")
     a = ap.parse_args()
     reps, items = [], []
     starts = [float(v) for v in a.start.split(",")] if a.start else []
@@ -337,8 +365,10 @@ def main():
                 print("%s: read an octave %s (x%g): its slowest %.0f rpm against an idle of %.0f" % (
                     os.path.basename(path), "up" if k > 0 else "down", 2.0 ** k, low, anchor))
                 rpm = rpm * 2.0 ** k
-        G = grains(x, times, rpm, conf, lev, a.cyl)
+        G = grains(x, times, rpm, conf, lev, a.cyl, whole=a.take and n == 0)
         ev = events(x, times, rpm, conf, lev)
+        if n == 0:
+            first_ev = ev
         sure = conf >= 0.35
         idle = a.idle or (float(np.percentile(rpm[sure], 5)) if sure.any() else 600)
         top = a.max or (float(np.percentile(rpm[sure], 99)) if sure.any() else 2600)
@@ -356,7 +386,13 @@ def main():
     if a.bank:
         idle = a.idle or min(r["rpm_range"][0] for r in reps)
         top = a.max or max(r["rpm_range"][1] for r in reps)
-        plan = bank(a.bank, items, idle, top, a.cyl)
+        if a.take:
+            # Only where the engine is running steadily on its own: not its crank, catch or run-down (a take's events).
+            run = [(e["from"], e["to"]) for e in first_ev if e["kind"] == "running"]
+            G0 = [g for g in items[0][1] if any(f + 0.3 <= g["a"] / R and g["a"] / R + g["len"] / R <= t - 0.3 for f, t in run)] if run else items[0][1]
+            plan = take_bank(a.bank, items[0][0], G0, idle, top, a.cyl)
+        else:
+            plan = bank(a.bank, items, idle, top, a.cyl)
         print("bank %s: %d grains, %.0f-%.0f rpm" % (a.bank, len(plan["grains"]), plan["lowest_rpm"], plan["highest_rpm"]))
 
 
