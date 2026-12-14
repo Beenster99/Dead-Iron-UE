@@ -376,15 +376,22 @@ def wet_darken(g, base, which):
 
 def grade_green(g, base):
     """Grass blades, as torque-shed graded them against the person's drone footage: darker, a little
-    richer, blue at most 0.4 of green."""
-    base = g.k(base, 0.65)
+    richer, blue at most 0.4 of green. Only green plants (14 Dec): the grade used to crush every plant,
+    so ling's purple (blue over 0.4 green) and bracken's rust went near black on the hill in Si-Beast's
+    pictures. How green a plant is (green over red and blue, x8) sets how much of the grade it takes."""
+    src = base
+    graded = g.k(base, 0.65)
     grey = g.node(unreal.MaterialExpressionDesaturation, -600)
-    g.link(base, grey)
+    g.link(graded, grey)
     g.link(g.const(1.0), grey, "Fraction")
-    base = g.lerp(grey, base, g.const(1.25))
-    rg = g.mask(base, r=True, g=True)
-    cap = g.op(unreal.MaterialExpressionMin, g.mask(base, b=True), g.k(g.mask(base, g=True), 0.4))
-    return g.op(unreal.MaterialExpressionAppendVector, rg, cap)
+    graded = g.lerp(grey, graded, g.const(1.25))
+    rg = g.mask(graded, r=True, g=True)
+    cap = g.op(unreal.MaterialExpressionMin, g.mask(graded, b=True), g.k(g.mask(graded, g=True), 0.4))
+    graded = g.op(unreal.MaterialExpressionAppendVector, rg, cap)
+    top = g.op(unreal.MaterialExpressionMax, g.mask(src, r=True), g.mask(src, b=True))
+    green = g.op(unreal.MaterialExpressionSaturate, g.k(g.op(unreal.MaterialExpressionSubtract, g.mask(src, g=True), top), 8.0))
+    # Not green: a milder darkening only (x0.85), the old grade's brightness without its colour shift.
+    return g.lerp(g.k(src, 0.85), graded, green)
 
 
 def foliage_material(rvt, rvt_kind, blend, name):
