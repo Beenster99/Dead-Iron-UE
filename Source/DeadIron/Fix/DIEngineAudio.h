@@ -147,7 +147,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Gran;
 	float GranVol = 0.f;
-	float GranScale = 1.f;   // her set's rpm into the bank's
+	float GranIdle = 0.f, GranTop = 0.f;   // the bank's own idle and top revs: her idle..top mapped onto them
 	void BuildGrains();
 
 	// Each voice's volume and rate as heard now (eased toward what the model says, as Dead Iron's setTargetAtTime).

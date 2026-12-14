@@ -64,6 +64,7 @@ struct RecordedKind
 	// MS_DIGranularEngine in place of the loops where both are there. GrainIdle: the bank's own idle rpm.
 	std::string Grains;
 	double GrainIdle = 0;
+	double GrainPitch = 1;   // the bank played deeper for a bigger engine of the same family (the person: bigger = deeper)
 };
 
 struct RecordedLayer

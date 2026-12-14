@@ -196,7 +196,10 @@
    "pitch": 0.95,
    "body": 0.34,
    "crank_pitch": 0.98,
-   "seed": 237
+   "seed": 237,
+   "grains": "diesel8",
+   "grain_idle": 650,
+   "grain_pitch": 1.0
   },
   "gunner": {
    "set": "lr101",
@@ -212,42 +215,60 @@
    "pitch": 0.9,
    "body": 0.42,
    "crank_pitch": 0.95,
-   "seed": 169
+   "seed": 169,
+   "grains": "diesel6",
+   "grain_idle": 610,
+   "grain_pitch": 1.0
   },
   "carrier": {
    "set": "scout",
    "pitch": 0.86,
    "body": 0.5,
    "crank_pitch": 0.92,
-   "seed": 101
+   "seed": 101,
+   "grains": "diesel6",
+   "grain_idle": 610,
+   "grain_pitch": 0.95
   },
   "surveyor": {
    "set": "scout",
    "pitch": 0.86,
    "body": 0.5,
    "crank_pitch": 0.92,
-   "seed": 203
+   "seed": 203,
+   "grains": "diesel6",
+   "grain_idle": 610,
+   "grain_pitch": 0.95
   },
   "drover": {
    "set": "scout",
    "pitch": 0.82,
    "body": 0.56,
    "crank_pitch": 0.88,
-   "seed": 135
+   "seed": 135,
+   "grains": "diesel6",
+   "grain_idle": 610,
+   "grain_pitch": 0.92
   },
   "colossus": {
    "set": "scout",
    "pitch": 0.78,
    "body": 0.62,
    "crank_pitch": 0.86,
-   "seed": 118
+   "seed": 118,
+   "grains": "diesel8",
+   "grain_idle": 650,
+   "grain_pitch": 0.85
   },
   "thane": {
    "set": "scout",
    "pitch": 0.75,
    "body": 0.7,
    "crank_pitch": 0.84,
-   "seed": 220
+   "seed": 220,
+   "grains": "diesel6",
+   "grain_idle": 610,
+   "grain_pitch": 0.88
   }
  }
 }

@@ -21,8 +21,9 @@ FOLDERS = [os.path.join(ROOT, 'Data', 'Sounds'), os.path.join(ROOT, 'Data', 'UI'
 AUDIO = ('.wav', '.ogg', '.mp3', '.flac', '.aif', '.aiff')
 LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elevenlabs_sounds.sha256')
 OWN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'own_recordings.sha256')
-# The person's own recordings, cut by make_recorded_engines.py: the two recorded engines' files (not the mech_ layers).
-OWN = ('Data/Sounds/Engines/lr101_', 'Data/Sounds/Engines/scout_')
+# The person's own recordings, cut by make_recorded_engines.py and engine_extract.py (grain banks; the 14 Dec Dead Iron
+# Sounds diesels too): the recorded engines' files (not the mech_ layers).
+OWN = ('Data/Sounds/Engines/lr101_', 'Data/Sounds/Engines/scout_', 'Data/Sounds/Engines/diesel6_', 'Data/Sounds/Engines/diesel8_')
 
 
 def is_own(p):

@@ -290,8 +290,16 @@ void UDIEngineAudio::BuildGrains()
 	if (!Gran) return;
 	Gran->SetStringParameter(TEXT("Bank"), Bank);
 	Gran->SetIntParameter(TEXT("Seed"), int32(RecK.Seed));
-	GranScale = RecK.GrainIdle > 0 && RecSet->IdleRpm > 0 ? float(RecK.GrainIdle / RecSet->IdleRpm) : 1.f;
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] granular engine: %s plays bank %s (x%.2f revs)"), *RecKind, *Bank, GranScale);
+	DeadIronSim::Json J;
+	std::string Err;
+	GranIdle = GranTop = 0.f;
+	if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Json), J, &Err))
+	{
+		GranIdle = float(J.Num("idle_rpm", RecK.GrainIdle));
+		GranTop = float(J.Num("top_rpm", 0));
+	}
+	if (RecK.GrainIdle > 0) GranIdle = float(RecK.GrainIdle);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] granular engine: %s plays bank %s (%.0f-%.0f rpm recorded)"), *RecKind, *Bank, GranIdle, GranTop);
 }
 
 void UDIEngineAudio::BuildLoops()
@@ -593,15 +601,25 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			}
 		}
 		// (Engine plan) Her grain bank: one voice for all her revs, her real engine's cycles at the model's speed and
-		// load (pulling or coasting), at the loops' level; her depth (Pitch) and this start's own difference with it.
+		// load (pulling or coasting), at the loops' level; her depth within the family (GrainPitch) and this start's own
+		// difference with it.
 		if (Gran)
 		{
 			GranVol = Toward(GranVol, Volume * Share * Alive * float(Jit.Gain), Tau, Dt);
 			KeepAlive(Gran, GranVol);
 			Gran->SetVolumeMultiplier(FMath::Max(GranVol, 0.001f));
-			Gran->SetFloatParameter(TEXT("Rpm"), SR * GranScale);
+			// Her revs onto the recording's: her idle its idle, her governed top its top, on a scale of ratios (the
+			// recordings rarely reach a governor; beyond its top the bank would only stretch).
+			float BankRpm = Rpm;
+			if (GranIdle > 0.f && GranTop > GranIdle && IdleRpm > 0.f)
+			{
+				const float Top = FMath::Max(RecMax, IdleRpm * 1.5f);
+				const float U = FMath::Loge(FMath::Max(Rpm, 1.f) / IdleRpm) / FMath::Loge(Top / IdleRpm);
+				BankRpm = GranIdle * FMath::Pow(GranTop / GranIdle, FMath::Max(U, -0.5f));
+			}
+			Gran->SetFloatParameter(TEXT("Rpm"), BankRpm);
 			Gran->SetFloatParameter(TEXT("Load"), bRunning ? FMath::Clamp(Rack, 0.f, 1.f) : 0.f);
-			Gran->SetPitchMultiplier(float(RecK.Pitch * Jit.Pitch) * Hunt);
+			Gran->SetPitchMultiplier(float(RecK.GrainPitch * Jit.Pitch) * Hunt);
 			Gran->SetLowPassFilterFrequency(Tone);
 		}
 		// Working hard: the roar that comes with the fuel; mostly noise, so its pitch follows the revs part of the way.

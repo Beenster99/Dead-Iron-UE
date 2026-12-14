@@ -96,6 +96,7 @@ RecordedEngines ReadRecordedEngines(const Json& J, std::vector<std::string>* Err
 			K.Seed = uint32_t(KJ.Num("seed", 1));
 			K.Grains = KJ.Str("grains", "");
 			K.GrainIdle = KJ.Num("grain_idle", 0);
+			K.GrainPitch = std::clamp(KJ.Num("grain_pitch", 1), 0.7, 1.3);
 			if (!E.Sets.count(K.Set))
 			{
 				Say(Name + ": no set \"" + K.Set + "\"");
