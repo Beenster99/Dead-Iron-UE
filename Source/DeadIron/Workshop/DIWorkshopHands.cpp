@@ -37,7 +37,9 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Fx/DIAuthoredFx.h"
 #include "Kit/DIKitComponent.h"
+#include "NiagaraComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Shop/DIShopSubsystem.h"
@@ -195,6 +197,9 @@ void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	// the loop again after they had let go.)
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Firing, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, bHammer, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Body, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, BodyAt, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, BodyNormal, COND_SkipOwner);
 	DOREPLIFETIME(UDIWorkshopHands, JetColour);
 	DOREPLIFETIME(UDIWorkshopHands, JetOn);
 	DOREPLIFETIME(UDIWorkshopHands, JetPart);
@@ -233,6 +238,11 @@ void UDIWorkshopHands::BeginPlay()
 	Loop->AttenuationOverrides.AttenuationShapeExtents = FVector(400.f, 0.f, 0.f);
 	Loop->AttenuationOverrides.FalloffDistance = 2600.f;
 	Loop->RegisterComponent();
+	BodyLoop = NewObject<UAudioComponent>(GetOwner());
+	BodyLoop->bAutoActivate = false;
+	DISoundReach::Apply(BodyLoop, DeadIronSim::EReach::Tool);
+	BodyLoop->SetupAttachment(GetOwner()->GetRootComponent());
+	BodyLoop->RegisterComponent();
 	HammerLoop = NewObject<UAudioComponent>(GetOwner());
 	HammerLoop->bAutoActivate = false;
 	DISoundReach::Apply(HammerLoop, DeadIronSim::EReach::Tool);
@@ -261,6 +271,7 @@ void UDIWorkshopHands::EndPlay(const EEndPlayReason::Type Reason)
 void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	TickDust(DeltaTime);
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		// A jack being pumped or let down.
@@ -292,6 +303,11 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		{
 			Firing = 0;
 			OnRep_Firing();
+		}
+		if (Body && InHand != EDIWorkTool::Filler)
+		{
+			Body = 0;
+			OnRep_Body();
 		}
 		if (bHammer && InHand != EDIWorkTool::Impact)
 		{
@@ -470,9 +486,15 @@ void UDIWorkshopHands::Local(float Dt)
 	GlowWant = EGlow::None;
 	bSprayTicked = false;
 	bHammerTicked = false;
+	bBodyTicked = false;
 	FitTo = nullptr;
 	LocalBody(Dt);
 	if (!bSprayTicked && Firing) StopFiring();
+	if (!bBodyTicked)
+	{
+		if (Body) SetBody(0, BodyAt, BodyNormal);
+		ShowBodyTool(false);
+	}
 	if (!bHammerTicked && bHammer) SetHammer(false);
 	ApplyGlow();
 }
@@ -608,6 +630,7 @@ void UDIWorkshopHands::LocalBody(float Dt)
 
 void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 {
+	bBodyTicked = true;
 	// The panel looked at, on her or loose, and where its holes have got to.
 	UDITeardownComponent* T = Aim.Truck.Get();
 	ADILoosePart* L = Aim.Loose.Get();
@@ -618,6 +641,8 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	{
 		Prompt = TEXT("Body filler: look at a panel that has rusted through, close up");
 		FillHeld = 0.f;
+		SetBody(0, BodyAt, BodyNormal);
+		ShowBodyTool(false);
 		return;
 	}
 	const DeadIronWorkshop::PartFinish S = F->ToSim();
@@ -627,12 +652,24 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	{
 		Prompt = FString::Printf(TEXT("The %s: %s"), *What, UTF8_TO_TCHAR(Why.c_str()));
 		FillHeld = 0.f;
+		SetBody(0, BodyAt, BodyNormal);
+		ShowBodyTool(false);
 		return;
 	}
 	const bool bFill = DeadIronCondition::FillStage(S) == DeadIronCondition::EFillStage::Fill;
+	// (Filled: the tub goes away and the sander comes out.)
+	ShowBodyTool(!bFill);
 	const float Done = float(bFill ? S.Filled : S.Sanded);
-	Prompt = FString::Printf(TEXT("The %s: %s %.0f %%   Hold Left mouse"), *What, bFill ? TEXT("filling its holes") : TEXT("sanding the filler smooth"), Done * 100.f);
-	if (!bHeld) return;
+	Prompt = bFill ? FString::Printf(TEXT("The %s: filling its holes %.0f %%   Hold Left mouse: spread the filler"), *What, Done * 100.f)
+				   : FString::Printf(TEXT("The %s: sanding the filler smooth %.0f %%   Hold Left mouse: sand it"), *What, Done * 100.f);
+	// Where the work is: the look on the panel (the dust comes off there).
+	const FVector At = Aim.Eye + Aim.Dir * Aim.Dist;
+	if (!bHeld)
+	{
+		SetBody(0, At, -Aim.Dir);
+		return;
+	}
+	SetBody(bFill ? 1 : 2, At, -Aim.Dir);
 	// (What's held goes to the host a few times a second; the host's finish comes back to everyone.)
 	// (An upgrade boosting "fill" would speed it here: Upgrades/, Docs/Upgrades.md. The welder doesn't: it welds plates, Weld/.)
 	FillHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("fill"), GetOwner()->GetActorLocation());
@@ -641,6 +678,96 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 		ServerFill(L ? nullptr : T, Part, L, FillHeld);
 		FillHeld = 0.f;
 	}
+}
+
+void UDIWorkshopHands::SetBody(uint8 B, const FVector& At, const FVector& N)
+{
+	const double Now = GetWorld() ? GetWorld()->GetRealTimeSeconds() : 0.0;
+	const bool bChanged = B != Body;
+	const bool bMoved = B && FVector::DistSquared(At, FVector(BodyAt)) > 4.0 && Now - BodySentAt > 0.15;
+	if (!bChanged && !bMoved) return;
+	Body = B;
+	BodyAt = At;
+	BodyNormal = N.GetSafeNormal();
+	BodySentAt = Now;
+	if (bChanged) OnRep_Body();
+	if (GetOwnerRole() != ROLE_Authority) ServerSetBody(B, At, BodyNormal);
+}
+
+void UDIWorkshopHands::ServerSetBody_Implementation(uint8 B, FVector_NetQuantize At, FVector_NetQuantizeNormal N)
+{
+	const uint8 Want = InHand == EDIWorkTool::Filler ? FMath::Min<uint8>(B, 2) : 0;
+	const bool bChanged = Want != Body;
+	Body = Want;
+	BodyAt = At;
+	BodyNormal = N;
+	if (bChanged) OnRep_Body();
+}
+
+void UDIWorkshopHands::OnRep_Body()
+{
+	// The sander shown in their hand while they sand (their own machine shows it from the panel looked at).
+	if (!LocalPC()) ShowBodyTool(Body == 2);
+	if (!BodyLoop) return;
+	USoundBase* Want = Body == 1 ? SoundOf(TEXT("fill_spread_0")) : (Body == 2 ? SoundOf(TEXT("sand_0")) : nullptr);
+	if (!Want)
+	{
+		if (Body)
+		{
+			static bool bSaid = false;
+			if (!bSaid)
+			{
+				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] workshop: no %s sound (Tools/ue_build_workshop.py)"), Body == 1 ? TEXT("fill_spread_0") : TEXT("sand_0"));
+			}
+			bSaid = true;
+		}
+		if (BodyLoop->IsPlaying()) BodyLoop->FadeOut(0.15f, 0.f);
+		return;
+	}
+	if (BodyLoop->Sound != Want || !BodyLoop->IsPlaying() || BodyLoop->GetPlayState() == EAudioComponentPlayState::FadingOut)
+	{
+		BodyLoop->SetSound(Want);
+		BodyLoop->FadeIn(Body == 2 ? 0.25f : 0.08f);   // (the sander's motor runs up)
+	}
+}
+
+void UDIWorkshopHands::ShowBodyTool(bool bSander)
+{
+	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	if (!K) return;
+	const FName Want = bSander && InHand == EDIWorkTool::Filler ? FName(TEXT("sander")) : NAME_None;
+	if (K->ShownAs() != Want) K->SetShownAs(Want);
+}
+
+void UDIWorkshopHands::TickDust(float Dt)
+{
+	// The sanding dust (the person: "there should be lots of dust created"): the hand-authored NS_DISandDust
+	// (Docs/WorkshopFx.md), fed where the pad meets the panel, on every machine that draws.
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_DedicatedServer) return;
+	const bool bSanding = Body == 2;
+	if (!SandDust && !bSanding) return;
+	if (!SandDust && !bDustTried)
+	{
+		bDustTried = true;
+		SandDust = DIAuthoredFx::Make(GetOwner(), TEXT("NS_DISandDust"), TEXT("SandDust"));
+	}
+	if (!SandDust) return;
+	const FVector At = BodyAt;
+	if (bSanding)
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DISandDustFloor), false, GetOwner());
+		FHitResult Floor;
+		DustFloorZ = World->LineTraceSingleByChannel(Floor, At, At - FVector(0, 0, 400.0), ECC_Visibility, Q) ? float(Floor.ImpactPoint.Z) : float(At.Z - 100.0);
+	}
+	SandDust->SetVariablePosition(TEXT("User.At"), At);
+	SandDust->SetVariableVec3(TEXT("User.Normal"), FVector(BodyNormal));
+	SandDust->SetVariableFloat(TEXT("User.Sanding"), bSanding ? 1.f : 0.f);
+	SandDust->SetVariableLinearColor(TEXT("User.Colour"), FLinearColor(0.64f, 0.62f, 0.57f));   // (the sanded filler's: ue_build_workshop.py dryPutty)
+	SandDust->SetVariableFloat(TEXT("User.FloorZ"), DustFloorZ);
+	// Dust drifts a metre or two and settles on the floor below.
+	DIAuthoredFx::Cover(SandDust, FBox(FVector(At.X - 200.0, At.Y - 200.0, FMath::Min<double>(DustFloorZ, At.Z) - 20.0), FVector(At.X + 200.0, At.Y + 200.0, At.Z + 150.0)));
+	DIAuthoredFx::Wake(SandDust, bSanding, DustQuiet, Dt, 6.0);
 }
 
 void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared)

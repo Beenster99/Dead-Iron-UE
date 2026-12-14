@@ -10,6 +10,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Weld/Drape.h"
 #include "Sim/Weld/Plate.h"
 #include "DIWeldSubsystem.generated.h"
 
@@ -29,6 +30,18 @@ public:
 	// how open its holes are, then kept.
 	// (Mesh: the part as drawn, so a rebuilt truck's holes are found on its rebuilt shape, where the paint draws them.)
 	static const std::vector<DeadIronWeld::Spot>& SpotsOf(FName Kind, FName Part, const DeadIronWorkshop::PartFinish& F, const UStaticMesh* Mesh = nullptr);
+	// The part's triangles a plate lies on (Sim/Weld/Drape.h), kept for each part's shape (null: no .glb).
+	static const DeadIronWeld::Panel* PanelOf(FName Kind, FName Part, const UStaticMesh* Mesh = nullptr);
+	// A plate draped over its panel (Drape.h DrapeOn, a point every centimetre), kept for the last few plates asked
+	// for: every machine draws, and the host welds, the plate on the metal, not on its flat middle plane.
+	static const DeadIronWeld::Drape& DrapeOf(FName Kind, FName Part, const DeadIronWeld::PartPlate& P, const UStaticMesh* Mesh = nullptr);
+	// The plate in hand placed where the look meets a panel and brought down onto it (Place, then LieOn on its drape,
+	// then placed again on the face it lies on). False and why if it can't go there.
+	static bool PlaceOn(FName Kind, FName Part, const UStaticMesh* Mesh, const std::vector<DeadIronWeld::Spot>& Open,
+		const std::vector<DeadIronWeld::PartPlate>& Already, const DeadIronSim::V3& At, const DeadIronSim::V3& Toward, double Turn, double HalfU,
+		double HalfV, DeadIronWeld::PartPlate& Out, std::string* Why = nullptr);
+	// The steel's gauge (m).
+	static double ThickM() { return Tune().ThickMm / 1000.0; }
 	// How near spots are joined into one hole (m): a little over twice the step they're found at (as Plate.cpp's Fit).
 	static double LinkM() { return Tune().SampleCm / 100.0 * 2.2; }
 

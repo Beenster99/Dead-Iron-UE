@@ -9,6 +9,7 @@
 #include "Game/DIKeys.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Gear/DICarryPlace.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
@@ -16,6 +17,8 @@
 #include "Lights/Power.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
+#include "Sim/Weld/Drape.h"
 #include "Sim/Weld/Plate.h"
 #include "Sim/Workshop/Finish.h"
 #include "UI/DIPrompts.h"
@@ -131,16 +134,6 @@ DeadIronSim::V3 UDIWeldHands::DirToPart(FName Kind, const UStaticMeshComponent* 
 	return DIPartShapes::DirFromMesh(Kind, C->GetComponentTransform().InverseTransformVectorNoScale(World));
 }
 
-FTransform UDIWeldHands::PlateWorld(FName Kind, const UStaticMeshComponent* C, const DeadIronWeld::PartPlate& P, FVector& OutSizeCm)
-{
-	const FTransform& Xf = C->GetComponentTransform();
-	const FVector Mid = Xf.TransformPosition(DIPartShapes::ToMesh(Kind, P.C));
-	const FVector U = Xf.TransformVectorNoScale(DIPartShapes::DirToMesh(Kind, P.U));
-	const FVector N = Xf.TransformVectorNoScale(DIPartShapes::DirToMesh(Kind, P.N));
-	OutSizeCm = FVector(P.HalfU * 200.0, P.HalfV * 200.0, UDIWeldSubsystem::Tune().ThickMm / 10.0);
-	return FTransform(FRotationMatrix::MakeFromXZ(U, N).ToQuat(), Mid);
-}
-
 FDIWeldPanel UDIWeldHands::PanelAt(const FVector& Eye, const FVector& Dir, float MaxDist) const
 {
 	FDIWeldPanel Out;
@@ -156,10 +149,12 @@ FDIWeldPanel UDIWeldHands::PanelAt(const FVector& Eye, const FVector& Dir, float
 			Trucks.Add(T->GetOwner());
 			if (FVector::DistSquared(T->GetOwner()->GetActorLocation(), Eye) > FMath::Square(1500.0)) continue;
 			double D = 0;
-			const FName P = T->PartAt(Eye, Dir, Best, D);
+			FVector Nrm = -Dir;
+			const FName P = T->PartAt(Eye, Dir, Best, D, &Nrm);
 			if (!P.IsNone() && D < Best)
 			{
 				Best = D;
+				Out.Normal = Nrm;
 				Out.Truck = T;
 				Out.Loose = nullptr;
 				Out.Part = P;
@@ -179,7 +174,9 @@ FDIWeldPanel UDIWeldHands::PanelAt(const FVector& Eye, const FVector& Dir, float
 			if (const FDIPartShape* S = DIPartShapes::ShapeOf(L->Kind(), L->Part(), L->MeshComponent()->GetStaticMesh()))
 			{
 				double TD = 0;
-				if (DIPartShapes::Trace(*S, L->MeshComponent(), Eye, Dir, MaxDist, TD)) D = TD;
+				FVector Nrm = Hit.ImpactNormal;
+				if (DIPartShapes::Trace(*S, L->MeshComponent(), Eye, Dir, MaxDist, TD, &Nrm)) D = TD;
+				Out.Normal = Nrm;
 			}
 		if (L)
 		{
@@ -221,30 +218,109 @@ bool UDIWeldHands::PlateFor(const FDIWeldPanel& P, DeadIronWeld::PartPlate& Out,
 	return true;
 }
 
+bool UDIWeldHands::PlateAt(const FDIWeldPanel& P, float Turn, float HalfU, float HalfV, DeadIronWeld::PartPlate& Out, FString& Why)
+{
+	const FDIPartFinish* F = P.Finish();
+	const UStaticMeshComponent* C = P.Mesh();
+	if (!F || !C) return false;
+	const DeadIronWorkshop::PartFinish S = F->ToSim();
+	const DeadIronWeld::WeldTuning& T = UDIWeldSubsystem::Tune();
+	const std::string No = DeadIronWeld::StickCheck(Std(P.Part), S, T);
+	if (!No.empty())
+	{
+		Why = UTF8_TO_TCHAR(No.c_str());
+		return false;
+	}
+	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(P.Kind, P.Part, S, C->GetStaticMesh());
+	DeadIronSim::V3 At = ToPart(P.Kind, C, P.Hit);
+	DeadIronSim::V3 Toward = DirToPart(P.Kind, C, P.Normal);
+	if (Toward.Dot(DirToPart(P.Kind, C, -P.Dir)) < 0) Toward = -Toward;
+	double Tn = Turn, Hu = HalfU, Hv = HalfV;
+	std::string W;
+	if (HalfU <= 0.f)
+	{
+		// (Not shaped yet: cut to the hole nearest the look, as it always was, and laid there.)
+		DeadIronWeld::PartPlate Cut;
+		if (!DeadIronWeld::Fit(Open, S.Plates, At, DirToPart(P.Kind, C, -P.Dir), T, Cut, &W))
+		{
+			Why = UTF8_TO_TCHAR(W.c_str());
+			return false;
+		}
+		At = Cut.C - Cut.N * (T.ThickMm / 2000.0 + 0.0008);
+		Toward = Cut.N;
+		Tn = DeadIronWeld::TurnOf(Cut.N, Cut.U);
+		Hu = Cut.HalfU;
+		Hv = Cut.HalfV;
+	}
+	if (!UDIWeldSubsystem::PlaceOn(P.Kind, P.Part, C->GetStaticMesh(), Open, S.Plates, At, Toward, Tn, Hu, Hv, Out, &W))
+	{
+		Why = UTF8_TO_TCHAR(W.c_str());
+		return false;
+	}
+	return true;
+}
+
+FVector UDIWeldHands::RunWorld(FName Kind, FName Part, const UStaticMeshComponent* C, const DeadIronWeld::PartPlate& P, int32 Seg)
+{
+	const DeadIronWeld::Drape& D = UDIWeldSubsystem::DrapeOf(Kind, Part, P, C ? C->GetStaticMesh() : nullptr);
+	const DeadIronSim::V3 At = DeadIronWeld::RunOn(D, P, Seg, UDIWeldSubsystem::ThickM());
+	return C ? C->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(Kind, At)) : FVector::ZeroVector;
+}
+
 // ---- the owner's machine ----
 
-void UDIWeldHands::ShowGhost(const FTransform& At, const FVector& SizeCm)
+void UDIWeldHands::ShowGhost(const FDIWeldPanel& P, const DeadIronWeld::PartPlate& Plate)
 {
+	UStaticMeshComponent* C = P.Mesh();
+	if (!C) return;
 	if (!Ghost)
 	{
-		Ghost = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("WeldPlateGhost"));
+		Ghost = NewObject<UProceduralMeshComponent>(GetOwner(), TEXT("WeldPlateGhost"));
 		Ghost->SetUsingAbsoluteLocation(true);
 		Ghost->SetUsingAbsoluteRotation(true);
 		Ghost->SetUsingAbsoluteScale(true);
 		Ghost->SetMobility(EComponentMobility::Movable);
 		Ghost->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Ghost->SetCastShadow(false);
-		if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))) Ghost->SetStaticMesh(Cube);
+		Ghost->bUseAsyncCooking = true;
 		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
 		{
 			GhostLook = UMaterialInstanceDynamic::Create(Base, this);
 			// (The orange of the put-down square: where it will go.)
 			GhostLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.42f, 0.04f));
-			Ghost->SetMaterial(0, GhostLook);
 		}
 		Ghost->RegisterComponent();
 	}
-	Ghost->SetWorldTransform(FTransform(At.GetRotation(), At.GetLocation(), SizeCm / 100.0));
+	// Laid over the panel's own shape, as it will lie once stuck: drawn in the part's frame, placed with it.
+	if (GhostOn.Get() != C || GhostPlate != Plate)
+	{
+		GhostOn = C;
+		GhostPlate = Plate;
+		const DeadIronWeld::Drape& D = UDIWeldSubsystem::DrapeOf(P.Kind, P.Part, Plate, C->GetStaticMesh());
+		DeadIronWeld::WeldMesh M;
+		DeadIronWeld::PlateOf(D, Plate, UDIWeldSubsystem::ThickM(), M);
+		TArray<FVector> Pos, Nrm;
+		TArray<int32> Tri;
+		TArray<FVector2D> Uv;
+		Pos.Reserve(int32(M.Pos.size()));
+		for (size_t I = 0; I < M.Pos.size(); ++I)
+		{
+			Pos.Add(DIPartShapes::ToMesh(P.Kind, M.Pos[I]));
+			Nrm.Add(DIPartShapes::DirToMesh(P.Kind, M.Nrm[I]));
+			Uv.Add(FVector2D(M.Uv[I * 2], M.Uv[I * 2 + 1]));
+		}
+		for (size_t I = 0; I + 2 < M.Idx.size(); I += 3)
+		{
+			int32 A = int32(M.Idx[I]), B = int32(M.Idx[I + 1]), E = int32(M.Idx[I + 2]);
+			// (Unreal's front face, as DIConditionLook's twins: turned to match the corners' way.)
+			const FVector F = FVector::CrossProduct(Pos[E] - Pos[A], Pos[B] - Pos[A]);
+			if (FVector::DotProduct(F, Nrm[A] + Nrm[B] + Nrm[E]) < 0) Swap(B, E);
+			Tri.Append({A, B, E});
+		}
+		Ghost->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
+		if (GhostLook) Ghost->SetMaterial(0, GhostLook);
+	}
+	Ghost->SetWorldTransform(C->GetComponentTransform());
 	if (!Ghost->IsVisible()) Ghost->SetVisibility(true);
 }
 
@@ -294,10 +370,17 @@ void UDIWeldHands::PlateInHand(ADIKitItem* Item, APlayerController* PC, bool bWo
 	FRotator Look;
 	PC->GetPlayerViewPoint(Eye, Look);
 	const FDIWeldPanel P = PanelAt(Eye, Look.Vector(), Reach);
-	// (The sheet in hand as bought; cut to the hole while one is looked at.)
+	const DeadIronWeld::WeldTuning& Tn = UDIWeldSubsystem::Tune();
+	// (A new plate in hand: cut to the hole looked at again, until the player shapes it.)
+	if (ShapedFor.Get() != Item)
+	{
+		ShapedFor = Item;
+		bShaped = false;
+	}
+	// (The sheet in hand as bought; cut to its size while it's over a panel.)
 	UStaticMeshComponent* M = Item->MeshComponent();
 	const bool bCube = M && M->GetStaticMesh() && M->GetStaticMesh()->GetName() == TEXT("Cube");
-	const double Bought = UDIWeldSubsystem::Tune().PlateCm, Thick = UDIWeldSubsystem::Tune().ThickMm / 10.0;
+	const double Bought = Tn.PlateCm, Thick = Tn.ThickMm / 10.0;
 	if (!P.IsValid())
 	{
 		HideGhost();
@@ -311,13 +394,57 @@ void UDIWeldHands::PlateInHand(ADIKitItem* Item, APlayerController* PC, bool bWo
 		return;
 	}
 	const FString What = DIPartShapes::Label(P.Kind, P.Part);
+	// Shaping it: the wheel sizes it, right mouse + wheel turns it, Shift + wheel makes it longer and narrower.
+	const int32 Wheel = FDICarryPlace::Wheel(PC);
+	if (Wheel != 0)
+	{
+		if (!bShaped)
+		{
+			// (From the cut it showed: its size and turn on the face looked at.)
+			DeadIronWeld::PartPlate Was;
+			FString Ignore;
+			if (PlateAt(P, 0.f, 0.f, 0.f, Was, Ignore))
+			{
+				HandTurn = float(DeadIronWeld::TurnOf(Was.N, Was.U));
+				HandHalfU = float(Was.HalfU);
+				HandHalfV = float(Was.HalfV);
+			}
+			else
+			{
+				HandTurn = 0.f;
+				HandHalfU = HandHalfV = float(Tn.PlateCm / 400.0);
+			}
+			bShaped = true;
+		}
+		const double Step = Tn.SizeStepCm / 200.0;
+		const bool bTurn = FDIKeys::Down(PC, EDIKey::AltWork) || FDIKeys::PadDown(PC, EDIKey::AltWork);
+		const bool bStretch = FDIKeys::Down(PC, EDIKey::Run) || FDIKeys::PadDown(PC, EDIKey::Run);
+		double Hu = HandHalfU, Hv = HandHalfV;
+		if (bTurn) HandTurn = float(FMath::UnwindRadians(HandTurn + Wheel * FMath::DegreesToRadians(Tn.TurnStepDeg)));
+		else if (bStretch)
+		{
+			Hu += Wheel * Step;
+			Hv -= Wheel * Step;
+		}
+		else
+		{
+			const double Grow = 1.0 + Wheel * Step / FMath::Max(Hu, Hv);
+			Hu *= Grow;
+			Hv *= Grow;
+		}
+		DeadIronWeld::ClampSize(Hu, Hv, Tn);
+		HandHalfU = float(Hu);
+		HandHalfV = float(Hv);
+	}
 	DeadIronWeld::PartPlate Cut;
 	FString Why;
-	if (!PlateFor(P, Cut, Why))
+	if (!PlateAt(P, HandTurn, bShaped ? HandHalfU : 0.f, bShaped ? HandHalfV : 0.f, Cut, Why))
 	{
 		HideGhost();
 		if (bCube) M->SetWorldScale3D(FVector(Bought, Bought, Thick) / 100.0);
-		if (K) K->SetPrompt(FString::Printf(TEXT("Steel plate: the %s: %s"), *What, *Why));
+		if (K)
+			K->SetPrompt(FString::Printf(TEXT("Steel plate: the %s: %s%s"), *What, *Why,
+				bShaped ? TEXT("   Wheel: bigger / smaller   {AltWork} + Wheel: turn it   {Run} + Wheel: longer / narrower") : TEXT("")));
 		if (bWorkJust && !(K && K->WorkPressTaken()))
 		{
 			if (K) K->TakeWorkPress(Claim);
@@ -325,17 +452,16 @@ void UDIWeldHands::PlateInHand(ADIKitItem* Item, APlayerController* PC, bool bWo
 		}
 		return;
 	}
-	FVector Size;
-	const FTransform At = PlateWorld(P.Kind, P.Mesh(), Cut, Size);
-	ShowGhost(At, Size);
+	ShowGhost(P, Cut);
+	const FVector Size(Cut.HalfU * 200.0, Cut.HalfV * 200.0, Thick);
 	if (bCube) M->SetWorldScale3D(Size / 100.0);
 	if (K)
-		K->SetPrompt(FString::Printf(TEXT("Steel plate cut to the hole in the %s (%.0f x %.0f cm)   %s: stick it over the hole   {Drop}: put it down"), *What, Size.X, Size.Y,
-			*FDIPrompts::Key(EDIKey::Work)));
+		K->SetPrompt(FString::Printf(TEXT("Steel plate on the %s (%.0f x %.0f cm, laid on the panel)   %s: stick it there   Wheel: bigger / smaller   {AltWork} + Wheel: turn it   {Run} + Wheel: longer / narrower   {Drop}: put it down"),
+			*What, Size.X, Size.Y, *FDIPrompts::Key(EDIKey::Work)));
 	if (bWorkJust && !(K && K->WorkPressTaken()))
 	{
 		if (K) K->TakeWorkPress(Claim);
-		ServerStick(P.Truck.Get(), P.Part, P.Loose.Get(), Eye, Look.Vector());
+		ServerStick(P.Truck.Get(), P.Part, P.Loose.Get(), Eye, Look.Vector(), HandTurn, bShaped ? HandHalfU : 0.f, bShaped ? HandHalfV : 0.f);
 	}
 }
 
@@ -640,7 +766,7 @@ void UDIWeldHands::HostPublish(UDITeardownComponent* T, FName Part, ADILoosePart
 	else if (T) T->HostFinishChanged();
 }
 
-void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, FVector Eye, FVector Dir)
+void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, FVector Eye, FVector Dir, float Turn, float HalfU, float HalfV)
 {
 	APawn* Who = Cast<APawn>(GetOwner());
 	UDIKitComponent* K = UDIKitComponent::Of(Who);
@@ -675,9 +801,10 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 		return;
 	}
 	double D = 0;
+	FVector Nrm = -P.Dir;
 	if (T && !L)
 	{
-		const FName Met = T->PartAt(Eye, P.Dir, Reach * 1.5, D);
+		const FName Met = T->PartAt(Eye, P.Dir, Reach * 1.5, D, &Nrm);
 		if (Met != Part)
 		{
 			LastRefusal = FString::Printf(TEXT("the look meets %s, not %s"), Met.IsNone() ? TEXT("nothing of hers") : *Met.ToString(), *Part.ToString());
@@ -688,7 +815,7 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 	else
 	{
 		const FDIPartShape* S = DIPartShapes::ShapeOf(P.Kind, Part, C->GetStaticMesh());
-		if (!S || !DIPartShapes::Trace(*S, C, Eye, P.Dir, Reach * 1.5, D))
+		if (!S || !DIPartShapes::Trace(*S, C, Eye, P.Dir, Reach * 1.5, D, &Nrm))
 		{
 			LastRefusal = FString::Printf(TEXT("the look misses the loose %s"), *Part.ToString());
 			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
@@ -696,6 +823,7 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 		}
 	}
 	P.Hit = Eye + P.Dir * D;
+	P.Normal = Nrm;
 	const DeadIronWeld::WeldTuning& Tn = UDIWeldSubsystem::Tune();
 	const std::string No = DeadIronWeld::StickCheck(Std(Part), *F, Tn);
 	if (!No.empty())
@@ -705,13 +833,14 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 		ClientSay(UTF8_TO_TCHAR(No.c_str()));
 		return;
 	}
+	// (Placed as the hands showed it: where the look meets the panel, turned and sized as shaped, laid on it.)
 	DeadIronWeld::PartPlate Cut;
-	std::string Why;
-	if (!DeadIronWeld::Fit(UDIWeldSubsystem::SpotsOf(P.Kind, Part, *F, C->GetStaticMesh()), F->Plates, ToPart(P.Kind, C, P.Hit), DirToPart(P.Kind, C, -P.Dir), Tn, Cut, &Why))
+	FString Why;
+	if (!PlateAt(P, Turn, FMath::Max(0.f, HalfU), FMath::Max(0.f, HalfV), Cut, Why))
 	{
-		LastRefusal = FString::Printf(TEXT("%hs"), Why.c_str());
+		LastRefusal = Why;
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
-		ClientSay(UTF8_TO_TCHAR(Why.c_str()));
+		ClientSay(Why);
 		return;
 	}
 	LastRefusal.Reset();
@@ -747,7 +876,8 @@ void UDIWeldHands::ServerWeld_Implementation(UDITeardownComponent* T, FName Part
 	const FName Kind = L ? L->Kind() : T->Kind();
 	const UStaticMeshComponent* C = L ? L->MeshComponent() : T->MeshOf(Part);
 	if (!C) return;
-	const FVector Mid = C->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(Kind, DeadIronWeld::SegmentMid(P, Seg)));
+	// (Where the run lies on the panel: its edge laid over the panel's shape.)
+	const FVector Mid = RunWorld(Kind, Part, C, P, Seg);
 	// The torch's lead reaches the run, from the cart.
 	if (FVector::Dist(Mid, W->TorchHook()) > UDIWeldSubsystem::Tune().TorchLeadCm + 80.0) return;
 	// The first send strikes the arc; the run is laid once it holds (a generator too small for it has tripped by then).
@@ -760,6 +890,8 @@ void UDIWeldHands::ServerWeld_Implementation(UDITeardownComponent* T, FName Part
 	if (Sum < float(UDIWeldSubsystem::Tune().SegmentSeconds)) return;
 	RunHeld.Remove(Key);
 	DeadIronWeld::WeldRun(P, Seg);
+	// (Nine runs in ten laid: the rest finish themselves, as blasting and painting do at 90%.)
+	const bool bAuto = DeadIronWeld::AutoFinish(P, UDIWeldSubsystem::Tune());
 	const bool bPlateDone = P.IsWelded();
 	bool bSound = false;
 	if (bPlateDone)
@@ -768,7 +900,8 @@ void UDIWeldHands::ServerWeld_Implementation(UDITeardownComponent* T, FName Part
 	if (bPlateDone)
 	{
 		const FString What = DIPartShapes::Label(Kind, Part);
-		ClientSay(bSound ? FString::Printf(TEXT("The plate is welded all round: the %s is sound, no holes left. Prime it."), *What)
-						 : FString::Printf(TEXT("The plate is welded all round: that hole is closed. The %s has more to plate."), *What));
+		const FString Last = bAuto ? TEXT("The last of the weld runs itself in: ") : TEXT("");
+		ClientSay(bSound ? FString::Printf(TEXT("%sthe plate is welded all round: the %s is sound, no holes left. Prime it."), *Last, *What)
+						 : FString::Printf(TEXT("%sthe plate is welded all round: that hole is closed. The %s has more to plate."), *Last, *What));
 	}
 }

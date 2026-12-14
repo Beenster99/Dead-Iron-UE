@@ -4,7 +4,7 @@ Plan (8 Dec 2026, thread "Rebuild workshop effects in Niagara"):
 <https://claude.ai/artifact/4PhqgkE3SU1brXcBJ8V47K>. Best approach is the default; cheaper routes are listed
 there and none is taken.
 
-Five effects are hand-authored Niagara systems, made in the Unreal editor on Si-Beast and kept in
+The workshop effects are hand-authored Niagara systems, made in the Unreal editor on Si-Beast and kept in
 `Content/Authored/Niagara/Workshop` (`/Game/Authored/Niagara/Workshop`, Git LFS; rules in `Docs/Authoring.md`):
 
 | System | Effect | Fed by |
@@ -15,6 +15,7 @@ Five effects are hand-authored Niagara systems, made in the Unreal editor on Si-
 | `NS_DIWeld` | Blue-white arc (`M_DIWeldArc`, in nits), sparks, spatter, fume, pool glow, spark lights | `Weld/DIWeldFx` (on `ADIWelder`) |
 | `NS_DIDrip` | Leak beads, drops, splashes, puddles (decals) | `Leak/DILeakSubsystem` (`DrawDrops`, `DrawPuddles`) |
 | `NS_DIWheelSpray` | Water off wheels, bow waves, plunges, mist, drips after | `Water/DIWaterSpray` |
+| `NS_DISandDust` | Sanding body filler: fine pale dust off the pad's edge, hanging, settling (14 Dec 2026, thread "Make welding freeform and realistic") | `Workshop/DIWorkshopHands` (`TickDust`) |
 
 Not here: the pressure washer's jet (the rain and snow thread's own Niagara jet; `ADIJetFx` still draws
 `EJet::Water` the old way until it lands), rain, snow, exhaust, flung mud and shed air (`Docs/Weather.md`,
@@ -86,6 +87,19 @@ Puddle arrays change only when the host sends new puddles; the counts stay set b
 | BornWater | Array Float | the water's surface under each new drop (world z, cm): it splashes back there |
 | Mist, MistAt, MistVel | int, Array Float4 x2 | mist puffs started this frame: xyz + strength 0..1; velocity + life s |
 
+### `NS_DISandDust`
+
+The person (0.16.0): "The sander should change the colour of the filled parts and there should be lots of dust
+created". Lingers 6 s after the sander stops (`Wake`).
+
+| User parameter | Type | What |
+|---|---|---|
+| At | Position | where the sander's pad meets the panel (world, cm) |
+| Normal | Vec3 | the panel's normal there: the pad spins in that plane |
+| Sanding | float | 1 while the sander runs on filler, else 0 (nothing new; the air's dust hangs and settles) |
+| Colour | Linear Color | the dust's colour: the sanded filler's (0.64, 0.62, 0.57) |
+| FloorZ | float | the floor under the pad (world z, cm): the dust settles there |
+
 ## How they are built (14 Dec 2026)
 
 The systems are assets: open them in the Niagara editor to change them. They were put together in the editor
@@ -141,6 +155,11 @@ Baker, with motion vectors for smooth blending), kept under `Content/Authored/Ni
 - **Drips**: a bead that swells and necks before letting go, drops that stretch as they fall, a small crown
   and spots where they land, puddles as decals that spread with radius, darken and wet the ground, with a
   thin-film rainbow on oil and fuel (`FluidFinish.z`) and clear tint for coolant.
+- **Sanding dust** (a 150 mm air DA sander on body filler): LOTS of very fine pale dust in `Colour`, thrown
+  out tangentially round the pad's rim in a spinning ring along the panel (`Normal`), lifting off as a soft
+  low cloud that grows and hangs in the air for several seconds, drifting, then sinking and settling on
+  `FloorZ` as a faint film. A few coarser grains drop straight down. Lit, soft (depth fade), from a Niagara
+  Fluids flipbook like the blast cloud's (reuse `M_DIWorkSmoke` where it fits). Budget 1.0 ms.
 - **Wheel spray**: drops lit and glinting, clustering into sheets and fans off the tread, a white breaking
   crest on bow waves, crowns on plunges, splashes and ring spawns where drops fall back at `BornWater`,
   drifting mist. Reuse the rain thread's splash look (`NS_DIRainSplash`, `M_DIRainDrop`) where it fits.

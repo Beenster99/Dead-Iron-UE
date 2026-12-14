@@ -18,12 +18,22 @@ The other way to fix a hole is body filler (Docs/Condition.md, `Sim/Condition/Fi
 2. Blast the rusted panel back to bare metal (a weld won't take on rust or old paint), on her or lifted off.
 3. Plug the welder in: its 3-pin plug lies by the cart. A wall socket in the shed, or the **field generator** out
    of it. The **small generator** (2 kW) trips the moment the arc is struck (the welder draws 3.5 kW welding).
-4. Take a plate in hand and look at a hole: the plate shows cut to that hole, in orange, where it will go. Left
-   mouse sticks it on. A long hole (rot along a door's bottom lip) gets a strip up to 90 cm long, never more steel
-   than the 30 cm plate; a hole bigger than that wants more than one plate.
+4. Take a plate in hand and look at a hole: the plate shows cut to that hole, in orange, lying flush on the panel
+   where it will go. From then it is yours to place (the person, 0.16.0: "freeform for the user to move, resize and
+   rotate into position"): it follows the look over the panel, the **mouse wheel** makes it bigger or smaller,
+   **right mouse + wheel** (AltWork) turns it (5 degrees a notch) and **Shift + wheel** (Run) makes it longer and narrower. It must cover
+   a hole and stay on the panel. Left mouse sticks it on. Never more steel than the 30 cm plate (a strip up to 90 cm
+   long); a hole bigger than that wants more than one plate.
+   The plate is laid **flush**: draped over the panel's own triangles, bent to its curve (a door's swell, a wing's
+   roll), so all four of its edges sit on the metal and can be welded (0.16.0's flat plate stood off a curved door).
 5. Take the welder's torch (left mouse on it; it hangs on the cart, on a 4 m lead). Hold left mouse with the look on
-   the plate's edge and walk it along: each edge is welded in eight runs. Welded all round, the plate closes the hole
-   it was cut for. Plate every hole and the panel is sound. Pin holes (4 cm across or less) don't want plates.
+   the plate's edge and walk it along: each edge is welded in eight runs. Once 90% of the runs are laid
+   (`autoDoneShare`), the rest run in by themselves. Welded all round, the plate closes the hole it was cut for.
+   Plate every hole and the panel is sound. Pin holes (4 cm across or less) don't want plates.
+   The weld is drawn as a real MIG bead: a raised crown of overlapping ripples (chevrons along the run) that glows
+   yellow-white as it is laid, cools through orange and dull red in a few seconds, then through straw and blue
+   to grey steel (`bead` in weld.json). The welder sounds: the arc striking, its crackle while it runs, and its
+   snap as it breaks (stand-ins until ElevenLabs takes replace them: Data/Sounds/Workshop/CREDITS.md).
 6. Primer and paint wait until every plate on the panel is welded all round. Painted over, the plates take the paint.
 
 The welding cart is carried as any shed equipment (one click picks it up, the next puts it down at the orange square,
@@ -65,15 +75,23 @@ from the shed.
   (`ServerWeld` every 0.2 s while left mouse is held on an edge; the first send strikes the arc, so a small
   generator has tripped before any run is laid), the welder's plug. The host checks everything again.
 - `UDIWeldSubsystem`: the welders, the hands, `weld.json`, each part's open spots (kept per part and cut).
-- `DIConditionLook`: plates drawn on the part (thin boxes, bare steel or the panel's paint) and a bead for each
-  welded run.
+- `UDIWeldSubsystem::PlaceOn`: the plate placed freely (`Sim/Weld/Plate.h` `PlaceFree`: over the hole under it,
+  its size clamped), then draped on the panel (`Sim/Weld/Drape.h` `DrapeOn`: a grid of rays down the plate's face on
+  to the part's triangles, misses filled from their neighbours) and laid on its mean normal (`LieOn`); refused if
+  it hangs off the panel. Drapes are cached; `SimTest/Weld` checks the drape on every truck's doors (flush within
+  2.5 mm, every run found where it lies).
+- `DIConditionLook`: one procedural mesh a part (`WeldPlates`): per plate a section for the draped plate
+  (`PlateOf`, /Game/Weld/M_DIWeldPlate: blasted steel or the panel's paint) and one for its beads (`BeadOf`: the
+  rippled crown, the run each corner belongs to, and in UV1 when it was laid). /Game/Weld/M_DIWeldBead
+  (`Tools/weld/ue_build_weld.py`, the "weld" builder) glows by black-body colour from the laid time.
 - Co-op: everything goes through the host; the plates replicate with the part's finish.
 
 ## The check
 
 `-DIWeldTest` (`Weld/DIWeldTest`, `Tools/weld/weld_test.ps1` on the PC): the upgrades granted, the cart carried
 to a ranger, her door rusted through and blasted, the small generator tripping on the arc, a plate stuck and
-welded on the field generator, plate after plate until the door is sound, the plates drawn, and the torch's lead
-pulling it back 10 m off. Logs `DI TEST PASS weld`.
+welded on the field generator (finishing itself at 90%, the arc heard), plate after plate until the door is sound,
+the plates drawn (draped plates and hot beads), and the torch's lead pulling it back 10 m off. Logs
+`DI TEST PASS weld`.
 
-**Drawing (8 Dec 2026):** now the hand-authored Niagara system `NS_DIWeld` (sparks, spatter, fume, pool glow) (Docs/WorkshopFx.md); the instanced-mesh drawing described above is gone.
+**Effects (8 Dec 2026):** the arc's sparks, spatter, fume and pool glow are the hand-authored Niagara system `NS_DIWeld` (Docs/WorkshopFx.md). **14 Dec 2026:** plates and beads are the draped procedural meshes above (the instanced boxes are gone).

@@ -133,6 +133,20 @@ add("winch_squeal", WS + "/winch_squeal_0.wav", "A truck winch's slipping safety
 add("cable_ping", WS + "/cable_ping_0.wav", "A strand of a frayed steel winch cable snapping under tension, a sharp "
     "metallic ping%s" % DRY, 1, "one", 1, keep=0.5)
 
+# ---- welding and bodywork (14 Dec 2026): synthesised STAND-INS now (Tools/sound/make_standins.py, ElevenLabs out of
+# credits); fetch these and cut them over the stand-ins once credits return, then move their lines from
+# standin_sounds.sha256 to the ElevenLabs list (check_sounds_elevenlabs.py --write).
+add("weld_arc", WS + "/weld_arc_0.wav", "Close-mic recording of a MIG welder laying a steady weld bead on mild steel sheet in a "
+    "workshop: the crisp crackling sizzle of short-arc welding like bacon frying, even and continuous, with the odd spatter "
+    "pop%s" % DRY, 8, "loop", 2, level=-20)
+add("weld_strike", WS + "/weld_strike_0.wav", "A MIG welder's trigger pulled: the arc strikes with a sharp crack and catches "
+    "into a crackling sizzle%s" % DRY, 2, "one", 2, keep=0.45, level=-6)
+add("weld_stop", WS + "/weld_stop_0.wav", "A MIG welder's trigger let go: the crackling arc stops dead with a last spatter pop, "
+    "then a faint tick of hot steel%s" % DRY, 2, "one", 2, keep=0.5, level=-10)
+add("sand", WS + "/sand_0.wav", "Close-mic recording of an air-powered dual-action orbital sander running on hard body filler "
+    "on a car panel: the motor's high whine, the dry rasp of the sandpaper and the air exhaust hiss, steady%s" % DRY, 8, "loop", 2,
+    level=-20)
+
 # ---- the fault hints: the exhaust's bang after a misfire
 add("exhaust_pop", "Data/Sounds/Faults/exhaust_pop.wav", "One single sharp backfire bang from an old truck's exhaust pipe "
     "after a misfire, a short loud pop with a brief tail%s" % DRY, 1, "one", 2, keep=0.47, rate=48000,

@@ -1971,6 +1971,54 @@
     "round": 0.03
    }
   },
+  "sander": {
+   "id": "sander",
+   "name": "Air sander",
+   "kg": 1.3,
+   "texture": 1024,
+   "lod0": "sander/sander_LOD0.glb",
+   "lod1": "sander/sander_LOD1.glb",
+   "lod2": "sander/sander_LOD2.glb",
+   "triangles": [
+    6368,
+    3184,
+    1272
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.112,
+     -0.0752,
+     -0.0909
+    ],
+    "max": [
+     0.0752,
+     0.0752,
+     0.0345
+    ]
+   },
+   "grip": "the palm dome's waist",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     -0.004
+    ],
+    "along": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.0388,
+    "wide": 0.0388,
+    "round": 0.0388
+   }
+  },
   "screwdriver": {
    "id": "screwdriver",
    "name": "Screwdriver",

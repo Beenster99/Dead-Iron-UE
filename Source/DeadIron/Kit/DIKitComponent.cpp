@@ -544,10 +544,20 @@ void UDIKitComponent::SetViewPose(const FQuat& Turn, const FVector& Nudge)
 	if (UStaticMesh* Model = ADIKitItem::ModelOf(ShownKind)) Shown->SetRelativeTransform(ADIKitItem::GripAt(Model, ViewPlace(ShownKind)));
 }
 
+void UDIKitComponent::SetShownAs(FName Look)
+{
+	if (ShownAsKind == Look && ShownAsFor == Tool) return;
+	ShownAsKind = Look;
+	ShownAsFor = Tool;
+	ShowHands();
+}
+
 void UDIKitComponent::ShowHands()
 {
 	if (!Shown) return;
-	const FName K = Tool;
+	// (The tool drawn as another while it does that one's job: the filler's sander.)
+	// (Only for the tool it was asked for: switched to another, that one is drawn.)
+	const FName K = !Tool.IsNone() && !ShownAsKind.IsNone() && ShownAsFor == Tool ? ShownAsKind : Tool;
 	if (K == ShownKind) return;
 	ShownKind = K;
 	if (K.IsNone())

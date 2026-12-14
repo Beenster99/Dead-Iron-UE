@@ -71,6 +71,21 @@ struct WeldTuning
 	double IdleW = 40;            // plugged in and idle (its fan)
 	int MostPlates = 16;          // plates one part will take
 	double PinCm = 4;             // a hole no bigger across than this is a pin hole: the panel is sound with a few left
+	// The plate in hand moved, sized and turned freely (the person, 14 Dec 2026: "this needs to be freeform for the
+	// user to move, resize and rotate into position"): each wheel step grows or shrinks it this much, or turns it this far.
+	double SizeStepCm = 1;
+	double TurnStepDeg = 5;
+	// Welded this share of its runs, the rest finish themselves (the person, 14 Dec 2026: "When we start welding it can
+	// autocomplete at 90%", as blasting, priming and painting do).
+	double AutoDoneShare = 0.9;
+	// The bead laid (Sim/Weld/Drape.h BeadOf): its width and crown, the ripples' pitch, and how long it glows: white-
+	// orange while laid, dull red by GlowSeconds, its natural colour (grey steel, straw to blue heat tint either
+	// side) once CoolSeconds have passed.
+	double BeadWidthMm = 7;
+	double BeadHeightMm = 1.8;
+	double RipplePitchMm = 3.5;
+	double GlowSeconds = 6;
+	double CoolSeconds = 30;
 };
 bool ReadWeld(const DeadIronSim::Json& Root, WeldTuning& Out, std::string* Why = nullptr);
 const WeldTuning& DefaultTune();
@@ -89,8 +104,10 @@ double OpenCutOf(const DeadIronWorkshop::PartFinish& F);
 std::vector<Spot> OpenSpots(const std::vector<DeadIronWorkshop::GlbPrimitive>& Prims, const std::string& Part, const V3& Pivot, double Cut,
 	double StepM);
 
-// Whether a plate covers a point of its panel: within its edges, and within Depth of its face.
+// Whether a plate covers a point of its panel: within its edges, and within Depth of its face (a plate laid over a
+// curved panel lies on it, not flat: a big one reaches further from its middle's plane, DepthOf).
 bool Covers(const PartPlate& P, const V3& At, double Depth = 0.04);
+double DepthOf(const PartPlate& P, double Least = 0.04);
 // Which spots are under a plate (bWeldedOnly: only welded plates count): under it, or in the hole it was cut
 // for (the patch shaped to the hole closes the whole of it once welded; a long one is cut a strip at a
 // time, so its ends may show past the plate until the panel is sound). LinkM: spots this near are joined.
@@ -105,6 +122,19 @@ std::string StickCheck(const std::string& Part, const DeadIronWorkshop::PartFini
 // within Reach.
 bool Fit(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, const WeldTuning& T, PartPlate& Out,
 	std::string* Why = nullptr);
+// A plate's size kept to what one bought plate's steel will cut to: no more steel than PlateCm square, no longer than
+// LongestCm, no smaller than SmallestCm either way (halves, m).
+void ClampSize(double& HalfU, double& HalfV, const WeldTuning& T);
+// The way across a panel's face a plate turned by Turn (radians) lies along: Turn 0 is the face's own fixed way (from
+// its normal alone, so the plate keeps its turn as it slides over a curve).
+V3 AcrossAt(const V3& N, double Turn);
+// The turn of a plate lying along U on a face looking along N (the inverse of AcrossAt).
+double TurnOf(const V3& N, const V3& U);
+// The plate in hand placed freely: its middle where the look meets the panel (At, part frame), lying on the face
+// there (Toward: its way out, toward the eye), turned Turn, HalfU by HalfV (ClampSize'd). It must lie over an open
+// hole not plated already (Seed: the one nearest its middle). False, and why, if not.
+bool PlaceFree(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, double Turn, double HalfU,
+	double HalfV, const WeldTuning& T, PartPlate& Out, std::string* Why = nullptr);
 // The panel's coat as a number (primer, colour, finish, lacquer): a plate keeps the one it was stuck under.
 int CoatSig(const DeadIronWorkshop::PartFinish& F);
 // Whether a plate wears the panel's paint (sprayed since it was stuck) or is bare steel.
@@ -114,12 +144,15 @@ bool PaintedOver(const PartPlate& P, const DeadIronWorkshop::PartFinish& F);
 V3 Corner(const PartPlate& P, int K);
 // Run Seg's middle (Seg = edge * EdgeSegs + i; edge E from corner E to corner E + 1).
 V3 SegmentMid(const PartPlate& P, int Seg);
-// The run of weld nearest At (part frame) within NearM of an edge, or -1.
+// The run of weld nearest At (part frame) within NearM of an edge, or -1. Measured across the plate's face (where the
+// look meets the panel beside an edge, or the plate on it), so an edge laid over a curve is found all along it.
 int SegmentNear(const PartPlate& P, const V3& At, double NearM);
 // How many runs are welded.
 int RunsWelded(const PartPlate& P);
 // A run laid; true if it wasn't before.
 bool WeldRun(PartPlate& P, int Seg);
+// Once AutoDoneShare of its runs are laid, the rest are laid too (true if it finished it now).
+bool AutoFinish(PartPlate& P, const WeldTuning& T = DefaultTune());
 // The holes still open (bWeldedOnly: only welded plates close them), pin holes left out, biggest first:
 // one of each hole's spots, how many it has, and how far it is across (m).
 struct OpenHole
