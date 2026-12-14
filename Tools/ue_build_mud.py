@@ -192,8 +192,8 @@ spath = DIR + "/M_MudStuck"
 if assets.does_asset_exist(spath):
     assets.delete_asset(spath)
 sm = asset_tools.create_asset("M_MudStuck", DIR, unreal.Material, unreal.MaterialFactoryNew())
-try_set(sm, "material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
 try_set(sm, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+try_set(sm, "material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
 with open(os.path.join(HERE, "mud", "stuck.hlsl"), "r", encoding="utf-8") as f:
     scode = f.read()
 uv = node(sm, unreal.MaterialExpressionTextureCoordinate, -1100, 0)
@@ -215,7 +215,7 @@ for mode, y in ((0, -100), (1, 200)):
         ins.append(ci)
     try_set(c, "inputs", ins)
     mel.connect_material_expressions(uv, "", c, "UV")
-    mel.connect_material_expressions(dcol, "", c, "C")
+    mel.connect_material_expressions(dcol, "RGBA" if decal_color_cls else "", c, "C")  # (its first pin is RGB: A, the box's shape, is only on RGBA)
     mel.connect_material_expressions(node(sm, unreal.MaterialExpressionConstant, -900, y + 80, r=float(mode)), "", c, "Mode")
     outs.append(c)
 scol = node(sm, unreal.MaterialExpressionComponentMask, -400, -150, r=True, g=True, b=True, a=False)
@@ -232,7 +232,13 @@ mel.connect_material_property(snrm, "", unreal.MaterialProperty.MP_NORMAL)
 mel.connect_material_property(srough, "", unreal.MaterialProperty.MP_ROUGHNESS)
 mel.recompile_material(sm)
 assets.save_loaded_asset(sm)
-log("mud: M_MudStuck made (decals for mud on walls and posts)")
+# (A material that fails to compile is drawn as the default one: no instructions, so not a PASS.)
+sn = mel.get_statistics(sm).get_editor_property("num_pixel_shader_instructions")
+if sn > 0:
+    log("mud: M_MudStuck made (decals for mud on walls and posts), %d pixel instructions" % sn)
+else:
+    unreal.log_error("[DeadIron] mud: M_MudStuck did not compile (see LogShaderCompilers above)")
+    ok = False
 
 # ---- The trucks' coats ----
 rt = mud_nodes.atlas()

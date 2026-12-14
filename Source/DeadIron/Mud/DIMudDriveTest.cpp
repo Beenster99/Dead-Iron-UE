@@ -449,21 +449,6 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			else { Fail(TEXT("niagara"), TEXT("the flung mud isn't drawn by NS_DIMudFling (run Tools/ue_build_mud.py)")); return; }
 		}
 		Mud->CleanTruck(T);
-		// A wall 3 m behind her, square across her way (the person's rule 4: mud sticks to a building's wall): her
-		// spinning tyres' rooster tails strike it, and it must keep their mud (FDIMudStuck's decals).
-		if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"), nullptr, LOAD_NoWarn | LOAD_Quiet))
-		{
-			Wall = NewObject<UStaticMeshComponent>(this, TEXT("MudWall"));
-			Wall->SetStaticMesh(Cube);
-			Wall->SetMobility(EComponentMobility::Static);
-			Wall->ComponentTags.Add(TEXT("DINotGround"));
-			Wall->SetCollisionProfileName(TEXT("BlockAll"));
-			Wall->SetupAttachment(GetRootComponent());
-			Wall->RegisterComponent();
-			const FVector A = Ahead();
-			Wall->SetWorldLocationAndRotation(T->GetActorLocation() - A * 560.f + FVector(0, 0, 60.f), A.Rotation());
-			Wall->SetWorldScale3D(FVector(0.3f, 5.0f, 2.5f));
-		}
 		SetBog(true);
 		Controls.bStarter = false;
 		Controls.bHandbrake = false;
@@ -593,6 +578,23 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			Controls.Throttle = Stage == 0 ? 0.85f : 1.f;
 			T->HostSetControls(Controls);
 		}
+		// A wall 2 m behind her back end, square across her way (the person's rule 4: mud sticks to a building's wall):
+		// her spinning tyres' rooster tails strike it, and it must keep their mud (FDIMudStuck's decals). Put up at
+		// 13 s, her foot down: she crawls off from her start, and throws little until she is 10 m from it.
+		if (UStaticMesh* Cube = Wall || In < 13.0 ? nullptr : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			Wall = NewObject<UStaticMeshComponent>(this, TEXT("MudWall"));
+			Wall->SetStaticMesh(Cube);
+			Wall->SetMobility(EComponentMobility::Static);
+			Wall->ComponentTags.Add(TEXT("DINotGround"));
+			Wall->SetCollisionProfileName(TEXT("BlockAll"));
+			// (Put in its place before it is registered, on nothing: a static part can't be moved after.)
+			Wall->SetRelativeLocationAndRotation(T->GetActorLocation() - A * 560.f + FVector(0, 0, 60.f), A.Rotation());
+			Wall->SetRelativeScale3D(FVector(0.3f, 5.0f, 2.5f));
+			Wall->RegisterComponent();
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: the wall stands at %s, %.1f m from her"), *Wall->GetComponentLocation().ToCompactString(),
+				FVector::Dist(Wall->GetComponentLocation(), T->GetActorLocation()) / 100.0);
+		}
 		// (Past 18 s she drives round in a circle, so she stays in the bog.)
 		if (In > 18.0 && Controls.Steer == 0.f)
 		{
@@ -683,12 +685,12 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		}
 		Pass(FString::Printf(TEXT("coat %.2f litres (sill %.0f%%, arches %.0f%%, arch walls %.0f%%, ends %.0f%%, upper side %.0f%%)"), Litres, Sill * 100.0, Arches * 100.0, Inner * 100.0,
 			Back * 100.0, Upper * 100.0));
-		// The wall behind her start: her mud stuck to it (and her back, from the air she drags: "ends", logged above).
+		// The wall behind her: her mud stuck to it (and her back, from the air she drags: "ends", logged above).
 		{
 			const ADIFlungMud* Drawn = TActorIterator<ADIFlungMud>(GetWorld()) ? *TActorIterator<ADIFlungMud>(GetWorld()) : nullptr;
 			const int32 OnWall = Drawn ? Drawn->Stuck().Count() : 0;
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Stuck().Describe() : TEXT("no flung mud"));
-			if (Wall && OnWall < 3)
+			if (!Wall || OnWall < 3)
 			{
 				Fail(TEXT("wall"), FString::Printf(TEXT("only %d splats of mud stuck to the wall behind her"), OnWall));
 				return;

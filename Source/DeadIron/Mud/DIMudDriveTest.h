@@ -15,8 +15,8 @@
 // in her surfaces' own colour (the scene's base colour, so the light doesn't count), each pixel of her placed
 // by its depth into her tyre, her rim, her arch, her sill or her cab: the share of each turned to mud against
 // a least share (none in her cab), mud_look_<view>.png. "DI TEST PASS|FAILED muddrive:<step>" for start,
-// niagara, fling (clods, globs and spray flew), coat (mud stuck to her, where), wall (a wall 3 m behind her
-// start kept her mud: FDIMudStuck's decals), look and moved; the run quits
+// niagara, fling (clods, globs and spray flew), coat (mud stuck to her, where), wall (a wall put up 2 m behind her
+// at 13 s kept her mud: FDIMudStuck's decals), look and moved; the run quits
 // when done.
 #pragma once
 
@@ -79,7 +79,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Cam;
 	UPROPERTY(Transient)
-	TObjectPtr<class UStaticMeshComponent> Wall; // 3 m behind her start: her mud must stick to it
+	TObjectPtr<class UStaticMeshComponent> Wall; // 2 m behind her from 13 s: her mud must stick to it
 	// The look check: one view of her, taken clean and again muddy.
 	struct FLookShot
 	{
