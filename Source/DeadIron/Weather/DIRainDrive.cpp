@@ -268,6 +268,8 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 			FParse::Value(FCommandLine::Get(), TEXT("DIRainDriveFor="), For);
 			if (In > 2.0 * For + 1.0)
 			{
+				// (-DIRainDriveTimesOnly: no pictures after.)
+				if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveTimesOnly"))) { Quit(); return; }
 				// (Timed: now 24 pictures a view, four a second, for what moves,
 				// then the cab 48 times more with each effect in its own colour (di.Rain.Tag).)
 				// (Saving them costs frames, so never while timing.)
