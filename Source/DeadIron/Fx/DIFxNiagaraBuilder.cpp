@@ -625,7 +625,7 @@ FString UDIFxNiagaraBuilder::BuildMudNiagara()
 	// (Tools/mud/niagara_mud.hlsl says what each is.)
 	const TArray<FUserParam> P = {
 		{TEXT("Origin"), Pos}, {TEXT("Dt"), FNiagaraTypeDefinition::GetFloatDef()}, {TEXT("Frame"), FNiagaraTypeDefinition::GetFloatDef()}, {TEXT("ThrowCount"), I}, {TEXT("WheelCount"), I}, {TEXT("Wheels"), Array4()}, {TEXT("ShedStart"), I},
-		{TEXT("ShedCount"), I}, {TEXT("Sheds"), Array4()}, {TEXT("TruckCount"), I}, {TEXT("Trucks"), Array4()}, {TEXT("Tiles"), Array4()},
+		{TEXT("ShedCount"), I}, {TEXT("Sheds"), Array4()}, {TEXT("TruckCount"), I}, {TEXT("Trucks"), Array4()}, {TEXT("Cabs"), Array4()}, {TEXT("Tiles"), Array4()},
 		{TEXT("SpotCount"), I}, {TEXT("Spots"), Array4()},
 		{TEXT("Hits"), Grid, GridOf(2, true)},
 		{TEXT("CoatGrid"), Grid, GridOf(4, false)},

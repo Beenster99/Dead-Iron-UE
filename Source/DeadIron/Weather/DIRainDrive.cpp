@@ -263,7 +263,31 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveShow")))
 		{
-			const int32 Want = In < 60.0 ? 0 : 1;
+			// (-DIRainDriveFor=<seconds a view>, a minute if not said.)
+			float For = 60.f;
+			FParse::Value(FCommandLine::Get(), TEXT("DIRainDriveFor="), For);
+			if (In > 2.0 * For + 1.0)
+			{
+				// (Timed: now 24 pictures a view, four a second, for what moves,
+				// then the cab 48 times more with each effect in its own colour (di.Rain.Tag).)
+				// (Saving them costs frames, so never while timing.)
+				const int32 Shot = Watched < 0 ? 0 : Watched;
+				if (Shot >= 96) { if (Age > ViewAt + 1.0) Quit(); return; }
+				if (Watched < 0 || (Shot == 24 && View != 1) || (Shot == 48 && View != 0))
+				{
+					View = Shot == 24 ? 1 : 0;
+					Look(View);
+					if (Shot == 48) GetWorld()->GetFirstPlayerController()->ConsoleCommand(TEXT("di.Rain.Tag 1"));
+					Watched = Shot;
+					ViewAt = Age + 1.0;
+				}
+				if (Age < ViewAt) return;
+				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/show_%s_%02d.png"), *Folder, Shot >= 48 ? TEXT("tag") : View == 0 ? TEXT("cab") : TEXT("chase"), Shot >= 48 ? Shot - 48 : Shot % 24), false, false);
+				++Watched;
+				ViewAt = Age + 0.25;
+				return;
+			}
+			const int32 Want = In < For ? 0 : 1;
 			if (View != Want || Frames == 0)
 			{
 				if (View != Want) Look(Want);
@@ -287,14 +311,13 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 				FDynamicResolutionStateInfos Res;
 				GEngine->GetDynamicResolutionCurrentStateInfos(Res);
 				const float Share = Res.ResolutionFractionApproximations[GDynamicPrimaryResolutionFraction];
-				UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: show %s: %.2f ms a frame (%.0f fps), worst %.1f ms, GPU %.2f ms, game %.2f, render %.2f, RHI %.2f, drawn at %.0f%%, at %.1f m/s"), Want == 0 ? TEXT("cab") : TEXT("chase"),
-					1000.0 * FrameTime / (Frames - 1), (Frames - 1) / FMath::Max(FrameTime, 1e-6), Worst * 1000.f, GpuTime / (Frames - 1), GameTime / (Frames - 1), RenderTime / (Frames - 1), RhiTime / (Frames - 1), Share * 100.f, T->ShownSnap().Vel.Size() / 100.0);
+				UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: show %s: %.2f ms a frame (%.0f fps), worst %.1f ms, GPU %.2f ms, game %.2f, render %.2f, RHI %.2f, drawn at %.0f%%, at %.1f m/s, to %.1f s"), Want == 0 ? TEXT("cab") : TEXT("chase"),
+					1000.0 * FrameTime / (Frames - 1), (Frames - 1) / FMath::Max(FrameTime, 1e-6), Worst * 1000.f, GpuTime / (Frames - 1), GameTime / (Frames - 1), RenderTime / (Frames - 1), RhiTime / (Frames - 1), Share * 100.f, T->ShownSnap().Vel.Size() / 100.0, FPlatformTime::Seconds() - GStartTime);
 				ViewAt = Age - 1.0;
 				FrameTime = GpuTime = GameTime = RenderTime = RhiTime = 0.0;
 				Worst = 0.f;
 				Frames = 1;
 			}
-			if (In > 121.0) Quit();
 			return;
 		}
 		if (Watched < 0 && !bTrying && !ShowAll(TEXT("speed"), DeltaSeconds)) return;

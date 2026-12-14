@@ -175,6 +175,7 @@ void ADIFlungMud::Feed(const FMudFeed& In)
 	L::SetNiagaraArrayVector4(Fx, TEXT("User.Wheels"), TConstArrayView<FVector4f>(In.Wheels));
 	L::SetNiagaraArrayVector4(Fx, TEXT("User.Sheds"), TConstArrayView<FVector4f>(In.Sheds));
 	L::SetNiagaraArrayVector4(Fx, TEXT("User.Trucks"), TConstArrayView<FVector4f>(In.Trucks));
+	L::SetNiagaraArrayVector4(Fx, TEXT("User.Cabs"), TConstArrayView<FVector4f>(In.Cabs));
 	L::SetNiagaraArrayVector4(Fx, TEXT("User.Tiles"), TConstArrayView<FVector4f>(In.Tiles));
 	L::SetNiagaraArrayVector4(Fx, TEXT("User.Spots"), TConstArrayView<FVector4f>(In.Spots));
 

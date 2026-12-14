@@ -120,8 +120,8 @@ per machine, never sent:
   cover. `OpenToSky` (the exposure's, the sound's) is still one trace up from the eye.
 - **Drips** fall off every edge the picture shows dropping 60 cm or more (roof edges, gutters, sills),
   splashing where they land, for about four minutes after the rain.
-  These are short-lived droplets on an instanced mesh (`M_DIRainSprite`), as are the splashes if
-  `NS_DIRainSplash` isn't there.
+  `NS_DIRunoff` draws them, never inside the nearest truck's cab; only if it isn't there are they short-lived
+  droplets on an instanced mesh (`M_DIRainSprite`), as are the splashes if `NS_DIRainSplash` isn't there.
 - **How they're built.** `Tools/ue_build_weather.py` makes the four materials and then calls
   `UDIWeatherNiagaraBuilder::BuildWeatherNiagara` (editor C++: Unreal's Python can't author Niagara graphs):
   each emitter is the engine's Minimal emitter set to GPU, fixed bounds round the camera, a Spawn Rate read

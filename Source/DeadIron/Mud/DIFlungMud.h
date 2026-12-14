@@ -30,6 +30,7 @@ struct FMudFeed
 	TArray<FVector4f> Wheels;    // seven a wheel
 	TArray<FVector4f> Sheds;     // two a bit knocked off by the jet
 	TArray<FVector4f> Trucks;    // five a truck
+	TArray<FVector4f> Cabs;      // four a truck: the inside of her cab, where none is drawn
 	TArray<FVector4f> Tiles;     // seven a tile of the atlas
 	TArray<FVector4f> Spots;     // two a jet's spot or a daub
 };

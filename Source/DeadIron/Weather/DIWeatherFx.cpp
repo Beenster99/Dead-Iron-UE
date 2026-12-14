@@ -35,6 +35,10 @@
 #include "Vehicle/DITruckCab.h"
 #include "Vehicle/DITruckSubsystem.h"
 
+// What drew that drop? 1: each water effect in its own colour (falling rain green, splashes and pings magenta,
+// run-off cyan; what the game draws itself stays white). For the rain drive's pictures (DIRainDrive).
+static TAutoConsoleVariable<int32> CVarRainTag(TEXT("di.Rain.Tag"), 0, TEXT("1: each rain effect in its own colour, to see which drew a drop"));
+
 namespace DIWeatherFxImpl
 {
 constexpr int32 DataFloats = 6;          // per sprite (M_DIRainSprite): colour (3), alpha, softness, seed
@@ -357,6 +361,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	const double Snowy = FMath::Clamp(Look.Snow, 0.0, 1.0), Rainy = 1.0 - Snowy;
 	const double NearN = NearLayer.Count, FarN = FarLayer.Count;
 	const FVector4 WindV(Wind.X, Wind.Y, Gust, 0.0);
+	const bool bTag = CVarRainTag.GetValueOnGameThread() != 0;
 	const FLinearColor RainTint = DWX::Rain, SnowTint = DWX::SnowTint;
 	Shown = 0;
 
@@ -395,7 +400,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		RainNs->SetVariableVec4(TEXT("User.Gust"), FVector4(Gust, WindDirX, WindDirY, CurtainPhase));
 		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, 0.0, Look.Stretch, 80.0));
 		RainNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(Look.Alpha, Look.FarAlpha, 0.0, 0.0));
-		RainNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		RainNs->SetVariableVec4(TEXT("User.Tint"), bTag ? FVector4(0.0, 3.0, 0.0, 1.0) : FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		RainNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Max(Look.Fall, 300.0));
 		RainNs->SetVariableFloat(TEXT("User.Life"), (float)Life);
 		RainNs->SetVariableFloat(TEXT("User.NearRate"), (float)(RainNear / Life));
@@ -427,7 +432,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	if (SplashNs && SplashNs->IsActive())
 	{
 		CommonNiagara(SplashNs);
-		SplashNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		SplashNs->SetVariableVec4(TEXT("User.Tint"), bTag ? FVector4(3.0, 0.0, 3.0, 1.0) : FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		SplashNs->SetVariableVec4(TEXT("User.Splash"), FVector4(1.0, 0.7, 0.0, 0.0));
 		SplashNs->SetVariableFloat(TEXT("User.SplashRate"), (float)(Splashes * 6.0));   // (six droplets a splash)
 		SplashNs->SetVariableFloat(TEXT("User.RingRate"), (float)Splashes);
@@ -458,7 +463,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	if (RunoffNs && RunoffNs->IsActive())
 	{
 		CommonNiagara(RunoffNs);
-		RunoffNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		RunoffNs->SetVariableVec4(TEXT("User.Tint"), bTag ? FVector4(0.0, 3.0, 3.0, 1.0) : FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		RunoffNs->SetVariableVec4(TEXT("User.Runoff"), FVector4(Pour, FMath::Lerp(0.25, 0.7, FMath::Min(Pour, 1.0)), 0.0, 0.0));
 		RunoffNs->SetVariableVec3(TEXT("User.TruckAt"), At);
 		RunoffNs->SetVariableVec4(TEXT("User.TruckX"), X);
@@ -745,7 +750,9 @@ void ADIWeatherFx::TickSplashes(float Dt)
 
 void ADIWeatherFx::TickDrips(float Dt)
 {
-	if (!Puffs) return;
+	// (NS_DIRunoff draws them, and keeps them out of her cab. Drawn here as well until 14 Dec 2026, twice over, they fell
+	// inside it: an edge is the cover picture's, to 50 cm, so a truck's could be over her driver's knees.)
+	if (!Puffs || RunoffNs) return;
 	// The roofs' and sills' edges near you, from the cover picture: water running off the shed roof and
 	// its gutters in sheets, dripping off a truck's sills, mirrors and bumpers.
 	if ((EavesIn -= Dt) <= 0.0)
