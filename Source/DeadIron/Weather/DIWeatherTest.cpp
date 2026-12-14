@@ -335,7 +335,7 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 		Shoot(TEXT("rain_night.png"));
 		// (-DIRainShotDiag: the night picture taken apart, one light source at a time: Docs/Lighting.md "Night
 		// diagnosis". Where the grey-brown under the clouds and the yellow over everything come from.)
-		Step = FParse::Param(FCommandLine::Get(), TEXT("DIRainShotDiag")) ? 200 : 102;
+		Step = FParse::Param(FCommandLine::Get(), TEXT("DIRainShotDiag")) ? 400 : 102;
 		Age = 0.0;
 		break;
 	case 102:
@@ -374,7 +374,7 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 		Step = 104;
 		Age = 0.0;
 		break;
-	case 200: case 201: case 202: case 203: case 204: case 205: case 206: case 207: case 208: case 209: case 210: case 211: case 212: case 213:
+	case 400: case 401: case 402: case 403: case 404: case 405: case 406: case 407: case 408: case 409: case 410: case 411: case 412: case 413:
 		TickNightDiag(Wx, PC);
 		break;
 	case 104:
@@ -431,25 +431,25 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 	if (Age < 8.0) return;
 	switch (Step)
 	{
-	case 200: Lamps(false); break;
-	case 201: Shoot(TEXT("diag_01_lamps_off.png")); Lamps(true); break;
-	case 202: Shoot(TEXT("diag_00_base.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("0")); break;
-	case 203: Shoot(TEXT("diag_02_no_volfog.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("1")); Cvar(TEXT("r.Fog"), TEXT("0")); break;
-	case 204: Shoot(TEXT("diag_03_no_fog.png")); Cvar(TEXT("r.Fog"), TEXT("1")); Cvar(TEXT("di.SkyNight"), TEXT("0")); break;
-	case 205: Shoot(TEXT("diag_04_no_skylight.png")); Cvar(TEXT("di.SkyNight"), TEXT("-1")); Cvar(TEXT("r.VolumetricCloud"), TEXT("0")); break;
-	case 206: Shoot(TEXT("diag_05_no_clouds.png")); Cvar(TEXT("r.VolumetricCloud"), TEXT("1"));
+	case 400: Lamps(false); break;
+	case 401: Shoot(TEXT("diag_01_lamps_off.png")); Lamps(true); break;
+	case 402: Shoot(TEXT("diag_00_base.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("0")); break;
+	case 403: Shoot(TEXT("diag_02_no_volfog.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("1")); Cvar(TEXT("r.Fog"), TEXT("0")); break;
+	case 404: Shoot(TEXT("diag_03_no_fog.png")); Cvar(TEXT("r.Fog"), TEXT("1")); Cvar(TEXT("di.SkyNight"), TEXT("0")); break;
+	case 405: Shoot(TEXT("diag_04_no_skylight.png")); Cvar(TEXT("di.SkyNight"), TEXT("-1")); Cvar(TEXT("r.VolumetricCloud"), TEXT("0")); break;
+	case 406: Shoot(TEXT("diag_05_no_clouds.png")); Cvar(TEXT("r.VolumetricCloud"), TEXT("1"));
 		if (APostProcessVolume* P = Ppv()) { P->Settings.bOverride_WhiteTemp = true; P->Settings.WhiteTemp = 4300.f; }
 		break;
-	case 207: Shoot(TEXT("diag_06_white_4300.png"));
+	case 407: Shoot(TEXT("diag_06_white_4300.png"));
 		if (APostProcessVolume* P = Ppv()) P->Settings.WhiteTemp = 6500.f;
 		Cvar(TEXT("di.MeterHigh"), TEXT("98"));
-		Step = 212; Age = 0.0; return;
-	case 212: Shoot(TEXT("diag_11_meter_98.png")); Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.NightEvLo"), TEXT("1.5")); break;
-	case 213: Shoot(TEXT("diag_12_ev_lo_1_5.png")); Cvar(TEXT("di.NightEvLo"), TEXT("-99")); LookUp(); Step = 208; Age = 0.0; return;
-	case 208: Shoot(TEXT("diag_07_sky_lamps_on.png")); Lamps(false); break;
-	case 209: Shoot(TEXT("diag_08_sky_lamps_off.png")); Lamps(true); Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 0.1, false); LookDown(); break;
-	case 210: Shoot(TEXT("diag_09_beams_from_above_dry.png")); LookAlong(); break;
-	case 211: Shoot(TEXT("diag_10_dry_along.png")); Step = 104; Age = 0.0; return;
+		Step = 412; Age = 0.0; return;
+	case 412: Shoot(TEXT("diag_11_meter_98.png")); Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.NightEvLo"), TEXT("1.5")); break;
+	case 413: Shoot(TEXT("diag_12_ev_lo_1_5.png")); Cvar(TEXT("di.NightEvLo"), TEXT("-99")); LookUp(); Step = 408; Age = 0.0; return;
+	case 408: Shoot(TEXT("diag_07_sky_lamps_on.png")); Lamps(false); break;
+	case 409: Shoot(TEXT("diag_08_sky_lamps_off.png")); Lamps(true); Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 0.1, false); LookDown(); break;
+	case 410: Shoot(TEXT("diag_09_beams_from_above_dry.png")); LookAlong(); break;
+	case 411: Shoot(TEXT("diag_10_dry_along.png")); Step = 104; Age = 0.0; return;
 	default: break;
 	}
 	++Step;
@@ -519,7 +519,7 @@ void ADIWeatherTest::Tick(float DeltaSeconds)
 	}
 	if (bShots)
 	{
-		if (Step >= 200) TickSurfaceShots(Wx, const_cast<APlayerController*>(PC));
+		if (Step >= 200 && !(Step >= 400 && Step < 500)) TickSurfaceShots(Wx, const_cast<APlayerController*>(PC));
 		else TickShots(Wx, const_cast<APlayerController*>(PC));
 		if (Age > MostSeconds)
 		{
