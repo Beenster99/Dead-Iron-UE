@@ -27,8 +27,12 @@
 #include "Sim/Fix/Diagnosis.h"
 #include "Sim/Fix/Drain.h"
 #include "Sim/Fix/Faults.h"
+#include "Sim/Fix/HandLevers.h"
 #include "Sim/Fix/Service.h"
+#include "Misc/Paths.h"
+#include "Sim/V3/Arrival.h"
 #include "Sim/V3/Pilot.h"
+#include "Sim/Vehicle/SimJson.h"
 #include "Sim/Fix/EngineTests.h"
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
@@ -238,7 +242,15 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 				Out = M->Bounds.Origin;
 				return true;
 			}
-	const V3 D = K->Works.Points[int32(P)] - T->Sim()->Kit().Com;
+	V3 D = K->Works.Points[int32(P)] - T->Sim()->Kit().Com;
+	// (A hand lever on her engine is worked by its knob, at the end of its arm as it lies at rest, not at its
+	// pivot: the pivot sits on the part it's mounted on, hard by others. 0.15.3, the person: on the Scout the
+	// primer's pivot sat against the oil filter, and clicking the filter pumped the primer instead.)
+	if (P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever)
+	{
+		const DeadIronFix::HandLeverShape S = P == EDIServicePoint::Primer ? DeadIronFix::PrimerShape() : DeadIronFix::StopShape();
+		D = D + DeadIronFix::ArmDir(S, 0.0) * S.Length;
+	}
 	Out = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(D));
 	return true;
 }
@@ -287,6 +299,9 @@ FDIExhaustFeed UDIFixComponent::ExhaustFeed(float Rpm) const
 	I.Running = T->ShownRunning();
 	I.Cranking = T->ShownCranking();
 	I.Coolant = Seen.Temp;
+	// (A misfire: the beat her engine's voice drops this frame, so the cough is seen as it is heard.)
+	I.Rough = Seen.Rough;
+	I.Missed = Audio && Audio->MissedNow();
 	I.Size = K->Spec.ExhaustSize;
 	if (const DeadIronSim::VehicleSpec* V = K->Spec.Truck)
 	{
@@ -727,6 +742,37 @@ FString UDIFixComponent::HostInflate(int32 Wheel, float Seconds)
 	return FString();
 }
 
+// (V3 M6, Docs/V3.md) The research workbook, its fault map and how the pilot arrives: read once from Data/V3.
+namespace DIFixV3
+{
+struct FMech
+{
+	DeadIronV3::Research Research;
+	DeadIronV3::FaultMap Map;
+	DeadIronV3::Arrival Arrival;
+	bool bOk = false;
+};
+const FMech& Mech()
+{
+	static FMech M;
+	static bool bRead = false;
+	if (bRead) return M;
+	bRead = true;
+	const std::string Dir = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()));
+	std::vector<std::string> Errors;
+	DeadIronSim::Json Map, Arr;
+	M.bOk = M.Research.Load(Dir, &Errors) && DeadIronSim::Json::ParseFile(Dir + "/Data/V3/fault_map.json", Map) && M.Map.Read(Map, M.Research, &Errors) &&
+			DeadIronSim::Json::ParseFile(Dir + "/Data/V3/arrival.json", Arr);
+	if (M.bOk) M.Arrival = DeadIronV3::ReadArrival(Arr, M.Map, &Errors);
+	for (const std::string& E : Errors)
+	{
+		UE_LOG(LogDIFixTruck, Warning, TEXT("[DeadIron] v3 mech: %s"), UTF8_TO_TCHAR(E.c_str()));
+	}
+	UE_LOG(LogDIFixTruck, Log, TEXT("[DeadIron] v3 mech: %s"), M.bOk ? TEXT("research, fault map and arrival read") : TEXT("not read: the pilot arrives as its base kind would"));
+	return M;
+}
+} // namespace DIFixV3
+
 FString UDIFixComponent::HostDeal(const FString& InCondition)
 {
 	ADITruck* T = Truck();
@@ -747,6 +793,19 @@ FString UDIFixComponent::HostDeal(const FString& InCondition)
 	DeadIronFix::DealCondition(*S, *F, K->Spec, std::string(TCHAR_TO_UTF8(*C)), [Sub]() { return Sub->Random(); });
 	// (Docs/RunningGear.md "Dealt by age") An old truck has picked up running gear faults besides.
 	DeadIronFix::DealGearWear(*S, *F, K->Spec, DeadIronFix::ConditionAge(std::string(TCHAR_TO_UTF8(*C))), [Sub]() { return Sub->Random(); });
+	// (V3 M6) The pilot, its mech switch on, is found with more than its condition's fault: extra faults from the
+	// research, each the game's own, so the player has several to tell apart (Sim/V3/Arrival, Data/V3/arrival.json).
+	if (const DeadIronV3::Variant* V = T->Pilot(); V && V->bMech && C != TEXT("healthy") && DIFixV3::Mech().bOk)
+	{
+		const std::string Cs = TCHAR_TO_UTF8(*C);
+		const bool bRunner = DeadIronFix::ConditionFaults(Cs).empty();
+		const DeadIronSim::VehicleSpec& Kind = K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec();
+		const std::vector<std::string> Extra = DeadIronV3::PickArrival(DIFixV3::Mech().Arrival, DIFixV3::Mech().Map, bRunner, DeadIronFix::FaultsOf(*S, *F, K->Spec),
+			[&Kind](const std::string& G) { const DeadIronFix::FaultDef* D = DeadIronFix::FaultById(G); return D && D->bModelled && DeadIronFix::FaultApplies(*D, Kind); },
+			[Sub]() { return Sub->Random(); });
+		for (const std::string& G : Extra)
+			if (const DeadIronFix::FaultDef* D = DeadIronFix::FaultById(G)) D->Deal(*S, *F, K->Spec, [Sub]() { return Sub->Random(); });
+	}
 	Condition = C;
 	HostPublish();
 	return FString::Printf(TEXT("found '%s': %s"), *C, *HostFaultsText());
@@ -811,10 +870,13 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		if (DeadIronSim::TruckState* S = const_cast<ADITruck*>(T)->SimState()) S->Systems.Charge = 0;
 	// (The revs as the truck draws her: the host's own, a client's newest snapshot, 30 a second.)
 	const float Rpm = FMath::Abs(T->ShownRpm());
-	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
 	if (Audio && K->Spec.Truck) Audio->SetPetrol(K->Spec.Truck->Engine.Petrol);   // (her own running loops; a conversion swaps them)
 	if (Audio) Audio->SetV3(T->Pilot() && T->Pilot()->bAudio);   // (Docs/V3.md: the V3 pilot's own recorded engine)
+	// (11 Dec 2026: every kind's engine from the person's own recordings, Data/Sounds/Engines; the pilot keeps its own.)
+	if (Audio) Audio->SetRecorded(T->Kind.ToString(), float(K->Spec.Truck ? K->Spec.Truck->Engine.MaxRpm : 2400.0));
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
+	// (After her voice: a beat it drops is the cough her exhaust shows, 10 Dec 2026.)
+	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
 	if (Sound) Sound->Feed(T, Seen, Audio, DeltaTime);
 	// Her driver's own machine: what the start hint goes by.
 	const bool bDriven = T->IsLocallyControlled();

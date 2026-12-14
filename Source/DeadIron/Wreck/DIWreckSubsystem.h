@@ -84,6 +84,10 @@ public:
 	TArray<FName> HostSurveyParts(ADITruck* Truck) const;
 	// The survey of her so far, as the plain rules sum it (every machine asks the host's; empty on clients).
 	DeadIronSurvey::Summary HostSummary(ADITruck* Truck) const;
+	// Host: what a buyer sees of her body for a whole-truck sale (Sim/Shop/TruckSale.h): every part the survey
+	// counts that is on her, and how many such parts are gone from her. And the survey's rules (the scores).
+	void HostSaleLook(ADITruck* Truck, std::vector<DeadIronSurvey::PartLook>& Parts, int32& Off) const;
+	const DeadIronSurvey::Tuning& SurveyRules() const { return St; }
 	// A short line for the CB's job list ("" while nothing is surveyed).
 	FString HostShortLine(ADITruck* Truck) const;
 	// Whether enough of her is surveyed for the contract (Survey::Tuning EnoughShare).

@@ -1,4 +1,6 @@
 #include "Workshop/DIWorkshopHands.h"
+
+#include "Loop/DITruckLoop.h"
 #include "DeadIron.h"
 #include "UI/Front/DIStyle.h"
 #include "Game/DISoundBank.h"
@@ -2013,6 +2015,7 @@ void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FNa
 	if (Held || Crane || !HostNearTruck(T, Part)) return;
 	ADILoosePart* L = nullptr;
 	const FString Why = T->HostTakeOff(Part, false, L);
+	if (Why.IsEmpty()) UDITruckLoop::HostWorkedOn(T->Truck(), Pawn());   // (game loop L0: who restored it)
 	if (!Why.IsEmpty() || !L)
 	{
 		ClientSay(Why);
@@ -2107,6 +2110,7 @@ void UDIWorkshopHands::ServerFit_Implementation(UDITeardownComponent* T, FName I
 	const FVector At = Held->GetActorLocation();
 	ADILoosePart* L = Held;
 	const FString Why = T->HostFit(L, Into);
+	if (Why.IsEmpty()) UDITruckLoop::HostWorkedOn(T->Truck(), Pawn());   // (game loop L0: who restored it)
 	if (!Why.IsEmpty())
 	{
 		ClientSay(Why);
@@ -2246,6 +2250,7 @@ void UDIWorkshopHands::ServerHook_Implementation(UDITeardownComponent* T, FName 
 		if (!P || !M || !EyeOf(T->Kind(), Part, M->GetComponentTransform(), Eye) || FVector::Dist(Eye, Hook) > ADIEngineCrane::HookReach * 1.2f) return;
 		ADILoosePart* Out = nullptr;
 		const FString Why = T->HostTakeOff(Part, true, Out);
+		if (Why.IsEmpty()) UDITruckLoop::HostWorkedOn(T->Truck(), Pawn());   // (game loop L0: who restored it)
 		if (!Why.IsEmpty() || !Out)
 		{
 			ClientSay(Why);
@@ -2277,6 +2282,7 @@ void UDIWorkshopHands::ServerUnhook_Implementation(UDITeardownComponent* FitInto
 	if (FitInto && EyeOf(L->Kind(), L->Part(), FitInto->PlaceTransform(L->Part()), Eye) && FVector::Dist(Eye, Hook) <= ADIEngineCrane::HookReach * 1.8f)
 	{
 		const FString Why = FitInto->HostFit(L);
+		if (Why.IsEmpty()) UDITruckLoop::HostWorkedOn(FitInto->Truck(), Pawn());   // (game loop L0: who restored it)
 		if (Why.IsEmpty())
 		{
 			C->HostSetLoad(nullptr);

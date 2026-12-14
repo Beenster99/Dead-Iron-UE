@@ -200,10 +200,15 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 		FString Line;
 		switch (Ev.Kind)
 		{
-		case DeadIronSim::EDeckEvent::Taken: Line = TEXT("The ramps have her: wind her up to the headboard."); break;
+		case DeadIronSim::EDeckEvent::Taken:
+			Line = Ev.Why == "driven on" ? TEXT("She's on the bed. Strap her wheels to the rings, then pump the bed level.") : TEXT("The ramps have her: wind her up to the headboard.");
+			break;
 		case DeadIronSim::EDeckEvent::Home: Line = TEXT("Home at the headboard. Fold the ramps up before you drive."); break;
 		case DeadIronSim::EDeckEvent::LetGo: Line = TEXT("Set down off the ramps: she's a truck again."); break;
-		case DeadIronSim::EDeckEvent::SlidOff: Line = TEXT("She slid off the deck: nothing held her (lashing points hold her whatever the lean)."); break;
+		case DeadIronSim::EDeckEvent::SlidOff:
+			Line = TEXT("She slid off the deck: nothing held her (lashing points hold her whatever the lean).");
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] haul: slid off: %s"), UTF8_TO_TCHAR(Ev.Why.c_str()));
+			break;
 		case DeadIronSim::EDeckEvent::RolledBack: Line = TEXT("She's rolling back along the deck: leave the winch hook on her, or put her handbrake on."); break;
 		case DeadIronSim::EDeckEvent::Stalled: Line = TEXT("The winch can't hold her weight on the slope."); break;
 		case DeadIronSim::EDeckEvent::Refused: Line = UTF8_TO_TCHAR(Ev.Why.c_str()); break;
@@ -217,6 +222,19 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 	if (Events.size() > 256) Events.erase(Events.begin(), Events.end() - 256);
 	for (int32 i = 0; i < MemberTrucks.Num(); i++)
 		if (Members[size_t(i)].Deck) ShowRamps(MemberTrucks[i], Members[size_t(i)]);
+	// A truck on the rails or home is the deck's to place (DeckPlace, each tick): her body kinematic while she
+	// is, back to Chaos where it lets her go (at the ramps' foot, or tipped off), at the speed it left her with.
+	TArray<TWeakObjectPtr<ADITruck>> Now;
+	for (int32 i = 0; i < MemberTrucks.Num(); i++)
+	{
+		const DeadIronSim::DeckMember& M = Members[size_t(i)];
+		if (!M.C || !M.C->Lorry || !IsValid(MemberTrucks[i])) continue;
+		MemberTrucks[i]->HoldOnDeck(true);
+		if (MemberTrucks[i]->OnDeck()) Now.Add(MemberTrucks[i]);
+	}
+	for (const TWeakObjectPtr<ADITruck>& W : OnDecks)
+		if (ADITruck* T = W.Get(); T && !Now.Contains(W)) T->HoldOnDeck(false);
+	OnDecks = MoveTemp(Now);
 }
 
 void UDIHaulSubsystem::ShowRamps(ADITruck* T, const DeadIronSim::DeckMember& M)
@@ -224,10 +242,22 @@ void UDIHaulSubsystem::ShowRamps(ADITruck* T, const DeadIronSim::DeckMember& M)
 	UDITruckRamps* R = UDITruckRamps::Of(T);
 	if (!R || !M.Deck || !M.Haul) return;
 	bool bLoaded = false;
-	for (const DeadIronSim::DeckMember& O : Members)
-		bLoaded = bLoaded || (O.C && O.C->Lorry == M.S);
+	ADITruck* Carried = nullptr;
+	int32 Straps = 0;
+	for (int32 i = 0; i < int32(Members.size()); i++)
+	{
+		const DeadIronSim::DeckMember& O = Members[size_t(i)];
+		if (!O.C || O.C->Lorry != M.S) continue;
+		bLoaded = true;
+		if (!Carried && i < MemberTrucks.Num())
+		{
+			Carried = MemberTrucks[i];
+			Straps = int32(O.C->Straps);
+		}
+	}
 	const DeadIronSim::DeckSpec& D = M.Haul->Deck;
 	R->HostSet(float(M.Deck->Open), M.Deck->Want, float(D.RampLength), D.Tilt, D.Powered, bLoaded);
+	R->HostCarry(Carried, Straps);
 }
 
 void UDIHaulSubsystem::Tell(ADITruck* Lorry, const FString& Line)
@@ -282,6 +312,43 @@ double UDIHaulSubsystem::RampsOpen(const ADITruck* Lorry) const
 {
 	const UDITruckRamps* R = UDITruckRamps::Of(Lorry);
 	return R ? double(R->Open()) : -1.0;
+}
+
+FString UDIHaulSubsystem::HostStrap(ADITruck* Truck, int32 Wheel, bool bOn)
+{
+	BuildMembers(true);
+	const int32 I = MemberTrucks.IndexOfByKey(Truck);
+	if (I == INDEX_NONE) return TEXT("She isn't one of the trucks.");
+	const std::string Why = DeadIronSim::DeckStrap(Members, size_t(I), int(Wheel), bOn);
+	if (!Why.empty()) return UTF8_TO_TCHAR(Why.c_str());
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] haul: %s wheel %d strap %s"), *Truck->GetName(), Wheel, bOn ? TEXT("on") : TEXT("off"));
+	return FString();
+}
+
+bool UDIHaulSubsystem::StrapsOn(const ADITruck* Truck, int32& Done, int32& Need) const
+{
+	Done = 0;
+	Need = 0;
+	const FHaulTruck* H = StateOf(Truck);
+	const ADITruck* L = CarriedOn(Truck);
+	if (!H || !L || !Truck->SimState()) return false;
+	Done = H->C.StrapCount();
+	const DeadIronSim::HaulSpec* Haul = const_cast<UDIHaulSubsystem*>(this)->HaulFor(L);
+	const int32 Wheels = int32(Truck->SimState()->Wheels.size());
+	Need = Haul && Haul->Deck.LashRings > 0 ? FMath::Max(1, FMath::Min(Haul->Deck.StrapsToLash, Wheels)) : 0;
+	return true;
+}
+
+bool UDIHaulSubsystem::IsStrapped(const ADITruck* Truck, int32 Wheel) const
+{
+	const FHaulTruck* H = StateOf(Truck);
+	return H && H->C.Lorry && Wheel >= 0 && Wheel < 32 && (H->C.Straps & (1u << unsigned(Wheel))) != 0;
+}
+
+bool UDIHaulSubsystem::IsLashed(const ADITruck* Truck) const
+{
+	const FHaulTruck* H = StateOf(Truck);
+	return H && H->C.Lorry && H->C.Lashed;
 }
 
 std::vector<DeadIronSim::DeckEvent> UDIHaulSubsystem::TakeEvents()

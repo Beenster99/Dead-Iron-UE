@@ -239,6 +239,7 @@ int32 ADIPropCheck::CheckShop(TArray<FString>& Bad)
 	{
 		const FString Sku = UTF8_TO_TCHAR(I.Sku.c_str());
 		if (I.bShelf) continue;                                                     // tins for the shelf: never a thing
+		if (!I.Stands.empty()) continue;                                            // the engine crane: its own actor, checked by crane_test
 		const bool bThing = I.Aisle == DeadIronShop::EAisle::Parts || I.Aisle == DeadIronShop::EAisle::Upgrades || !I.KitId.empty();
 		if (!bThing)
 		{

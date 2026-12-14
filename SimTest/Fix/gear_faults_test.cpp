@@ -150,7 +150,7 @@ int main()
 {
 	SIMTEST_SECTION("Every running gear fault: on the kinds that have its parts, and only those");
 	{
-		CHECKS(RunningGearFaults().size() == 26, "26 running gear faults");
+		CHECKS(RunningGearFaults().size() == 28, "28 running gear faults (D4's 26 and the V3 pilot's bent shaft and range linkage)");
 		for (const std::string& Id : RunningGearFaults())
 		{
 			const FaultDef* D = FaultById(Id);
@@ -162,7 +162,7 @@ int main()
 			if (!CHECKS(R.Load(K), std::string(K) + " loads")) continue;
 			int Applies = 0;
 			for (const std::string& Id : RunningGearFaults()) Applies += FaultApplies(*FaultById(Id), R.Spec);
-			CHECKS(Applies == 26, std::string(K) + ": every running gear fault can be had");
+			CHECKS(Applies == 28, std::string(K) + ": every running gear fault can be had");
 			R.New();
 			CHECKS(Sound(R), std::string(K) + ": a sound truck has none of them");
 			for (const std::string& Id : RunningGearFaults())

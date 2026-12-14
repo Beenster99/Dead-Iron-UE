@@ -76,6 +76,7 @@ private:
 	bool bLive = false;
 	uint32 HissSeed = 12345;
 	float HissLow = 0.0f;
+	uint64 HissAt = 0;   // where in the recorded hiss
 	TSharedPtr<FDIRadioPipe, ESPMode::ThreadSafe> Pipe;
 	TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> StreamRequest;
 	TSharedPtr<DeadIronRadio::FIcyMp3Decoder> Decoder;

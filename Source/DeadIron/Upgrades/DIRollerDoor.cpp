@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Game/DISoundBank.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "Map/DIEstate.h"
@@ -542,10 +543,12 @@ void ADIRollerDoor::Sounds()
 
 void ADIRollerDoor::Thump(float Hz, float Gain, float Dur)
 {
+	const FVector At = Local(Sp.Mid(), RD::BottomY(St), RD::PlaneZ);
+	// The soundscape's recording (Game/DISoundBank "door_thump"); the computed thump only if it isn't imported.
+	if (DISoundBank::Play(this, TEXT("door_thump"), At, FMath::Clamp(Gain / 0.4f, 0.5f, 1.3f))) return;
 	const UDIRecoverySound::FThump T{Hz, Gain, Dur};
 	float Seconds = 0.f;
 	UDIRecoverySound* S = UDIRecoverySound::NewBurst(this, MakeArrayView(&T, 1), Seconds);
-	const FVector At = Local(Sp.Mid(), RD::BottomY(St), RD::PlaneZ);
 	if (UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, S, At, FRotator::ZeroRotator, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, true))
 	{
 		TWeakObjectPtr<UAudioComponent> Weak(C);

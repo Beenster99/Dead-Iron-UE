@@ -243,6 +243,21 @@ void UDINoticeboardHands::ServerSendAway_Implementation(ADITruck* T)
 	if (!Reply.IsEmpty()) ClientSay(Reply);
 }
 
+void UDINoticeboardHands::SellTruck(ADITruck* T, bool bTake)
+{
+	if (T) ServerSellTruck(T, bTake);
+}
+
+void UDINoticeboardHands::ServerSellTruck_Implementation(ADITruck* T, bool bTake)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!Who || !Shed) return;
+	FString Reply;
+	Shed->HostSellTruck(T, Who, bTake, Reply);
+	if (!Reply.IsEmpty()) ClientSay(Reply);
+}
+
 void UDINoticeboardHands::ClientSay_Implementation(const FString& S)
 {
 	Said = S;

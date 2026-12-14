@@ -356,7 +356,10 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		// (Body filler: its holes closing as it's filled, smooth once sanded.)
 		M->SetScalarParameterValue(TEXT("OpenCut"), float(DeadIronCondition::OpenCut(Cut.Hole, F.Filled)));
 		M->SetScalarParameterValue(TEXT("Sanded"), F.Sanded);
-		M->SetScalarParameterValue(TEXT("Holey"), DeadIronCondition::Holey(Id, TCHAR_TO_UTF8(*Slot.ToString())) ? 1.f : 0.f);
+		// (The slot's tag as the data spells it, lower case: a packaged game keeps one spelling for each FName, the
+		// first one made, and 0.15.2 named every "paint" slot "Paint", so Holey said no and no wreck showed a hole,
+		// the filler's putty with them. Ordered wrecks, 11 Dec 2026. Docs/Condition.md.)
+		M->SetScalarParameterValue(TEXT("Holey"), DeadIronCondition::Holey(Id, TCHAR_TO_UTF8(*Slot.ToString().ToLower())) ? 1.f : 0.f);
 		for (int32 I = 0; I < 4; ++I)
 		{
 			M->SetVectorParameterValue(*FString::Printf(TEXT("Dent%d"), I), Dent[I]);

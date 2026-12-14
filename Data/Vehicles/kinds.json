@@ -1,0 +1,71 @@
+{
+ "_note": "Every kind of vehicle in the game, for the new-vehicle kit (new vehicles plan N0, Docs/NewVehicles.md; Tools/vehicles/kit). class: truck, tracked, swimmer or trailer (Tools/vehicles/kit/places.json says what each needs). findOnly: never on the order sheet or a job, only ever found as a wreck (every new find vehicle; the person, 9 Dec 2026). rarity: common, uncommon or rare (the game loop's scarce big parts read it; a find-only kind must have one). stage: where a new vehicle is in N1-N6 (\"in game\" for today's). skip: a place it is left out of, and why.",
+ "kinds": {
+  "boxtrailer": {
+   "class": "trailer",
+   "findOnly": false,
+   "rarity": "common",
+   "stage": "in game"
+  },
+  "cartrailer": {
+   "class": "trailer",
+   "findOnly": false,
+   "rarity": "common",
+   "stage": "in game"
+  },
+  "carrier": {
+   "class": "truck",
+   "findOnly": false,
+   "rarity": "uncommon",
+   "stage": "in game"
+  },
+  "colossus": {
+   "class": "truck",
+   "findOnly": false,
+   "rarity": "rare",
+   "stage": "in game"
+  },
+  "drover": {
+   "class": "truck",
+   "findOnly": false,
+   "rarity": "uncommon",
+   "stage": "in game"
+  },
+  "ranger": {
+   "class": "truck",
+   "findOnly": false,
+   "rarity": "common",
+   "stage": "in game"
+  },
+  "scout": {
+   "class": "truck",
+   "findOnly": false,
+   "rarity": "common",
+   "stage": "in game"
+  },
+  "sixty": {
+   "class": "trailer",
+   "findOnly": false,
+   "rarity": "rare",
+   "stage": "in game"
+  },
+  "surveyor": {
+   "class": "truck",
+   "findOnly": false,
+   "rarity": "uncommon",
+   "stage": "in game"
+  },
+  "thane": {
+   "class": "tracked",
+   "findOnly": false,
+   "rarity": "rare",
+   "stage": "in game"
+  },
+  "wayfarer": {
+   "class": "truck",
+   "findOnly": false,
+   "rarity": "common",
+   "stage": "in game"
+  }
+ }
+}

@@ -70,6 +70,9 @@ public:
 	// None: as HostOrderAny without second-hand (the list price, fitted out as the yard stands a truck:
 	// the hands-off tests' way in).
 	bool HostOrderIn(FName Kind, APawn* For, FString& Said, FName Condition);
+	// Host: the truck a new game starts with (the Economy setting's start Scout, Contracts/Economy.h), stood
+	// as HostOrderIn would in Condition, for nothing, its engine found in Fix (a Sim/Fix condition).
+	bool HostStandStart(FName Kind, APawn* For, FName Condition, const FString& Fix, FString& Said);
 	// Every machine: what a kind costs now in a condition (0: free, or nothing is charged).
 	int32 PriceIn(FName Kind, FName Condition);
 	// Host: the vehicle the board stood last (null: none, or she is gone).
@@ -80,10 +83,17 @@ public:
 	// ability to unspawn vehicles (to clear room in the shed)"; Your trucks, F2: Send away). Refused, with
 	// Said saying why, while someone sits in it, it hangs on the hoist, or it is hitched to another.
 	bool HostSendAway(class ADITruck* T, APawn* For, FString& Said);
+	// Host: one of the team's own trucks (tagged ADITruck::OwnedTag) sold whole (the economy plan, 9 Dec 2026;
+	// Your trucks, F2: Sell). Not bTake: what a buyer offers, said in Said (UDIShopSubsystem::HostTruckOffer).
+	// bTake: sold for that, the purse paid and the truck gone. Refused as Send away is, and for a truck that
+	// isn't the team's (a customer's or a call-in's wreck). The pounds offered or paid; 0 refused.
+	int32 HostSellTruck(class ADITruck* T, APawn* For, bool bTake, FString& Said);
 	// Host: a saved game's truck stood again (Vehicle/DITruckSaves): one of the yard's ordered ones, as it was.
 	void HostAdopt(class ADITruck* T);
 
 private:
+	// Whether a truck may leave the yard now (Send away, Sell): nobody in it, off the hoist, not hitched.
+	bool CanLetGo(class ADITruck* T, FString& Said);
 	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList, BookList;
 	double BoardsLookedAt = -1.0, SwitchesLookedAt = -1.0, BooksLookedAt = -1.0;
 	// The level's actors tagged Tag, looked for again every 2 s while there are none.
@@ -92,6 +102,9 @@ private:
 	bool bOffersRead = false;
 	TArray<TWeakObjectPtr<ADITruck>> Ordered;
 	TWeakObjectPtr<ADITruck> LastOrdered;
+	// (HostStandStart: the next HostOrderIn stands its truck free, its engine found in StartFix.)
+	bool bStartGift = false;
+	FString StartFix;
 	// Host: who arrived since the last tick (fitted out a tick later, once spawned).
 	TArray<TWeakObjectPtr<AActor>> Arrived;
 	FDelegateHandle SpawnedHandle;

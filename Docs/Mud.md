@@ -108,6 +108,11 @@ uv (`Tools/mud/mud_nodes.py`, through `Tools/wet/wet_nodes.py`); a wheel reads i
 only the coat: ragged by grain, crisp edged, the tread's grooves filled to a level. (Until 2026-12 it also drew
 mud from her dirt bands, flicks and wheel mud: that painted mud on a truck that had never been near any, and went.)
 
+Her coat box is built round her own shown parts only (`UDIMudSubsystem::CoatPart`): not her wheels, nor ropes, straps,
+cables or hoses drawn on her (spline pieces), nor instanced spares parked far off. A box that moves more than 5 cm starts
+her coat again, logged as "coat box changed" (0.13.0: the off-screen wash test lost her coat that way; the count that
+says when to build the box again now counts the same parts as the box).
+
 Custom primitive data on her parts: 10-13 `WetPlane`, 25-32 her coat box axes, 33 her tile, 34 her box's height;
 on a wheel 25-28 its axle and along, 29-32 its turning line and radius, 33 its coat row, 34 its half width
 (`PlaceParts`, `PlaceWheels`). `Tools/ci/cpd_lint.py` checks every index.

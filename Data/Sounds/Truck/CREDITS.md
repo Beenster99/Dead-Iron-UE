@@ -18,3 +18,15 @@ on 7 December 2026, dry, made seamless loops and levelled to -14 dBFS rms.
 | oil_run.wav | oil running out of her sump |
 | trickle.wav | fuel running into the bowl |
 | pour.wav | a can pouring into a filler |
+
+Added 10 December 2026 (every sound from ElevenLabs; Tools/sound/make_elevenlabs.py, in place of computed layers):
+
+| File | For |
+|---|---|
+| fan.wav | a hot engine's cooling fan (loops) |
+| idle_rattle.wav | tin and glass buzzing at a slow idle (loops) |
+| spurt.wav | cracked injector unions spurting (loops) |
+| solenoid_click_00..02.wav | the starter solenoid's click |
+| solenoid_clunk_00..02.wav | the pinion going in; a driveline taking up its slack |
+| stall_00..01.wav | she stalls or boils |
+| cool_tick_00..05.wav | the iron ticking as it cools |

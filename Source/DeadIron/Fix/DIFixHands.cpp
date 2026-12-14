@@ -205,7 +205,6 @@ UDIFixHands::UDIFixHands()
 void UDIFixHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME(UDIFixHands, bTorch);
 }
 
 APawn* UDIFixHands::Pawn() const { return Cast<APawn>(GetOwner()); }
@@ -260,24 +259,26 @@ void UDIFixHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 			W->PrimaryComponentTick.AddPrerequisite(K, K->PrimaryComponentTick);
 		}
 	}
-	// The torch goes where they look (its owner's view; the others', where the pawn aims).
-	if (Torch && bTorch)
-		if (const APawn* P = Pawn())
-		{
-			FVector Eye = P->GetPawnViewLocation();
-			FRotator Rot = P->GetBaseAimRotation();
-			Torch->SetWorldLocationAndRotation(Eye + Rot.Vector() * 30.f + FVector(0, 0, -15.f), Rot);
-		}
-	if (GetOwnerRole() == ROLE_Authority)
+	// The torch: on while it is in their left hand (the kit's, replicated: Kit/DIKitComponent TorchInLeft), off
+	// put away; it shines where they look (its owner's view; the others', where the pawn aims), from the left
+	// hand, low.
 	{
-		// The torch is a tool: put away, it goes off.
-		const UDIKitComponent* K = Kit();
-		if (bTorch && K && K->InHand() != TEXT("torch"))
+		const UDIKitComponent* TK = Kit();
+		const bool bOn = TK && TK->TorchInLeft();
+		if (bOn != bTorch)
 		{
-			bTorch = false;
+			bTorch = bOn;
 			OnRep_Torch();
 		}
 	}
+	if (Torch && bTorch)
+		if (const APawn* P = Pawn())
+		{
+			const FVector Eye = P->GetPawnViewLocation();
+			const FRotator Rot = P->GetBaseAimRotation();
+			const FVector Right = FRotationMatrix(Rot).GetUnitAxis(EAxis::Y);
+			Torch->SetWorldLocationAndRotation(Eye + Rot.Vector() * 30.f - Right * 16.f + FVector(0, 0, -15.f), Rot);
+		}
 	if (LocalPC())
 	{
 		Local(DeltaTime);
@@ -413,13 +414,6 @@ void UDIFixHands::Local(float Dt)
 	{
 		HoldOn = EDIServicePoint::None;
 		return; // (a menu or the backpack is up)
-	}
-	// The torch: on or off with a click, wherever you look.
-	if (K->InHand() == TEXT("torch") && DI_PRESSED(Work))
-	{
-		bTorch = !bTorch;
-		OnRep_Torch();
-		if (GetOwnerRole() != ROLE_Authority) ServerTorch(bTorch);
 	}
 	if (AtWasteDrum(Dt))
 	{
@@ -877,13 +871,6 @@ void UDIFixHands::HostSay(const FString& S)
 void UDIFixHands::ClientSay_Implementation(const FString& S)
 {
 	if (UDIKitComponent* K = Kit()) K->Say(S);
-}
-
-void UDIFixHands::ServerTorch_Implementation(bool bOn)
-{
-	const UDIKitComponent* K = Kit();
-	bTorch = bOn && K && K->InHand() == TEXT("torch");
-	OnRep_Torch();
 }
 
 void UDIFixHands::ServerCap_Implementation(UDIFixComponent* F, EDIServicePoint P, bool bOpen)

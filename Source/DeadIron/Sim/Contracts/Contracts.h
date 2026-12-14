@@ -13,6 +13,7 @@
 // (Source/DeadIron/Contracts) steps it, replicates what players see and saves it.
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,16 @@ struct Offer
 	double WorkSeconds = 0.0;  // 0: no clock
 	std::vector<Goal> Goals;
 	std::string Seed; // the poster's own key
+	// (Game loop L2, Docs/Loop.md "Stage L2": a commission) Never lost however late: past its clock it pays
+	// less a little at a time down to its LateFloor (below 0: the book's own Tuning::LateFloor) and stays there.
+	bool bNeverLost = false;
+	double LateFloor = -1.0;
+	// (Closing the game loop L1, Docs/Loop.md) What the job asks of the truck that does it, in the forms
+	// Sim/Loop/Capability.h's Need reads ("crane:2000", "tow:7000", "winch"); none for most work. The board
+	// shows them and Book::Take refuses a card no truck of the team's can do (SetCanDo).
+	std::vector<std::string> Needs;
+	// A run of standing work (Sim/Loop/Standing.h): the arrangement's id ("standing:3"), "" for other work.
+	std::string Standing;
 };
 
 struct Contract
@@ -75,12 +86,27 @@ struct Contract
 	double Posted = 0.0, Taken = 0.0, Ended = 0.0;
 	int Paid = 0;
 	std::string TakenBy;
+	// (L1) The team's truck it was done with, as a person says it ("the Colossus you dragged out of the
+	// bog"), and what that added to the pay (the own-restoration bonus, IFacts::CreditFor). Saved.
+	std::string WorkedWith;
+	int Bonus = 0;
 };
 
 // What the world answers when goals are checked.
+// What the world says of the team's truck that did a job, once its goals hold (L1, Docs/Loop.md).
+struct Credit
+{
+	std::string Truck;   // as a person says it ("the Ranger", "the Colossus you dragged out of the bog"); "" none
+	double PayShare = 0; // more pay, as a share of what the job pays (the own-restoration bonus)
+	int Rep = 0;         // more reputation
+	std::string Why;     // the ledger's line for the extra ("Your own restoration")
+};
+
 struct IFacts
 {
 	virtual bool Holds(const Contract& C, const Goal& G) const = 0;
+	// Asked once, when a contract's goals all hold, before it is paid. (Default: nobody in particular.)
+	virtual Credit CreditFor(const Contract&) const { return Credit(); }
 	virtual ~IFacts() = default;
 };
 
@@ -103,6 +129,10 @@ struct Tuning
 	std::vector<int> RepPerTier = {1, 2, 3, 5, 8};      // reputation a done contract of each tier gives
 	std::vector<int> TierAt = {0, 4, 12, 26, 48};       // the reputation each tier opens at
 	int MostTaken = 4;        // how many contracts the team may hold at once
+	// (The Economy setting, Contracts/Economy.h: set from the game's level, not tuning.json.)
+	double PayShare = 1.0;    // times every contract's pay, when it is posted (to the nearest £5)
+	int Rent = 0;             // the yard's rent, taken every RentSeconds of the book's clock (0: none)
+	double RentSeconds = 7.0 * 3600.0;
 	static Tuning Read(const DeadIronSim::Json& J);
 };
 
@@ -131,6 +161,9 @@ class Book
 public:
 	explicit Book(const Tuning& T = Tuning());
 	void SetTuning(const Tuning& T) { Tune = T; }
+	// A new game on T (its Economy level's numbers): the purse at T's start money, the level remembered
+	// as an Award (EconomyAward), so a saved game keeps it. Only on a book nothing has happened in yet.
+	bool Begin(const Tuning& T, const std::string& EconomyId);
 	const Tuning& GetTuning() const { return Tune; }
 
 	// Posts an offer; returns its id, or 0 if its tier isn't open yet (unless bEvenIfLocked).
@@ -140,10 +173,27 @@ public:
 	// The poster changes where an open contract is thought to be and what it pays (a CB caller asked
 	// for another clue: a narrower wedge, a little less pay). Offered or taken ones only.
 	bool Amend(int Id, const Wedge& Where, int NewPay);
+	// The poster rewrites an open contract's brief (a wreck's weather outlook, Docs/Loop.md "Weather windows").
+	// Offered or taken ones only; false if it is the same.
+	bool Rebrief(int Id, const std::string& Brief);
+	// The poster holds an offer on the board Seconds longer (a wreck the weather has shut off waits for its
+	// window). Offered ones with a board clock only.
+	bool Hold(int Id, double Seconds);
 	// The poster takes an untaken offer away.
 	bool Withdraw(int Id, double Now);
+	// (Game loop L2) The poster sets what an open contract pays (a commission's customer agreeing a price
+	// once they have looked the truck over: its base and the extras met). Offered or taken ones only.
+	bool Reprice(int Id, int NewPay);
 	// The team gives a taken contract up: it counts as lost.
 	bool GiveUp(int Id, double Now);
+	// A taken contract the poster ends as done with nothing paid and no reputation (standing work agreed:
+	// its card comes off the board, the runs are paid).
+	bool Close(int Id, double Now);
+	// (L1) Who answers whether the team can do an offer's needs: "" if a truck of the team's can, else
+	// what is missing in words ("needs a crane (2 t)"). Take refuses an offer with needs it can't do. Not
+	// saved: the game sets it.
+	void SetCanDo(std::function<std::string(const Offer&)> Fn) { CanDo = std::move(Fn); }
+	std::string MissingFor(const Offer& O) const { return CanDo && !O.Needs.empty() ? CanDo(O) : std::string(); }
 	// Offers run out, taken contracts go late or are lost, done ones are paid. Returns how many changed.
 	int Step(double Now, const IFacts& Facts);
 
@@ -160,6 +210,9 @@ public:
 	// Paid once: Id says what for. False if it was paid before.
 	bool Award(const std::string& Id, const std::string& Label, int Amount, double Now);
 	bool WasAwarded(const std::string& Id) const;
+	const std::vector<std::string>& Awards() const { return Got; }
+	// The rents taken so far (Tuning::Rent); Step takes the next when the clock passes it.
+	int RentsTaken() const { return Rents; }
 
 	int Reputation() const { return Rep; }
 	// The highest tier on offer, 1..5.
@@ -190,8 +243,9 @@ private:
 	std::vector<Contract> List;
 	std::vector<LedgerLine> Lines;
 	std::vector<std::string> Got;
-	int Money = 0, Rep = 0, NextId = 1, Changes = 0;
+	int Money = 0, Rep = 0, NextId = 1, Changes = 0, Rents = 0;
 	double Time = 0.0;
+	std::function<std::string(const Offer&)> CanDo;
 	Contract* Mutable(int Id);
 	void End(Contract& C, Stage S, double Now);
 };

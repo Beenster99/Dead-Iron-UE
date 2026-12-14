@@ -453,6 +453,22 @@ const TArray<FString>& ADISoundCheck::Required()
 			 TEXT("gear3"), TEXT("gear4"), TEXT("spray_B")})
 		R.Add(FString::Printf(TEXT("Fix/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Fix/hit_A_%02d"), I));
+	// (11 Dec 2026) Every truck's engine from the person's own recordings (Data/Sounds/Engines/engines.json): every set's
+	// loops, cranks, catches, stop and stall, and the knock and tap behind them.
+	{
+		const DeadIronSim::RecordedEngines& Rec = UDIEngineAudio::Recorded();
+		for (const auto& Pair : Rec.Sets)
+		{
+			const DeadIronSim::RecordedSet& S = Pair.second;
+			for (const DeadIronV3::BedLoop& L : S.Bed.Loops) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(L.Name.c_str()));
+			for (const DeadIronSim::RecordedCrank& C : S.Cranks) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(C.Name.c_str()));
+			for (const DeadIronSim::RecordedCatch& C : S.Catches) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(C.Name.c_str()));
+			for (const std::string* N : {&S.Bed.Stop, &S.Bed.Stall})
+				if (!N->empty()) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(N->c_str()));
+		}
+		for (const DeadIronSim::RecordedLayer* L : {&Rec.Knock, &Rec.Tap})
+			if (!L->Name.empty()) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(L->Name.c_str()));
+	}
 	// The workshop's tools (Workshop/DIWorkshopHands.cpp) and the solenoid's click and the lift pump.
 	for (const TCHAR* N : {TEXT("blast_0"), TEXT("blast_on_0"), TEXT("blast_off_0"), TEXT("spray_gun_0"), TEXT("drop_C"), TEXT("torque_beep_0"), TEXT("telephone_ring_0")}) R.Add(FString::Printf(TEXT("Workshop/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/ratchet_A_%02d"), I));
@@ -469,6 +485,9 @@ const TArray<FString>& ADISoundCheck::Required()
 	// A cab's switches (Vehicle/DITruck PressCabControl), its doors, bonnet and boot (Workshop/DITeardownComponent
 	// MulticastSwung): the 0.13.0 playtest heard none of them on the Scout.
 	for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_switch_%d"), I));
+	// (10 Dec 2026) a roller door's thumps and the ping's call tone, recorded (Upgrades/DIRollerDoor, Ping/DIPing).
+	for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_door_thump_%d"), I));
+	R.Add(TEXT("Workshop/sc_ping_0"));
 	for (const TCHAR* N : {TEXT("cab_door_open_0"), TEXT("cab_door_open_1"), TEXT("cab_door_shut_0"), TEXT("cab_door_shut_1"), TEXT("bonnet_open_0"), TEXT("bonnet_shut_0"), TEXT("bonnet_shut_1")})
 		R.Add(FString::Printf(TEXT("Workshop/%s"), N));
 	return R;
@@ -513,14 +532,14 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 	Age = DISoundCheckRun::Elapsed();
 	if (!bPlayed && Age >= 3.0)
 	{
-		Stage(TEXT("playing the idle loop, a clink, a bird and the computed pipes"));
+		Stage(TEXT("playing the idle loop, a clink, a bird and a truck's engine bay"));
 		// A moment of the recorded sounds and a bird, whatever the hour and the weather.
 		bPlayed = true;
 		if (USoundBase* Idle = UDIEngineAudio::SoundOf(TEXT("Fix"), TEXT("idle")))
 			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Idle, 0.6f)) C->FadeOut(2.5f, 0.f);   // sound-reach: 2D, the sound check
 		if (USoundBase* Clink = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("clink_A_00"))) UGameplayStatics::PlaySound2D(this, Clink, 0.8f);   // sound-reach: 2D, the sound check
 		if (ADIAmbience* Amb = ADIAmbience::Get(this)) Amb->CallNow(DeadIronSim::EBird::Blackbird);
-		// And a truck's computed pipes and engine bay at idle (her recorded loops lie under them in the game).
+		// And a truck's engine-bay voice at idle (her recorded layers and fault hints; no computed pipes since 10 Dec 2026).
 		Pipes = NewObject<UDITruckEngineVoice>(this, TEXT("DIEngineAudioPipesCheck"));
 		Pipes->Setup(6, 2800.0, TEXT("ranger"), 7u);
 		DeadIronSim::FLayerFeed Idle;
@@ -531,6 +550,38 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 		Pipes->Feed(560.f, 0.15f, 0.f, 1.f, Idle, 0.016f);
 		if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Pipes, 0.6f)) C->FadeOut(2.5f, 0.f);   // sound-reach: 2D, the sound check
 	}
+	// The engine beside the listener: off till 4.5 s, cranking till 6 s, then idling; read at 9 s.
+	if (bPlayed)
+	{
+		if (!EngineCheck)
+		{
+			EngineCheck = NewObject<UDIEngineAudio>(this, TEXT("DIEngineAudioCheck"));
+			SetRootComponent(EngineCheck);
+			EngineCheck->RegisterComponent();
+			// (11 Dec 2026) A Ranger's engine from the person's own recordings: its crank, catch and idle loops.
+			EngineCheck->SetRecorded(TEXT("ranger"), 2700.f);
+		}
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			FVector Ear, Front, Right;
+			PC->GetAudioListenerPosition(Ear, Front, Right);
+			SetActorLocation(Ear + Front * 300.0);
+		}
+		const float Dt = FMath::Max(DeltaSeconds, 0.001f);
+		if (bEngineRead) EngineCheck->Feed(0.f, 0.f, false, false, 0.f, 80.f, 560.f, Dt);
+		else if (Age < 4.5) EngineCheck->Feed(0.f, 0.f, false, false, 0.f, 20.f, 560.f, Dt);
+		else if (Age < 6.0) EngineCheck->Feed(150.f, 0.3f, true, false, 0.f, 20.f, 560.f, Dt);
+		else EngineCheck->Feed(600.f, 0.15f, false, true, 0.f, 40.f, 560.f, Dt);
+		if (!bEngineRead && Age >= 9.0)
+		{
+			bEngineRead = true;
+			EngineWanted = EngineCheck->LoopsWanted();
+			EngineSounding = EngineCheck->LoopsSounding();
+			Stage(*FString::Printf(TEXT("engine idling: %d of %d loops sounding"), EngineSounding, EngineWanted));
+		}
+	}
+	if (bPlayed && LayeredAt == -1.0 && Age >= 4.0) PlayLayered();
+	if (LayeredAt >= 0.0) WatchLayered();
 	if (!bDone && Age >= WaitSeconds)
 	{
 		bDone = true;
@@ -538,6 +589,49 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 		DISoundCheckRun::bVerdict = true;
 		Run();
 		UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+	}
+}
+
+void ADISoundCheck::PlayLayered()
+{
+	LayeredAt = Age;
+	Stage(*FString::Printf(TEXT("playing all %d recorded sounds at once"), Required().Num()));
+	for (const FString& R : Required())
+	{
+		FString Folder, Name;
+		R.Split(TEXT("/"), &Folder, &Name);
+		USoundBase* S = UDIEngineAudio::SoundOf(*Folder, Name);
+		if (!S) continue;   // (counted as missing in Run)
+		FDISoundCheckLayer L;
+		L.Name = R;
+		L.Start = Age;
+		L.Len = S->GetDuration();
+		// (Kept after it ends, to read when it did.)
+		UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, S, 0.2f, 1.f, 0.f, nullptr, false, false);   // sound-reach: 2D, the sound check
+		L.bLost = C == nullptr;
+		Layered.Add(C);
+		LayerRuns.Add(L);
+	}
+}
+
+void ADISoundCheck::WatchLayered()
+{
+	const bool bClose = Age >= LayeredAt + 5.0;
+	for (int32 I = 0; I < LayerRuns.Num(); ++I)
+	{
+		FDISoundCheckLayer& L = LayerRuns[I];
+		UAudioComponent* C = Layered[I];
+		if (!C || L.End >= 0.0) continue;
+		if (Age < LayeredAt + 0.2) continue;   // (give the mixer a moment to start them)
+		if (!C->IsPlaying()) L.End = Age;
+		else if (C->IsVirtualized()) L.bLost = true;
+		if (bClose && C->IsPlaying()) C->Stop();
+	}
+	if (bClose)
+	{
+		for (int32 I = 0; I < LayerRuns.Num(); ++I)
+			if (LayerRuns[I].End < 0.0) LayerRuns[I].End = LayeredAt + 5.0;
+		LayeredAt = -2.0;   // (watched; Run reads LayerRuns)
 	}
 }
 
@@ -584,7 +678,8 @@ void ADISoundCheck::Run()
 			Bad.Add(TEXT("the recorded engine fault hints (Data/Sounds/Faults) were not all read"));
 		const DeadIronSim::FRecordedLayers* L = UDITruckSound::RecordedLayers();
 		if (!L || L->GearWhine.empty() || L->BrakeSqueal.empty() || L->Horn.empty() || L->Rumble.empty() || L->GearWhineFault.empty() || L->AxleWhine.empty() ||
-			L->Release.empty() || L->Grind.empty() || L->OilRun.empty() || L->Trickle.empty() || L->Pour.empty())
+			L->Release.empty() || L->Grind.empty() || L->OilRun.empty() || L->Trickle.empty() || L->Pour.empty() || L->Fan.empty() || L->Rattle.empty() ||
+			L->Spurt.empty() || L->Click.empty() || L->Clunk.empty() || L->Stall.empty() || L->Tick.empty())
 			Bad.Add(TEXT("the soundscape's recorded truck layers (Data/Sounds/Truck) were not all read"));
 		const DeadIronSim::FRecordedNature* N = DIRecordedNature();
 		bool bBirds = N != nullptr;
@@ -593,7 +688,8 @@ void ADISoundCheck::Run()
 		if (!N || !N->AnyWind() || !N->AnyRain() || N->Leaves.empty() || N->Needles.empty() || !bBirds)
 			Bad.Add(TEXT("the soundscape's recorded outdoors (Data/Sounds/Nature) were not all read"));
 		const DeadIronSim::FRecordedGround* Gr = UDITruckSound::RecordedGround();
-		if (!Gr || Gr->Gravel.empty() || Gr->Earth.empty() || Gr->Grass.empty() || Gr->Mud.empty())
+		if (!Gr || Gr->Gravel.empty() || Gr->Earth.empty() || Gr->Grass.empty() || Gr->Mud.empty() || Gr->Lugs.empty() || Gr->Rumble.empty() ||
+			Gr->Howl.empty() || Gr->Air.empty() || Gr->Scrape.empty() || Gr->Stones.empty() || Gr->Thud.empty() || Gr->Clank.empty())
 			Bad.Add(TEXT("the soundscape's recorded ground (Data/Sounds/Ground) was not all read"));
 		const DeadIronSim::FRecordedWater* Wa = UDIWaterVoice::Recorded();
 		if (!Wa || !Wa->AnyBurn() || Wa->Wash.empty() || Wa->Plunges.empty())
@@ -601,7 +697,26 @@ void ADISoundCheck::Run()
 		if (!UDIRecoverySound::MotorRecording()) Bad.Add(TEXT("the recorded winch motor (Data/Sounds/Recovery) was not read"));
 	}
 	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
-	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's computed pipes made nothing"));
+	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's engine-bay voice made nothing"));
+	// Her recorded engine once she fires (0.15.0: the starter and then silence).
+	if (!bEngineRead) Bad.Add(TEXT("the recorded engine was never run"));
+	else if (EngineWanted == 0) Bad.Add(TEXT("the recorded engine idled with no loop wanted (its loops not imported?)"));
+	else if (EngineSounding < EngineWanted) Bad.Add(FString::Printf(TEXT("the recorded engine idled with only %d of its %d loops sounding"), EngineSounding, EngineWanted));
+	// Every recorded sound layered at once: each must play its length (or the 5 s watched) without being dropped.
+	TArray<FString> Cut;
+	for (const FDISoundCheckLayer& L : LayerRuns)
+	{
+		// (Played for less than most of its length, or of the 5 s watched: cut off.)
+		const double Want = 0.8 * FMath::Min(double(L.Len), 5.0) - 0.1;
+		if (L.bLost || L.End - L.Start < Want) Cut.Add(FString::Printf(TEXT("%s %.1f/%.1f s%s"), *L.Name, FMath::Max(L.End - L.Start, 0.0), FMath::Min(L.Len, 5.f), L.bLost ? TEXT(" dropped") : TEXT("")));
+	}
+	if (LayerRuns.Num() == 0) Bad.Add(TEXT("the recorded sounds were never played layered"));
+	else if (LayeredAt != -2.0) Bad.Add(TEXT("the layered sounds were not watched to the end"));
+	else if (Cut.Num())
+	{
+		TArray<FString> First(Cut.GetData(), FMath::Min(Cut.Num(), 12));
+		Bad.Add(FString::Printf(TEXT("%d of %d sounds layered at once were cut off or dropped (%s%s)"), Cut.Num(), LayerRuns.Num(), *FString::Join(First, TEXT(", ")), Cut.Num() > First.Num() ? TEXT(", ...") : TEXT("")));
+	}
 	// (Only trucks within earshot: Unreal makes no sound beyond its falloff, so a far truck's voices never run.)
 	FVector Ear = FVector::ZeroVector, Front, Right;
 	bool bEar = false;
@@ -634,8 +749,8 @@ void ADISoundCheck::Run()
 	const FDISettings& S = FDISettings::Get();
 	const FString Volumes = FString::Printf(TEXT("volumes master %.2f engines %.2f effects %.2f world %.2f"), S.Master, S.Engine, S.Sfx, S.Ambience);
 	if (S.Master <= 0.f) { UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)")); }
-	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, %d/%d trucks in earshot heard (%d further off), window %s, %d voices; %s"),
-		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, TrucksHeard, Trucks, TrucksFar, bFocusedAtStart ? TEXT("in front") : TEXT("behind another (heard anyway)"), MaxVoices, *Volumes);
+	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, engine %d/%d loops, %d sounds layered, %d/%d trucks in earshot heard (%d further off), window %s, %d voices; %s"),
+		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, EngineSounding, EngineWanted, LayerRuns.Num(), TrucksHeard, Trucks, TrucksFar, bFocusedAtStart ? TEXT("in front") : TEXT("behind another (heard anyway)"), MaxVoices, *Volumes);
 	// (Had the window gone behind another during the check: a silent output then says it was the focus, not the sound.)
 	if (!FApp::HasFocus()) { UE_LOG(LogDeadIron, Display, TEXT("sound: the check's window was behind another window when it ended")); }
 	if (Bad.Num() == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail); }

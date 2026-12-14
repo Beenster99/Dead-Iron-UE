@@ -48,6 +48,9 @@ public:
 	const FString& LastSaid() const { return Said; }
 	// The owner's machine: send a vehicle away for good (Your trucks, F2; UDIShedSubsystem::HostSendAway).
 	void SendAway(ADITruck* T);
+	// The owner's machine: sell one of the team's trucks whole (Your trucks, F2; UDIShedSubsystem::HostSellTruck):
+	// not bTake, the host says what a buyer offers; bTake, it is sold for that.
+	void SellTruck(ADITruck* T, bool bTake);
 	// The owner's machine: the light switch you stand at, looking at it (null: none); flip it (as Interact does).
 	AActor* AtSwitch() const { return Switch.Get(); }
 	void FlipLights();
@@ -66,6 +69,8 @@ private:
 	void ServerSwitch();
 	UFUNCTION(Server, Reliable)
 	void ServerSendAway(ADITruck* T);
+	UFUNCTION(Server, Reliable)
+	void ServerSellTruck(ADITruck* T, bool bTake);
 	UFUNCTION(Server, Reliable)
 	void ServerTakeContract(int32 Id);
 	FString Said;

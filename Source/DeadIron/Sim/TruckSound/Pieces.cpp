@@ -1,5 +1,7 @@
 #include "TruckSound/Pieces.h"
 
+#include <cstdio>
+
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -108,6 +110,37 @@ bool LoadRecordedGround(const std::string& Dir, FRecordedGround& Out, std::strin
 			continue;
 		}
 		Out.Rate = R;
+	}
+	const std::pair<const char*, std::vector<float>*> More[] = {
+		{"lugs", &Out.Lugs}, {"road_rumble", &Out.Rumble}, {"howl", &Out.Howl}, {"air_past", &Out.Air}, {"scrape", &Out.Scrape}};
+	for (const auto& F : More)
+	{
+		double R = 0;
+		if (!ReadWav16(Dir + "/" + F.first + ".wav", *F.second, R) || F.second->size() < 2)
+		{
+			F.second->clear();
+			bAll = false;
+			if (Why) *Why += std::string(Why->empty() ? "" : ", ") + F.first + ".wav unreadable";
+		}
+	}
+	const std::pair<const char*, std::vector<std::vector<float>>*> Sets[] = {{"stones", &Out.Stones}, {"thud", &Out.Thud}, {"clank", &Out.Clank}};
+	for (const auto& T : Sets)
+	{
+		T.second->clear();
+		for (int k = 0; k < 32; k++)
+		{
+			char Name[64];
+			std::snprintf(Name, sizeof(Name), "%s_%02d.wav", T.first, k);
+			std::vector<float> One;
+			double R = 0;
+			if (!ReadWav16(Dir + "/" + Name, One, R) || One.size() < 2) break;
+			T.second->push_back(std::move(One));
+		}
+		if (T.second->empty())
+		{
+			bAll = false;
+			if (Why) *Why += std::string(Why->empty() ? "" : ", ") + T.first + "_00.wav unreadable";
+		}
 	}
 	return bAll;
 }

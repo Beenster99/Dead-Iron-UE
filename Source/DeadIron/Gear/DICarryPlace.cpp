@@ -1,4 +1,5 @@
 #include "Gear/DICarryPlace.h"
+#include "Engine/OverlapResult.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
@@ -16,6 +17,7 @@
 #include "Kit/DIKitItem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckReach.h"
+#include "Workshop/DITeardownComponent.h"
 
 const FName FDICarryPlace::ShelfTag(TEXT("DIShelf"));
 
@@ -246,10 +248,31 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	const FVector Loc = At - Turn.RotateVector(Bottom) + FVector(0.0, 0.0, 0.2);
 	ActorAt = FTransform(Turn, Loc, Scale);
 	// Room for it there: nothing it would be put down into (her body, another part, someone).
-	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
-	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
+	// (Its own height less a centimetre and a half, from 2.7 cm over the spot: a 48 cm jerry can on a board with
+	// 49 cm over it was refused, its box lifted 3 cm into the board above, 0.13.0 playtest.)
+	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z - 1.5));
+	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 1.0);
 	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q)
 		&& !IntoTruckPart(World, Centre, Turn, Half);
+	WhyNot.Reset();
+	if (!bOk)
+	{
+		if (bTooBigForShelf) WhyNot = TEXT("too big for the board");
+		else if (IntoTruckPart(World, Centre, Turn, Half)) WhyNot = TEXT("into a truck's part");
+		else
+		{
+			TArray<FOverlapResult> Into;
+			World->OverlapMultiByChannel(Into, Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
+			for (const FOverlapResult& O : Into)
+				if (O.bBlockingHit && O.GetComponent())
+					WhyNot += (WhyNot.IsEmpty() ? TEXT("into ") : TEXT(", ")) + O.GetComponent()->GetOwner()->GetActorNameOrLabel() + TEXT(".") + O.GetComponent()->GetName();
+		}
+		// (And the room over the spot, straight up to whatever is there: a board above, a shelf's top.)
+		FHitResult Over;
+		const double Headroom = World->LineTraceSingleByChannel(Over, At + FVector(0.0, 0.0, 1.0), At + FVector(0.0, 0.0, 200.0), ECC_PhysicsBody, Q) ? Over.Distance + 1.0 : 200.0;
+		WhyNot += FString::Printf(TEXT(" (a box %s about %s; %.0f cm clear over the spot, it stands %.0f cm)"), *(Half * 2.0).ToCompactString(), *Centre.ToCompactString(),
+			Headroom, Ext.Z * 2.0);
+	}
 	bShown = true;
 }
 
@@ -329,6 +352,16 @@ bool FDICarryPlace::OntoLoadSpace(APawn* P, APlayerController* PC, const FVector
 			&& FDILoadSpace::RidesOn(Hit.GetActor()) != T)
 			return false;
 	}
+	// Nor through her own panels: a space seen only through her sides, her cab or her canopy isn't where you
+	// look (0.13.0, the person: "I have to move the object a long way from the vehicle when I want to put it
+	// down otherwise it just snaps back on the vehicle": looking at the ground beside the Scout, the look
+	// crossed the height of the floor behind her seats inside her). Her parts as drawn, not her body's box.
+	if (const UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>())
+	{
+		double Met = 0.0;
+		const FName First = Td->PartAt(Eye, Look, BestAim.Along, Met);
+		if (!First.IsNone() && Met < BestAim.Along - 25.0) return false;
+	}
 	const FTransform F = S.Frame();
 	Yaw = float(FRotator::NormalizeAxis(F.Rotator().Yaw + BestRel));
 	FaceYaw = float(Face);
@@ -343,8 +376,10 @@ bool FDICarryPlace::OntoLoadSpace(APawn* P, APlayerController* PC, const FVector
 	// Room for it there (her own body's box aside): nothing it would go into, nothing already riding there.
 	FCollisionQueryParams Room(Q);
 	Room.AddIgnoredActor(T);
-	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
-	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
+	// (Its own height less a centimetre and a half, from 2.7 cm over the spot: a 48 cm jerry can on a board with
+	// 49 cm over it was refused, its box lifted 3 cm into the board above, 0.13.0 playtest.)
+	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z - 1.5));
+	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 1.0);
 	const FCollisionShape Shape = FCollisionShape::MakeBox(Half);
 	const bool bFree = !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, Shape, Room)
 		&& !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_Visibility, Shape, Room);

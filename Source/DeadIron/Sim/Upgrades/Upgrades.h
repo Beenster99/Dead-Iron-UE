@@ -35,7 +35,8 @@ struct FLight
 struct FUpgrade
 {
 	std::string Id, Name, Group, Gives, Stage;
-	int Price = 0;
+	int Price = 0;                       // on the game's Economy level (FCatalogue::Reprice)
+	int ListPrice = 0;                   // as upgrades.json sets it (the Fair level's)
 	bool bBuilt = false;                 // on sale now (else listed as coming with its stage)
 	std::vector<std::string> Needs;      // owned first
 	std::vector<std::string> Taps;       // kit kinds always to hand by its props (Data/Kit/items.json)
@@ -68,6 +69,8 @@ public:
 	bool Read(const DeadIronSim::Json& J, std::string* Error = nullptr);
 	bool ReadText(const std::string& Text, std::string* Error = nullptr);
 	const std::vector<FUpgrade>& All() const { return List; }
+	// Every price on an Economy level (Sim/Contracts/Economy.h): list price times Prices, to the pound.
+	void Reprice(double Prices);
 	const FUpgrade* Find(const std::string& Id) const;
 	// The stage's words for the board ("with the CB radio").
 	std::string StageWords(const std::string& Stage) const;

@@ -68,6 +68,7 @@ void UDIKitComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(UDIKitComponent, BusyTools);
 	DOREPLIFETIME_CONDITION(UDIKitComponent, Packed, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UDIKitComponent, bSquirt, COND_SkipOwner);
+	DOREPLIFETIME(UDIKitComponent, bLeftTorch);
 }
 
 APawn* UDIKitComponent::Pawn() const { return Cast<APawn>(GetOwner()); }
@@ -78,6 +79,8 @@ APlayerController* UDIKitComponent::LocalPC() const
 	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
 	return PC && PC->IsLocalController() ? PC : nullptr;
 }
+
+const FName UDIKitComponent::TorchKind(TEXT("torch"));
 
 void UDIKitComponent::BeginPlay()
 {
@@ -90,7 +93,14 @@ void UDIKitComponent::BeginPlay()
 	Shown->SetupAttachment(GetOwner()->GetRootComponent());
 	Shown->RegisterComponent();
 	Shown->SetVisibility(false);
+	LeftShown = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("KitInLeftHand"));
+	LeftShown->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	LeftShown->SetCastShadow(false);
+	LeftShown->SetupAttachment(GetOwner()->GetRootComponent());
+	LeftShown->RegisterComponent();
+	LeftShown->SetVisibility(false);
 	ShowHands();
+	ShowLeft();
 }
 
 void UDIKitComponent::EndPlay(const EEndPlayReason::Type Reason)
@@ -277,6 +287,12 @@ void UDIKitComponent::UseKey(int32 Key)
 	if (Want.IsNone())
 	{
 		Say(FString::Printf(TEXT("Nothing on key %s: put something there from your backpack (%s)"), *KeyLabel(Key), *FDIPrompts::Key(EDIKey::Backpack)));
+		return;
+	}
+	// The torch: into the left hand or away, whatever the right hand holds (busy or not).
+	if (Want == TorchKind)
+	{
+		ServerSetTorch(!bLeftTorch);
 		return;
 	}
 	if (!BusyBy.IsNone())
@@ -469,6 +485,45 @@ void UDIKitComponent::OnRep_Hands() { ShowHands(); }
 void UDIKitComponent::HideInHand(bool bHide)
 {
 	if (Shown && Shown->bHiddenInGame != bHide) Shown->SetHiddenInGame(bHide);
+	bLeftHidden = bHide;
+	if (LeftShown && LeftShown->bHiddenInGame != bHide) LeftShown->SetHiddenInGame(bHide);
+}
+
+void UDIKitComponent::OnRep_Left() { ShowLeft(); }
+
+void UDIKitComponent::ShowLeft()
+{
+	if (!LeftShown) return;
+	if (!bLeftTorch)
+	{
+		LeftShown->SetVisibility(false);
+		return;
+	}
+	// Its right-hand place (Sim/Avatar/ToolGrip ToolView) mirrored to the left: across the view's (or the body's)
+	// up-ahead plane. (A torch is round about its own length: the mirror of its grip is the same grip.)
+	USceneComponent* Parent = GetOwner()->GetRootComponent();
+	UCameraComponent* Cam = nullptr;
+	if (const APawn* P = Pawn(); P && P->IsLocallyControlled()) Cam = GetOwner()->FindComponentByClass<UCameraComponent>();
+	const FTransform R = ADIKitItem::ViewOf(TorchKind, Cam != nullptr);
+	const FRotator Rot = R.Rotator();
+	const FTransform L(FRotator(Rot.Pitch, -Rot.Yaw, -Rot.Roll), FVector(R.GetLocation().X, -R.GetLocation().Y, R.GetLocation().Z));
+	LeftShown->AttachToComponent(Cam ? (USceneComponent*)Cam : Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	if (UStaticMesh* Model = ADIKitItem::ModelOf(TorchKind))
+	{
+		LeftShown->SetStaticMesh(Model);
+		LeftShown->SetRelativeTransform(ADIKitItem::GripAt(Model, L));
+	}
+	else
+	{
+		FString MeshPath;
+		FVector Size;
+		FLinearColor Colour;
+		ADIKitItem::ShapeOf(TorchKind, MeshPath, Size, Colour);
+		if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *MeshPath)) LeftShown->SetStaticMesh(M);
+		LeftShown->SetRelativeTransform(FTransform(FRotator(-80.f, 0.f, 0.f), L.GetLocation(), Size / 100.f));
+	}
+	LeftShown->SetHiddenInGame(bLeftHidden);
+	LeftShown->SetVisibility(true);
 }
 
 FTransform UDIKitComponent::ViewPlace(FName K) const
@@ -569,7 +624,7 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 	{
 		const float X = X0 + i * (Cell + Gap);
 		const FName K = HotBar.IsValidIndex(i) ? HotBar[i] : NAME_None;
-		const bool bOn = i == 0 ? HandsEmpty() : (!K.IsNone() && K == Holding);
+		const bool bOn = i == 0 ? HandsEmpty() : (!K.IsNone() && (K == Holding || (K == TorchKind && bLeftTorch)));
 		FCanvasTileItem Back(FVector2D(X, Y0), FVector2D(Cell, 44.f), bOn ? FLinearColor(0.9f, 0.7f, 0.3f, 0.55f) : FLinearColor(0.f, 0.f, 0.f, 0.4f));
 		Back.BlendMode = SE_BLEND_Translucent;
 		Canvas->DrawItem(Back);
@@ -677,6 +732,11 @@ void UDIKitComponent::ClearHandsBusy(FName By)
 void UDIKitComponent::HostSetTool(FName Kind)
 {
 	if (GetOwnerRole() != ROLE_Authority) return;
+	if (Kind == TorchKind)
+	{
+		HostSetTorch(true);
+		return;
+	}
 	// (Busy with another area's thing: only the tools it lets come out with it, or putting one away.)
 	if (!BusyBy.IsNone() && !Kind.IsNone() && !BusyTools.Contains(Kind)) return;
 	if (!Kind.IsNone() && !DIKit::IsTool(Kind)) return;
@@ -689,6 +749,15 @@ void UDIKitComponent::HostSetTool(FName Kind)
 	Tool = Kind;
 	OnRep_Hands();
 }
+
+void UDIKitComponent::HostSetTorch(bool bIn)
+{
+	if (GetOwnerRole() != ROLE_Authority || bLeftTorch == bIn) return;
+	bLeftTorch = bIn;
+	OnRep_Left();
+}
+
+void UDIKitComponent::ServerSetTorch_Implementation(bool bIn) { HostSetTorch(bIn); }
 
 bool UDIKitComponent::HostTake(ADIKitItem* Item)
 {
@@ -849,6 +918,12 @@ void UDIKitComponent::ServerEmptyHands_Implementation()
 			return;
 		}
 		BusyLetGo.Broadcast(BusyBy);
+		return;
+	}
+	// (Nothing in the right hand: key 1 puts the torch away.)
+	if (!Carried && Tool.IsNone() && bLeftTorch)
+	{
+		HostSetTorch(false);
 		return;
 	}
 	if (Carried) HostDropCarried();

@@ -26,6 +26,8 @@ void ADIContractState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADIContractState, NextTierAt);
 	DOREPLIFETIME(ADIContractState, bFreeTruckUsed);
 	DOREPLIFETIME(ADIContractState, bCharging);
+	DOREPLIFETIME(ADIContractState, Economy);
+	DOREPLIFETIME(ADIContractState, SurveyedKinds);
 	DOREPLIFETIME(ADIContractState, Now);
 	DOREPLIFETIME(ADIContractState, Contracts);
 }
@@ -42,6 +44,14 @@ void ADIContractState::OnRep_Contracts()
 {
 	++Seen;
 	if (UDIContractSubsystem* S = UDIContractSubsystem::Get(this)) S->OnChanged.Broadcast();
+}
+
+void ADIContractState::MulticastFound_Implementation(const FString& Name)
+{
+	// (New vehicles plan N0b: the first time the team finds a kind, the book grows in front of them.)
+	LastLine = FString::Printf(TEXT("New to the yard: the %s. Its section is in the parts book, its manual on the shelf and its chart on the fault board"), *Name);
+	LastLineAt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: %s"), *LastLine);
 }
 
 void ADIContractState::MulticastPaid_Implementation(const FString& Label, int32 Amount, int32 PurseNow)

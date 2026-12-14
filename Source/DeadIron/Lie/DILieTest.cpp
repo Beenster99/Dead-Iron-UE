@@ -1,4 +1,5 @@
 #include "Lie/DILieTest.h"
+#include "Engine/OverlapResult.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -101,7 +102,18 @@ FVector ADILieTest::FreeWay(float Dist) const
 	for (int32 i = 0; i < 8; ++i)
 	{
 		const FVector Dir = FRotator(0.f, P->GetActorRotation().Yaw + 45.f * i, 0.f).Vector();
-		if (!GetWorld()->SweepTestByChannel(At, At + Dir * Dist, FQuat::Identity, ECC_Pawn, Shape, Q)) return Dir;
+		if (GetWorld()->SweepTestByChannel(At, At + Dir * Dist, FQuat::Identity, ECC_Pawn, Shape, Q)) continue;
+		// (And room to stand up wherever the roll ends along it: 9 Dec, with the bay's Ranger in its place,
+		// the roll took them under her and lie:getoff found them unable to get up.)
+		const float Stand = GetDefault<ADICharacter>()->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+		const FCollisionShape Up = FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius(), Stand);
+		const FVector Feet = At - FVector(0, 0, Cap->GetScaledCapsuleHalfHeight() + 2.f);
+		bool bRoom = true;
+		// (Every 25 cm from a metre on: checked at half, three quarters and the whole way only, a roll of 2 m
+		// on a 3 m way ended under the shed's bench, 9 Dec.)
+		for (float D = FMath::Min(100.f, Dist); D <= Dist + 1.f && bRoom; D += 25.f)
+			bRoom = !GetWorld()->OverlapBlockingTestByChannel(Feet + Dir * D + FVector(0, 0, Stand + 3.f), FQuat::Identity, ECC_Pawn, Up, Q);
+		if (bRoom) return Dir;
 	}
 	return FVector::ZeroVector;
 }
@@ -228,9 +240,13 @@ void ADILieTest::Tick(float DeltaSeconds)
 		Pass(TEXT("getup"));
 		// A truck: any there is, or one ordered as a player would.
 		UDITruckSubsystem* T = UDITruckSubsystem::Get(this);
+		// (The nearest Ranger to them (low enough that there's no standing under her), within 60 m: the last in the list was often a deal truck the director had just
+		// stood out on the estate, 600 m off, 9 Dec.)
 		if (T)
 			for (ADITruck* Tr : T->All())
-				if (IsValid(Tr)) Truck = Tr;
+				if (IsValid(Tr) && Tr->Kind == FName(TEXT("ranger")) && FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < 6000.0 &&
+					(!Truck.IsValid() || FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < FVector::Dist(Truck->GetActorLocation(), P->GetActorLocation())))
+					Truck = Tr;
 		if (!Truck.IsValid())
 		{
 			FString Why;
@@ -247,15 +263,25 @@ void ADILieTest::Tick(float DeltaSeconds)
 			if (StepAge < 4.0) return;
 			if (UDITruckSubsystem* T = UDITruckSubsystem::Get(this))
 				for (ADITruck* Tr : T->All())
-					if (IsValid(Tr)) Truck = Tr;
+					if (IsValid(Tr) && Tr->Kind == FName(TEXT("ranger")) && FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < 6000.0 &&
+						(!Truck.IsValid() || FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < FVector::Dist(Truck->GetActorLocation(), P->GetActorLocation())))
+						Truck = Tr;
 			if (!Truck.IsValid()) return Fail(TEXT("under"), TEXT("the truck ordered never came"));
 		}
 		if (StepAge < (bOrdered ? 6.0 : 1.0)) return;
+		if (StepAge < (bOrdered ? 6.1 : 1.1))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("lie test: under %s (%s), %.0f m from them, at %s"), *Truck->GetName(), *Truck->Kind.ToString(),
+				FVector::Dist(Truck->GetActorLocation(), P->GetActorLocation()) / 100.0, *Truck->GetActorLocation().ToCompactString());
+		}
 		if (!bTapped)
 		{
 			// Beside her, on whichever side has floor and room to stand (3 m off her middle, nearer if need be).
 			const FVector Mid = TruckMiddle();
-			const FVector Side = Truck->GetActorRightVector().GetSafeNormal2D();
+			// (Across her: her actor's X. Her nose is her actor's -Y, so its right vector runs along her, and on
+			// a Ranger stood over the bay's pit "65 cm off her middle" put them down in the pit, where there is
+			// room to stand, 9 Dec.)
+			const FVector Side = Truck->GetActorForwardVector().GetSafeNormal2D();
 			bool bStood = false;
 			for (const float Off : {300.f, -300.f, 250.f, -250.f, 350.f, -350.f, 200.f, -200.f})
 			{
@@ -294,7 +320,24 @@ void ADILieTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.5) return;
 		if (!bTapped)
 		{
-			if (P->RoomToStand()) return Fail(TEXT("under"), TEXT("under her middle, there is room to stand"));
+			if (P->RoomToStand())
+			{
+				// (What of hers is near them, for whoever reads the log: her boxes for people on foot and where they are.)
+				const FVector At = P->GetActorLocation();
+				UE_LOG(LogDeadIron, Display, TEXT("lie test: room to stand at %s; she is at %s turned %s, bounds middle %s"), *At.ToCompactString(),
+					*Truck->GetActorLocation().ToCompactString(), *Truck->GetActorRotation().ToCompactString(), *TruckMiddle().ToCompactString());
+				TArray<UPrimitiveComponent*> Prims;
+				Truck->GetComponents<UPrimitiveComponent>(Prims);
+				for (const UPrimitiveComponent* C : Prims)
+				{
+					if (!C || C->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block) continue;
+					const FBox B = C->Bounds.GetBox();
+					if (B.ComputeSquaredDistanceToPoint(At) > FMath::Square(300.0)) continue;
+					UE_LOG(LogDeadIron, Display, TEXT("lie test:   %s (%s) %s..%s"), *C->GetName(), C->IsCollisionEnabled() ? TEXT("on") : TEXT("off"),
+						*B.Min.ToCompactString(), *B.Max.ToCompactString());
+				}
+				return Fail(TEXT("under"), TEXT("under her middle, there is room to stand"));
+			}
 			bTapped = true;
 			StepAge = 0.5;
 			Tap(EDIKey::Lie);
@@ -369,7 +412,8 @@ void ADILieTest::Tick(float DeltaSeconds)
 		if (Off > float(DeadIronLie::FCreeper::Length)) return Fail(TEXT("creeper"), FString::Printf(TEXT("it's %.0f cm from them, not under them"), Off));
 		Pass(TEXT("creeper (a left click on its pad)"));
 		Way = FreeWay(300.f);
-		if (Way.IsZero()) Way = FreeWay(150.f);
+		// (Never less than a second's roll, about 2 m: a 1.5 m way checked, a roll of 2 m ended under the bench.)
+		if (Way.IsZero()) Way = FreeWay(240.f);
 		if (Way.IsZero()) return Fail(TEXT("roll"), TEXT("no clear floor round the creeper"));
 		From = P->GetActorLocation();
 		Next();
@@ -394,7 +438,21 @@ void ADILieTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		if (StepAge < 1.1) { From = Creeper->GetActorLocation(); return; }
 		if (StepAge < 2.0) return;
-		if (P->IsLying()) return Fail(TEXT("getoff"), TEXT("the lie key didn't get them up off it"));
+		if (P->IsLying())
+		{
+			// (Whether there was room to stand where they rolled to, and what is over them.)
+			const FVector At = P->GetActorLocation();
+			TArray<FOverlapResult> Over;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DILieTestOver), false, P);
+			Q.AddIgnoredActor(Creeper.Get());
+			GetWorld()->OverlapMultiByChannel(Over, At + FVector(0, 0, StandHalf()), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(32.f, StandHalf() - 2.f), Q);
+			FString What;
+			for (const FOverlapResult& O : Over)
+				if (O.bBlockingHit && O.GetComponent())
+					What += FString::Printf(TEXT(" %s.%s"), O.GetActor() ? *O.GetActor()->GetActorNameOrLabel() : TEXT("?"), *O.GetComponent()->GetName());
+			return Fail(TEXT("getoff"), FString::Printf(TEXT("the lie key didn't get them up off it (at %s, the creeper at %s; %s; over them:%s)"), *At.ToCompactString(),
+				*From.ToCompactString(), P->RoomToStand() ? TEXT("room to stand") : TEXT("no room to stand"), What.IsEmpty() ? TEXT(" nothing") : *What));
+		}
 		if (G->RiderOf(Creeper.Get())) return Fail(TEXT("getoff"), TEXT("the gear still has them on it"));
 		if (!FDICreeper::Free(Creeper.Get())) return Fail(TEXT("getoff"), TEXT("it isn't free to lie on or pick up"));
 		if (FVector::Dist(Creeper->GetActorLocation(), From) > 2.f) return Fail(TEXT("getoff"), TEXT("it moved after they got off"));

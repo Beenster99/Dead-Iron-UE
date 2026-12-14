@@ -65,6 +65,9 @@ public:
 
 	// Every machine: the upgrades on a truck now, with how much of its effect each still gives (1 sound).
 	DeadIronVehicleUpgrades::Fitted FittedOn(const ADITruck* Truck) const;
+	// (Game loop L0, Docs/Loop.md) Her tuning as Retune builds it: her kind's, the engine in her bay (Engine; None
+	// her own), then her working upgrades' edits (F). False if her kind has no tuning.
+	bool TuningFor(const ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F, FName Engine, DeadIronSim::Json& Out);
 	// (V6) Every machine: her build sheet (Sim/VehicleUpgrades/BuildSheet), what is on her and what each
 	// changed, weighed against her allowance: the pause menu's Your trucks page.
 	DeadIronVehicleUpgrades::Sheet SheetOf(const ADITruck* Truck) const;

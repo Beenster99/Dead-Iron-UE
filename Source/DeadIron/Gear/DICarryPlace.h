@@ -34,6 +34,8 @@ struct FDICarryPlace
 	TWeakObjectPtr<const AActor> For;
 	bool bShown = false;
 	bool bOk = false;
+	// (Tests) Why the square is red, when it is: too big for the board, what it would go into, or a truck's part.
+	FString WhyNot;
 	// The square is on a shelf's board (a shed prop tagged ShelfTag) and not on the floor.
 	bool bShelf = false;
 	// The square is on a truck's load space (null: not): her floor, or her roof (bRoof).

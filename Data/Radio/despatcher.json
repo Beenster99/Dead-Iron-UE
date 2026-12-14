@@ -53,6 +53,18 @@
       "runs": "it runs, it just can't get out",
       "mood": "fed up"
     },
+    "lowLoader": {
+      "what": "it won't roll at all and wants carrying to the yard on a deck",
+      "rolls": "no, nothing turns",
+      "runs": "no",
+      "mood": "fed up"
+    },
+    "liftAndRight": {
+      "what": "it's on its side in a ditch with nothing to winch from, and wants lifting upright with a crane",
+      "rolls": "not on its side",
+      "runs": "they didn't try",
+      "mood": "embarrassed"
+    },
     "towHome": {
       "what": "it's broken down and wants towing to the yard",
       "rolls": "yes, it rolls",

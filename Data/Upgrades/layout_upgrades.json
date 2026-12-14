@@ -450,11 +450,11 @@
      "label": "workshop radio",
      "prop": "shed_radio",
      "at": [
-      -1152.5,
-      880
+      1161,
+      1278
      ],
-     "yaw": -90,
-     "z": 160,
+     "yaw": 90,
+     "on": "desk@0.76",
      "collide": "box"
     },
     {

@@ -265,7 +265,8 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// Her lamps, with her master switch on (V4: lamp upgrades add to her own headlamps' load).
 	if (t.Master)
 	{
-		const double Load = (t.Lights ? T.Lamps.Head + T.Lamps.Extra : 0.0) + (t.WorkLights ? T.Lamps.Work : 0.0);
+		const double Load = (t.Lights ? T.Lamps.Head + T.Lamps.Extra : 0.0) + (t.WorkLights ? T.Lamps.Work : 0.0) +
+			(t.Searchlight ? T.Lamps.Search : 0.0) + (t.Beacons ? T.Lamps.Beacons : 0.0);
 		s.Charge = std::fmax(0.0, s.Charge - Load * T.Lamps.Drain * dt);
 	}
 	// (Her dynamo or alternator off her: nothing charges.)
@@ -478,7 +479,8 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	const auto& IG = E.Ignition;
 
 	// Fuel reaches the cylinders only with the pump's stop lever at run and fuel, not air, in the line.
-	const bool fuelOn = FuelArrives(T, s) && !e.Seized;
+	// (V3: a failed injection pump passes none of the fuel that reaches it.)
+	const bool fuelOn = FuelArrives(T, s) && !e.Seized && !InjectionFailed(T, t);
 	e.Injecting = fuelOn && rpm > 40;
 
 	// Catching: turned fast enough for long enough, with fuel, she fires (the starter, or a bump start).

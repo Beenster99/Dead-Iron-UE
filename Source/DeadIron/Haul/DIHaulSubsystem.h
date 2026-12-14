@@ -54,6 +54,14 @@ public:
 	double RampsOpen(const ADITruck* Lorry) const;
 	// Why Lorry's rails aren't taking the truck her winch's hook is on (the haul test's log).
 	FString WhyNotTaken(ADITruck* Lorry);
+	// Ratchet straps over a carried truck's wheels to her deck's lashing rings (a car transporter's bed):
+	// "" when done, else why not. Wheel is her wheel's index in her spec.
+	FString HostStrap(ADITruck* Truck, int32 Wheel, bool bOn);
+	// Straps on a carried truck's wheels and how many hold her down; false if she isn't carried.
+	bool StrapsOn(const ADITruck* Truck, int32& Done, int32& Need) const;
+	bool IsStrapped(const ADITruck* Truck, int32 Wheel) const;
+	// Held down on her deck (home and lashed, or strapped down) so she rides whatever the lean.
+	bool IsLashed(const ADITruck* Truck) const;
 	// What the deck did since the last call (the test reads it).
 	std::vector<DeadIronSim::DeckEvent> TakeEvents();
 
@@ -73,6 +81,8 @@ private:
 	// The decks' view of every truck (rebuilt once a tick, or when the hands need it).
 	std::vector<DeadIronSim::DeckMember> Members;
 	TArray<ADITruck*> MemberTrucks;
+	// Trucks held kinematic on a deck (ADITruck::HoldOnDeck), to give back to Chaos once let go.
+	TArray<TWeakObjectPtr<ADITruck>> OnDecks;
 	int64 MembersTick = -1;
 	// (Game thread, PrepareStep) a copy of Members and the lorries with ramps by their index in it, for
 	// AddPulls on the physics thread: the game thread may rebuild Members (HostToggleRamps) mid-step.

@@ -16,7 +16,7 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
 | `Source/DeadIron/Weather/DIWeatherFx.*` | `ADIWeatherFx`: the rain, snow, splashes and ground mist round the camera (Niagara GPU systems), the cover picture, drips off roofs and spray |
 | `Source/DeadIron/Weather/DIWeatherNiagaraBuilder.*` | Editor only: builds `NS_DIRain`, `NS_DIRainSplash`, `NS_DISnow`, `NS_DIMist` (called by `ue_build_weather.py`) |
 | `Tools/weather/niagara_weather.hlsl` | Those systems' particle spawn and update code, one section an emitter stack |
-| `Source/DeadIron/Sim/Weather/Snow.*`, `Source/DeadIron/Sim/Vehicle/SnowGround.h` | Cold and snow: the air, snow lying and thawing, the sky in snow, grip and drag, drifts ("Snow" below) |
+| `Source/DeadIron/Sim/Weather/Snow.*`, `Source/DeadIron/Sim/Vehicle/SnowGround.h` | Cold and snow: the air, snow lying and thawing, the sky in snow, grip and drag, drifts ("Snow" below); frost in the ground, which firms soft ground (game loop L5, Docs/Loop.md "Weather windows") |
 | `Source/DeadIron/Sim/Weather/Precip.*` | Plain C++ for it: the cover picture (`FCoverGrid`), the looks from drizzle to a blizzard (`PrecipLook`), gusts |
 | `Tools/weather/rain_field.hlsl` | `M_DIRainField`'s vertex and pixel code: the fallback rain if the Niagara systems aren't built |
 | `Source/DeadIron/Weather/DICloudGuard.*` | Puts `M_DICloud` on the level's volumetric cloud before the first frame (or the engine's cloud if ours won't do) |

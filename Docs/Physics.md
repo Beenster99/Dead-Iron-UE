@@ -94,10 +94,43 @@ Users: the winch cable (both lines through a snatch block) and the kinetic rope 
 the work lights', welder's, washer's and compressor's mains leads, the welder's torch lead, the washer's hose,
 the compressor's air line, the battery charger's red and black leads.
 
-## Cloth (to come, in the editor on Si-Beast)
+## Cloth
 
-Canvas tilts (`upg_canvasTilt`) and canvas seats as Chaos Cloth: cloth assets authored in the Dataflow cloth
-editor and kept in `Content/Authored` (Docs/Authoring.md), driven by the weather's wind and the truck's motion.
+Canvas is Chaos Cloth (the engine's ChaosClothAsset plugin: a `UChaosClothComponent` playing a cloth asset
+built from a Dataflow graph), made by hand in the editor on Si-Beast and kept in `Content/Authored/Cloth`
+(Docs/Authoring.md). Code: `Cloth/DICloth`.
+
+- **Which parts:** `DICloth::IsCloth` (today the Ranger's canvas tilt, `upg_canvasTilt`). Each gets its cloth as a
+  child of the part's mesh, in its frame, shown and hidden with it, from `/Game/Authored/Cloth/CA_DI_<part>_<kind>`.
+  A missing asset is an error in the log, not a quiet stand-in.
+- **The split:** the tilt's own model (Tools/vehicle_upgrades/role_models.py `canvas_tilt`) keeps the steel hoops,
+  the straps, the front panel and the rolled-up back flap. The sheet over the hoops, its top and both sides, is the
+  cloth.
+- **The sheet:** one U of canvas, 5 cm squares, made in the tilt part's frame from its mesh's box
+  (Docs/Authoring/cloth_canvas_tilt.py). Pinned (max distance 0) on each of the 5 hoops, at both ends and along
+  its lashed bottom edges; free to belly up to 16 cm from 12 cm off each hoop and 15 cm above the lashing. Its
+  rest shape hangs 6 cm on top and 4.5 cm at the sides between hoops, measured into its sim pattern, so it has
+  real slack to sag and billow.
+- **Its stuff:** heavy cotton duck, about 0.6 kg/m2; stretches next to nothing along the weave (stiff stretch),
+  soft enough in bending to belly between hoops, a little damping, drag 0.25 and lift 0.1 (Chaos aerodynamics) so the wind and her speed through the
+  air move it.
+- **Wind:** `UDIClothWind` keeps one wind source in the level, turned and strengthened as the weather's wind
+  (MPC_Weather Wind/WindX/WindY, 0 to 12 m/s with gusts). Chaos Cloth reads the scene's wind itself.
+- **Its stuff to look at:** `M_DI_canvas` (Content/Authored/Cloth, made by the authoring script): the surface library's scanned canvas weave (`T_canvas_weave_*`, Docs/Surfaces.md, a 27 cm tile), dyed by `Color`, matte (rough at least 0.85, low specular), dirtied by `Grime`, two-sided. `DICloth::Wear` gives it her paint's colour (a touch lighter) and grime from the part's `paint` slot when fitted and every half second while shown, so a repaint follows.
+- **Her motion:** the cloth reads its part's movement every frame; only a jump of 3 m or 60 degrees (a teleport,
+  a righting) resets it.
+- **Authoring:** Docs/Authoring/cloth_canvas_tilt.py, run in the editor (headless with `-ExecutePythonScript="...
+  quit"`): the sheet by Geometry Script (UVs in metres, scaled x100 into the sim patterns), the graph a copy of the
+  engine's `DF_StaticMeshClothTemplate` set through `DataflowEditorBlueprintLibrary.set_dataflow_node_property`,
+  the asset pointed at it and built with the editor hooks in `UDIClothTools` (SetGraph, Rebuild, SimPoints,
+  SetWeightMap, Describe). The max distance map is worked out from the built cloth's own sim points and kept as
+  the WeightMap_MaxDistance node's weight list; the script stops if it comes out all zero (the canvas held fast).
+- **Tests:** the cloth test (Tools/cloth/cloth_test.ps1, `-DIClothTest`): a Ranger stood with the tilt put on
+  her as an upgrade she arrives with (her teardown keeps it shown) has a cloth component with its asset, shown;
+  calm, its points stay within 20 cm of the sheet; a held 12 m/s wind across her moves the canvas; shoved, it
+  comes along with her. Its simulation can hand over a frame with no points while it works out the next: the
+  test reads the next frame that has them.
+- **Judged on screen** against photos of canvas-tilted Land Rover and Bedford beds in wind.
 
 ## Breakage (to come)
 

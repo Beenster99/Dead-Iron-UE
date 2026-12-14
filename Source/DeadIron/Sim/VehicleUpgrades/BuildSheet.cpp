@@ -66,6 +66,8 @@ const std::map<std::string, FWords>& Table()
 		{"horn.pitch", {EHow::Hide, "", "", "", 1}},
 		{"lamps.extra", {EHow::Flag, "more light on her lamps switch", "", "", 1}},
 		{"lamps.work", {EHow::Flag, "more light on her work lamps switch", "", "", 1}},
+		{"lamps.search", {EHow::Flag, "a searchlight on its own switch, turned where you look", "", "", 1}},
+		{"lamps.beacons", {EHow::Flag, "amber beacons on their own switch, marked on every screen", "", "", 1}},
 		{"loadFloor.high", {EHow::Val, "a load stacks up to", "m", "", 1}},
 		{"oil.hotThin", {EHow::Pct, "oil thinning when hot", "more", "less", 1}},
 		{"radio.bearing", {EHow::Flag, "a bearing on each call she hears", "", "", 1}},

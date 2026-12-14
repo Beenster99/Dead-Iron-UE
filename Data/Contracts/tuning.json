@@ -1,6 +1,6 @@
 {
   "_note": "The contract rules' numbers (Source/DeadIron/Sim/Contracts/Contracts.h Tuning; Docs/Contracts.md). Money is whole pounds. earlyBonus: the most a job done at once adds, as a share of its pay. lateFloor: what a job pays at the end of its lateness. lostAfter: times the work clock past which it is lost. repPerTier: reputation a done contract of tiers 1 to 5 gives; tierAt: the reputation tiers 1 to 5 open at; repLost: what a lost contract costs. mostTaken: how many the team may hold at once.",
-  "startPurse": 0,
+  "startPurse": 500,
   "earlyBonus": 0.2,
   "lateFloor": 0.5,
   "lostAfter": 1.5,

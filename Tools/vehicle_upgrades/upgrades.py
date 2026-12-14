@@ -263,6 +263,11 @@ def offset(u):
     return u.get('offset') or [0, 0, 0]
 
 
+def boxes(u):
+    """The room it takes in its point: its own box, or its pieces' (its row's `boxes`, each an offset and size)."""
+    return u.get('boxes') or [{'offset': offset(u), 'size': u['size']}]
+
+
 def inside_rim(r, o):
     """Whether o lies wholly in the open middle of r, a ring round the rim of its box (its row's "rim":
     the band's width, m, across and along; the spotlight ring round a roof)."""
@@ -288,8 +293,9 @@ def check_room(book, together=None):
                 continue   # (a tread, chains and twins ride her wheels, each made to go with the others)
             if a.get('slot') and a.get('slot') == b.get('slot'):
                 continue   # (one or the other: never both on her)
-            if all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(offset(a), offset(b), a['size'], b['size'])) \
-                    and not inside_rim(a, b) and not inside_rim(b, a):
+            # (One in pieces apart, two beacons on a roof's corners, takes only its pieces' boxes: its row's `boxes`.)
+            if any(all(abs(oa - ob) < (sa + sb) / 2 - 1e-6 for oa, ob, sa, sb in zip(ba['offset'], bb['offset'], ba['size'], bb['size']))
+                   for ba in boxes(a) for bb in boxes(b)) and not inside_rim(a, b) and not inside_rim(b, a):
                 bad.append('%s and %s overlap at her %s' % (a['id'], b['id'], LABELS.get(a['point'], a['point'])))
     return bad
 
@@ -747,10 +753,13 @@ MODELS.update(ROLE_MODELS)
 
 
 def surface_of(m, tag):
-    """Her own parts' surface of this tag (its colour, finish, whether it takes paint), for an upgrade's."""
+    """Her own parts' surface of this tag (its colour, finish, whether it takes paint), for an upgrade's.
+    (Amber glass is always the amber lens's: some trucks' own amber pieces carry no colour, or grey.)"""
+    if tag == 'lamp_amber':
+        return {'tag': tag, 'finish': 'lens_amber', 'paintable': False, 'color': [0.5841, 0.2346, 0.016], 'metallic': 0, 'roughness': 0.1}
     for p in m['parts']:
         for f in p.get('surfaces', []):
-            if f['tag'] == tag:
+            if f['tag'] == tag and 'color' in f:
                 return dict(f)
     known = {'raw_steel': ('cat_raw_steel', False, [0.2705, 0.2961, 0.3231], 1, 0.55), 'rubber': ('cat_rubber', False, [0.0137, 0.0144, 0.0152], 0, 0.9),
              'black_metal': ('cat_black_metal', False, [0.0075, 0.008, 0.0086], 0.6, 0.6)}
@@ -821,6 +830,11 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
                 names = block.pop('meshes')
                 block['meshes'] = {k: (['%s_%s' % (pid, x) for x in v] if isinstance(v, list) else '%s_%s' % (pid, v)) for k, v in names.items()}
                 entry[key] = block
+    if made.get('search'):
+        # (An aimed lamp's turning meshes: the yoke about the upright, the lamp about its trunnions as well,
+        # tipping no further than `tilt` degrees, down and up: Vehicle/DITruckLamps.)
+        sb = dict(made['search'])
+        entry['search'] = {'yoke': '%s_%s' % (pid, sb['yoke']), 'head': '%s_%s' % (pid, sb['head']), 'tilt': sb['tilt']}
     if made.get('onPlates'):
         # (V5, wide tracks) Its model is one plate's piece, in that plate's frame: the game draws a copy on
         # every one of her track plates, going round with it (ADITruck, vehicle.json `onPlates`).

@@ -477,9 +477,13 @@ int main()
 		Y.Dead.S.Handbrake = true;
 		// The lorry leaning 18 degrees across a slope (her pose set: the rule, not the ground, is tested).
 		Y.Lorry.S.Rot = Quat::Mul(Quat::FromAxisAngle(V3(0, 0, 1), 18 * 3.14159265 / 180), Y.Lorry.S.Rot);
+		// (Leant so for over half a second: one reading past her hold doesn't tip her off.)
 		std::vector<DeckMember> M = Y.Members();
-		std::vector<DeckEvent> E = DeckTick(M, Y.W.get(), 1.0 / 60);
+		DeckTick(M, Y.W.get(), 1.0 / 60);
+		const bool SlidAtOnce = !Y.Dead.C.Lorry;
+		for (int k = 0; k < 40 && Y.Dead.C.Lorry; k++) DeckTick(M, Y.W.get(), 1.0 / 60);
 		const bool Slid = !Y.Dead.C.Lorry;
+		SIMTEST_CHECK(!SlidAtOnce, "one tick's lean doesn't tip her off");
 		std::printf("  leaning 18 degrees %s lashing points: %s\n", Lash ? "with" : "without", Slid ? "she slid off" : "she stayed on");
 		SIMTEST_CHECK(Lash ? !Slid : Slid, Lash ? "lashing points hold her" : "her handbrake alone doesn't");
 	}

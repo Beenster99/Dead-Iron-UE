@@ -538,12 +538,17 @@ void ADIWorkLight::HostLetGo()
 	// A folded one carried in the arms: set down on what is under it (the floor, a bench).
 	if (LiftNow > 0.f)
 	{
+		// (Not onto a truck's body beside it, as FloorAt: lifted onto her bed it rides her, Riding. With her
+		// collision from her real pieces, 9 Dec, PR 573, worklights:truck: stood 86 cm up on her side.)
 		FVector At = GetActorLocation();
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightSetDown), false, this);
 		Q.AddIgnoredActor(PushedBy);
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+			for (ADITruck* T : Trucks->All())
+				if (IsValid(T)) Q.AddIgnoredActor(T);
 		FHitResult Hit;
 		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 5), At - FVector(0, 0, LiftNow + 60.f), ECC_WorldStatic, Q)) At.Z = Hit.ImpactPoint.Z + FloorLift;
-		else At.Z -= LiftNow;
+		else At.Z = FloorAt(At, float(At.Z - LiftNow));
 		SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
 		LiftNow = 0.f;
 	}

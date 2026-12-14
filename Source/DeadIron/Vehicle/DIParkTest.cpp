@@ -1,17 +1,22 @@
 #include "Vehicle/DIParkTest.h"
 
+#include "Recovery/DIRecoverySubsystem.h"
+
 #include "Components/PrimitiveComponent.h"
 #include "DeadIron.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Sim/Workshop/PartsRegister.h"
 
 bool ADIParkTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIParkTest")); }
 
@@ -19,6 +24,7 @@ ADIParkTest::ADIParkTest()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PrePhysics;   // (her state is only touched outside the physics step)
+	SetTickableWhenPaused(true);                   // (the pause kick unpauses the game itself)
 	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("drover"), TEXT("colossus")};
 	FString Only;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DIParkKinds="), Only, false))
@@ -28,6 +34,188 @@ ADIParkTest::ADIParkTest()
 		Kinds.Reset();
 		for (const FString& N : Names) Kinds.Add(FName(*N.TrimStartAndEnd()));
 	}
+}
+
+void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
+{
+	const UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(T->GetRootComponent());
+	const FString Name = FString::Printf(TEXT("park:%s:%s"), *Kinds[KindAt].ToString(), KickStep == 0 ? TEXT("pause") : KickStep == 1 ? TEXT("bolt") : KickStep == 2 ? TEXT("open") : TEXT("winch"));
+	auto Controls = [&](bool bHandbrake) {
+		FDITruckControls C;
+		C.bHandbrake = bHandbrake;
+		C.Gear = 0;
+		C.Range = 1;
+		T->HostSetControls(C);
+	};
+	if (KickAt < 0)
+	{
+		// Getting ready: the pause with her awake (handbrake off, on the flat), the bolt with her resting.
+		if (!bKickBusy)
+		{
+			Controls(KickStep != 0);
+			bKickBusy = true;
+			StageAt = Age;
+			return;
+		}
+		const bool bReady = KickStep == 0 ? (In > 3.0 && !T->bResting) : T->bResting;
+		if (!bReady)
+		{
+			if (In > 20.0)
+			{
+				Fail(Name, KickStep == 0 ? TEXT("she wouldn't wake with her handbrake off") : FString::Printf(TEXT("she never came to rest with her handbrake on in 20 s")));
+				if (++KickStep > LastKick) Next();
+				else bKickBusy = false;
+			}
+			return;
+		}
+		BaseZ = T->GetActorLocation().Z;
+		WorstRise = WorstVz = WorstSpeed = 0;
+		PausedFor = 0;
+		if (KickStep == 0)
+		{
+			UGameplayStatics::SetGamePaused(this, true);
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: paused (her Z %.1f, %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+		}
+		else if (KickStep == 2)
+		{
+			// A player stood a metre from her side, by the first part of hers that swings open (a door, a
+			// locker lid), and it opened (9 Dec, fix test: a Ranger's battery locker door dropped open beside a
+			// player and she was thrown 4 m up).
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			const DeadIronWorkshop::Register* R = Td ? Td->Reg() : nullptr;
+			FName Hinged;
+			if (R)
+				for (const DeadIronWorkshop::Place& Pl : R->Places)
+					if (Pl.bHinged && Td->MeshOf(FName(UTF8_TO_TCHAR(Pl.Id.c_str()))) && !Td->IsGone(FName(UTF8_TO_TCHAR(Pl.Id.c_str()))))
+					{
+						Hinged = FName(UTF8_TO_TCHAR(Pl.Id.c_str()));
+						break;
+					}
+			if (Hinged.IsNone()) { Pass(Name + TEXT(" (nothing of hers swings open)")); KickAt = -1; bKickBusy = false; KickStep++; return; }
+			const UStaticMeshComponent* M = Td->MeshOf(Hinged);
+			FVector Out = M->Bounds.Origin - T->GetActorLocation();
+			Out.Z = 0;
+			Out = Out.GetSafeNormal();
+			if (APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr)
+			{
+				FVector Stand = M->Bounds.Origin + Out * (M->Bounds.BoxExtent.Size2D() + 100.0);
+				Stand.Z = GroundZ(Stand) + 95.0;
+				Me->SetActorLocation(Stand, false, nullptr, ETeleportType::TeleportPhysics);
+			}
+			const FString Why = Td->HostSetOpen(Hinged, true);
+			if (!Why.IsEmpty()) { Fail(Name, FString::Printf(TEXT("the %s wouldn't open: %s"), *Hinged.ToString(), *Why)); KickAt = -1; bKickBusy = false; KickStep++; return; }
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: her %s opened with someone a metre from it (her Z %.1f, %s)"), *Name, *Hinged.ToString(), BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+		}
+		else if (KickStep == 3)
+		{
+			// Her winch hook taken from its rest and carried right round her, the line from her fairlead to the hand
+			// crossing her bonnet, cab and body, then dropped (0.15.1 playtest: "sometimes it throws a vehicle in
+			// the air" handling the winches). Each of her winches, front then rear.
+			UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
+			APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+			WinchWhich = -1;
+			for (int32 W = 0; W < 2 && Rec && Me; W++)
+			{
+				FVector Rest;
+				if (Rec->WinchSlot(T, W) < 0 || !Rec->HookRest(T, Rest, W)) continue;
+				Me->SetActorLocation(Rest + (Rest - T->GetActorLocation()).GetSafeNormal2D() * 80.0 + FVector(0, 0, 60.0), false, nullptr, ETeleportType::TeleportPhysics);
+				FString Why;
+				if (!Rec->HostTakeHook(Me, T, &Why, W)) { Fail(Name, FString::Printf(TEXT("couldn't take her winch %d's hook: %s"), W, *Why)); continue; }
+				WinchWhich = W;
+				break;
+			}
+			if (WinchWhich < 0) { Pass(Name + TEXT(" (no winch hook to take)")); KickAt = -1; bKickBusy = false; Next(); return; }
+			WinchFrom = T->GetActorLocation();
+			FVector Org, Ext;
+			T->GetActorBounds(true, Org, Ext);
+			WinchRound = Ext.Size2D() + 150.0;
+			WinchStart = FMath::Atan2((Me->GetActorLocation() - Org).Y, (Me->GetActorLocation() - Org).X);
+			bWinchDropped = false;
+			WinchSaid = -1;
+			DITruckPhysics::WatchContacts(T);
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: her winch %d's hook taken; carried round her %.0f cm out (her Z %.1f)"), *Name, WinchWhich, WinchRound, BaseZ);
+		}
+		else
+		{
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			const DeadIronWorkshop::Register* R = Td ? Td->Reg() : nullptr;
+			const DeadIronWorkshop::Place* Wheel = nullptr;
+			if (R)
+				for (const DeadIronWorkshop::Place& Pl : R->Places)
+					if (Pl.Wheel == 0 && !Pl.Bolts.empty()) { Wheel = &Pl; break; }
+			// (A tracked machine, the Thane, has no wheel nuts to undo.)
+			if (!Wheel) { Pass(Name + TEXT(" (no wheel with nuts in her register: tracks)")); KickAt = -1; bKickBusy = false; KickStep++; return; }
+			const FString Why = !Wheel ? FString(TEXT("no wheel with nuts in her register")) : Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
+			if (!Why.IsEmpty())
+			{
+				Fail(Name, TEXT("the nut wouldn't come undone: ") + Why);
+				Next();
+				return;
+			}
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: Wheel0 nut 0 undone (her Z %.1f, %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+		}
+		KickAt = In;
+		return;
+	}
+	if (KickStep == 0 && UGameplayStatics::IsGamePaused(this))
+	{
+		PausedFor += DeltaSeconds;
+		if (PausedFor < 1.5) return;
+		UGameplayStatics::SetGamePaused(this, false);
+		KickAt = In;
+		UE_LOG(LogDeadIron, Display, TEXT("park test: %s: unpaused after %.1f s (her Z now %+.1f cm)"), *Name, PausedFor, T->GetActorLocation().Z - BaseZ);
+		return;
+	}
+	const FVector V = Body ? Body->GetPhysicsLinearVelocity() : FVector::ZeroVector;
+	WorstRise = FMath::Max(WorstRise, FMath::Abs(T->GetActorLocation().Z - BaseZ));
+	WorstVz = FMath::Max(WorstVz, FMath::Abs(V.Z));
+	WorstSpeed = FMath::Max(WorstSpeed, V.Size());
+	// (The winch: 8 s carrying her hook once round her, then dropped where the hand is, 3 s more.)
+	double Judge = 3.0, Drift = 0.0;
+	if (KickStep == 3)
+	{
+		Judge = WinchWalk + 3.0;
+		Drift = FVector::Dist2D(T->GetActorLocation(), WinchFrom);
+		// (Every half second: where she is, how fast, and what her body touched, as Chaos saw it.)
+		if (In - KickAt >= WinchSaid + 0.5)
+		{
+			WinchSaid = In - KickAt;
+			TMap<FString, DITruckPhysics::FContactSeen> Seen;
+			DITruckPhysics::TakeContacts(Seen);
+			FString Cs;
+			for (const TPair<FString, DITruckPhysics::FContactSeen>& P : Seen)
+				Cs += FString::Printf(TEXT(" [%s: %d pts (%d off, %d one-way), deepest %.1f cm, normal %s at %s]"), *P.Key, P.Value.Points, P.Value.Disabled, P.Value.OneWay,
+					-P.Value.MinSeparationCm, *P.Value.Normal.ToCompactString(), *P.Value.Where.ToCompactString());
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.1f s: drift %.1f cm, height %+.1f cm, speed %.1f cm/s, up %.1f cm/s, resting %d; contacts:%s"), *Name, WinchSaid, Drift,
+				T->GetActorLocation().Z - BaseZ, V.Size(), V.Z, T->bResting ? 1 : 0, Cs.IsEmpty() ? TEXT(" none") : *Cs);
+		}
+		UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
+		APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		if (Rec && Me && In - KickAt < WinchWalk)
+		{
+			FVector Org, Ext;
+			T->GetActorBounds(true, Org, Ext);
+			const double A = WinchStart + 2.0 * PI * (In - KickAt) / WinchWalk;
+			FVector At = Org + FVector(FMath::Cos(A), FMath::Sin(A), 0.0) * WinchRound;
+			At.Z = GroundZ(At) + 95.0;
+			Me->SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
+		}
+		else if (Rec && Me && !bWinchDropped)
+		{
+			bWinchDropped = true;
+			Rec->HostDropHook(Me);
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: carried round her; dropped (drift so far %.1f cm, height %.1f cm)"), *Name, Drift, WorstRise);
+		}
+	}
+	if (In - KickAt < Judge) return;
+	const FString Seen = FString::Printf(TEXT("height moved up to %.1f cm, up/down speed up to %.1f cm/s, speed up to %.1f cm/s%s"), WorstRise, WorstVz, WorstSpeed,
+		KickStep == 3 ? *FString::Printf(TEXT(", moved %.1f cm"), Drift) : TEXT(""));
+	if (WorstRise > 3.0 || WorstVz > 8.0 || Drift > 10.0) Fail(Name, TEXT("she was kicked: ") + Seen);
+	else Pass(Name + TEXT(" (") + Seen + TEXT(")"));
+	if (KickStep == 3) DITruckPhysics::WatchContacts(nullptr);
+	KickAt = -1;
+	bKickBusy = false;
+	if (++KickStep > LastKick) Next();
 }
 
 FString ADIParkTest::Step() const
@@ -327,7 +515,30 @@ void ADIParkTest::Tick(float DeltaSeconds)
 		if (In - StillAt < 10.0) return;
 		LogNow(In);
 		Pass(Step() + FString::Printf(TEXT(" (still at %.1f s, crept %.1f cm in 10 s, slope %.1f deg)"), StillAt, Crept, SlopeDeg));
+		if (Spot == 0 && T->UsesPhysicsBody())
+		{
+			Stage = EStage::Kick;
+			StageAt = Age;
+			KickStep = 0;
+			KickAt = -1;
+			bKickBusy = false;
+			return;
+		}
 		Next();
+		return;
+	}
+
+	case EStage::Kick:
+	{
+		ADITruck* T = Truck.Get();
+		if (!T || !T->GetRootComponent())
+		{
+			Fail(Step(), TEXT("she went"));
+			if (UGameplayStatics::IsGamePaused(this)) UGameplayStatics::SetGamePaused(this, false);
+			Next();
+			return;
+		}
+		TickKick(T, In, DeltaSeconds);
 		return;
 	}
 

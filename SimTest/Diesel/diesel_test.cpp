@@ -237,9 +237,11 @@ int main()
 			for (const Json& G : Rule->Get("goals")->A) bGoal = bGoal || G.S == "custom:dieselConverted";
 			SIMTEST_CHECK(bGoal && bScoutOnly, "a Scout, and its goal is the conversion (custom:dieselConverted)");
 			const double Scale = Prices.Num("scale", 1);
+			// (At 1980 prices, 9 Dec 2026, a garage fits a reconditioned exchange engine and pump: the parts
+			// book's "recon" share of new.)
 			const double Kit = (Prices.Get("families")->Get("engine")->Get("variants")->Get("diesel-light")->Num("price") +
-				Prices.Get("families")->Get("injection")->Get("variants")->Get("diesel-light")->Num("price")) * Scale;
-			SIMTEST_CHECK(Row->Num("pay") > Kit * 1.5, "its pay is well over the engine and pump's cost");
+				Prices.Get("families")->Get("injection")->Get("variants")->Get("diesel-light")->Num("price")) * Scale * Prices.Num("recon", 0.45);
+			SIMTEST_CHECK(Row->Num("pay") > Kit * 1.5, "its pay is well over a reconditioned engine and pump's cost");
 		}
 	}
 	return SimTest::Finish("diesel_test");

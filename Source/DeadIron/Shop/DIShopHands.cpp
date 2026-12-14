@@ -13,7 +13,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/ScopeExit.h"
-#include "Sim/Shop/Aim.h"
+#include "Game/DIAim.h"
 #include "Sound/SoundBase.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Shop/SDIShopBook.h"
@@ -42,34 +42,25 @@ APlayerController* UDIShopHands::LocalPC() const
 
 AActor* UDIShopHands::BookLookedAt(const UObject* Context, const FVector& Eye, const FVector& Dir, float& Dist, bool& bSquare)
 {
+	// The book on the office desk (the person, 2026-12-09: "Each should have clear click points so that they
+	// are all easy to interact with"): the line from the eye on its own shape, the book, the order pad and the
+	// telephone, with a little to spare (Game/DIAim, as the radio, clock and switches are). The old rule
+	// (Sim/Shop/Aim.h: a hand's width round it and a cone round its middle, so it came before the noticeboard
+	// it hung beside) took clicks meant for the CB set and the radio beside it on the desk.
 	bSquare = false;
 	UDIShopSubsystem* Shop = UDIShopSubsystem::Get(Context);
-	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(Context);
 	if (!Shop) return nullptr;
-	const auto BoxOf = [](const AActor* A)
-	{
-		FVector Mid, Half;
-		A->GetActorBounds(true, Mid, Half);
-		return DeadIronShop::AimBox{{Mid.X - Half.X, Mid.Y - Half.Y, Mid.Z - Half.Z}, {Mid.X + Half.X, Mid.Y + Half.Y, Mid.Z + Half.Z}};
-	};
-	TArray<DeadIronShop::AimBox> Boards;
-	if (Shed)
-		for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
-			if (A.IsValid()) Boards.Add(BoxOf(A.Get()));
-	const DeadIronShop::AimV E{Eye.X, Eye.Y, Eye.Z}, D{Dir.X, Dir.Y, Dir.Z};
 	AActor* Out = nullptr;
-	double Best = Reach;
+	float Best = Reach;
 	for (const TWeakObjectPtr<AActor>& A : Shop->Books())
 	{
-		if (!A.IsValid()) continue;
-		double At = 0.0;
-		bool bOn = false;
-		if (!DeadIronShop::OnBook(E, D, Reach, BoxOf(A.Get()), Boards.GetData(), Boards.Num(), At, bOn) || At >= Best) continue;
+		float At = Best;
+		if (!A.IsValid() || !DIAim::Hit(A.Get(), Eye, Dir, Best, 3.f, At) || At >= Best) continue;
 		Best = At;
-		bSquare = bOn;
+		bSquare = true;
 		Out = A.Get();
 	}
-	Dist = float(Best);
+	Dist = Best;
 	return Out;
 }
 
@@ -87,7 +78,7 @@ void UDIShopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCom
 	FVector Eye;
 	FRotator Look;
 	PC->GetPlayerViewPoint(Eye, Look);
-	// (The whole book and a hand's width round it, before the noticeboard beside it: Sim/Shop/Aim.h.)
+	// (The book's own shape: BookLookedAt.)
 	float Best = Reach;
 	bool bSquare = false;
 	Book = BookLookedAt(this, Eye, Look.Vector(), Best, bSquare);

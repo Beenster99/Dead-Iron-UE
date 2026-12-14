@@ -725,7 +725,11 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			return;
 		}
 		if (StepAge < 1.0) return;
-		if (Welder->TorchHolder()) return Fail(TEXT("lead"), TEXT("the torch stayed in hand 10 m from the welder"));
+		if (Welder->TorchHolder())
+			return Fail(TEXT("lead"), FString::Printf(TEXT("the torch stayed in hand %.1f m from the welder's hook (lead %.1f m; them at %s, the hook at %s, the cart at %s, in use %s, ticking %s)"),
+				FVector::Dist(P->GetActorLocation(), Welder->TorchHook()) / 100.0, UDIWeldSubsystem::Tune().TorchLeadCm / 100.0, *P->GetActorLocation().ToCompactString(),
+				*Welder->TorchHook().ToCompactString(), Welder->CartOf() ? *Welder->CartOf()->GetActorLocation().ToCompactString() : TEXT("none"),
+				Welder->IsInUse() ? TEXT("yes") : TEXT("no"), Welder->IsActorTickEnabled() ? TEXT("yes") : TEXT("no")));
 		if (K && !K->HandsBusyWith().IsNone()) return Fail(TEXT("lead"), TEXT("their hands are still busy"));
 		Pass(TEXT("lead (10 m off, the torch hangs back on the welder)"));
 		Quit();

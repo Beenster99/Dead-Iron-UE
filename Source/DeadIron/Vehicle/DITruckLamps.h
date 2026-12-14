@@ -17,6 +17,13 @@
 //               upgrade's part (ADITruck::UpgradeBeams, from vehicle.json), shining while the part is on
 //               her and working (UDIVehicleUpgradeSubsystem::WorkingParts), its lamp_lens glass lit with it.
 //
+//   Searchlight on its own switch (the dash's, the upgrade brings it): its yoke and lamp turn, at a motor's
+//               pace, to where its driver looks (FDITruckControls SearchYaw / SearchTilt, from ADITruck::
+//               SearchAimFrame), its beam with them.
+//   Beacons     amber beacons on their own switch: a lamp and mirror going round in each dome (a narrow amber
+//               beam sweeping round, BeaconRevs a second), the dome flashing as the mirror faces you; and a
+//               marker on every player's screen where a truck's beacons turn (DrawBeacons, ADIHUD).
+//
 // The glass glows through the vehicle look's own "Lit" parameter (Tools/ue_build_vehicle_materials.py,
 // bare.hlsl: glow = colour x Lit x 6), on a dynamic instance of each lamp slot's material.
 #pragma once
@@ -30,6 +37,9 @@ struct FDITruckControls;
 class UMaterialInstanceDynamic;
 class USpotLightComponent;
 class UStaticMeshComponent;
+class APlayerController;
+class UCanvas;
+class UFont;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDITruckLamps : public UActorComponent
@@ -51,6 +61,22 @@ public:
 	int32 UpgradeBeamsLit() const;
 	int32 WorkBeamsLit() const;
 	int32 Glasses() const { return Glass.Num(); }
+	// Her searchlight's trunnions (world), if she has one drawn; where it is turned now (degrees, as
+	// FDITruckControls), and whether it shines.
+	bool SearchPivot(FVector& Out) const;
+	float SearchYawShown() const { return SYaw; }
+	float SearchTiltShown() const { return STilt; }
+	bool SearchLit() const;
+	// Her amber beacons turning now (on her, working, switched on with her master switch).
+	bool BeaconsLit() const { return bBeacons; }
+	// Every player's HUD: a flashing amber marker over each truck whose beacons turn, further than 40 m off,
+	// with how far (ADIHUD::DrawHUD).
+	static void DrawBeacons(UCanvas* Canvas, const APlayerController* PC, UFont* Font);
+
+	static constexpr float BeaconRevs = 1.5f;       // a turn and a half a second (90 flashes a minute)
+	static constexpr float SearchSlew = 60.f;       // degrees a second its motor turns it
+	static constexpr float BeaconGlowBase = 600.f;  // its dome as the mirror looks away (nits)
+	static constexpr float BeaconGlowPeak = 40000.f;   // and as it faces you
 	// The brightest her head / red glass is drawn now (the material's Lit), for the checks.
 	float HeadGlow() const;
 	float RedGlow() const;
@@ -81,6 +107,7 @@ private:
 		float Shown = -1.f;
 		FName Upgrade;     // (V4) an upgrade part's lamp glass: lit with its beams ("" her own)
 		bool bWork = false;
+		bool bSearch = false, bBeacon = false;
 	};
 	TArray<FGlass> Glass;
 	UPROPERTY(Transient)
@@ -93,12 +120,26 @@ private:
 		bool bWork = false;
 		FName Fixture;     // (Q2) the fitting it is (Lights/DILightProfiles)
 		double Lumens = -1.0;   // its lumens (-1: the fitting's own)
+		bool bSearch = false, bBeacon = false;
+		float Yaw = 0.f, Dip = 0.f;   // (a beacon's) its own way round, and down
 	};
 	// (V4) Her upgrade parts that work now (on her, and not lacking what they need), asked twice a second.
 	TSet<FName> Working;
 	float WorkingWait = 0.f;
 	bool bWorkSwitch = false;   // her cab has a work lamps switch (else rear work lamps run off her lamps switch)
-	bool UpgradeLit(FName Part, bool bWork, const FDITruckControls* C) const;
+	bool UpgradeLit(FName Part, bool bWork, bool bSearch, bool bBeacon, const FDITruckControls* C) const;
+	// The searchlight's turning meshes, at rest (her root's frame), and how it stands now.
+	TWeakObjectPtr<UStaticMeshComponent> Yoke, Head;
+	FName SearchPart;
+	FTransform YokeRest, HeadRest;
+	float SYaw = 0.f, STilt = 0.f, TiltMin = -20.f, TiltMax = 15.f;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Turning;   // (kept alive)
+	void TurnSearch(float Dt, const FDITruckControls* C);
+	bool MakeSearch(ADITruck* T, FName Part);
+	// The beacons' mirrors' turn (degrees) and whether they go round now.
+	float BeaconTurn = 0.f;
+	bool bBeacons = false;
 	TArray<FSpot> Spots;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USpotLightComponent>> Lights;   // (kept alive)

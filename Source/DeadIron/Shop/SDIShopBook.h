@@ -91,6 +91,8 @@ public:
 	DeadIronShop::EGrade Grade() const { return PickedGrade; }
 	void Sell();                                // asks Mr Hughes's offer; pressed again while it stands, takes it
 	bool AddPicked();                           // false: it isn't sold, or can't be delivered
+	// (Game loop L3) The picked big part ordered in, none being in today (false: it is in, or isn't big).
+	bool AddPickedToOrder();
 	void RemoveLine(int32 Index);
 	void SendOrder();
 	void SendBack();
@@ -180,6 +182,7 @@ private:
 	FReply OnSpin();
 	FReply OnResetView();
 	FReply OnAdd();
+	FReply OnAddToOrder();
 	FReply OnRemove(int32 Index);
 	FReply OnOrder();
 	FReply OnSendBack();

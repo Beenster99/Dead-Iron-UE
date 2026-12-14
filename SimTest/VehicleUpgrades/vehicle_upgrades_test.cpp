@@ -19,7 +19,8 @@
 using namespace DeadIronVehicleUpgrades;
 using DeadIronSim::Json;
 
-static const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
+// (Every kind of vehicle, Data/Vehicles/kinds.json: a new one is checked from its first commit.)
+static const std::vector<std::string> KindList = SimTest::KindsOf({"truck", "tracked", "swimmer", "trailer"});
 
 static bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
 
@@ -45,9 +46,9 @@ int main()
 	}
 
 	SIMTEST_SECTION("Every kind's fitting points");
-	for (const char* K : Kinds)
+	for (const std::string& Kind : KindList)
 	{
-		const std::string Kind = K;
+		const char* K = Kind.c_str();
 		Points P;
 		SIMTEST_CHECK(P.LoadFile("Data/Vehicles/" + Kind + "/points.json", &Err), (Kind + ": points.json reads " + Err).c_str());
 		SIMTEST_CHECK(P.Kind == Kind && P.List.size() >= 6, (Kind + ": at least six points").c_str());

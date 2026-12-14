@@ -86,17 +86,19 @@ const std::vector<AimTest>& AimTests();
 //   in-gear         running, handbrake on, foot on the brake, in gear
 //   stall-test      running, handbrake and brake hard on, top gear, throttle down
 //   overrun         third or higher, moving, the throttle let right off after being down
-//   rear-jacked     running, in gear, two or more wheels off the ground
+//   rear-jacked     running, in gear, two or more wheels off the ground (and shaft-spin with it, V3 M7)
 //   handbrake-hold  the handbrake pulled on
 //   pedal-feel      stood still, the brake pedal pushed hard
 //   wheel-play      stood still, the steering wheel rocked to and fro
+//   range-select    (V3 M7) stood still and running, the range lever to low or the front drive in
 struct DriveWatch
 {
 	void Step(const Bench& Now, double Dt, std::vector<Recorded>& Out);
 
 private:
-	double Held[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-	bool Done[8] = {false, false, false, false, false, false, false, false};
+	static constexpr int NDriveTests = 9;
+	double Held[NDriveTests] = {};
+	bool Done[NDriveTests] = {};
 	bool bWasHandbrake = true, bThrottleWasDown = false;
 	double LastSteer = 0, SteerSwing = 0, SteerDir = 0;
 	int SteerTurns = 0;

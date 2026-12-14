@@ -540,7 +540,10 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			if (StepAge < 1.5) return;
 			const double A0 = Mud->ThickAt(Truck.Get(), AimAt, AimN), L0 = Mud->ThickAt(Truck.Get(), LowAt, LowN);
 			if ((A0 <= 0.2 || L0 <= 0.2) && StepAge < 5.0) return;
-			if (A0 <= 0.2 || L0 <= 0.2) return Fail(TEXT("aim"), FString::Printf(TEXT("couldn't daub mud on her (%.2f up her side, %.2f low)"), A0, L0));
+			if (A0 <= 0.2 || L0 <= 0.2)
+				return Fail(TEXT("aim"), FString::Printf(TEXT("couldn't daub mud on her (%.2f up her side, %.2f low; coat tile %d, read %.1f s ago, her coat started again %d times)"), A0, L0,
+					Mud->TileOf(Truck.Get()), Mud->ReadAge(Truck.Get()), Mud->CoatRestarts(Truck.Get())));
+			CoatRestarts0 = Mud->CoatRestarts(Truck.Get());
 			AimThick0 = A0;
 			LowThick0 = L0;
 			StepAge = 0.5;
@@ -559,7 +562,9 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (AimNow > AimThick0 * 0.5)
 			return Fail(TEXT("aim"), FString::Printf(TEXT("2 s of the jet where she's looked at: its mud %.2f, was %.2f (its drops struck something %lld times, her %lld; %d drops sent the last half second)"),
 				AimNow, AimThick0, Mud->JetStruck(false), Mud->JetStruck(true), Mud->JetDropsShown()));
-		if (LowNow < LowThick0 * 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("the jet on her side at %.2f m took the mud off 0.3 m up as well (%.2f, was %.2f)"), AimUp, LowNow, LowThick0));
+		if (LowNow < LowThick0 * 0.9)
+			return Fail(TEXT("aim"), FString::Printf(TEXT("the jet on her side at %.2f m took the mud off 0.3 m up as well (%.2f, was %.2f; washer says %d%% clean%s; her coat started again %d times since the daubs)"), AimUp, LowNow, LowThick0,
+				W->CleanPct(), W->CleanPct() >= 100 ? TEXT(", finished") : TEXT(""), Mud->CoatRestarts(Truck.Get()) - CoatRestarts0));
 		// Her band mud (drawn from her dirt bands everywhere at a height): washed off where it hit, not below,
 		// and her bands themselves untouched (0.9.0: "power wash does not remove mud. Wheels instantly clean").
 		const double AimWashed = Mud->WashedAt(Truck.Get(), AimAt, AimN), LowWashed = Mud->WashedAt(Truck.Get(), LowAt, LowN);

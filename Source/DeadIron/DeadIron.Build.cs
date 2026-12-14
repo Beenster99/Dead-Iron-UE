@@ -43,11 +43,16 @@ public class DeadIron : ModuleRules
 			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
 			"Niagara",
 			// Game/DICameraFeel: the camera shakes' perlin-noise pattern (Unreal's EngineCameras plugin).
-			"EngineCameras" });
+			"EngineCameras",
+			// Cloth/DICloth: canvas as Chaos Cloth (the ChaosClothAsset plugin's component and asset), authored with
+			// Dataflow graphs.
+			"ChaosClothAsset", "ChaosClothAssetEngine", "DataflowCore", "DataflowEngine" });
 		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor",
+				// Cloth/DICloth: UDIClothTools stores a weight map on a cloth graph's WeightMap node (the editor's nodes).
+				"ChaosClothAssetDataflowNodes", "DataflowNodes" });
 		}
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)

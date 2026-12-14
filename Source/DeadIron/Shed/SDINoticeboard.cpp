@@ -112,7 +112,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 	[
 		SNew(STextBlock)
-		.Text(FText::FromString(TEXT("Pick what you want brought to the yard. Your first truck is free; after that the purse pays, and the purse is filled by contracts. Vehicles stand out by the truck bay, in the state the Gameplay settings find them.")))
+		.Text(FText::FromString(TEXT("Pick what you want brought to the yard. The purse pays, and the purse is filled by contracts. Vehicles stand out by the truck bay, in the state the Gameplay settings find them.")))
 		.Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Paper).AutoWrapText(true)
 	];
 	for (const DeadIronShed::Offer& O : Offers)

@@ -3,18 +3,20 @@
 #include "Chart/SDIChart.h"
 #include "Director/DIDirectorSubsystem.h"
 #include "Engine/World.h"
+#include "Game/DIAim.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Kit/DIKitComponent.h"
 #include "Radio/DIRadioState.h"
 #include "Vehicle/DITruck.h"
 #include "UI/DIPrompts.h"
 #include "Prompts/PromptPick.h"
 #include "Sound/SoundWaveProcedural.h"
 
-// How square on the set the look must be for its hint (the cosine: within about 30 degrees).
-static constexpr float LookingAtSet = 0.87f;
+// What the set's click claims the look with (Kit/UDIKitComponent::ClaimAim).
+static const FName SetClaim(TEXT("cbset"));
 
 UDIRadioHands::UDIRadioHands()
 {
@@ -98,20 +100,35 @@ void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	// (The panel itself takes the key while it's up: SDIChart closes on it.)
 	if (!DPC || DPC->IsMenuUp()) return;
 	if (!D || !D->IsReady()) return;
-	// By the shed's set on foot, looking at it: say so. A hint for where the player stands, so only with
-	// nothing in hand (UI/DIPrompts Place; the person, 1 Dec 2026: "they should only show the buttons for the
-	// tool in hand"). The map's key works anywhere; this only says where the set is.
-	FVector Set;
+	// The shed's set on the office desk, clicked (the person, 2026-12-09: "Each should have clear click points
+	// so that they are all easy to interact with"): the line from the eye on its own shape (Game/DIAim, as the
+	// radio, clock and switches are), nearest of what the hands could work, and the left mouse or Interact
+	// opens the map and the CB. The map's key still works anywhere.
 	const APawn* P = Pawn();
-	if (P && D->SetAt(Set) && FVector::Dist(P->GetActorLocation(), Set) < UDIDirectorSubsystem::SetReach)
+	const AActor* SetA = D->SetActor();
+	UDIKitComponent* K = P ? UDIKitComponent::Of(P) : nullptr;
+	if (SetA && P && !Cast<ADITruck>(P) && (!K || (K->HandsBusyWith().IsNone() && !K->Carrying() && !K->PanelOpen())))
 	{
 		FVector Eye;
 		FRotator Rot;
 		PC->GetPlayerViewPoint(Eye, Rot);
-		if (FVector::DotProduct(Rot.Vector(), (Set - Eye).GetSafeNormal()) > LookingAtSet)
+		float Cm = UDIDirectorSubsystem::SetReach;
+		if (DIAim::Hit(SetA, Eye, Rot.Vector(), UDIDirectorSubsystem::SetReach, 2.f, Cm))
 		{
-			const FString Keys = FDIPrompts::Key(EDIKey::Map);   // (its key or pad button, as used: UI/DIPrompts)
-			FDIPrompts::Place(FString::Printf(TEXT("%s: the CB set and the map    %s (hold): talk to Despatch"), *Keys, *FDIPrompts::Key(EDIKey::Talk)));
+			if (K) K->ClaimAim(Cm, SetClaim);
+			if (!K || K->ClaimedBy() == SetClaim)
+			{
+				const FString Talk = FDIPrompts::Key(EDIKey::Talk);
+				const FString Line = FString::Printf(TEXT("%s: the CB set and the map    %s (hold): talk to Despatch"), *FDIPrompts::Key(EDIKey::Interact), *Talk);
+				if (K) K->SetPrompt(Line);
+				else FDIPrompts::Place(Line);
+				if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+				{
+					if (K) K->TakeWorkPress(SetClaim);
+					OpenChart();
+					return;
+				}
+			}
 		}
 	}
 	// The pad's map button is each place's own: D-pad down on foot, none in the seat unless one is set in

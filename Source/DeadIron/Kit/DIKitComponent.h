@@ -62,6 +62,12 @@ public:
 	// ---- both sides ----
 	// The tool in hand (a row id: "spanner", "multimeter"...), or None.
 	FName InHand() const { return Tool; }
+	// The torch, held in the LEFT hand (0.13.0, the person: "When using a torch it should be held in the left
+	// hand to allow the right hand to switch switches and continue to interact with things"): taken from the
+	// hot bar or the backpack it goes in the left hand, on, and the right hand stays as it was (empty, a tool,
+	// something carried). Its key again, or key 1 with nothing in the right hand, puts it away.
+	static const FName TorchKind;
+	bool TorchInLeft() const { return bLeftTorch; }
 	// The thing of the world carried in the hands, or null.
 	ADIKitItem* Carrying() const { return Carried; }
 	// Nothing in the hands: no tool, nothing carried, not busy.
@@ -89,8 +95,10 @@ public:
 	ADIKitItem* HostLayCarried(const FTransform& At);
 	// What they carry let go of without being put down (it has been fitted, poured empty and left...): the hands are free.
 	void HostReleaseCarried();
-	// A tool into the hands (None: empty them).
+	// A tool into the hands (None: empty them). The torch goes into the left hand (HostSetTorch).
 	void HostSetTool(FName Kind);
+	// The torch into the left hand (on) or put away.
+	void HostSetTorch(bool bIn);
 	// A packed thing into the hands, or the carried thing into the pack.
 	bool HostUnpack(int32 Index);
 	bool HostPackCarried(FString* Why = nullptr);
@@ -121,6 +129,8 @@ public:
 	void SetPrompt(const FString& S);
 	// What is drawn in their hand (the tests look at it).
 	const UStaticMeshComponent* InHandMesh() const { return Shown; }
+	// The torch drawn in the left hand (null or hidden: none).
+	const UStaticMeshComponent* LeftHandMesh() const { return LeftShown; }
 	// The tool seen from your own eyes moved from its usual place (Sim/Avatar/ToolGrip ToolView): turned
 	// by Turn about its grip and shifted by Nudge, both in the view's frame (cm). The workshop's hands use it
 	// to keep a gun out of the way while a part is held up to work on, pointing where the jet goes.
@@ -160,6 +170,10 @@ private:
 	// The oil can squirting (the owner's machine says; the others see it).
 	UPROPERTY(Replicated)
 	bool bSquirt = false;
+	UPROPERTY(ReplicatedUsing = OnRep_Left)
+	bool bLeftTorch = false;
+	UFUNCTION()
+	void OnRep_Left();
 	bool bLocalSquirt = false;
 	bool bTestSquirt = false;   // (the hands-off tests hold the button)
 	TSharedPtr<struct FDIOilSquirt> Squirt;
@@ -171,6 +185,11 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Shown;
 	FName ShownKind;
+	// The torch in the left hand: before the eyes low and left for its owner, at the left hip for the others.
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> LeftShown;
+	bool bLeftHidden = false;
+	void ShowLeft();
 	FQuat ViewTurn = FQuat::Identity;
 	FVector ViewNudge = FVector::ZeroVector;
 	FTransform ViewPlace(FName K) const;
@@ -216,6 +235,8 @@ private:
 	bool HostNearTo(const FVector& At) const;
 	UFUNCTION(Server, Reliable)
 	void ServerSetTool(FName Kind);
+	UFUNCTION(Server, Reliable)
+	void ServerSetTorch(bool bIn);
 	UFUNCTION(Server, Reliable)
 	void ServerTake(ADIKitItem* Item);
 	UFUNCTION(Server, Reliable)

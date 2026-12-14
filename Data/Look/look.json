@@ -105,6 +105,10 @@
    "name": "Box trailer",
    "about": "Four-wheeled box trailer: hitch it to a truck's tow ball, open its rear doors to load it"
   },
+  "kind:cartrailer": {
+   "name": "Car transporter",
+   "about": "Tilt-bed trailer for a car or small truck: pump the bed down, drive on, strap the wheels"
+  },
   "kit:spanner": {
    "name": "Torque wrench",
    "about": "Undoes and does up bolts; set the torque for the job"
@@ -444,6 +448,18 @@
   "prop:parts_book": {
    "name": "Parts book",
    "about": "Parts, supplies and trucks to order"
+  },
+  "prop:parts_book_desk": {
+   "name": "Parts book",
+   "about": "Parts, supplies and trucks to order, with the telephone to order them on"
+  },
+  "prop:office_desk": {
+   "name": "Office desk",
+   "about": "The shed's office: the parts book, the CB set and the radio stand on it"
+  },
+  "prop:office_chair": {
+   "name": "Office chair",
+   "about": "A swivel chair for the desk"
   },
   "prop:pegboard_tools": {
    "name": "Pegboard",

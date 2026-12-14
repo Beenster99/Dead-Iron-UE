@@ -308,9 +308,9 @@ void UDITruckSound::OnUnregister()
 
 void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 {
-	// The soundscape's recording of it where there is one (Game/DISoundBank), placed at her; the computed one if not.
-	// Her starter's click and clunk, a stall and her cooling ticks stay as they are (the person: her engine's and
-	// starting sounds are not part of this).
+	// The soundscape's recording of it where there is one (Game/DISoundBank), placed at her; else her engine voice's
+	// (Sim/TruckSound/Layers), which plays her own recorded takes for the solenoid's click and clunk, a stall and the
+	// cooling ticks (Data/Sounds/Truck).
 	using DeadIronSim::EShot;
 	const TCHAR* Name = nullptr;
 	switch (Kind)
@@ -372,10 +372,11 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	if (Recorded && RecordedV.Get() != Recorded)
 	{
 		RecordedV = Recorded;
-		Recorded->SetPiped(true);
+		// (10 Dec 2026, the person: every sound from ElevenLabs) her recorded loops carry her engine alone, at their
+		// full level: the computed pipes are never heard (Docs/Sound.md "Every sound is ElevenLabs'").
+		Recorded->SetPiped(false);
 	}
-	// (Docs/V3.md) The V3 pilot's recorded loops carry its engine alone where they are imported.
-	EngineV->SetPipesOn(!(Recorded && Recorded->IsSampleLed()));
+	EngineV->SetPipesOn(false);
 
 	// ---- her pipes: revs, the fuel, the turbo's boost, how much of her fires ----
 	float Fire = 0.f;

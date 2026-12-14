@@ -1,4 +1,5 @@
 #include "Vehicle/DITruck.h"
+#include "Cloth/DICloth.h"
 #include "Game/DISoundBank.h"
 #include "Game/DICharacter.h"
 
@@ -15,6 +16,7 @@
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
+#include "Workshop/DIPartShapes.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Physics/PhysicsInterfaceCore.h"
 #include "PhysicsEngine/BodyInstance.h"
@@ -384,12 +386,114 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 	// Chaos to test every substep and nothing to how she meets the world (8 Dec, build 30: a Ranger's body was
 	// 113 hulls, and the game thread went from 5.6 to 22 ms on load).
 	if (C->GetStaticMesh()->GetBounds().BoxExtent.GetMax() * C->GetRelativeScale3D().GetAbsMax() < 15.0) return false;
+	// Nor a part that swings open (a door, a bonnet panel, a locker lid, a tailgate): opened, it turned on its
+	// hinge while welded, its shape left behind or swung through whoever stood there, and Chaos threw her
+	// (9 Dec, fix test: a Ranger's battery locker door dropped open beside a player and she was flung 4 m up).
+	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
+		if (P.Value == C)
+		{
+			// (Nor a tilt bed's plate and what rides it, which turns on its pivot: the bed's solid boxes are her
+			// ramps' own, Haul/DITruckRamps, welded only while it stands still.)
+			if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(Kind, P.Key); Pl && (Pl->bHinged || Pl->bBed)) return false;
+			break;
+		}
 	return true;
+}
+
+const FName ADITruck::PieceTag(TEXT("DIPiece"));
+
+namespace
+{
+// Each kind's part boxes (Data/Vehicles/<kind>/collision.json): part id -> [centre, half size] in its glTF frame (m).
+using FPieceRows = TMap<FName, TArray<TPair<DeadIronSim::V3, DeadIronSim::V3>>>;
+const FPieceRows& PiecesOf(FName Kind)
+{
+	static TMap<FName, FPieceRows> Cache;
+	if (const FPieceRows* Have = Cache.Find(Kind)) return *Have;
+	FPieceRows& Out = Cache.Add(Kind);
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("collision.json"));
+	if (!FPaths::FileExists(Path)) return Out;
+	DeadIronSim::Json J;
+	std::string Err;
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err))
+	{
+		UE_LOG(LogDITruckModel, Warning, TEXT("%s: collision.json unread (%hs): her parts keep their own hulls"), *Kind.ToString(), Err.c_str());
+		return Out;
+	}
+	const DeadIronSim::Json* Ps = J.Get("parts");
+	if (!Ps || !Ps->IsObject()) return Out;
+	for (const auto& KV : Ps->O)
+	{
+		const DeadIronSim::Json* Bs = KV.second.Get("boxes");
+		if (!Bs || !Bs->IsArray()) continue;
+		TArray<TPair<DeadIronSim::V3, DeadIronSim::V3>>& Rows = Out.Add(FName(UTF8_TO_TCHAR(KV.first.c_str())));
+		for (const DeadIronSim::Json& R : Bs->A)
+			if (R.IsArray() && R.Size() == 6)
+				Rows.Add({DeadIronSim::V3(R.At(0), R.At(1), R.At(2)), DeadIronSim::V3(R.At(3), R.At(4), R.At(5))});
+	}
+	return Out;
+}
+}
+
+void ADITruck::BuildPieces(UStaticMeshComponent* C, FName PartId)
+{
+	TArray<UBoxComponent*> Have;
+	PieceBoxes(C, Have);
+	if (!C || Have.Num() > 0) return;
+	const TArray<TPair<DeadIronSim::V3, DeadIronSim::V3>>* Rows = PiecesOf(Kind).Find(PartId);
+	if (!Rows || Rows->IsEmpty()) return;
+	// (Each box in the mesh's own frame: the glTF frame's axes swapped as her meshes were imported, cm.)
+	int32 N = 0;
+	for (const TPair<DeadIronSim::V3, DeadIronSim::V3>& R : *Rows)
+	{
+		UBoxComponent* B = NewObject<UBoxComponent>(this, MakeUniqueObjectName(this, UBoxComponent::StaticClass(), *FString::Printf(TEXT("Piece_%s_%d"), *PartId.ToString(), N++)));
+		B->ComponentTags.Add(PieceTag);
+		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		PartFilter(B);
+		B->SetHiddenInGame(true);
+		B->SetCanEverAffectNavigation(false);
+		B->SetupAttachment(C);
+		B->SetRelativeLocation(DIPartShapes::ToMesh(Kind, R.Key));
+		const FVector E = DIPartShapes::ToMesh(Kind, R.Value).GetAbs();
+		B->InitBoxExtent(E.ComponentMax(FVector(0.5)));
+		B->RegisterComponent();
+	}
+	// Its mesh's own hull no longer meets anything: the boxes are its shape.
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	UE_LOG(LogDITruckModel, Log, TEXT("%s %s: %d collision boxes from its pieces"), *Kind.ToString(), *PartId.ToString(), N);
+}
+
+void ADITruck::PieceBoxes(const UStaticMeshComponent* C, TArray<UBoxComponent*>& Out) const
+{
+	Out.Reset();
+	if (!C) return;
+	for (USceneComponent* K : C->GetAttachChildren())
+		if (UBoxComponent* B = Cast<UBoxComponent>(K); B && B->ComponentHasTag(PieceTag)) Out.Add(B);
 }
 
 void ADITruck::PartBody(UStaticMeshComponent* C, bool bOn)
 {
 	if (!C) return;
+	// (A part made of pieces: its boxes are welded or let go, never its mesh.)
+	TArray<UBoxComponent*> Pieces;
+	PieceBoxes(C, Pieces);
+	if (Pieces.Num() > 0)
+	{
+		for (UBoxComponent* B : Pieces)
+		{
+			if (!bOn)
+			{
+				if (B->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+				B->UnWeldFromParent();
+				B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				continue;
+			}
+			if (B->BodyInstance.WeldParent != nullptr) continue;
+			B->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			if (Root && Root->IsSimulatingPhysics()) B->WeldTo(Root);
+		}
+		return;
+	}
 	if (!bOn)
 	{
 		if (C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) return;
@@ -407,7 +511,7 @@ void ADITruck::PartBody(UStaticMeshComponent* C, bool bOn)
 	if (Root && Root->IsSimulatingPhysics()) C->WeldTo(Root);
 }
 
-void ADITruck::PartFilter(UStaticMeshComponent* C)
+void ADITruck::PartFilter(UPrimitiveComponent* C)
 {
 	// Her shape to the world, to other trucks and to loose things; nothing to traces for people's hands
 	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach). (All in one go: each
@@ -439,6 +543,13 @@ void ADITruck::SetupBody()
 	// Every part's channels first, shown or not, while nothing is welded and she isn't simulating yet.
 	for (UStaticMeshComponent* C : Welded)
 		if (C != Body) PartFilter(C);
+	// Parts whose one hull would fill her bed or roof are their pieces' boxes instead.
+	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
+		if (Welded.Contains(P.Value)) BuildPieces(P.Value, P.Key);
+	// (Pushed out of anything she is found in (stood in a floor, a wall), at a walk, never thrown: 9 Dec, the
+	// Ranger stood in the shed's bay was found 870 m away and 170 m up in the lie test.)
+	Root->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);
+	Root->BodyInstance.SetMaxDepenetrationVelocity(100.f);
 	Root->SetSimulatePhysics(true);
 	for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 	AppliedMass = -1;
@@ -670,6 +781,8 @@ bool ADITruck::BuildModel()
 		}
 		Parts.Add(FName(*Id), C);
 		bAny = true;
+		// (Its canvas as Chaos Cloth, if it has one: Cloth/DICloth.)
+		if (!bCopies && DICloth::IsCloth(FName(*Id))) DICloth::Fit(this, C, FName(*Id), Title);
 		int32 Wheel = -1;
 		if (P->TryGetNumberField(TEXT("wheel"), Wheel) && Wheel >= 0 && Wheel < NW)
 		{
@@ -878,7 +991,9 @@ void ADITruck::ShowPart(FName Id, bool bShown)
 		// (A part of her body taken off: its shape goes with it, and her mass is worked out again. Only when
 		// that changes: shown or hidden every frame (a test holding a part off), her body was rebuilt every
 		// frame, 8 Dec.)
-		const bool bHasShape = C->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+		TArray<UBoxComponent*> Pieces;
+		PieceBoxes(C, Pieces);
+		const bool bHasShape = (Pieces.Num() > 0 ? static_cast<UPrimitiveComponent*>(Pieces[0]) : C)->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
 		if (Welded.Contains(C) && bHasShape != bShown)
 		{
 			PartBody(C, bShown);
@@ -932,6 +1047,8 @@ void ADITruck::BeginSimTick()
 	S.Lights = Applied.bLights;
 	S.WorkLights = Applied.bWorkLights;
 	S.Heater = Applied.bHeater;
+	S.Searchlight = Applied.bSearchlight;
+	S.Beacons = Applied.bBeacons;
 	S.Blade = Applied.bBlade;
 	S.Spade = Applied.bSpade;
 	S.Handbrake = Applied.bHandbrake;
@@ -1055,15 +1172,37 @@ void ADITruck::TestGlide(const FVector& From, const FVector& Vel, float Yaw)
 void ADITruck::StopGlide()
 {
 	bGlide = false;
-	// (Back to Chaos: her body simulating again, her parts welded to it, her mass as before.)
+	if (!bOnDeck) BackToChaos();
+}
+
+void ADITruck::BackToChaos()
+{
 	if (Root && SimPtr && !Root->IsSimulatingPhysics())
 	{
 		Root->SetSimulatePhysics(true);
 		for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 		AppliedMass = -1;
 		ApplyMass();
-		PhysSync.bSet = false;
+		// (Where her sim has her, at its speed: let off a deck rolling, she goes on rolling.)
+		PhysSync.bWrite = true;
 	}
+}
+
+void ADITruck::HoldOnDeck(bool bHold)
+{
+	if (bHold)
+	{
+		// (Only a Chaos truck: a guest's is kinematic already, and -DITrucksNoChaos has none.)
+		if (bOnDeck || !Root || !Root->IsSimulatingPhysics()) return;
+		bOnDeck = true;
+		Root->SetSimulatePhysics(false);
+		bResting = false;
+		StillSubsteps = 0;
+		return;
+	}
+	if (!bOnDeck) return;
+	bOnDeck = false;
+	if (!bGlide) BackToChaos();
 }
 
 void ADITruck::FollowChase(float Dt)
@@ -1404,6 +1543,8 @@ double ADITruck::LeverValue(const DeadIronDash::CabLever& L) const
 	if (Id == "wipers") return C.bWipers ? 1.0 : 0.0;
 	if (Id == "workLights") return C.bWorkLights ? 1.0 : 0.0;
 	if (Id == "heater") return C.bHeater ? 1.0 : 0.0;
+	if (Id == "searchlight") return C.bSearchlight ? 1.0 : 0.0;
+	if (Id == "beacons") return C.bBeacons ? 1.0 : 0.0;
 	if (Id == "stop") return C.bStop ? 1.0 : 0.0;
 	if (Id == "starter") return C.bStarter ? 1.0 : 0.0;
 	// (A tank's steering levers: as held by hand, else as the steer moves them, Dead Iron's `steer` intent.)
@@ -1581,6 +1722,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		CameraFeelFrame(DeltaSeconds);
 		if (bCabView) CabViewFrame();
 		else ChaseFrame(Cast<APlayerController>(GetController()), DeltaSeconds);
+		SearchAimFrame(Cast<APlayerController>(GetController()));
 		// (A tank's levers let go spring forward: the keys and the pad then steer her through them.)
 		if (GripId != TEXT("leverL") && GripId != TEXT("leverR")) Want.LeverL = Want.LeverR = 0.f;
 		Want.Steer = Toward(Want.Steer, SteerIn, SteerRate, SteerRate);
@@ -2044,7 +2186,10 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			B->TryGetNumberField(TEXT("inner"), L.Inner);
 			B->TryGetNumberField(TEXT("outer"), L.Outer);
 			FString Switch;
-			L.bWork = B->TryGetStringField(TEXT("switch"), Switch) && Switch == TEXT("work");
+			B->TryGetStringField(TEXT("switch"), Switch);
+			L.bWork = Switch == TEXT("work");
+			L.bSearch = Switch == TEXT("search");
+			L.bBeacon = Switch == TEXT("beacon");
 			UpBeams.Add(L);
 		}
 	// (V5) A crane's or legs' moving meshes and numbers.
@@ -2105,6 +2250,16 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 					const TArray<TSharedPtr<FJsonValue>>* Xyz = nullptr;
 					if (F->TryGetArray(Xyz)) R.Feet.Add(GltfOf(*Xyz));
 				}
+		}
+		else if (P->TryGetObjectField(TEXT("search"), Block) && Block->IsValid())
+		{
+			R.bSearch = true;
+			const TArray<TSharedPtr<FJsonValue>>* Tilt = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("tilt"), Tilt) && Tilt->Num() == 2)
+			{
+				R.TiltMin = (*Tilt)[0]->AsNumber();
+				R.TiltMax = (*Tilt)[1]->AsNumber();
+			}
 		}
 		if (R.Moving.Num()) UpRigs.Add(MoveTemp(R));
 	}
@@ -2294,6 +2449,31 @@ void ADITruck::ApplyView(bool bCab)
 	if (!GripId.IsEmpty()) LetGo();
 }
 
+void ADITruck::SearchAimFrame(APlayerController* PC)
+{
+	if (!PC || !Want.bSearchlight || bTestAim || !GetWorld()) return;
+	const UDITruckLamps* L = FindComponentByClass<UDITruckLamps>();
+	FVector From;
+	if (!L || !L->SearchPivot(From)) return;
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	const FVector Dir = Look.Vector();
+	// (The spot the view's middle falls on, past her own parts; else 400 m out that way.)
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DISearchAim), false, this);
+	for (AActor* A : Children) Q.AddIgnoredActor(A);
+	const FVector End = Eye + Dir * 40000.0;
+	const FVector Target = GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Q) ? Hit.ImpactPoint : End;
+	// (In her own frame: her nose is -Y, her right +X, up +Z.)
+	const FVector Local = GetActorTransform().InverseTransformVectorNoScale(Target - From);
+	if (Local.SizeSquared() < 1.0) return;
+	const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(float(Local.X), float(-Local.Y)));
+	const float Tilt = FMath::RadiansToDegrees(FMath::Atan2(float(Local.Z), float(FVector2D(Local.X, Local.Y).Size())));
+	Want.SearchYaw = int16(FMath::Clamp(FMath::RoundToInt(Yaw / 2.f) * 2, -180, 180));
+	Want.SearchTilt = int8(FMath::Clamp(FMath::RoundToInt(Tilt / 2.f) * 2, -60, 60));
+}
+
 void ADITruck::CabViewFrame()
 {
 	APlayerController* PC = Cast<APlayerController>(GetController());
@@ -2369,6 +2549,12 @@ void ADITruck::CabViewFrame()
 		else if (Id == TEXT("cabLight"))
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bCabLight ? TEXT("on") : TEXT("off"), *Click, Want.bCabLight ? TEXT("off") : TEXT("on"),
 				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for it to light)"));
+		else if (Id == TEXT("searchlight"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bSearchlight ? TEXT("on") : TEXT("off"), *Click,
+				Want.bSearchlight ? TEXT("off") : TEXT("on (it turns to wherever you look)"), Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for it to light)"));
+		else if (Id == TEXT("beacons"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bBeacons ? TEXT("on") : TEXT("off"), *Click,
+				Want.bBeacons ? TEXT("off") : TEXT("on (seen from far off, and marked on every driver's screen)"), Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for them to turn)"));
 		else if (Id == TEXT("wipers"))
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bWipers ? TEXT("on") : TEXT("off"), *Click, Want.bWipers ? TEXT("off (they finish their sweep and park)") : TEXT("on"),
 				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for them to run)"));
@@ -2707,6 +2893,8 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("spade")) Want.bSpade = !Want.bSpade;   // (V5: the recovery spade, up or down)
 	else if (Id == TEXT("cabLight")) Want.bCabLight = !Want.bCabLight;   // (her cab light: Vehicle/DITruckCab)
 	else if (Id == TEXT("wipers")) Want.bWipers = !Want.bWipers;         // (her windscreen wipers)
+	else if (Id == TEXT("searchlight")) Want.bSearchlight = !Want.bSearchlight;   // (an upgrade's searchlight: Vehicle/DITruckLamps)
+	else if (Id == TEXT("beacons")) Want.bBeacons = !Want.bBeacons;               // (an upgrade's amber beacons)
 	else return false;   // (the winch lever: not in the port yet)
 	// Each switch clicks under the hand (0.13.0: "no click sounds" in the Scout's cab): the soundscape's recorded
 	// switch, at the driver's head, heard in her cab; the starter's own sounds are its own.

@@ -1,4 +1,8 @@
 #include "Director/DIDirectorSubsystem.h"
+#include "Loop/DIWindowSubsystem.h"
+
+#include "Loop/DIEarnSubsystem.h"
+#include "Loop/DILoopSubsystem.h"
 #include "Map/DIMaps.h"
 
 #include "Contracts/DIContractSubsystem.h"
@@ -28,6 +32,7 @@
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Sim/Contracts/Contracts.h"
+#include "Sim/Loop/Jobs.h"
 #include "Sim/Recovery/Recovery.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
@@ -344,11 +349,55 @@ FTransform MountOf(const UStaticMesh* M)
 }
 } // namespace
 
+const FName UDIDirectorSubsystem::SetSpotTag(TEXT("DICBSetSpot"));
+
 void UDIDirectorSubsystem::PlaceShedSet(const DeadIronSim::Json& RadioJson)
 {
 	UWorld* W = GetWorld();
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!W || !Shed) return;
+	// The office desk's spot (the person, 2026-12-09: "an office table with a seat at it / On the table should
+	// be ... The CB radio"): a marker in Data/Shed/layout.json on the desk's top at the wall, its +y out into
+	// the room. The set stands there; with no spot (an old level) it goes by the noticeboard as before.
+	auto Spawn = [this, W](const FVector& Mount, const FVector& Front)
+	{
+		const FVector Up = FVector::UpVector;
+		const FTransform MountT(FRotationMatrix::MakeFromXZ(Front, Up).ToQuat(), Mount);
+		// Where a player stands to use it: in front of it, about chest high.
+		ShedSet = Mount + Front * 90.f - Up * 35.f;
+		ShedFront = Front;
+		bHaveSet = true;
+		UStaticMesh* M = SetMesh(TEXT("SM_CBShed"));
+		if (!M)
+		{
+			UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBShed is missing (Tools/radio/ue_import_radio.py): no set on the shed's desk."));
+			return;
+		}
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		P.ObjectFlags |= RF_Transient;
+		AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, P);
+		if (!A) return;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("CBSet"));
+		C->SetStaticMesh(M);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+		A->SetRootComponent(C);
+		A->AddInstanceComponent(C);
+		C->RegisterComponent();
+		A->SetActorTransform(MountOf(M).Inverse() * MountT);
+		A->Tags.Add(TEXT("DICBSet"));
+		ShedSetActor = A;
+	};
+	for (TActorIterator<AActor> It(W); It; ++It)
+		if (It->ActorHasTag(SetSpotTag))
+		{
+			FVector Front = It->GetActorRightVector();
+			Front.Z = 0.f;
+			if (!Front.Normalize()) continue;
+			Spawn(It->GetActorLocation(), Front);
+			return;
+		}
 	double Along = 0.90, Down = 0.70;
 	if (const DeadIronSim::Json* S = RadioJson.Get("set"))
 	{
@@ -384,33 +433,7 @@ void UDIDirectorSubsystem::PlaceShedSet(const DeadIronSim::Json& RadioJson)
 			Wall = HitB.ImpactPoint;
 		const FVector Up = FVector::UpVector;
 		const FVector Side = FVector::CrossProduct(Front, Up);
-		const FVector Mount = FVector(Wall.X, Wall.Y, Mid.Z) + Side * float(Along * 100.0) - Up * float(Down * 100.0);
-		const FTransform MountT(FRotationMatrix::MakeFromXZ(Front, Up).ToQuat(), Mount);
-		// Where a player stands to use it: in front of it, about chest high.
-		ShedSet = Mount + Front * 90.f - Up * 35.f;
-		ShedFront = Front;
-		bHaveSet = true;
-		UStaticMesh* M = SetMesh(TEXT("SM_CBShed"));
-		if (!M)
-		{
-			UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBShed is missing (Tools/radio/ue_import_radio.py): no set on the shed's wall."));
-			return;
-		}
-		FActorSpawnParameters P;
-		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		P.ObjectFlags |= RF_Transient;
-		AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, P);
-		if (!A) return;
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("CBSet"));
-		C->SetStaticMesh(M);
-		C->SetMobility(EComponentMobility::Movable);
-		C->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
-		A->SetRootComponent(C);
-		A->AddInstanceComponent(C);
-		C->RegisterComponent();
-		A->SetActorTransform(MountOf(M).Inverse() * MountT);
-		A->Tags.Add(TEXT("DICBSet"));
-		ShedSetActor = A;
+		Spawn(FVector(Wall.X, Wall.Y, Mid.Z) + Side * float(Along * 100.0) - Up * float(Down * 100.0), Front);
 		return;
 	}
 }
@@ -586,7 +609,14 @@ void UDIDirectorSubsystem::HostBegin()
 DeadIronRadio::Call UDIDirectorSubsystem::FirstCall(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S) const
 {
 	const DeadIronDirector::Point From = Dir.FromOf(D);
-	return Radio.First(D, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, D.bHeardAway);
+	DeadIronRadio::Call C = Radio.First(D, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, D.bHeardAway);
+	// (A wreck's weather window, in the caller's words: Docs/Loop.md "Weather windows".)
+	if (const UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this))
+	{
+		const FString Line = Win->CallerLine(D, S);
+		if (!Line.IsEmpty()) C.Text += " " + Std(Line);
+	}
+	return C;
 }
 
 double UDIDirectorSubsystem::FoundFor(const DeadIronDirector::Deal& D) const
@@ -763,8 +793,15 @@ void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
 		O.Brief = "\"" + Radio.Clues(D, *S, Feat).front() + "\" " + O.Caller + ", " + O.PlaceName + ".";
 		if (D.From == DeadIronDirector::Source::Chance) O.Title = "Come upon: " + (O.Title.empty() ? D.Type : O.Title);
 	}
-	// (The hands-off check deals what it needs whatever the team's reputation has opened.)
-	const int32 Id = C->HostPost(O, !TestRole().IsEmpty());
+	// (Closing the game loop L1, Docs/Loop.md) What it asks of the truck that does it: the type's own needs
+	// (a low loader's deck) and its harder form's (a deep pull out's big winch), with more pay for the harder
+	// form and the card's words for each. A run of standing work takes its arrangement's title and pay.
+	DeadIronLoop::ApplyVariant(O, R->Needs, 1.0, R->Words);
+	if (const DeadIronDirector::Variant* V = Dir.VariantOf(D)) DeadIronLoop::ApplyVariant(O, V->Needs, V->PayBy, V->Words);
+	if (!D.For.empty())
+		if (const UDIEarnSubsystem* E = UDIEarnSubsystem::Get(this)) E->HostShapeRun(Un(D.For), O);
+	// (The hands-off check deals what it needs whatever the team's reputation has opened; standing work is agreed.)
+	const int32 Id = C->HostPost(O, !TestRole().IsEmpty() || !D.For.empty());
 	if (Id <= 0)
 	{
 		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s) was refused by the contracts (its tier is shut?)."), D.N, *Un(D.Type));
@@ -797,6 +834,12 @@ void UDIDirectorSubsystem::HostStep()
 	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
 	const int32 Tier = C ? C->TierOpen() : 1;
 	ApplyUpgrades();
+	// (L1) What the team's trucks can do, so the dealing leans to work they can take, and whether snow lies.
+	Dir.SetFleetCan([this](const std::vector<std::string>& Needs) {
+		const UDIEarnSubsystem* E = UDIEarnSubsystem::Get(this);
+		return E && E->FleetCan(Needs);
+	});
+	Dir.SetSnowLying(UDIEarnSubsystem::SnowLies(this));
 
 	// (The director's check deals its own, one at a time.)
 	if (TestRole().IsEmpty())
@@ -870,6 +913,11 @@ void UDIDirectorSubsystem::HostStep()
 			const DeadIronDirector::Site* WS = Dir.SiteOf(*WD);
 			if (WS && DeadIronDirector::DistanceTo(WS->X, WS->Z, Her.X, Her.Z) > WreckMoved)
 			{
+				// (Game loop L0: theirs for good is the team's own truck, kept in saves and sold from the F2
+				// sheet like any other, its history saying it was recovered as a wreck and how it lay.)
+				if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this)) Shed->HostAdopt(L.Truck.Get());
+				else L.Truck->Tags.AddUnique(ADITruck::OwnedTag);
+				UDILoopSubsystem::HostBecame(L.Truck.Get(), DeadIronLoop::EOrigin::Wreck, TEXT("wreck"), UTF8_TO_TCHAR(WD->Lie.c_str()));
 				Gone.Add(KV.Key);
 				continue;
 			}
@@ -967,8 +1015,27 @@ bool UDIDirectorSubsystem::HostDespatch(APawn* By, const FString& Question, bool
 	FLive* L = Lives.Find(Pick->N);
 	const int32 CallBacks = L ? L->CallBacks : 0;
 	const DeadIronDirector::Point From = Dir.FromOf(*Pick);
-	const DeadIronRadio::Sheet Sh = Despatch.SheetFor(Radio, *Pick, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, CallBacks,
+	DeadIronRadio::Sheet Sh = Despatch.SheetFor(Radio, *Pick, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, CallBacks,
 		L ? Radio.PayAfter(L->BasePay, CallBacks) : 0);
+	// (Closing the game loop L1) What the job needs of a truck, and the trucks the yard brought back itself,
+	// so she can ask for "that Ranger you pulled out of a barn".
+	if (const UDIEarnSubsystem* E = UDIEarnSubsystem::Get(this))
+	{
+		UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+		const DeadIronContracts::Book* Bk = Con ? Con->HostBook() : nullptr;
+		const DeadIronContracts::Contract* Ct = Bk ? Bk->Find(Pick->Contract) : nullptr;
+		if (Ct && !Ct->What.Needs.empty()) Sh.Facts.push_back({"what the job needs", DeadIronLoop::NeedsLine(Ct->What.Needs)});
+		std::string Own;
+		for (const DeadIronLoop::FleetTruck& T : E->Fleet())
+			if (T.bOwnRestoration) Own += (Own.empty() ? "" : "; ") + DeadIronLoop::TruckWords(T);
+		if (!Own.empty()) Sh.Facts.push_back({"the yard's own restorations", Own});
+	}
+	// (A wreck's weather window: Docs/Loop.md "Weather windows".)
+	if (const UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this))
+	{
+		const FString Line = Win->CardLine(*Pick, S);
+		if (!Line.IsEmpty()) Sh.Facts.push_back({"getting in", Std(Line)});
+	}
 	P = Despatch.Fix(*Pick, S, Feat, At, Radio.Tune().FromYardNear, CallBacks, L ? L->LastAskDist : -1.0);
 	// (The plan, 7 Dec 2026: "am I close?" gets a true answer from where they are, rounded less with each
 	// call back as the call-ins' wedges narrow.)
@@ -1097,7 +1164,7 @@ void UDIDirectorSubsystem::HostPencil(APawn* By, float X, float Z)
 	if (State.IsValid() && By) State->HostPencil(X, Z, 60.f);
 }
 
-int32 UDIDirectorSubsystem::HostDealNow(DeadIronDirector::Source From, const FString& Type)
+int32 UDIDirectorSubsystem::HostDealNow(DeadIronDirector::Source From, const FString& Type, const FString& Variant, const FString& For)
 {
 	// (Not while another truck is fitting out: her condition is read a tick after she's stood.)
 	if (Fitting.IsValid() || !GroundView) return 0;
@@ -1105,7 +1172,8 @@ int32 UDIDirectorSubsystem::HostDealNow(DeadIronDirector::Source From, const FSt
 	Players(Ps);
 	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
 	DeadIronDirector::Deal D;
-	if (!Dir.DealNow(From, Now(), Ps, C ? FMath::Max(C->TierOpen(), 2) : 2, Std(Type), D)) return 0;
+	const int32 Tier = !For.IsEmpty() ? 5 : C ? FMath::Max(C->TierOpen(), 2) : 2;
+	if (!Dir.DealNow(From, Now(), Ps, Tier, Std(Type), D, Std(Variant), Std(For))) return 0;
 	Stand(D);
 	return D.N;
 }

@@ -421,6 +421,7 @@ void UDIAvatarComponent::HandsToPush()
 
 void UDIAvatarComponent::HandToTool()
 {
+	LeftHandToTorch();
 	// The tool in his hand (Kit/DIKitComponent draws it: before his eyes for him, at his hip for the
 	// others): his right hand round its grip. The Grip socket: X its working end, Z its top, Y its right.
 	const UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
@@ -446,6 +447,33 @@ void UDIAvatarComponent::HandToTool()
 	T.Palm = ToV(-Y);
 	T.Fingers = ToV(-Z);
 	T.Grip = 0.9;
+}
+
+void UDIAvatarComponent::LeftHandToTorch()
+{
+	// The torch in his LEFT hand (Kit/DIKitComponent TorchInLeft, drawn mirrored from the right hand's place):
+	// his left hand round its grip as his right would be round it in the mirror. The right hand's hold
+	// (Sim/Avatar/ToolGrip HoldTarget) worked out on the torch mirrored across his up-ahead plane, then mirrored back.
+	const UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
+	const UStaticMeshComponent* M = Kit ? Kit->LeftHandMesh() : nullptr;
+	if (!M || !M->IsVisible() || M->bHiddenInGame || !M->DoesSocketExist(TEXT("Grip"))) return;
+	const auto H = ToolHolds().find("torch");
+	if (H == ToolHolds().end()) return;
+	const FTransform G = M->GetSocketTransform(TEXT("Grip"));
+	const FTransform Base(Frame.GetRotation(), Frame.GetLocation() + (bFirstPerson ? Nudge : FVector::ZeroVector));
+	const FTransform L = G.GetRelativeTransform(Base);
+	const FQuat Q = L.GetRotation();
+	const FVector P = L.GetLocation();
+	// (A reflection across the XZ plane: y negated; a turn reflected so, its x and z parts negated.)
+	DeadIronAvatar::FHandTarget T = DeadIronAvatar::HoldTarget(H->second, DeadIronSim::Quat(-Q.X, Q.Y, -Q.Z, Q.W), DeadIronSim::V3(P.X, -P.Y, P.Z));
+	auto Flip = [](DeadIronSim::V3& V) { V.y = -V.y; };
+	Flip(T.At);
+	Flip(T.Fingers);
+	Flip(T.Palm);
+	Flip(T.Mid);
+	Flip(T.Along);
+	Flip(T.ForeDir);
+	In.Hand[0] = T;
 }
 
 void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt, int32 Seat)
