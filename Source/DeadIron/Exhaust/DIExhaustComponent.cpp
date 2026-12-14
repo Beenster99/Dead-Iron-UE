@@ -347,6 +347,7 @@ void UDIExhaustComponent::LookForRoof(const FVector& At, float Dt)
 
 void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 {
+	MouthAt = F.Stack;
 	using namespace DIExhaustDetail;
 	if (!Stack || !Steam || Dt <= 0.f) return;
 	// (In the editor its shaders may still be compiling when she arrives: look again now and then.)

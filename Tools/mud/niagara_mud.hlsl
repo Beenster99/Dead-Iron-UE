@@ -107,6 +107,9 @@ if (wk >= 0)
     float3 up = normalize(w2.xyz + float3(0.0, 0.0, 0.0001));
     float3 axle = normalize(cross(up, fwd) + float3(0.0, 0.0001, 0.0));
     float wet = w3.w;
+    // Real mud comes away in lumps; off a wet field's turf it is crumbs (0.16.0 threw fist-sized lumps off grass,
+    // black against her headlamps).
+    float lumps = lerp(0.4, 1.0, smoothstep(0.6, 0.9, frac(w4.y)));
     if (kind == 6)
     {
         // Its bow wave: the deep mud (or the puddle) its tread shoves ahead of it, heaped up in front where the
@@ -141,7 +144,7 @@ if (wk >= 0)
         bool glob = rand(1.0f) < 0.55;
         st.y = glob ? 1.0 : 2.0;
         float u = rand(1.0f);
-        st.z = glob ? lerp(0.02, 0.08, u * u * u) : lerp(0.002, 0.02, u * u * u);
+        st.z = glob ? lerp(0.015, 0.06 * lumps, u * u * u) : lerp(0.002, 0.015, u * u * u);
         st.x = wk;
     }
     else if (kind == 5)
@@ -223,7 +226,7 @@ if (wk >= 0)
         float u = rand(1.0f);
         // Every size from a mist of tiny droplets to fist-sized lumps (the person, 0.13.0: "more variety in the size
         // of globs from tiny droplets to large lumps"): most small, a few big, as torn mud breaks up.
-        st.z = kind == 0 ? lerp(0.05, 0.15, u * u) : (kind == 1 ? lerp(0.015, 0.07, u * u * u) : lerp(0.002, 0.02, u * u * u));
+        st.z = kind == 0 ? lerp(0.035, 0.1, u * u) * lumps : (kind == 1 ? lerp(0.012, 0.06 * lumps, u * u * u) : lerp(0.002, 0.015, u * u * u));
         st.x = wk;
     }
 }

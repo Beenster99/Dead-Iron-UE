@@ -4,8 +4,8 @@
 // her driver's eye, from behind (the chase view), through her cab from close outside, over her bonnet and down at the
 // ground beside her: standing, at speed, and stopped again, so what changes with her speed shows. Each view is held
 // two seconds, its frames timed, then pictured: <folder>/<rest|speed|stopped>_<view>.png. Logs "DI RAIN DRIVE ...".
-// -DIRainDriveKind=<kind> takes another truck. -DIRainDriveTry=cvar=value;cvar=value: at speed, the cab and the back
-// window again with each console variable changed in turn (and put back), to find what draws something.
+// -DIRainDriveKind=<kind> takes another truck. -DIRainDriveTry=cvar=value;cvar=value: at speed, the cab, the side
+// window and the smoke again with each console variable changed in turn (and put back), to find what draws something.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -24,10 +24,11 @@ public:
 	static void StartIfAsked(UWorld* World);
 
 private:
-	static constexpr int32 Views = 5;
+	static constexpr int32 Views = 7;
 	int32 Step = 0, Tried = 0, View = -1, Frames = 0;
 	double Age = 0.0, StepAt = 0.0, ViewAt = 0.0, FrameTime = 0.0, GpuTime = 0.0;
 	bool bShot = false;
+	UPROPERTY(Transient) TObjectPtr<class USpotLightComponent> Torch = nullptr;
 	FString Folder;
 	TArray<FString> Tries;   // cvar=value
 	int32 TryAt = 0;

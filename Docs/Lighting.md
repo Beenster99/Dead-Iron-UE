@@ -58,6 +58,11 @@ handedness for every fitting at once if Unreal's horizontal angle turns out to r
 `make_ies.py` writes to that (before, every profile was turned 180 degrees: the dipped beam's pool fell at the
 bonnet). Seen on Si-Beast after the fix (8 Dec): an even pool ahead to the far bank, a crisp flat cut-off, the lit band higher on the left.
 
+Glass, rain and smoke take the lamps' light from MegaLights' coarse volume round the camera (the translucency
+lighting volume). Its frame to frame history is off (`r.MegaLights.TranslucencyVolume.Temporal=0`,
+`Config/DefaultEngine.ini`): it trails behind a moving lamp, and a truck drove her glass on into her own headlamps'
+trail, every pane solid white at speed.
+
 Lit lenses and bulbs are drawn in nits (`lensNits`): a headlamp's lens 30,000, a tail lamp 1,500 and a brake
 lamp 7,000 behind red glass (`Vehicle/DITruckLamps.h`; `Tools/vehicle_look/bare.hlsl` draws `Colour x Lit`),
 the shed's pendant bulbs 80,000, the battens' tubes 12,000 (`Shed/DIShedLights`), the cab lamp 4,000, the work

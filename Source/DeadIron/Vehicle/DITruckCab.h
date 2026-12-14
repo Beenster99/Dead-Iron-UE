@@ -46,7 +46,7 @@ public:
 	float ScreenWet() const { return float(Wet); }
 	bool HasLamp() const { return Lamp != nullptr; }
 
-	static constexpr float LightLumens = 30.f;       // (an old cab's dome lamp: a 5 W festoon bulb, about 45 lm, less its lens)
+	static constexpr float LightLumens = 10.f;       // (an old cab's dome lamp: what a 5 W festoon bulb gets out past its housing and an old lens)
 	static constexpr float LightKelvin = 4000.f;     // (as it looks with the eye half used to it, in a picture white at 6,500 K)
 	static constexpr float LightReachCm = 320.f;
 	static constexpr float ShowWithinCm = 6000.f;    // the rain is drawn on trucks this near the camera

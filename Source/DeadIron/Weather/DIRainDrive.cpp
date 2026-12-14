@@ -3,11 +3,14 @@
 #include "DeadIron.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Exhaust/DIExhaustComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Lights/DILightProfiles.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "RHI.h"
@@ -71,26 +74,46 @@ void ADIRainDrive::Look(int32 V)
 	case 1: Eye = Mid - Nose * 900.0 + Up * 330.0; At = Mid + Nose * 200.0 + Up * 60.0; break;                // the chase view
 	case 2: Eye = Driver - Nose * 330.0 + Side * 130.0 + Up * 70.0; At = Driver; Fov = 70.f; break;           // her back window, from over the bed
 	case 3: Eye = Driver + Nose * 330.0 + Side * 190.0 + Up * 20.0; At = Driver + Nose * 90.0 - Up * 50.0; Fov = 60.f; break;   // her bonnet and windscreen
+	case 5: Eye = Driver - Side * 260.0 + Nose * 60.0 + Up * 10.0; At = Driver; Fov = 60.f; break;                // her side window, from outside
+	case 6:   // her smoke by torchlight, from a few steps off
+	{
+		const UDIExhaustComponent* Ex = T->FindComponentByClass<UDIExhaustComponent>();
+		const FVector Mouth = Ex && !Ex->StackMouth().IsZero() ? Ex->StackMouth() : Driver + Up * 130.0;
+		Eye = Mouth + Side * (((Mouth - Mid) | Side) >= 0.0 ? 350.0 : -350.0) - Nose * 120.0 + Up * 40.0;
+		At = Mouth + Up * 50.0;
+		Fov = 75.f;
+		break;
+	}
 	default: Eye = Mid + Nose * 420.0 + Side * 130.0; At = Eye + Nose * 160.0 - Up * 130.0; Fov = 60.f; break; // the ground in her headlamps
 	}
 	Camera->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	Camera->SetActorLocationAndRotation(Eye, (At - Eye).Rotation());
 	Camera->GetCameraComponent()->SetFieldOfView(Fov);
 	Camera->AttachToActor(T, FAttachmentTransformRules::KeepWorldTransform);
+	if (!Torch)
+	{
+		Torch = NewObject<USpotLightComponent>(Camera, TEXT("Torch"));
+		Torch->SetupAttachment(Camera->GetRootComponent());
+		Torch->SetRelativeLocation(FVector(20.0, -25.0, -20.0));
+		DILightProfiles::Apply(Torch, FName(TEXT("torch")), 400.0, true);
+		Torch->RegisterComponent();
+	}
+	Torch->SetVisibility(V == 6);
 }
 
 bool ADIRainDrive::ShowAll(const FString& Phase, float DeltaSeconds, int32 Every)
 {
-	static const TCHAR* Names[Views] = {TEXT("cab"), TEXT("chase"), TEXT("window"), TEXT("bonnet"), TEXT("ground")};
+	static const TCHAR* Names[Views] = {TEXT("cab"), TEXT("chase"), TEXT("window"), TEXT("bonnet"), TEXT("ground"), TEXT("side"), TEXT("smoke")};
 	const ADITruck* T = Truck.Get();
 	if (View < 0 || Age - ViewAt > 2.4)
 	{
 		if (View >= 0)
 		{
-			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: %s %s: %.2f ms a frame (%.0f fps), GPU %.2f ms, at %.1f m/s"), *Phase, Names[View],
-				1000.0 * FrameTime / FMath::Max(Frames, 1), Frames / FMath::Max(FrameTime, 1e-6), GpuTime / FMath::Max(Frames, 1), T->GetVelocity().Size() / 100.0);
+			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: %s %s: %.2f ms a frame (%.0f fps), GPU %.2f ms, at %.1f m/s, %.0f rpm"), *Phase, Names[View],
+				1000.0 * FrameTime / FMath::Max(Frames, 1), Frames / FMath::Max(FrameTime, 1e-6), GpuTime / FMath::Max(Frames, 1), T->ShownSnap().Vel.Size() / 100.0, T->ShownSnap().Rpm);
 		}
-		View = View < 0 ? 0 : View + Every;
+		// (Tried settings: the cab, her side window and her smoke only.)
+		do ++View; while (View < Views && Every > 1 && View != 0 && View != 5 && View != 6);
 		if (View >= Views) return true;
 		ViewAt = Age;
 		bShot = false;
@@ -181,8 +204,8 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		return;
 	case 4:
 	{
-		// Up through her gears, then round in a wide circle so she stays near.
-		const int8 Want = int8(FMath::Clamp(1 + int32(In / 3.0), 1, 4));
+		// Into second, then round in a wide circle so she stays near.
+		const int8 Want = In > 5.0 ? 2 : 1;   // (second holds on wet grass; in fourth she stalled)
 		if (Want != Controls.Gear || (In > 4.0 && Controls.Steer == 0.f))
 		{
 			Controls.Gear = Want;
@@ -200,7 +223,6 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		}
 		else
 		{
-			// (The cab, her back window and the ground: every other view.)
 			if (!ShowAll(FString::Printf(TEXT("try%d"), TryAt), DeltaSeconds, 2)) return;
 			FString Name, Value;
 			Tries[TryAt].Split(TEXT("="), &Name, &Value);

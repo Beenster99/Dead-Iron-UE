@@ -414,7 +414,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		{
 			const FVector Nose = -T->GetActorRightVector().GetSafeNormal2D();   // (her nose is her -Y: Vehicle/DITruckFrame)
 			At = T->GetActorTransform().TransformPosition(NearMid) - Eye;
-			Vel = T->GetVelocity();
+			Vel = T->ShownSnap().Vel;   // (cm/s; the sim moves her, so GetVelocity is always nought)
 			X = FVector4(Nose.X, Nose.Y, NearHalf.Y, NearHalf.X);
 		}
 		SplashNs->SetVariableVec3(TEXT("User.TruckAt"), At);
