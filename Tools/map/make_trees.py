@@ -70,6 +70,8 @@ CHM_ZOOM = 9
 WORLD_M = 40075016.685578488
 TREE_MIN = 3.0          # canopy this tall (m) or more is a tree's
 RESTOCK = (1.5, 3.0)    # in a plantation, canopy this tall is young restock (small spruce, sparser)
+EDGE_RIM_M = 12.0       # m: a wood's rim, canopy this near open ground (trees keep their own height there)
+EDGE_SCRUB_M = 20.0     # m: young growth (RESTOCK tall) this near a wood, outside the plantations, is planted
 SPACING = 1.0           # multiplies the gaps between trees (more trees: less than 1)
 ANCHOR_TRUNK = 0.07     # a trunk this thick (radius, m) or more is solid: trucks hit it, winches go round it
 CREDIT = ("Trees: canopy heights from Meta and World Resources Institute, High Resolution Canopy Height Maps "
@@ -315,6 +317,11 @@ def find_trees(est, C, conifer_mask, rng):
     occupy(P, pcon)
     Cf = C.astype(np.float32)
     HL = maxfilt(Cf, 2)
+    # (14 Dec) A wood's rim: canopy within EDGE_RIM_M of open ground. The fill below skipped low canopy
+    # beside taller trees (32% of the estate's wood rims) and gave each filled tree the tallest height
+    # near it (28% too tall on the rims it kept), so woods stood as a full-height wall. On the rim each
+    # tree keeps its own height and low canopy is kept: the wood steps down to the open.
+    rim = FL.dilate(Cf < TREE_MIN, max(1, int(round(EDGE_RIM_M / est.cell))))
     out = [P]
     # Fill: per height band (and conifer or not) a lattice at the band's crown spacing.
     for lo, hi in ((TREE_MIN, 6), (6, 11), (11, 18), (18, 99)):
@@ -324,12 +331,14 @@ def find_trees(est, C, conifer_mask, rng):
             Q = hex_points(est, sp, rng)
             j, i = est.point(Q[:, 0], Q[:, 1])
             h = Cf[j, i]
-            keep = (h >= lo) & (h < hi) & (conifer_mask[j, i] == con) & (h >= 0.6 * HL[j, i])
+            on_rim = rim[j, i]
+            keep = (h >= lo) & (h < hi) & (conifer_mask[j, i] == con) & ((h >= 0.6 * HL[j, i]) | on_rim)
             Q = Q[keep]; h = h[keep]
             oi = np.clip(np.round((Q[:, 0] - est.x0) / occ_step).astype(np.int64), 0, onx - 1)
             oj = np.clip(np.round((Q[:, 1] - est.z0) / occ_step).astype(np.int64), 0, onx - 1)
             free = ~occ[oj, oi]
-            T = np.stack([Q[free, 0], Q[free, 1], HL[j[keep][free], i[keep][free]]], 1)
+            jk, ik = j[keep][free], i[keep][free]
+            T = np.stack([Q[free, 0], Q[free, 1], np.where(rim[jk, ik], Cf[jk, ik], HL[jk, ik])], 1)
             if len(T):
                 occupy(T, con)
                 out.append(T)
@@ -593,9 +602,14 @@ def main():
     rng = np.random.default_rng(seed)
     T = find_trees(est, C, forest, rng)
     R = restock(est, C, K == FL.FOREST, rng)
-    young = np.concatenate([np.zeros(len(T), bool), np.ones(len(R), bool)])
-    T = np.concatenate([T, R])
-    print("  young restock: %d" % len(R), flush=True)
+    # (14 Dec) The 1.5-3 m growth beside a wood but off the mapped plantations (39% of it, all of it by the
+    # river at the ford) was never planted: a bare strip under each wood's edge. Planted now, as the
+    # species round it would seed (species_for, not the plantations' young spruce).
+    by_wood = FL.dilate(C >= TREE_MIN, max(1, int(round(EDGE_SCRUB_M / est.cell)))) & (K != FL.FOREST)
+    E = restock(est, C, by_wood, rng)
+    young = np.concatenate([np.zeros(len(T), bool), np.ones(len(R), bool), np.zeros(len(E), bool)])
+    T = np.concatenate([T, R, E])
+    print("  young restock: %d, young growth by woods: %d" % (len(R), len(E)), flush=True)
 
     # Never on (or right next to) a way, the yard, a burn bed, the shore or under a bridge; not in the sea.
     bare = np.isin(K, FL.BARE)
