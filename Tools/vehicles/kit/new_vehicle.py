@@ -262,7 +262,7 @@ def main(argv):
     # roof_kit.py re-seats the roof kit on the new kind's roof, so those parts' wear is baked again.
     if "roofKit" in done:
         subprocess.run([sys.executable, os.path.join(root, "Tools/vehicles/wear/bake_wear.py"), kind, "--only",
-                        "upg_amberBeacons,upg_searchlight,upg_searchlight_head,upg_searchlight_yoke"], cwd=root, check=True, stdout=subprocess.DEVNULL)
+                        "upg_amberBeacons,upg_searchlight,upg_searchlight_head,upg_searchlight_yoke"], cwd=root, check=True)  # needs xatlas, pillow, scipy
     # The lock (Data/Vehicles/_lock) is the donor's, but upgrade parts homed only on the donor were dropped:
     # write the new kind's lock again from what it now has.
     if "lock" in done:

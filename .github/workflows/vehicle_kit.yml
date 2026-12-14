@@ -33,7 +33,7 @@ jobs:
       - name: Start a dummy vehicle from the Scout
         if: steps.changed.outputs.run == '1'
         run: |
-          python3 -m pip install --quiet numpy xatlas
+          python3 -m pip install --quiet numpy xatlas pillow scipy
           python3 Tools/vehicles/kit/new_vehicle.py kitdummy --like scout --name "Kit Dummy: the kit's test vehicle"
       - name: The dummy passes the kit, manuals and help checks
         if: steps.changed.outputs.run == '1'
