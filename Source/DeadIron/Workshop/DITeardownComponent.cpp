@@ -1,4 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Haul/DIHaulSubsystem.h"
 #include "Haul/DITruckRamps.h"
 #include "Sim/Haul/Deck.h"
@@ -587,7 +589,11 @@ void UDITeardownComponent::HostStart()
 		}
 	PendingEngine = NAME_None;
 	// (Each part its own rust and rust-through, and an old wreck's dents: Docs/Condition.md.)
-	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
+	// (Tests: -DIConditionSeed=<n> deals every truck from the same seed, so a check sees the same look each launch:
+	// the shed's frame rate hung on whether the workfx check's Ranger came out glossy or rusty, 14 Dec.)
+	int32 Seed = int32(GetTypeHash(T->GetFName()) & 0x7fffffff);
+	FParse::Value(FCommandLine::Get(), TEXT("-DIConditionSeed="), Seed);
+	UDIConditionSubsystem::DealStart(Kind(), Age, Seed, HostFinish);
 	HostPublish(true);
 	HostToSim();
 }

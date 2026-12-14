@@ -1261,7 +1261,10 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 	{
 		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLengthOf(size_t(i)));
 		const float St = i < Steer.Num() ? Steer[i] : 0.f;
-		if (i < Spin.Num() && i < SpinAngle.Num()) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
+		// (A parked wheel's spin reads a millionth of a radian a second, not quite nothing: turned by it, the wheel
+		// "moved" now and then and its sun shadow was thrown out of the cache and drawn again (14 Dec shed profile).
+		// Under a thousandth of a radian a second, half a millimetre a second at the tread, it stands still.)
+		if (i < Spin.Num() && i < SpinAngle.Num() && FMath::Abs(Spin[i]) >= 1e-3f) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
 		// Her wheel's centre is down her spring's line from its top; turned by the steering (+ to her
 		// right is a turn the sim's way about -y) and rolling (forward is about -x).
 		// Her tyre's squash (Docs/VehicleLook.md): the hub drawn lower by its give under load (the sim's
