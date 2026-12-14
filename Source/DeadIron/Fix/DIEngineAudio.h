@@ -51,6 +51,8 @@ public:
 	void OnTruckEvents(int32 Events);
 	// Her gear lever moved (Mag 0.4 into neutral, 1 into a gear): one of the recorded clunks.
 	void PlayGear(float Mag);
+	// (Engine plan E6) A gear grinding (EvCrunch).
+	void PlayGrind();
 	// Her computed pipes are playing over these (TruckSound/DITruckSound): the recordings then lie under them,
 	// quieter (Dead Iron's "blend", config.audio.engine.pipes.loops and .roar), and fade above their top speed.
 	void SetPiped(bool bOn) { bPiped = bOn; }

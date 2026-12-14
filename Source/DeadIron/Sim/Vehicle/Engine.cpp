@@ -521,7 +521,16 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	const bool locked = drowned >= DR.LockAt && !open;
 	// How fast she must turn to fire: worn, faster (less so warm); with the spray, slower.
 	// (A petrol engine cold, choke in: her mixture too thin to catch unless she turns far faster.)
-	const double fireRpm = E.Starter.FireRpm * (1 + Wn.FireRise * comp * (1 - 0.6 * e.Warm)) * (etherFires ? 1 - ET.FireLess : 1) * (ChokeWanted(T, t) && !etherFires ? IG.Choke.ColdFire : 1)
+	// (E5, Starting.inl: with pumping on, a petrol engine's mixture decides, not her choke alone: too thin, she must
+	// turn far faster, as before cold with the choke in; flooded, she will not fire at all, below.)
+	StepMixture(T, t, dt);
+	const EMixture mix = MixtureOf(T, t);
+	// (Her choke out, she starts as she always did: the choke is the old way, and the pedal the new one.)
+	const bool thin = IG.Pump.On && petrol ? mix == EMixture::Lean && !t.Stop : ChokeWanted(T, t);
+	const bool flooded = petrol && mix == EMixture::Flooded;
+	const double fireRpm = E.Starter.FireRpm * (1 + Wn.FireRise * comp * (1 - 0.6 * e.Warm)) * (etherFires ? 1 - ET.FireLess : 1) * (thin && !etherFires ? IG.Choke.ColdFire : 1)
+		// (E5: a cold diesel cranked with her pedal partly down fires sooner.)
+		* (etherFires ? 1 : ColdThrottleFire(T, t))
 		// (A diesel cold with her glow plugs dead: far faster, more so the more are dead.)
 		* (etherFires ? 1 : 1 + (E.Glow.ColdFire - 1) * GlowDead(T, t) * (1 - e.Warm))
 		// (D3: a petrol engine's timing out, a flooding carburettor hot.)
@@ -534,16 +543,22 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	if (!e.Running)
 	{
 		// (Nothing catches a petrol engine with no spark: not her fuel, not the spray.)
-		if (rpm > fireRpm && spark > 0 && !openAll && !locked && ((fuelOn && water < 1) || etherFires)) e.Catching += dt;
+		if (rpm > fireRpm && spark > 0 && !openAll && !locked && !(flooded && !etherFires) && ((fuelOn && water < 1) || etherFires)) e.Catching += dt;
 		else e.Catching = std::fmax(0.0, e.Catching - dt * 2);
 		if (e.Catching >= E.Starter.FireTime)
 		{
 			e.Running = true;
 			e.Catching = 0;
 			t.Events |= EvStart;
+			// (E5) Caught on the wet side of right (just cleared of a flood): rough, a puff of black smoke.
+			if (petrol && IG.Pump.On && t.Systems.Wet > MixtureNeed(T, t) * 0.5 * (1 + IG.Pump.Flood))
+			{
+				e.Rough = 1;
+				t.Events |= EvRichCatch;
+			}
 		}
 	}
-	else if (rpm < E.StallRpm)
+	else if (rpm < E.StallRpm || LuggedDead(T, t, rpm))
 	{
 		// Too slow to keep firing: she dies. Stopped on purpose (the knob) or stalled by the load.
 		e.Running = false;
@@ -609,6 +624,8 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 		}
 	}
 	e.Rough += ((e.Running && !e.Hit ? 1 : 0) - e.Rough) * std::fmin(1.0, dt / 0.35);
+	// (E5) A cold diesel given too much pedal as she catches: rough and hunting until she warms.
+	if (e.Running) e.Rough = std::fmax(e.Rough, ColdThrottleRough(T, t));
 
 	// The governor: full fuel `droopRpm` below the revs asked for, none at or above them; the rack follows with a short lag.
 	double want = 0;
@@ -651,7 +668,26 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 {
 	const auto& C = T.Clutch;
 	EngineState& e = t.Engine;
-	if (t.Gear == 0)
+	const double grip = RunningGear::ClutchGrip(t) * OilLeaks::ClutchGrip(T, t);
+	// (E4, Shift.inl) An automatic change holding her clutch down: it goes out quickly and stays out.
+	if (t.Shift.Holding)
+	{
+		e.Clutch = std::fmax(RunningGear::ClutchHeld(t), e.Clutch - dt / 0.12);
+		e.Locked = false;
+		return t.Shift.InMesh == 0 ? 0 : e.Clutch * C.Capacity * grip;
+	}
+	// (E6) The player's own foot on the pedal: the plate follows it, whatever she is doing (stall her, slip her,
+	// bump-start her). Let up off the bite, she is fully in.
+	if (t.ClutchPedal >= 0)
+	{
+		const double want = std::fmax(PedalEngage(t.ClutchPedal), RunningGear::ClutchHeld(t));
+		e.Clutch += (want - e.Clutch) * std::fmin(1.0, dt / 0.04);
+		if (t.Shift.InMesh == 0) return 0;
+		if (e.Clutch > 0.98 && std::fabs(slipRpm) < 15) e.Locked = true;
+		if (e.Clutch < 0.5) e.Locked = false;
+		return e.Clutch * C.Capacity * grip;
+	}
+	if (t.Shift.InMesh == 0)
 	{
 		// Neutral: nothing to carry; it sits ready, fully in.
 		e.Clutch = 1;
@@ -696,3 +732,6 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 
 // The engine's smaller parts (fault-finding stage D3).
 #include "EngineParts.inl"
+// (Engine plan E4-E6, 14 Dec 2026) Gear changes with a real pause and the player's clutch; starting by feel.
+#include "Shift.inl"
+#include "Starting.inl"

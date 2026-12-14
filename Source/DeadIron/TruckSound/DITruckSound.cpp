@@ -459,7 +459,9 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----
 	if (bHadControls)
 	{
-		if (C.Gear != LastGear && Recorded) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
+		// (A kind whose gears take their time, Shift.inl, clunks as the gear goes in: UDIEngineAudio::OnTruckEvents. Into
+		// neutral, and on a kind with no pause, as the lever moves.)
+		if (C.Gear != LastGear && Recorded && (C.Gear == 0 || Sp.Gearbox.ShiftTime <= 0)) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
 		if (C.bHandbrake != bLastHandbrake || C.Range != LastRange || C.bFourWD != bLastFourWD || C.bDiffLock != bLastDiffLock || C.Ctis != LastCtis)
 			Shot(DeadIronSim::EShot::Lever);
 	}

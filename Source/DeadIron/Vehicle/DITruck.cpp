@@ -1042,6 +1042,9 @@ void ADITruck::BeginSimTick()
 	DeadIronSim::SteerFromControls(S, S.Steer, FMath::Clamp(double(Applied.LeverL), 0.0, 1.0), FMath::Clamp(double(Applied.LeverR), 0.0, 1.0));
 	S.HandThrottle = FMath::Clamp(double(Applied.HandThrottle), 0.0, 1.0);
 	S.Gear = FMath::Clamp(int32(Applied.Gear), -1, FMath::Max(Top, 0));
+	// (Engine plan E6, Shift.inl) Her clutch: the game's, or her driver's own.
+	S.ClutchPedal = Applied.Clutch < 0.f ? -1.0 : FMath::Clamp(double(Applied.Clutch), 0.0, 1.0);
+	S.ClutchManual = Applied.bClutchManual;
 	S.Range = Applied.Range ? 1 : 0;
 	S.CtisLever = FMath::Clamp(int32(Applied.Ctis), -1, 1);
 	S.Lights = Applied.bLights;
@@ -1716,6 +1719,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		Want.Throttle = Toward(Want.Throttle, ThrottleIn, PedalUp, PedalDown);
 		Want.Brake = Toward(Want.Brake, BrakeIn, PedalUp, PedalDown);
 		PadControls();
+		ClutchFrame(DeltaSeconds);
 		// The view Settings ask for (Controller > Driving view, and V), once she can show it.
 		const bool bWantCab = FDISettings::Get().DrivingView == 0 && Seat() && SimPtr;
 		if (bWantCab != bCabView) ApplyView(bWantCab);
@@ -2135,6 +2139,33 @@ void ADITruck::OnPadLook(const FInputActionValue& V)
 		PadLookCount++;
 	}
 	FDIPad::Look(this, D);
+}
+
+void ADITruck::ClutchFrame(float DeltaSeconds)
+{
+	// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md) Settings > Gameplay > Clutch: the game's (automatic), a button held
+	// to press it (let go, the game takes the drive up gently), or a full pedal (the key pressed at a foot's pace
+	// and let up slower, so the bite can be found by feathering it; bound to a trigger or a pedal's axis, its travel).
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	const int32 Mode = FMath::Clamp(FDISettings::Get().ClutchMode, 0, 2);
+	const bool bHeld = PC && (FDIKeys::Down(PC, EDIKey::Clutch) || FDIKeys::PadDown(PC, EDIKey::Clutch, true));
+	Want.bClutchManual = Mode != 0;
+	if (Mode == 0)
+	{
+		Want.Clutch = -1.f;
+		ClutchFoot = 0.f;
+		return;
+	}
+	if (Mode == 1)
+	{
+		Want.Clutch = bHeld ? 1.f : -1.f;
+		return;
+	}
+	constexpr float FootDown = 5.f, FootUp = 1.6f;   // (pressed in a fifth of a second; let up over about 0.6 s)
+	ClutchFoot = bHeld ? FMath::Min(1.f, ClutchFoot + FootDown * DeltaSeconds) : FMath::Max(0.f, ClutchFoot - FootUp * DeltaSeconds);
+	const float Pad = PC ? FDIKeys::PadValue(PC, EDIKey::Clutch, true) : 0.f;
+	// (Sent to the host in steps of 2 %: the pedal held still sends nothing more.)
+	Want.Clutch = FMath::RoundToFloat(FMath::Max(ClutchFoot, Pad) * 50.f) / 50.f;
 }
 
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }

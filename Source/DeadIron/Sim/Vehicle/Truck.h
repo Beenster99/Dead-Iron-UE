@@ -59,6 +59,26 @@ enum ETruckEvent : uint32_t
 	// letting her jump out of gear.
 	EvDriveClunk = 1u << 8,
 	EvJumpOut = 1u << 9,
+	// (Engine plan E4/E6, Shift.inl) A gear going in (the lever's clunk), and a gear grinding: rushed on a gearbox
+	// without synchromesh, or pushed at with the clutch in.
+	EvGearIn = 1u << 10,
+	EvCrunch = 1u << 11,
+	// (E5, Starting.inl) A flooded petrol engine catching at last: rough, with a puff of black smoke.
+	EvRichCatch = 1u << 12,
+};
+
+// (E4, Shift.inl) A gear change in progress. The lever (TruckState::Gear) is where the player put it; InMesh is
+// the gear the gearbox is really in (0 while the lever goes through neutral). At: how far through an automatic
+// change, s (<0: none). Gap: how long the gearbox has been out of gear. Grind: until the next grind may sound.
+struct ShiftState
+{
+	int InMesh = 0;
+	int From = 0;
+	double At = -1, Gap = 0, Grind = 0;
+	// The lift of her throttle the automatic change makes (0 none .. 1 foot right off), and whether it is the
+	// automatic change (not the player's clutch) holding her clutch out.
+	double Lift = 0;
+	bool Holding = false;
 };
 
 // A jack under her frame rather than under an axle end (Dead Iron UE: the workshop's other jacking
@@ -144,6 +164,9 @@ struct SystemsState
 	double Ether = 0;
 	bool Cracked = false; // injectors cracked open (to blow water out)
 	bool DrainOpen = false; // the fuel filter bowl's drain tap
+	// (Engine plan E5, Starting.inl) A petrol engine: the neat fuel standing in her cylinders and manifold (1: what a
+	// warm engine wants to catch), and where her accelerator pedal was last step (each stroke down squirts).
+	double Wet = 0, LastPedal = 0;
 };
 
 // (D4) What her running gear's faults carry from step to step (RunningGear.h): each hub's and drum's heat over the
@@ -194,6 +217,13 @@ struct TruckState
 	bool Handbrake = true;
 	double HandPull = -1; // a car's handbrake part way up, 0..1 (-1: a truck's lever, all or nothing)
 	int Gear = 0, Range = 1;
+	// (Engine plan E6, Shift.inl, Docs/Clutch.md) Her clutch pedal: below 0 the game works it (automatic clutch, as
+	// Dead Iron's); 0..1 the player's own foot (0 up, the drive in; 1 right down). ClutchManual: the player changes
+	// gear with their own clutch (a clutch button or a full pedal), so a change with the clutch in grinds and a
+	// gearbox without synchromesh must be given time; with the button let go the game takes the drive up gently.
+	double ClutchPedal = -1;
+	bool ClutchManual = false;
+	ShiftState Shift;
 	bool FourWD = false, DiffLock = false, Master = false, Starter = false, Stop = false;
 	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
 	bool Lights = false, WorkLights = false; // her lamps and work lamps switches (V4: their load on her batteries)

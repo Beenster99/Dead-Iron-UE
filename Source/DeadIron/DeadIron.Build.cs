@@ -46,7 +46,9 @@ public class DeadIron : ModuleRules
 			"EngineCameras",
 			// Cloth/DICloth: canvas as Chaos Cloth (the ChaosClothAsset plugin's component and asset), authored with
 			// Dataflow graphs.
-			"ChaosClothAsset", "ChaosClothAssetEngine", "DataflowCore", "DataflowEngine" });
+			"ChaosClothAsset", "ChaosClothAssetEngine", "DataflowCore", "DataflowEngine",
+			// Fix/DIGranularNode: the granular engine (engine plan E2, Sim/TruckSound/Granular) as a MetaSound node of our own.
+			"MetasoundGraphCore", "MetasoundFrontend", "SignalProcessing" });
 		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
 		if (Target.bBuildEditor)
 		{

@@ -647,6 +647,24 @@ void UDIEngineAudio::OnTruckEvents(int32 Events)
 	if (bBedOn && !bDown && (Events & (DeadIronSim::EvStall | DeadIronSim::EvStop))) PlayDown((Events & DeadIronSim::EvStall) != 0);
 	if (Events & DeadIronSim::EvKnock)
 		PlayShot(TEXT("Fix"), FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)), DeadIronSim::EReach::Loud, 0.8f, 0.7f);
+	// (Engine plan E4/E6, Shift.inl) The gear going in when her gearbox takes it (not when the lever moves: the change
+	// takes its time), and a grind when it is pushed at with the clutch in or rushed without synchromesh.
+	if (Events & DeadIronSim::EvGearIn) PlayGear(1.f);
+	if (Events & DeadIronSim::EvCrunch) PlayGrind();
+}
+
+void UDIEngineAudio::PlayGrind()
+{
+	using namespace DIEngineAudioDetail;
+	// The person's recorded grind where it is imported (Tools/sound/make_recorded_engines.py, gear_grind); until then a
+	// gear clunk pitched down, twice, as teeth skipping.
+	if (SoundOf(TEXT("Fix"), TEXT("gear_grind")))
+	{
+		PlayShot(TEXT("Fix"), TEXT("gear_grind"), DeadIronSim::EReach::Cab, GearClunk, FMath::FRandRange(0.92f, 1.08f));
+		return;
+	}
+	for (int32 I = 0; I < 2; ++I)
+		PlayShot(TEXT("Fix"), FString::Printf(TEXT("gear%d"), FMath::RandRange(1, 4)), DeadIronSim::EReach::Cab, GearClunk * 0.7f, FMath::FRandRange(0.6f, 0.75f));
 }
 
 void UDIEngineAudio::PlayDown(bool bStall)

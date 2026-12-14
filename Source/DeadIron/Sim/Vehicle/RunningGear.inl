@@ -424,6 +424,8 @@ void Step(const VehicleSpec& T, TruckState& t, double ClutchTorque, double dt)
 		if (r.JumpTimer > JumpAfter)
 		{
 			t.Gear = 0;
+			t.Shift.InMesh = 0;   // (out at once: no change made, she jumped)
+			t.Shift.At = -1;
 			t.Events |= EvJumpOut;
 			r.JumpTimer = 0;
 		}

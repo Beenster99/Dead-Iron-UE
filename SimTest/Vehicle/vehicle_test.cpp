@@ -156,6 +156,9 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 			Co->O["design"].O["temp"].N = 100;
 		}
 	if (!SIMTEST_CHECK(Spec.FromJson(SpecJ, &Err), ("spec loads " + Err).c_str())) return false;
+	// (Dead Iron's gears went in the instant the lever moved; Dead Iron UE's take their time (engine plan E4,
+	// Shift.inl). Her traces run on Dead Iron's.)
+	Spec.Gearbox.ShiftTime = 0;
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
 	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);

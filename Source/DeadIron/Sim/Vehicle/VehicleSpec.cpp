@@ -153,6 +153,17 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Engine.Glow = {!Engine.Petrol && !Trailer && Gl.Bool("on", true), Gl.Num("coldFire", 2.2), Gl.Num("coldMiss", 0.5)};
 	const Json& IgK = Obj(Ig, "carb");
 	Engine.Ignition.Carb = {IgK.Num("refill", 0.3), IgK.Num("gumFill", 0.25), IgK.Num("gumMiss", 0.55), IgK.Num("gumClears", 1800)};
+	{
+		const Json& Pu = Obj(Ig, "pump");
+		auto& P = Engine.Ignition.Pump;
+		P.On = Pu.Bool("on", true);
+		P.Shot = Pu.Num("shot", P.Shot), P.Hold = Pu.Num("hold", P.Hold), P.Draw = Pu.Num("draw", P.Draw), P.ChokeDraw = Pu.Num("chokeDraw", P.ChokeDraw);
+		P.Burn = Pu.Num("burn", P.Burn), P.FloodBurn = Pu.Num("floodBurn", P.FloodBurn), P.CrankRef = Pu.Num("crankRef", P.CrankRef), P.Evap = Pu.Num("evap", P.Evap);
+		P.NeedCold = Pu.Num("needCold", P.NeedCold), P.NeedWarm = Pu.Num("needWarm", P.NeedWarm), P.Lean = Pu.Num("lean", P.Lean), P.Flood = Pu.Num("flood", P.Flood);
+		const Json& Ct = Obj(E, "coldThrottle");
+		auto& C = Engine.ColdThrottle;
+		C.Help = Ct.Num("help", C.Help), C.Upto = Ct.Num("upto", C.Upto), C.RoughAbove = Ct.Num("roughAbove", C.RoughAbove), C.Rough = Ct.Num("rough", C.Rough);
+	}
 
 	const Json& El = Obj(J, "electrics");
 	Electrics.RestVolts0 = Obj(El, "restVolts").At(0);
@@ -254,6 +265,9 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 		for (const Json& X : G->A) Gearbox.Gears.push_back(X.N);
 	Gearbox.LowRange = Gb.Num("lowRange", 1);
 	Gearbox.Axle = Gb.Num("axle", 1);
+	Gearbox.ShiftTime = Gb.Num("shiftTime", 0);
+	Gearbox.Synchro = Gb.Bool("synchro", true);
+	Gearbox.NoSynchroWait = Gb.Num("noSynchroWait", 0.45);
 	DiffLockFront = Obj(J, "diffLock").Bool("front");
 
 	const Json& Br = Obj(J, "brakes");
