@@ -247,7 +247,8 @@ FString BodyCode(const TMap<FString, FString>& Sections, const FString& Name, co
 		else if (P.Type == FNiagaraTypeDefinition::GetVec4Def()) T = TEXT("float4");
 		Locals += FString::Printf(TEXT("%s U_%s = User.%s;\n"), T, *P.Name.ToString(), *P.Name.ToString());
 	}
-	return Locals + Prelude + Code->Replace(TEXT("//@cover"), **Cover);
+	const FString* Cab = Sections.Find(TEXT("CAB"));
+	return Locals + Prelude + Code->Replace(TEXT("//@cover"), **Cover).Replace(TEXT("//@cab"), Cab ? **Cab : TEXT(""));
 }
 
 UNiagaraSystem* NewSystem(const FString& Name, UPackage*& OutPackage)
@@ -468,7 +469,8 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	{
 		TArray<FUserParam> P = Common;
 		P.Append({{TEXT("Wind"), V4}, {TEXT("Gust"), V4}, {TEXT("Shape"), V4}, {TEXT("Alpha"), V4}, {TEXT("Fall"), F}, {TEXT("Life"), F},
-			{TEXT("NearRate"), F}, {TEXT("FarRate"), F}});
+			{TEXT("NearRate"), F}, {TEXT("FarRate"), F},
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}});
 		FEmitterSpec Near;
 		Near.Name = TEXT("RainNear");
 		Near.Spawn = TEXT("RAIN_SPAWN");
@@ -513,7 +515,8 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	{
 		TArray<FUserParam> P = Common;
 		P.Append({{TEXT("Splash"), V4}, {TEXT("SplashRate"), F}, {TEXT("RingRate"), F}, {TEXT("PingRate"), F},
-			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("TruckVel"), V3}});
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("TruckVel"), V3},
+			{TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}});
 		FEmitterSpec Drops;
 		Drops.Name = TEXT("Droplets");
 		Drops.Spawn = TEXT("SPLASH_SPAWN");

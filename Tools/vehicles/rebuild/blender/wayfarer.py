@@ -569,11 +569,11 @@ def build_screen_frame():
                 P.beam(on_scr(a[0], a[1], off), on_scr(b[0], b[1], off), 0.008, 0.004, "paint_frame", up=SCR_N)
             for x in (xa + 0.004 * s, xb - 0.004 * s):
                 P.beam(on_scr(x, 1.27, off), on_scr(x, 1.655, off), 0.008, 0.004, "paint_frame", up=SCR_N)
-        # Wiper parked along the foot (Dead Iron's): spindle boss, arm, blade.
-        xs = 0.14 if s > 0 else -0.05
+        # Wiper parked along the foot, its own side of the post: spindle boss, arm, blade.
+        xs = 0.14 * s
         P.cyl(on_scr(xs, 1.262, 0.018), SCR_N, 0.012, 0.02, "paint_frame", n=12)
-        P.beam(on_scr(xs, 1.29, 0.03), on_scr(xs + 0.36, 1.29, 0.03), 0.010, 0.005, "paint_frame", up=SCR_N)
-        P.beam(on_scr(xs + 0.02, 1.30, 0.022), on_scr(xs + 0.36, 1.30, 0.022), 0.014, 0.008, "paint_frame", up=SCR_N)
+        P.beam(on_scr(xs, 1.29, 0.03), on_scr(xs + 0.36 * s, 1.29, 0.03), 0.010, 0.005, "paint_frame", up=SCR_N)
+        P.beam(on_scr(xs + 0.02 * s, 1.30, 0.022), on_scr(xs + 0.36 * s, 1.30, 0.022), 0.014, 0.008, "paint_frame", up=SCR_N)
         P.beam(on_scr(xs, 1.262, 0.026), on_scr(xs, 1.29, 0.03), 0.010, 0.005, "paint_frame", up=SCR_N)
     for s in (1, -1):
         P.rivets(on_scr(s * 0.814, 1.30, 0.015), on_scr(s * 0.814, 1.65, 0.015), 0.06, SCR_N, "paint", r=0.0035)
@@ -933,11 +933,11 @@ def detail_screen_frame(P):
     for (xa, xb) in ((0.02, 0.781), (-0.781, -0.02)):
         seal(P, [on_scr(xa, 1.27), on_scr(xb, 1.27), on_scr(xb, 1.655), on_scr(xa, 1.655)], SCR_N, w=0.012, t=0.006)
     for s in (1, -1):
-        xs = 0.14 if s > 0 else -0.05
+        xs = 0.14 * s
         P.cyl(on_scr(xs, 1.262, 0.03), SCR_N, 0.007, 0.012, "chrome", n=32)
-        P.beam(on_scr(xs + 0.02, 1.30, 0.012), on_scr(xs + 0.36, 1.30, 0.012), 0.006, 0.008, "rubber", up=SCR_N, bevel=0.0012)
+        P.beam(on_scr(xs + 0.02 * s, 1.30, 0.012), on_scr(xs + 0.36 * s, 1.30, 0.012), 0.006, 0.008, "rubber", up=SCR_N, bevel=0.0012)
         for k in range(5):     # the blade's carrier claws
-            xk = xs + 0.04 + k * 0.075
+            xk = xs + (0.04 + k * 0.075) * s
             P.beam(on_scr(xk, 1.30, 0.03), on_scr(xk, 1.30, 0.016), 0.012, 0.004, "paint_frame", up=Vector((0, 1, 0)))
 
 

@@ -83,7 +83,9 @@ per machine, never sent:
   normal and out round it, the sixth bouncing straight up the middle, each gone as it falls back (`Droplets`).
   **Pings** (`Pings`): the drops that strike the nearest truck within 25 m (`User.TruckAt`, `TruckX`,
   `TruckVel`), as many again on her alone, bouncing higher and wider off her metal and going along with her.
-  They land on what the scene's depth shows, so not on her glass, which isn't in it. A ring spreading flat
+  They land on what the scene's depth shows, so not on her glass, which isn't in it, nor on what is seen through it
+  inside her cab: `CabGlass` and `CabBack` (her windscreen's slope and behind her seats, `UDITruckCab::Inside`)
+  rule that out, as they do the falling drops blown in under her roof (`RAIN_UPDATE`). A ring spreading flat
   (`Rings`, `M_DIRainRing`, its ripple's two faces catching the light) on water, and a thin one of a few
   centimetres, gone in a seventh of a second, on hard level ground. Water: the burns, fords and sea are drawn with no collision, so the cover traces find their bed and
   `ADIWeatherFx` lifts each such cell to the water's surface (`IWater`) and marks it water (the cover

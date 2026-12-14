@@ -8,7 +8,10 @@
 // and the smoke again with each console variable changed in turn (and put back), to find what draws something
 // (-DIRainDriveRest: parked, not at speed). -DIRainDriveWatch: at speed, the cab view again for 15 seconds, four
 // pictures a second (watch_NN.png), for what only flashes now and then; then the same with each of the tries
-// (watch<try>_NN.png) in place of their views.
+// (watch<try>_NN.png) in place of their views. -DIRainDriveShow: nothing but the drive, with hold 60 on as the game
+// ships: a minute from her cab, a minute from behind, timed every ten seconds (average, worst, each thread's, the
+// share of the screen it drew); in a window, to be watched. -DIRainDriveLoads: what is still being loaded from disk
+// once she is at speed (each package counted, and who asked the first time).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -38,6 +41,8 @@ private:
 	FString TryWas;          // what the one being tried was
 	bool bTrying = false;
 	int32 Watched = -1;      // -DIRainDriveWatch's pictures so far, this setting
+	double GameTime = 0.0, RenderTime = 0.0, RhiTime = 0.0;   // -DIRainDriveShow's: each thread's
+	float Worst = 0.f;       // -DIRainDriveShow's longest frame, this ten seconds
 	int32 Watching = -1;     // which try it watches (-1 none yet: as set)
 	void SetTry(int32 I);
 	void EndTry(int32 I);

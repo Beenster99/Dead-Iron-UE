@@ -24,6 +24,8 @@
 //   Shape     x a middling drop's width (its own: 1 to 2 mm), z stretch (s of motion drawn), w longest streak
 //   TruckAt   the nearest truck's middle from the camera, TruckX  x, y her nose's way (unit), z half her length,
 //             w half her width (0: none near), TruckVel her velocity: where the drops that ping off her land
+//   CabGlass  her windscreen, from TruckAt: x, y its foot (how far along her nose's way, how high), z, w its head;
+//             CabBack how far along is behind her hindmost seat (1e6: no cab)
 //   Alpha     x near, y far opacity               Tint   colour (rgb)
 //   Flake     x a flake's size, y how hard the air swirls them
 //   Mist      x opacity, y swirl, z size          Splash x how hard it hits (droplet speed), y droplet opacity
@@ -46,6 +48,17 @@ float stopWater = 0.0;
         stopZ = texel.r - U_CoverEye.z + eye.z;
         stopWater = texel.g;
     }
+}
+//== CAB
+// In: hitAt, what the scene's depth has there, eye. Out: inCab, whether that is inside the nearest truck's cab, seen
+// through her windscreen (her glass isn't in the scene's depth, so a drop meant for it found her dash behind it).
+bool inCab = false;
+{
+    float along = dot(hitAt.xy - eye.xy - U_TruckAt.xy, U_TruckX.xy);
+    float up = hitAt.z - eye.z - U_TruckAt.z;
+    float glassAt = lerp(U_CabGlass.x, U_CabGlass.z, saturate((up - U_CabGlass.y) / max(U_CabGlass.w - U_CabGlass.y, 1.0)));
+    float across = abs(dot(hitAt.xy - eye.xy - U_TruckAt.xy, float2(-U_TruckX.y, U_TruckX.x)));
+    inCab = along > U_CabBack && along < glassAt + 2.0 && up < U_CabGlass.w && across < U_TruckX.w;
 }
 //== RAIN_SPAWN
 // A drop somewhere in the box round the camera (all of it at once, so rain that starts fills the air at
@@ -91,6 +104,12 @@ cp.xy = ctr.xy + rel;
 bool again = cp.z < eye.z - Below || cp.z > eye.z + Above + 400.0;
 //@cover
 if (cp.z < stopZ) again = true;
+// (Nor inside the nearest truck's cab, blown in under her roof: the cover picture's cells are 50 cm.)
+{
+    float3 hitAt = cp;
+    //@cab
+    if (inCab) again = true;
+}
 if (!again && UseDepth > 0.5)
 {
     float sceneDepth = -1.0;
@@ -283,8 +302,9 @@ else
     // (Grass and leaves at the ground's height (their blades face every way): the drop lands on the ground
     // among them, where the cover picture says, facing up. A face looking sideways well off the ground is a
     // panel's side, a wall: rain doesn't land there.)
+    //@cab
     bool blades = hitN.z < 0.35 && abs(hitAt.z - stopThere) < 40.0;
-    if (!inView || sceneDepth <= 0.0 || (hitN.z < 0.35 && !blades) || hitAt.z < stopThere - 25.0 || length(hitAt.xy - eye.xy) > 1500.0) life = 0.0;
+    if (inCab || !inView || sceneDepth <= 0.0 || (hitN.z < 0.35 && !blades) || hitAt.z < stopThere - 25.0 || length(hitAt.xy - eye.xy) > 1500.0) life = 0.0;
     cp = blades ? float3(hitAt.xy, stopThere + 0.5) : hitAt + hitN * 0.3;
     n = blades ? float3(0.0, 0.0, 1.0) : normalize(hitN);
 }
@@ -358,6 +378,8 @@ for (uint k = 0u; k < 5u && life <= 0.0 && U_TruckX.w > 1.0 && U_Cover.z > 0.5; 
     float3 hitN = float3(0.0, 0.0, 1.0);
     Collision.QuerySceneDepthGPU(float3(at, z), sceneDepth, cam, inView, hitAt, hitN);
     if (!inView || sceneDepth <= 0.0 || hitN.z < 0.2) continue;
+    //@cab
+    if (inCab) continue;
     float2 off = hitAt.xy - mid0.xy;
     if (abs(dot(off, nose)) > U_TruckX.z || abs(dot(off, side)) > U_TruckX.w || hitAt.z < mid0.z - 10.0) continue;
     int2 c2 = (int2)floor((U_CoverEye.xy + hitAt.xy - eye.xy) / U_Cover.x);
@@ -423,7 +445,8 @@ if (life <= 0.0 && U_Cover.z > 0.5)
     float3 hitAt = float3(0.0, 0.0, 0.0);
     float3 hitN = float3(0.0, 0.0, 1.0);
     Collision.QuerySceneDepthGPU(float3(cp.xy, stopZ), sceneDepth, cam, inView, hitAt, hitN);
-    if (stopWater < 0.5 && inView && sceneDepth > 0.0 && hitN.z > 0.9 && abs(hitAt.z - stopZ) < 12.0 && length(hitAt.xy - eye.xy) < 700.0)
+    //@cab
+    if (!inCab && stopWater < 0.5 && inView && sceneDepth > 0.0 && hitN.z > 0.9 && abs(hitAt.z - stopZ) < 12.0 && length(hitAt.xy - eye.xy) < 700.0)
     {
         cp = hitAt + hitN * 0.2;
         n = normalize(hitN);

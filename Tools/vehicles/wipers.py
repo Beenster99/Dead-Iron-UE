@@ -113,13 +113,12 @@ SPEC = {
         # "windscreen wipers need to clear more of the windscreen": blades lengthened to reach the glass's foot.)
         'pivot': [0.62, 1.80, 0.493], 'axis': [0.0, 0.0, 1.0], 'overRail': 0.15,
         'box': ([0.605, 1.44, 0.475], [0.66, 1.812, 0.52]), 'paneL': 'screen', 'paneR': 'screen'})},
-    'wayfarer': {'host': 'screenFrame', 'wipers': [
-        # (Both park pointing to her left, the right one under the left: not mirror images.)
-        {'side': 'L', 'pivot': list(np.array([0.14, 1.262, _WAY(1.262)]) + _WAY_N * 0.018), 'axis': list(_WAY_N),
-         'box': ([0.12, 1.25, 0.63], [0.51, 1.33, 0.70]), 'claws': [0.18 + k * 0.075 for k in range(5)], 'pane': 'screen'},
-        {'side': 'R', 'pivot': list(np.array([-0.05, 1.262, _WAY(1.262)]) + _WAY_N * 0.018), 'axis': list(_WAY_N),
-         'box': ([-0.07, 1.25, 0.63], [0.32, 1.33, 0.70]), 'claws': [-0.01 + k * 0.075 for k in range(5)], 'pane': 'screen'},
-    ]},
+    'wayfarer': {'host': 'screenFrame', 'wipers': _pair({
+        # (A post splits her screen: each wipes its own half. Until 14 Dec 2026 the right one, its spindle by the post,
+        # lay parked across it and swung through it: "one windscreen wiper appears to be on the inside of the cabin".)
+        'pivot': list(np.array([0.14, 1.262, _WAY(1.262)]) + _WAY_N * 0.018), 'axis': list(_WAY_N),
+        'box': ([0.12, 1.25, 0.63], [0.51, 1.33, 0.70]), 'claws': [0.18 + k * 0.075 for k in range(5)],
+        'paneL': 'screen', 'paneR': 'screen'})},
     'colossus': {'host': 'screen', 'wipers': _pair({
         # (The frame's screws along the bottom rail stay.)
         'pivot': [0.62, 2.272, 1.222], 'axis': [0.0, 0.0, 1.0],

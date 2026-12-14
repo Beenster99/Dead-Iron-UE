@@ -12,7 +12,10 @@ windscreen and working windscreen wipers (add them as a new part to the catalog 
   **WIPERS** switch on its dash. With the master switch on they swing to and fro (about 43 strokes a minute);
   switched off, they finish their stroke and park. A long lorry blade sweeps less far than a short one (its tip
   never goes up through the frame's top rail): 35 to 40 degrees on the Ranger, Carrier and Surveyor, 55 to 66 on
-  the Scout, Drover and Colossus, 95 on the Wayfarer.
+  the Scout, Drover and Colossus, 95 on the Wayfarer. The Wayfarer's pair are mirror images, each on its own side
+  of her screen's centre post (until 14 Dec 2026 the right one swung through the post and looked to be inside
+  the cab). Wipers are no part of her solid Chaos body (`ADITruck::IsBodyPart`): welded, each rebuilt the whole
+  body's shape every frame it swung.
 - **Wipers are parts**: each is held on its spindle by one nut (the torque wrench), comes off and goes back like
   any part, and is in the parts book under **Doors and glass** as "Wiper arm and blade" (short up to 45 cm, long
   over). The screen pane a wiper lies on comes out only with its wiper off ("Remove ... wiper first").

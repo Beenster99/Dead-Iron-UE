@@ -32,6 +32,7 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckCab.h"
 #include "Vehicle/DITruckSubsystem.h"
 
 namespace DIWeatherFxImpl
@@ -359,6 +360,26 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	const FLinearColor RainTint = DWX::Rain, SnowTint = DWX::SnowTint;
 	Shown = 0;
 
+	// The nearest truck, for the drops pinging off her and to keep the rain out of her cab.
+	const ADITruck* T = NearTruck.Get();
+	FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector;
+	FVector4 X(1.0, 0.0, 0.0, 0.0), Glass(0.0, 0.0, 0.0, 0.0);
+	double CabBack = 1e6;   // (none: nothing is inside)
+	if (T)
+	{
+		const FVector Nose = -T->GetActorRightVector().GetSafeNormal2D();   // (her nose is her -Y: Vehicle/DITruckFrame)
+		At = T->GetActorTransform().TransformPosition(NearMid) - Eye;
+		Vel = T->ShownSnap().Vel;   // (cm/s; the sim moves her, so GetVelocity is always nought)
+		X = FVector4(Nose.X, Nose.Y, NearHalf.Y, NearHalf.X);
+		FVector Foot, Head, Back;
+		if (const UDITruckCab* Cab = T->FindComponentByClass<UDITruckCab>(); Cab && Cab->Inside(Foot, Head, Back))
+		{
+			const FVector Mid = At + Eye;
+			Glass = FVector4(FVector::DotProduct(Foot - Mid, Nose), Foot.Z - Mid.Z, FVector::DotProduct(Head - Mid, Nose), Head.Z - Mid.Z);
+			CabBack = FVector::DotProduct(Back - Mid, Nose);
+		}
+	}
+
 	// The rain: as many drops in the air as the look wants (spawned at count / lifetime).
 	const double RainNear = NearN * Look.Near * Q * Rainy, RainFar = FarN * Look.Far * Q * Rainy;
 	Wake(RainNs, RainNear + RainFar > 1.0, RainQuiet, Dt);
@@ -367,6 +388,10 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		const double Life = 2.5;
 		CommonNiagara(RainNs);
 		RainNs->SetVariableVec4(TEXT("User.Wind"), WindV);
+		RainNs->SetVariableVec3(TEXT("User.TruckAt"), At);
+		RainNs->SetVariableVec4(TEXT("User.TruckX"), X);
+		RainNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
+		RainNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
 		RainNs->SetVariableVec4(TEXT("User.Gust"), FVector4(Gust, WindDirX, WindDirY, CurtainPhase));
 		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, 0.0, Look.Stretch, 80.0));
 		RainNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(Look.Alpha, Look.FarAlpha, 0.0, 0.0));
@@ -407,19 +432,11 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		SplashNs->SetVariableFloat(TEXT("User.SplashRate"), (float)(Splashes * 6.0));   // (six droplets a splash)
 		SplashNs->SetVariableFloat(TEXT("User.RingRate"), (float)Splashes);
 		// The drops pinging off the nearest truck: as many again on her alone, four droplets each.
-		const ADITruck* T = NearTruck.Get();
-		FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector;
-		FVector4 X(1.0, 0.0, 0.0, 0.0);
-		if (T)
-		{
-			const FVector Nose = -T->GetActorRightVector().GetSafeNormal2D();   // (her nose is her -Y: Vehicle/DITruckFrame)
-			At = T->GetActorTransform().TransformPosition(NearMid) - Eye;
-			Vel = T->ShownSnap().Vel;   // (cm/s; the sim moves her, so GetVelocity is always nought)
-			X = FVector4(Nose.X, Nose.Y, NearHalf.Y, NearHalf.X);
-		}
 		SplashNs->SetVariableVec3(TEXT("User.TruckAt"), At);
 		SplashNs->SetVariableVec4(TEXT("User.TruckX"), X);
 		SplashNs->SetVariableVec3(TEXT("User.TruckVel"), Vel);
+		SplashNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
+		SplashNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
 		SplashNs->SetVariableFloat(TEXT("User.PingRate"), T ? (float)(Splashes * 2.0 * 4.0) : 0.0f);
 	}
 	// The mist: banks low over the ground, as many as the look's mist wants.

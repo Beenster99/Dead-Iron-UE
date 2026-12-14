@@ -4,6 +4,8 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "DynamicResolutionState.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Exhaust/DIExhaustComponent.h"
@@ -11,8 +13,11 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Lights/DILightProfiles.h"
+#include "HAL/PlatformStackWalk.h"
 #include "Misc/CommandLine.h"
+#include "Misc/CoreDelegates.h"
 #include "Misc/Parse.h"
+#include "RenderTimer.h"
 #include "RHI.h"
 #include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Truck.h"
@@ -209,7 +214,12 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 3:
-		if (!ShowAll(TEXT("rest"), DeltaSeconds)) return;
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveShow")))
+		{
+			PC->ConsoleCommand(TEXT("r.DynamicRes.OperationMode 2"));
+			View = 0;
+		}
+		else if (!ShowAll(TEXT("rest"), DeltaSeconds)) return;
 		if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveRest")))   // (the settings tried parked)
 		{
 			Step = 5;
@@ -241,6 +251,52 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		return;
 	}
 	case 5:
+		if (static bool bLoads = FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveLoads")); bLoads)
+		{
+			bLoads = false;
+			FCoreDelegates::OnSyncLoadPackage.AddLambda([](const FString& Name) {
+				static TMap<FString, int32> Seen;
+				const int32 N = ++Seen.FindOrAdd(Name);
+				if (N == 1) FDebug::DumpStackTraceToLog(*FString::Printf(TEXT("DI RAIN DRIVE: loading %s"), *Name), ELogVerbosity::Display);
+				if (N % 1000 == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: loaded %d times: %s"), N, *Name); }
+			});
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveShow")))
+		{
+			const int32 Want = In < 60.0 ? 0 : 1;
+			if (View != Want || Frames == 0)
+			{
+				if (View != Want) Look(Want);
+				View = Want;
+				ViewAt = Age;
+				FrameTime = GpuTime = GameTime = RenderTime = RhiTime = 0.0;
+				Worst = 0.f;
+				Frames = 1;
+				return;
+			}
+			if (Age - ViewAt < 1.0) return;   // (the view's first second settles)
+			++Frames;
+			FrameTime += DeltaSeconds;
+			Worst = FMath::Max(Worst, DeltaSeconds);
+			GameTime += FPlatformTime::ToMilliseconds(GGameThreadTime);
+			RenderTime += FPlatformTime::ToMilliseconds(GRenderThreadTime);
+			RhiTime += FPlatformTime::ToMilliseconds(GRHIThreadTime);
+			GpuTime += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
+			if (Age - ViewAt > 11.0)
+			{
+				FDynamicResolutionStateInfos Res;
+				GEngine->GetDynamicResolutionCurrentStateInfos(Res);
+				const float Share = Res.ResolutionFractionApproximations[GDynamicPrimaryResolutionFraction];
+				UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: show %s: %.2f ms a frame (%.0f fps), worst %.1f ms, GPU %.2f ms, game %.2f, render %.2f, RHI %.2f, drawn at %.0f%%, at %.1f m/s"), Want == 0 ? TEXT("cab") : TEXT("chase"),
+					1000.0 * FrameTime / (Frames - 1), (Frames - 1) / FMath::Max(FrameTime, 1e-6), Worst * 1000.f, GpuTime / (Frames - 1), GameTime / (Frames - 1), RenderTime / (Frames - 1), RhiTime / (Frames - 1), Share * 100.f, T->ShownSnap().Vel.Size() / 100.0);
+				ViewAt = Age - 1.0;
+				FrameTime = GpuTime = GameTime = RenderTime = RhiTime = 0.0;
+				Worst = 0.f;
+				Frames = 1;
+			}
+			if (In > 121.0) Quit();
+			return;
+		}
 		if (Watched < 0 && !bTrying && !ShowAll(TEXT("speed"), DeltaSeconds)) return;
 		if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveWatch")))
 		{

@@ -205,6 +205,27 @@ void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 	ShowRain(T, DeltaTime);
 }
 
+bool UDITruckCab::Inside(FVector& Foot, FVector& Head, FVector& Back) const
+{
+	const ADITruck* T = Truck();
+	const DeadIronSim::CabSeat* Seat = T ? T->Seat() : nullptr;
+	if (!Seat || Panes.Num() == 0) return false;
+	const FTransform At = T->GetActorTransform();
+	FBox Glass(ForceInit);
+	for (const FPane& P : Panes)
+		if (const UStaticMeshComponent* M = P.Mesh.Get(); M && M->GetStaticMesh() && ADITruck::PartShown(M))
+			Glass += M->GetStaticMesh()->GetBoundingBox().TransformBy(M->GetComponentTransform().GetRelativeTransform(At));
+	if (!Glass.IsValid) return false;
+	// (Her nose is her -Y: the screen leans back from its foot.)
+	double Behind = Local(Seat->Eye).Y;
+	for (const V3& R : Seat->Riders) Behind = FMath::Max(Behind, Local(R).Y);
+	const double X = Glass.GetCenter().X;
+	Foot = At.TransformPosition(FVector(X, Glass.Min.Y, Glass.Min.Z));
+	Head = At.TransformPosition(FVector(X, Glass.Max.Y, Glass.Max.Z));
+	Back = At.TransformPosition(FVector(X, Behind + 50.0, Glass.Min.Z));
+	return true;
+}
+
 void UDITruckCab::ShowWipers(ADITruck* T, bool bRun, float Dt)
 {
 	if (Defs.Num() == 0) return;
