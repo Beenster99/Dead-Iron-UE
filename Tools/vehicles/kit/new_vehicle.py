@@ -43,13 +43,15 @@ def write_json(path, data):
         f.write("\n")
 
 
-def clone_key(data, path, donor, kind):
+def clone_key(data, path, donor, kind, keep=False):
     parts = path.split(".")
     parent = data
     for p in parts[:-1]:
         parent = parent[p]
     last_d, last_k = parts[-1].replace("{kind}", donor), parts[-1].replace("{kind}", kind)
-    parent[last_k] = swap(copy.deepcopy(parent[last_d]), donor, kind)
+    # keep: the entry's values name shared things, not the donor (engines.json's "set" is a set of the
+    # person's recordings that happens to share the Scout's name), so they are copied as they are.
+    parent[last_k] = copy.deepcopy(parent[last_d]) if keep else swap(copy.deepcopy(parent[last_d]), donor, kind)
     # Any other key at the same level that is the donor's own (seats.json's cushion.<kind> sits elsewhere,
     # mirrors' mirror_<kind>_L beside each other) is handled by its own place or clone_tokens.
 
@@ -198,7 +200,7 @@ def main(argv):
             if pid == "seats":
                 clone_everywhere(data, donor, kind)
             else:
-                clone_key(data, p["path"], donor, kind)
+                clone_key(data, p["path"], donor, kind, keep=p.get("keepValues", False))
             write_json(dst, data)
         elif p["find"] == "item":
             data = kitlib.load(rel, root)
