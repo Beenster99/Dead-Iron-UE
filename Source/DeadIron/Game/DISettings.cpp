@@ -83,7 +83,13 @@ FDISettings& FDISettings::Get()
 
 bool FDISettings::AppliesThisRun()
 {
-	return !UDISession::IsTestRun() || FParse::Param(FCommandLine::Get(), TEXT("DISettings")) || IsMenuTest();
+	return !UDISession::IsTestRun() || FParse::Param(FCommandLine::Get(), TEXT("DISettings")) || UsesDefaults() || IsMenuTest();
+}
+
+bool FDISettings::UsesDefaults()
+{
+	static const bool bDefaults = FParse::Param(FCommandLine::Get(), TEXT("DIDefaultSettings"));
+	return bDefaults;
 }
 
 bool FDISettings::IsMenuTest()
@@ -111,6 +117,14 @@ bool FDISettings::IsMenuTest()
 void FDISettings::Load()
 {
 	bLoaded = true;
+	// (Tests: -DIDefaultSettings measures what a new player gets, the game's own defaults, whatever this PC has saved;
+	// with the render resolution held where the defaults put it (no dynamic resolution), so a frame's cost reads
+	// as itself.)
+	if (UsesDefaults())
+	{
+		bHold60 = false;
+		return;
+	}
 	if (!GConfig) return;
 	const FString& Ini = GGameUserSettingsIni;
 	GConfig->GetBool(Section, TEXT("Saved"), bSaved, Ini);

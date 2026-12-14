@@ -125,6 +125,8 @@ struct FDISettings
 	// Mouse and pad look as Enhanced Input scalars (inverted pitch negative).
 	FVector LookScale(bool bPad) const;
 
+	// (Tests) -DIDefaultSettings: the game's own defaults applied in a test run, not this PC's saved settings.
+	static bool UsesDefaults();
 	static float ScreenPercent(int32 Mode);
 	static bool HasDlss();
 	static bool HasRayRecon();   // NVIDIA's plugin with ray reconstruction (r.NGX.DLSS.DenoiserMode)
