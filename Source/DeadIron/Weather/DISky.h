@@ -118,6 +118,7 @@ private:
 	float NightOpenEv[2] = {-3.f, 3.5f}, NightRoofEv[2] = {1.f, 9.f};
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
+	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
 	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
 	float NightLocalShadow = -1.f;    // local exposure's shadow contrast at night (-1: the day's), the eye's range
 	TArray<FVector2f> ExposureCurveKeys;

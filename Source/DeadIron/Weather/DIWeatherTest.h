@@ -42,6 +42,7 @@ private:
 	void TickSurfaceShots(class ADIWeather* Wx, class APlayerController* PC);
 	class ADITruck* OpenTruck(const FVector& Eye) const;
 	void TickNightDiag(class ADIWeather* Wx, class APlayerController* PC);
+	bool bDiagShot = false;
 	FVector OpenView(const FVector& At, const FVector& Fwd, double Dist, double Height) const;
 	UPROPERTY() TObjectPtr<class ADITruck> ShotTruck;
 	void Look(class APlayerController* PC, const FVector& From, const FVector& To);

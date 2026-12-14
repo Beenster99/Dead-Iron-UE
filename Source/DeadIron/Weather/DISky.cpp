@@ -63,6 +63,8 @@ TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
 // on screen (-99 / -1: sky_looks.json physical night_ev_open[0] / meter_high_percent).
 TAutoConsoleVariable<float> CVarNightEvLo(TEXT("di.NightEvLo"), -99.0f,
 	TEXT("The night camera's lowest EV100 out under the sky; -99 uses Data/Sky/sky_looks.json physical.night_ev_open[0]."));
+TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
+	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 
@@ -349,6 +351,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_local_shadow_contrast"), V) && V >= 0.0) NightLocalShadow = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_low_percent"), V)) MeterLowPercent = float(FMath::Clamp(V, 0.0, 98.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_high_percent"), V)) MeterHighPercent = float(FMath::Clamp(V, double(MeterLowPercent) + 1.0, 100.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
@@ -652,6 +655,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		PS.AutoExposureSpeedDown = (float)FMath::Clamp(Looks.ExposureSpeedDown, 0.05, 10.0);
 		// (0.16.0, "the brightness changes too sensitively") The meter leaves out the brightest share of the
 		// picture: a lamp, a torch-lit hand or a glint in view no longer darkens the whole scene.
+		// (0.16.0, "everything is mustard yellow under the headlamps") By night the eye takes the light it has for
+		// white, as a camera's white balance doesn't: 3,200 K headlamps and the shed's 4,300 K lamps read near
+		// white, moonlight a little blue. By day Unreal's own 6,500 K.
+		PS.bOverride_WhiteTemp = true;
+		const float WhiteCvar = CVarNightWhite.GetValueOnGameThread();
+		PS.WhiteTemp = FMath::Lerp(6500.f, WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, FMath::Clamp(Night, 0.f, 1.f));
 		PS.bOverride_AutoExposureLowPercent = true;
 		PS.bOverride_AutoExposureHighPercent = true;
 		PS.AutoExposureLowPercent = MeterLowPercent;

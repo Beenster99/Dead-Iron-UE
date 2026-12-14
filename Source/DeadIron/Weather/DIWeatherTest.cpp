@@ -392,7 +392,6 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 // moves 0.6 to 0.8 stops a second), then written.
 void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 {
-	UWorld* World = GetWorld();
 	auto Shoot = [this](const TCHAR* Name) {
 		const FString Path = FPaths::Combine(ShotDir, Name);
 		FScreenshotRequest::RequestScreenshot(Path, false, false);
@@ -406,11 +405,6 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 		FDITruckControls C = ShotTruck->AppliedControls();
 		C.bLights = bOn;
 		ShotTruck->HostSetControls(C);
-	};
-	auto Ppv = [World]() -> APostProcessVolume* {
-		for (TActorIterator<APostProcessVolume> It(World); It; ++It)
-			if (It->bUnbound) return *It;
-		return nullptr;
 	};
 	auto LookUp = [this, PC]() {
 		if (!ShotTruck) return;
@@ -428,28 +422,44 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 		const FVector At = ShotTruck->GetActorLocation(), Fwd = (-ShotTruck->GetActorRightVector()).GetSafeNormal2D();
 		Look(PC, At - Fwd * 600.0 + FVector(0, 0, 1400.0), At + Fwd * 2500.0);
 	};
+	// Each step: its picture at 8 s (the settings before it had settled), then half a second later (the
+	// picture read back) the next step's settings.
+	static const TMap<int32, const TCHAR*> Names = {
+		{401, TEXT("diag_01_lamps_off.png")}, {402, TEXT("diag_00_base.png")}, {403, TEXT("diag_02_no_volfog.png")},
+		{404, TEXT("diag_03_no_fog.png")}, {405, TEXT("diag_04_no_skylight.png")}, {406, TEXT("diag_05_no_clouds.png")},
+		{407, TEXT("diag_06_white_6500_old.png")}, {412, TEXT("diag_11_meter_98.png")}, {413, TEXT("diag_12_ev_lo_1_5.png")},
+		{408, TEXT("diag_07_sky_lamps_on.png")}, {409, TEXT("diag_08_sky_lamps_off.png")},
+		{410, TEXT("diag_09_beams_from_above_dry.png")}, {411, TEXT("diag_10_dry_along.png")}};
 	if (Age < 8.0) return;
+	if (!bDiagShot)
+	{
+		if (const TCHAR* const* N = Names.Find(Step)) Shoot(*N);
+		bDiagShot = true;
+		return;
+	}
+	if (Age < 8.5) return;
+	bDiagShot = false;
 	switch (Step)
 	{
 	case 400: Lamps(false); break;
-	case 401: Shoot(TEXT("diag_01_lamps_off.png")); Lamps(true); break;
-	case 402: Shoot(TEXT("diag_00_base.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("0")); break;
-	case 403: Shoot(TEXT("diag_02_no_volfog.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("1")); Cvar(TEXT("r.Fog"), TEXT("0")); break;
-	case 404: Shoot(TEXT("diag_03_no_fog.png")); Cvar(TEXT("r.Fog"), TEXT("1")); Cvar(TEXT("di.SkyNight"), TEXT("0")); break;
-	case 405: Shoot(TEXT("diag_04_no_skylight.png")); Cvar(TEXT("di.SkyNight"), TEXT("-1")); Cvar(TEXT("r.VolumetricCloud"), TEXT("0")); break;
-	case 406: Shoot(TEXT("diag_05_no_clouds.png")); Cvar(TEXT("r.VolumetricCloud"), TEXT("1"));
-		if (APostProcessVolume* P = Ppv()) { P->Settings.bOverride_WhiteTemp = true; P->Settings.WhiteTemp = 4300.f; }
+	case 401: Lamps(true); break;
+	case 402: Cvar(TEXT("r.VolumetricFog"), TEXT("0")); break;
+	case 403: Cvar(TEXT("r.VolumetricFog"), TEXT("1")); Cvar(TEXT("r.Fog"), TEXT("0")); break;
+	case 404: Cvar(TEXT("r.Fog"), TEXT("1")); Cvar(TEXT("di.SkyNight"), TEXT("0")); break;
+	case 405: Cvar(TEXT("di.SkyNight"), TEXT("-1")); Cvar(TEXT("r.VolumetricCloud"), TEXT("0")); break;
+	case 406: Cvar(TEXT("r.VolumetricCloud"), TEXT("1"));
+		Cvar(TEXT("di.NightWhite"), TEXT("6500"));   // (the old look: no night white balance)
 		break;
-	case 407: Shoot(TEXT("diag_06_white_4300.png"));
-		if (APostProcessVolume* P = Ppv()) P->Settings.WhiteTemp = 6500.f;
+	case 407:
+		Cvar(TEXT("di.NightWhite"), TEXT("-1"));
 		Cvar(TEXT("di.MeterHigh"), TEXT("98"));
 		Step = 412; Age = 0.0; return;
-	case 412: Shoot(TEXT("diag_11_meter_98.png")); Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.NightEvLo"), TEXT("1.5")); break;
-	case 413: Shoot(TEXT("diag_12_ev_lo_1_5.png")); Cvar(TEXT("di.NightEvLo"), TEXT("-99")); LookUp(); Step = 408; Age = 0.0; return;
-	case 408: Shoot(TEXT("diag_07_sky_lamps_on.png")); Lamps(false); break;
-	case 409: Shoot(TEXT("diag_08_sky_lamps_off.png")); Lamps(true); Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 0.1, false); LookDown(); break;
-	case 410: Shoot(TEXT("diag_09_beams_from_above_dry.png")); LookAlong(); break;
-	case 411: Shoot(TEXT("diag_10_dry_along.png")); Step = 104; Age = 0.0; return;
+	case 412: Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.NightEvLo"), TEXT("1.5")); break;
+	case 413: Cvar(TEXT("di.NightEvLo"), TEXT("-99")); LookUp(); Step = 408; Age = 0.0; return;
+	case 408: Lamps(false); break;
+	case 409: Lamps(true); Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 0.1, false); LookDown(); break;
+	case 410: LookAlong(); break;
+	case 411: Step = 104; Age = 0.0; return;
 	default: break;
 	}
 	++Step;
