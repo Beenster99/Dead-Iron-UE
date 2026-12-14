@@ -1,11 +1,32 @@
 {
  "parts": {
+  "airCompressor": {
+   "area_m2": 0.4448,
+   "cover": 0.385,
+   "glb": "333a25e6718e1c6d",
+   "res": 512,
+   "src": "0f8215cbdd313bea"
+  },
   "airFilter": {
    "area_m2": 0.257,
    "cover": 0.361,
    "glb": "e873c92cd3f55f55",
    "res": 256,
    "src": "9a122db0de724615"
+  },
+  "airLine": {
+   "area_m2": 0.1905,
+   "cover": 0.207,
+   "glb": "c42442cdfa59b4bc",
+   "res": 512,
+   "src": "70d464408368e740"
+  },
+  "airTank": {
+   "area_m2": 0.8311,
+   "cover": 0.183,
+   "glb": "f724ab6912ecb868",
+   "res": 1024,
+   "src": "97691949c8641038"
   },
   "axle0": {
    "area_m2": 3.8425,

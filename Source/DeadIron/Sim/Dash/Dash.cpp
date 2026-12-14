@@ -71,7 +71,7 @@ static constexpr uint32_t BandGreen = 0x3f9a4a, BandAmber = 0xd9a02b, BandRed = 
 
 std::vector<DialScale> GaugeScales()
 {
-	std::vector<DialScale> Out(3);
+	std::vector<DialScale> Out(4);
 	DialScale& L = Out[0];
 	L.Id = Tilt;
 	L.Name = "TILT";
@@ -94,6 +94,15 @@ std::vector<DialScale> GaugeScales()
 	W.Figures = {{0.0, "0"}, {0.25, ".5"}, {0.5, "1"}, {0.75, "1.5"}, {1.0, "2"}};
 	W.Marks = 8;
 	W.Bands = {{0.0, 0.25, BandBlue}, {0.4, 0.6, BandAmber}, {0.6, 1.0, BandRed}};
+	// (V3 M7b) Her brake air: red under the low-air warning (60), green from where the brakes have their
+	// full help (80) to the governor's cut-out (120).
+	DialScale& A = Out[3];
+	A.Id = Air;
+	A.Name = "AIR";
+	A.Unit = "LB/SQ IN";
+	A.Figures = {{0.0, "0"}, {1.0 / 3.0, "50"}, {2.0 / 3.0, "100"}, {1.0, "150"}};
+	A.Marks = 15;
+	A.Bands = {{0.0, 60.0 / 150.0, BandRed}, {80.0 / 150.0, 120.0 / 150.0, BandGreen}};
 	return Out;
 }
 
@@ -158,6 +167,7 @@ double Share(EDial D, double Reading, const DialTuning& T)
 	case Tilt: S = (Reading + 40.0) / 80.0; break;
 	case OilTemp: S = (Reading - 40.0) / 120.0; break;
 	case Wade: S = Reading / 2.0; break;
+	case Air: S = Reading / 150.0; break;
 	default: break;
 	}
 	return std::isfinite(S) ? Clamp(S, 0.0, 1.0) : 0.0;
@@ -302,8 +312,8 @@ void Atlas::TileUv(int Index, double& U0, double& V0, double& U1, double& V1) co
 {
 	U0 = double(Index % 3) / 3.0;
 	U1 = U0 + 1.0 / 3.0;
-	V0 = double(Index / 3) / 3.0;
-	V1 = V0 + 1.0 / 3.0;
+	V0 = double(Index / 3) / 4.0;
+	V1 = V0 + 1.0 / 4.0;
 }
 
 uint32_t Atlas::Pixel(int X, int Y) const
@@ -472,8 +482,20 @@ bool GaugeOf(const std::string& Name, EDial& Out)
 	if (Name == "tilt") Out = Tilt;
 	else if (Name == "oilTemp") Out = OilTemp;
 	else if (Name == "wade") Out = Wade;
+	else if (Name == "air") Out = Air;
 	else return false;
 	return true;
+}
+
+void FaceAlong(GaugeSpot& G, const V3& Out)
+{
+	const double L = Out.Length();
+	if (!(L > 1e-9)) return;
+	G.Out = Out * (1.0 / L);
+	V3 Up = V3(0, 1, 0) - G.Out * G.Out.y;
+	if (Up.Length() < 1e-6) Up = V3(0, 0, -1);
+	G.Up = Up * (1.0 / Up.Length());
+	G.Right = G.Up.Cross(G.Out);
 }
 
 Quad GaugeQuad(const GaugeSpot& G, const Atlas& A, const DashTuning& T)

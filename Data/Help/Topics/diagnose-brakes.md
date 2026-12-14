@@ -3,7 +3,7 @@ id: diagnose-brakes
 title: Brakes and brake fluid
 section: Diagnosing faults
 order: 44
-keywords: brakes, brake, weak brakes, grinding, shoes, brake shoes, drum, brake drum, hot drum, seized shoe, binding, pulls, oily shoes, brake fluid, master cylinder, reservoir, leak, hose, brake hose, soft pedal, spongy, pedal to the floor, air in the brakes, bleed, bleeding
+keywords: brakes, brake, weak brakes, grinding, shoes, brake shoes, drum, brake drum, hot drum, seized shoe, binding, pulls, oily shoes, brake fluid, master cylinder, reservoir, leak, hose, brake hose, soft pedal, spongy, pedal to the floor, air in the brakes, bleed, bleeding, air gauge, air pressure, air compressor, compressor, air tank, reservoir hiss, air line, air brakes, hiss
 covers: Docs/RunningGear.md
 ---
 Her brakes are weak, grind, drag or pull, or the pedal is soft. Her brake fluid is in the master cylinder's reservoir under the bonnet (see-through: look at it for the level; **Left mouse** takes its cap off, and a bottle of brake fluid from the Shed Shop tops it up with **Left mouse** held); each wheel's shoes and drum are behind the wheel; each wheel has a flexible hose under her.
@@ -62,5 +62,27 @@ Her brakes are weak, grind, drag or pull, or the pedal is soft. Her brake fluid 
 1. Press the pedal in the cab: it sinks softly and comes up harder if you pump it.
 2. The reservoir is full and no hose is wet, so it's air, not a leak.
 3. Bleed her: the spanner in hand at a rear brake's bleed nipple (behind the drum, inside the wheel), hold **Left mouse** to crack it and pump the pedal. The panel shows fluid with bubbles, then clean fluid: she's bled. Bleeding uses fluid, so keep the reservoir topped up.
+
+## Leaking brake air line
+
+**What she does:** A hiss from under her cab; the AIR gauge is slow to build and falls fast once she stops, and her brakes are weak.
+
+**What it is:** Her brake air line is cracked at a union, so the air leaks out as fast as the compressor puts it in.
+
+**Find it and fix it**
+1. Stop her with the gauge up and leave her two minutes, foot off the brake: the gauge falls.
+2. Run her and put the listening rod on the air line under her cab, and on the reservoir: it hisses at the cracked union.
+3. Order a new brake air line from the parts book, undo its unions with the spanner and fit the new one.
+
+## Tired brake air compressor
+
+**What she does:** After a start the AIR gauge creeps up far slower than it should, and till it gets there the pedal is heavy and she stops weakly.
+
+**What it is:** Her brake air compressor (on the side of her engine, driven by it) is worn: it pumps a fraction of the air it should.
+
+**Find it and fix it**
+1. Start her with the gauge low and hold a fast idle on the hand throttle: a sound compressor has the gauge at 120 and the governor cutting out inside two minutes. A tired one is still creeping up.
+2. Stop her with the gauge up and leave her two minutes: it holds (no leak), so it's the pump, not the line.
+3. Order a new air compressor from the parts book. Bonnet open: undo its bolts with the torque wrench, lift it off the side of her engine and fit the new one.
 
 See also [[diagnose]] and [[diagnose-running-gear]].
