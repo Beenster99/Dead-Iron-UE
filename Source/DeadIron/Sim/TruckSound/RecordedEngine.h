@@ -65,6 +65,10 @@ struct RecordedKind
 	std::string Grains;
 	double GrainIdle = 0;
 	double GrainPitch = 1;   // the bank played deeper for a bigger engine of the same family (the person: bigger = deeper)
+	// (14 Dec 2026, the person) "For most of these more military vehicles there will be an increasing note which is
+	// from the diff/gearbox whine but this should be behind the main engine sound": her gear whine's level against the
+	// usual (Sim/TruckSound/Layers: it already rises with road speed through her shaft and louder with the torque).
+	double Whine = 1;
 };
 
 struct RecordedLayer

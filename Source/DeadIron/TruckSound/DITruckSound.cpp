@@ -406,6 +406,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	L.Cylinders = Sp.Engine.Cylinders;
 	L.Speed = Snap.Speed;
 	L.ShaftPerMetre = Sp.Wheel.Radius > 0 ? Sp.Gearbox.Axle / (2.0 * UE_DOUBLE_PI * Sp.Wheel.Radius) : 0.0;
+	if (const DeadIronSim::RecordedKind* RK = UDIEngineAudio::Recorded().KindOf(Sp.Id)) L.WhineLevel = RK->Whine;
 	L.Temp = Seen.Temp;
 	{
 		std::vector<DeadIronSim::FSquealWheel> Q;
