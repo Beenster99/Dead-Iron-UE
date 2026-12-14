@@ -137,6 +137,23 @@ bool ADIRainDrive::ShowAll(const FString& Phase, float DeltaSeconds, int32 Every
 	return false;
 }
 
+void ADIRainDrive::SetTry(int32 I)
+{
+	FString Name, Value;
+	Tries[I].Split(TEXT("="), &Name, &Value);
+	const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*Name);
+	TryWas = V ? V->GetString() : FString();
+	GetWorld()->GetFirstPlayerController()->ConsoleCommand(Name + TEXT(" ") + Value);
+	UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: try%d: %s %s (was %s)"), I, *Name, *Value, V ? *TryWas : TEXT("no such variable"));
+}
+
+void ADIRainDrive::EndTry(int32 I)
+{
+	FString Name, Value;
+	Tries[I].Split(TEXT("="), &Name, &Value);
+	GetWorld()->GetFirstPlayerController()->ConsoleCommand(Name + TEXT(" ") + TryWas);
+}
+
 void ADIRainDrive::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -224,50 +241,48 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		return;
 	}
 	case 5:
-		if (Watched >= 0)
+		if (Watched < 0 && !bTrying && !ShowAll(TEXT("speed"), DeltaSeconds)) return;
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveWatch")))
 		{
-			// (watching: below)
-		}
-		else if (!bTrying)
-		{
-			if (!ShowAll(TEXT("speed"), DeltaSeconds)) return;
-		}
-		else
-		{
-			if (!ShowAll(FString::Printf(TEXT("try%d"), TryAt), DeltaSeconds, 2)) return;
-			FString Name, Value;
-			Tries[TryAt].Split(TEXT("="), &Name, &Value);
-			PC->ConsoleCommand(Name + TEXT(" ") + TryWas);
-			++TryAt;
-		}
-		if (TryAt < Tries.Num())
-		{
-			FString Name, Value;
-			Tries[TryAt].Split(TEXT("="), &Name, &Value);
-			const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*Name);
-			TryWas = V ? V->GetString() : FString();
-			PC->ConsoleCommand(Name + TEXT(" ") + Value);
-			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: try%d: %s %s (was %s)"), TryAt, *Name, *Value, V ? *TryWas : TEXT("no such variable"));
-			bTrying = true;
-			View = -1;
-			return;
-		}
-		if (Watched < 80 && FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveWatch")))
-		{
-			bTrying = true;   // (the speed views are done)
-			TryAt = Tries.Num();
 			if (Watched < 0)
 			{
 				Look(0);
 				Watched = 0;
 				ViewAt = Age + 1.0;
+				return;
 			}
-			else if (Age >= ViewAt)
+			if (Watched < 60)
 			{
-				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/watch_%02d.png"), *Folder, Watched++), false, false);
+				if (Age < ViewAt) return;
+				const FString Which = Watching < 0 ? FString() : FString::FromInt(Watching);
+				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/watch%s_%02d.png"), *Folder, *Which, Watched++), false, false);
 				ViewAt = Age + 0.25;
+				return;
 			}
-			return;
+			if (Age < ViewAt + 0.5) return;
+			if (Watching >= 0) EndTry(Watching);
+			if (++Watching < Tries.Num())
+			{
+				SetTry(Watching);
+				Watched = 0;
+				ViewAt = Age + 2.0;
+				return;
+			}
+		}
+		else
+		{
+			if (bTrying)
+			{
+				if (!ShowAll(FString::Printf(TEXT("try%d"), TryAt), DeltaSeconds, 2)) return;
+				EndTry(TryAt++);
+			}
+			if (TryAt < Tries.Num())
+			{
+				SetTry(TryAt);
+				bTrying = true;
+				View = -1;
+				return;
+			}
 		}
 		Controls.Throttle = 0.f;
 		Controls.Brake = 1.f;

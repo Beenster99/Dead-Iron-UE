@@ -315,17 +315,16 @@ def bare_material(kind):
     glass = kind == "Glass"
     if glass:
         try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-        # Not per pixel lit: with MegaLights on, that mode makes one lamp out of each cell of the coarse translucency
-        # volume and mirrors it in the glass, so on a truck at speed whole cells of her windscreen went white (the
-        # person, 0.16.0). This one takes the volume as diffuse only; the reflections are Lumen's in both.
+        # Not per pixel lit: with MegaLights on that mode isn't, it makes one lamp of the coarse translucency volume's
+        # light and mirrors it in the glass. This one takes the volume as diffuse only.
         mode = enum("TranslucencyLightingMode", "TLM_SURFACE", "TLM_SURFACE_PER_PIXEL_LIGHTING")
         if mode is not None:
             try_set(m, "translucency_lighting_mode", mode)
         try_set(m, "two_sided", True)
         # Not in the front layer (the person's choice, 9 Dec 2026, "Cheaper glass reflections"): the
         # front layer's Lumen reflections take the project's ray-traced hit lighting, and in the cab,
-        # where you look out through glass, that cost 4.4 ms at 4K. Off it, the glass reflects from
-        # Lumen's stored lighting (the translucency radiance cache): a little softer. Everything else
+        # where you look out through glass, that cost 4.4 ms at 4K. Off it, the glass reflects the
+        # sky (Lumen's probes are off for it: DefaultEngine.ini, Docs/Lighting.md). Everything else
         # keeps hit lighting; there is no front-layer-only lighting mode in the engine.
         try_set(m, "allow_front_layer_translucency", False)
     else:
