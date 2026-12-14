@@ -1,0 +1,252 @@
+#include "Weather/DIRainDrive.h"
+
+#include "DeadIron.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "RHI.h"
+#include "Sim/Vehicle/Cab.h"
+#include "Sim/Vehicle/Truck.h"
+#include "UnrealClient.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+ADIRainDrive::ADIRainDrive()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	SetReplicates(false);
+}
+
+void ADIRainDrive::StartIfAsked(UWorld* World)
+{
+	FString Dir;
+	if (!World || World->GetNetMode() == NM_Client || !FParse::Value(FCommandLine::Get(), TEXT("DIRainDrive="), Dir)) return;
+	for (TActorIterator<ADIRainDrive> It(World); It; ++It) return;
+	if (ADIRainDrive* D = World->SpawnActor<ADIRainDrive>())
+	{
+		D->Folder = Dir;
+		FString K;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DIRainDriveKind="), K)) D->Kind = FName(*K);
+		FString Try;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DIRainDriveTry="), Try)) Try.ParseIntoArray(D->Tries, TEXT(";"));
+		UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: started, a %s, pictures to %s"), *D->Kind.ToString(), *Dir);
+	}
+}
+
+void ADIRainDrive::Quit()
+{
+	Step = 1000;
+	UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: done"));
+	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+}
+
+void ADIRainDrive::Look(int32 V)
+{
+	ADITruck* T = Truck.Get();
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!T || !PC) return;
+	if (!Camera)
+	{
+		Camera = GetWorld()->SpawnActor<ACameraActor>();
+		if (!Camera) return;
+		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
+		PC->SetViewTarget(Camera);
+	}
+	// (Her nose is her actor's -Y: Vehicle/DITruckFrame. The camera rides on her, so it never lags her.)
+	const FVector Nose = -T->GetActorRightVector(), Side = T->GetActorForwardVector(), Up = T->GetActorUpVector();
+	const FVector Mid = T->GetActorLocation();
+	FVector Eye = Mid, At = Mid;
+	float Fov = 90.f;
+	const DeadIronSim::CabSeat* Seat = T->Seat();
+	const FVector Driver = Seat && T->Sim() ? T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(Seat->Eye - T->Sim()->Kit().Com)) : Mid + Up * 120.0;
+	switch (V)
+	{
+	case 0: Eye = Driver; At = Eye + Nose * 100.0 - Up * 12.0; break;                                         // her driver's eye
+	case 1: Eye = Mid - Nose * 900.0 + Up * 330.0; At = Mid + Nose * 200.0 + Up * 60.0; break;                // the chase view
+	case 2: Eye = Driver - Nose * 330.0 + Side * 130.0 + Up * 70.0; At = Driver; Fov = 70.f; break;           // her back window, from over the bed
+	case 3: Eye = Driver + Nose * 330.0 + Side * 190.0 + Up * 20.0; At = Driver + Nose * 90.0 - Up * 50.0; Fov = 60.f; break;   // her bonnet and windscreen
+	default: Eye = Mid + Nose * 420.0 + Side * 130.0; At = Eye + Nose * 160.0 - Up * 130.0; Fov = 60.f; break; // the ground in her headlamps
+	}
+	Camera->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	Camera->SetActorLocationAndRotation(Eye, (At - Eye).Rotation());
+	Camera->GetCameraComponent()->SetFieldOfView(Fov);
+	Camera->AttachToActor(T, FAttachmentTransformRules::KeepWorldTransform);
+}
+
+bool ADIRainDrive::ShowAll(const FString& Phase, float DeltaSeconds, int32 Every)
+{
+	static const TCHAR* Names[Views] = {TEXT("cab"), TEXT("chase"), TEXT("window"), TEXT("bonnet"), TEXT("ground")};
+	const ADITruck* T = Truck.Get();
+	if (View < 0 || Age - ViewAt > 2.4)
+	{
+		if (View >= 0)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: %s %s: %.2f ms a frame (%.0f fps), GPU %.2f ms, at %.1f m/s"), *Phase, Names[View],
+				1000.0 * FrameTime / FMath::Max(Frames, 1), Frames / FMath::Max(FrameTime, 1e-6), GpuTime / FMath::Max(Frames, 1), T->GetVelocity().Size() / 100.0);
+		}
+		View = View < 0 ? 0 : View + Every;
+		if (View >= Views) return true;
+		ViewAt = Age;
+		bShot = false;
+		Frames = 0;
+		FrameTime = GpuTime = 0.0;
+		Look(View);
+		return false;
+	}
+	const double In = Age - ViewAt;
+	if (In > 0.6 && In < 1.9)
+	{
+		++Frames;
+		FrameTime += DeltaSeconds;
+		GpuTime += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
+	}
+	if (In > 2.0 && !bShot)
+	{
+		bShot = true;
+		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/%s_%s.png"), *Folder, *Phase, Names[View]), false, false);
+	}
+	return false;
+}
+
+void ADIRainDrive::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	UWorld* W = GetWorld();
+	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	APawn* Me = PC ? PC->GetPawn() : nullptr;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	ADITruck* T = Truck.Get();
+	const double In = Age - StepAt;
+	if (Step < 1000 && (Age > 400.0 || (Step > 0 && !T)))
+	{
+		UE_LOG(LogDeadIron, Error, TEXT("DI RAIN DRIVE: stuck at step %d"), Step);
+		Quit();
+		return;
+	}
+	switch (Step)
+	{
+	case 0:
+		if (In < 10.0 || !Me || !Trucks) return;
+		for (; Tried < 72 && !Truck.IsValid(); ++Tried)
+		{
+			const int32 R = Tried / 12, I = Tried % 12;
+			const float Yaw = I * 30.f;
+			const FVector At = Me->GetActorLocation() + FRotator(0.f, Yaw + 90.f, 0.f).Vector() * (2500.f + R * 800.f);
+			if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+			Truck = Trucks->Spawn(Kind, At + FVector(0, 0, 50.f), Yaw);
+		}
+		if (!Truck.IsValid())
+		{
+			UE_LOG(LogDeadIron, Error, TEXT("DI RAIN DRIVE: nowhere clear for her"));
+			Quit();
+			return;
+		}
+		Next();
+		return;
+	case 1:
+		if (In < 2.0 || !T->SimState()) return;
+		Controls = FDITruckControls();
+		Controls.bMaster = Controls.bStarter = Controls.bHandbrake = true;
+		Controls.bLights = Controls.bCabLight = Controls.bWipers = true;
+		T->HostSetControls(Controls);
+		Look(1);
+		Next();
+		return;
+	case 2:
+		if (T->SimState()->Engine.Running && Controls.bStarter)
+		{
+			Controls.bStarter = false;
+			T->HostSetControls(Controls);
+		}
+		if (In < 18.0) return;   // (the rain's cover picture, the wet on her glass, shaders)
+		Next();
+		return;
+	case 3:
+		if (!ShowAll(TEXT("rest"), DeltaSeconds)) return;
+		Controls.bHandbrake = false;
+		Controls.bFourWD = true;
+		Controls.Range = 1;
+		Controls.Gear = 1;
+		Controls.Throttle = 1.f;
+		T->HostSetControls(Controls);
+		Look(1);
+		Next();
+		return;
+	case 4:
+	{
+		// Up through her gears, then round in a wide circle so she stays near.
+		const int8 Want = int8(FMath::Clamp(1 + int32(In / 3.0), 1, 4));
+		if (Want != Controls.Gear || (In > 4.0 && Controls.Steer == 0.f))
+		{
+			Controls.Gear = Want;
+			Controls.Steer = In > 4.0 ? 0.3f : 0.f;
+			T->HostSetControls(Controls);
+		}
+		if (In < 14.0) return;
+		Next();
+		return;
+	}
+	case 5:
+		if (!bTrying)
+		{
+			if (!ShowAll(TEXT("speed"), DeltaSeconds)) return;
+		}
+		else
+		{
+			// (The cab, her back window and the ground: every other view.)
+			if (!ShowAll(FString::Printf(TEXT("try%d"), TryAt), DeltaSeconds, 2)) return;
+			FString Name, Value;
+			Tries[TryAt].Split(TEXT("="), &Name, &Value);
+			PC->ConsoleCommand(Name + TEXT(" ") + TryWas);
+			++TryAt;
+		}
+		if (TryAt < Tries.Num())
+		{
+			FString Name, Value;
+			Tries[TryAt].Split(TEXT("="), &Name, &Value);
+			const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*Name);
+			TryWas = V ? V->GetString() : FString();
+			PC->ConsoleCommand(Name + TEXT(" ") + Value);
+			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: try%d: %s %s (was %s)"), TryAt, *Name, *Value, V ? *TryWas : TEXT("no such variable"));
+			bTrying = true;
+			View = -1;
+			return;
+		}
+		Controls.Throttle = 0.f;
+		Controls.Brake = 1.f;
+		Controls.Gear = 0;
+		Controls.Steer = 0.f;
+		T->HostSetControls(Controls);
+		Next();
+		return;
+	case 6:
+		if (In < 7.0) return;
+		Next();
+		return;
+	case 7:
+		if (!ShowAll(TEXT("stopped"), DeltaSeconds)) return;
+		Next();
+		return;
+	case 8:
+		// What the cab view's frame went on, pass by pass (the log).
+		Look(0);
+		if (In < 2.0) return;
+		if (!bShot || View != 99)
+		{
+			bShot = true;
+			View = 99;
+			PC->ConsoleCommand(TEXT("ProfileGPU"));
+		}
+		if (In > 6.0) Quit();
+		return;
+	default:
+		return;
+	}
+}
