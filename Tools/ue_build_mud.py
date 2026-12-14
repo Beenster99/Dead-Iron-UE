@@ -155,7 +155,7 @@ rough = node(m, unreal.MaterialExpressionComponentMask, -350, 80, r=False, g=Fal
 mel.connect_material_expressions(look, "", rough, "")
 mel.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
 mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-spec = node(m, unreal.MaterialExpressionConstant, -350, 180, r=0.25)
+spec = node(m, unreal.MaterialExpressionConstant, -350, 180, r=0.35)  # (wet: water's own 0.5 is a mirror; rough clay keeps it dull)
 mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
 mel.recompile_material(m)
 assets.save_loaded_asset(m)
