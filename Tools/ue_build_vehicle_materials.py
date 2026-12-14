@@ -315,7 +315,10 @@ def bare_material(kind):
     glass = kind == "Glass"
     if glass:
         try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-        mode = enum("TranslucencyLightingMode", "TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_SURFACE")
+        # Not per pixel lit: with MegaLights on, that mode makes one lamp out of each cell of the coarse translucency
+        # volume and mirrors it in the glass, so on a truck at speed whole cells of her windscreen went white (the
+        # person, 0.16.0). This one takes the volume as diffuse only; the reflections are Lumen's in both.
+        mode = enum("TranslucencyLightingMode", "TLM_SURFACE", "TLM_SURFACE_PER_PIXEL_LIGHTING")
         if mode is not None:
             try_set(m, "translucency_lighting_mode", mode)
         try_set(m, "two_sided", True)

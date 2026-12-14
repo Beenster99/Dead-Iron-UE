@@ -61,7 +61,9 @@ bonnet). Seen on Si-Beast after the fix (8 Dec): an even pool ahead to the far b
 Glass, rain and smoke take the lamps' light from MegaLights' coarse volume round the camera (the translucency
 lighting volume). Its frame to frame history is off (`r.MegaLights.TranslucencyVolume.Temporal=0`,
 `Config/DefaultEngine.ini`): it trails behind a moving lamp, and a truck drove her glass on into her own headlamps'
-trail, every pane solid white at speed. The fog's own cells are each lit by themselves
+trail, every pane solid white at speed. Vehicle glass is lit in the plain Surface mode
+(`Tools/ue_build_vehicle_materials.py`), not per pixel: that mode mirrors each coarse cell as a lamp of its own, and
+patches of the windscreen flashed white. The cab lamp is left out of the volume: it sits inches off the glass. The fog's own cells are each lit by themselves
 (`r.MegaLights.Volume.DownsampleMode=0`): at half resolution lamplit fog broke into dark squares as she moved.
 
 Lit lenses and bulbs are drawn in nits (`lensNits`): a headlamp's lens 30,000, a tail lamp 1,500 and a brake
