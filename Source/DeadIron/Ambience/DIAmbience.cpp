@@ -595,9 +595,17 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 void ADISoundCheck::PlayLayered()
 {
 	LayeredAt = Age;
-	Stage(*FString::Printf(TEXT("playing all %d recorded sounds at once"), Required().Num()));
-	for (const FString& R : Required())
+	// (14 Dec 2026: with every engine family's sets the list passed the 256 voices the game has, so more were asked
+	// at once than any scene could ever play: the engine sets are never all heard together. At most 160 are layered,
+	// spread evenly through the list, which leaves the weather and the trucks running here their voices; every one is
+	// still checked as packaged in Run.)
+	const TArray<FString>& All = Required();
+	constexpr int32 MostLayered = 160;
+	const int32 Step = FMath::Max(1, FMath::DivideAndRoundUp(All.Num(), MostLayered));
+	Stage(*FString::Printf(TEXT("playing %d of the %d recorded sounds at once"), FMath::DivideAndRoundUp(All.Num(), Step), All.Num()));
+	for (int32 Ix = 0; Ix < All.Num(); Ix += Step)
 	{
+		const FString& R = All[Ix];
 		FString Folder, Name;
 		R.Split(TEXT("/"), &Folder, &Name);
 		USoundBase* S = UDIEngineAudio::SoundOf(*Folder, Name);
