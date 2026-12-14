@@ -563,6 +563,17 @@ class Graph:
     def world_uv(self, metres):
         return self.op(unreal.MaterialExpressionDivide, self.world_xy(), const_b=metres * 100.0)
 
+    def turned_uv(self, metres, degrees):
+        """World UVs every `metres`, turned `degrees` about the vertical."""
+        import math as _m
+        c, sn = _m.cos(_m.radians(degrees)), _m.sin(_m.radians(degrees))
+        e = self.custom("return float2(P.x * C - P.y * S, P.x * S + P.y * C);", ["P", "C", "S"],
+                        unreal.CustomMaterialOutputType.CMOT_FLOAT2, "Turned world UV")
+        self.link(self.world_uv(metres), e, "P")
+        self.link(self.const(c), e, "C")
+        self.link(self.const(sn), e, "S")
+        return e
+
     def sample(self, tex, uv, kind):
         st = {"color": unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
               "normal": unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL}.get(kind, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -659,8 +670,13 @@ def ground_layers(g, tex, spec):
         maps = tex[role]
         uv = g.world_uv(r["tile_m"])
         col = g.sample(maps["color"], uv, "color")
-        # The repeat hidden from afar: a second, larger sample of the same colour.
-        far = g.sample(maps["color"], g.world_uv(r["tile_m"] * 5.3), "color")
+        # The repeat hidden from afar: larger samples of the same colour. (14 Dec) One sample at 5.3 x, on
+        # the world's axes, drew its own repeat as faint parallel lines across a far treeless wood slope
+        # (Si-Beast run3): now two, each turned (31 and -58 degrees) and at unrelated sizes (5.3 x, 13.7 x),
+        # so neither repeat lines up with the other or with the map's grid.
+        far_a = g.sample(maps["color"], g.turned_uv(r["tile_m"] * 5.3, 31.0), "color")
+        far_b = g.sample(maps["color"], g.turned_uv(r["tile_m"] * 13.7, -58.0), "color")
+        far = g.lerp(far_a, far_b, g.const(0.5))
         col = g.lerp(col, far, g.const(0.35))
         mean = g.mean(maps["color"], "color")
         if "ao" in maps:
