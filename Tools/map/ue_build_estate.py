@@ -1561,6 +1561,13 @@ def build():
     for m_ in (ground, farm, field_far, stone, bridge["BridgeMud"]):
         must_compile(m_)
 
+    # The photo-scanned trees' static copies first, while no level is open (the first time: a quarter of an hour,
+    # 35 GB; better in its own run before this: DI_SCANS=only, ue_foliage.py).
+    try:
+        import ue_foliage as _foliage
+        _foliage.prepare_scans()
+    except ImportError:
+        pass
     partitioned = new_level()
     hlod = hlod_layer()
     keep = near_yard(feats)

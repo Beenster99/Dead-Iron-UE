@@ -31,6 +31,8 @@
 		{ "Name": "Dataflow", "Enabled": true },
 		{ "Name": "AudioCapture", "Enabled": true },
 		{ "Name": "GeometryScripting", "Enabled": true, "TargetAllowList": [ "Editor" ] },
+		{ "Name": "NaniteAssemblyEditorUtils", "Enabled": true, "TargetAllowList": [ "Editor" ] },
+		{ "Name": "ProceduralVegetationEditor", "Enabled": true },
 		{ "Name": "DLSS", "Enabled": true, "Optional": true },
 		{ "Name": "StreamlineCore", "Enabled": true, "Optional": true },
 		{ "Name": "StreamlineDLSSG", "Enabled": true, "Optional": true },

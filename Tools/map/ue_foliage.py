@@ -33,9 +33,11 @@ cushions are sunk 2 cm into the ground and drawn as blades and domes, never as a
 import json
 import math
 import os
+import re
 import struct
 import subprocess
 import sys
+import time
 
 import unreal
 
@@ -60,6 +62,9 @@ levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 # of that it lets through (two-sided foliage's subsurface colour). Together they stay near 0.5 at most.
 LEAF_MOST = 0.3
 LEAF_THROUGH = (0.45, 0.55, 0.2)
+
+# How many of a scanned kind's whole plants are used (each takes a minute or more to convert, and memory in game).
+SCAN_VARIANTS = 2
 
 def log(msg):
     unreal.log("[DeadIron] foliage: " + msg)
@@ -605,12 +610,9 @@ def scanned_spec():
     return spec
 
 
-def scanned_meshes(root, find, skip, roots=None):
+def scanned_skeletons(root, find, skip, roots=None):
     """The scans under `root` (and any other `roots`) whose names hold every word in `find` and none in
-    `skip`, by name: as static meshes. A Megaplants tree is a skeletal mesh (its wind is its skeleton); each
-    is copied once into a Nanite static mesh beside it (Geometry Scripting, <name>_Static) for the
-    instanced trees. Where a kind has whole skeletal plants, their loose static parts (twigs, leaf
-    cards) are never taken for the plant."""
+    `skip`, by name: the whole skeletal plants (the first SCAN_VARIANTS of them) and the static meshes."""
     reg = unreal.AssetRegistryHelpers.get_asset_registry()
     statics, skels = [], []
     for r in [root] + list(roots or []):
@@ -628,55 +630,185 @@ def scanned_meshes(root, find, skip, roots=None):
                 skels.append(path)
             elif cls == "StaticMesh" and not nm.endswith("_static"):
                 statics.append(path)
+    return sorted(skels)[:SCAN_VARIANTS], sorted(statics)
+
+
+def scanned_meshes(root, find, skip, roots=None):
+    """scanned_skeletons as static meshes. A Megaplants tree is a skeletal mesh (its wind is its skeleton);
+    each is copied once into a Nanite static mesh (static_copy) for the instanced trees. Where a kind has
+    whole skeletal plants, their loose static parts (twigs, leaf cards) are never taken for the plant."""
+    skels, statics = scanned_skeletons(root, find, skip, roots)
     if skels:
-        return sorted(static_copy(p) for p in sorted(skels) if static_copy(p))
-    return sorted(statics)
+        return sorted(static_copy(p) for p in skels if static_copy(p))
+    return statics
 
 
+# The scans' own working copies, in the git-ignored scan folder (Fab and Epic assets: never in git, never in /Game/Map).
+SCAN_COPIES = "/Game/Megaplant_Library/_DIStatic"
 _STATIC_COPIES = {}
+_SCAN_PARTS = {}
+_SCAN_MATS = {}
+
+
+def scan_material(m):
+    """A scan's material on our own copy of its master, usable by instanced Nanite meshes. The master
+    (MA_Foliage_Trees) is the Procedural Vegetation Editor plugin's, in the engine's own folder: never changed there."""
+    if m is None:
+        return None
+    path = m.get_path_name()
+    if path.startswith(SCAN_COPIES):
+        return m
+    if path in _SCAN_MATS:
+        return _SCAN_MATS[path]
+    dest = SCAN_COPIES + "/Materials/" + m.get_name()
+    if eal.does_asset_exist(dest):
+        out = unreal.load_asset(dest)
+    elif isinstance(m, unreal.MaterialInstanceConstant):
+        parent = scan_material(m.get_editor_property("parent"))
+        if parent is None:
+            raise RuntimeError("%s has no parent material: is the ProceduralVegetationEditor plugin on?" % path)
+        out = eal.duplicate_asset(path, dest)
+        mel.set_material_instance_parent(out, parent)
+        eal.save_loaded_asset(out)
+    else:
+        out = eal.duplicate_asset(path, dest)
+        try_set(out, "used_with_nanite", True)
+        try_set(out, "used_with_instanced_static_meshes", True)
+        mel.recompile_material(out)
+        eal.save_loaded_asset(out)
+    if out.get_base_material().get_name() == "WorldGridMaterial":
+        raise RuntimeError("%s draws as the engine's grid: its master material is missing" % path)
+    _SCAN_MATS[path] = out
+    return out
+
+
+def scan_part(path, save=True):
+    """A Nanite static mesh of a skeletal mesh's own triangles (a tree's trunk, or one branch), in SCAN_COPIES."""
+    if path in _SCAN_PARTS:
+        return _SCAN_PARTS[path]
+    name = path.split(".")[-1]
+    dest = SCAN_COPIES + "/" + name + "_Static"
+    if eal.does_asset_exist(dest):
+        sm = unreal.load_asset(dest)
+    else:
+        src = unreal.load_asset(path)
+        if src is None:
+            raise RuntimeError("no mesh " + path)
+        if isinstance(src, unreal.StaticMesh):
+            sm = src
+        else:
+            dm = unreal.DynamicMesh()
+            unreal.GeometryScript_AssetUtils.copy_mesh_from_skeletal_mesh(
+                src, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD())
+            mats = [scan_material(m.get_editor_property("material_interface"))
+                    for m in src.get_editor_property("materials")]
+            opts = unreal.GeometryScriptCreateNewStaticMeshAssetOptions()
+            try_set(opts, "enable_collision", False)
+            try_set(opts, "enable_nanite", True)
+            nanite = opts.get_editor_property("nanite_settings")
+            try_set(nanite, "enabled", True)
+            try_set(nanite, "shape_preservation", unreal.NaniteShapePreservation.VOXELIZE)
+            try_set(opts, "nanite_settings", nanite)
+            sm, _ = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(dm, dest, opts)
+            if not sm:
+                raise RuntimeError("no static mesh made for " + path)
+            slots = len(sm.get_editor_property("static_materials"))
+            for i, m in enumerate(mats):
+                if i < slots:
+                    sm.set_material(i, m)
+                else:
+                    sm.add_material(m)
+            if save:
+                eal.save_loaded_asset(sm)
+    if save:   # (a whole plant's trunk isn't a part: it becomes the plant)
+        _SCAN_PARTS[path] = sm
+    return sm
+
+
+def scan_branches(skel):
+    """A Megaplant's branches: its parts' mesh paths, and {part index: [transform]}. They are its Nanite Assembly
+    (the mesh itself is the bare trunk), which Python can only read as the settings' exported text."""
+    text = skel.get_editor_property("nanite_settings").export_text()
+    at = text.find("Nodes=")
+    parts = re.findall(r'MeshObjectPath="([^"]+)"', text[:at])
+    nodes = {}
+
+    def numbers(seg, key, names, default):
+        m = re.search(key + r"=\(([^)]*)\)", seg)
+        if not m:
+            return list(default)
+        kv = dict(x.split("=") for x in m.group(1).split(","))
+        return [float(kv.get(k, d)) for k, d in zip(names, default)]
+
+    for seg in re.split(r"\(PartIndex=", text[at:])[1:]:
+        if "BoneRelative" in seg:
+            raise RuntimeError("a branch placed relative to a bone (not handled)")
+        rot = numbers(seg, "Rotation", "XYZW", (0, 0, 0, 1))
+        pos = numbers(seg, "Translation", "XYZ", (0, 0, 0))
+        size = numbers(seg, "Scale3D", "XYZ", (1, 1, 1))
+        nodes.setdefault(int(re.match(r"\d+", seg).group()), []).append(
+            unreal.Transform(unreal.Vector(*pos), unreal.Quat(*rot).rotator(), unreal.Vector(*size)))
+    return parts, nodes
 
 
 def static_copy(skel_path):
-    """A Nanite static mesh copied from a skeletal one (once; kept beside it as <name>_Static), or None."""
+    """A Megaplant (a skeletal trunk with its branches as a Nanite Assembly) as one Nanite static mesh the
+    instanced trees can draw, made once in SCAN_COPIES; None, with a warning, if it can't be made (the game's
+    own model stays: never a bare trunk). Needs r.Nanite.Foliage=1 and the NaniteAssemblyEditorUtils and
+    ProceduralVegetationEditor plugins."""
     if skel_path in _STATIC_COPIES:
         return _STATIC_COPIES[skel_path]
-    pkg, name = skel_path.split(".")
-    folder = pkg.rsplit("/", 1)[0]
-    dest = folder + "/" + name + "_Static"
-    out = None
-    if eal.does_asset_exist(dest):
+    name = skel_path.split(".")[-1]
+    dest = SCAN_COPIES + "/" + name + "_Static"
+    out = mesh = None
+    try:
+        if not eal.does_asset_exist(dest):
+            if not unreal.SystemLibrary.get_console_variable_int_value("r.Nanite.Foliage"):
+                raise RuntimeError("r.Nanite.Foliage is off (Config/DefaultEngine.ini): its branches wouldn't be built")
+            t0 = time.time()
+            parts, nodes = scan_branches(unreal.load_asset(skel_path))
+            branch = {i: scan_part(parts[i]) for i in nodes}
+            mesh = scan_part(skel_path, save=False)
+            if nodes:
+                b = unreal.NaniteAssemblyStaticMeshBuilder.begin_edit_static_mesh_assembly_build(mesh)
+                for i, at in nodes.items():
+                    if not b.add_assembly_parts(branch[i], at):
+                        raise RuntimeError("branch %s refused" % parts[i])
+                if not b.finish_assembly_build():
+                    raise RuntimeError("the assembly wasn't built")
+            eal.save_loaded_asset(mesh)
+            log("  %s: a Nanite static mesh of %d branches of %d kinds, %.0f s" % (
+                name, sum(len(v) for v in nodes.values()), len(nodes), time.time() - t0))
         out = dest + "." + name + "_Static"
-    else:
-        try:
-            skel = unreal.load_asset(skel_path)
-            gs = unreal.GeometryScript_AssetUtils
-            dm = unreal.DynamicMesh()
-            opts = unreal.GeometryScriptCopyMeshFromAssetOptions()
-            lod = unreal.GeometryScriptMeshReadLOD()
-            dm, outcome = gs.copy_mesh_from_skeletal_mesh(skel, dm, opts, lod)
-            mats = [m.get_editor_property("material_interface") for m in skel.get_editor_property("materials")]
-            copts = unreal.GeometryScriptCreateNewStaticMeshAssetOptions()
-            try_set(copts, "enable_nanite", True)
-            try_set(copts, "enable_recompute_normals", False)
-            try_set(copts, "enable_recompute_tangents", False)
-            try_set(copts, "enable_collision", False)
-            sm, outcome = gs.create_new_static_mesh_asset_from_mesh(dm, dest, copts)
-            if sm:
-                for i, m in enumerate(mats):
-                    try:
-                        sm.set_material(i, m)
-                    except Exception:  # noqa: BLE001
-                        pass
-                eal.save_loaded_asset(sm)
-                out = dest + "." + name + "_Static"
-                log("  %s: copied to a Nanite static mesh (%s)" % (name, dest))
-            else:
-                warn("couldn't copy %s to a static mesh" % skel_path)
-        except Exception as e:  # noqa: BLE001
-            warn("couldn't copy %s to a static mesh: %s (Geometry Scripting offers: %s)" % (
-                skel_path, e, ", ".join(n for n in dir(unreal.GeometryScript_AssetUtils) if "mesh" in n.lower())))
+    except Exception as e:  # noqa: BLE001
+        warn("couldn't copy %s to a static mesh: %s (Geometry Scripting offers: %s; the assembly builder: %s)" % (
+            skel_path, e, ", ".join(n for n in dir(getattr(unreal, "GeometryScript_NewAssetUtils", None)) if "mesh" in n.lower()),
+            "yes" if hasattr(unreal, "NaniteAssemblyStaticMeshBuilder") else "missing"))
+        if mesh is not None:
+            eal.delete_asset(dest)   # (the bare trunk, never saved)
     _STATIC_COPIES[skel_path] = out
     return out
+
+
+def prepare_scans():
+    """Every scan's static copy, made before a level is open: a big conifer takes minutes and gigabytes, so
+    memory is emptied after each (a new blank level collects garbage there and then). The editor still grows to
+    some 35 GB by the last (14 Dec, Si-Beast), so on a busy PC make them in a run of their own: DI_SCANS=only.
+    Quick once they exist."""
+    spec = scanned_spec()
+    if not spec:
+        return
+    for section, root_key in (("trees", "root"), ("plants", "plantsRoot")):
+        for e in spec.get(section, {}).values():
+            sk = [w.lower() for w in spec.get("skip", []) if w.lower() not in [x.lower() for x in e.get("allow", [])]]
+            for path in scanned_skeletons(spec[root_key], [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []))[0]:
+                name = path.split(".")[-1]
+                if path in _STATIC_COPIES or eal.does_asset_exist(SCAN_COPIES + "/" + name + "_Static"):
+                    continue
+                static_copy(path)
+                _SCAN_PARTS.clear()
+                _SCAN_MATS.clear()
+                unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
 
 
 def mesh_height(mesh):
@@ -866,6 +998,10 @@ def place(frame=None, rvt=None, rvt_kind=None):
 
 def main():
     """On its own: the estate level as it is, its foliage replaced, saved."""
+    prepare_scans()
+    if os.environ.get("DI_SCANS", "").lower() == "only":
+        log("scans copied (DI_SCANS=only): now run the builders")
+        return
     if not eal.does_asset_exist(MAP):
         raise RuntimeError("no %s: build the estate first (Tools/map/ue_build_estate.py)" % MAP)
     unreal.EditorLoadingAndSavingUtils.load_map(MAP)

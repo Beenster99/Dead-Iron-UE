@@ -58,7 +58,21 @@ copied by `Tools/release/install_scans.ps1` into Content at the same `/Game/Mega
 `/Game/Fab/Megascans` paths; Fab Standard License, so never in git, only cooked into the package) stands in for the game's own models, entry for
 entry: `Data/Foliage/scanned.json` names, per tree kind and plant species, the words to find in the scans'
 asset names. `Tools/map/ue_foliage.py` fills `ADIFoliage::ScannedModels` and each `FDICoverSpecies::Scanned`,
-copying each Megaplants tree (a skeletal mesh) into a Nanite static mesh beside it, with a `Fit` scale so a scan stands as tall as the model it replaces (scans are Unreal assets: no glb frame).
+with a `Fit` scale so a scan stands as tall as the model it replaces (scans are Unreal assets: no glb frame).
+
+A Megaplants tree is a skeletal mesh of the bare trunk, with its branches (up to a few thousand) held as a Nanite
+Assembly. The instanced trees need a static mesh, so `static_copy` copies the trunk and each kind of branch to
+static meshes and joins them again at the same places (`NaniteAssemblyStaticMeshBuilder`). The first
+`SCAN_VARIANTS` (2) whole plants of each kind are used. The copies go in `/Game/Megaplant_Library/_DIStatic`
+(git-ignored: Fab and Epic assets), with our own copy of the scans' master material, which is the Procedural
+Vegetation Editor plugin's and draws as the engine's grid without it. They are made once: about a quarter of
+an hour for all, before the level opens (`prepare_scans`). The editor grows to some 35 GB doing it, so make them
+in a run of their own first (`DI_SCANS=only`, then `Tools/map/ue_foliage.py`; a run cut short carries on where it
+stopped). Delete `_DIStatic` to make them again.
+All this needs `r.Nanite.Foliage=1` (`Config/DefaultEngine.ini`) and the plugins `NaniteAssemblyEditorUtils`
+(editor only) and `ProceduralVegetationEditor` (the game too: the master uses its functions and textures). A tree
+that can't be copied is warned about and keeps the game's own model.
+
 A kind with no scan keeps the game's own; far chunks keep the game's far models unless a scan has its own;
 a broadleaf scan with no bare model leaves winter to the game's bare one.
 
