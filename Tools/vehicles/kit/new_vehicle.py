@@ -258,6 +258,8 @@ def main(argv):
         if p.get("regen") and p["id"] in done:
             subprocess.run([sys.executable, os.path.join(root, p["regen"])], cwd=root, check=True, stdout=subprocess.DEVNULL)
     shelf_books(root)
+    # The shelf's books are props in the shed layout: Data/Shed/placed.json is written from layout.json.
+    subprocess.run([sys.executable, os.path.join(root, "Tools/shed/make_layout.py")], cwd=root, check=True, stdout=subprocess.DEVNULL)
     done.append("shelfBook")
     kinds["kinds"][kind] = {"class": cls, "findOnly": True, "rarity": a.rarity, "stage": "N0 template",
                             "standInFrom": donor, "standIns": sorted(done)}

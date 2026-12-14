@@ -41,6 +41,7 @@ jobs:
           python3 Tools/vehicles/kit/check_kinds.py --table
           python3 Tools/manual/check_manuals.py
           python3 Tools/help/check_help.py
+          python3 Tools/shed/make_layout.py --check
       - name: The dummy passes the vehicle checks
         if: steps.changed.outputs.run == '1'
         run: |
