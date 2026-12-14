@@ -207,8 +207,15 @@ bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw)
 	return !W->OverlapAnyTestByObjectType(FVector(Mid.X, Mid.Y, Base * 100.0 + Half.Z), R.Quaternion(), Objects, FCollisionShape::MakeBox(Half));
 }
 
+bool UDITruckSubsystem::IsRetiredKind(FName Kind)
+{
+	static const FName Thane(TEXT("thane"));
+	return Kind == Thane;
+}
+
 const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
 {
+	if (IsRetiredKind(Kind)) return nullptr;
 	if (const TUniquePtr<FKind>* Have = Kinds.Find(Kind)) return (*Have)->Sim.Get();
 	if (!bWorldLoaded || Missing.Contains(Kind)) return nullptr;
 	TUniquePtr<FKind> K = MakeUnique<FKind>();

@@ -2,7 +2,7 @@
 
 Each cab gets the style of a real kind of 1970s military vehicle (Data/Vehicles/interiors.json: a Land
 Rover-like Scout, a Bedford-like Ranger, a US-like Wayfarer and Surveyor, Soviet-like Carrier and Colossus,
-a British heavy wrecker's Drover, a tracked carrier's Thane). Reference only: nothing is copied from a
+a British heavy wrecker's Drover). Reference only: nothing is copied from a
 photograph or a maker; the shapes are made here from the kit (kit_cab.py) in the rebuild's style.
 
 What it does to Data/Vehicles/<kind>:

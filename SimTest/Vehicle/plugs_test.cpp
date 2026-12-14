@@ -72,7 +72,7 @@ int main()
 
 	SIMTEST_SECTION("The Scout is a petrol four; every other kind a diesel with glow plugs");
 	{
-		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "wayfarer", "colossus", "thane"})
+		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "wayfarer", "colossus"})
 		{
 			Rig R;
 			SIMTEST_CHECK(R.Make(K, World, Ground) && !R.Spec.Engine.Petrol && R.Spec.Engine.Glow.On && R.Spec.HasSlot("glowPlugs"), (std::string(K) + ": a diesel with glow plugs").c_str());

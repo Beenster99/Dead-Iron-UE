@@ -8,7 +8,6 @@
  "colossus": 112.0,
  "scout": 105.5,
  "wayfarer": 88.0,
- "thane": 124.0,
  "cushion": {
   "ranger": 77.5,
   "surveyor": 77.5,
@@ -17,7 +16,6 @@
   "colossus": 70.0,
   "scout": 74.0,
   "wayfarer": 67.0,
-  "thane": 76.0,
   "gunner": 77.5
  },
  "eyeUp": {
@@ -28,14 +26,12 @@
   "colossus": 7,
   "wayfarer": -2,
   "scout": 14,
-  "thane": 0,
   "gunner": 9
  },
  "eyeForward": {
   "wayfarer": 16,
   "scout": 6,
-  "colossus": 3,
-  "thane": 2
+  "colossus": 3
  },
  "gunner": 126.2
 }

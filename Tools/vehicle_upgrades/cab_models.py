@@ -231,7 +231,7 @@ def roof_bar(m, u, p, at):
         z = hi[2] - at[2] - 0.16
         y0 = hi[1] - at[1]
         w = hi[0] - lo[0]
-    else:   # (the Thane: across her turret's top)
+    else:   # (a kind with no roof part: across her top)
         z, y0, w = 0.6, 0.0, 1.6
     half = min(0.62, w / 2 - 0.12) + _spread()
     bolts = []

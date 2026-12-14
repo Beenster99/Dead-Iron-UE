@@ -94,8 +94,8 @@ int main()
 	std::string Err;
 	SIMTEST_SECTION("Data/Dash/dash.json");
 	if (!SIMTEST_CHECK(ReadDashFile("Data/Dash/dash.json", Tune, &Err), "Data/Dash/dash.json reads")) return SimTest::Finish("dash_test");
-	SIMTEST_CHECK(Near(Tune.Default.RevMax, 3000, 1e-9) && Near(Tune.For("scout").RevMax, 4000, 1e-9) && Near(Tune.For("thane").RevMax, 2600, 1e-9),
-		"rev counters: 3000 by default, the Scout's 4000, the Thane's 2600 (Dead Iron's own)");
+	SIMTEST_CHECK(Near(Tune.Default.RevMax, 3000, 1e-9) && Near(Tune.For("scout").RevMax, 4000, 1e-9),
+		"rev counters: 3000 by default, the Scout's 4000");
 	SIMTEST_CHECK(Near(Tune.For("ranger").RevMax, 3000, 1e-9), "a kind with none of her own takes the default");
 
 	// ---- 1. readings and needles ----
@@ -232,10 +232,8 @@ int main()
 		if (Seat == Cabs.end()) continue;
 		const V3 Eye0 = Seat->second.Eye;
 		std::vector<FTri> Tris;
-		// (The Thane's driver has his head out of her hatch, his eye lifted 40 cm over Dead Iron's (Docs/CabView.md):
-		// he looks down into her hull at the panel, round her glacis' edge; Dead Iron's own eye is checked for her.)
 		const bool bModel = LoadKind(Kind, Tris);
-		const V3 Eye = Kind == "thane" ? Eye0 - V3(0, 0.4, 0) : Eye0;
+		const V3 Eye = Eye0;
 		for (int d = 0; d < DialCount; d++)
 		{
 			const V3 To = L.Faces[d].Middle - Eye;

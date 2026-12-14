@@ -148,7 +148,7 @@ std::vector<Diagnosis> MakeDiagnoses()
 			"Order a new radiator for her from the parts book and swap it in the shed."}});
 	L.push_back({"oilLeak", "Oil leak", "diagnose-engine", 61,
 		"Oil drips from under her engine; the dipstick shows less after every run.",
-		"Her engine weeps oil (her engine is one piece: a Thane or a Sixty).",
+		"Her engine weeps oil (her engine is one piece: a Sixty).",
 		{"Keep her topped up: oil cap off, pour from a can of engine oil, check the dipstick.",
 			"The cure is a new engine from the parts book, put in with the engine crane."}});
 	// ---- the six oil leaks you can trace (Docs/OilLeaks.md) ----

@@ -201,13 +201,10 @@ int main()
 		SIMTEST_CHECK(Caps(CT, Book, "ranger", {{"heavySprings", 1.0}}, AtStart).PayloadKg > Bare.PayloadKg, "heavy springs carry more");
 		SIMTEST_CHECK(Caps(CT, Book, "ranger", {{"rearWinch", 1.0}}, AtStart).RearWinchKg > 0 && Bare.RearWinchKg == 0, "a rear winch fitted: a second winch");
 
-		DeadIronWorkshop::Register Carrier, Thane, Drover;
+		DeadIronWorkshop::Register Carrier, Drover;
 		Carrier.LoadFile("Data/Vehicles/carrier/vehicle.json");
-		Thane.LoadFile("Data/Vehicles/thane/vehicle.json");
 		Drover.LoadFile("Data/Vehicles/drover/vehicle.json");
 		SIMTEST_CHECK(Caps(CT, Book, "carrier", {}, Carrier.GoneAtStart()).DeckKg == 8000, "the Carrier's deck carries 8 t");
-		const Capabilities Tank = Caps(CT, Book, "thane", {}, Thane.GoneAtStart());
-		SIMTEST_CHECK(Tank.Tracked && Tank.Snow == 3, "the Thane is on tracks and made for snow");
 		SIMTEST_CHECK(Caps(CT, Book, "drover", {{"underlift", 1.0}}, Drover.GoneAtStart()).UnderliftKg > 0, "an underlift fitted: it has one");
 
 		SIMTEST_SECTION("Capabilities: needs, words, the network");

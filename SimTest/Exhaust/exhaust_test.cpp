@@ -31,7 +31,7 @@ struct Flat : ITerrain
 	int Surface(double, double) const override { return SurfaceHard; }
 };
 
-const char* const Kinds[] = {"scout", "wayfarer", "ranger", "carrier", "surveyor", "drover", "colossus", "thane"};
+const char* const Kinds[] = {"scout", "wayfarer", "ranger", "carrier", "surveyor", "drover", "colossus"};
 
 double Luma(const Rgb& C) { return 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B; }
 
@@ -142,7 +142,7 @@ int main()
 			const KindLook Kl = L.Kind(K);
 			const double Sooty = Sootiness(L, Kl.Year, S.Mass, Kl.Soot);
 			std::printf("  %-9s %4.0f %6.0f kg  sooty %.2f\n", K, Kl.Year, S.Mass, Sooty);
-			if (std::string(K) == "colossus" || std::string(K) == "thane" || std::string(K) == "drover") SootyBig = std::min(SootyBig, Sooty);
+			if (std::string(K) == "colossus" || std::string(K) == "drover") SootyBig = std::min(SootyBig, Sooty);
 			if (std::string(K) == "scout" || std::string(K) == "wayfarer") SootySmall = std::max(SootySmall, Sooty);
 		}
 		SIMTEST_CHECK(SootyBig > SootySmall + 0.3, "the big old trucks are far sootier than the small new ones");

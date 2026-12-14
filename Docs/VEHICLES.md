@@ -42,7 +42,8 @@ and bangs, hand tools) come across as WAVs ready for MetaSounds.
 | `colossus` | Strathmore Colossus, ballast tractor | 27 |
 | `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none (shell and running gear only); its six twin wheels are drawn (`wheels` group, from the vehicle rebuild: Tools/vehicles/rebuild/sixty_wheels.py) but don't come off |
 | `boxtrailer` | Kilbrannan box trailer, for the cars: made here in Blender, not Dead Iron's (Docs/Trailer.md) | 18 |
-| `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
+
+The Torridon Thane (Dead Iron's tank) was taken out of the game on 14 Dec 2026, at the person's ask.
 
 About 20 to 34 thousand triangles for a whole truck (a few hundred a panel), so a yard of them is
 well inside the 60 fps budget. Nanite is off for them (glass, and they are small).

@@ -754,14 +754,6 @@
    "crank_pitch": 0.9,
    "seed": 307,
    "whine_db": 8
-  },
-  "thane": {
-   "set": "diesel6",
-   "pitch": 0.9,
-   "body": 0.3,
-   "crank_pitch": 0.92,
-   "seed": 809,
-   "whine_db": 8
   }
  }
 }

@@ -8,7 +8,7 @@ faults live on, each a part of her own that comes off, is sold in the parts book
 The models are made in Blender by Tools/vehicles/blender/running_parts.py, once for the big trucks (heavy)
 and once for the Scout and the Wayfarer (light), into Data/Vehicles/_running/<family>_<size>[_L|_R].glb, each
 about its own pivot in glTF's frame. For each kind whose truck sim takes them (Data/Sim/Vehicles/<kind>.json
-`slots`: regulator, fuses, bulbs, ... ; not a trailer, not the Thane on her tracks) this writes:
+`slots`: regulator, fuses, bulbs, ... ; not a trailer) this writes:
 
   * parts/<place>.glb: the family's model for her size (and side), named as the place;
   * an entry in vehicle.json for each place, marked "maker": "running_parts" (its own, taken out and put back

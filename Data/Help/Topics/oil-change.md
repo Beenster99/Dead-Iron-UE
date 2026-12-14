@@ -24,7 +24,7 @@ A truck's **oil** and **coolant** wear out as she runs: oil in a few hours of dr
 
 ## Flushing her coolant
 
-1. Put the drain tub on the ground under her **radiator's drain tap**: the brass tap at the bottom of her radiator, low on her left at the front (the Thane's at her back).
+1. Put the drain tub on the ground under her **radiator's drain tap**: the brass tap at the bottom of her radiator, low on her left at the front.
 2. Empty hands, **Left mouse** on the tap: it opens and her coolant runs out. Click again to shut it.
 3. Take her radiator cap off and fill her with **water** (10 l bottles) until it's up in the neck: about 18 l.
 

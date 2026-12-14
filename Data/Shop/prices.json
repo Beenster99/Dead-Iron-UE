@@ -1282,26 +1282,6 @@
     "hoseBottom": "hose light"
    }
   },
-  "thane": {
-   "code": "TH",
-   "class": "tank",
-   "slots": {
-    "engine": "engine diesel-tank",
-    "starter": "starter tank",
-    "radiator": "radiator heavy",
-    "gearbox": "gearbox tank",
-    "shaft": "shaft heavy",
-    "fan": "fan tank",
-    "roadWheel": "roadWheel tank",
-    "trackPlate": "trackPlate tank",
-    "charging": "charging dynamo",
-    "fuelPump": "fuelPump diesel",
-    "fuelFilter": "fuelFilter diesel",
-    "injection": "injection diesel-heavy",
-    "glow": "glow diesel",
-    "sumpPlug": "sumpPlug any"
-   }
-  },
   "sixty": {
    "code": "SX",
    "class": "heavy",

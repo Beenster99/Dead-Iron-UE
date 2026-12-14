@@ -139,7 +139,7 @@ std::vector<FaultDef> MakeFaults()
 		"The gear selector has rusted solid: the lever will not go into any gear. Penetrating oil on the selector, under her, and work the lever.", true, false,
 		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("gearbox", "jammed", 1); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("gearbox", "jammed"); }});
-	// (A tracked vehicle's tracks: the Thane's, Docs/Tracks.md. Mended by hand: Sim/Fix/MachineRules.h.)
+	// (A tracked vehicle's tracks, Docs/Tracks.md: no kind in the game runs on them since the Thane went, 14 Dec 2026. Mended by hand: Sim/Fix/MachineRules.h.)
 	L.push_back({"thrownTrack", ESystem::Drivetrain, "trackL", 1, "A track has ridden off its sprocket: that side drives nothing. Slacken its tensioner, walk it back on slowly in first, take it up.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault(TrackSide(R), "thrown", 1); },
 		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("trackL", "thrown"), T.FaultIn("trackR", "thrown")); }});
@@ -195,7 +195,7 @@ std::vector<FaultDef> MakeFaults()
 		},
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("wheel0", "broken"); }});
 	// ---- lubrication and cooling ----
-	// (Dead Iron's single oil leak, on a kind whose engine is whole: the Thane, the Sixty. Where her engine is in
+	// (Dead Iron's single oil leak, on a kind whose engine is whole: the Sixty. Where her engine is in
 	// pieces it is her sump gasket's instead: InsteadOf, FaultApplies.)
 	L.push_back({"oilLeak", ESystem::Lubrication, "engine", 1, "Her engine weeps oil: it drips from under her and the level falls, faster running.", false, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("engine", "leak", 0.5 + 0.5 * R()); },

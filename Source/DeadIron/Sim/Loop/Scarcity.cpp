@@ -49,7 +49,7 @@ ScarcityTuning::ScarcityTuning()
 	Rules[int(ERarity::FindOnly)] = {0.0, 0.1, 0.2, 12, 1.8, "never made new now: found, or made to order"};
 	Kinds = {{"scout", ERarity::Common}, {"wayfarer", ERarity::Common}, {"ranger", ERarity::Common}, {"boxtrailer", ERarity::Common},
 		{"carrier", ERarity::Uncommon}, {"drover", ERarity::Uncommon}, {"surveyor", ERarity::Uncommon},
-		{"colossus", ERarity::Rare}, {"sixty", ERarity::Rare}, {"thane", ERarity::Rare}};
+		{"colossus", ERarity::Rare}, {"sixty", ERarity::Rare}};
 }
 
 void ScarcityTuning::Read(const DeadIronSim::Json& J)

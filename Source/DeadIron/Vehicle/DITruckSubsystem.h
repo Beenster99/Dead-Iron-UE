@@ -95,6 +95,9 @@ public:
 	// (Every kind of Dead Iron's has her tuning now: the Sixty's came with V5's hauling kits).
 	// Clients load it too, to draw her.
 	const DeadIronSim::TruckSim* SimOf(FName Kind);
+	// A kind taken out of the game (the Thane, 14 Dec 2026): an old save, job or commission naming one
+	// stands nothing, quietly.
+	static bool IsRetiredKind(FName Kind);
 	// A kind's hook and coupling (Sim/Vehicle/Hitch.h), loaded with her sim; null if she isn't loaded.
 	const DeadIronSim::HitchSpec* HitchOf(FName Kind);
 

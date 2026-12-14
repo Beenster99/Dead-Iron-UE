@@ -41,4 +41,4 @@ Pick it up as you would any part lying about: left mouse on it with empty hands 
 
 > Its weight rides where it lies. A heavy load at her tail sits her down at the back; put heavy parts at the front.
 
-The Ranger, the Carrier, the Drover, the Colossus, the Scout and the Wayfarer carry parts. The Thane's and the Surveyor's bodies are shut.
+The Ranger, the Carrier, the Drover, the Colossus, the Scout and the Wayfarer carry parts. The Surveyor's body is shut.

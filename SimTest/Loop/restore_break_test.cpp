@@ -79,7 +79,7 @@ int main()
 	{
 		SIMTEST_CHECK(ST.RarityOfKind("ranger") == ERarity::Common && ST.RarityOfKind("scout") == ERarity::Common, "the Ranger and the Scout are common");
 		SIMTEST_CHECK(ST.RarityOfKind("drover") == ERarity::Uncommon, "the Drover is uncommon");
-		SIMTEST_CHECK(ST.RarityOfKind("colossus") == ERarity::Rare && ST.RarityOfKind("thane") == ERarity::Rare, "the Colossus and the Thane are rare");
+		SIMTEST_CHECK(ST.RarityOfKind("colossus") == ERarity::Rare && ST.RarityOfKind("sixty") == ERarity::Rare, "the Colossus and the Sixty are rare");
 		SIMTEST_CHECK(ST.RarityOfKind("nosuchkind") == ERarity::Rare, "a kind nobody names is rare");
 		// Data/Vehicles/kinds.json (the new find vehicles' file) wins over scarcity.json, and find-only beats rarity.
 		ScarcityTuning K = ST;

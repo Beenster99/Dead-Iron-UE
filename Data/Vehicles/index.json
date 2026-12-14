@@ -131,19 +131,6 @@
     "afterFixArea": 0
    }
   },
-  "thane": {
-   "name": "Torridon Thane: tank (tracks as instanced road wheels and plates)",
-   "manifest": "thane/vehicle.json",
-   "assembled": "thane/thane_assembled.glb",
-   "parts": 51,
-   "triangles": 964556,
-   "zFighting": {
-    "found": 0,
-    "foundArea": 0,
-    "afterFix": 0,
-    "afterFixArea": 0
-   }
-  },
   "wayfarer": {
    "name": "Kintail Wayfarer: four-door wagon, V8 diesel",
    "manifest": "wayfarer/vehicle.json",

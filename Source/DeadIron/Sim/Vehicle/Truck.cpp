@@ -25,7 +25,7 @@ constexpr double Unbounded = 1e300;
 constexpr double G = 9.81;
 // How long a tyre's patch on the ground is, as a share of its radius (for comparing bearings).
 constexpr double TyrePatch = 0.7;
-// (Six on a truck; a tracked vehicle's road wheels, twelve on the Thane.)
+// (Six on a truck; a tracked vehicle's road wheels, up to sixteen.)
 constexpr int MaxWheels = 16;
 
 const char* const WheelSlots[6] = {"wheel0", "wheel1", "wheel2", "wheel3", "wheel4", "wheel5"};

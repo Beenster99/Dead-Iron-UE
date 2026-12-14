@@ -34,5 +34,5 @@ Engine cycles cut by `Tools/sound/engine_extract.py --bank` (Docs/EngineSound.md
 |---|---|---|
 | scout_grains | 4-cylinder petrol (Scout) | Tools/sound/recordings/scout (all five takes) |
 | lr101_grains | petrol V8 (Gunner) | LR101_Idle.wav, LR101_Revving.wav |
-| diesel6_grains | 6-cylinder diesel (Ranger, Carrier, Surveyor, Drover, Thane) | Tools/sound/recordings/incoming/Diesel 6 cyl (Dead Iron Sounds) |
+| diesel6_grains | 6-cylinder diesel (Ranger, Carrier, Surveyor, Drover) | Tools/sound/recordings/incoming/Diesel 6 cyl (Dead Iron Sounds) |
 | diesel8_grains | 8-cylinder diesel (Wayfarer, Colossus) | Tools/sound/recordings/incoming/Diesel 8cyl (Dead Iron Sounds) |

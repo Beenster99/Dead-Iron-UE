@@ -24,8 +24,8 @@ ADIChaosDriveTest::ADIChaosDriveTest()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PrePhysics;   // (her state is only touched outside the physics step)
-	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("surveyor"), TEXT("wayfarer"), TEXT("carrier"), TEXT("drover"), TEXT("sixty"), TEXT("colossus"), TEXT("thane")};
-	// -DIChaosKinds=ranger,thane runs only those.
+	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("surveyor"), TEXT("wayfarer"), TEXT("carrier"), TEXT("drover"), TEXT("sixty"), TEXT("colossus")};
+	// -DIChaosKinds=ranger,scout runs only those.
 	FString Only;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DIChaosKinds="), Only, false))
 	{

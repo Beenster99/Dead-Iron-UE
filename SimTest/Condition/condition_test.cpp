@@ -195,7 +195,7 @@ int main()
 
 	SIMTEST_SECTION("Every vehicle's parts carry where rust starts (the exporter's rust boxes)");
 	{
-		for (const char* Kind : {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane"})
+		for (const char* Kind : {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty"})
 		{
 			int Paint = 0, WithBox = 0;
 			for (const char* Id : {"shell", "doorL", "bonnetL", "wingL", "tailgate", "bumper", "lid", "bedSideL", "cabSideL"})
@@ -278,7 +278,7 @@ int main()
 
 	SIMTEST_SECTION("Knocks: a drop onto her roof, a slow bump, soft ground, a tree");
 	{
-		SIMTEST_CHECK(!SkinOf("ranger").empty() && SkinOf("thane").empty(), "the Ranger has a damage skin, the tank none");
+		SIMTEST_CHECK(!SkinOf("ranger").empty(), "the Ranger has a damage skin");
 		FFlat Ground;
 		const V3 Com(0, 1.1, 0);
 		auto Drop = [&](double Speed, double Soft, std::vector<Knock>& K) {

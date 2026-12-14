@@ -339,4 +339,4 @@ eye's play is a dead band, and taking it up clunks.
 **Tests.** `SimTest/Machines/machines_test` (each fault dealt, its clue, its mend, the winch on the real
 recovery world, a worn sprocket throwing a pivoting track sooner, and the chart worked through for every
 suspect); `solver_test` (the board finds every fault on every kind); `-DIMachineTest`
-(`Tools/machine_test.ps1`): a Thane, a Ranger and a Sixty, faults seen and mended through the hands.
+(`Tools/machine_test.ps1`): a Ranger and a Sixty (the Thane's track steps went with her), faults seen and mended through the hands.

@@ -17,7 +17,7 @@ To find it: clean her engine with the **degreaser** (or wipe the wet parts with 
 - **Degreaser**: look at her engine and hold **Left mouse** for a couple of seconds. Her whole engine comes clean.
 - **Seals**: the copper washer (a small box), the rocker cover and sump gaskets (card tubes) and the head gasket set (a flat box with a handle) come from the parts book's **Consumables** pages. Keep the right one in your pack or your hands as its part goes back on. It is fitted then and used up, and that leak is mended. A loose sump plug or oil filter only needs taking off and putting back.
 
-Six places leak oil on an engine that is in pieces (the Thane and the Sixty have a single engine: see [[diagnose-engine]]).
+Six places leak oil on an engine that is in pieces (the Sixty has a single engine: see [[diagnose-engine]]).
 
 ## Sump plug weeping
 

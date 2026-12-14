@@ -32,7 +32,7 @@ namespace
 // (D3L, Docs/OilLeaks.md: her engine's pieces that seal oil come off it too, the rocker cover first.)
 const char* const EngineFittings[] = {"injection", "fuelPump", "fuelFilter", "charging", "fan", "glow0", "glow1", "glow2", "glow3", "glow4", "glow5", "sumpPlug",
 	"rockerCover", "cylinderHead", "oilFilter", "sump"};
-const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane"};
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty"};
 
 bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
 
@@ -564,7 +564,7 @@ void TorqueTests()
 				SIMTEST_CHECK(Off(Td, K, Id, 0) && Td.IsGone(Id), (Of + ": comes off once what's in its way is off").c_str());
 			}
 		}
-		SIMTEST_CHECK(Grilles >= 8, "a grille or front panel on every machine but the Sixty and the Thane");
+		SIMTEST_CHECK(Grilles >= 8, "a grille or front panel on every machine but the Sixty");
 		Register Wf;
 		Wf.LoadFile("Data/Vehicles/wayfarer/vehicle.json");
 		Teardown Td;
@@ -578,7 +578,7 @@ void TorqueTests()
 		// (The person, 3 Dec 2026: "A bonnet should be removable without the need to remove anything else".)
 		int Bonnets = 0;
 		for (const char* Root : {"Data/Vehicles/"})
-			for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer", "thane", "sixty"})
+			for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer", "sixty"})
 			{
 				Register K;
 				if (!K.LoadFile(std::string(Root) + Kind + "/vehicle.json")) continue;
@@ -668,7 +668,7 @@ void TorqueTests()
 				if (Q.bHinged) Td.SetOpen(Q.Id, true);
 		};
 		int Kinds = 0, Removes = 0, Fits = 0;
-		for (const char* Kind : {"boxtrailer", "carrier", "colossus", "drover", "ranger", "scout", "sixty", "surveyor", "thane", "wayfarer"})
+		for (const char* Kind : {"boxtrailer", "carrier", "colossus", "drover", "ranger", "scout", "sixty", "surveyor", "wayfarer"})
 		{
 			Register K;
 			if (!K.LoadFile(std::string("Data/Vehicles/") + Kind + "/vehicle.json")) continue;

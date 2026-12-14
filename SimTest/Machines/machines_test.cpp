@@ -149,12 +149,18 @@ bool Holds(const Json* Needs, const Bench& B)
 	return true;
 }
 
+// A tracked machine's faults: no kind in the game runs on tracks since the Thane was taken out (14 Dec 2026),
+// so they are left out here (the sim keeps them, dormant, for a tracked kind).
+bool OnTracks(const std::string& Fault)
+{
+	static const std::set<std::string> Tracks = {"thrownTrack", "brokenTrack", "slackTrack", "wornSprocket", "seizedRoadWheel"};
+	return Tracks.count(Fault) > 0;
+}
+
 // The kind each suspect is played on.
 std::string KindFor(const std::string& Fault)
 {
-	static const std::set<std::string> Tracks = {"thrownTrack", "brokenTrack", "slackTrack", "wornSprocket", "seizedRoadWheel"};
 	static const std::set<std::string> Trailer = {"wornTowEye", "corrodedTrailerPlug"};
-	if (Tracks.count(Fault)) return "thane";
 	if (Trailer.count(Fault)) return "sixty";
 	return "ranger";
 }
@@ -168,13 +174,12 @@ static const char* All[] = {"thrownTrack", "brokenTrack", "seizedRoadWheel", "sl
 int main()
 {
 	std::map<std::string, std::unique_ptr<Kind>> Kinds;
-	for (const char* Id : {"thane", "ranger", "sixty", "boxtrailer", "scout", "colossus"})
+	for (const char* Id : {"ranger", "sixty", "boxtrailer", "scout", "colossus"})
 	{
 		auto K = std::make_unique<Kind>();
 		if (!SIMTEST_CHECK(K->Load(Id), (std::string(Id) + "'s numbers load").c_str())) return SimTest::Finish("machines_test");
 		Kinds[Id] = std::move(K);
 	}
-	Kind& Thane = *Kinds["thane"];
 	Kind& Ranger = *Kinds["ranger"];
 	Kind& Sixty = *Kinds["sixty"];
 
@@ -184,19 +189,20 @@ int main()
 		for (const char* F : All)
 			if (!FaultById(F) || !FaultById(F)->bModelled) Missing++;
 		SIMTEST_CHECK(Missing == 0, "all seventeen are faults the sim models (the tracks' three are dealt now too)");
-		SIMTEST_CHECK(FaultApplies(*FaultById("slackTrack"), Thane.Spec) && !FaultApplies(*FaultById("slackTrack"), Ranger.Spec), "a slack track only on the tank");
+		SIMTEST_CHECK(!FaultApplies(*FaultById("slackTrack"), Ranger.Spec), "no slack track on a truck on wheels");
 		SIMTEST_CHECK(FaultApplies(*FaultById("shearedWinchPin"), Ranger.Spec) && !FaultApplies(*FaultById("shearedWinchPin"), Sixty.Spec), "a winch's shear pin on a truck, not on a trailer");
 		SIMTEST_CHECK(FaultApplies(*FaultById("wornTowEye"), Sixty.Spec) && FaultApplies(*FaultById("corrodedTrailerPlug"), *&Kinds["boxtrailer"]->Spec) &&
 						  !FaultApplies(*FaultById("wornTowEye"), Ranger.Spec),
 			"a towing eye and a trailer plug on both trailers, not on a truck");
 		SIMTEST_CHECK(!FaultById("leakingCraneRam")->bEstate && !FaultById("blownKitFuse")->bEstate && !FaultById("burntWinchSolenoid")->bEstate,
 			"faults on fitted kit are never dealt onto an estate wreck (she may not have the kit)");
-		SIMTEST_CHECK(ConditionFits("slackTrack", Thane.Spec) && !ConditionFits("slackTrack", Ranger.Spec) && ConditionFits("shearPin", Ranger.Spec) &&
+		SIMTEST_CHECK(!ConditionFits("slackTrack", Ranger.Spec) && ConditionFits("shearPin", Ranger.Spec) &&
 						  ConditionFits("towEye", Sixty.Spec),
 			"their conditions fit the kinds that have them");
 		int NotDealt = 0;
 		for (const char* F : All)
 		{
+			if (OnTracks(F)) continue;
 			Kind& K = *Kinds[KindFor(F)];
 			TruckState T = Dealt(K, F);
 			if (!Present(K, T, F))
@@ -206,95 +212,8 @@ int main()
 			}
 		}
 		SIMTEST_CHECK(NotDealt == 0, "each, dealt onto a new truck, is there");
-		TruckState Sound = Thane.Sim->NewTruck("t", 0, 0, 0, Ground);
-		SIMTEST_CHECK(FaultsOf(Sound, FixState(), Thane.Fix).empty(), "a new tank has none of them");
-	}
-
-	SIMTEST_SECTION("Tracks: tensioners, a thrown track walked on, a seized road wheel oiled free");
-	{
-		TruckState T = Dealt(Thane, "slackTrack");
-		const int S = T.FaultIn("tensionerL", "leaking") > 0 ? 0 : 1;
-		SIMTEST_CHECK(T.Slack[S] && M::TrackSag(T, S) > M::SagLimit && M::TrackSag(T, 1 - S) < M::SagLimit, "the leaking side sags a hand's breadth, the other a few centimetres");
-		SIMTEST_CHECK(!M::SetTensioner(T, S, true).empty() && T.Slack[S], "a leaking tensioner won't take up: grease weeps out");
-		SIMTEST_CHECK(!M::FitSpare(T, "tensioner", M::TensionerSlot(1 - S)).empty(), "a new tensioner on the sound side is refused (keep the spare)");
-		SIMTEST_CHECK(M::FitSpare(T, "tensioner", M::TensionerSlot(S)).empty() && !Present(Thane, T, "slackTrack") && T.Slack[S], "a new tensioner fitted: the fault's gone, it goes in slack");
-		SIMTEST_CHECK(M::SetTensioner(T, S, true).empty() && !T.Slack[S], "taken up with the torque wrench, it holds");
-		M::MachineTick Mt;
-		M::StepMachines(T, Mt, 1.0);
-		SIMTEST_CHECK(!T.Slack[S], "and stays tight");
-
-		TruckState Th = Dealt(Thane, "thrownTrack");
-		const int Off = Th.FaultIn("trackL", "thrown") > 0 ? 0 : 1;
-		SIMTEST_CHECK(M::TrackSag(Th, Off) < 0 && std::string(M::Read::TrackLying(Th, Off)) == "off-whole", "a thrown track: off its sprocket, nothing to measure");
-		SIMTEST_CHECK(!M::SetTensioner(Th, Off, true).empty(), "it can't be taken up while it's off");
-		SIMTEST_CHECK(M::SetTensioner(Th, Off, false).empty() && Th.Slack[Off], "slackened with the torque wrench");
-		// Walked back on: slowly forward in first, steering straight (the truck sim's StepTracks).
-		Th.Master = true;
-		Th.Engine.Running = true;
-		Th.Engine.Rpm = Thane.Spec.Engine.IdleRpm;
-		Th.Stop = false;
-		Th.Handbrake = false;
-		Th.Gear = 1;
-		Th.Range = 0;
-		Th.Throttle = 0.35;
-		for (int k = 0; k < 60 * 40 && M::TrackOff(Th, Off); k++)
-			for (int s = 0; s < 4; s++) Thane.Sim->Step(Th, 1.0 / 240, Ground);
-		SIMTEST_CHECK(!M::TrackOff(Th, Off), "driven slowly forward in first, the sprocket walks it back on");
-		SIMTEST_CHECK(M::SetTensioner(Th, Off, true).empty() && !Th.Slack[Off] && !Present(Thane, Th, "thrownTrack"), "taken up again: mended");
-
-		TruckState Br = Dealt(Thane, "brokenTrack");
-		const int Bs = Br.FaultIn("trackL", "broken") > 0 ? 0 : 1;
-		SIMTEST_CHECK(std::string(M::Read::TrackLying(Br, Bs)) == "parted" && !M::SetTensioner(Br, Bs, true).empty(), "a parted track lies off her");
-		SIMTEST_CHECK(M::FitSpare(Br, "trackLink", M::TrackSlot(Bs)).empty() && !Present(Thane, Br, "brokenTrack") && M::TrackOff(Br, Bs),
-			"a new link joins it: still off, to be walked on");
-
-		TruckState Sz = Dealt(Thane, "seizedRoadWheel");
-		const int Ss = Sz.FaultIn("trackL", "seized") > 0 ? 0 : 1;
-		SIMTEST_CHECK(std::string(M::Read::HubHeat(Sz)) == "one-side-hot", "a seized road wheel's hub gets hot");
-		SIMTEST_CHECK(M::OilRoadWheels(Sz, Ss, Thane.Spec.Track.OilFrees) && Sz.FaultIn(M::TrackSlot(Ss), "seized") < 0.5, "penetrating oil loosens it");
-		SIMTEST_CHECK(!M::OilRoadWheels(Sz, Ss, Thane.Spec.Track.OilFrees), "once is enough");
-		Sz.Speed = 2.0;
-		uint32_t Ev = 0;
-		for (int k = 0; k < 60 * 60 && Present(Thane, Sz, "seizedRoadWheel"); k++) Ev |= M::StepMachines(Sz, Mt, 1.0 / 60);
-		SIMTEST_CHECK(!Present(Thane, Sz, "seizedRoadWheel") && (Ev & M::MvFreed), "driven to and fro, it turns free");
-
-		TruckState Sp = Dealt(Thane, "wornSprocket");
-		SIMTEST_CHECK(std::string(M::Read::SprocketTeeth(Sp, M::Read::TrackSide(Sp))) == "hooked", "a worn sprocket's teeth are hooked");
-		Sp.Engine.Running = true;
-		Sp.Gear = 1;
-		Sp.Throttle = 1;
-		Sp.Speed = 0.5;
-		Ev = 0;
-		for (int k = 0; k < 60 * 5; k++) Ev |= M::StepMachines(Sp, Mt, 1.0 / 60);
-		SIMTEST_CHECK(Ev & M::MvJump, "pulling hard, its track jumps a tooth (a clack)");
-		const int Ws = Sp.FaultIn("sprocketL", "worn") > 0 ? 0 : 1;
-		SIMTEST_CHECK(M::FitSpare(Sp, "sprocketRing", M::SprocketSlot(Ws)).empty() && !Present(Thane, Sp, "wornSprocket"), "a new sprocket ring mends it");
-	}
-
-	SIMTEST_SECTION("A worn sprocket throws a slack track sooner (the truck sim)");
-	{
-		auto TimeToThrow = [&](bool bWorn) {
-			TruckState T = Thane.Sim->NewTruck("t", 0, 0, 0, Ground);
-			T.Slack[0] = T.Slack[1] = true;
-			if (bWorn) T.SetFault("sprocketL", "worn", 1), T.SetFault("sprocketR", "worn", 1);
-			T.Master = true;
-			T.Engine.Running = true;
-			T.Engine.Rpm = Thane.Spec.Engine.IdleRpm;
-			T.Stop = false;
-			T.Handbrake = false;
-			T.Gear = 0;
-			T.Throttle = 1;
-			SteerTracked(T, 1);
-			for (int k = 0; k < 60 * 30; k++)
-			{
-				for (int s = 0; s < 4; s++) Thane.Sim->Step(T, 1.0 / 240, Ground);
-				if (M::TrackOff(T, 0) || M::TrackOff(T, 1)) return k / 60.0;
-			}
-			return 99.0;
-		};
-		const double Sound = TimeToThrow(false), Worn = TimeToThrow(true);
-		std::printf("    pivoting on slack tracks: thrown after %.1f s (sound sprockets), %.1f s (worn)\n", Sound, Worn);
-		SIMTEST_CHECK(Sound < 30 && Worn < Sound, "pivoting with slack tracks throws one, sooner off worn sprockets");
+		TruckState Sound = Ranger.Sim->NewTruck("t", 0, 0, 0, Ground);
+		SIMTEST_CHECK(FaultsOf(Sound, FixState(), Ranger.Fix).empty(), "a new truck has none of them");
 	}
 
 	SIMTEST_SECTION("The winch and its power take-off, in the real winch");
@@ -359,9 +278,12 @@ int main()
 		int Bad = 0;
 		for (const M::SpareFor& S : M::Spares())
 		{
+			const std::string It = S.Item;
+			if (It == "trackLink" || It == "tensioner" || It == "sprocketRing") continue;   // (a tracked machine's: none in the game)
 			bool Mends = false;
 			for (const char* F : All)
 			{
+				if (OnTracks(F)) continue;
 				TruckState T = Dealt(*Kinds[KindFor(F)], F);
 				for (const std::string& Sl : M::SpareSlots(S))
 					if (T.FaultIn(Sl.c_str(), S.Fault) > 0) Mends = true;
@@ -399,6 +321,7 @@ int main()
 		for (const Json& S : Suspects->A)
 		{
 			const std::string Fault = S.Str("fault");
+			if (OnTracks(Fault)) continue;
 			Kind& K = *Kinds[KindFor(Fault)];
 			for (const Json& Sym : S.Get("symptoms")->A)
 			{
@@ -488,7 +411,7 @@ int main()
 		std::printf("    %d cards played, %d solved\n", Played, Solved);
 		SIMTEST_CHECK(Wrong == 0, "every suspect's readings are what the chart expects of it, and a sound part reads ok");
 		SIMTEST_CHECK(Played > 0 && Solved == Played, "every card ends with the fault that was dealt");
-		SIMTEST_CHECK(Symptoms && Symptoms->Size() == 10, "ten symptoms");
+		SIMTEST_CHECK(Symptoms && Symptoms->Size() == 7, "seven symptoms (the tracks' three went with the Thane)");
 	}
 	return SimTest::Finish("machines_test");
 }

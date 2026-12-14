@@ -1,4 +1,4 @@
-# Special machines' faults (fault-finding stage D5, Sim/Fix/MachineRules.h): the Thane's tracks, winches
+# Special machines' faults (fault-finding stage D5, Sim/Fix/MachineRules.h): winches
 # and their power take-off, cranes and legs, trailers and fitted upgrades, each dealt, found by its clue,
 # mended with its spare, and the board's machines chart worked through (Data/Diagnosis/machines.json).
 di_sim_test(machines_test machines_test.cpp

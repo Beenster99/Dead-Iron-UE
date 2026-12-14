@@ -415,7 +415,7 @@ int main()
 
 		// Every kind is something a truck the game sells can hold, and pays better per run than the job one-off.
 		bool bHoldable = true;
-		const Fleet All = {Truck(CT, "scout", "a"), Truck(CT, "ranger", "b"), Truck(CT, "carrier", "c"), Truck(CT, "colossus", "d"), Truck(CT, "thane", "e")};
+		const Fleet All = {Truck(CT, "scout", "a"), Truck(CT, "ranger", "b"), Truck(CT, "carrier", "c"), Truck(CT, "colossus", "d")};
 		for (const StandingKind& K : ST.Kinds)
 		{
 			FleetTruck Crane = Truck(CT, "drover", "f");
