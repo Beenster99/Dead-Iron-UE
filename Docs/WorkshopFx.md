@@ -12,7 +12,7 @@ Five effects are hand-authored Niagara systems, made in the Unreal editor on Si-
 | `NS_DIBlast` | Sandblasting: grit, rust dust, the cloud, dust settling | `Jet/DIJetFxNiagara.cpp` (from `Workshop/DISprayFx`) |
 | `NS_DIPaintSpray` | Primer and paint: atomised fan, overspray mist | same |
 | `NS_DIOilSpray` | The penetrating oil can's straw jet | same (from `Kit/DIOilSquirt`) |
-| `NS_DIWeld` | Sparks, spatter, fume, pool glow, spark lights | `Weld/DIWeldFx` (on `ADIWelder`) |
+| `NS_DIWeld` | Blue-white arc (`M_DIWeldArc`, in nits), sparks, spatter, fume, pool glow, spark lights | `Weld/DIWeldFx` (on `ADIWelder`) |
 | `NS_DIDrip` | Leak beads, drops, splashes, puddles (decals) | `Leak/DILeakSubsystem` (`DrawDrops`, `DrawPuddles`) |
 | `NS_DIWheelSpray` | Water off wheels, bow waves, plunges, mist, drips after | `Water/DIWaterSpray` |
 
@@ -158,3 +158,12 @@ Baker, with motion vectors for smooth blending), kept under `Content/Authored/Ni
   `Sim/Jet`.
 
 The pictures are judged on screen beside their references before the PR merges (Docs/Authoring.md rule 7).
+
+## Measured cost (14 Dec 2026)
+
+The effects check on the Estate at 2560x1440, nothing else running: blast 0.33 ms, paint 0.42, oil 0.52,
+weld 0.47, drip 0.51, spray 0.80 (budgets: blast 1.5, the others 1.0). The check still fails its 58 fps
+line: the same views with no effect shown run at 51 to 57 fps.
+
+Additive materials must be given their brightness in nits (the game's light is physical): a value that looks
+right in a level lit the old way is black in the shed.
