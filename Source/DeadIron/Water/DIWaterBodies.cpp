@@ -5,6 +5,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "WaterBodyActor.h"
 #include "WaterBodyComponent.h"
+#include "WaterBodyRiverComponent.h"
 #include "WaterSplineComponent.h"
 #include "WaterSplineMetadata.h"
 #include "WaterZoneActor.h"
@@ -76,6 +77,13 @@ void ADIWaterBodies::FindBodies()
 				B.HalfWidthCm = 2000.0;
 			}
 			if (UMaterialInstanceDynamic* Mid = C->GetWaterMaterialInstance()) Mids.AddUnique(Mid);
+			// (14 Dec) Where a river meets the sea or a loch it draws with its transition material: at the
+			// yard's ford that is the whole river (the sea's extent covers the map), so the ripples go there too.
+			if (UWaterBodyRiverComponent* R = Cast<UWaterBodyRiverComponent>(C))
+			{
+				if (UMaterialInstanceDynamic* Mid = R->GetRiverToOceanTransitionMaterialInstance()) Mids.AddUnique(Mid);
+				if (UMaterialInstanceDynamic* Mid = R->GetRiverToLakeTransitionMaterialInstance()) Mids.AddUnique(Mid);
+			}
 		}
 		Rivers += A->GetWaterBodyType() == EWaterBodyType::River;
 		Lochs += B.bLoch;
