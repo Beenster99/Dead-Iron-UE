@@ -71,6 +71,7 @@ WORLD_M = 40075016.685578488
 TREE_MIN = 3.0          # canopy this tall (m) or more is a tree's
 RESTOCK = (1.5, 3.0)    # in a plantation, canopy this tall is young restock (small spruce, sparser)
 EDGE_RIM_M = 12.0       # m: a wood's rim, canopy this near open ground (trees keep their own height there)
+EDGE_OPEN_M = 20.0      # m: open ground at least this wide counts as the open beside a wood's rim
 EDGE_SCRUB_M = 20.0     # m: young growth (RESTOCK tall) this near a wood, outside the plantations, is planted
 SPACING = 1.0           # multiplies the gaps between trees (more trees: less than 1)
 ANCHOR_TRUNK = 0.07     # a trunk this thick (radius, m) or more is solid: trucks hit it, winches go round it
@@ -321,7 +322,11 @@ def find_trees(est, C, conifer_mask, rng):
     # beside taller trees (32% of the estate's wood rims) and gave each filled tree the tallest height
     # near it (28% too tall on the rims it kept), so woods stood as a full-height wall. On the rim each
     # tree keeps its own height and low canopy is kept: the wood steps down to the open.
-    rim = FL.dilate(Cf < TREE_MIN, max(1, int(round(EDGE_RIM_M / est.cell))))
+    # Open ground means a real opening, about EDGE_OPEN_M across or more (a 10 m square nearly all under
+    # TREE_MIN), not a small gap inside a wood: with every 2 m gap counted, half of all canopy was "rim".
+    half = max(1, int(round(EDGE_OPEN_M / 2 / est.cell)))
+    core = FL.box_mean(Cf < TREE_MIN, half) > 0.9
+    rim = FL.dilate(core, half + max(1, int(round(EDGE_RIM_M / est.cell))))
     out = [P]
     # Fill: per height band (and conifer or not) a lattice at the band's crown spacing.
     for lo, hi in ((TREE_MIN, 6), (6, 11), (11, 18), (18, 99)):
