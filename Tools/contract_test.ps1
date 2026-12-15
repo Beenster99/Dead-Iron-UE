@@ -58,6 +58,6 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 	}
 	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
 }
-Check "Host" $HostLog @("contract:joined", "contract:board-page", "contract:tiers", "contract:first-truck-free", "contract:cant-afford", "contract:posted", "contract:guest-took", "contract:paid", "contract:bought", "contract:saved", "contract:host-done")
+Check "Host" $HostLog @("contract:joined", "contract:board-page", "contract:tiers", "contract:start", "contract:cant-afford", "contract:posted", "contract:guest-took", "contract:paid", "contract:bought", "contract:saved", "contract:host-done")
 Check "Guest" $GuestLog @("contract:guest-asked", "contract:guest-saw-pay", "contract:guest-banner", "contract:guest-told", "contract:guest-done")
 if ($Ok) { Write-Host "CONTRACT TEST: PASS"; exit 0 } else { Write-Host "CONTRACT TEST: FAILED"; exit 1 }
