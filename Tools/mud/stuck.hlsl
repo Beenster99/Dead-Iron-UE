@@ -55,7 +55,8 @@ for (int k = 0; k < 3; ++k)
     // Its tail, from where it struck to its blob: thin and broken where it first touched, thickening as the
     // mud piled up ahead of the slide; its width wanders (n1) and its line wavers a little, as wet mud slides.
     float t = saturate((x - sx) / max(0.001, hx - sx));
-    float tw = lerp(0.07, 0.5, pow(t, 1.4)) * lerp(0.6, 1.4, n1);
+    // (Narrow: at most about half the blob's width where it meets it, a tenth at its start: long and thin.)
+    float tw = lerp(0.06, 0.32, pow(t, 1.4)) * lerp(0.7, 1.3, n1);
     float wav = (n1 - 0.5) * 0.25 * (1.0 - t);
     float dt = (x >= sx - 0.1 && x <= hx) ? abs(y - wav) / max(0.02, tw) : 9.0;
     float d = min(db, dt) + (n2 - 0.5) * 0.5;

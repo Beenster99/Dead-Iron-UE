@@ -185,21 +185,29 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double 
 	// Its way out from the hub: from low behind (15 degrees up) to straight up and a little forward, most of them
 	// between 35 and 70 degrees (the person's reference, mud/side_track.png); from just past the tyre, out to half
 	// its radius again.
+	// (Most low and back, 20-55 degrees up, most 30-45; a tenth from the top of the arch, 60-100.)
 	const double U = FMath::FRand(), V = FMath::FRand();
-	const double Theta = FMath::DegreesToRadians(15.0 + 85.0 * (0.5 * (U + V)));
+	const double Theta = FMath::DegreesToRadians(FMath::FRand() < 0.1 ? FMath::Lerp(60.0, 100.0, U) : 20.0 + 35.0 * (0.5 * (U + V)));
 	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
 	const double R0 = R * FMath::Lerp(1.04, 1.5, FMath::Square(FMath::FRand()));
-	// (Its start in her plane: a few cm in from her box's face, the box reaching 25 cm either way to whatever
+	// (Its start in her plane: a few cm in from her box's face, the box reaching 9 cm either way to whatever
 	// panel stands there: a wing, the bed's side, a step, a tank.)
 	FVector At = Hub + Dir * R0;
 	At.X = SideX - Out * 5.0;
 	if (At.Z < 3.0) return;
 	// As fast along her as the tread threw it: what slides it on (MudStreak), less what the air and her face took.
 	const double TreadMs = FMath::Abs(Wheel.Spin) * Wheel.Radius;
-	const double AlongMs = FMath::Clamp(TreadMs * FMath::Lerp(0.35, 0.65, FMath::FRand()), 0.0, 14.0);
+	// (At least 25 cm of streak: a blob of a wheel's mud thrown up her side slides on; the slide's own sums, solved
+	// for its speed. Not past the longest.)
+	const EMudBit Bit = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
+	const double Share = Bit == EMudBit::Clod ? MudStreakConfig::ClodShare : (Bit == EMudBit::Glob ? MudStreakConfig::GlobShare : MudStreakConfig::SprayShare);
+	const double LeastMs = FMath::Sqrt(25.0 / (MudStreakConfig::Slide * Share) + MudStreakConfig::FromMs * MudStreakConfig::FromMs);
+	const double AlongMs = FMath::Clamp(FMath::Max(TreadMs * FMath::Lerp(0.7, 1.0, FMath::FRand()), LeastMs), 0.0, 14.0);
 	FMudStrike S;
-	S.Kind = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
-	S.SizeCm = SizeCm;
+	S.Kind = Bit;
+	// (Its blob where it stops a streak's, not a clod's splat: half its size, so it is long and narrow.)
+	S.SizeCm = SizeCm * 0.5;
+	S.bFan = true;
 	S.Surface = uint64(RootP->GetUniqueID());
 	S.Wet = 0.9;
 	// (Kept in her root's frame, unscaled: the frame's sums as hers, put through her design frame to her root's.)
@@ -213,7 +221,9 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double 
 	S.VelRel = ToV3(RootT.InverseTransformVectorNoScale(VW));
 	S.Truck = uint64(Truck->GetUniqueID());
 	S.HeightM = At.Z / 100.0;
-	S.DepthCm = 25.0;
+	// (9 cm either way of her box's face: deeper, one box wrapped a rail and the panel above it as one sheet, and cut
+	// into her cab door at a graze.)
+	S.DepthCm = 9.0;
 	S.bOpen = false;
 	++OnTrucks;
 	++Fans;

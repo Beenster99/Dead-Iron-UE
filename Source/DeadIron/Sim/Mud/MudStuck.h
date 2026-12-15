@@ -66,7 +66,8 @@ struct FMudStuckConfig
 {
 	int Most = 4000;             // splats kept at most, everything (the oldest go first)
 	int MostOffTrucks = 768;     // of them on walls, posts and the rest (the oldest of those go first)
-	int MostOnATruck = 1400;      // on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
+	int MostOnATruck = 900;      // not fans, on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
+	int MostFansOnATruck = 600;  // streaks fanned from her wheels, on any one truck (past it, her oldest fan goes)
 	double TruckMergeCm = 2.0;   // on a truck: closer than this (+ half its blob) thickens it (her panels are close
 	                             // to her wheels and struck over and over: 6 cm merged them into blotches)
 	double MergeCm = 6.0;        // a strike's blob this close to a splat's on the same surface thickens it
@@ -91,6 +92,7 @@ struct FMudStrike
 	                             // struck part's own frame, which moves with her
 	double HeightM = 0;          // on a truck: how high up her it struck (m above her ground line), for her washing bands
 	double DepthCm = 0;          // how far its decal reaches either side of the face (0: the game's own default)
+	bool bFan = false;           // a streak fanned from a wheel: never merged, its own share of her most
 };
 
 /** One splat kept on a surface. */
@@ -111,6 +113,7 @@ struct FMudSplat
 	uint64_t Truck = 0;          // on a truck: hers (At etc. in the struck part's own frame)
 	double HeightM = 0;
 	double DepthCm = 0;
+	bool bFan = false;
 	bool bOpen = true;
 	bool bDirty = true;          // changed since the game last drew it
 	double SentThick = -1, SentWet = -1;

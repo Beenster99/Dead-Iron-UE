@@ -114,16 +114,17 @@ a few texels, and its streak's tail a line one texel wide. Now:
   have no collision to trace), in that part's own frame, its velocity relative to her: `MudStreak`'s streak, drawn by
   `stuck.hlsl` at screen detail (a lobed blob where it stopped; a tail that starts thin and broken and thickens to it,
   its width wandering, striated along, a side drip on some; flecks ahead). Not her wheels or her cab; a third in her
-  engine bay. At most 1400 on a truck (past it her smallest, thinnest goes, not the oldest), 3000 in all. Her wet
+  engine bay. At most 900 on a truck (besides her fans) (past it her smallest, thinnest goes, not the oldest), 3000 in all. Her wet
   bands wash them with her coat (a ford, rain: `WashTruck`), and the pressure washer's jet scrubs those it strikes
   (`WashNear`). Her coat takes only an eighth of such a strike, as a soft round film.
 - **Streaks fanning from the wheels (the person's choice, 15 Dec: "physics sets amount, rule sets shape").** On
   trucks whose wings and bed sides stand outboard of their tyres (the Gunner), flung mud almost never grazes the
   side panels, so the physics alone left them clean. Now a wheel's own mud striking her within 2.5 radii of its hub
-  (one in five clods and globs, one in sixteen of the spray: the amount is the physics') is told as -60 - kind -
+  (one in three clods and globs, one in ten of the spray: the amount is the physics') is told as -60 - kind -
   size with that hub, and `FDIMudStuck::StrikeFan` lays a streak on her side beside the wheel: out from the hub
-  past the tyre (1.04-1.5 radii), up and back at 15-100 degrees (most 35-70, as mud/side_track.png), sliding by
-  `MudStreak` at 35-65% of the tread's speed (longer the faster it turns), its decal 25 cm deep either way of her
+  past the tyre (1.04-1.5 radii), up and back at 20-55 degrees (most 30-45; a tenth 60-100 off the arch's top), sliding by
+  `MudStreak` at 70-100% of the tread's speed (longer the faster it turns; at least 25 cm), a blob half a splat's
+  size and a narrow tail, never merged, 600 a truck (the oldest go), its decal 9 cm deep either way of her
   coat box's face to reach whatever panel stands there. Her wheels take no decals (their coat turns with them).
 - **The coat's film draws as specks.** Its grain now ragged in proportion to its thickness (the 0.17.0 grain was added
   on top, so a film far under the 0.07 that reads as mud passed it in 15 cm camouflage blotches); under 0.07 it draws

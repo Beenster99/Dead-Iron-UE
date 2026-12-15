@@ -827,7 +827,7 @@ if (sz > 0.0)
             // velocity: the game draws its streak on the part there, FDIMudStuck::StrikeTruck. Her parts have no
             // collision of their own to trace: the face says which way it looks.)
             // (A wheel's own mud striking her near that wheel, within two and a half of its radii of its hub: one in
-            // five clods and globs, one in sixteen of the spray, told as -60 - kind - size, its velocity slot that
+            // three clods and globs, one in ten of the spray, told as -60 - kind - size, its velocity slot that
             // wheel's hub from where it struck. The game draws it as a streak fanning up and back from the wheel on her side beside
             // it (FDIMudStuck::StrikeFan; the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape").)
             bool fan = false;
@@ -840,7 +840,7 @@ if (sz > 0.0)
                 float fr = max(f0.w, 10.0);
                 fanHub = U_Origin + f0.xyz;
                 float3 fd = hitAt - fanHub;
-                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.2 : 0.0625);
+                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.33 : 0.1);
             }
             if (fan)
                 Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);

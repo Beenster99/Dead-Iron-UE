@@ -44,9 +44,10 @@ int FMudStuck::Add(const FMudStrike& S)
 	const V3 Head = S.At + St.Along * St.LengthCm;
 	const double Mass = S.Kind == EMudBit::Clod ? 0.55 : (S.Kind == EMudBit::Glob ? 0.38 : 0.18);
 	// Close to one already there, on the same thing and the same face: that one thickens, and spreads a little.
-	for (int I = int(Kept.size()) - 1; I >= 0; --I)
+	for (int I = S.bFan ? -1 : int(Kept.size()) - 1; I >= 0; --I)
 	{
 		FMudSplat& K = Kept[size_t(I)];
+		if (K.bFan) continue;
 		if (K.Surface != S.Surface || K.Normal.Dot(N) < 0.8) continue;
 		const double Reach = (S.Truck ? Cfg.TruckMergeCm : Cfg.MergeCm) + 0.5 * K.BlotCm;
 		if ((K.Head() - Head).LengthSq() > Reach * Reach) continue;
@@ -89,6 +90,7 @@ int FMudStuck::Add(const FMudStrike& S)
 	P.Truck = S.Truck;
 	P.HeightM = S.HeightM;
 	P.DepthCm = S.DepthCm;
+	P.bFan = S.bFan;
 	P.bOpen = S.bOpen;
 	Kept.push_back(P);
 	++AddedCount;
@@ -98,13 +100,27 @@ int FMudStuck::Add(const FMudStrike& S)
 		Removed.push_back(Kept[I].Id);
 		Kept.erase(Kept.begin() + std::ptrdiff_t(I));
 	};
-	if (P.Truck)
+	if (P.Truck && P.bFan)
+	{
+		// (Her fans: the oldest go first past their own share.)
+		int Fans = 0;
+		for (const FMudSplat& K : Kept) Fans += (K.Truck == P.Truck && K.bFan) ? 1 : 0;
+		for (size_t I = 0; Fans > Cfg.MostFansOnATruck && I + 1 < Kept.size();)
+			if (Kept[I].Truck == P.Truck && Kept[I].bFan)
+			{
+				Drop(I);
+				--Fans;
+			}
+			else
+				++I;
+	}
+	else if (P.Truck)
 	{
 		int On = 0;
 		size_t Least = Kept.size();
 		double LeastMud = 1e30;
 		for (size_t I = 0; I + 1 < Kept.size(); ++I)
-			if (Kept[I].Truck == P.Truck)
+			if (Kept[I].Truck == P.Truck && !Kept[I].bFan)
 			{
 				++On;
 				const double Mud = Kept[I].Thick * (Kept[I].BlotCm * Kept[I].BlotCm + Kept[I].BlotCm * Kept[I].LengthCm);

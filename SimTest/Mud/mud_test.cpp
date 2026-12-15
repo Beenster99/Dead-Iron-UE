@@ -526,6 +526,20 @@ void StuckOnTrucks()
 	const int Low = S.Add(K);
 	S.WashTruck(42, 0.0, 0.5, 0.0);
 	SIMTEST_CHECK(!S.Find(Low) && S.Find(Big), "a ford to 50 cm washes her splats below it off, not those above");
+	// Streaks fanned from her wheels: each its own (never merged into a blot), the oldest going past their share.
+	FMudStuckConfig FanCfg;
+	FanCfg.MostFansOnATruck = 5;
+	FMudStuck Fans(FanCfg);
+	FMudStrike Fk = K;
+	Fk.bFan = true;
+	Fk.Truck = 7;
+	Fk.VelRel = V3(-150, 0, -600);
+	for (int I = 0; I < 8; ++I)
+	{
+		Fk.At = V3(0, 0.5 * I, 0);
+		Fans.Add(Fk);
+	}
+	SIMTEST_CHECK(Fans.Splats().size() == 5 && Fans.Merged() == 0, "fanned streaks never merge, and keep to their own share");
 	S.WashSplat(Big, 0.5);
 	SIMTEST_CHECK(S.Find(Big) && S.Find(Big)->Wet == 1.0, "the washer's jet thins one and soaks it");
 }
