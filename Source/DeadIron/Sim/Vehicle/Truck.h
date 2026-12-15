@@ -120,6 +120,9 @@ struct WheelState
 	// (m; meaningful while WaterDepth > 0). Her brake's drum wetted, 0..1 (Dead Iron UE's model only).
 	double WaterDepth = 0, WaterSurface = 0;
 	double BrakeWet = 0;
+	// Last step it stood on a made thing (a deck, a ramp, another truck: WheelHit), not the ground. A tyre
+	// rolling on the ground takes a made thing well above it only as a kerb it can climb (Truck.cpp).
+	bool OnMade = false;
 };
 
 struct EngineState

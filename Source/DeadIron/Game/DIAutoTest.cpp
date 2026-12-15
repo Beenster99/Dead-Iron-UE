@@ -276,8 +276,15 @@ void ADIAutoTest::TickCrouch()
 		for (TActorIterator<ACharacter> Other(World); Other; ++Other) Q.AddIgnoredActor(*Other);
 		const FVector Mid = Cap->GetComponentLocation();
 		const double Half = Cap->GetScaledCapsuleHalfHeight();
+		// (The floor under his whole foot, as his capsule finds it: a ball a little narrower than it swept
+		// down from his middle. 15 Dec: a line down his middle missed the slab his foot stood on at its
+		// edge and found the one beside it 5 cm lower, failing every build since b31 with a body that
+		// stood 2.2 cm off the floor it was on.)
+		const double Radius = Cap->GetScaledCapsuleRadius() * 0.9;
 		FHitResult Hit;
-		if (!World->LineTraceSingleByChannel(Hit, Mid, Mid - FVector(0, 0, Half + 100.0), ECC_WorldStatic, Q) || Hit.bStartPenetrating) continue;
+		if (!World->SweepSingleByChannel(Hit, Mid, Mid - FVector(0, 0, Half - Radius + 100.0), FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(float(Radius)), Q) ||
+			Hit.bStartPenetrating)
+			continue;
 		const double CapGap = (Mid.Z - Half) - Hit.ImpactPoint.Z;
 		const double BodyGap = A->BodyFrame().GetLocation().Z - Hit.ImpactPoint.Z;
 		if (FMath::Abs(CapGap) > FMath::Abs(G.Capsule)) G.Capsule = CapGap;

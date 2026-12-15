@@ -621,7 +621,15 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			// (A physics engine's body, ExternalBody: the wheel itself cast down her "down" against made
 			// things (another truck, a deck, a ramp, cargo). Higher than the ground, it stands on that.)
 			WheelHit H;
-			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.MaxLength) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len)
+			// (A tyre on the ground meeting a made thing's top well above both the ground and where the
+			// wheel is now, higher than a kerb it could climb (a third of its height, 20 cm at most),
+			// can't jump onto it: it is a side to push against,
+			// which the wheel's own hull does through the physics engine. Taken as ground, her springs threw
+			// a Gunner's nose up onto a parked Ranger, 14 Dec. Already on a made thing, or meeting it at
+			// about where the wheel is, a deck or a ramp carries on carrying it.)
+			const double KerbMost = std::fmin(0.3 * RWheel, 0.2);
+			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.MaxLength) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len &&
+				(w.OnMade || Len - H.Dist <= KerbMost || w.Length - H.Dist <= KerbMost))
 			{
 				Len = H.Dist;
 				c.Point = H.Point;
@@ -639,6 +647,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			// (What the ground remembers under it: a wheel hanging over its own hole has not climbed out of it.)
 			if (Dig && Len < Unbounded) w.Dug = Dig->DepthAt(c.Point.x, c.Point.z);
 			else if (Len == Unbounded) w.Dug = 0;
+			w.OnMade = false;
 			continue;
 		}
 		w.Length = std::fmax(Su.MinLength, Len);
@@ -651,6 +660,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		Load = std::fmax(0.0, Load);
 		w.Contact = Load > 0;
 		w.Load = Load;
+		w.OnMade = w.Contact && c.Made;
 		if (!w.Contact) continue;
 
 		c.N = c.Probed ? c.HitN : Ground.Normal(c.Point.x, c.Point.z);

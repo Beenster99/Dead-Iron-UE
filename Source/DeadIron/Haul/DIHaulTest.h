@@ -48,6 +48,7 @@ private:
 	TWeakObjectPtr<ADITruck> Lorry, Dead, Sixty, Lorry2, Climber;
 	// The car transporter (steps 60-69): a Scout towing it, the trailer, the Scout driven up its bed.
 	TWeakObjectPtr<ADITruck> CarTug, CarTrailer, CarLoad;
+	int32 CarSpots = 0;   // (spots tried for the car transporter's Scout)
 	FVector CarFoot = FVector::ZeroVector, CarDir = FVector::ForwardVector, CarFrom = FVector::ZeroVector;
 	double CarZ0 = 0, CarBestRise = 0;
 	bool bCarStopping = false;
