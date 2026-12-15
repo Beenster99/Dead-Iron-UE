@@ -1,6 +1,8 @@
 // Mud stuck on walls, posts and buildings (DIMudStuck.h).
 #include "Mud/DIMudStuck.h"
 
+#include "DeadIron.h"
+
 #include "Components/BoxComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -202,7 +204,7 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	TArray<UStaticMeshComponent*> Meshes;
 	Truck->GetComponents<UStaticMeshComponent>(Meshes);
 	const FTransform ToDesign = F.Inverse();
-	auto PanelAt = [&](const FVector& Probe)
+	auto PanelAt = [&](const FVector& Probe, FString& What)
 	{
 		double Best = -1e30;
 		for (UStaticMeshComponent* C : Meshes)
@@ -229,13 +231,20 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 				// (On her side of her middle, and not past her coat box: a part reaching past the tyre is a step or
 				// a mirror arm, not a panel.)
 				if (Face <= 0.0 || Face > FMath::Abs(SideX)) continue;
-				Best = FMath::Max(Best, Face);
+				if (Face > Best) Best = Face, What = C->GetName();
 			}
 		}
 		return Best;
 	};
-	const double Near = PanelAt(At + Dir * 8.0), Far = PanelAt(At + Dir * 35.0);
+	FString NearWhat, FarWhat;
+	const double Near = PanelAt(At + Dir * 8.0, NearWhat), Far = PanelAt(At + Dir * 35.0, FarWhat);
 	FIntPoint& Tally = FansByWheel.FindOrAdd(WheelNo);
+	// (For the log: a wheel's first few, where they went and on what.)
+	if (Tally.X + Tally.Y < 3)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("mud fan: wheel %d hub %s spin %.1f, out %.0f, way %s, at %s; near %.1f %s, far %.1f %s"), WheelNo,
+			*Hub.ToCompactString(), Wheel.Spin, Out, *Dir.ToCompactString(), *At.ToCompactString(), Near, *NearWhat, Far, *FarWhat);
+	}
 	if (Near < 0.0 && Far < 0.0)
 	{
 		++SkippedOther;
