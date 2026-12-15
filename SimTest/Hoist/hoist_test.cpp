@@ -413,9 +413,9 @@ int main()
 
 	SIMTEST_SECTION("Every truck within the hoist's rating lifts whole, clear of the floor, in the raised shed");
 	// (The person, 2026-12-01: "lift the roof and walls a little ... to allow for the big trucks to be lifted".
-	// The tallest she can sling whole is the Surveyor (3.7 m to her roof, 9.8 t): about 0.5 m up at the top limit; heavier ones, the Drover, the Colossus
-	// and the Thane, are over its 10 t and stop at the limiter, so only an end of them lifts by a bumper.)
-	for (const char* Id : {"ranger", "drover", "carrier", "colossus", "scout", "surveyor", "thane", "wayfarer"})
+	// The tallest she can sling whole is the Surveyor (3.7 m to her roof, 9.8 t): about 0.5 m up at the top limit; heavier ones, the Drover and the Colossus,
+	// are over its 10 t and stop at the limiter, so only an end of them lifts by a bumper.)
+	for (const char* Id : {"ranger", "drover", "carrier", "colossus", "scout", "surveyor", "wayfarer"})
 	{
 		Kind K;
 		if (!LoadKind(Id, W, K)) continue;
@@ -446,7 +446,7 @@ int main()
 	}
 
 	SIMTEST_SECTION("Every truck's bumpers within the hook's reach, parked roughly under the runway");
-	for (const char* Id : {"ranger", "drover", "carrier", "colossus", "scout", "surveyor", "thane", "wayfarer"})
+	for (const char* Id : {"ranger", "drover", "carrier", "colossus", "scout", "surveyor", "wayfarer"})
 	{
 		Kind K;
 		if (!LoadKind(Id, W, K)) continue;

@@ -7,6 +7,7 @@
 #include "Weather/DIWeatherFx.h"
 #include "Weather/Snow.h"
 #include "Weather/DIWeatherTest.h"
+#include "Weather/DIRainDrive.h"
 #include "Weather/DIRainProfile.h"
 #include "Weather/Torque/SkyModel.h"
 #include "Camera/PlayerCameraManager.h"
@@ -157,6 +158,7 @@ void ADIWeather::BeginPlay()
 	ApplySky();
 	ADIWeatherTest::StartIfAsked(GetWorld());   // (-DIRainTest: the rain and snow's hands-off check)
 	ADIRainProfile::StartIfAsked(GetWorld());   // (-DIRainProfile=cab|out: the rain's frame cost, measured)
+	ADIRainDrive::StartIfAsked(GetWorld());     // (-DIRainDrive=<folder>: pictures of the rain from a truck at rest and at speed)
 }
 
 void ADIWeather::EndPlay(const EEndPlayReason::Type Reason)

@@ -44,9 +44,14 @@ public:
 	float WiperSwing() const { return Swung; }   // 0 parked .. 1 at the top of the stroke
 	int32 Wipers() const { return Defs.Num(); }
 	float ScreenWet() const { return float(Wet); }
+	// The inside of her cab, for what must not fall in it (the rain's splashes: her glass isn't in the scene's depth):
+	// the foot and the head of her windscreen in the middle and behind her hindmost seat, in the world. False with
+	// no windscreen in.
+	bool Inside(FVector& Foot, FVector& Head, FVector& Back) const;
 	bool HasLamp() const { return Lamp != nullptr; }
 
-	static constexpr float LightLumens = 140.f;      // (an old cab's dome lamp: a 10 W festoon bulb)
+	static constexpr float LightLumens = 10.f;       // (an old cab's dome lamp: what a 5 W festoon bulb gets out past its housing and an old lens)
+	static constexpr float LightKelvin = 4000.f;     // (as it looks with the eye half used to it, in a picture white at 6,500 K)
 	static constexpr float LightReachCm = 320.f;
 	static constexpr float ShowWithinCm = 6000.f;    // the rain is drawn on trucks this near the camera
 

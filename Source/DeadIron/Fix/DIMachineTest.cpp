@@ -116,8 +116,6 @@ void ADIMachineTest::Tick(float DeltaSeconds)
 	if (!P) return;
 	UDIKitComponent* K = UDIKitComponent::Of(P);
 	UDIMachineHands* H = P->FindComponentByClass<UDIMachineHands>();
-	UDIMachineLook* TL = Thane.IsValid() ? UDIMachineLook::Of(Thane.Get()) : nullptr;
-	DeadIronSim::TruckState* TS = Thane.IsValid() ? Thane->SimState() : nullptr;
 	auto Set = [](DeadIronSim::TruckState* S, UDIMachineLook* L, const char* Slot, const char* Cond, double V) {
 		S->SetFault(Slot, Cond, V);
 		L->HostPublishNow();
@@ -135,87 +133,10 @@ void ADIMachineTest::Tick(float DeltaSeconds)
 		for (const TCHAR* N : LayerSounds)
 			if (!DIRepairSound::Load(N)) return Fail(TEXT("models"), FString::Printf(TEXT("no sound %s (Tools/ue_build_workshop.py)"), N));
 		Pass(TEXT("models"));
-		FString Why;
-		Thane = UDIShedSubsystem::HostOrder(this, TEXT("thane"), P, &Why);
-		if (!Thane.IsValid()) return Fail(TEXT("thane"), TEXT("no Thane: ") + Why);
 		Next();
 		return;
 	}
-	case 1:   // thane: tracks on and tight, sprockets square
-	{
-		if (StepAge < 4.0) return;
-		if (!TL || !TS) return Fail(TEXT("thane"), TEXT("she has no machine look or sim"));
-		TL->HostPublishNow();
-		for (const TCHAR* Side : {TEXT("L"), TEXT("R")})
-		{
-			const FDIMachineReading* Tr = TL->ReadingAt(FName(FString(TEXT("track")) + Side));
-			const FDIMachineReading* Sp = TL->ReadingAt(FName(FString(TEXT("sprocket")) + Side));
-			if (!Tr || !Sp) return Fail(TEXT("thane"), TEXT("no track or sprocket readings for her"));
-			if (Tr->Answer != FName(TEXT("on")) || Sp->Answer != FName(TEXT("square")))
-				return Fail(TEXT("thane"), FString::Printf(TEXT("a new Thane's %s side reads %s / %s"), Side, *Tr->Answer.ToString(), *Sp->Answer.ToString()));
-		}
-		Pass(TEXT("thane"));
-		Next();
-		return;
-	}
-	case 2:   // sprocket
-	{
-		Set(TS, TL, "sprocketL", "worn", 1);
-		if (AnsAt(TL, TEXT("sprocketL")) != FName(TEXT("hooked"))) return Fail(TEXT("sprocket"), TEXT("a worn sprocket isn't seen hooked"));
-		const FString Said = Fit(TL, TEXT("sprocketRing"), TEXT("sprocketL"));
-		if (AnsAt(TL, TEXT("sprocketL")) != FName(TEXT("square"))) return Fail(TEXT("sprocket"), TEXT("a new ring fitted, still hooked: ") + Said);
-		if (K->Carrying()) return Fail(TEXT("sprocket"), TEXT("the ring is still in their hands after fitting"));
-		Pass(TEXT("sprocket"));
-		Next();
-		return;
-	}
-	case 3:   // tensioner
-	{
-		Set(TS, TL, "tensionerL", "leaking", 1);
-		TS->Slack[0] = true;
-		TL->HostPublishNow();
-		if (TL->AnswerTo(TEXT("tensioner-holds")) != FName(TEXT("weeps"))) return Fail(TEXT("tensioner"), TEXT("a leaking tensioner doesn't weep"));
-		Fit(TL, TEXT("tensioner"), TEXT("tensionerL"));
-		K->HostReleaseCarried();
-		K->HostSetTool(TEXT("spanner"));
-		StandBy(TL, TEXT("tensionerL"));
-		const FString Said = H->HostTension(TL, TEXT("tensionerL"));
-		const FDIMachineReading* Tr = TL->ReadingAt(TEXT("trackL"));
-		if (!Tr || !Tr->Seen.Contains(TEXT("few centimetres"))) return Fail(TEXT("tensioner"), TEXT("a new tensioner taken up, still slack: ") + Said);
-		Pass(TEXT("tensioner"));
-		Next();
-		return;
-	}
-	case 4:   // thrown
-	{
-		Set(TS, TL, "trackR", "thrown", 1);
-		if (AnsAt(TL, TEXT("trackR")) != FName(TEXT("off-whole"))) return Fail(TEXT("thrown"), TEXT("a thrown track isn't seen off in one piece"));
-		K->HostSetTool(TEXT("spanner"));
-		StandBy(TL, TEXT("tensionerR"));
-		H->HostTension(TL, TEXT("tensionerR"));
-		if (!TS->Slack[1]) return Fail(TEXT("thrown"), TEXT("its tensioner wouldn't slacken with the track off"));
-		Set(TS, TL, "trackR", "thrown", 0);
-		Pass(TEXT("thrown"));
-		Next();
-		return;
-	}
-	case 5:   // wheels
-	{
-		Set(TS, TL, "trackL", "seized", 1);
-		if (AnsAt(TL, TEXT("wheelsL")) != FName(TEXT("one-side-hot"))) return Fail(TEXT("wheels"), TEXT("a seized road wheel's hub isn't hot"));
-		K->HostSetTool(TEXT("oilcan"));
-		StandBy(TL, TEXT("wheelsL"));
-		const FString Said = H->HostOil(TL, TEXT("wheelsL"));
-		if (TS->FaultIn("trackL", "oiled") <= 0) return Fail(TEXT("wheels"), TEXT("the oil can didn't oil her hubs: ") + Said);
-		Set(TS, TL, "trackL", "seized", 0);
-		K->HostSetTool(NAME_None);
-		Pass(TEXT("wheels"));
-		// (Her bay is wanted for the next: the shed's yard may have no other clear place, as on the Estate.)
-		Thane->Destroy();
-		Next();
-		return;
-	}
-	case 6:   // winch
+	case 1:   // winch
 	{
 		if (!Ranger.IsValid())
 		{
@@ -239,7 +160,7 @@ void ADIMachineTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 7:   // trailer
+	case 2:   // trailer
 	{
 		if (!Sixty.IsValid())
 		{

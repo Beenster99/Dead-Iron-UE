@@ -1,128 +1,1007 @@
 {
-  "about": "Where each shed prop goes, by hand. Tools/shed/make_layout.py checks this and writes placed.json, which Tools/shed/ue_shed.py spawns (Docs/Shed.md). Unreal cm, x east, y north, z up; an item's 'at' is the middle of its footprint (or, with 'origin', where its own origin goes). Height: on the floor by default; 'on': '<label>@<height m of that prop's flat top>'; 'z' its bottom, 'zc' its middle or 'zo' its origin, in cm. 'yaw': 0 faces its front north (+y, the back wall), 180 south (out of the door), -90 east, 90 west. 'overlap_ok' for things that are meant to pass through others (the frame, things hanging from it), 'clear_ok' for one whose box spans a clear area but whose pieces don't (the frame: none of its columns stand in the truck bay). 'group': 'yard' for things outside the shed, 'structure' for the shed's own walls (checked against neither). 'tags': actor tags the game finds a prop by (DINoticeboard). A 'marker' item is a spot, not a prop: an actor tagged with its name, 'size' [across, along] cm kept clear like a floor prop's (DIShedSupplies, where the fix area lays the bench's things).",
-  "sheds": {
-    "yard": {
-      "about": "The Yard map's barn (Tools/ue_build_yard.py): 24 x 12 m inside, open to the south, the floor (the pad's top) at z 5, the roof's underside at z 704 (raised a metre, 2026-12-01: room for the hanging pendants over the hoist's bridge). The spawn thread's clear boxes: the truck bay (the Ranger at x 500, y 1300, nose south), the player starts, and the way out to the south. A lonely shed (the person, 2026-11-28): nothing stands in the yard outside it. The noticeboard on the east wall (tag DINoticeboard) is where a player orders a vehicle to start in; the fix area lays the bench's things at the supplies spot (a marker, tag DIShedSupplies).",
-      "map": "/Game/Maps/Yard",
-      "floor": 5.0,
-      "inside": [-1170, 700, 1170, 1870, 704],
-      "clear": [
-        {"name": "truck bay", "box": [0, 820, 1050, 1780], "top": 320},
-        {"name": "player starts", "box": [-1100, 820, -350, 1200], "top": 300},
-        {"name": "way out", "box": [0, 500, 1050, 820], "top": 320}
-      ],
-      "remove": ["Bench", "Crate 0", "Crate 1", "Crate 2", "Crate 3", "Crate 4", "Crate stacked", "Drum 0", "Drum 1", "Drum 2", "Drum 3", "Post", "Truck body", "Truck wheel"],
-      "skins": {
-        "Barn back": "shed_wall", "Barn west": "shed_wall", "Barn east": "shed_wall",
-        "Barn roof": "shed_roof",
-        "Pad": "yard_concrete", "Loading bank": "yard_concrete", "Ramp": "yard_concrete",
-        "Field": "yard_grass"
-      },
-      "lights": [
-        {"at": [-730, 1000, 642], "kind": "lamp", "lumens": 12500},
-        {"at": [-730, 1600, 642], "kind": "lamp", "lumens": 12500},
-        {"at": [250, 1000, 642], "kind": "lamp", "lumens": 12500},
-        {"at": [250, 1600, 642], "kind": "lamp", "lumens": 12500},
-        {"at": [800, 1000, 642], "kind": "lamp", "lumens": 12500},
-        {"at": [800, 1600, 642], "kind": "lamp", "lumens": 12500}
-      ],
-      "bays": {
-        "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to' if given), 'width' cm wide. Four bays 3 m wide (room for any truck but the Thane, 3.5 m, who stands over a line) (the person, 2026-11-30: \"number the bays in yellow paint on the floor (we should have 4 plus working space around the outside)\"), numbered 1 to 4 from east to west (left to right walking in: the frame is left-handed, +x on your left looking in; Tools/shed/bays.py figures_read_right checks it) in yellow paint at the front of each ('numbers': each figure 'height' by 'across' cm, its strokes 'stroke' wide, its middle 'y'). Bay 2 is the truck bay where an ordered truck stands, over the pit (x 500); the next ones stand in the bays beside it, 3 m apart (Sim/Shed/Orders SpotsRound). Working space is left round them: the workshop's floor (bench, presses, stands) to the west, a walkway along the east wall's kit, the shelves along the back, and the open front. The lines keep clear of everything standing on the floor (bought or not).",
-        "lines": [-240, 60, 360, 660, 960], "front": 800, "back": 1780, "width": 10,
-        "numbers": {"y": 865, "height": 90, "across": 50, "stroke": 10}
-      },
-      "delivery": {
-        "about": "Where deliveries land (the person, 2026-11-30: \"a yellow hashed area outside the shed (painted on the concrete) for where deliveries will land\"): a box of yellow lines 'width' cm wide round 'box' [x0, y0, x1, y1], hatched inside with lines at 45 degrees 'pitch' cm apart (decals: Tools/shed/bays.py). On the concrete in front of the shed's open side, west of the way out; the 'shop delivery' marker (DIShopDelivery) is at its middle. The estate lays a slab under it (shell 'Delivery pad').",
-        "box": [-340, 360, -60, 640], "width": 8, "pitch": 40
-      },
-      "items": [
-        {"label": "frame", "prop": "shed_frame_yard", "at": [0, 1300], "origin": true, "zo": 5, "overlap_ok": true, "clear_ok": true, "collide": "complex"},
-        {"label": "hoist runway west", "marker": "DIHoistWest", "at": [-1075, 1170], "zo": 587, "overlap_ok": true, "clear_ok": true},
-        {"label": "hoist runway east", "marker": "DIHoistEast", "at": [1075, 1170], "zo": 587, "overlap_ok": true, "clear_ok": true},
-        {"label": "hoist bridge south end", "marker": "DIHoistBridgeSouth", "at": [-1075, 755.5], "zo": 587, "overlap_ok": true, "clear_ok": true},
-        {"label": "hoist bridge north end", "marker": "DIHoistBridgeNorth", "at": [-1075, 1810], "zo": 587, "overlap_ok": true, "clear_ok": true},
-        {"label": "lamp 1", "prop": "shed_pendant", "at": [-730, 1000], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 2", "prop": "shed_pendant", "at": [-730, 1600], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 3", "prop": "shed_pendant", "at": [250, 1000], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 4", "prop": "shed_pendant", "at": [250, 1600], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 5", "prop": "shed_pendant", "at": [800, 1000], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 6", "prop": "shed_pendant", "at": [800, 1600], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-
-        {"label": "bench", "prop": "workbench_drawers", "at": [-650, 1809], "yaw": 180, "collide": "complex", "tags": ["DIShelf"]},
-        {"label": "pegboard", "prop": "pegboard_tools", "same_as": "bench", "collide": "none"},
-
-        {"label": "west shelves", "prop": "steel_frame_shelves_03", "at": [-1132, 1480], "yaw": -90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-
-        {"label": "engine stand", "prop": "engine_stand", "at": [-700, 1450], "yaw": -60},
-        {"label": "axle stand 1", "prop": "axle_stand", "at": [-790, 1290], "yaw": 10},
-        {"label": "axle stand 2", "prop": "axle_stand", "at": [-720, 1300], "yaw": -15},
-
-        {"label": "back shelves", "prop": "steel_frame_shelves_03", "at": [130, 1832], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-        {"label": "drum 1", "prop": "Barrel_01", "at": [387, 1839]},
-        {"label": "washer", "prop": "pressure_washer", "at": [740, 1841], "yaw": 180},
-        {"label": "narrow shelves 1", "prop": "steel_frame_shelves_02", "at": [820, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-        {"label": "narrow shelves 2", "prop": "steel_frame_shelves_02", "at": [885, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-
-        {"label": "compressor", "prop": "air_compressor", "at": [1128, 960], "yaw": 90},
-        {"label": "welder", "prop": "portable_welding_cart", "at": [1133, 1052], "yaw": 90},
-        {"label": "generator", "prop": "small_generator", "at": [1137, 1375], "yaw": 90},
-        {"label": "east shelves 1", "prop": "steel_frame_shelves_02", "at": [1143, 1520], "yaw": 90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-        {"label": "east shelves 2", "prop": "steel_frame_shelves_02", "at": [1143, 1600], "yaw": 90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-
-        {"label": "hoist remote cradle", "prop": "hoist_cradle", "at": [1165, 1120], "yaw": 90, "z": 115, "collide": "none", "tags": ["DIHoistCradle"]},
-        {"label": "noticeboard", "prop": "noticeboard", "at": [1167.5, 1375], "yaw": 90, "zc": 205, "collide": "box", "tags": ["DINoticeboard"]},
-        {"label": "order book", "prop": "order_book", "at": [1157, 1375], "yaw": 90, "z": 98, "collide": "box", "tags": ["DIOrderBook"]},
-        {"label": "fault board", "prop": "fault_board", "at": [602, 1865], "yaw": 180, "zo": 115, "collide": "box", "tags": ["DIDiagnosisBoard"]},
-        {"label": "desk", "prop": "office_desk", "at": [1136.4, 1225], "yaw": 90, "collide": "box", "tags": ["DIOfficeDesk"]},
-        {"label": "desk chair", "prop": "office_chair", "at": [1081.7, 1200], "yaw": -90, "collide": "box", "overlap_ok": true},
-        {"label": "parts book", "prop": "parts_book_desk", "at": [1148.3, 1218], "yaw": 90, "on": "desk@0.76", "collide": "box", "tags": ["DIShopBook"]},
-        {"label": "CB set", "marker": "DICBSetSpot", "at": [1169, 1170], "yaw": 90, "zo": 81.3},
-        {"label": "manual shelf", "prop": "manual_shelf", "at": [1158, 1265], "yaw": 90, "z": 125, "collide": "box", "tags": ["DIManualShelf"]},
-        {"label": "manual 1", "prop": "manual_book", "at": [1158, 1240], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 2", "prop": "manual_book", "at": [1158, 1245], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 3", "prop": "manual_book", "at": [1158, 1250], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 4", "prop": "manual_book", "at": [1158, 1255], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 5", "prop": "manual_book", "at": [1158, 1260], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 6", "prop": "manual_book", "at": [1158, 1265], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 7", "prop": "manual_book", "at": [1158, 1270], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 8", "prop": "manual_book", "at": [1158, 1275], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 9", "prop": "manual_book", "at": [1158, 1280], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 10", "prop": "manual_book", "at": [1158, 1285], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "manual 11", "prop": "manual_book", "at": [1158, 1290], "yaw": 90, "on": "manual shelf@0.085", "collide": "box", "tags": ["DIManual"]},
-        {"label": "light switch", "prop": "light_switch", "at": [-1166.5, 790], "yaw": -90, "z": 125, "collide": "box", "tags": ["DILightSwitch"]},
-        {"label": "shop delivery", "marker": "DIShopDelivery", "at": [-200, 500], "yaw": 0, "size": [160, 160], "group": "yard", "clear_ok": true},
-        {"label": "delivery shelves", "prop": "steel_frame_shelves_02", "at": [1143, 1668], "yaw": 90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf", "DIShopShelfFirst"]},
-        {"label": "supplies shelves", "prop": "steel_frame_shelves_02", "at": [1143, 1730], "yaw": 90, "collide": "complex", "tags": ["DIShelf"]},
-        {"label": "stock primer", "prop": "oil_tin", "at": [1143, 1730], "yaw": 80, "on": "supplies shelves@0.64", "collide": "box", "tags": ["DIShopStock_primer"]},
-        {"label": "stock paint", "prop": "spray_paint_bottles", "at": [1143, 1730], "yaw": 95, "on": "supplies shelves@1.145", "collide": "box", "tags": ["DIShopStock_paint"]},
-        {"label": "stock coat", "prop": "oil_tin", "at": [1143, 1730], "yaw": 100, "on": "supplies shelves@1.65", "collide": "box", "tags": ["DIShopStock_coat"]},
-        {"label": "supplies", "marker": "DIShedSupplies", "at": [-200, 1475], "yaw": 0, "size": [60, 450]}
-      ]
+ "about": "Where each shed prop goes, by hand. Tools/shed/make_layout.py checks this and writes placed.json, which Tools/shed/ue_shed.py spawns (Docs/Shed.md). Unreal cm, x east, y north, z up; an item's 'at' is the middle of its footprint (or, with 'origin', where its own origin goes). Height: on the floor by default; 'on': '<label>@<height m of that prop's flat top>'; 'z' its bottom, 'zc' its middle or 'zo' its origin, in cm. 'yaw': 0 faces its front north (+y, the back wall), 180 south (out of the door), -90 east, 90 west. 'overlap_ok' for things that are meant to pass through others (the frame, things hanging from it), 'clear_ok' for one whose box spans a clear area but whose pieces don't (the frame: none of its columns stand in the truck bay). 'group': 'yard' for things outside the shed, 'structure' for the shed's own walls (checked against neither). 'tags': actor tags the game finds a prop by (DINoticeboard). A 'marker' item is a spot, not a prop: an actor tagged with its name, 'size' [across, along] cm kept clear like a floor prop's (DIShedSupplies, where the fix area lays the bench's things).",
+ "sheds": {
+  "yard": {
+   "about": "The Yard map's barn (Tools/ue_build_yard.py): 24 x 12 m inside, open to the south, the floor (the pad's top) at z 5, the roof's underside at z 704 (raised a metre, 2026-12-01: room for the hanging pendants over the hoist's bridge). The spawn thread's clear boxes: the truck bay (the Ranger at x 500, y 1300, nose south), the player starts, and the way out to the south. A lonely shed (the person, 2026-11-28): nothing stands in the yard outside it. The noticeboard on the east wall (tag DINoticeboard) is where a player orders a vehicle to start in; the fix area lays the bench's things at the supplies spot (a marker, tag DIShedSupplies).",
+   "map": "/Game/Maps/Yard",
+   "floor": 5.0,
+   "inside": [
+    -1170,
+    700,
+    1170,
+    1870,
+    704
+   ],
+   "clear": [
+    {
+     "name": "truck bay",
+     "box": [
+      0,
+      820,
+      1050,
+      1780
+     ],
+     "top": 320
     },
-    "estate": {
-      "about": "The estate's start shed: the Yard map's barn, the only building at the estate's start (the person, 2026-11-28: \"the shed which is used in the yard map is all we need in the estate map\"). Its frame is the yard's (Unreal cm, the barn's middle at x 0, y 1300, open to -y; the ground at z 0), anchored at the spot Tools/map/make_sites.py writes (shed.yard_barn: on the levelled yard down the left of the way out, its open front to the yard). It has everything the Yard's shed has (items_from: its items, lights, inside, clear boxes and floor); its walls, roof and floor slab, which the Yard's level builder makes as blocks, are built here as the same blocks (shell), skinned as the Yard's.",
-      "map": "/Game/Maps/Estate",
-      "anchor": {"label": "Shed spot", "sites_id": "shed.yard_barn"},
-      "items_from": "yard",
-      "pit": {
-        "about": "The inspection pit (Tools/shed/bays.py): its inside x 455..545, y 950..1640 (cm, the shed's frame), 'depth' under the floor, concrete walls 'wall' thick, 'steps' steps on 'tread' cm treads down from its front end, lamps in its west wall at these y (on the shed's light switch). Down the middle of the truck bay ('bay_at': where Tools/map/ue_build_estate.py stands the DITruckBay), between an ordered truck's wheels, with her nose clear of the top two steps so you can duck under her down them (0.5.2's pit test couldn't get past the Ranger's bumper with the bay at y 1300). 'cut' is the shell block (the floor slab) built as four pieces round it; Tools/map/make_terrain.py cuts the estate's ground away under it, ADIBakedGround a baked map's. Not on the Yard test map (its field can't be cut).",
-        "inner": [455, 950, 545, 1640], "depth": 140, "wall": 20, "steps": 7, "tread": 25,
-        "lights": [1250, 1550], "lumens": 350, "skin": "pit_concrete", "cut": "Barn floor", "bay_at": [500, 1390]
-      },
-      "shell": [
-        {"label": "Barn floor", "centre": [0, 1290, -7.5], "size": [2500, 1300, 25], "skin": "yard_concrete"},
-        {"label": "Delivery pad", "centre": [-200, 495, -7.5], "size": [300, 290, 25], "skin": "yard_concrete"},
-        {"label": "Barn back", "centre": [0, 1885, 355], "size": [2404, 30, 700], "skin": "shed_wall"},
-        {"label": "Barn west", "centre": [-1185, 1286, 355], "size": [30, 1172, 700], "skin": "shed_wall"},
-        {"label": "Barn east", "centre": [1185, 1286, 355], "size": [30, 1172, 700], "skin": "shed_wall"},
-        {"label": "Barn roof", "centre": [0, 1300, 714], "size": [2460, 1260, 20], "skin": "shed_roof"}
-      ]
+    {
+     "name": "player starts",
+     "box": [
+      -1100,
+      820,
+      -350,
+      1200
+     ],
+     "top": 300
     },
-    "baked": {
-      "about": "The baked maps' start shed (map baker M5, Docs/MapBaker.md \"The shed\"): the estate's whole, placed in /Game/Maps/Baked round the estate's yard as the estate places it, every actor tagged DIYardRig so ADIBakedGround carries the shed with the starts and the bay to the map's own yard at load.",
-      "like": "estate",
-      "map": "/Game/Maps/Baked",
-      "rig_tag": "DIYardRig"
+    {
+     "name": "way out",
+     "box": [
+      0,
+      500,
+      1050,
+      820
+     ],
+     "top": 320
     }
+   ],
+   "remove": [
+    "Bench",
+    "Crate 0",
+    "Crate 1",
+    "Crate 2",
+    "Crate 3",
+    "Crate 4",
+    "Crate stacked",
+    "Drum 0",
+    "Drum 1",
+    "Drum 2",
+    "Drum 3",
+    "Post",
+    "Truck body",
+    "Truck wheel"
+   ],
+   "skins": {
+    "Barn back": "shed_wall",
+    "Barn west": "shed_wall",
+    "Barn east": "shed_wall",
+    "Barn roof": "shed_roof",
+    "Pad": "yard_concrete",
+    "Loading bank": "yard_concrete",
+    "Ramp": "yard_concrete",
+    "Field": "yard_grass"
+   },
+   "lights": [
+    {
+     "at": [
+      -730,
+      1000,
+      642
+     ],
+     "kind": "lamp",
+     "lumens": 12500
+    },
+    {
+     "at": [
+      -730,
+      1600,
+      642
+     ],
+     "kind": "lamp",
+     "lumens": 12500
+    },
+    {
+     "at": [
+      250,
+      1000,
+      642
+     ],
+     "kind": "lamp",
+     "lumens": 12500
+    },
+    {
+     "at": [
+      250,
+      1600,
+      642
+     ],
+     "kind": "lamp",
+     "lumens": 12500
+    },
+    {
+     "at": [
+      800,
+      1000,
+      642
+     ],
+     "kind": "lamp",
+     "lumens": 12500
+    },
+    {
+     "at": [
+      800,
+      1600,
+      642
+     ],
+     "kind": "lamp",
+     "lumens": 12500
+    }
+   ],
+   "bays": {
+    "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to' if given), 'width' cm wide. Four bays 3 m wide (room for any truck) (the person, 2026-11-30: \"number the bays in yellow paint on the floor (we should have 4 plus working space around the outside)\"), numbered 1 to 4 from east to west (left to right walking in: the frame is left-handed, +x on your left looking in; Tools/shed/bays.py figures_read_right checks it) in yellow paint at the front of each ('numbers': each figure 'height' by 'across' cm, its strokes 'stroke' wide, its middle 'y'). Bay 2 is the truck bay where an ordered truck stands, over the pit (x 500); the next ones stand in the bays beside it, 3 m apart (Sim/Shed/Orders SpotsRound). Working space is left round them: the workshop's floor (bench, presses, stands) to the west, a walkway along the east wall's kit, the shelves along the back, and the open front. The lines keep clear of everything standing on the floor (bought or not).",
+    "lines": [
+     -240,
+     60,
+     360,
+     660,
+     960
+    ],
+    "front": 800,
+    "back": 1780,
+    "width": 10,
+    "numbers": {
+     "y": 865,
+     "height": 90,
+     "across": 50,
+     "stroke": 10
+    }
+   },
+   "delivery": {
+    "about": "Where deliveries land (the person, 2026-11-30: \"a yellow hashed area outside the shed (painted on the concrete) for where deliveries will land\"): a box of yellow lines 'width' cm wide round 'box' [x0, y0, x1, y1], hatched inside with lines at 45 degrees 'pitch' cm apart (decals: Tools/shed/bays.py). On the concrete in front of the shed's open side, west of the way out; the 'shop delivery' marker (DIShopDelivery) is at its middle. The estate lays a slab under it (shell 'Delivery pad').",
+    "box": [
+     -340,
+     360,
+     -60,
+     640
+    ],
+    "width": 8,
+    "pitch": 40
+   },
+   "items": [
+    {
+     "label": "frame",
+     "prop": "shed_frame_yard",
+     "at": [
+      0,
+      1300
+     ],
+     "origin": true,
+     "zo": 5,
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "complex"
+    },
+    {
+     "label": "hoist runway west",
+     "marker": "DIHoistWest",
+     "at": [
+      -1075,
+      1170
+     ],
+     "zo": 587,
+     "overlap_ok": true,
+     "clear_ok": true
+    },
+    {
+     "label": "hoist runway east",
+     "marker": "DIHoistEast",
+     "at": [
+      1075,
+      1170
+     ],
+     "zo": 587,
+     "overlap_ok": true,
+     "clear_ok": true
+    },
+    {
+     "label": "hoist bridge south end",
+     "marker": "DIHoistBridgeSouth",
+     "at": [
+      -1075,
+      755.5
+     ],
+     "zo": 587,
+     "overlap_ok": true,
+     "clear_ok": true
+    },
+    {
+     "label": "hoist bridge north end",
+     "marker": "DIHoistBridgeNorth",
+     "at": [
+      -1075,
+      1810
+     ],
+     "zo": 587,
+     "overlap_ok": true,
+     "clear_ok": true
+    },
+    {
+     "label": "lamp 1",
+     "prop": "shed_pendant",
+     "at": [
+      -730,
+      1000
+     ],
+     "origin": true,
+     "zo": 687,
+     "overlap_ok": true,
+     "collide": "none",
+     "tags": [
+      "DIShedLampFitting"
+     ]
+    },
+    {
+     "label": "lamp 2",
+     "prop": "shed_pendant",
+     "at": [
+      -730,
+      1600
+     ],
+     "origin": true,
+     "zo": 687,
+     "overlap_ok": true,
+     "collide": "none",
+     "tags": [
+      "DIShedLampFitting"
+     ]
+    },
+    {
+     "label": "lamp 3",
+     "prop": "shed_pendant",
+     "at": [
+      250,
+      1000
+     ],
+     "origin": true,
+     "zo": 687,
+     "overlap_ok": true,
+     "collide": "none",
+     "tags": [
+      "DIShedLampFitting"
+     ]
+    },
+    {
+     "label": "lamp 4",
+     "prop": "shed_pendant",
+     "at": [
+      250,
+      1600
+     ],
+     "origin": true,
+     "zo": 687,
+     "overlap_ok": true,
+     "collide": "none",
+     "tags": [
+      "DIShedLampFitting"
+     ]
+    },
+    {
+     "label": "lamp 5",
+     "prop": "shed_pendant",
+     "at": [
+      800,
+      1000
+     ],
+     "origin": true,
+     "zo": 687,
+     "overlap_ok": true,
+     "collide": "none",
+     "tags": [
+      "DIShedLampFitting"
+     ]
+    },
+    {
+     "label": "lamp 6",
+     "prop": "shed_pendant",
+     "at": [
+      800,
+      1600
+     ],
+     "origin": true,
+     "zo": 687,
+     "overlap_ok": true,
+     "collide": "none",
+     "tags": [
+      "DIShedLampFitting"
+     ]
+    },
+    {
+     "label": "bench",
+     "prop": "workbench_drawers",
+     "at": [
+      -650,
+      1809
+     ],
+     "yaw": 180,
+     "collide": "complex",
+     "tags": [
+      "DIShelf"
+     ]
+    },
+    {
+     "label": "pegboard",
+     "prop": "pegboard_tools",
+     "same_as": "bench",
+     "collide": "none"
+    },
+    {
+     "label": "west shelves",
+     "prop": "steel_frame_shelves_03",
+     "at": [
+      -1132,
+      1480
+     ],
+     "yaw": -90,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
+    },
+    {
+     "label": "engine stand",
+     "prop": "engine_stand",
+     "at": [
+      -700,
+      1450
+     ],
+     "yaw": -60
+    },
+    {
+     "label": "axle stand 1",
+     "prop": "axle_stand",
+     "at": [
+      -790,
+      1290
+     ],
+     "yaw": 10
+    },
+    {
+     "label": "axle stand 2",
+     "prop": "axle_stand",
+     "at": [
+      -720,
+      1300
+     ],
+     "yaw": -15
+    },
+    {
+     "label": "back shelves",
+     "prop": "steel_frame_shelves_03",
+     "at": [
+      130,
+      1832
+     ],
+     "yaw": 180,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
+    },
+    {
+     "label": "drum 1",
+     "prop": "Barrel_01",
+     "at": [
+      387,
+      1839
+     ]
+    },
+    {
+     "label": "washer",
+     "prop": "pressure_washer",
+     "at": [
+      740,
+      1841
+     ],
+     "yaw": 180
+    },
+    {
+     "label": "narrow shelves 1",
+     "prop": "steel_frame_shelves_02",
+     "at": [
+      820,
+      1843
+     ],
+     "yaw": 180,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
+    },
+    {
+     "label": "narrow shelves 2",
+     "prop": "steel_frame_shelves_02",
+     "at": [
+      885,
+      1843
+     ],
+     "yaw": 180,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
+    },
+    {
+     "label": "compressor",
+     "prop": "air_compressor",
+     "at": [
+      1128,
+      960
+     ],
+     "yaw": 90
+    },
+    {
+     "label": "welder",
+     "prop": "portable_welding_cart",
+     "at": [
+      1133,
+      1052
+     ],
+     "yaw": 90
+    },
+    {
+     "label": "generator",
+     "prop": "small_generator",
+     "at": [
+      1137,
+      1375
+     ],
+     "yaw": 90
+    },
+    {
+     "label": "east shelves 1",
+     "prop": "steel_frame_shelves_02",
+     "at": [
+      1143,
+      1520
+     ],
+     "yaw": 90,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
+    },
+    {
+     "label": "east shelves 2",
+     "prop": "steel_frame_shelves_02",
+     "at": [
+      1143,
+      1600
+     ],
+     "yaw": 90,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
+    },
+    {
+     "label": "hoist remote cradle",
+     "prop": "hoist_cradle",
+     "at": [
+      1165,
+      1120
+     ],
+     "yaw": 90,
+     "z": 115,
+     "collide": "none",
+     "tags": [
+      "DIHoistCradle"
+     ]
+    },
+    {
+     "label": "noticeboard",
+     "prop": "noticeboard",
+     "at": [
+      1167.5,
+      1375
+     ],
+     "yaw": 90,
+     "zc": 205,
+     "collide": "box",
+     "tags": [
+      "DINoticeboard"
+     ]
+    },
+    {
+     "label": "order book",
+     "prop": "order_book",
+     "at": [
+      1157,
+      1375
+     ],
+     "yaw": 90,
+     "z": 98,
+     "collide": "box",
+     "tags": [
+      "DIOrderBook"
+     ]
+    },
+    {
+     "label": "fault board",
+     "prop": "fault_board",
+     "at": [
+      602,
+      1865
+     ],
+     "yaw": 180,
+     "zo": 115,
+     "collide": "box",
+     "tags": [
+      "DIDiagnosisBoard"
+     ]
+    },
+    {
+     "label": "desk",
+     "prop": "office_desk",
+     "at": [
+      1136.4,
+      1225
+     ],
+     "yaw": 90,
+     "collide": "box",
+     "tags": [
+      "DIOfficeDesk"
+     ]
+    },
+    {
+     "label": "desk chair",
+     "prop": "office_chair",
+     "at": [
+      1081.7,
+      1200
+     ],
+     "yaw": -90,
+     "collide": "box",
+     "overlap_ok": true
+    },
+    {
+     "label": "parts book",
+     "prop": "parts_book_desk",
+     "at": [
+      1148.3,
+      1218
+     ],
+     "yaw": 90,
+     "on": "desk@0.76",
+     "collide": "box",
+     "tags": [
+      "DIShopBook"
+     ]
+    },
+    {
+     "label": "CB set",
+     "marker": "DICBSetSpot",
+     "at": [
+      1169,
+      1170
+     ],
+     "yaw": 90,
+     "zo": 81.3
+    },
+    {
+     "label": "manual shelf",
+     "prop": "manual_shelf",
+     "at": [
+      1158,
+      1265
+     ],
+     "yaw": 90,
+     "z": 125,
+     "collide": "box",
+     "tags": [
+      "DIManualShelf"
+     ]
+    },
+    {
+     "label": "manual 1",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1237.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 2",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1242.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 3",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1247.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 4",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1252.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 5",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1257.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 6",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1262.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 7",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1267.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 8",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1272.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 9",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1277.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 10",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1282.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 11",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1287.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "manual 12",
+     "prop": "manual_book",
+     "at": [
+      1158,
+      1292.5
+     ],
+     "yaw": 90,
+     "on": "manual shelf@0.085",
+     "collide": "box",
+     "tags": [
+      "DIManual"
+     ]
+    },
+    {
+     "label": "light switch",
+     "prop": "light_switch",
+     "at": [
+      -1166.5,
+      790
+     ],
+     "yaw": -90,
+     "z": 125,
+     "collide": "box",
+     "tags": [
+      "DILightSwitch"
+     ]
+    },
+    {
+     "label": "shop delivery",
+     "marker": "DIShopDelivery",
+     "at": [
+      -200,
+      500
+     ],
+     "yaw": 0,
+     "size": [
+      160,
+      160
+     ],
+     "group": "yard",
+     "clear_ok": true
+    },
+    {
+     "label": "delivery shelves",
+     "prop": "steel_frame_shelves_02",
+     "at": [
+      1143,
+      1668
+     ],
+     "yaw": 90,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf",
+      "DIShopShelfFirst"
+     ]
+    },
+    {
+     "label": "supplies shelves",
+     "prop": "steel_frame_shelves_02",
+     "at": [
+      1143,
+      1730
+     ],
+     "yaw": 90,
+     "collide": "complex",
+     "tags": [
+      "DIShelf"
+     ]
+    },
+    {
+     "label": "stock primer",
+     "prop": "oil_tin",
+     "at": [
+      1143,
+      1730
+     ],
+     "yaw": 80,
+     "on": "supplies shelves@0.64",
+     "collide": "box",
+     "tags": [
+      "DIShopStock_primer"
+     ]
+    },
+    {
+     "label": "stock paint",
+     "prop": "spray_paint_bottles",
+     "at": [
+      1143,
+      1730
+     ],
+     "yaw": 95,
+     "on": "supplies shelves@1.145",
+     "collide": "box",
+     "tags": [
+      "DIShopStock_paint"
+     ]
+    },
+    {
+     "label": "stock coat",
+     "prop": "oil_tin",
+     "at": [
+      1143,
+      1730
+     ],
+     "yaw": 100,
+     "on": "supplies shelves@1.65",
+     "collide": "box",
+     "tags": [
+      "DIShopStock_coat"
+     ]
+    },
+    {
+     "label": "supplies",
+     "marker": "DIShedSupplies",
+     "at": [
+      -200,
+      1475
+     ],
+     "yaw": 0,
+     "size": [
+      60,
+      450
+     ]
+    }
+   ]
+  },
+  "estate": {
+   "about": "The estate's start shed: the Yard map's barn, the only building at the estate's start (the person, 2026-11-28: \"the shed which is used in the yard map is all we need in the estate map\"). Its frame is the yard's (Unreal cm, the barn's middle at x 0, y 1300, open to -y; the ground at z 0), anchored at the spot Tools/map/make_sites.py writes (shed.yard_barn: on the levelled yard down the left of the way out, its open front to the yard). It has everything the Yard's shed has (items_from: its items, lights, inside, clear boxes and floor); its walls, roof and floor slab, which the Yard's level builder makes as blocks, are built here as the same blocks (shell), skinned as the Yard's.",
+   "map": "/Game/Maps/Estate",
+   "anchor": {
+    "label": "Shed spot",
+    "sites_id": "shed.yard_barn"
+   },
+   "items_from": "yard",
+   "pit": {
+    "about": "The inspection pit (Tools/shed/bays.py): its inside x 455..545, y 950..1640 (cm, the shed's frame), 'depth' under the floor, concrete walls 'wall' thick, 'steps' steps on 'tread' cm treads down from its front end, lamps in its west wall at these y (on the shed's light switch). Down the middle of the truck bay ('bay_at': where Tools/map/ue_build_estate.py stands the DITruckBay), between an ordered truck's wheels, with her nose clear of the top two steps so you can duck under her down them (0.5.2's pit test couldn't get past the Ranger's bumper with the bay at y 1300). 'cut' is the shell block (the floor slab) built as four pieces round it; Tools/map/make_terrain.py cuts the estate's ground away under it, ADIBakedGround a baked map's. Not on the Yard test map (its field can't be cut).",
+    "inner": [
+     455,
+     950,
+     545,
+     1640
+    ],
+    "depth": 140,
+    "wall": 20,
+    "steps": 7,
+    "tread": 25,
+    "lights": [
+     1250,
+     1550
+    ],
+    "lumens": 350,
+    "skin": "pit_concrete",
+    "cut": "Barn floor",
+    "bay_at": [
+     500,
+     1390
+    ]
+   },
+   "shell": [
+    {
+     "label": "Barn floor",
+     "centre": [
+      0,
+      1290,
+      -7.5
+     ],
+     "size": [
+      2500,
+      1300,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "label": "Delivery pad",
+     "centre": [
+      -200,
+      495,
+      -7.5
+     ],
+     "size": [
+      300,
+      290,
+      25
+     ],
+     "skin": "yard_concrete"
+    },
+    {
+     "label": "Barn back",
+     "centre": [
+      0,
+      1885,
+      355
+     ],
+     "size": [
+      2404,
+      30,
+      700
+     ],
+     "skin": "shed_wall"
+    },
+    {
+     "label": "Barn west",
+     "centre": [
+      -1185,
+      1286,
+      355
+     ],
+     "size": [
+      30,
+      1172,
+      700
+     ],
+     "skin": "shed_wall"
+    },
+    {
+     "label": "Barn east",
+     "centre": [
+      1185,
+      1286,
+      355
+     ],
+     "size": [
+      30,
+      1172,
+      700
+     ],
+     "skin": "shed_wall"
+    },
+    {
+     "label": "Barn roof",
+     "centre": [
+      0,
+      1300,
+      714
+     ],
+     "size": [
+      2460,
+      1260,
+      20
+     ],
+     "skin": "shed_roof"
+    }
+   ]
+  },
+  "baked": {
+   "about": "The baked maps' start shed (map baker M5, Docs/MapBaker.md \"The shed\"): the estate's whole, placed in /Game/Maps/Baked round the estate's yard as the estate places it, every actor tagged DIYardRig so ADIBakedGround carries the shed with the starts and the bay to the map's own yard at load.",
+   "like": "estate",
+   "map": "/Game/Maps/Baked",
+   "rig_tag": "DIYardRig"
   }
+ }
 }

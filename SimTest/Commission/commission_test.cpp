@@ -381,7 +381,7 @@ int main()
 		L[2].Step = Commission::EStep::Offered;
 		const auto W = Wanted(L, {"scout"}, T);
 		SIMTEST_CHECK(W.size() == 1 && W[0] == "ranger", "the team is after the taken commission's kind it hasn't a truck of (not an untaken one's)");
-		L[0].Kind = "thane";
+		L[0].Kind = "colossus";
 		SIMTEST_CHECK(Wanted(L, {"scout"}, T).empty(), "no lead for a kind that isn't found as a wreck");
 
 		DeadIronDirector::Director Dir;

@@ -519,7 +519,7 @@ bool DealCommission(const CommissionTuning& T, uint32_t Seed, int N, int TierOpe
 		if (!Cu.MustOneOf.empty())
 		{
 			// (A need the kind can't have as it comes isn't a problem: the team fits the kit. But a crane on a
-			// Scout or a snorkel on a Thane would be: the data lists only needs every kind of theirs can meet.)
+			// Scout or a snorkel on a Sixty would be: the data lists only needs every kind of theirs can meet.)
 			C.Items.push_back(Cu.MustOneOf[size_t(R.Pick(int(Cu.MustOneOf.size())))]);
 		}
 		std::vector<BriefItem> Pool;

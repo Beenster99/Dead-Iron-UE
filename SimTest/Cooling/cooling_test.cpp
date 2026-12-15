@@ -20,7 +20,7 @@ using namespace DeadIronSim;
 
 namespace
 {
-const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus"};
 // The water gauge's warning mark (Data/Dash/dash.json tempWarn): the needle past it reads as running hot.
 constexpr double TempWarn = 98;
 

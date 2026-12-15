@@ -94,8 +94,8 @@ int main()
 	std::string Err;
 	SIMTEST_SECTION("Data/Dash/dash.json");
 	if (!SIMTEST_CHECK(ReadDashFile("Data/Dash/dash.json", Tune, &Err), "Data/Dash/dash.json reads")) return SimTest::Finish("dash_test");
-	SIMTEST_CHECK(Near(Tune.Default.RevMax, 3000, 1e-9) && Near(Tune.For("scout").RevMax, 4000, 1e-9) && Near(Tune.For("thane").RevMax, 2600, 1e-9),
-		"rev counters: 3000 by default, the Scout's 4000, the Thane's 2600 (Dead Iron's own)");
+	SIMTEST_CHECK(Near(Tune.Default.RevMax, 3000, 1e-9) && Near(Tune.For("scout").RevMax, 4000, 1e-9),
+		"rev counters: 3000 by default, the Scout's 4000");
 	SIMTEST_CHECK(Near(Tune.For("ranger").RevMax, 3000, 1e-9), "a kind with none of her own takes the default");
 
 	// ---- 1. readings and needles ----
@@ -126,7 +126,7 @@ int main()
 	SIMTEST_SECTION("2. the faces painted");
 	Atlas A;
 	Paint(D, A, 256);
-	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 768 && A.Rgba.size() == size_t(768 * 768 * 4), "three faces a row, three rows, 256 px each");
+	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 1024 && A.Rgba.size() == size_t(768 * 1024 * 4), "three faces a row, four rows, 256 px each");
 	for (int i = 0; i <= JewelTile; i++)
 	{
 		const int X0 = (i % 3) * 256, Y0 = (i / 3) * 256;
@@ -161,7 +161,7 @@ int main()
 	{
 		std::vector<uint8_t> Half;
 		HalfSize(A.Rgba, A.Width(), A.Height(), Half);
-		SIMTEST_CHECK(Half.size() == size_t(384 * 384 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
+		SIMTEST_CHECK(Half.size() == size_t(384 * 512 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
 		Atlas S;
 		Paint(Tune.For("scout"), S, 128);
 		SIMTEST_CHECK(S.Width() == 384 && Alpha(S.Pixel(64, 64)) == 255, "a smaller picture paints the same faces");
@@ -232,10 +232,8 @@ int main()
 		if (Seat == Cabs.end()) continue;
 		const V3 Eye0 = Seat->second.Eye;
 		std::vector<FTri> Tris;
-		// (The Thane's driver has his head out of her hatch, his eye lifted 40 cm over Dead Iron's (Docs/CabView.md):
-		// he looks down into her hull at the panel, round her glacis' edge; Dead Iron's own eye is checked for her.)
 		const bool bModel = LoadKind(Kind, Tris);
-		const V3 Eye = Kind == "thane" ? Eye0 - V3(0, 0.4, 0) : Eye0;
+		const V3 Eye = Eye0;
 		for (int d = 0; d < DialCount; d++)
 		{
 			const V3 To = L.Faces[d].Middle - Eye;

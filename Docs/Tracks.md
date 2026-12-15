@@ -1,4 +1,6 @@
-# Tracks: the Thane
+# Tracks (no tracked kind in the game)
+
+**Taken out of the game (14 Dec 2026):** the person asked for the Thane to go: its model, manual, parts, upgrades, jobs, sounds and tests were removed. The tracked model below stays in the sim, unused, with its track faults; its tests and traces went with her (`tracks_test`, `wide_tracks_test`, the `thane_*` traces).
 
 The Torridon Thane is Dead Iron's tracked vehicle (run 4, H1 and H2; `CONFIG.truck.track` in Dead Iron's
 `src/config.ts`, `stepTruck` and `stepTracks` in `src/sim/vehicle.ts`). Dead Iron UE ports her into the

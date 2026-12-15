@@ -238,7 +238,7 @@ void ADIShopTest::TickHost()
 		Page->RemoveLine(0);
 		Page->RemoveLine(0);
 		if (Page->Basket().Num() != 0) { Fail(TEXT("page"), TEXT("the slip didn't empty")); return; }
-		if (!Page->Pick(TEXT("thane/trackPlate")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("a track plate, not sold yet, went on the slip")); return; }
+		if (!Page->Pick(TEXT("use/filler")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("body filler, not sold yet, went on the slip")); return; }
 		// A used bumper on the slip at the used price; kit only comes new.
 		const int32 UsedBumper = C.Price(*C.Find("ranger/bumper"), DeadIronShop::EGrade::Used);
 		if (!Page->Pick(TEXT("ranger/bumper"))) { Fail(TEXT("page"), TEXT("no Ranger bumper to pick")); return; }
@@ -296,7 +296,7 @@ void ADIShopTest::TickHost()
 		PurseBefore = Money->Purse();
 		FString Say;
 		// Refused, with nothing charged: what isn't sold yet, and what the purse can't pay.
-		if (Shop->HostOrder({Line(TEXT("thane/trackPlate"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("a track plate, not sold yet, was ordered")); return; }
+		if (Shop->HostOrder({Line(TEXT("use/filler"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("body filler, not sold yet, was ordered")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/engine"), 30)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("thirty engines were ordered on this purse")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/wheel"), 1, TEXT("doorL"))}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("a wheel was ordered for a door's place")); return; }
 		Pass(TEXT("refused unsold, unaffordable, wrong place"));

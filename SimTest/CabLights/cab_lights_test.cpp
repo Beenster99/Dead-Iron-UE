@@ -32,9 +32,8 @@ int main()
 			std::snprintf(What, sizeof What, "%s: her cab light (%.2f m up) is over her eyes (%.2f)", Kind.c_str(), Today[Kind].y, Seat.Eye.y);
 			SIMTEST_CHECK(Today[Kind].y > Seat.Eye.y - 0.7, What);
 		}
-		const bool bScreen = Kind != "thane";
-		std::snprintf(What, sizeof What, "%s: %s", Kind.c_str(), bScreen ? "two wipers and their switch" : "no windscreen: no wipers, no switch");
-		SIMTEST_CHECK(bScreen ? (Wipers[Kind].size() == 2 && Seat.Find("wipers")) : (Wipers[Kind].empty() && !Seat.Find("wipers")), What);
+		std::snprintf(What, sizeof What, "%s: two wipers and their switch", Kind.c_str());
+		SIMTEST_CHECK(Wipers[Kind].size() == 2 && Seat.Find("wipers"), What);
 		for (const WiperDef& W : Wipers[Kind])
 		{
 			std::snprintf(What, sizeof What, "%s %s: swings %.0f degrees, %.2f m long, square to its spindle", Kind.c_str(), W.Part.c_str(), W.SweepDeg, W.Reach);

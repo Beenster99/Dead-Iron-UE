@@ -217,6 +217,7 @@ void ADITruck::BeginPlay()
 	const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(At.y);
 	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Ground));
 	if (!Variant.IsNone()) State->Variant = TCHAR_TO_UTF8(*Variant.ToString());
+	if (const DeadIronV3::Variant* V = Pilot()) State->AirKit = V->bMech;   // (V3 M7b: plumbed for air)
 	// (No ground found under her placing: stand her where she was put, to fall onto whatever is there.)
 	if (Ground.Height(At.x, At.z) <= FDITraceGround::NoGround) State->Pos.y = At.y + SimPtr->Kit().Com.y;
 	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
@@ -392,6 +393,9 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
 		if (P.Value == C)
 		{
+			// (Nor her windscreen wipers: swinging, each rebuilt her whole body's shape every frame, 1.1 ms of the game
+			// thread in rain with one truck's pair running, 14 Dec.)
+			if (P.Key.ToString().StartsWith(TEXT("wiper"))) return false;
 			// (Nor a tilt bed's plate and what rides it, which turns on its pivot: the bed's solid boxes are her
 			// ramps' own, Haul/DITruckRamps, welded only while it stands still.)
 			if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(Kind, P.Key); Pl && (Pl->bHinged || Pl->bBed)) return false;
@@ -1042,6 +1046,9 @@ void ADITruck::BeginSimTick()
 	DeadIronSim::SteerFromControls(S, S.Steer, FMath::Clamp(double(Applied.LeverL), 0.0, 1.0), FMath::Clamp(double(Applied.LeverR), 0.0, 1.0));
 	S.HandThrottle = FMath::Clamp(double(Applied.HandThrottle), 0.0, 1.0);
 	S.Gear = FMath::Clamp(int32(Applied.Gear), -1, FMath::Max(Top, 0));
+	// (Engine plan E6, Shift.inl) Her clutch: the game's, or her driver's own.
+	S.ClutchPedal = Applied.Clutch < 0.f ? -1.0 : FMath::Clamp(double(Applied.Clutch), 0.0, 1.0);
+	S.ClutchManual = Applied.bClutchManual;
 	S.Range = Applied.Range ? 1 : 0;
 	S.CtisLever = FMath::Clamp(int32(Applied.Ctis), -1, 1);
 	S.Lights = Applied.bLights;
@@ -1257,7 +1264,10 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 	{
 		const float Len = i < Spring.Num() ? Spring[i] : float(SimPtr->RestLengthOf(size_t(i)));
 		const float St = i < Steer.Num() ? Steer[i] : 0.f;
-		if (i < Spin.Num() && i < SpinAngle.Num()) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
+		// (A parked wheel's spin reads a millionth of a radian a second, not quite nothing: turned by it, the wheel
+		// "moved" now and then and its sun shadow was thrown out of the cache and drawn again (14 Dec shed profile).
+		// Under a thousandth of a radian a second, half a millimetre a second at the tread, it stands still.)
+		if (i < Spin.Num() && i < SpinAngle.Num() && FMath::Abs(Spin[i]) >= 1e-3f) SpinAngle[i] = FMath::Fmod(SpinAngle[i] + Spin[i] * Dt, 2.f * UE_PI);
 		// Her wheel's centre is down her spring's line from its top; turned by the steering (+ to her
 		// right is a turn the sim's way about -y) and rolling (forward is about -x).
 		// Her tyre's squash (Docs/VehicleLook.md): the hub drawn lower by its give under load (the sim's
@@ -1716,6 +1726,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		Want.Throttle = Toward(Want.Throttle, ThrottleIn, PedalUp, PedalDown);
 		Want.Brake = Toward(Want.Brake, BrakeIn, PedalUp, PedalDown);
 		PadControls();
+		ClutchFrame(DeltaSeconds);
 		// The view Settings ask for (Controller > Driving view, and V), once she can show it.
 		const bool bWantCab = FDISettings::Get().DrivingView == 0 && Seat() && SimPtr;
 		if (bWantCab != bCabView) ApplyView(bWantCab);
@@ -2137,6 +2148,33 @@ void ADITruck::OnPadLook(const FInputActionValue& V)
 	FDIPad::Look(this, D);
 }
 
+void ADITruck::ClutchFrame(float DeltaSeconds)
+{
+	// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md) Settings > Gameplay > Clutch: the game's (automatic), a button held
+	// to press it (let go, the game takes the drive up gently), or a full pedal (the key pressed at a foot's pace
+	// and let up slower, so the bite can be found by feathering it; bound to a trigger or a pedal's axis, its travel).
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	const int32 Mode = FMath::Clamp(FDISettings::Get().ClutchMode, 0, 2);
+	const bool bHeld = PC && (FDIKeys::Down(PC, EDIKey::Clutch) || FDIKeys::PadDown(PC, EDIKey::Clutch, true));
+	Want.bClutchManual = Mode != 0;
+	if (Mode == 0)
+	{
+		Want.Clutch = -1.f;
+		ClutchFoot = 0.f;
+		return;
+	}
+	if (Mode == 1)
+	{
+		Want.Clutch = bHeld ? 1.f : -1.f;
+		return;
+	}
+	constexpr float FootDown = 5.f, FootUp = 1.6f;   // (pressed in a fifth of a second; let up over about 0.6 s)
+	ClutchFoot = bHeld ? FMath::Min(1.f, ClutchFoot + FootDown * DeltaSeconds) : FMath::Max(0.f, ClutchFoot - FootUp * DeltaSeconds);
+	const float Pad = PC ? FDIKeys::PadValue(PC, EDIKey::Clutch, true) : 0.f;
+	// (Sent to the host in steps of 2 %: the pedal held still sends nothing more.)
+	Want.Clutch = FMath::RoundToFloat(FMath::Max(ClutchFoot, Pad) * 50.f) / 50.f;
+}
+
 void ADITruck::OnHandbrake() { Want.bHandbrake = !Want.bHandbrake; }
 
 void ADITruck::OnGearUp()
@@ -2293,6 +2331,12 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			K.Dial = TCHAR_TO_UTF8(*Dial);
 			K.At = GltfOf(*At);
 			G->TryGetNumberField(TEXT("radius"), K.Radius);
+			const TArray<TSharedPtr<FJsonValue>>* Nm = nullptr;
+			if (G->TryGetArrayField(TEXT("normal"), Nm) && Nm->Num() == 3)
+			{
+				K.bFacing = true;
+				K.Facing = GltfOf(*Nm);
+			}
 			UpGauges.Add(K);
 		}
 }
@@ -2358,6 +2402,10 @@ void ADITruck::HostSetVariant(FName InVariant)
 	Variant = InVariant;
 	if (State) State->Variant = InVariant.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*InVariant.ToString()));
 	const DeadIronV3::Variant* V = Pilot();
+	if (State)
+	{
+		State->AirKit = V && V->bMech;   // (V3 M7b: the Surveyor III's brakes are plumbed for air)
+	}
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: %s is variant %s (mech %s, audio %s)"), *GetName(), *Variant.ToString(),
 		V && V->bMech ? TEXT("on") : TEXT("off"), V && V->bAudio ? TEXT("on") : TEXT("off"));
 }

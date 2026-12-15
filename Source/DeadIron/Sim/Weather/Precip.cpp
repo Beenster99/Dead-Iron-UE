@@ -167,7 +167,7 @@ FPrecipLook PrecipLook(double RainMmH, double SnowCmH, double Air)
 	const double RainNear = R > 0.01 ? Clamp01(0.15 + 0.85 * std::sqrt(R / 9.0)) : 0.0;
 	const double RainFar = Smooth(0.6, 6.0, R);
 	const double RainFall = 400.0 + 500.0 * Clamp01(R / 4.0);
-	const double RainAlpha = 0.2 + 0.22 * Clamp01(R / 6.0);
+	const double RainAlpha = 0.3 + 0.25 * Clamp01(R / 6.0);
 	// Snow: light (0.5 cm/h) a few drifting flakes, heavy (3+) a thick fall closing the view in.
 	const double SnowNear = S > 0.01 ? Clamp01(0.2 + 0.8 * std::sqrt(S / 3.0)) : 0.0;
 	const double SnowFar = Smooth(0.3, 3.0, S);
@@ -176,10 +176,13 @@ FPrecipLook PrecipLook(double RainMmH, double SnowCmH, double Air)
 	// (Snow about 0.85 m/s, its flakes from 0.6 to 1.15: dry snow drifts down, it never streaks as rain does.)
 	L.Fall = Lerp(RainFall, 85.0, Sn);
 	L.Alpha = Lerp(RainAlpha, 0.75, Sn);
-	L.FarAlpha = Lerp(0.05 + 0.1 * RainFar, 0.25 + 0.2 * SnowFar, Sn);
-	L.Stretch = Lerp(0.035, 0.004, Sn);
-	L.Width = Lerp(R < 0.8 ? 0.2 : 0.25, 0.7 + 0.5 * Clamp01(S / 3.0), Sn);
-	L.WidthPerCm = Lerp(0.0012, 0.0016, Sn);
+	// (As solid as the near ones: they are drawn no wider than they are, so fainter for that alone.)
+	L.FarAlpha = Lerp(0.25 + 0.25 * RainFar, 0.25 + 0.2 * SnowFar, Sn);
+	// (A sixtieth of a second's fall: a drop at 8 m/s streaks 13 cm.)
+	L.Stretch = Lerp(0.0167, 0.004, Sn);
+	// (A middling drop's own width: 1 mm in drizzle, 1.8 in a downpour. Each is 0.6 to 2 times it.)
+	L.Width = Lerp(0.1 + 0.08 * Clamp01(R / 6.0), 0.7 + 0.5 * Clamp01(S / 3.0), Sn);
+	L.WidthPerCm = Lerp(0.0006, 0.0016, Sn);
 	L.Swirl = 30.0 * Sn;
 	L.Splash = 600.0 * Clamp01(R / 6.0) * (1.0 - Sn);
 	L.Mist = std::max(Smooth(3.0, 9.0, R) * (1.0 - Sn), Smooth(1.5, 4.0, S) * Sn * 0.8);

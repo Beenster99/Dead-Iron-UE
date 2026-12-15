@@ -33,7 +33,7 @@ jobs:
       - name: Start a dummy vehicle from the Scout
         if: steps.changed.outputs.run == '1'
         run: |
-          python3 -m pip install --quiet numpy
+          python3 -m pip install --quiet numpy xatlas pillow scipy
           python3 Tools/vehicles/kit/new_vehicle.py kitdummy --like scout --name "Kit Dummy: the kit's test vehicle"
       - name: The dummy passes the kit, manuals and help checks
         if: steps.changed.outputs.run == '1'
@@ -41,6 +41,7 @@ jobs:
           python3 Tools/vehicles/kit/check_kinds.py --table
           python3 Tools/manual/check_manuals.py
           python3 Tools/help/check_help.py
+          python3 Tools/shed/make_layout.py --check
       - name: The dummy passes the vehicle checks
         if: steps.changed.outputs.run == '1'
         run: |
@@ -54,6 +55,8 @@ jobs:
           python3 Tools/vehicles/round_exhausts.py --check
           python3 Tools/vehicles/mirror_glass.py --check
           python3 Tools/vehicles/check_engine_split.py
+          python3 Tools/vehicles/rebuild/check_rebuild.py --kind kitdummy --no-floating
+          python3 Tools/vehicles/wear/bake_wear.py --check
           python3 Tools/vehicles/wipers.py --check
           python3 Tools/vehicles/cab_lights.py --check
           python3 Tools/workshop/wheel_nuts.py --check

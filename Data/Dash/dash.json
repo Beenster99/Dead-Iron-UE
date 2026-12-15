@@ -4,8 +4,7 @@
   "kinds": {
     "scout": { "revMax": 4000, "revGreen": [1400, 3000], "revAmber": 3300, "revRed": 3500, "lampLift": 0.06, "lampRadius": 0.012 },
     "wayfarer": { "revMax": 4000, "revGreen": [1000, 2600], "revAmber": 3000, "revRed": 3200, "lampLift": 0.05, "lampRadius": 0.011 },
-    "drover": { "lampLift": 0.085, "lampRadius": 0.014 },
-    "thane": { "revMax": 2600, "revGreen": [1000, 1900], "revAmber": 2100, "revRed": 2250, "lampLift": 0.065, "lampRadius": 0.012 }
+    "drover": { "lampLift": 0.085, "lampRadius": 0.014 }
   },
   "faceOut": 0.009,
   "needleOut": 0.0105,

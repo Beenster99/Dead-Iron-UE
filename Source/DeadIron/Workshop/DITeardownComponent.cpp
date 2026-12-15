@@ -1,4 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Haul/DIHaulSubsystem.h"
 #include "Haul/DITruckRamps.h"
 #include "Sim/Haul/Deck.h"
@@ -31,6 +33,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Front/TruckSave.h"
+#include "Sim/V3/Pilot.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Look/DIFittings.h"
 #include "DeadIron.h"
@@ -565,6 +568,9 @@ void UDITeardownComponent::HostStart()
 	for (const DeadIronWorkshop::Place& P : R->Places)
 		if (P.Paintable() && !Rules.IsGone(P.Id)) HostFinish.Add(Un(P.Id), DIWorkshopLook::Starting(Un(P.Id), Age).ToSim());
 	for (const DeadIronWorkshop::Fixed& F : R->Shells) HostFinish.Add(Un(F.Id), DIWorkshopLook::Starting(Un(F.Id), Age).ToSim());
+	// (V3 M7b, Docs/V3.md) The Surveyor III comes with its air brake kit on: compressor, reservoir and line.
+	if (const DeadIronV3::Variant* V = T->Pilot(); V && V->bMech)
+		for (const TCHAR* Air : {TEXT("airCompressor"), TEXT("airTank"), TEXT("airLine")}) OnAtStart.AddUnique(FName(Air));
 	// What was asked on before she started (a vehicle upgrade she arrives with): on her as she comes.
 	for (FName On : OnAtStart)
 		if (const DeadIronWorkshop::Place* P = R->Find(Std(On)))
@@ -583,7 +589,11 @@ void UDITeardownComponent::HostStart()
 		}
 	PendingEngine = NAME_None;
 	// (Each part its own rust and rust-through, and an old wreck's dents: Docs/Condition.md.)
-	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
+	// (Tests: -DIConditionSeed=<n> deals every truck from the same seed, so a check sees the same look each launch:
+	// the shed's frame rate hung on whether the workfx check's Ranger came out glossy or rusty, 14 Dec.)
+	int32 Seed = int32(GetTypeHash(T->GetFName()) & 0x7fffffff);
+	FParse::Value(FCommandLine::Get(), TEXT("-DIConditionSeed="), Seed);
+	UDIConditionSubsystem::DealStart(Kind(), Age, Seed, HostFinish);
 	HostPublish(true);
 	HostToSim();
 }

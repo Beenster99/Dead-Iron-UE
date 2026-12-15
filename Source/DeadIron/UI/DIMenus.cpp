@@ -1235,6 +1235,21 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			FString::Printf(TEXT("Where you see from in a truck's seat: her driver's own eyes in the cab, where her switches and levers are clicked, or from behind her. %s (%s on a controller) switches it while driving"),
 				*FDIKeys::Text(EDIKey::View), *FDIKeys::PadText(EDIKey::View)),
 			[&S](int32 D) { S.DrivingView = Wrap(S.DrivingView + D, 2); });
+		{
+			// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md)
+			static const TCHAR* Modes[] = {TEXT("Automatic"), TEXT("Clutch button"), TEXT("Full pedal")};
+			const FString Key = FDIKeys::Text(EDIKey::Clutch), Pad = FDIKeys::PadText(EDIKey::Clutch);
+			const int32 M = FMath::Clamp(S.ClutchMode, 0, 2);
+			FString Hint;
+			if (M == 0)
+				Hint = TEXT("Change gear with the gear keys alone: the clutch goes down, the gear goes through and the clutch comes up for you, in each truck's own time");
+			else if (M == 1)
+				Hint = FString::Printf(TEXT("Hold %s (%s on a controller) to press the clutch, change gear, let go: the drive is taken up gently for you. Without it a gear grinds and won't go in"), *Key, *Pad);
+			else
+				Hint = FString::Printf(TEXT("Your foot is the clutch: %s (%s; bound to a trigger or a pedal, its travel) held down, eased up to the bite. Let it up too fast and the engine stalls; hold it at the bite to creep; roll the truck and let it up to bump-start it. A heavy truck's gears grind if rushed"), *Key, *Pad);
+			Setting(TEXT("Clutch"), Modes[M], Hint,
+				[&S](int32 D) { S.ClutchMode = Wrap(FMath::Clamp(S.ClutchMode, 0, 2) + D, 3); });
+		}
 		Heading(TEXT("CONTROLS"));
 		Action(TEXT("Key bindings"), TEXT("Every action and its keys: pick one and press the new key"), [this]() { KeySlot = 0; GoTo(EPage::Keys); });
 		Action(TEXT("Controller check"), TEXT("The sticks, triggers and buttons as the game reads them"), [this]() { GoTo(EPage::PadCheck); });

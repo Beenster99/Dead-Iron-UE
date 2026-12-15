@@ -31,7 +31,7 @@ using DeadIronSim::V3;
 
 namespace
 {
-const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
+const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "boxtrailer"};
 const char* Part2[] = {"tiltGauge", "oilTempGauge", "wadeGauge", "heaterDemister", "wirelessSet", "lockers", "roofRack"};
 const char* Gauges[] = {"tiltGauge", "oilTempGauge", "wadeGauge"};
 
@@ -103,9 +103,58 @@ int main()
 		SIMTEST_NEAR(Share(OilTemp, 100, T), 0.5, 1e-9, "oil temperature: 100 C mid-scale (40 .. 160)");
 		SIMTEST_NEAR(Share(Wade, 1.0, T), 0.5, 1e-9, "wading: a metre mid-scale (0 .. 2 m)");
 		const std::vector<DialScale> S = GaugeScales();
-		SIMTEST_CHECK(S.size() == 3 && S[0].Id == Tilt && S[1].Id == OilTemp && S[2].Id == Wade, "three faces painted: tilt, oil temperature, wading");
+		SIMTEST_CHECK(S.size() == 4 && S[0].Id == Tilt && S[1].Id == OilTemp && S[2].Id == Wade && S[3].Id == Air, "four faces painted: tilt, oil temperature, wading and (V3) brake air");
 		EDial Id;
 		SIMTEST_CHECK(GaugeOf("tilt", Id) && Id == Tilt && GaugeOf("oilTemp", Id) && Id == OilTemp && GaugeOf("wade", Id) && Id == Wade && !GaugeOf("oil", Id), "each gauge's name");
+	}
+
+	SIMTEST_SECTION("(V3 M7b) The Surveyor III's AIR gauge: its face, its scale, its place on her dash");
+	{
+		using namespace DeadIronDash;
+		const DialTuning T;
+		EDial Id;
+		SIMTEST_CHECK(GaugeOf("air", Id) && Id == Air, "\"air\" is the air gauge");
+		SIMTEST_NEAR(Share(Air, 120, T), 0.8, 1e-9, "air: the governor's 120 lb/sq in reads four fifths round (0 .. 150)");
+		SIMTEST_CHECK(Share(Air, -5, T) == 0.0 && Share(Air, 400, T) == 1.0, "air: stops at both ends");
+		Atlas A;
+		Paint(T, A, 256);
+		double U0, V0, U1, V1;
+		A.TileUv(Air, U0, V0, U1, V1);
+		SIMTEST_CHECK(U0 == 0.0 && V0 == 0.75 && V1 == 1.0, "its face is the fourth row's first tile");
+		SIMTEST_CHECK((A.Pixel(128, 3 * 256 + 128) & 255) == 255 && (A.Pixel(2, 3 * 256 + 2) & 255) == 0, "its face painted, round, clear in its corners");
+		// A face set in a dash panel leaning back: square to its panel, its twelve o'clock up the panel.
+		GaugeSpot G;
+		const V3 N = V3(0, 0.3429, 0.9394);
+		FaceAlong(G, N);
+		SIMTEST_CHECK(std::fabs(G.Out.Dot(N) - 1.0) < 1e-3 && std::fabs(G.Up.Dot(G.Out)) < 1e-9 && std::fabs(G.Right.Dot(G.Up)) < 1e-9 && G.Right.x > 0.999 && G.Up.y > 0.9, "a leaning face: square to its panel, right still right, up up the panel");
+		// Her reservoir carries it, on the cab-interiors' modelled AIR dial (Data/Vehicles/interiors.json).
+		Json V, I;
+		std::string Why;
+		SIMTEST_CHECK(Json::ParseFile("Data/Vehicles/surveyor/vehicle.json", V, &Why) && Json::ParseFile("Data/Vehicles/interiors.json", I, &Why), "the Surveyor and the interiors read");
+		const Json* Dial = nullptr;
+		if (const Json* Pl = I.Get("_placed"))
+			if (const Json* Sv = Pl->Get("surveyor"))
+				for (const Json& X : Sv->A)
+					if (X.Str("gauge") == "AIR") Dial = &X;
+		const Json* Gauge = nullptr;
+		if (const Json* Ps = V.Get("parts"))
+			for (const Json& P : Ps->A)
+				if (P.Str("id") == "airTank")
+					if (const Json* Gs = P.Get("gauges"))
+						if (Gs->IsArray() && !Gs->A.empty()) Gauge = &Gs->A[0];
+		SIMTEST_CHECK(Dial && Gauge && Gauge->Str("dial") == "air", "her air reservoir carries the air gauge, and her dash has its dial");
+		if (Dial && Gauge)
+		{
+			const Json* At = Gauge->Get("at");
+			const Json* Mid = Dial->Get("at");
+			const Json* Nm = Dial->Get("normal");
+			double Off[3], Along = 0, Across = 0;
+			for (int i = 0; i < 3; i++) Off[i] = At->A[size_t(i)].N - Mid->A[size_t(i)].N;
+			for (int i = 0; i < 3; i++) Along += Off[i] * Nm->A[size_t(i)].N;
+			for (int i = 0; i < 3; i++) Across += std::pow(Off[i] - Along * Nm->A[size_t(i)].N, 2.0);
+			SIMTEST_CHECK(Along > 0.006 && Along < 0.009 && std::sqrt(Across) < 0.001, "its live face sits on the dial, just proud of its modelled needle");
+			SIMTEST_CHECK(Gauge->Num("radius") < Dial->Num("radius") && Gauge->Num("radius") > Dial->Num("radius") * 0.9, "and inside its bezel");
+		}
 	}
 
 	SIMTEST_SECTION("Every kind that takes them: a gauge face on its pod in front of her driver");
@@ -348,7 +397,7 @@ int main()
 			P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json");
 			DeadIronWorkshop::Register R;
 			R.LoadFile(std::string("Data/Vehicles/") + K + "/vehicle.json");
-			const bool bEngine = R.Find("engine") != nullptr || std::string(K) == "thane";
+			const bool bEngine = R.Find("engine") != nullptr;
 			std::string Line = std::string("  ") + K + ":";
 			for (const char* Id : Part2)
 			{

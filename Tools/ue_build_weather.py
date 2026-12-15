@@ -1592,7 +1592,7 @@ return saturate(edge * 1.6 * smoothstep(0.35, 0.95, n));
 """
 
 
-def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec, refract=False, extra=None, soft_cm=4.0, sky_glow=0.0):
+def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec, refract=False, extra=None, soft_cm=4.0, sky_glow=0.0, night_bounce=None):
     """A translucent material for Niagara sprites: shape (opacity) and normal from custom code over the
     sprite's UV, the particle's colour and opacity, soft where it meets things (depth fade over soft cm).
     base: multiplier on the particle colour for the base colour. sky_glow: the share of the sky light (its cube map,
@@ -1606,6 +1606,9 @@ def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec,
         try_set(m, "translucency_lighting_mode", mode)
     try_set(m, "used_with_niagara_sprites", True)
     try_set(m, "two_sided", True)
+    # Not in the front layer (as the glass, Tools/ue_build_vehicle_materials.py): in rain every drop near the eye would
+    # have its own ray-traced, hit-lit reflections, 3 to 4 ms of the frame at 4K for a glint a pixel wide.
+    try_set(m, "allow_front_layer_translucency", False)
     velocity_off = try_set(m, "output_translucent_velocity", False)
     g = Graph(m)
     uv = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)
@@ -1633,6 +1636,12 @@ def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec,
     col = g.node(unreal.MaterialExpressionMultiply, const_b=base)
     g.link(pc, col, "A")
     mel.connect_material_property(col, "", M.MP_BASE_COLOR)
+    by_day = None
+    if night_bounce is not None:
+        # (Ambient occlusion: on a see-through surface it dims the bounced light and the reflections, and no lamp.)
+        by_day = g.node(unreal.MaterialExpressionLinearInterpolate, const_a=float(night_bounce), const_b=1.0)
+        g.link(weather_param(g, "DayLight"), by_day, "Alpha")
+        mel.connect_material_property(by_day, "", M.MP_AMBIENT_OCCLUSION)
     sky_cls = getattr(unreal, "MaterialExpressionSkyLightEnvMapSample", None)
     if sky_glow > 0.0 and sky_cls is not None:
         sky = g.node(sky_cls)
@@ -1643,6 +1652,11 @@ def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec,
         lit = g.node(unreal.MaterialExpressionMultiply)
         g.link(col, lit, "A")
         g.link(glow, lit, "B")
+        if by_day is not None:
+            dim = g.node(unreal.MaterialExpressionMultiply)
+            g.link(lit, dim, "A")
+            g.link(by_day, dim, "B")
+            lit = dim
         mel.connect_material_property(lit, "", M.MP_EMISSIVE_COLOR)
     elif sky_glow > 0.0:
         unreal.log_warning("[DeadIron] weather: no SkyLightEnvMapSample: %s has no sky glow" % name)
@@ -1659,7 +1673,18 @@ def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec,
         # The scene bent through the drop (its normal, water's 1.33).
         rm = enum("RefractionMode", "RM_PIXEL_NORMAL_OFFSET")
         if rm is not None and try_set(m, "refraction_method", rm):
-            mel.connect_material_property(g.const(1.33), "", M.MP_REFRACTION)
+            # (At night only near the eye, gone between refract's two distances, cm: the bend is the same share of the screen however
+            # far off the drop is, so a far one showed a piece of the lit field or a lit wall against the dark sky, as
+            # bright as a lamp: the rain seen all round, far out of the beam, 14 Dec 2026.)
+            near_cm, far_cm = refract
+            # (And none by a drop that isn't drawn: the bend takes no notice of the opacity, so the drops hidden in a cab
+            # still showed there, as bright or dark streaks over her dash of whatever was beside them.)
+            bend = _custom(g, "return lerp(1.0, 1.33, saturate(Seen * 4.0) * (1.0 - smoothstep(%.1f, %.1f, Depth) * (1.0 - saturate(Day))));" % (near_cm, far_cm),
+                           unreal.CustomMaterialOutputType.CMOT_FLOAT1, ["Depth", "Day", "Seen"])
+            g.link(pc, bend, "Seen", "A")
+            g.link(weather_param(g, "DayLight"), bend, "Day")
+            g.link(g.node(unreal.MaterialExpressionPixelDepth), bend, "Depth")
+            mel.connect_material_property(bend, "", M.MP_REFRACTION)
     mel.recompile_material(m)
     unreal.EditorAssetLibrary.save_loaded_asset(m)
     log("%s made (depth fade %s)" % (name, "on" if velocity_off else "off"))
@@ -1669,12 +1694,22 @@ def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec,
 PER_PIXEL = ("TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_SURFACE")
 
 
+# Rain in the dark shows only where a lamp really shines on it (the person, 14 Dec 2026: "The rain should only be picked
+# out when its in the beam of light or when its picking up reflections of light"): what is left at night of the light
+# bounced about (niagara_material night_bounce: Lumen's comes in cells metres across, so by a lit field or wall it lit
+# every drop round it, however far out of the beam).
+NIGHT_BOUNCE = 0.03
+
+
 def rain_drop_material():
-    return niagara_material("M_DIRainDrop", DROP_SHAPE, DROP_NORMAL, PER_PIXEL, base=0.45, rough=0.06, spec=1.0, refract=True, soft_cm=6.0, sky_glow=0.35)
+    # (Rough for water: a sprite is a whole drop, whose curved face spreads a lamp's glint all round. At 0.06 and full
+    # specular each drop in the headlamps was a white-hot streak.)
+    return niagara_material("M_DIRainDrop", DROP_SHAPE, DROP_NORMAL, PER_PIXEL, base=0.35, rough=0.3, spec=0.4, refract=(60.0, 250.0), soft_cm=6.0, sky_glow=0.35,
+                            night_bounce=NIGHT_BOUNCE)
 
 
 def rain_ring_material():
-    return niagara_material("M_DIRainRing", RING_SHAPE, RING_NORMAL, PER_PIXEL, base=0.3, rough=0.05, spec=1.0, refract=True, soft_cm=1.0)
+    return niagara_material("M_DIRainRing", RING_SHAPE, RING_NORMAL, PER_PIXEL, base=0.3, rough=0.05, spec=1.0, refract=(300.0, 800.0), soft_cm=1.0, night_bounce=NIGHT_BOUNCE)
 
 
 def snow_flake_material():

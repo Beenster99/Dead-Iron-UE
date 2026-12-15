@@ -25,7 +25,7 @@ constexpr double Unbounded = 1e300;
 constexpr double G = 9.81;
 // How long a tyre's patch on the ground is, as a share of its radius (for comparing bearings).
 constexpr double TyrePatch = 0.7;
-// (Six on a truck; a tracked vehicle's road wheels, twelve on the Thane.)
+// (Six on a truck; a tracked vehicle's road wheels, up to sixteen.)
 constexpr int MaxWheels = 16;
 
 const char* const WheelSlots[6] = {"wheel0", "wheel1", "wheel2", "wheel3", "wheel4", "wheel5"};
@@ -823,9 +823,15 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const bool FrontShaft = !t.IsGone("shaft0"), RearShaft = Tracked || !t.IsGone("shaft1");
 	// (V3 M7: a bent range linkage keeps her in high range with the front drive out, whatever the levers say.)
 	const bool FrontDrive = !Tracked && RunningGear::FrontDriveIn(t) && FrontShaft;
-	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, RunningGear::RangeIn(t));
+	// (Engine plan E4/E6, Shift.inl) Her gearbox follows her lever as her clutch lets it: the driveline turns the gear
+	// really in mesh. An automatic change lifts her foot while it is made (the engine sees ShiftThrottle's).
+	StepShift(T, t, dt);
+	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Shift.InMesh, RunningGear::RangeIn(t));
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
+	const double FootDown = t.Throttle;
+	t.Throttle = ShiftThrottle(t, t.Throttle);
 	const EngineTorques Torques = StepEngine(T, W, t, dt, (Winch ? Winch->EngineDrag(t) : 0) + std::fmax(0.0, t.PtoLoad));
+	t.Throttle = FootDown;
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
@@ -966,8 +972,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// wheel too, and wears free as the wheel is dragged round.
 		if (w.Seized > 0) w.Seized = std::fmax(0.0, w.Seized - (std::fabs(w.Omega) * R * dt) / T.Brakes.FreeAfter);
 		// (A wheel off her: her corner is on its brake drum, which does not turn.)
-		// (D4, RunningGear.h: worn, oily or seized shoes, air in the system, the fluid run low.)
-		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) * RunningGear::BrakeShare(t, i) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized + RunningGear::SeizedShoeDrag(T, t, i);
+		// (D4, RunningGear.h: worn, oily or seized shoes, air in the system, the fluid run low; V3 M7b: the air
+		// help of an air-assisted kit, 1 on a truck without one.)
+		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) * RunningGear::BrakeShare(t, i) * RunningGear::AirAssist(T, t) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized + RunningGear::SeizedShoeDrag(T, t, i);
 		// (W2, Dead Iron UE) A wet drum loses most of its bite until it dries (Wading.h).
 		if (WT && w.BrakeWet > 0 && Brake < 1e7) Brake *= 1 - WT->Brakes.Fade * w.BrakeWet;
 		// (Very stiff: a brake that can hold the wheel holds it still, it doesn't let it creep.)

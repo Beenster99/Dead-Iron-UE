@@ -48,6 +48,7 @@ struct FLayerFeed
 	int Cylinders = 6;
 	double Speed = 0;              // m/s along her
 	double ShaftPerMetre = 0;      // her propeller shaft's turns a metre (axle ratio / the wheel's circumference)
+	double WhineLevel = 1;         // her gear whine against the usual (engines.json kinds' whine_db: louder on the military trucks)
 	double Temp = 20;              // her coolant, deg C
 	FSqueal Squeal;
 	double Horn = 0;               // HornShare

@@ -50,6 +50,8 @@ private:
 	TWeakObjectPtr<ADIWelder> Welder;
 	TWeakObjectPtr<AActor> Small, Field;
 	int32 Stuck = 0;
+	int32 HandRuns = 0;       // (runs the last WeldAll laid by hand: the rest ran in at 90%)
+	bool bHeardDue = false;   // (the arc's sound is listened for at the next step's start)
 
 	ADICharacter* Player() const;
 	UDIWeldHands* Hands() const;

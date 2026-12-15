@@ -8,13 +8,15 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\weld\weld_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 #
 # Leave the window alone while it runs (two or three minutes a map).
+# -OffScreen: no window (-RenderOffScreen) and no log console, so it can run while someone else has the screen.
 
 param(
 	[string]$Game = "",
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) "DeadIron.uproject"),
 	[string[]]$Maps = @("Estate"),   # (the Yard is editor-only, not packaged)
-	[int]$TimeoutMin = 9
+	[int]$TimeoutMin = 9,
+	[switch]$OffScreen
 )
 
 . (Join-Path $PSScriptRoot "..\release\failfast.ps1")
@@ -25,7 +27,7 @@ if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
 $Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game", "-LiveCoding=0") }   # (no Live Coding in a test's editor: it holds the DLLs a later compile needs)
 $Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
-$Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-WinX=40", "-WinY=40")
+$Common = if ($OffScreen) { @("-RenderOffScreen", "-ResX=1280", "-ResY=720", "-unattended", "-nosplash") } else { @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-WinX=40", "-WinY=40") }
 $Content = Join-Path (Split-Path $Project -Parent) "Content\Maps"
 
 $Ok = $true

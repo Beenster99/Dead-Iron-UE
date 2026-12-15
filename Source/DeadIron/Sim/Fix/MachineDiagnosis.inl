@@ -5,37 +5,7 @@
 
 void AddMachineDiagnoses(std::vector<Diagnosis>& L)
 {
-	// ---- tracks (the Thane) ----
-	L.push_back({"thrownTrack", "Thrown track", "diagnose-machines", 500,
-		"One track lies off its sprocket: that side drives nothing, and she slews round it.",
-		"A track has ridden off its sprocket.",
-		{"Take the torque wrench to that track's tensioner (on the idler's arm) and hold left click to slacken it.",
-			"Get in and drive her slowly forward in first, steering straight: the sprocket's teeth walk the track back on with a clunk.",
-			"Back at the tensioner with the torque wrench, hold left click to take it up again. Look along the top run: a few centimetres of sag."}});
-	L.push_back({"brokenTrack", "Parted track", "diagnose-machines", 501,
-		"One track lies off her, parted at a link: that side drives nothing.",
-		"A track has parted at a link.",
-		{"Buy a track link and pin from the parts book and carry it to the break.",
-			"Left click on the track at the break to fit the new link.",
-			"Slacken that side's tensioner with the torque wrench, walk the track on slowly in first, and take the tensioner up again."}});
-	L.push_back({"seizedRoadWheel", "Seized road wheel", "diagnose-machines", 502,
-		"She pulls to one side and labours; after a run, one side's hubs are hot to the touch.",
-		"A road wheel's bearing has rusted solid on the hot side.",
-		{"After a short drive, look at the road wheels on each side with empty hands: the seized one's hub is hot.",
-			"Take the oil can to that side's road wheels and hold left click: penetrating oil into the hub.",
-			"Drive her gently to and fro: the oiled wheel turns free with a creak."}});
-	L.push_back({"slackTrack", "Slack track (leaking tensioner)", "diagnose-machines", 503,
-		"A track hangs slack and keeps coming off on a hard turn, however often it is taken up.",
-		"That side's tensioner's grease ram leaks: it won't hold the track tight.",
-		{"Look along the track's top run with empty hands: a slack track sags a hand's breadth or more.",
-			"Take the torque wrench to its tensioner and try to take it up: grease weeps out round the ram and it won't hold.",
-			"Buy a track tensioner from the parts book, carry it to the old one and left click to fit it.",
-			"Take the new one up with the torque wrench: a few centimetres of sag."}});
-	L.push_back({"wornSprocket", "Worn sprocket", "diagnose-machines", 504,
-		"Pulling hard in gear, a loud clack every few seconds as the track jumps a tooth; a slack track comes off it easily.",
-		"A drive sprocket's teeth are worn hooked.",
-		{"Look at each sprocket with empty hands: worn teeth are hooked and sharp, sound ones square-topped.",
-			"Buy a sprocket ring from the parts book, carry it to the worn sprocket and left click to bolt it on."}});
+	// (A tracked kind's five track faults had rows here, and headings in the help, until the Thane went: 14 Dec 2026.)
 	// ---- the winch and its power take-off ----
 	L.push_back({"shearedWinchPin", "Sheared winch shear pin", "diagnose-machines", 510,
 		"Her engine runs and the winch lever is worked, but the drum doesn't turn.",

@@ -3,7 +3,7 @@
 # Ranger, laid on her side and righted, her Chaos body judged throughout. Prints the DI TEST and "chaos test:"
 # lines; screenshots to Saved/Screenshots/chaos_<kind>.png. Exit 0 only if "DI TEST PASS chaos" and nothing failed.
 #
-#   powershell -ExecutionPolicy Bypass -File Tools\chaos_drive_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" [-OffScreen] [-Kinds ranger,thane]
+#   powershell -ExecutionPolicy Bypass -File Tools\chaos_drive_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" [-OffScreen] [-Kinds ranger,scout]
 #
 # -NoChaos runs the same on the old sim-moved trucks, for comparing. About 10 minutes for all nine. -OffScreen renders without a window (no screen needed).
 

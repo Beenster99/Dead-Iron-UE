@@ -6,6 +6,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/WindDirectionalSourceComponent.h"
 #include "DeadIron.h"
+#include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/ScopeExit.h"
 #include "Engine/WindDirectionalSource.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -29,6 +32,9 @@ struct FFitted
 {
 	TWeakObjectPtr<UChaosClothComponent> Cloth;
 	TWeakObjectPtr<UStaticMeshComponent> Part;
+	// (Asleep: its simulation suspended by Sleep below, and where it was when it went to sleep.)
+	bool bAsleep = false;
+	FTransform At;
 };
 TArray<FFitted>& Fitted()
 {
@@ -52,6 +58,54 @@ UMaterialInterface* PaintOf(const UStaticMeshComponent* Part)
 			if (UMaterialInterface* M = Part->GetMaterial(Part->GetMaterialIndex(Slot)))
 				return M;
 	return nullptr;
+}
+// A canvas nobody can see doesn't simulate (the 14 Dec shed profile: seven Ranger tilts, most of them hidden
+// add-ons or out of view, cost 14 ms of worker time each and held the game thread 9 ms a frame). It is suspended,
+// held in its last pose, and woken the frame it is drawn again, so every tilt on screen moves exactly as before.
+// One that moved while asleep is carried to where it is now (a teleport, keeping its shape), not dragged there.
+TAutoConsoleVariable<int32> CVarClothSleep(TEXT("di.ClothSleep"), 1,
+	TEXT("1: a canvas cloth that isn't shown or wasn't drawn in the last frames doesn't simulate. 0: every one always does (for comparing)."));
+constexpr float SeenWithin = 0.1f;   // s: drawn in the last few frames
+constexpr double MovedWhileAsleepCm = 20.0;
+
+void Sleep(UWorld* W)
+{
+	const bool bOn = CVarClothSleep.GetValueOnGameThread() != 0;
+	int32 Awake = 0, All = 0;
+	ON_SCOPE_EXIT
+	{
+		// (Said when it changes, so a profile's log shows how many canvases were simulating.)
+		static int32 SaidAwake = -1, SaidAll = -1;
+		if (Awake != SaidAwake || All != SaidAll)
+		{
+			SaidAwake = Awake;
+			SaidAll = All;
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cloth: %d of %d canvases simulating (the rest unseen, asleep)"), Awake, All);
+		}
+	};
+	for (FFitted& F : Fitted())
+	{
+		UChaosClothComponent* C = F.Cloth.Get();
+		if (!C || C->GetWorld() != W) continue;
+		const bool bShown = static_cast<const USceneComponent*>(C)->IsVisible() && C->GetOwner() && !C->GetOwner()->IsHidden();
+		// (A suspended cloth is still drawn in its last pose, so WasRecentlyRendered still tells when it comes into view.)
+		const bool bWanted = !bOn || (bShown && C->WasRecentlyRendered(SeenWithin));
+		if (!bWanted && !F.bAsleep)
+		{
+			C->SuspendSimulation();
+			F.bAsleep = true;
+			F.At = C->GetComponentTransform();
+		}
+		else if (bWanted && F.bAsleep)
+		{
+			F.bAsleep = false;
+			if (!F.At.GetLocation().Equals(C->GetComponentLocation(), MovedWhileAsleepCm) || !F.At.GetRotation().Equals(C->GetComponentQuat(), 0.02))
+				C->ForceNextUpdateTeleport();
+			C->ResumeSimulation();
+		}
+		All++;
+		if (!F.bAsleep) Awake++;
+	}
 }
 } // namespace DIClothDetail
 
@@ -164,6 +218,8 @@ bool UDIClothWind::ShouldCreateSubsystem(UObject* Outer) const
 
 void UDIClothWind::Tick(float DeltaTime)
 {
+	// (Each frame: only the canvases being drawn simulate.)
+	if (UWorld* World = GetWorld(); World && World->HasBegunPlay()) DIClothDetail::Sleep(World);
 	Since += DeltaTime;
 	if (Since < 0.5f) return;
 	Since = 0.f;

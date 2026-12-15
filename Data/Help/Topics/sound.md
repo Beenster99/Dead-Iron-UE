@@ -4,7 +4,7 @@ title: Sounds of the estate
 section: The estate
 order: 21
 keywords: sound, audio, wind, rain, birds, owl, curlew, quiet, silent, no sound, volume, speakers, headphones, engine, exhaust, pipes, horn, creak, squeal, brakes, gravel, tyres, rattle, tools
-covers: Docs/Sound.md
+covers: Docs/Sound.md, Docs/EngineSound.md
 ---
 The world is never silent: you hear the wind, the trees moving in it, the rain and the birds round you.
 
@@ -27,3 +27,8 @@ Every sound a truck makes in Dead Iron is here, worked out from her as she is, n
 Her engine is the **Engines** volume; the rest are **Effects**.
 
 > No sound at all? Check **Master** in **Settings**, **Sound**, and that Windows is sending sound to the speakers or headphones you are using.
+
+## Engines from real recordings
+
+The Scout and the Gunner play their engines from real recordings, cut into single engine turns and played back at the revs the engine is actually making, pulling or coasting. Revving, labouring and changing gear all come from the engine itself, never from a recording revving by itself.
+

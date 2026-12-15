@@ -1,4 +1,5 @@
 #include "Map/DIEstate.h"
+#include "Map/DIShadowCache.h"
 #include "Map/DIMaps.h"
 #include "Map/DIGroundViewTest.h"
 
@@ -170,6 +171,7 @@ void ADIEstate::AdoptTerrain(UPrimitiveComponent* Terrain)
 		UE_LOG(LogDIEstate, Log, TEXT("The ground's material: shared by the chunks built at run time"));
 	}
 	if (Terrain->GetMaterial(0) != GroundMid) Terrain->SetMaterial(0, GroundMid);
+	if (UDIShadowCache* Cache = UDIShadowCache::Get(this)) Cache->AddGround(Terrain);
 }
 
 void ADIEstate::ShareWith(AActor* Actor)
@@ -177,6 +179,12 @@ void ADIEstate::ShareWith(AActor* Actor)
 	if (!Actor || !GroundMid) return;
 	TArray<UPrimitiveComponent*> Prims;
 	Actor->GetComponents<UPrimitiveComponent>(Prims);
+	UDIShadowCache* Cache = UDIShadowCache::Get(this);
 	for (UPrimitiveComponent* P : Prims)
-		if (P && P->ComponentHasTag(TerrainTag) && P->GetMaterial(0) != GroundMid) P->SetMaterial(0, GroundMid);
+		if (P && P->ComponentHasTag(TerrainTag))
+		{
+			if (P->GetMaterial(0) != GroundMid) P->SetMaterial(0, GroundMid);
+			// (Its offset evaluated only while it does something: Map/DIShadowCache.)
+			if (Cache) Cache->AddGround(P);
+		}
 }

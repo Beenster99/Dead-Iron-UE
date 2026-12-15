@@ -108,7 +108,7 @@ int main()
 	std::vector<const Upgrade*> Role;
 	for (const Upgrade& U : B.List)
 		if (U.Family == "role" && (U.bCrane || U.bLegs || U.CraneMoment > 0)) Role.push_back(&U);
-	SIMTEST_CHECK(Role.size() >= 10, "ten cranes, booms, legs and counterweights in the list");
+	SIMTEST_CHECK(Role.size() >= 9, "nine cranes, booms, legs and counterweights in the list");
 	for (const Upgrade* U : Role)
 	{
 		if (U->bCrane)
@@ -124,7 +124,7 @@ int main()
 	}
 
 	// Each goes on every kind it is for (its home kinds), and the tool's crane block agrees with its row.
-	auto Kinds = {"ranger", "scout", "wayfarer", "carrier", "colossus", "drover", "surveyor", "thane"};
+	auto Kinds = {"ranger", "scout", "wayfarer", "carrier", "colossus", "drover", "surveyor"};
 	for (const char* K : Kinds)
 	{
 		Points P;

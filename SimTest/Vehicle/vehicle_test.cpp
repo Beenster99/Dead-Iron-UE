@@ -32,10 +32,8 @@ using namespace DeadIronSim;
 
 namespace
 {
-const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
-const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond",
-							  // (The Thane on her tracks: Tools/vehicle_sim/record_tracks.rec.ts.)
-							  "thane_settle", "thane_straight", "thane_pivot", "thane_levers", "thane_reverse", "thane_soft", "thane_grass_pivot", "thane_thrown", "thane_slack_throw", "thane_seized"};
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus"};
+const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond"};
 
 // How close she must stay to Dead Iron's own truck (the worst over the whole trace).
 struct Tolerance
@@ -156,6 +154,9 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 			Co->O["design"].O["temp"].N = 100;
 		}
 	if (!SIMTEST_CHECK(Spec.FromJson(SpecJ, &Err), ("spec loads " + Err).c_str())) return false;
+	// (Dead Iron's gears went in the instant the lever moved; Dead Iron UE's take their time (engine plan E4,
+	// Shift.inl). Her traces run on Dead Iron's.)
+	Spec.Gearbox.ShiftTime = 0;
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
 	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);

@@ -11,7 +11,7 @@
 //   - every KIND plays a set, at its own depth (Pitch: the rate at its idle, lower for bigger engines) with its own low
 //     note under it (Body) and its own starter note (CrankPitch);
 //   - the kind's revs are put into the recording's own (SetRpm): its idle is the recording's idle and its top a little
-//     over the top loop's, so a 2,200-rpm Thane and a 3,550-rpm Scout both run through all the loops;
+//     over the top loop's, so a 2,200-rpm heavy and a 3,550-rpm Scout both run through all the loops;
 //   - the crank loops are picked by how fast the engine model turns her over (a flat battery, a cold morning, a worn
 //     starter are heard as the model makes them), the catch by her coolant, and every start rolls its own small
 //     difference (StartJitter).
@@ -59,6 +59,16 @@ struct RecordedKind
 	double Body = 0.4;      // her low note: the loops an octave down under a low-pass
 	double CrankPitch = 1;  // her starter's note
 	uint32_t Seed = 1;      // her own starts' variety
+	// (Engine plan, 14 Dec 2026) Her running engine as engine cycles cut from a recording of her family (Granular.h,
+	// Data/Sounds/Engines/<Grains>_grains.json, Tools/sound/engine_extract.py --bank), played by the MetaSound
+	// MS_DIGranularEngine in place of the loops where both are there. GrainIdle: the bank's own idle rpm.
+	std::string Grains;
+	double GrainIdle = 0;
+	double GrainPitch = 1;   // the bank played deeper for a bigger engine of the same family (the person: bigger = deeper)
+	// (14 Dec 2026, the person) "For most of these more military vehicles there will be an increasing note which is
+	// from the diff/gearbox whine but this should be behind the main engine sound": her gear whine's level against the
+	// usual (Sim/TruckSound/Layers: it already rises with road speed through her shaft and louder with the torque).
+	double Whine = 1;
 };
 
 struct RecordedLayer

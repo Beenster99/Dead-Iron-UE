@@ -21,7 +21,7 @@ the game's own short words (no real makers' marks, unit markings or data plates)
 | Carrier | soviet | Soviet 6x6 lorry (Ural-375/ZIL-131) | deep dial pots with chrome rings, long black tumbler switches, pear knobs, PREHEAT/FAN INOP |
 | Colossus | soviet_heavy | Soviet heavy tractor (MAZ-537) | three flat spokes, rows of tumblers, rotary wiper switch, more lamps |
 | Drover | british_heavy | British heavy recovery (Scammell/Foden 6x6) | guarded toggles throughout, crane plate, EXH BRAKE/BEACON INOP |
-| Thane | afv | British tracked carrier (FV432) | no wheel, tiller bars with rubber grips, guarded toggles, BILGE PUMP/NBC FAN INOP |
+| (Thane: removed 14 Dec 2026) | afv | British tracked carrier (FV432) | no wheel, tiller bars with rubber grips, guarded toggles, BILGE PUMP/NBC FAN INOP |
 
 ## What it builds
 

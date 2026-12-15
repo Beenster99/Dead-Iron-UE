@@ -151,6 +151,19 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L)
 		{"Press the pedal in the cab: it sinks softly and comes up harder if you pump it.",
 			"The reservoir is full and no hose is wet, so it's air, not a leak.",
 			"Bleed her: brake fluid in hand at the master cylinder, hold Left mouse to pump fluid through until it comes without bubbles. Keep the reservoir topped up."}});
+	// (V3 M7b: the Surveyor III's air-assisted brakes.)
+	L.push_back({"weakAirCompressor", "Tired brake air compressor", "diagnose-brakes", 76,
+		"After a start the AIR gauge creeps up far slower than it should, and till it gets there the pedal is heavy and she stops weakly.",
+		"Her brake air compressor (on the side of her engine, driven by it) is worn: it pumps a fraction of the air it should.",
+		{"Start her with the gauge low and hold a fast idle on the hand throttle: a sound compressor has the gauge at 120 and the governor cutting out inside two minutes. A tired one is still creeping up.",
+			"Stop her with the gauge up and leave her two minutes: it holds (no leak), so it's the pump, not the line.",
+			"Order a new air compressor from the parts book. Bonnet open: undo its bolts with the torque wrench, lift it off the side of her engine and fit the new one."}});
+	L.push_back({"leakingBrakeAirLine", "Leaking brake air line", "diagnose-brakes", 77,
+		"A hiss from under her cab; the AIR gauge is slow to build and falls fast once she stops, and her brakes are weak.",
+		"Her brake air line is cracked at a union, so the air leaks out as fast as the compressor puts it in.",
+		{"Stop her with the gauge up and leave her two minutes, foot off the brake: the gauge falls.",
+			"Run her and put the listening rod on the air line under her cab, and on the reservoir: it hisses at the cracked union.",
+			"Order a new brake air line from the parts book, undo its unions with the spanner and fit the new one."}});
 	// ---- steering and suspension ----
 	L.push_back({"wornTrackRodEnd", "Worn track rod end", "diagnose-steering", 95,
 		"Free play in the steering: she wanders on the road and knocks over bumps.",

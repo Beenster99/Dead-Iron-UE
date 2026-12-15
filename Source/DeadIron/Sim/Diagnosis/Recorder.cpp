@@ -59,6 +59,9 @@ const char* TestOnHer(const std::string& Check)
 		{"overrun", "Drive her in third or higher, then lift right off the throttle."},
 		{"rear-jacked", "Jack her rear wheels clear, then at her wheel, running, first gear a moment."},
 		{"range-select", "At her wheel, stood still and running: move the range lever to low, or the front drive lever in, a moment."},
+		{"air-build", "At her wheel, the AIR gauge low: start her and hold a fast idle on the hand throttle for two minutes, stood still."},
+		{"air-hold", "The AIR gauge up: stop her engine and leave her two minutes, stood still, foot off the brake."},
+		{"air-listen", "Running: the listening rod on her brake air line, reservoir or air compressor a moment."},
 		{"shaft-spin", "Jack her rear wheels clear, then at her wheel, running, first gear a moment: the rear propeller shaft is watched turning."},
 		{"clutch-listen", "Running: the listening rod on her clutch housing or gearbox a moment."},
 		{"gearbox-level", "The torque wrench on her gearbox's level plug a moment."},
@@ -233,6 +236,7 @@ const std::vector<AimTest>& AimTests()
 		{"torch", {"radiator"}, "check:fins-look"},
 		{"", {"earthStrap"}, "check:earth-look"},
 		{"listeningRod", {"clutch", "releaseBearing", "gearbox"}, "check:clutch-listen"},
+		{"listeningRod", {"airLine", "airTank", "airCompressor"}, "check:air-listen"},
 		{"spanner", {"gearbox"}, "check:gearbox-level"},
 		{"spanner", {"axle*"}, "check:axle-level"},
 		{"", {"shaft*", "joint*"}, "check:shaft-twist"},
@@ -424,6 +428,9 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 		{SteerTurns >= 2, 0.0, "wheel-play"},
 		// (V3 M7) The range or front drive lever moved, stood still and running.
 		{bRun && bStill && (T.Range == 0 || T.FourWD), 1.0, "range-select"},
+		// (V3 M7b) The air gauge watched building at a fast idle, and holding with her stopped.
+		{T.AirKit && bRun && bStill && T.HandThrottle > 0.2, 120.0, "air-build"},
+		{T.AirKit && !bRun && bStill && T.Run.Air > 2.0, 120.0, "air-hold"},
 	};
 	for (int i = 0; i < NDriveTests; i++)
 	{

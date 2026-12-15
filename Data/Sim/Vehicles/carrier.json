@@ -350,6 +350,8 @@
   "brakeOut": 0.25
  },
  "gearbox": {
+  "shiftTime": 1.5,
+  "synchro": false,
   "gears": [
    -9.2,
    0,

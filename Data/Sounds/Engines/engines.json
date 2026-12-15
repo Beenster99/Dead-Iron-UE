@@ -179,71 +179,581 @@
    },
    "wander_from": 1300,
    "wander_depth": 0.004
+  },
+  "diesel4": {
+   "idle_rpm": 610,
+   "top_rpm": 1322,
+   "loops": [
+    {
+     "name": "diesel4_idle",
+     "rpm": 610,
+     "gain": 1.0,
+     "seconds": 2.996,
+     "two_heads": true
+    },
+    {
+     "name": "diesel4_rev1",
+     "rpm": 801,
+     "gain": 1.0,
+     "seconds": 4.693,
+     "two_heads": true
+    },
+    {
+     "name": "diesel4_rev2",
+     "rpm": 1042,
+     "gain": 1.0,
+     "seconds": 3.61,
+     "two_heads": true
+    },
+    {
+     "name": "diesel4_rev3",
+     "rpm": 1322,
+     "gain": 1.0,
+     "seconds": 2.844,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "diesel4_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel4_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel4_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel4_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel4_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "diesel4_catch_warm",
+     "when": "warm",
+     "seconds": 3.4
+    },
+    {
+     "name": "diesel4_catch_hot",
+     "when": "hot",
+     "seconds": 3.269
+    },
+    {
+     "name": "diesel4_catch_cold",
+     "when": "cold",
+     "seconds": 3.335
+    }
+   ],
+   "shots": {
+    "stop": "diesel4_stop",
+    "stall": "diesel4_stall"
+   },
+   "wander_from": 801,
+   "wander_depth": 0.004,
+   "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): diesel-4cyl-idle, diesel-4cyl-rev-range, diesel-4cyl-startup, diesel-4cyl-startup-fail, diesel-4cyl-startup-fail2"
+  },
+  "diesel6": {
+   "idle_rpm": 527,
+   "top_rpm": 1107,
+   "loops": [
+    {
+     "name": "diesel6_idle",
+     "rpm": 527,
+     "gain": 1.0,
+     "seconds": 2.381,
+     "two_heads": true
+    },
+    {
+     "name": "diesel6_rev1",
+     "rpm": 671,
+     "gain": 1.0,
+     "seconds": 15.193,
+     "two_heads": true
+    },
+    {
+     "name": "diesel6_rev2",
+     "rpm": 872,
+     "gain": 1.0,
+     "seconds": 11.687,
+     "two_heads": true
+    },
+    {
+     "name": "diesel6_rev3",
+     "rpm": 1107,
+     "gain": 1.0,
+     "seconds": 9.208,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "diesel6_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel6_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel6_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel6_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel6_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "diesel6_catch_hot",
+     "when": "hot",
+     "seconds": 2.754
+    },
+    {
+     "name": "diesel6_catch_warm",
+     "when": "warm",
+     "seconds": 6.347
+    },
+    {
+     "name": "diesel6_catch_cold",
+     "when": "cold",
+     "seconds": 6.282
+    }
+   ],
+   "shots": {
+    "stop": "diesel6_stop",
+    "stall": "diesel6_stall"
+   },
+   "wander_from": 671,
+   "wander_depth": 0.004,
+   "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): diesel-6cyl-idle, diesel-6cyl-rev-range, diesel-6cyl-startup, diesel-6cyl-startup2"
+  },
+  "diesel8": {
+   "idle_rpm": 362,
+   "top_rpm": 966,
+   "loops": [
+    {
+     "name": "diesel8_idle",
+     "rpm": 362,
+     "gain": 1.0,
+     "seconds": 3.062,
+     "two_heads": true
+    },
+    {
+     "name": "diesel8_rev1",
+     "rpm": 585,
+     "gain": 1.0,
+     "seconds": 7.186,
+     "two_heads": true
+    },
+    {
+     "name": "diesel8_rev2",
+     "rpm": 761,
+     "gain": 1.0,
+     "seconds": 5.528,
+     "two_heads": true
+    },
+    {
+     "name": "diesel8_rev3",
+     "rpm": 966,
+     "gain": 1.0,
+     "seconds": 4.355,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "diesel8_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel8_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel8_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel8_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "diesel8_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "diesel8_catch_cold",
+     "when": "cold",
+     "seconds": 17.941
+    },
+    {
+     "name": "diesel8_catch_warm",
+     "when": "warm",
+     "seconds": 5.427
+    },
+    {
+     "name": "diesel8_catch_hot",
+     "when": "hot",
+     "seconds": 5.218
+    }
+   ],
+   "shots": {
+    "stop": "diesel8_stop",
+    "stall": "diesel8_stall"
+   },
+   "wander_from": 585,
+   "wander_depth": 0.004,
+   "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): diesel-8cyl-idle, diesel-8cyl-revs, diesel-8cyl-cold-start2, diesel-8cyl-cold-start, diesel-8cyl-start-fail, diesel-8cyl-start-fail2"
+  },
+  "petrol4": {
+   "idle_rpm": 685,
+   "top_rpm": 2009,
+   "loops": [
+    {
+     "name": "petrol4_idle",
+     "rpm": 685,
+     "gain": 1.0,
+     "seconds": 2.527,
+     "two_heads": true
+    },
+    {
+     "name": "petrol4_rev1",
+     "rpm": 1217,
+     "gain": 1.0,
+     "seconds": 3.09,
+     "two_heads": true
+    },
+    {
+     "name": "petrol4_rev2",
+     "rpm": 1583,
+     "gain": 1.0,
+     "seconds": 2.377,
+     "two_heads": true
+    },
+    {
+     "name": "petrol4_rev3",
+     "rpm": 2009,
+     "gain": 1.0,
+     "seconds": 1.873,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "petrol4_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrol4_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrol4_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrol4_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrol4_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "petrol4_catch_warm",
+     "when": "warm",
+     "seconds": 10.23
+    },
+    {
+     "name": "petrol4_catch_hot",
+     "when": "hot",
+     "seconds": 9.837
+    },
+    {
+     "name": "petrol4_catch_cold",
+     "when": "cold",
+     "seconds": 10.166
+    }
+   ],
+   "shots": {
+    "stop": "petrol4_stop",
+    "stall": "petrol4_stall"
+   },
+   "wander_from": 1217,
+   "wander_depth": 0.004,
+   "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): petrol-4cyl-idle, petrol-4cyl-revs"
+  },
+  "petrolv8": {
+   "idle_rpm": 350,
+   "top_rpm": 759,
+   "loops": [
+    {
+     "name": "petrolv8_idle",
+     "rpm": 350,
+     "gain": 1.0,
+     "seconds": 3.311,
+     "two_heads": true
+    },
+    {
+     "name": "petrolv8_rev1",
+     "rpm": 460,
+     "gain": 1.0,
+     "seconds": 14.594,
+     "two_heads": true
+    },
+    {
+     "name": "petrolv8_rev2",
+     "rpm": 598,
+     "gain": 1.0,
+     "seconds": 11.226,
+     "two_heads": true
+    },
+    {
+     "name": "petrolv8_rev3",
+     "rpm": 759,
+     "gain": 1.0,
+     "seconds": 8.845,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "petrolv8_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrolv8_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrolv8_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrolv8_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "petrolv8_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "petrolv8_catch_cold",
+     "when": "cold",
+     "seconds": 7.641
+    },
+    {
+     "name": "petrolv8_catch_warm",
+     "when": "warm",
+     "seconds": 4.096
+    },
+    {
+     "name": "petrolv8_catch_hot",
+     "when": "hot",
+     "seconds": 2.667
+    }
+   ],
+   "shots": {
+    "stop": "petrolv8_stop",
+    "stall": "petrolv8_stall"
+   },
+   "wander_from": 460,
+   "wander_depth": 0.004,
+   "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): petrol-v8-idle, petrol-v8-revs, petrol-v8-cold-startup2, petrol-v8-cold-startup, petrol-v8-startup"
+  },
+  "lr101v8": {
+   "idle_rpm": 455,
+   "top_rpm": 902,
+   "loops": [
+    {
+     "name": "lr101v8_idle",
+     "rpm": 455,
+     "gain": 1.0,
+     "seconds": 2.0,
+     "two_heads": true
+    },
+    {
+     "name": "lr101v8_rev1",
+     "rpm": 546,
+     "gain": 1.0,
+     "seconds": 14.594,
+     "two_heads": true
+    },
+    {
+     "name": "lr101v8_rev2",
+     "rpm": 711,
+     "gain": 1.0,
+     "seconds": 11.226,
+     "two_heads": true
+    },
+    {
+     "name": "lr101v8_rev3",
+     "rpm": 902,
+     "gain": 1.0,
+     "seconds": 8.845,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "lr101v8_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101v8_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101v8_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101v8_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101v8_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "lr101v8_catch_cold",
+     "when": "cold",
+     "seconds": 7.641
+    },
+    {
+     "name": "lr101v8_catch_warm",
+     "when": "warm",
+     "seconds": 4.096
+    },
+    {
+     "name": "lr101v8_catch_hot",
+     "when": "hot",
+     "seconds": 2.667
+    }
+   ],
+   "shots": {
+    "stop": "lr101v8_stop",
+    "stall": "lr101v8_stall"
+   },
+   "wander_from": 546,
+   "wander_depth": 0.004,
+   "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): lr101-idle, petrol-v8-revs, petrol-v8-cold-startup2, petrol-v8-cold-startup, petrol-v8-startup"
   }
  },
  "kinds": {
   "scout": {
-   "set": "scout",
+   "set": "petrol4",
    "pitch": 1.0,
-   "body": 0.3,
+   "body": 0.0,
    "crank_pitch": 1.0,
-   "seed": 186
-  },
-  "wayfarer": {
-   "set": "scout",
-   "pitch": 0.95,
-   "body": 0.34,
-   "crank_pitch": 0.98,
-   "seed": 237
-  },
-  "gunner": {
-   "set": "lr101",
-   "pitch": 1.0,
-   "body": 0.3,
-   "crank_pitch": 1.0,
-   "seed": 152
-  },
-  "ranger": {
-   "set": "scout",
-   "pitch": 0.9,
-   "body": 0.42,
-   "crank_pitch": 0.95,
    "seed": 169
   },
+  "wayfarer": {
+   "set": "diesel8",
+   "pitch": 1.0,
+   "body": 0.15,
+   "crank_pitch": 1.0,
+   "seed": 211,
+   "whine_db": 8
+  },
+  "gunner": {
+   "set": "lr101v8",
+   "pitch": 1.0,
+   "body": 0.1,
+   "crank_pitch": 1.0,
+   "seed": 101,
+   "whine_db": 6
+  },
+  "ranger": {
+   "set": "diesel6",
+   "pitch": 1.0,
+   "body": 0.15,
+   "crank_pitch": 1.0,
+   "seed": 401,
+   "whine_db": 8
+  },
   "carrier": {
-   "set": "scout",
-   "pitch": 0.86,
-   "body": 0.5,
-   "crank_pitch": 0.92,
-   "seed": 101
+   "set": "diesel6",
+   "pitch": 0.97,
+   "body": 0.2,
+   "crank_pitch": 0.97,
+   "seed": 503,
+   "whine_db": 8
   },
   "surveyor": {
-   "set": "scout",
-   "pitch": 0.86,
-   "body": 0.5,
-   "crank_pitch": 0.92,
-   "seed": 203
+   "set": "diesel6",
+   "pitch": 0.97,
+   "body": 0.2,
+   "crank_pitch": 0.97,
+   "seed": 601,
+   "whine_db": 8
   },
   "drover": {
-   "set": "scout",
-   "pitch": 0.82,
-   "body": 0.56,
-   "crank_pitch": 0.88,
-   "seed": 135
+   "set": "diesel6",
+   "pitch": 0.94,
+   "body": 0.25,
+   "crank_pitch": 0.95,
+   "seed": 709,
+   "whine_db": 8
   },
   "colossus": {
-   "set": "scout",
-   "pitch": 0.78,
-   "body": 0.62,
-   "crank_pitch": 0.86,
-   "seed": 118
-  },
-  "thane": {
-   "set": "scout",
-   "pitch": 0.75,
-   "body": 0.7,
-   "crank_pitch": 0.84,
-   "seed": 220
+   "set": "diesel8",
+   "pitch": 0.88,
+   "body": 0.3,
+   "crank_pitch": 0.9,
+   "seed": 307,
+   "whine_db": 8
   }
  }
 }

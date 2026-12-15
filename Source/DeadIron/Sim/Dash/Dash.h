@@ -27,7 +27,9 @@ using DeadIronSim::V3;
 // The five dials, in the order Data/Fix/works.json lists them (and the HUD draws them).
 enum EDial : int { Oil = 0, Water = 1, Volts = 2, Fuel = 3, Revs = 4, DialCount = 5,
 	// (V4 vehicle upgrades: gauges bolted to her cab console, each its own face in the picture's third row.)
-	Tilt = 6, OilTemp = 7, Wade = 8, AllDials = 9 };
+	Tilt = 6, OilTemp = 7, Wade = 8,
+	// (V3 M7b) the Surveyor III's brake air pressure gauge, the fourth row's first face.
+	Air = 9, AllDials = 10 };
 // The three warning lamps over the first three small dials (Sim/Fix GaugeReadings' bits 1, 2, 4).
 enum ELamp : int { LampOil = 0, LampTemp = 1, LampCharge = 2, LampCount = 3 };
 
@@ -72,7 +74,8 @@ struct DialScale
 };
 std::vector<DialScale> Scales(const DialTuning& T);
 // (V4) The upgrade gauges' scales: tilt (degrees she leans, her right side down to the right: 40 either
-// way), oil temperature (deg C 40..160) and wading depth (m of water at her deepest wheel, 0..2).
+// way), oil temperature (deg C 40..160) and wading depth (m of water at her deepest wheel, 0..2); and (V3 M7b)
+// the Surveyor III's brake air (lb/sq in 0..150, red under her low-air warning).
 std::vector<DialScale> GaugeScales();
 
 // What a dial reads as a share of its scale (0..1): oil bar 0..6, water deg C 40..120, volts 16..32,
@@ -91,9 +94,10 @@ struct Atlas
 {
 	int Tile = 256;
 	int Width() const { return Tile * 3; }
-	int Height() const { return Tile * 3; }
+	int Height() const { return Tile * 4; }
 	std::vector<uint8_t> Rgba;
-	// (Three rows: the five dials and the jewel, then the V4 gauges: Tilt, OilTemp and Wade are tiles 6..8.)
+	// (Four rows: the five dials and the jewel, then the V4 gauges: Tilt, OilTemp and Wade are tiles 6..8,
+	// then the V3 air gauge, tile 9.)
 	// Where a tile is in the picture's 0..1 (u right, v down).
 	void TileUv(int Index, double& U0, double& V0, double& U1, double& V1) const;
 	uint32_t Pixel(int X, int Y) const;   // 0xRRGGBBAA
@@ -145,7 +149,10 @@ struct GaugeSpot
 	double Radius = 0.022;
 	V3 Right{1, 0, 0}, Up{0, 1, 0}, Out{0, 0, 1};
 };
-// "tilt", "oilTemp", "wade" (else false).
+// Turns a gauge's face to look along Out (design frame, towards the driver), its twelve o'clock as near
+// straight up as that allows (a dash panel leaning back).
+void FaceAlong(GaugeSpot& G, const V3& Out);
+// "tilt", "oilTemp", "wade", "air" (else false).
 bool GaugeOf(const std::string& Name, EDial& Out);
 // Its face as a quad (the same corners and u, v as a dash's), its needle's pivot and length.
 Quad GaugeQuad(const GaugeSpot& G, const Atlas& A, const DashTuning& T);

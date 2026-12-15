@@ -96,6 +96,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "strap" || K == "ratchetstrap") return V(-30, -20, 0, 30, 14, -24);   // (both by their roll)
 	if (K == "oilcan") return V(0, -10, 0, 36, 17, -15);
 	if (K == "filler") return V(-25, -10, 0, 38, 16, -18);
+	if (K == "sander") return V(-15, -10, 0, 38, 16, -20);   // (the filler's sanding stage: palm on its dome, the pad down and ahead)
 	if (K == "hammer") return V(15, -14, 0, 38, 18, -16);   // (up and ready, its face ahead)
 	if (K == "ram") return V(-10, -15, 0, 50, 22, -26);
 	// (0.6.0's 62 cm ahead was past his reach; 0.7.0's 32 cm down hung it under the frame: grip_test.)

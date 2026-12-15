@@ -85,6 +85,8 @@ struct FDIFixView
 	UPROPERTY() float GaugeFuel = 0.f;
 	// (V4 vehicle upgrades) Her oil's temperature, C, for an oil temperature gauge fitted to her.
 	UPROPERTY() float GaugeOilTemp = 12.f;
+	// (V3 M7b) The Surveyor III's brake air, lb/sq in, for her cab's air gauge.
+	UPROPERTY() float GaugeAir = 0.f;
 	UPROPERTY() uint8 Lamps = 0; // 1 oil, 2 water, 4 charge
 	// The engine, for her sound and smoke: revs, the rack (0..1), turning over, firing.
 	UPROPERTY() float Rpm = 0.f;

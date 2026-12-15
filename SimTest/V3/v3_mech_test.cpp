@@ -66,6 +66,7 @@ struct Rig
 	{
 		T = Sim->NewTruck("pilot", 0, 0, 0, Ground);
 		T.Variant = "v3";
+		T.AirKit = bAirKit;   // (as ADITruck sets it for the Surveyor III: V3 M7b)
 		DealCondition(T, F, Fix, "healthy", Rand());
 		for (const std::string& G : GameFaults)
 			if (const FaultDef* D = FaultById(G)) D->Deal(T, F, Fix, Rand());
@@ -122,6 +123,38 @@ struct Rig
 		T.Throttle = 0;
 		return (T.Pos - From).Length();
 	}
+	// (V3 M7b) Her brakes plumbed for air, as the Surveyor III's (false: a plain Surveyor's).
+	bool bAirKit = true;
+	double Speed0 = 0;   // (her speed when Cruise ended)
+	// From the tank empty, started and held at a fast idle: seconds until the governor first cuts out (Most if never).
+	double AirUp(double Most = 600)
+	{
+		T.Run.Air = 0;
+		T.Run.AirUnloaded = false;
+		if (!StartsAndRuns()) return -1;
+		T.Run.Air = 0;
+		T.Run.AirUnloaded = false;
+		T.HandThrottle = 0.4;
+		for (int k = 0; k < int(Most); k++)
+		{
+			Run(1);
+			if (T.Run.AirUnloaded) return k + 1;
+		}
+		return Most;
+	}
+	// Rolling at about 6 m/s in third, a full push of the brake with this much air in her tank: how far she goes (m).
+	double StopWith(double AirBar)
+	{
+		if (Cruise() <= 0) return 0;
+		T.Throttle = 0;
+		T.Gear = 0;
+		T.Run.Air = AirBar;
+		T.Brake = 1;
+		const V3 From = T.Pos;
+		for (int k = 0; k < 30 * 60 && std::fabs(T.Speed) > 0.05; k++) Run(1.0 / 60);
+		T.Brake = 0;
+		return (T.Pos - From).Length();
+	}
 	// The same pull with her range and front drive levers set first (Range 1 high, 0 low).
 	double PullIn(int Range, bool bFourWD)
 	{
@@ -139,6 +172,7 @@ struct Rig
 		Run(8);
 		T.Gear = 3;
 		Run(20);
+		Speed0 = T.Speed;
 		return std::fabs(T.Speed);
 	}
 	// Started, then worked hard for a while: full throttle in second (on the flat, so she keeps going), Seconds long.
@@ -341,6 +375,55 @@ int main()
 		SIMTEST_CHECK(SoundShake == 0, "a sound shaft doesn't shake her");
 		SIMTEST_CHECK(Now > 0 && Road > 0.4 && Road > Now * 3, "F057: a bent shaft shakes her, more the faster she goes");
 		SIMTEST_CHECK(Bent <= Sound && Bent > Sound * 0.9, "F057: and drags a little, not like a brake on");
+	}
+
+	SIMTEST_SECTION("M7b: air-assisted brakes");
+	{
+		namespace RG = DeadIronSim::RunningGear;
+		G.New({});
+		const double Up = G.AirUp();
+		double Lo = 99, Hi = 0;
+		for (int k = 0; k < 240; k++)
+		{
+			G.Run(1);
+			Lo = std::min(Lo, G.T.Run.Air);
+			Hi = std::max(Hi, G.T.Run.Air);
+		}
+		std::printf("  air from empty at a fast idle: cut-out at %.0f s; then it cycles %.2f..%.2f bar (%.0f..%.0f lb/sq in)\n", Up, Lo, Hi, Lo * 14.5, Hi * 14.5);
+		SIMTEST_CHECK(Up > 30 && Up < 100, "a sound compressor fills her tank to cut-out well inside two minutes");
+		SIMTEST_CHECK(Lo > RG::AirCutIn() - 0.3 && Hi < RG::AirCutOut() + 0.2, "the governor holds it between cut-in and cut-out");
+		SIMTEST_CHECK(std::fabs(RG::AirGaugePsi(G.Spec, G.T) - G.T.Run.Air * 14.5038) < 1e-6, "the AIR gauge reads her tank in lb/sq in");
+		G.New({});
+		const double Full = G.StopWith(RG::AirCutOut());
+		G.New({});
+		const double Empty = G.StopWith(0);
+		std::printf("  stopping from %.1f m/s: tank full %.1f m, tank empty %.1f m\n", std::fabs(G.Speed0), Full, Empty);
+		SIMTEST_CHECK(Full > 0 && Empty > Full * 1.3, "with no air her brakes are heavy and weak: she stops much longer");
+		G.New({"weakAirCompressor"});
+		const double Weak = G.AirUp();
+		G.New({"leakingBrakeAirLine"});
+		const double Leak = G.AirUp();
+		std::printf("  to cut-out: tired compressor %.0f s, leaking line %.0f s (600: never)\n", Weak, Leak);
+		SIMTEST_CHECK(Weak > 120, "F068: a tired compressor takes far longer than two minutes");
+		SIMTEST_CHECK(Leak > 120, "F069: a leaking line is slow to build, or never gets there");
+		auto Holds = [&](const std::vector<std::string>& F) {
+			G.New(F);
+			G.T.Run.Air = RG::AirCutOut();
+			G.Run(120);
+			return RG::AirCutOut() - G.T.Run.Air;
+		};
+		const double SoundDrop = Holds({}), LeakDrop = Holds({"leakingBrakeAirLine"}), WeakDrop = Holds({"weakAirCompressor"});
+		std::printf("  stopped two minutes from cut-out, lost: sound %.2f bar, leaking line %.2f, tired compressor %.2f\n", SoundDrop, LeakDrop, WeakDrop);
+		SIMTEST_CHECK(SoundDrop < 0.3 && WeakDrop < 0.3 && LeakDrop > 1.0, "F069: only the leaking line lets the gauge fall, stopped");
+		G.New({"leakingBrakeAirLine"});
+		G.T.Run.Air = RG::AirCutOut();
+		SIMTEST_CHECK(RG::AirHiss(G.Spec, G.T) > 0.5, "F069: and it hisses with the tank up");
+		// A plain Surveyor, not plumbed for air: her brakes as ever, nothing filled.
+		G.bAirKit = false;
+		G.New({});
+		G.AirUp(60);
+		SIMTEST_CHECK(G.T.Run.Air == 0 && RG::AirAssist(G.Spec, G.T) == 1.0 && RG::AirGaugePsi(G.Spec, G.T) == 0, "a plain Surveyor has no air system: her brakes as before");
+		G.bAirKit = true;
 	}
 
 	SIMTEST_SECTION("M6: how the pilot arrives (Data/V3/arrival.json)");

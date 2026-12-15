@@ -295,6 +295,52 @@ std::string Backplates(const Bench& B)
 	return "dry";
 }
 
+// (V3 M7b) The air-assisted brakes: the AIR gauge read in the cab, the reservoir listened to.
+bool AirBrakes(const Bench& B) { return B.T.AirKit && B.Spec->HasSlot("airTank") && RG::HasAirBrakes(*B.Spec, B.T); }
+
+// From a low tank, started and held at a fast idle: does the gauge reach the governor's cut-out in two minutes
+// (a sound compressor's well inside it), later, or never?
+std::string AirBuild(const Bench& B0)
+{
+	if (!AirBrakes(B0)) return "";
+	Bench B = B0;
+	B.T.Run.Air = 0;
+	B.T.Run.AirUnloaded = false;
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
+	B.T.HandThrottle = 0.4;
+	for (int k = 0; k < 8 * 60; k++)
+	{
+		B.Run(1.0);
+		if (B.T.Run.AirUnloaded) return k < 120 ? "builds" : "slow";
+		if (!B.T.Engine.Running) return "";
+	}
+	return "never";
+}
+
+// The gauge up, her engine stopped and left two minutes, foot off the brake: does it hold?
+std::string AirHold(const Bench& B0)
+{
+	if (!AirBrakes(B0)) return "";
+	Bench B = B0;
+	B.T.Stop = true;
+	B.T.Starter = false;
+	B.T.Brake = 0;
+	B.Run(5);
+	B.T.Run.Air = RG::AirCutOut();
+	B.T.Run.LastBrake = 0;
+	B.Run(120);
+	return B.T.Run.Air < RG::AirCutOut() - 0.7 ? "falls" : "holds";
+}
+
+// The listening rod on the air line and reservoir, the tank up: a cracked union hisses.
+std::string AirListen(const Bench& B0)
+{
+	if (!AirBrakes(B0)) return "";
+	Bench B = B0;
+	B.T.Run.Air = RG::AirCutOut();
+	return RG::AirHiss(*B.Spec, B.T) > 0.2 ? "hisses" : "quiet";
+}
+
 // Rocking the steering wheel to and fro, the road wheels on the ground: how far before they move.
 std::string WheelPlay(const Bench& B)
 {
@@ -361,6 +407,9 @@ void AddRunningObservers(ObserverTable& T)
 	T.Add("drums-look", &DrumsLook);
 	T.Add("wheel-turn", &WheelTurn);
 	T.Add("backplates", &Backplates);
+	T.Add("air-build", &AirBuild);
+	T.Add("air-hold", &AirHold);
+	T.Add("air-listen", &AirListen);
 	T.Add("wheel-play", &WheelPlay);
 	T.Add("rod-ends", &RodEnds);
 	T.Add("drop-arm", &DropArm);

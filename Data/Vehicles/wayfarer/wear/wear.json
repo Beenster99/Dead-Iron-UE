@@ -1388,10 +1388,10 @@
   },
   "wiperR": {
    "area_m2": 0.0361,
-   "cover": 0.16,
-   "glb": "ac6f2669ae466437",
+   "cover": 0.162,
+   "glb": "6e04e62a7c603729",
    "res": 256,
-   "src": "a16c3e22ed4573e3"
+   "src": "9ba89c3de7d4d957"
   }
  },
  "version": 2

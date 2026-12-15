@@ -69,7 +69,7 @@ int main()
 		SIMTEST_NEAR(R.UpgradeAllowanceKg, A, 0.5, (Kind + ": her register knows her allowance").c_str());
 
 		// Every upgrade: a place on her exactly where the rules say it fits, at that point.
-		bool bHasEngine = R.Find("engine") != nullptr || Kind == "thane";
+		bool bHasEngine = R.Find("engine") != nullptr;
 		for (const Upgrade& U : B.List)
 		{
 			const FitResult F = Fits(U, Kind, P, bHasEngine, bSim ? &Sim : nullptr);
@@ -90,9 +90,8 @@ int main()
 
 	SIMTEST_SECTION("Refused, with the reason");
 	{
-		Points Ranger, Thane;
+		Points Ranger;
 		Ranger.LoadFile("Data/Vehicles/ranger/points.json");
-		Thane.LoadFile("Data/Vehicles/thane/points.json");
 		Upgrade Heavy = *B.Find("helperSprings");
 		Heavy.Mass = 900;
 		FitResult F = Fits(Heavy, "ranger", Ranger, true);
@@ -101,8 +100,6 @@ int main()
 		Big.Size[0] = 3.0;
 		F = Fits(Big, "ranger", Ranger, true);
 		SIMTEST_CHECK(!F && F.Why == "too big for her rear axle", ("too big: \"" + F.Why + "\"").c_str());
-		F = Fits(*B.Find("helperSprings"), "thane", Thane, true);
-		SIMTEST_CHECK(!F && F.Why == "she has no axle to bolt it to", ("the tank has no axles: \"" + F.Why + "\"").c_str());
 		Upgrade Home = *B.Find("helperSprings");
 		Home.Home = {"carrier"};
 		SIMTEST_CHECK(!Fits(Home, "ranger", Ranger, true) && Fits(Home, "ranger", Ranger, true).Why == "only for carrier", "a home upgrade is only for its own trucks");

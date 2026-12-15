@@ -192,10 +192,6 @@ int main(int argc, char** argv)
 		SIMTEST_CHECK(bool(Fits(*B.Find("frontLocker"), "wayfarer", Wayfarer, true, &W)), "a Wayfarer's isn't: she takes the locker");
 		const FitResult T = Fits(*B.Find("twinRears"), "scout", Scout, true, &S);
 		SIMTEST_CHECK(!T && T.Why.find("too heavy for her rear wheels") == 0, ("twin rears are too heavy for a Scout: \"" + T.Why + "\"").c_str());
-		Points Thane;
-		Thane.LoadFile("Data/Vehicles/thane/points.json");
-		const FitResult N = Fits(*B.Find("mudTyres"), "thane", Thane, true);
-		SIMTEST_CHECK(!N && N.Why == "she has no wheels to bolt it to", ("the tank has no wheels: \"" + N.Why + "\"").c_str());
 	}
 
 	const auto Plainest = Make("ranger", {});

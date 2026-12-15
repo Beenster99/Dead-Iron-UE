@@ -1445,6 +1445,43 @@ Q: Shine the torch on the inside of each rear wheel, at the brake's backplate.
 | Dry (a sound truck) | wornShoes, seizedShoe, oilyShoes, brakeFluidLeak, airInBrakes |
 | Wet with oil | leakingAxleSeal |
 
+## Her air gauge is wrong
+
+The AIR gauge on her dash builds slowly after a start, or falls once she stops, and her brakes are heavy and weak till it's up.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| weakAirCompressor | Her brake air compressor, driven off her engine, pumps the reservoir up for the air that helps her brake pedal. |  |
+| leakingBrakeAirLine | The brake air line takes the compressor's air to the reservoir under her cab and on to the brake booster by the master cylinder. |  |
+
+Q: With the AIR gauge low (stood a night), start her and hold a fast idle on the hand throttle, stood still. Does the gauge reach about 120, the governor cutting out, inside two minutes?
+
+> Why we ask: Her engine drives the brake air compressor; a sound one fills the reservoir to the governor's cut-out well inside two minutes. A tired pump, or a line leaking as fast as it fills, is slow or never gets there.
+
+| Answer | Still suspected |
+|---|---|
+| Up to 120 inside two minutes (a sound truck) | none of these |
+| It gets there, but slowly | weakAirCompressor, leakingBrakeAirLine |
+| It stops short and never gets there | weakAirCompressor, leakingBrakeAirLine |
+
+Q: With the AIR gauge up, stop her engine and leave her two minutes, foot off the brake. Does the gauge hold?
+
+> Why we ask: With the engine stopped nothing fills the reservoir, so a gauge that falls is air getting out: a leak in the line or at a union.
+
+| Answer | Still suspected |
+|---|---|
+| It holds (a sound truck) | weakAirCompressor |
+| It falls | leakingBrakeAirLine |
+
+Q: Running, the AIR gauge up: put the listening rod on the brake air line and the reservoir under her cab. Any hiss?
+
+> Why we ask: Air escaping at a cracked union hisses where it leaks, loudest with the reservoir full.
+
+| Answer | Still suspected |
+|---|---|
+| Quiet (a sound truck) | weakAirCompressor |
+| It hisses | leakingBrakeAirLine |
+
 ## Her steering or springs are wrong
 
 Play in the steering wheel, she wanders or knocks, a corner sits low, or she bounces on.
@@ -1510,143 +1547,6 @@ Q: Put your empty hand on each damper: you lean on that corner and let go.
 |---|---|
 | It settles at once (a sound truck) | wornShackle, wornTrackRodEnd, wornSteeringBox, brokenLeaf |
 | One bounces on | leakingDamper |
-
-## A track keeps coming off
-
-A track is off her, or keeps coming off on a turn.
-
-| Suspect | What the part does | How to fix |
-|---|---|---|
-| thrownTrack | Each track runs round a drive sprocket, an idler and the road wheels. Thrown, it has ridden off the sprocket. |  |
-| brokenTrack | A track is a loop of steel links joined by pins. One parted, the track lies off her. |  |
-| slackTrack | The tensioner is a grease ram on the idler's arm that keeps the track tight. |  |
-| wornSprocket | The drive sprocket's teeth pull the track round by its links. |  |
-
-Q: Walk round to the track that came off. Where is it?
-
-> Why we ask: A track rides off its sprocket when it is slack and turned hard; one that has parted at a link has to be joined before it can go back on.
-
-| Answer | Still suspected |
-|---|---|
-| It's on her (a sound truck) | slackTrack, wornSprocket |
-| Off the sprocket, in one piece | thrownTrack |
-| Lying off her, parted at a link | brokenTrack |
-
-Q: Look at the track's top run midway between the wheels. How much does it sag?
-
-> Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
-
-| Answer | Still suspected |
-|---|---|
-| A few centimetres (a sound truck) | wornSprocket |
-| A hand's breadth or more | slackTrack |
-| Nothing to measure: it's off | thrownTrack, brokenTrack |
-
-Q: Put the torque wrench on that track's tensioner and take it up. Does it hold?
-
-> Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
-
-| Answer | Still suspected |
-|---|---|
-| It takes up and holds (a sound truck) | wornSprocket |
-| Grease weeps out round the ram; it won't hold | slackTrack |
-| Can't: the track's off | thrownTrack, brokenTrack |
-
-Q: Look at the drive sprocket's teeth.
-
-> Why we ask: Sprocket teeth wear on the side that drives. Worn hooked, they let the track's links climb them: it jumps a tooth with a clack, and a slack track rides off.
-
-| Answer | Still suspected |
-|---|---|
-| Square-topped (a sound truck) | thrownTrack, brokenTrack, slackTrack |
-| Hooked and sharp | wornSprocket |
-
-## A clack or slap from her tracks
-
-A loud clack or a slapping from a track as she pulls.
-
-| Suspect | What the part does | How to fix |
-|---|---|---|
-| slackTrack | The tensioner is a grease ram on the idler's arm that keeps the track tight. |  |
-| wornSprocket | The drive sprocket's teeth pull the track round by its links. |  |
-
-Q: Look at the track's top run midway between the wheels. How much does it sag?
-
-> Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
-
-| Answer | Still suspected |
-|---|---|
-| A few centimetres (a sound truck) | wornSprocket |
-| A hand's breadth or more | slackTrack |
-| Nothing to measure: it's off | none of these |
-
-Q: Put the torque wrench on that track's tensioner and take it up. Does it hold?
-
-> Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
-
-| Answer | Still suspected |
-|---|---|
-| It takes up and holds (a sound truck) | wornSprocket |
-| Grease weeps out round the ram; it won't hold | slackTrack |
-| Can't: the track's off | none of these |
-
-Q: Look at the drive sprocket's teeth.
-
-> Why we ask: Sprocket teeth wear on the side that drives. Worn hooked, they let the track's links climb them: it jumps a tooth with a clack, and a slack track rides off.
-
-| Answer | Still suspected |
-|---|---|
-| Square-topped (a sound truck) | slackTrack |
-| Hooked and sharp | wornSprocket |
-
-## She pulls to one side (tracks)
-
-Driving straight, she drags round to one side and labours.
-
-| Suspect | What the part does | How to fix |
-|---|---|---|
-| thrownTrack | Each track runs round a drive sprocket, an idler and the road wheels. Thrown, it has ridden off the sprocket. |  |
-| brokenTrack | A track is a loop of steel links joined by pins. One parted, the track lies off her. |  |
-| seizedRoadWheel | The road wheels carry her weight on the track, each on its own bearing. |  |
-
-Q: Walk round to the track that came off. Where is it?
-
-> Why we ask: A track rides off its sprocket when it is slack and turned hard; one that has parted at a link has to be joined before it can go back on.
-
-| Answer | Still suspected |
-|---|---|
-| It's on her (a sound truck) | seizedRoadWheel |
-| Off the sprocket, in one piece | thrownTrack |
-| Lying off her, parted at a link | brokenTrack |
-
-Q: Look at the track's top run midway between the wheels. How much does it sag?
-
-> Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
-
-| Answer | Still suspected |
-|---|---|
-| A few centimetres (a sound truck) | seizedRoadWheel |
-| A hand's breadth or more | none of these |
-| Nothing to measure: it's off | thrownTrack, brokenTrack |
-
-Q: Put the torque wrench on that track's tensioner and take it up. Does it hold?
-
-> Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
-
-| Answer | Still suspected |
-|---|---|
-| It takes up and holds (a sound truck) | seizedRoadWheel |
-| Grease weeps out round the ram; it won't hold | none of these |
-| Can't: the track's off | thrownTrack, brokenTrack |
-
-Q: Drive her a short way, then put your hand to the road wheels' hubs on each side.
-
-> Why we ask: A road wheel whose bearing has seized doesn't turn: the track is dragged over it, which pulls her that way and heats the hub.
-
-| Answer | Still suspected |
-|---|---|
-| All about the same, warm (a sound truck) | thrownTrack, brokenTrack |
-| One side's hot | seizedRoadWheel |
 
 ## Her winch won't wind
 

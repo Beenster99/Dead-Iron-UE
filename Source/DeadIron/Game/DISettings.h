@@ -76,6 +76,11 @@ struct FDISettings
 	// The prompts above the hot bar (which key or button does what); the owner, 0.4.0: "Tooltips should
 	// be a toggle to switch on and off in the gameplay settings menu". Each player's own.
 	bool bShowPrompts = true;
+	// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md) Who works the clutch: 0 the game (an automatic clutch: change gear
+	// with the lever alone, the realistic pause made for you; the default), 1 a clutch button (hold it to change gear;
+	// let go, the drive is taken up gently for you), 2 a full pedal (your foot is the clutch: find the bite, stall her,
+	// slip her, bump-start her; a rushed change on the heavy trucks grinds). Each player's own.
+	int32 ClutchMode = 0;
 
 	// --- Controller ---
 	float MouseLook = 1.0f;     // times the default

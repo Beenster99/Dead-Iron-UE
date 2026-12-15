@@ -24,22 +24,19 @@
    "heavyCrane",
    "surveyorJib",
    "longBoom",
-   "twinBoom",
-   "aFrame"
+   "twinBoom"
   ],
   "bigCrane": [
    "loadingCrane",
    "heavyCrane",
    "surveyorJib",
    "longBoom",
-   "twinBoom",
-   "aFrame"
+   "twinBoom"
   ],
   "boom": [
    "heavyCrane",
    "longBoom",
-   "twinBoom",
-   "aFrame"
+   "twinBoom"
   ]
  },
  "needs": {
@@ -82,17 +79,6 @@
    ],
    [
     "cap:crane"
-   ]
-  ],
-  "tankRecovery": [
-   [
-    "upg:twinWinch"
-   ],
-   [
-    "upg:aFrame"
-   ],
-   [
-    "upg:twinBoom"
    ]
   ],
   "abnormalLoad": [
@@ -149,8 +135,7 @@
   "upg:twinWinch",
   "upg:heavyCrane",
   "upg:workshopFitOut",
-  "kind:thane",
-  "upg:aFrame",
+  "kind:gunner",
   "upg:twinBoom",
   "upg:extraAxle"
  ],

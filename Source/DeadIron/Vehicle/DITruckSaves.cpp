@@ -162,6 +162,12 @@ void UDITruckSaves::LoadFrom(const TArray<uint8>& In)
 	for (FSaved& S : List)
 	{
 		const FName Kind(*S.Kind);
+		// (A kind taken out of the game is left out of an old save, not stood again: the Thane, 14 Dec 2026.)
+		if (UDITruckSubsystem::IsRetiredKind(Kind))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] saves: %s (a %s) is no longer in the game: left out"), *S.Name, *S.Kind);
+			continue;
+		}
 		ADITruck* T = nullptr;
 		// (The same truck stood already, by name and kind: that one. Else stood again under its own name.)
 		for (TActorIterator<ADITruck> It(W); It; ++It)

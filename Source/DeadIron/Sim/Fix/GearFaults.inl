@@ -150,6 +150,15 @@ void AddGearFaults(std::vector<FaultDef>& L)
 		"Air in her brake pipes: the pedal is soft and spongy and she stops weakly, though no fluid is lost. Bleed her brakes.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("masterCylinder", "air", Up(0.75, 1, R)); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("masterCylinder", "air") > 0.2 ? T.FaultIn("masterCylinder", "air") : 0.0; }});
+	// (V3 M7b, Docs/V3.md: the Surveyor III's air-assisted brakes; only kinds with the air kit's places.)
+	L.push_back({"weakAirCompressor", ESystem::Brakes, "airCompressor", 2,
+		"Her brake air compressor is tired (worn rings and valves): the air gauge creeps up slowly after a start and the brakes stay heavy and weak till it gets there. A new air compressor.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("airCompressor", "worn", Up(0.8, 1, R)); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("airCompressor") ? 0.0 : T.FaultIn("airCompressor", "worn"); }});
+	L.push_back({"leakingBrakeAirLine", ESystem::Brakes, "airLine", 2,
+		"Her brake air line is cracked at a union: a hiss under her cab, the air gauge slow to build running and falling fast once she stops, the brakes weak. A new air line.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("airLine", "leak", Up(0.75, 1, R)); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("airLine") ? 0.0 : T.FaultIn("airLine", "leak"); }});
 	// ---- steering and suspension ----
 	L.push_back({"wornTrackRodEnd", ESystem::Steering, "trackRodEnds", 2,
 		"A track rod end's ball joint is worn: free play in the steering, she wanders on the road and knocks over bumps.", true, true,

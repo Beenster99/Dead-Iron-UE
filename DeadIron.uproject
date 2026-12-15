@@ -22,6 +22,8 @@
 		{ "Name": "ProceduralMeshComponent", "Enabled": true },
 		{ "Name": "Niagara", "Enabled": true },
 		{ "Name": "Water", "Enabled": true },
+		{ "Name": "Metasound", "Enabled": true },
+		{ "Name": "NiagaraFluids", "Enabled": true, "TargetAllowList": [ "Editor" ] },
 		{ "Name": "EngineCameras", "Enabled": true },
 		{ "Name": "CommonUI", "Enabled": true },
 		{ "Name": "CableComponent", "Enabled": true },

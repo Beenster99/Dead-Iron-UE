@@ -3,6 +3,7 @@
 # edges, plate after plate until the door is sound; and the welder on the generators (Sim/Lights/Power).
 di_sim_test(weld_test weld_test.cpp
   ${DI_SIM}/Weld/Plate.cpp
+  ${DI_SIM}/Weld/Drape.cpp
   ${DI_SIM}/Lights/Power.cpp
   ${DI_SIM}/Condition/RustField.cpp
   ${DI_SIM}/Condition/Damage.cpp

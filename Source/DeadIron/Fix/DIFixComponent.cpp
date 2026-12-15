@@ -29,6 +29,7 @@
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/HandLevers.h"
 #include "Sim/Fix/Service.h"
+#include "Sim/Vehicle/RunningGear.h"
 #include "Misc/Paths.h"
 #include "Sim/V3/Arrival.h"
 #include "Sim/V3/Pilot.h"
@@ -415,6 +416,7 @@ void UDIFixComponent::HostPublish()
 	V.GaugeVolts = FMath::RoundToFloat(float(G.Volts) * 10.f) / 10.f;
 	V.GaugeFuel = FMath::RoundToFloat(float(G.Fuel) * 100.f) / 100.f;
 	V.GaugeOilTemp = FMath::RoundToFloat(float(S->Systems.OilTemp));
+	V.GaugeAir = FMath::RoundToFloat(float(DeadIronSim::RunningGear::AirGaugePsi(K->EngineSpec, *S)));
 	V.Lamps = (G.LampOil ? 1 : 0) | (G.LampTemp ? 2 : 0) | (G.LampCharge ? 4 : 0);
 	V.Rpm = FMath::RoundToFloat(float(std::fabs(S->Engine.Rpm)));
 	V.Rack = FMath::RoundToFloat(float(S->Engine.Fuel) * 50.f) / 50.f;

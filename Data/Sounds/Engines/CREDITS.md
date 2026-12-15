@@ -25,3 +25,14 @@ Two layers here are ElevenLabs takes (the engine sound board, 10 Dec 2026), in t
 |---|---|
 | mech_knock.wav | Close-mic recording of the hard metallic injector knock and clatter of a big old diesel engine at a steady idle, the nailing sound only, steady rhythm, close microphone, dry, no reverb, no music, no voices (pitched 0.78, darkened) |
 | mech_tap.wav | Close-mic recording of the steady rhythmic ticking and tapping of the valve rockers and tappets on top of an old idling engine, rocker cover off, light metallic ticks only, close microphone, dry, no reverb, no music, no voices (pitched 0.78, darkened) |
+
+## Grain banks (engine plan, 14 Dec 2026)
+
+Engine cycles cut by `Tools/sound/engine_extract.py --bank` (Docs/EngineSound.md), all from the person's own recordings:
+
+| Bank | Engine | Cut from |
+|---|---|---|
+| scout_grains | 4-cylinder petrol (Scout) | Tools/sound/recordings/scout (all five takes) |
+| lr101_grains | petrol V8 (Gunner) | LR101_Idle.wav, LR101_Revving.wav |
+| diesel6_grains | 6-cylinder diesel (Ranger, Carrier, Surveyor, Drover) | Tools/sound/recordings/incoming/Diesel 6 cyl (Dead Iron Sounds) |
+| diesel8_grains | 8-cylinder diesel (Wayfarer, Colossus) | Tools/sound/recordings/incoming/Diesel 8cyl (Dead Iron Sounds) |

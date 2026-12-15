@@ -673,7 +673,7 @@ FString UDIVehicleUpgradeSubsystem::WhyNotOn(FName Kind, FName Part)
 	const DeadIronVehicleUpgrades::Points* P = PointsOf(Kind);
 	if (!P) return TEXT("Won't go on her: she has no fitting points");
 	const DeadIronWorkshop::Register* R = DIPartShapes::RegisterOf(Kind);
-	const bool bEngine = (R && R->Find("engine")) || Low(Kind) == TEXT("thane");
+	const bool bEngine = R && R->Find("engine");
 	// (Her kind's tuning, for one that would only set what she has already.)
 	static TMap<FString, TUniquePtr<DeadIronSim::Json>> Tunings;
 	TUniquePtr<DeadIronSim::Json>* Tn = Tunings.Find(Low(Kind));
