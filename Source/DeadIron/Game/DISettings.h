@@ -39,7 +39,7 @@ struct FDISettings
 	int32 Shadows = -1, Textures = -1, GlobalIllumination = -1, Reflections = -1, Effects = -1, Foliage = -1;
 	int32 PostProcess = -1, Shading = -1;
 	int32 Anisotropy = -1;      // -1 the preset's, 0 bilinear .. 4 16x
-	float DrawDistance = 1.0f;  // 0.5 .. 1.5, times the preset's: props, ground plants, the trees' full models
+	float DrawDistance = 1.0f;  // 0.5 .. 2.0, times the preset's: props, ground plants, the trees' full models
 	int32 Fog = -1;             // volumetric fog: -1 the preset's, 0 off, 1 low, 2 high
 	int32 Clouds = -1;          // volumetric clouds: -1 the preset's, 0 off, 1 low .. 4 ultra
 	int32 RainSnow = -1;        // falling rain and snow (Docs/Weather.md): -1 the effects level's, 0 low (a quarter of the drops) .. 3 epic (all)
