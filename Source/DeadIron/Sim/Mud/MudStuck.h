@@ -69,7 +69,7 @@ struct FMudStuckConfig
 	int MostOnATruck = 900;      // not fans, on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
 	int MostFansAWheel = 120;    // streaks fanned from any one of her wheels (past it, that wheel's oldest fan goes: each
 	                             // arch keeps its own, not only the one that threw last)
-	double FanGapCm = 5.0;       // a fan whose blob falls this close to one already there from the same wheel
+	double FanGapCm = 7.0;       // a fan whose blob falls this close to one already there from the same wheel
 	                             // isn't laid (separate lines radiating from the wheel, not one smeared band)
 	double TruckMergeCm = 2.0;   // on a truck: closer than this (+ half its blob) thickens it (her panels are close
 	                             // to her wheels and struck over and over: 6 cm merged them into blotches)
