@@ -46,6 +46,27 @@ int32 UDIFillerLook::IndexOf(EDIServicePoint P)
 	return -1;
 }
 
+namespace
+{
+	// Set on her as a pose relative to what it hangs on (her root), from a world pose worked out from her
+	// transform this frame. Set in world space, a cap kept the place her body had at this tick while Chaos and
+	// the client's posing moved her on after it, so caps, necks and dipstick swam about as she drove (0.17.0,
+	// the person: "all of the caps (Petrol, water, oil) move about when I drive the vehicle"). Relative, they
+	// ride with her whenever she moves.
+	void SetOnHer(USceneComponent* C, const FVector& At, const FQuat& Rot)
+	{
+		if (!C) return;
+		const USceneComponent* Parent = C->GetAttachParent();
+		if (!Parent)
+		{
+			C->SetWorldLocationAndRotation(At, Rot);
+			return;
+		}
+		const FTransform P = Parent->GetComponentTransform();
+		C->SetRelativeLocationAndRotation(P.InverseTransformPositionNoScale(At), P.GetRotation().Inverse() * Rot);
+	}
+}
+
 bool UDIFillerLook::SeatOf(EDIServicePoint P, FVector& At, FVector& Up) const
 {
 	const UDIFixComponent* F = Fix();
@@ -215,7 +236,7 @@ void UDIFillerLook::DrawDipstick(const FDIFixView& V, float Dt)
 	auto ToV = [](const FVector& X) { return DeadIronSim::V3(X.X, X.Y, X.Z); };
 	const DipPose P = PoseAt(DipOut, ToV(Top), ToV(Up), ToV(Eye - Top));
 	const FVector Along(P.Along.x, P.Along.y, P.Along.z), Face(P.Face.x, P.Face.y, P.Face.z);
-	DipRoot->SetWorldLocationAndRotation(FVector(P.Root.x, P.Root.y, P.Root.z), FRotationMatrix::MakeFromZY(Along, Face).ToQuat());
+	SetOnHer(DipRoot, FVector(P.Root.x, P.Root.y, P.Root.z), FRotationMatrix::MakeFromZY(Along, Face).ToQuat());
 	if (!DipRoot->IsVisible()) DipRoot->SetVisibility(true, true);
 	// Home, only its handle shows over the tube: the blade is down it.
 	const bool bBlade = DipOut > 0.f;
@@ -292,7 +313,7 @@ void UDIFillerLook::Draw(FFiller& Fl, const FDIFixView& V)
 			const float Left = 1.f - FMath::SmoothStep(0.f, 1.f, U);
 			// (Screwing down: from a turn and a half undone, anticlockwise, round clockwise onto its thread.)
 			const FQuat Turned = FQuat(Up, float(DeadIronWorkshop::TurnAngleUE(DeadIronWorkshop::EThreadWay::Undo, 2.f * PI * ADIFillerCap::Turns * Left))) * Seat;
-			Fl.Cap->SetWorldLocationAndRotation(At + Up * (ADIFillerCap::Rise * Left), Turned);
+			SetOnHer(Fl.Cap, At + Up * (ADIFillerCap::Rise * Left), Turned);
 		}
 		if (Fl.Cap->IsVisible() != bShow) Fl.Cap->SetVisibility(bShow);
 	}
@@ -304,7 +325,7 @@ void UDIFillerLook::Draw(FFiller& Fl, const FDIFixView& V)
 		{
 			const FQuat Rot = FRotationMatrix::MakeFromZ(FloorUp).ToQuat();
 			for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
-				if (C) C->SetWorldLocationAndRotation(Floor, Rot);
+				SetOnHer(C, Floor, Rot);
 		}
 		for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
 			if (C && C->IsVisible() != bShow) C->SetVisibility(bShow);
