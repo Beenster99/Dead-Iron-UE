@@ -160,10 +160,16 @@ rest by `Tools/ue_build_workshop.py`, credited in its CREDITS.md):
   gulp after another (`pour_glug_0` .. `_3`, pitch varied), at the spout, on every machine
   (`ADIFluidCan::Tick`).
 
-- **Doors and bonnets.** A cab door opening has its latch and creak, and slams shut; a bonnet or lid creaks up
-  and clangs down (`cab_door_open/shut_0/1`, `bonnet_open_0`, `bonnet_shut_0/1`). The host says when one
-  swings (`UDITeardownComponent::MulticastSwung`, from `HostSetOpen`), so every machine hears it where it is;
-  shutting carries as far as a tool's knock.
+- **Doors and bonnets.** Every hinged door, locker door, tailgate, bonnet and lid creaks when it is clicked
+  (whichever way it swings) and slams only when its swing reaches shut (the person, 15 Dec 2026: "a creak (when
+  pressed) and a slam when closed"). Four voices by size (`cab`, `locker`, `tail`, `bonnet`;
+  `Sim/Workshop/DoorSounds.h` `DoorVoiceOf`), six takes each of `door_creak_<voice>_<n>` and
+  `door_slam_<voice>_<n>`, never the same take twice in a row. The host says when one is clicked
+  (`UDITeardownComponent::MulticastSwung`, from `HostSetOpen`) and every machine creaks it; `ShowHinges` slams it
+  where it is drawn reaching shut. The battery locker (`UDIBatteryLocker`) does the same with the locker voice.
+  Made by `Tools/sound/make_door_sounds.py` from ElevenLabs takes already in the game (the cab door and bonnet
+  slams, leaf spring squeaks, jack and chassis creaks, body rattles, the roller door's thump), as ElevenLabs had no
+  credits; checked by SimTest/Doors.
 
 No footsteps (the person, 2 Dec 2026). Only sounds for things the game does are added: the compression
 tester and body filler from the sample pack wait for those jobs.

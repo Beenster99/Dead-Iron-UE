@@ -10,8 +10,13 @@
 //      should be able to L Click the door when I am in the driver seat to open or close it"): a look from
 //      the eye meets it first, within CabDoorReach (DITruck CabDoorFrame's rule, on her real meshes).
 //      The same from her passenger's eye for her passenger's door.
+//   5. Every hinged part creaks on the click and slams when it gets shut (the person, 15 Dec 2026: "a creak (when
+//      pressed) and a slam when closed ... the same for ALL doors with a variety"): its voice's six creaks and six
+//      slams are in Data/Sounds/Workshop, a slam comes only on reaching shut, and no take plays twice in a row.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
 #include <map>
 #include <string>
 #include <vector>
@@ -19,6 +24,7 @@
 #include "simtest.h"
 #include "Vehicle/Cab.h"
 #include "Vehicle/SimJson.h"
+#include "Workshop/DoorSounds.h"
 #include "Workshop/Glb.h"
 #include "Workshop/PartsRegister.h"
 
@@ -208,6 +214,21 @@ int main()
 			}
 		}
 
+		// 5. Its creak and slam.
+		const bool bTrailer = Kind.size() > 7 && Kind.compare(Kind.size() - 7, 7, "trailer") == 0;
+		for (const Place& P : Reg.Places)
+		{
+			if (!P.bHinged || P.Drawn == EDrawn::Wheel) continue;
+			const DeadIronWorkshop::EDoorVoice V = DeadIronWorkshop::DoorVoiceOf(P, bTrailer);
+			int Have = 0;
+			for (int T = 0; T < DeadIronWorkshop::DoorTakes; ++T)
+				for (bool bSlam : {false, true})
+					Have += std::ifstream("Data/Sounds/Workshop/" + DeadIronWorkshop::DoorSoundName(bSlam, V, T) + ".wav").good() ? 1 : 0;
+			std::snprintf(What, sizeof What, "%s: %s (%s) has the %s door voice's %d creaks and slams (%d found)", Kind.c_str(), P.Id.c_str(), P.Label.c_str(),
+				DeadIronWorkshop::DoorVoiceName(V), 2 * DeadIronWorkshop::DoorTakes, Have);
+			SIMTEST_CHECK(Have == 2 * DeadIronWorkshop::DoorTakes, What);
+		}
+
 		// 4. Her doors from her seats.
 		const auto Cab = Cabs.find(Kind);
 		if (Cab == Cabs.end()) continue;
@@ -225,6 +246,41 @@ int main()
 				bDriver ? "driver" : "passenger", P.Id.c_str(), CabDoorReach, Seen, Seen ? Near : -1.0);
 			SIMTEST_CHECK(Seen >= 3, What);
 		}
+	}
+	SIMTEST_SECTION("creak and slam");
+	{
+		using namespace DeadIronWorkshop;
+		// A swing at 1.6 a second (DITeardownComponent HingeRate), clicked shut while open: no slam until it is shut.
+		double Shown = 1.0;
+		int Slams = 0, FramesToSlam = -1;
+		for (int F = 0; F < 120; ++F)
+		{
+			const double Was = Shown;
+			Shown = std::max(0.0, Shown - 1.6 / 60.0);
+			if (DoorSlams(Was, Shown)) { ++Slams; FramesToSlam = F; }
+		}
+		std::snprintf(What, sizeof What, "a door clicked shut slams once, as it gets shut (%d slams, frame %d of the swing, not the click)", Slams, FramesToSlam);
+		SIMTEST_CHECK(Slams == 1 && FramesToSlam >= 30, What);
+		SIMTEST_CHECK(!DoorSlams(0.0, 0.0), "a door standing shut never slams");
+		SIMTEST_CHECK(!DoorSlams(0.0, 0.1), "a door opening never slams");
+		int Last = -1, Repeats = 0, Seen = 0;
+		for (int I = 0; I < 200; ++I)
+		{
+			const int T = NextDoorTake(Last, I * 7 + I / 3);
+			Repeats += T == Last ? 1 : 0;
+			Seen |= 1 << T;
+			SIMTEST_CHECK(T >= 0 && T < DoorTakes, "a take is one of the six");
+			Last = T;
+		}
+		std::snprintf(What, sizeof What, "no take plays twice in a row (%d repeats) and every take is heard (mask %x)", Repeats, Seen);
+		SIMTEST_CHECK(Repeats == 0 && Seen == (1 << DoorTakes) - 1, What);
+		Place Locker, Tailgate, Lid, Cab;
+		Locker.Id = "lockerDoorL0"; Locker.Drawn = EDrawn::Door;
+		Tailgate.Id = "tailgate"; Tailgate.Drawn = EDrawn::Body;
+		Lid.Id = "lid"; Lid.Drawn = EDrawn::Lid;
+		Cab.Id = "doorL"; Cab.Drawn = EDrawn::Door;
+		SIMTEST_CHECK(DoorVoiceOf(Locker, false) == EDoorVoice::Locker && DoorVoiceOf(Tailgate, false) == EDoorVoice::Tail && DoorVoiceOf(Lid, false) == EDoorVoice::Bonnet
+			&& DoorVoiceOf(Cab, false) == EDoorVoice::Cab && DoorVoiceOf(Cab, true) == EDoorVoice::Tail, "lockers, tailgates, bonnets, cab doors and a trailer's doors each have their voice");
 	}
 	return SimTest::Finish("door_test");
 }

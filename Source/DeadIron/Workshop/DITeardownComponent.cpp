@@ -19,6 +19,7 @@
 #include "Kit/DIKitComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Sim/Vehicle/OilLeaks.h"
+#include "Sim/Workshop/DoorSounds.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -1021,23 +1022,30 @@ FString UDITeardownComponent::HostSetOpen(FName Part, bool bOpen)
 
 void UDITeardownComponent::MulticastSwung_Implementation(FName Part, bool bOpen)
 {
+	// (The person, 15 Dec 2026: "a creak (when pressed) and a slam when closed": the click creaks it whichever way
+	// it goes; ShowHinges slams it when it gets there.)
+	PlayDoorSound(Part, false);
+}
+
+void UDITeardownComponent::PlayDoorSound(FName Part, bool bSlam)
+{
 	if (GetNetMode() == NM_DedicatedServer) return;
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	const DeadIronWorkshop::Place* P = R ? R->Find(Std(Part)) : nullptr;
 	const UStaticMeshComponent* C = MeshOf(Part);
 	if (!P || !C) return;
-	// A cab door has its latch and slam; a bonnet or a lid its catch, its creak up and its clang down.
-	const bool bDoor = P->Drawn == DeadIronWorkshop::EDrawn::Door;
-	const FString Name = bDoor ? FString::Printf(TEXT("cab_door_%s_%d"), bOpen ? TEXT("open") : TEXT("shut"), FMath::RandRange(0, 1))
-							   : (bOpen ? FString(TEXT("bonnet_open_0")) : FString::Printf(TEXT("bonnet_shut_%d"), FMath::RandRange(0, 1)));
-	// (Shutting carries as far as a tool's knock; opening is a hand's sound.)
+	const ADITruck* T = Truck();
+	const DeadIronWorkshop::EDoorVoice V = DeadIronWorkshop::DoorVoiceOf(*P, T && T->IsTrailer());
+	int32& Last = bSlam ? LastSlam : LastCreak;
+	Last = DeadIronWorkshop::NextDoorTake(Last, FMath::RandRange(0, DeadIronWorkshop::DoorTakes - 2));
+	const FString Name = UTF8_TO_TCHAR(DeadIronWorkshop::DoorSoundName(bSlam, V, Last).c_str());
 	// (A sound of the player's own hand: never the one Unreal drops when its voices run short. 0.13.0: "no sounds
-	// when i interact with doors, bonnet or boot".)
+	// when i interact with doors, bonnet or boot". A slam carries as far as a tool's knock; a creak is a hand's.)
 	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
 	{
 		S->Priority = FMath::Max(S->Priority, 3.f);
-		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bOpen ? DeadIronSim::EReach::Hand : DeadIronSim::EReach::Tool, bOpen ? 0.7f : 0.8f,
-							 FMath::FRandRange(0.94f, 1.06f));
+		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bSlam ? DeadIronSim::EReach::Tool : DeadIronSim::EReach::Hand, bSlam ? 0.85f : 0.7f,
+							 FMath::FRandRange(0.96f, 1.04f));
 	}
 }
 
@@ -1896,7 +1904,10 @@ void UDITeardownComponent::ShowHinges(float Dt)
 			Shown = &HingeShown.Add(N, 0.f);
 		}
 		if (*Shown == Want && !bRide) continue;
+		const float WasShown = *Shown;
 		*Shown = FMath::FInterpConstantTo(*Shown, Want, Dt, HingeRate);
+		// Shut: its slam, as it gets there (not when it was clicked).
+		if (DeadIronWorkshop::DoorSlams(WasShown, *Shown)) PlayDoorSound(N, true);
 		// Eased, as a panel on its hinges swings.
 		const float E = FMath::InterpEaseInOut(0.f, 1.f, *Shown, 2.f);
 		const FQuat Turn = HalfRound * SwingInMesh(Kind(), P, P.OpenDeg * E);
