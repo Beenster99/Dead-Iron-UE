@@ -71,6 +71,11 @@ int main()
 		// the person's own mixes (14 Dec) the loop THEY chose in the clip mixer, at least 1.5 s, played two-headed.
 		const bool bTheirs = Name != "lr101" && Name != "scout";
 		SIMTEST_CHECK(S.Bed.Loops.front().Seconds >= (bTheirs ? 1.5 : 5.0), (Name + ": the idle is a long take or the person's own chosen loop, not a short one heard repeating").c_str());
+		// A catch is only its firing, blending straight into the idle: the person (15 Dec), "as soon as the engine has
+		// caught please blend through to the idle - otherwise we get these ghost revs from the recording".
+		if (bTheirs)
+			for (const auto& C : S.Catches)
+				SIMTEST_CHECK(C.Seconds <= 1.3, (C.Name + ": only the firing, none of the recording's own revs after it").c_str());
 		// Louder up the revs (the person: "higher revs equals higher amplitude"), baked into the loops.
 		std::vector<double> Level;
 		for (const auto& L : S.Bed.Loops)
