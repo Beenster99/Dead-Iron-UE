@@ -229,6 +229,8 @@ void ADIHoistTest::StandByHook(APawn* Me)
 	{
 		From = B + Rail * 260.f;
 		if (FVector::DotProduct(From - H->GetActorLocation(), Rail) > H->RailLength()) From = B - Rail * 260.f;
+		// (A step to one side too: looking straight down the beam, neither Left nor Right is along it.)
+		From += Ahead * 150.f;
 	}
 	else if (Her.IsValid() && FVector::DotProduct(Her->GetActorLocation() - B, -Ahead) > 0.0) From = B + Ahead * 260.f;
 	StandAndLook(Me, Look, From);
@@ -445,7 +447,14 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			return;
 		}
 		const float Want = FVector::DotProduct(Point() - H->GetActorLocation(), H->RailDir());
-		if (Toward(H->TrolleyX(), Want, 10.f, EDIKey::HoistLeft, EDIKey::HoistRight) && StepAge > BridgeStepAge + 1.0)
+		// Left / Right run the trolley toward that side as you look (UDIHoistHands): which of them runs it
+		// along the rail depends on where you stand. For her engine the test stands beside her along the
+		// beam, so Right can run it either way; taken as always "along", the trolley ran off to the rail's far
+		// end (b26 and 15 Dec: 2150 cm, wanted 975).
+		const FVector LookRight = FRotationMatrix(PC()->GetControlRotation()).GetUnitAxis(EAxis::Y).GetSafeNormal2D();
+		const bool bRightAlong = FVector::DotProduct(LookRight, H->RailDir()) >= 0.0;
+		if (Toward(H->TrolleyX(), Want, 10.f, bRightAlong ? EDIKey::HoistLeft : EDIKey::HoistRight, bRightAlong ? EDIKey::HoistRight : EDIKey::HoistLeft) &&
+			StepAge > BridgeStepAge + 1.0)
 		{
 			if (StepAge < BridgeStepAge + 2.0) return;   // (stopped, the swing settling)
 			if (FMath::Abs(H->TrolleyX() - Want) > 25.f)
