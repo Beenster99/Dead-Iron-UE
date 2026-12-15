@@ -1260,12 +1260,25 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 				// A jack already set wins over the bare points beside it, and pointing at the jack itself counts:
 				// in 0.17.0 one set under a back axle end showed only "set the jack there" for the axle's middle,
 				// with no way to let it down or take it away (the person, 2026-12-15).
+				// Anywhere on a set jack is its click spot (the person, 2026-12-15): the look line through the
+				// jack's box, a few cm grown, takes it whatever point is nearer the line.
 				bool bSet = false;
 				if (T->HasJack(i))
 				{
 					bSet = true;
 					if (const UStaticMeshComponent* M = T->JackMeshAt(i))
 					{
+						const FBox Box = M->Bounds.GetBox().ExpandBy(8.0);
+						const FVector End = Aim.Eye + Aim.Dir * (Reach + 150.0);
+						FVector HitAt, HitNormal;
+						float HitTime = 0.f;
+						if (Box.IsInside(Aim.Eye) || FMath::LineExtentBoxIntersection(Box, Aim.Eye, End, FVector::ZeroVector, HitAt, HitNormal, HitTime))
+						{
+							Best = T;
+							BestW = i;
+							BestScore = -1e6;   // (nothing beats pointing at the jack itself)
+							continue;
+						}
 						double AheadM = 0;
 						const double OffM = OffLine(M->Bounds.Origin, Aim.Eye, Aim.Dir, AheadM);
 						if (OffM < Off) { Off = OffM; Ahead = AheadM; }
