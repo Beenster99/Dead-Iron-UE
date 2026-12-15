@@ -243,7 +243,7 @@ if (wk >= 0)
         // Leaves just clear of the lugs.
         p = U_Origin + w0.xyz + R * 1.06 + axle * across;
         // Off its outer wall: the mud on the tyre's wall flung off it as it turns, out from its hub in the wall's own
-        // plane, fanning up and back over the top of the wheel, drifting a little in toward her. Her panels beside
+        // plane, fanning up and back over the top of the wheel, drifting a little either way. Her panels beside
         // and above the wheel (a wing, the bed's side, a step) stand just in from that plane, so it meets them at a
         // graze and slides on along them: the long streaks that radiate up and back from a real truck's arches
         // (the person's reference, mud/side_track.png; 0.17.0: "they do not streak"). Globs and spray, a fifth.
@@ -258,7 +258,9 @@ if (wk >= 0)
                 float3 Rw = up * -cos(th) - fwd * (sgn * sin(th));
                 float3 tw = cross(axle * spin, Rw * rr);
                 p = U_Origin + w0.xyz + Rw * rr + axle * outS * (max(w2.w * 0.5, 5.0) + lerp(1.0, 3.0, rand(1.0f)));
-                v = w3.xyz + tw * lerp(0.6, 0.9, rand(1.0f)) + Rw * lerp(40.0, 160.0, rand(1.0f)) - axle * outS * lerp(10.0, 60.0, rand(1.0f));
+                // (Out past its wall a little, as often as in: what goes out is drawn back onto her flank by the air
+                // she drags (FLING_UPDATE), the rest grazes her panels in from the wall's plane.)
+                v = w3.xyz + tw * lerp(0.6, 0.9, rand(1.0f)) + Rw * lerp(40.0, 160.0, rand(1.0f)) + axle * outS * lerp(-40.0, 70.0, rand(1.0f));
             }
         }
         float u = rand(1.0f);
@@ -404,6 +406,15 @@ if (sz > 0.0 && dt > 0.0 && !met)
                     share = sideOut > 0.0 ? 0.25 * (1.0 - saturate(sideOut / 0.6)) : 0.4;
                 }
                 air = (a3.xyz * a4.z + a1.xyz * a4.w) * share;
+                // Alongside her, ahead of her back, out to 60 cm past her side: the air her flank drags is drawn in
+                // toward her too (the low pressure along a bluff body's side), at up to an eighth of her speed. The
+                // spray thrown out past her wheels is drawn back in onto her flank as she runs on past it: the long
+                // streaks along a real truck's sides behind her wheels (0.17.0, the person: "they do not streak").
+                if (back < 0.0 && sideOut > -0.05)
+                {
+                    float inward = 0.125 * abs(a4.z) * (1.0 - saturate(sideOut / 0.6));
+                    air -= a1.xyz * (lp.x > midx ? 1.0 : -1.0) * inward;
+                }
                 break;
             }
         }
