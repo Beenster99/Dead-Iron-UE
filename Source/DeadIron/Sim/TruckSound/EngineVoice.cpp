@@ -112,7 +112,7 @@ struct VoiceSet
 	// Simulated: its loops by layer (coast, part, full), slowest first, its idle, catch, and cranks by starter rpm.
 	std::vector<Clip> Layer[3];
 	Clip Idle, CatchClip;
-	double CatchGain = 1;   // its catch brought to the level of its idle (no jump up at the catch, no hole after it)
+	double CatchGain = 1;   // its catch's flare held to 3 dB over its idle
 	std::vector<Clip> SimCranks;   // by rpm, slowest first
 	double IdleRpm = 600, MaxRpm = 2600;
 };
@@ -198,6 +198,8 @@ struct VoiceLibrary::Impl
 			for (auto& L : S->Layer) std::sort(L.begin(), L.end(), [](const Clip& A, const Clip& B) { return A.Rpm < B.Rpm; });
 			std::sort(S->SimCranks.begin(), S->SimCranks.end(), [](const Clip& A, const Clip& B) { return A.Rpm < B.Rpm; });
 			Ok = !S->Layer[0].empty() && !S->Layer[1].empty() && !S->Layer[2].empty();
+			// Its catch's flare at most 3 dB over the idle it settles to (her part-throttle loop at idle: what she holds
+			// herself up with), so the catch hands over to the idle with no drop (the person, 15 Dec).
 			if (Ok && !S->CatchClip.Pcm.empty())
 			{
 				auto Rms = [](const Clip& C, double From, double Secs) {
@@ -206,8 +208,8 @@ struct VoiceLibrary::Impl
 					for (size_t I = A; I < B; ++I) Sum += double(C.Pcm[I]) * C.Pcm[I];
 					return std::sqrt(Sum / std::max<size_t>(1, B - A));
 				};
-				const Clip& IdleLoop = S->Layer[0].front();   // (what she settles to, foot off)
-				S->CatchGain = std::clamp(0.8 * Rms(IdleLoop, 0, 1.0) / std::max(Rms(S->CatchClip, S->CatchClip.Catch, 0.5), 1.0), 0.05, 2.0);
+				const double Idle = Rms(S->Layer[1].front(), 0, 1.0), Flare = Rms(S->CatchClip, S->CatchClip.Catch, 0.5);
+				S->CatchGain = std::min(1.0, 1.41 * Idle / std::max(Flare, 1.0));
 			}
 		}
 		if (!Ok) return nullptr;
@@ -302,9 +304,10 @@ struct EngineVoice::Impl
 	double IdlePos = 0;
 	double Dip = 1;   // the simulated voice's stumbles while catching or dying
 	double DipT = 0, DipNow = 1;
+	double CatchW = 0;   // the catch clip's weight now (the loops take the rest)
 	double Tone = 0;  // a one-pole low-pass, for the throttle's tone (closed: duller)
 	int OutRate = 48000;
-	static constexpr double SimCrankGain = 0.3;   // (its cranks were rendered as loud as its running: the starter sits under it)
+	static constexpr double SimCrankGain = 1.0;   // (pack 0.1.1: its cranks already sit 2/4/6 dB under its idle, by battery)
 	static constexpr double RecordedGain = 0.5;   // (the takes at -20 dBFS, firings overlapping: brought to the simulated voice's level)
 	bool Valid = false;
 
@@ -449,7 +452,10 @@ struct EngineVoice::Impl
 		{
 			// Her loops: each layer the two either side of her revs (equal power on the log of the revs), at rate
 			// revs / loop revs; the layers by how hard she pulls (coast, part, full).
-			const double Pull = std::clamp(std::max(Load, Throttle), 0.0, 1.0);
+			// (at idle she is holding herself up, not coasting: the part-throttle loops there, the pack's own idle level,
+			// fading to the coast loops by 1.4 x idle with the foot off)
+			const double Hold = 0.5 * std::clamp((1.4 - Rpm / K.IdleRpm) / 0.3, 0.0, 1.0);
+			const double Pull = std::clamp(std::max({Load, Throttle, Hold}), 0.0, 1.0);
 			const double W[3] = {std::clamp(1 - 2 * Pull, 0.0, 1.0), 1 - std::fabs(2 * Pull - 1), std::clamp(2 * Pull - 1, 0.0, 1.0)};
 			for (int L = 0; L < 3; ++L)
 			{
@@ -473,7 +479,7 @@ struct EngineVoice::Impl
 			}
 			double G = 1;
 			if (Phase == EPhase::Die) G *= std::clamp(Rpm / K.IdleRpm, 0.0, 1.0);
-			if (Phase == EPhase::Catch) G *= std::clamp(0.4 + PhaseT / 0.25, 0.4, 1.0);   // (up under the catch within a quarter second: no hole)
+			if (CatchPos >= 0 && !S.CatchClip.Pcm.empty()) G *= std::sqrt(std::max(0.0, 1 - CatchW * CatchW));   // (the loops take over as the catch fades: equal power, no hole and no pile-up)
 			Out *= G * DipNow;
 		}
 		// Its catch: only the firing (from just before it to 0.6 s after, fading), as she catches.
@@ -481,12 +487,13 @@ struct EngineVoice::Impl
 		{
 			const double End = (S.CatchClip.Catch + 0.6) * S.CatchClip.Rate;
 			const double Fade = std::clamp((End - CatchPos) / (0.3 * S.CatchClip.Rate), 0.0, 1.0);
+			CatchW = Fade;
 			Out += S.CatchClip.At(CatchPos) * Fade * S.CatchGain;
 			CatchPos += Pitch * double(S.CatchClip.Rate) / OutRate;
 			if (CatchPos >= End) CatchPos = -1;
 		}
 		// The starter: its three cranks (flat, weak, good battery) by the model's crank speed.
-		const double Starter = Phase == EPhase::Crank ? 1.0 : (Phase == EPhase::Catch && PhaseT < 0.25 ? 1 - PhaseT / 0.25 : 0.0);
+		const double Starter = Phase == EPhase::Crank ? 1.0 : (Phase == EPhase::Catch && PhaseT < 0.25 && S.CatchClip.Pcm.empty() ? 1 - PhaseT / 0.25 : 0.0);   // (its catch carries its own last turns)
 		if (Starter > 0 && !S.SimCranks.empty() && LastCrank > 5)
 		{
 			const double CrankRpm = LastCrank;
