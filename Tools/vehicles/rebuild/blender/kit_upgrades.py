@@ -312,17 +312,21 @@ def winch(P, lo, hi, face_z, plate_y, cable="raw_steel", frame="paint_frame", st
         hook(P, ((xa + xb) / 2, yc - 0.005, zl + d * 0.045), (0, 1, 0), steel, size=0.05)
 
 
-def roll_cage(P, lo, hi, foot_y, top_y, tube="paint", foot="black_metal", r=0.022, brace=True):
+def roll_cage(P, lo, hi, foot_y, top_y, tube="paint", foot="black_metal", r=0.022, brace=True, main_z=None):
     """A roll cage of round tube (a real cage is round tube): four posts on foot plates bolted down (the plates
     from foot_y[0], sunk in the floor, to foot_y[1]), a hoop across at each end, side rails along the top,
-    corner braces, and a cross brace between the rear posts. Posts at the old box's corners."""
+    corner braces, and a cross brace. Posts at the old box's corners. With main_z, a main hoop stands across the
+    cab there (behind the front seats) on two more posts, and the cross brace is in it, not in the rear hoop (the
+    person, 15 Dec 2026: "the roll cage for the scout should not have a cross brace at the back of the vehicle,
+    this should be behind the driver and passenger")."""
     x0, x1 = lo[0] + 0.05, hi[0] - 0.05
     z0, z1 = lo[2] + 0.05, hi[2] - 0.05
     yt = top_y - r
     bolt_tag = pick(P, "raw_steel", foot)
+    zs = (z0, z1) if main_z is None else (z0, main_z, z1)
     for x in (x0, x1):
         sx = 1 if x > 0 else -1
-        for z in (z0, z1):
+        for z in zs:
             sz = 1 if z == z1 else -1
             P.box((x - 0.05, foot_y[0], z - 0.05), (x + 0.05, foot_y[1], z + 0.05), foot, 0.002)
             for dx in (-0.034, 0.034):
@@ -333,10 +337,16 @@ def roll_cage(P, lo, hi, foot_y, top_y, tube="paint", foot="black_metal", r=0.02
             P.cyl((x, yt, z), (0, 1, 0), r, 2 * r * 0.98, tube, n=24, bevel=0.004)                      # the corner node
             # Corner braces: post to hoop, post to side rail.
             P.cyl((x - sx * 0.09, yt - 0.09, z), (-sx, 1, 0), r * 0.6, 0.255, tube, n=14, bevel=0.0)
-            P.cyl((x, yt - 0.09, z - sz * 0.09), (0, 1, -sz), r * 0.6, 0.255, tube, n=14, bevel=0.0)
+            if z == main_z:
+                for sz2 in (1, -1):         # the main hoop's posts are braced to the rail both ways
+                    P.cyl((x, yt - 0.09, z - sz2 * 0.09), (0, 1, -sz2), r * 0.6, 0.255, tube, n=14, bevel=0.0)
+            else:
+                P.cyl((x, yt - 0.09, z - sz * 0.09), (0, 1, -sz), r * 0.6, 0.255, tube, n=14, bevel=0.0)
         P.cyl((x, yt, (z0 + z1) / 2), (0, 0, 1), r, z1 - z0, tube, n=24, bevel=0.0)                     # side rail
-    for z in (z0, z1):
+    for z in zs:
         P.cyl((0.0, yt, z), (1, 0, 0), r, x1 - x0, tube, n=24, bevel=0.0)                               # hoop
+    if brace and main_z is not None:
+        z0 = main_z                         # (the cross brace below goes in the main hoop)
     if brace:
         ya, yb = foot_y[1] + 0.06, yt - 0.06
         L = math.hypot(x1 - x0, yb - ya)
