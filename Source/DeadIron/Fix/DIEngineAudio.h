@@ -79,6 +79,8 @@ public:
 	bool IsVoiced() const { return Voice != nullptr; }
 	// Data/Sounds/Engines/voice/voice.json's kinds, read once (empty if missing or bad).
 	static const TSet<FString>& VoiceKinds();
+	// The source every voice plays now: Settings > Sound > Engine sounds (0 recordings, 1 simulated), or -DIEngineSounds=.
+	static int32 EngineSoundsNow();
 	// Data/Sounds/Engines/engines.json, read once (empty if missing or bad).
 	static const DeadIronSim::RecordedEngines& Recorded();
 	bool IsSampleLed() const { return bBedOn; }

@@ -279,6 +279,17 @@ void UDIEngineAudio::Build()
 	}
 }
 
+int32 UDIEngineAudio::EngineSoundsNow()
+{
+	// (Test runs keep the project's settings, DISettings.h: -DIEngineSounds=0|1 picks the source for one, so the drive and
+	// sound checks can be run on each.)
+	static const int32 Forced = []() {
+		int32 V = -1;
+		return FParse::Value(FCommandLine::Get(), TEXT("-DIEngineSounds="), V) ? FMath::Clamp(V, 0, 1) : -1;
+	}();
+	return Forced >= 0 ? Forced : FMath::Clamp(FDISettings::Get().EngineSounds, 0, 1);
+}
+
 const TSet<FString>& UDIEngineAudio::VoiceKinds()
 {
 	static TSet<FString> Kinds;
@@ -322,7 +333,7 @@ void UDIEngineAudio::BuildVoice()
 	if (!Voice) return;
 	Voice->bOverridePriority = true;
 	Voice->Priority = 4.f;
-	VoiceSource = FMath::Clamp(FDISettings::Get().EngineSounds, 0, 1);
+	VoiceSource = EngineSoundsNow();
 	Voice->SetStringParameter(TEXT("Kind"), RecKind);
 	Voice->SetIntParameter(TEXT("Seed"), int32(VoiceSeed ? VoiceSeed : 1u));
 	Voice->SetIntParameter(TEXT("Source"), VoiceSource);
@@ -502,7 +513,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 	const bool bVoiced = Voice != nullptr;
 	if (bVoiced)
 	{
-		const int32 Src = FMath::Clamp(FDISettings::Get().EngineSounds, 0, 1);
+		const int32 Src = EngineSoundsNow();
 		if (Src != VoiceSource)
 		{
 			VoiceSource = Src;
