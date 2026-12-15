@@ -7,6 +7,7 @@
 //      C     the decal's colour, which carries its state: R thick 0..1, G wet 0..1, B its own seed 0..1,
 //            A its box's length over its width (1 a round blot)
 //      Mode  0: float4(colour, opacity); 1: float4(tangent-space normal, roughness)
+//      WP    the pixel's world position, camera-relative (cm); Ax the decal box's X axis in the world
 // The box (DIMudStuck::Place), in units of its half width w: x from -A to A along it, y from -1 to 1 across;
 // its blob's middle at x = A - 1.6 x 0.625 (FleckReach x its radius), radius 0.625; its tail's start at
 // -A + 0.1875 (TailCm = 0.3 x the blob), its half width 0.1875 there.
@@ -92,6 +93,21 @@ for (int k = 0; k < 3; ++k)
     if (k == 0) cover0 = c;
 }
 float op = saturate(cover0 * (0.45 + 0.8 * thick));
+// Only on faces looking out the way its box was laid (0.17.0): a decal draws on everything inside its box, and on
+// a truck its box is a few cm deep, so it drew black, stair-stepped bars on the faces across it (a door's edge,
+// hinges, a toolbox's lip) and its blob through her door onto her dash. The face here, from how the camera-
+// relative world position (WP) changes across the screen, turned toward the eye; Ax its box's own X (into the
+// face it was laid on), in the world. (No inputs, none: as before.)
+{
+    float3 fn = cross(ddx(WP), ddy(WP));
+    float fl = length(fn);
+    if (fl > 1e-10 && dot(Ax, Ax) > 1e-6)
+    {
+        fn /= fl;
+        if (dot(fn, -WP) < 0.0) fn = -fn;
+        op *= smoothstep(0.35, 0.7, dot(fn, -normalize(Ax)));
+    }
+}
 // Wet: dark, glossy peat-brown; drying to a dull crust (lighter, not pale: 0.17.0's pale rims read as rust).
 // (Wet mud on a painted panel reads dark against it from 6 m: the 0.17.0 fans read khaki, near the paint.)
 float3 wetCol = float3(0.045, 0.031, 0.019);

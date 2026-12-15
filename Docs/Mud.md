@@ -130,7 +130,7 @@ a few texels, and its streak's tail a line one texel wide. Now:
   (that wheel's oldest go, so every arch keeps its own). Its plane is the panel actually there: her outermost piece box (collision.json; the part's bounds where it has none) or part
   (not a wheel or cab fixture) whose bounds hold that point along and up, looked for 8 cm and 35 cm along its line (the decal from 3 cm outside the outer face to 10 cm inside it, or 4 cm past an inner part's own face where that is further in (a door's bounds stand out by its handle and hinges: 1.5 cm missed the skin; 12 cm reached her dash), as part bounds stand wider than the panel there: the Gunner's door and step sit 9 cm inside her front wing's bounds; a far face over 10 cm inside the near, the bonnet's middle, is ignored); `stuck:` log line gives fans laid / no panel per wheel;
   no part there, no streak. (Her coat box was wider than her body, set by her wheels and mirrors, and left the
-  fans at the edge of the rear wings' reach.) Her wheels take no decals (their coat turns with them).
+  fans at the edge of the rear wings' reach.) Her wheels take no decals (their coat turns with them). M_MudStuck draws only on faces looking out the way its box was laid (the face from the camera-relative world position's screen derivatives, against the box's X): it drew black bars on a door's edge and hinges and a blob through the door onto the dash.
 - **The coat's film draws as specks.** Its grain now ragged in proportion to its thickness (the 0.17.0 grain was added
   on top, so a film far under the 0.07 that reads as mud passed it in 15 cm camouflage blotches); under 0.07 it draws
   fine specks a few mm across, more the thicker the film. Thin mud is a little lighter, no pale rim.
