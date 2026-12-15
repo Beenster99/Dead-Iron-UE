@@ -101,6 +101,26 @@ streak (local Z = along, so the decal's U), its state in the decal's colour (R t
 width). A moving thing (a shed door) carries its decals. Logged in the "DI MUD:" line ("stuck on walls and posts").
 Local to each machine, as the coat is.
 
+### Streaks on the trucks (0.17.0 playtest)
+
+The person (15 Dec): the coat's blots were "far too low def and they do not streak given the velocity and direction in
+which they hit the body"; "1 pixel is not enough for a streak and in any case a streak does not have one thickness of
+line". A truck's side gets about 256 x 104 coat texels (3-4 cm each on a big truck), so a splat stamped in the coat is
+a few texels, and its streak's tail a line one texel wide. Now:
+
+- **Her skin's strikes are decals.** A clod, a glob or a third of the spray striking her skin (her sides' outer layer,
+  her ends) is handed back too (scrub -30 - (her box's face x 3 + kind) - size; its own velocity) and
+  `FDIMudStuck::StrikeTruck` sticks it on the part there (the smallest of hers whose bounds hold the point: her parts
+  have no collision to trace), in that part's own frame, its velocity relative to her: `MudStreak`'s streak, drawn by
+  `stuck.hlsl` at screen detail (a lobed blob where it stopped; a tail that starts thin and broken and thickens to it,
+  its width wandering, striated along, a side drip on some; flecks ahead). Not her wheels or her cab; a third in her
+  engine bay. At most 500 on a truck (past it her smallest, thinnest goes, not the oldest), 3000 in all. Her wet
+  bands wash them with her coat (a ford, rain: `WashTruck`), and the pressure washer's jet scrubs those it strikes
+  (`WashNear`). Her coat takes only an eighth of such a strike, as a soft round film.
+- **The coat's film draws as specks.** Its grain now ragged in proportion to its thickness (the 0.17.0 grain was added
+  on top, so a film far under the 0.07 that reads as mud passed it in 15 cm camouflage blotches); under 0.07 it draws
+  fine specks a few mm across, more the thicker the film. Thin mud is a little lighter, no pale rim.
+
 **Co-op**: every machine flings the same mud from the same replicated wheels, and her replicated dirt bands
 limit how thick her coat may get at each height and wash it where they drop, so players see about the same mud.
 Her % clean is the host's alone, replicated: its wash map is advanced by the strikes its own GPU found (a

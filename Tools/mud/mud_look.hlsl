@@ -138,8 +138,21 @@ struct FMudLook
 		// flicks, and the wheels' band mud all round, are gone. Her replicated dirt bands only limit the coat.)
 		// The flung coat: its own thickness, ragged by grain (more for globs), edged as crisply.
 		float grain = lerp(0.5, N(p * 0.55 + float3(7.1, 7.1, 7.1)) * 0.6 + N(p * 1.9 + float3(2.3, 2.3, 2.3)) * 0.4, fine);
-		float eC = ct + (grain - 0.5) * (0.08 + 0.22 * lump);
+		// (Ragged by its grain in proportion to how thick it is: 0.17.0 added the grain on top, so a faint film of
+		// spray, far under the 0.07 that reads as mud, passed it wherever the grain was high, in 15 cm camouflage
+		// blotches with pale dry rims all over her cab door: "far too low def".)
+		float eC = ct * (1.0 + (grain - 0.5) * (0.6 + 1.2 * lump));
 		float covC = ct > 0.0 ? smoothstep(0.07, 0.07 + max(0.012, px * 0.02), eC) : 0.0;
+		// A film thinner than that: fine specks of spray, a mm or few across, more of them the thicker the film,
+		// each a pixel-sharp drop (the drops are the shader's: her coat's few-cm texels only say how many).
+		if (covC < 1.0 && ct > 0.004)
+		{
+			float sp = N(p * 2.7 + float3(3.3, 1.1, 5.5)) * 0.65 + N(p * 6.1 + float3(8.8, 2.2, 4.4)) * 0.35;
+			float want = 1.0 - saturate(ct / 0.07) * 0.32;
+			float spe = smoothstep(want, want + max(0.015, px * 0.08), sp) * fine;
+			// (Far off, past the specks' own size: their share, as a faint film.)
+			covC = max(covC, max(spe * 0.9, (1.0 - fine) * saturate(ct / 0.07) * 0.3));
+		}
 		float thickC = saturate((ct - 0.08) * 1.8);
 		float height = covC * (0.04 + 0.5 * thickC * (0.5 + lump * grain));
 		// A tyre's tread packs from the bottom of its grooves up: the coat is the fill's level, so a little

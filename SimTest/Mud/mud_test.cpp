@@ -484,6 +484,52 @@ void Stuck()
 	SIMTEST_CHECK(M.Splats().size() == 10 && !M.Find(First), "past the most kept, the oldest go first");
 }
 
+void StuckOnTrucks()
+{
+	SIMTEST_SECTION("Rule 5 (0.17.0): her own streaks as splats of their own: kept apart, built up, washed by her bands");
+	FMudStuckConfig Cfg;
+	Cfg.MostOnATruck = 20;
+	FMudStuck S(Cfg);
+	FMudStrike K;
+	K.Normal = V3(1, 0, 0);
+	K.VelRel = V3(-300, 0, -900); // into her side, sliding back along it at 9 m/s
+	K.SizeCm = 2;
+	K.Kind = EMudBit::Glob;
+	K.Surface = 3;
+	K.Truck = 42;
+	K.At = V3(0, 0, 0);
+	K.HeightM = 0.6;
+	const int A = S.Add(K);
+	SIMTEST_CHECK(S.Find(A) && S.Find(A)->LengthCm > 10, "a glob sliding back along her side at 9 m/s: a streak, not a blot");
+	K.At = V3(0, 6.0, 0);
+	SIMTEST_CHECK(S.Add(K) != A, "6 cm beside it on her: its own streak (on a wall it would thicken the first)");
+	// Many: past the most on her, her smallest go; the big clods stay.
+	K.Kind = EMudBit::Clod;
+	K.SizeCm = 5;
+	K.At = V3(0, 200, 0);
+	const int Big = S.Add(K);
+	K.Kind = EMudBit::Spray;
+	K.SizeCm = 0.5;
+	for (int I = 0; I < 40; ++I)
+	{
+		K.At = V3(0, 20.0 * I, 50);
+		S.Add(K);
+	}
+	int On = 0;
+	for (const FMudSplat& P : S.Splats()) On += P.Truck == 42 ? 1 : 0;
+	SIMTEST_CHECK(On == 20 && S.Find(Big), "past the most on her: 20 kept, her big clod's splat still there");
+	// A ford to 50 cm: her splats below washed, the higher ones not.
+	K.Kind = EMudBit::Glob;
+	K.SizeCm = 2;
+	K.HeightM = 0.2;
+	K.At = V3(0, -300, 0);
+	const int Low = S.Add(K);
+	S.WashTruck(42, 0.0, 0.5, 0.0);
+	SIMTEST_CHECK(!S.Find(Low) && S.Find(Big), "a ford to 50 cm washes her splats below it off, not those above");
+	S.WashSplat(Big, 0.5);
+	SIMTEST_CHECK(S.Find(Big) && S.Find(Big)->Wet == 1.0, "the washer's jet thins one and soaks it");
+}
+
 void Grooves()
 {
 	SIMTEST_SECTION("Rule 3 (0.17.0): mud collects in the treads' grooves and stays there at speed");
@@ -510,6 +556,7 @@ int main()
 {
 	PickUp();
 	LetGo();
+	StuckOnTrucks();
 	Spinning();
 	Water();
 	Forget();

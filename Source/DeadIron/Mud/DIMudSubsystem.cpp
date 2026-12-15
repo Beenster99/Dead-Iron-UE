@@ -670,6 +670,11 @@ void UDIMudSubsystem::TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVecto
 			if (Drop > 0.01) Keep[I] = float(FMath::Clamp(1.0 - Drop / FMath::Max(Was, 0.15), 0.0, 1.0));
 		}
 	}
+	// (Her streaks, splats of their own (FDIMudStuck), washed with her coat band by band; the bands were looked at
+	// each half second, so a band's drop is taken once.)
+	if (Drawn)
+		for (int32 I = 0; I < WetBands; ++I)
+			if (Keep[I] < 1.f) Drawn->Stuck().WashTruck(Truck, I * 0.25, I == WetBands - 1 ? 100.0 : (I + 1) * 0.25, Keep[I]);
 	for (int32 Q = 0; Q < 2; ++Q)
 	{
 		Out[1 + Q] = FVector4f(Keep[Q * 4], Keep[Q * 4 + 1], Keep[Q * 4 + 2], Keep[Q * 4 + 3]);
@@ -1122,6 +1127,41 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 		{
 			// A bit of mud struck something to stick to (a wall, a post, the shed; or the ground, which the trace
 			// finds and leaves be): stuck there (FDIMudStuck), counted as a strike on anything.
+			// A bit of mud struck her skin (niagara_mud.hlsl, herDecal): its streak drawn on the part there.
+			if (H.Scrub <= -29.5f)
+			{
+				const float Code = -H.Scrub - 30.f;
+				const int32 Idx = FMath::Clamp(FMath::FloorToInt(Code + 0.001f), 0, 17);
+				const int32 Face = Idx / 3, Kind = Idx % 3;
+				const double SizeCm = FMath::Clamp(double(Code - Idx) / 5.0, 0.001, 0.2) * 100.0;
+				ADITruck* Her = nullptr;
+				FTransform HerFrame;
+				FVector HerVel = FVector::ZeroVector;
+				for (const auto& It : Trucks)
+				{
+					if (!It.Key.IsValid() || !It.Value.bHasBox) continue;
+					const FTransform F = It.Key->DesignFrame();
+					const FVector L = F.InverseTransformPosition(H.At) / 100.0;
+					const FTruckMud& M = It.Value;
+					if (L.X > M.Lo.x - 0.1 && L.X < M.Hi.x + 0.1 && L.Z > -0.1 && L.Z < M.Hi.y + 0.1 && L.Y > M.Lo.z - 0.1 && L.Y < M.Hi.z + 0.1)
+					{
+						Her = It.Key.Get();
+						HerFrame = F;
+						HerVel = M.Vel;
+						break;
+					}
+				}
+				if (Her)
+				{
+					// (Her box's faces: 0 -x, 1 +x across her, 2 -z, 3 +z along her, 4 up, 5 down; her design frame's
+					// X across, Y along, Z up.)
+					const EAxis::Type Ax = Face <= 1 ? EAxis::X : (Face <= 3 ? EAxis::Y : EAxis::Z);
+					const double Sign = (Face == 0 || Face == 2 || Face == 5) ? -1.0 : 1.0;
+					Drawn->Stuck().StrikeTruck(Her, H.At, HerFrame.GetUnitAxis(Ax) * Sign, H.Vel, HerVel, Kind, SizeCm);
+				}
+				++MudStrikes[1];
+				continue;
+			}
 			if (H.Scrub <= -9.5f)
 			{
 				const float Code = -H.Scrub - 10.f;
@@ -1161,6 +1201,8 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			++JetStrikes[1];
 			FMudJetHit& Kept = JetHits.Add_GetRef(H);
 			Kept.Scrub = FMath::Fmod(H.Scrub, 1.f);
+			// (Her streaks where the jet struck: scrubbed off as her coat is there.)
+			Drawn->Stuck().WashNear(H.At, 6.0, 1.0 - FMath::Clamp(double(Kept.Scrub) * 3.0, 0.0, 1.0));
 		}
 	// (Half a second of them at most: what nobody took by then is stale.)
 	if (JetHits.Num() > 900) JetHits.RemoveAt(0, JetHits.Num() - 900);

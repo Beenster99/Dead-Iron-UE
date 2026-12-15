@@ -48,7 +48,7 @@ int FMudStuck::Add(const FMudStrike& S)
 	{
 		FMudSplat& K = Kept[size_t(I)];
 		if (K.Surface != S.Surface || K.Normal.Dot(N) < 0.8) continue;
-		const double Reach = Cfg.MergeCm + 0.5 * K.BlotCm;
+		const double Reach = (S.Truck ? Cfg.TruckMergeCm : Cfg.MergeCm) + 0.5 * K.BlotCm;
 		if ((K.Head() - Head).LengthSq() > Reach * Reach) continue;
 		K.Thick = std::min(1.0, K.Thick + Mass * 0.5 * (1.0 - K.Thick));
 		K.Wet = std::max(K.Wet, S.Wet);
@@ -86,15 +86,45 @@ int FMudStuck::Add(const FMudStrike& S)
 	SeedState = SeedState * 1664525u + 1013904223u;
 	P.Seed = double(SeedState >> 8) / double(1u << 24);
 	P.Surface = S.Surface;
+	P.Truck = S.Truck;
+	P.HeightM = S.HeightM;
 	P.bOpen = S.bOpen;
 	Kept.push_back(P);
 	++AddedCount;
-	// The oldest go first past the most kept.
-	while (int(Kept.size()) > Cfg.Most)
+	// Past the most on her: her smallest, thinnest splat goes (not the oldest: her mud builds up, it doesn't
+	// slide off at the back). Past the most off the trucks, or in all: the oldest of those go first.
+	auto Drop = [this](size_t I) {
+		Removed.push_back(Kept[I].Id);
+		Kept.erase(Kept.begin() + std::ptrdiff_t(I));
+	};
+	if (P.Truck)
 	{
-		Removed.push_back(Kept.front().Id);
-		Kept.erase(Kept.begin());
+		int On = 0;
+		size_t Least = Kept.size();
+		double LeastMud = 1e30;
+		for (size_t I = 0; I + 1 < Kept.size(); ++I)
+			if (Kept[I].Truck == P.Truck)
+			{
+				++On;
+				const double Mud = Kept[I].Thick * (Kept[I].BlotCm * Kept[I].BlotCm + Kept[I].BlotCm * Kept[I].LengthCm);
+				if (Mud < LeastMud) LeastMud = Mud, Least = I;
+			}
+		if (On + 1 > Cfg.MostOnATruck && Least < Kept.size()) Drop(Least);
 	}
+	else
+	{
+		int Off = 0;
+		for (const FMudSplat& K : Kept) Off += K.Truck ? 0 : 1;
+		for (size_t I = 0; Off > Cfg.MostOffTrucks && I < Kept.size();)
+			if (!Kept[I].Truck)
+			{
+				Drop(I);
+				--Off;
+			}
+			else
+				++I;
+	}
+	while (int(Kept.size()) > Cfg.Most) Drop(0);
 	return P.Id;
 }
 
@@ -124,6 +154,46 @@ void FMudStuck::Step(double Dt, double Rain, double Drying)
 		}
 		++I;
 	}
+}
+
+void FMudStuck::WashTruck(uint64_t Truck, double LoM, double HiM, double Keep)
+{
+	Keep = std::clamp(Keep, 0.0, 1.0);
+	for (size_t I = 0; I < Kept.size();)
+	{
+		FMudSplat& K = Kept[I];
+		if (Truck != 0 && K.Truck == Truck && K.HeightM >= LoM && K.HeightM < HiM)
+		{
+			K.Thick *= Keep;
+			K.Wet = 1.0;
+			K.bDirty = true;
+			if (K.Thick < Cfg.GoneThick)
+			{
+				Removed.push_back(K.Id);
+				Kept.erase(Kept.begin() + std::ptrdiff_t(I));
+				continue;
+			}
+		}
+		++I;
+	}
+}
+
+void FMudStuck::WashSplat(int Id, double Keep)
+{
+	for (size_t I = 0; I < Kept.size(); ++I)
+		if (Kept[I].Id == Id)
+		{
+			FMudSplat& K = Kept[I];
+			K.Thick *= std::clamp(Keep, 0.0, 1.0);
+			K.Wet = 1.0;
+			K.bDirty = true;
+			if (K.Thick < Cfg.GoneThick)
+			{
+				Removed.push_back(K.Id);
+				Kept.erase(Kept.begin() + std::ptrdiff_t(I));
+			}
+			return;
+		}
 }
 
 void FMudStuck::ClearSurface(uint64_t Surface)

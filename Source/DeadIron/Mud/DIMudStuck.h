@@ -13,6 +13,7 @@
 
 #include "CoreMinimal.h"
 #include "Sim/Mud/MudStuck.h"
+#include "GameFramework/Actor.h"
 #include "UObject/StrongObjectPtr.h"
 
 class AActor;
@@ -34,8 +35,17 @@ public:
 	 * to find what it struck; stuck there unless that is the ground, a truck or a person.
 	 */
 	void Strike(UWorld* World, const FVector& At, const FVector& Vel, int32 Kind, double SizeCm);
+	/**
+	 * A bit of mud that struck a truck's outside (her box's face the GPU met: Normal, world), handed back by the GPU:
+	 * where, its velocity and hers then (cm/s), its kind and size (cm). Stuck as a streak on the part there.
+	 */
+	void StrikeTruck(class ADITruck* Truck, const FVector& At, const FVector& Normal, const FVector& Vel, const FVector& TruckVel, int32 Kind, double SizeCm);
 	/** Time passing: drying, the rain washing what's open to the sky; the decals kept in step. */
 	void Tick(UWorld* World, double Dt);
+	/** A truck washed by height (her wet bands: a ford, the rain): her streaks from LoM to HiM up her keep Keep. */
+	void WashTruck(const AActor* Truck, double LoM, double HiM, double Keep) { if (Truck) Model.WashTruck(uint64(Truck->GetUniqueID()), LoM, HiM, Keep); }
+	/** The pressure washer's jet: her streaks within RadiusCm of where it struck keep Keep. */
+	void WashNear(const FVector& At, double RadiusCm, double Keep);
 	/** Every decal gone (a new game). */
 	void Clear();
 
@@ -55,7 +65,8 @@ private:
 	DeadIronSim::FMudStuck Model;
 	TMap<int32, TWeakObjectPtr<UDecalComponent>> Decals;
 	TMap<uint64, TWeakObjectPtr<UPrimitiveComponent>> Surfaces;
-	int32 SkippedGround = 0, SkippedOther = 0, Missed = 0;
-	double TraceBudget = 0.0; // traces allowed (at most 400 a second)
+	int32 SkippedGround = 0, SkippedOther = 0, Missed = 0, OnTrucks = 0;
+	double TraceBudget = 0.0; // traces allowed (at most 900 a second)
 	double OpenBudget = 0.0;
+	double SweepClock = 0.0;
 };

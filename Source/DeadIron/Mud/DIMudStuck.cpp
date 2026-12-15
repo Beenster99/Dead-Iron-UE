@@ -2,6 +2,7 @@
 #include "Mud/DIMudStuck.h"
 
 #include "Components/DecalComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Materials/MaterialInterface.h"
@@ -66,28 +67,29 @@ void FDIMudStuck::Strike(UWorld* World, const FVector& At, const FVector& Vel, i
 	}
 	UPrimitiveComponent* C = Hit.GetComponent();
 	AActor* A = Hit.GetActor();
-	// Not the ground (it is mud already; the ruts and wet tracks are the ground's), not a truck (her coat takes it;
-	// a truck past the eight with a coat takes none rather than decals that would slide off as she moves), and never
-	// a person (the person: "we do not expect mud to land on avatars").
+	// Not the ground (it is mud already; the ruts and wet tracks are the ground's), and never a person (the
+	// person: "we do not expect mud to land on avatars").
 	if (!C || IsGround(C, A))
 	{
 		++SkippedGround;
 		return;
 	}
-	if ((A && (A->IsA<ADITruck>() || A->IsA<APawn>())) || (A && A->GetOwner() && A->GetOwner()->IsA<ADITruck>()))
+	// (A truck's parts have no collision of their own (her boxes stand for them): what the trace meets on her is
+	// a box, not her face. Her own streaks come by StrikeTruck instead, from the face the GPU met.)
+	if (A && (A->IsA<APawn>() || (A->GetOwner() && A->GetOwner()->IsA<ADITruck>())))
 	{
 		++SkippedOther;
 		return;
 	}
 	FMudStrike S;
+	S.Kind = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
+	S.SizeCm = SizeCm;
+	S.Surface = uint64(C->GetUniqueID());
+	S.Wet = 0.9;
 	S.At = ToV3(Hit.ImpactPoint);
 	S.Normal = ToV3(Hit.ImpactNormal.GetSafeNormal(1e-3, -Dir));
 	// (Its velocity relative to the face: walls and posts stand still; a shed door swinging, near enough.)
 	S.VelRel = ToV3(Vel);
-	S.SizeCm = SizeCm;
-	S.Kind = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
-	S.Surface = uint64(C->GetUniqueID());
-	S.Wet = 0.9;
 	// Open to the sky (the rain washes it): nothing over it within 40 m. (At most 60 of these a second: the rest
 	// take the last answer near by.)
 	S.bOpen = true;
@@ -109,6 +111,57 @@ void FDIMudStuck::Strike(UWorld* World, const FVector& At, const FVector& Vel, i
 	Model.Add(S);
 }
 
+void FDIMudStuck::StrikeTruck(ADITruck* Truck, const FVector& At, const FVector& Normal, const FVector& Vel, const FVector& TruckVel, int32 Kind, double SizeCm)
+{
+	if (!Truck || !Material.IsValid()) return;
+	// On a truck (0.17.0, the person: the coat's blots were "far too low def and they do not streak given the
+	// velocity and direction in which they hit the body"): its streak drawn as a splat of its own on the part it
+	// struck, carried with her, so its shape (a blob where it stopped, a tail tapering and fraying back to where it
+	// struck) is drawn at the screen's own detail, not her coat's few-cm texels. Her coat keeps the film and the
+	// packed mud. The part: the smallest of hers whose bounds hold the point (her parts have no collision of their
+	// own to trace); not her wheels (their coat turns with them), not inside her cab; only some in her engine bay.
+	UStaticMeshComponent* Best = nullptr;
+	double BestVolume = 1e30;
+	TArray<UStaticMeshComponent*> Meshes;
+	Truck->GetComponents<UStaticMeshComponent>(Meshes);
+	for (UStaticMeshComponent* C : Meshes)
+	{
+		if (!C || !C->IsVisible() || !C->GetStaticMesh() || Truck->IsWheelMesh(C)) continue;
+		const FBox B = C->Bounds.GetBox().ExpandBy(3.0);
+		if (!B.IsInside(At)) continue;
+		const double V = B.GetVolume();
+		if (V < BestVolume) BestVolume = V, Best = C;
+	}
+	if (!Best)
+	{
+		++SkippedOther;
+		return;
+	}
+	if (Best->ComponentHasTag(FName(TEXT("DIMudCab"))) || (Best->ComponentHasTag(FName(TEXT("DIMudBay"))) && FMath::FRand() > 0.3f))
+	{
+		++SkippedOther;
+		return;
+	}
+	FMudStrike S;
+	S.Kind = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
+	S.SizeCm = SizeCm;
+	S.Surface = uint64(Best->GetUniqueID());
+	S.Wet = 0.9;
+	// Its velocity relative to her (her own speed taken off), all in the struck part's own frame, which moves
+	// with her: a splat stays where it struck as she drives on.
+	const FTransform& Part = Best->GetComponentTransform();
+	S.At = ToV3(Part.InverseTransformPosition(At));
+	S.Normal = ToV3(Part.InverseTransformVectorNoScale(Normal.GetSafeNormal(1e-3, FVector::UpVector)));
+	S.VelRel = ToV3(Part.InverseTransformVectorNoScale(Vel - TruckVel));
+	S.Truck = uint64(Truck->GetUniqueID());
+	S.HeightM = Truck->DesignFrame().InverseTransformPosition(At).Z / 100.0;
+	// (Her bands' washing takes it off in the rain and fords, as her coat's: not the sky's.)
+	S.bOpen = false;
+	++OnTrucks;
+	Surfaces.Add(S.Surface, Best);
+	Model.Add(S);
+}
+
 void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 {
 	// Its box: from its tail's start (At, less its tail) to past its blob (by the flecks' reach), as wide as its
@@ -120,7 +173,11 @@ void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 	const double Total = S.TailCm + S.LengthCm + FleckReach * S.BlotCm;
 	const FVector Start = ToVec(S.At) - Along * S.TailCm;
 	const FVector Mid = Start + Along * (Total * 0.5);
-	D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
+	// (On a truck its place is in the struck part's own frame, the decal attached to that part.)
+	if (S.Truck)
+		D->SetRelativeLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
+	else
+		D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
 	D->DecalSize = FVector(DepthCm, HalfW, Total * 0.5);
 	D->MarkRenderStateDirty();
 }
@@ -138,7 +195,7 @@ void FDIMudStuck::Tick(UWorld* World, double Dt)
 {
 	AActor* Own = Owner.Get();
 	if (!World || !Own || !Material.IsValid() || Dt <= 0) return;
-	TraceBudget = FMath::Min(TraceBudget + 400.0 * Dt, 40.0);
+	TraceBudget = FMath::Min(TraceBudget + 900.0 * Dt, 90.0);
 	OpenBudget = FMath::Min(OpenBudget + 60.0 * Dt, 10.0);
 	double Rain = 0.0, Drying = 1.0;
 	if (const ADIWeather* Wx = ADIWeather::Get(World))
@@ -148,6 +205,17 @@ void FDIMudStuck::Tick(UWorld* World, double Dt)
 		Drying = FMath::Clamp(0.4 + 0.8 * Wx->GetDayLight() - Rain, 0.1, 1.5);
 	}
 	Model.Step(Dt, Rain, Drying);
+	// (Each second: a truck's splats whose part went (taken off, her sent away) go with it; their decals would
+	// otherwise be left hanging in the air where she was.)
+	SweepClock += Dt;
+	if (SweepClock >= 1.0)
+	{
+		SweepClock = 0.0;
+		TArray<int32> Gone;
+		for (const FMudSplat& K : Model.Splats())
+			if (K.Truck && !Surfaces.FindRef(K.Surface).IsValid()) Gone.Add(K.Id);
+		for (const int32 Id : Gone) Model.WashSplat(Id, 0.0);
+	}
 
 	for (const int32 Id : Model.TakeRemoved())
 	{
@@ -162,13 +230,20 @@ void FDIMudStuck::Tick(UWorld* World, double Dt)
 		UDecalComponent* D = Have.Get();
 		if (!D)
 		{
+			// (Moving things carry theirs: a truck's part, a shed door, a gate.)
+			UPrimitiveComponent* On = Surfaces.FindRef(S->Surface).Get();
+			if (S->Truck && !On)
+			{
+				// (Her part went: taken off or her gone. Its splat with it.)
+				Model.WashSplat(Id, 0.0);
+				Decals.Remove(Id);
+				continue;
+			}
 			D = NewObject<UDecalComponent>(Own);
 			D->SetDecalMaterial(Material.Get());
 			D->SetFadeScreenSize(0.002f); // (far off, a few pixels: not drawn)
 			D->SortOrder = 1;
-			// (Moving things carry theirs: a shed door, a gate.)
-			UPrimitiveComponent* On = Surfaces.FindRef(S->Surface).Get();
-			if (On && On->Mobility == EComponentMobility::Movable)
+			if (On && (S->Truck || On->Mobility == EComponentMobility::Movable))
 				D->SetupAttachment(On);
 			else
 				D->SetupAttachment(Own->GetRootComponent());
@@ -178,6 +253,18 @@ void FDIMudStuck::Tick(UWorld* World, double Dt)
 		Place(D, *S);
 		Look(D, *S);
 	}
+}
+
+void FDIMudStuck::WashNear(const FVector& At, double RadiusCm, double Keep)
+{
+	TArray<int32> Hit;
+	for (const auto& It : Decals)
+	{
+		const FMudSplat* S = Model.Find(It.Key);
+		if (!S || !S->Truck || !It.Value.IsValid()) continue;
+		if (FVector::DistSquared(It.Value->GetComponentLocation(), At) < FMath::Square(RadiusCm + It.Value->DecalSize.Z)) Hit.Add(It.Key);
+	}
+	for (const int32 Id : Hit) Model.WashSplat(Id, Keep);
 }
 
 void FDIMudStuck::Clear()
@@ -192,6 +279,8 @@ void FDIMudStuck::Clear()
 
 FString FDIMudStuck::Describe() const
 {
-	return FString::Printf(TEXT("stuck on walls and posts: %d decals (%d struck, %d thickened, %d ground, %d skipped, %d over budget)%s"), Decals.Num(),
-		Model.Added(), Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
+	int32 OnTrucksNow = 0;
+	for (const FMudSplat& K : Model.Splats()) OnTrucksNow += K.Truck ? 1 : 0;
+	return FString::Printf(TEXT("stuck: %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d thickened, %d ground, %d skipped, %d over budget)%s"), Decals.Num(),
+		OnTrucksNow, Model.Added(), OnTrucks, Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
 }

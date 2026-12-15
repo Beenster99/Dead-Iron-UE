@@ -552,6 +552,8 @@ if (sz > 0.0)
             }
         }
     }
+    bool herDecal = false; // (on her skin: told to the game too, drawn as a splat of its own, FDIMudStuck)
+    int herFace = 0;
     for (int tk = 0; tk < U_TruckCount && (st.x > -0.5 || scrub) && met && what == 0; ++tk)
     {
         // On a truck, inside her coat box: its splat on her coat, at her face's texel (MudCoatLayout).
@@ -590,14 +592,17 @@ if (sz > 0.0)
         int Y0 = 0;
         int W = 256;
         int H = 104;
+        bool skin = false; // her outer skin: her sides' outer layer, her ends
         if (face <= 1)
         {
             int layer = (face == 0 ? ax < 0.125 : ax > 0.875) ? 0 : 1;
             X0 = face * 256;
             Y0 = layer * 104;
+            skin = layer == 0;
         }
         else if (face <= 3)
         {
+            skin = true;
             int layer = clamp((int)floor(3.0 * az), 0, 2);
             A = ax;
             spanA = hi.x - lo.x;
@@ -659,6 +664,15 @@ if (sz > 0.0)
                 blot *= 1.0 - 0.3 * min(1.0, slen / (4.0 * blot));
             }
         }
+        // (0.17.0, the person: the coat's blots were "far too low def and they do not streak". On her skin, every clod
+        // and glob and a third of the spray is told to the game, which draws it as a splat of its own on the part it
+        // struck (FDIMudStuck, M_MudStuck: its blob, its tail tapering back to where it struck, at the screen's own
+        // detail). Her coat then takes only a thin film of it, a soft round smear, no flecks: the shapes are the
+        // decal's.)
+        herDecal = skin && !scrub && st.x > -0.5 && kind <= 2 && (kind <= 1 || frac(st.w * 13.73) < 0.34);
+        herFace = face;
+        float film = herDecal ? 0.12 : 1.0;
+        if (herDecal) flecks = 0;
         float tail = max(0.3, blot * 0.3);
         // (Its blob's middle, where it stopped; a stamp a texel along its tail.)
         float hx = fx + sd.x * slen * perA;
@@ -707,8 +721,8 @@ if (sz > 0.0)
                     float dd = sqrt(ex * ex + ey * ey);
                     // Ragged: each texel of the blot in or out by its own hash.
                     float hsh = frac(sin(dot(float2(gx, gy), float2(12.9898, 78.233)) + st.w * 17.0) * 43758.5453);
-                    if (dd > 0.75 + 0.45 * hsh) continue;
-                    float amt = add * share * lerp(1.0, 0.55, saturate(dd)) * lerp(0.75, 1.0, hsh);
+                    if (dd > (herDecal ? 1.0 : 0.75 + 0.45 * hsh)) continue;
+                    float amt = add * share * film * lerp(1.0, 0.55, saturate(dd)) * lerp(0.75, 1.0, hsh);
                     int ign = 0;
                     Hits.SetGridValue(col * 512 + gx, row * 512 + gy, 0, amt, ign);
                     Hits.SetGridValue(col * 512 + gx, row * 512 + gy, 1, lumpy, ign);
@@ -779,7 +793,12 @@ if (sz > 0.0)
             float pick = frac(st.w * 13.73);
             bool upright = n.z < 0.7;
             bool stick = what == 0 && st.x > -0.5 && kind <= 2 && (upright ? (kind <= 1 || pick < 0.34) : (kind <= 1 && pick < 0.25));
-            if (stick)
+            // (On her skin: scrub -30 - (the face of her box it struck x 3 + its kind) - its size (m) x 5, its own
+            // velocity: the game draws its streak on the part there, FDIMudStuck::StrikeTruck. Her parts have no
+            // collision of their own to trace: the face says which way it looks.)
+            if (what == 1 && herDecal)
+                Export.ExportParticleData(true, hitAt, -30.0 - (float)(herFace * 3 + kind) - min(0.95, sz * 5.0), v, told);
+            else if (stick)
                 Export.ExportParticleData(true, hitAt, -10.0 - (float)kind - min(0.95, sz * 5.0), v, told);
             else
                 Export.ExportParticleData(true, hitAt, -1.0 - (float)what, n, told);

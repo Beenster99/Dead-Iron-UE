@@ -62,7 +62,11 @@ FMudStreak MudStreak(const V3& VelRel, const V3& Normal, double SizeCm, EMudBit 
 
 struct FMudStuckConfig
 {
-	int Most = 768;              // splats kept at most (the oldest go first)
+	int Most = 3000;             // splats kept at most, everything (the oldest go first)
+	int MostOffTrucks = 768;     // of them on walls, posts and the rest (the oldest of those go first)
+	int MostOnATruck = 500;      // on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
+	double TruckMergeCm = 2.0;   // on a truck: closer than this (+ half its blob) thickens it (her panels are close
+	                             // to her wheels and struck over and over: 6 cm merged them into blotches)
 	double MergeCm = 6.0;        // a strike's blob this close to a splat's on the same surface thickens it
 	double DrySeconds = 900.0;   // wet to dry in about 15 minutes in the open (drying 1)
 	double RainWashSeconds = 480.0; // a full coat washed off a face open to the sky in about 8 minutes of heavy rain
@@ -81,6 +85,9 @@ struct FMudStrike
 	uint64_t Surface = 0;        // what it struck (the game's component), so splats merge only on the same thing
 	bool bOpen = true;           // open to the sky (rain washes it)
 	double Wet = 1;              // how wet the mud was (0..1)
+	uint64_t Truck = 0;          // on a truck (the game's id for her), else 0: At, Normal and VelRel are then in the
+	                             // struck part's own frame, which moves with her
+	double HeightM = 0;          // on a truck: how high up her it struck (m above her ground line), for her washing bands
 };
 
 /** One splat kept on a surface. */
@@ -98,6 +105,8 @@ struct FMudSplat
 	double Seed = 0;             // 0..1, its own ragged edge
 	double Age = 0;              // s
 	uint64_t Surface = 0;
+	uint64_t Truck = 0;          // on a truck: hers (At etc. in the struck part's own frame)
+	double HeightM = 0;
 	bool bOpen = true;
 	bool bDirty = true;          // changed since the game last drew it
 	double SentThick = -1, SentWet = -1;
@@ -116,6 +125,13 @@ public:
 	 * (0..1, the weather's) wetting and washing the splats open to the sky. Splats washed thin are dropped.
 	 */
 	void Step(double Dt, double Rain, double Drying);
+	/**
+	 * A truck washed by height (a ford, the rain on her: her wet bands, 25 cm each from her ground line): every
+	 * splat on her from LoM to HiM up her keeps Keep of its mud (0 all gone .. 1 none washed), and is soaked.
+	 */
+	void WashTruck(uint64_t Truck, double LoM, double HiM, double Keep);
+	/** One splat washed (the pressure washer's jet on it): keeps Keep of its mud, soaked. */
+	void WashSplat(int Id, double Keep);
 	/** Every splat on one surface gone (it was taken away or washed by hand). */
 	void ClearSurface(uint64_t Surface);
 	void Clear();
