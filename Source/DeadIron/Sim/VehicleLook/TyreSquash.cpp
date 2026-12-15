@@ -5,20 +5,31 @@
 
 namespace DeadIronLook
 {
+double SectionOf(double Radius, double Width) { return std::max(0.0, std::min(0.9 * Width, 0.45 * Radius)); }
+
 FTyreSquash Squash(const FTyreIn& In)
 {
 	FTyreSquash S;
 	if (!In.Contact || In.Radius <= 0) return S;
 	const double P = std::clamp(In.Pressure, 0.0, 1.0);
-	const double Most = MostDeflection * In.Radius;
+	const double H = In.Section > 0 ? In.Section : SectionOf(In.Radius, In.Width);
+	const double Most = std::min(MostDeflection * In.Radius, RimDeflection * H);
 	S.Flat = std::clamp(In.FlatDrop * (1 - P), 0.0, Most);
-	const double Share = std::clamp(In.Load / std::max(In.StaticLoad, 1.0), 0.0, SagMostLoads);
-	S.Sag = std::clamp(SagAtRest * In.Radius * Share * (1 + SagSoftTyre * (1 - P)), 0.0, std::max(0.0, Most - S.Flat));
-	S.Bulge = BulgeOf(S.Deflection(), In.Width);
+	// Its real deflection: the load over the air's and the casing's stiffness at this pressure.
+	const double K = std::max(In.StaticLoad, 1.0) / std::max(RatedDeflection * H, 1e-4);
+	const double Stiff = K * (Casing + (1 - Casing) * P);
+	const double Real = std::clamp(std::max(In.Load, 0.0) / Stiff, 0.0, Most);
+	S.Sag = std::max(0.0, Real - S.Flat);
+	S.Bulge = BulgeOf(S.Deflection(), In.Width, H);
 	return S;
 }
 
-double BulgeOf(double Deflection, double Width) { return std::clamp(BulgeShare * Deflection, 0.0, MostBulge * std::max(Width, 0.0)); }
+double BulgeOf(double Deflection, double Width, double Section)
+{
+	if (Section <= 0 || Width <= 0 || Deflection <= 0) return 0;
+	const double X = Deflection / Section;
+	return std::clamp(Width * (BulgeLinear * X + BulgeSquare * X * X), 0.0, MostBulge * Width);
+}
 
 uint8_t ToMm(double Metres)
 {

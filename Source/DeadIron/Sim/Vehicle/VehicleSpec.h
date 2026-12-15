@@ -146,7 +146,7 @@ struct VehicleSpec
 		double Level = 1, Pitch = 1;
 		bool Air = false;
 	} Horn;
-	// (V4) An onboard compressor: air for air horns and a tyre pressure kit.
+	// (V4) An onboard compressor: air for air horns.
 	bool HasAir = false;
 	struct
 	{
@@ -213,6 +213,10 @@ struct VehicleSpec
 		// loss this tread suffers, its grip on tarmac and concrete as a share of Mu, and how much wider a
 		// rear wheel spreads its load (twin rears). 1, 1, 1: her own tyres, as Dead Iron's.
 		double SoftLoss = 1, HardGrip = 1, RearSpread = 1;
+		// Her tyres' road pressure (psi): what a Pressure of 1 is, as the foot pump's gauge reads it (the period
+		// truck's own tyre size: a Land Rover's 30, a 4-tonner's 55, a heavy tractor's 75).
+		double RoadPsi = 0;
+		double PsiOf(double Pressure) const { return (RoadPsi > 0 ? RoadPsi : 60.0) * Pressure; }
 	} Tyre;
 	struct
 	{

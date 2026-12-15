@@ -147,7 +147,7 @@ struct Upgrade
 	// (V4) The kinds it is not for, and why ("she has her own from the factory").
 	std::vector<std::string> NotOn;
 	std::string NotOnWhy;
-	// (V4) Another upgrade it works through (air horns and the tyre pressure kit need the compressor's
+	// (V4) Another upgrade it works through (air horns need the compressor's
 	// air). It bolts on without it, and does nothing until that is on her too.
 	std::string Requires;
 	std::vector<Beam> Beams;

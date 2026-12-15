@@ -282,6 +282,7 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Tyre.SoftLoss = Ty.Num("softLoss", 1);
 	Tyre.HardGrip = Ty.Num("hardGrip", 1);
 	Tyre.RearSpread = Ty.Num("rearSpread", 1);
+	Tyre.RoadPsi = Ty.Num("roadPsi", 0);
 
 	const Json& Ru = Obj(J, "running");
 	Running.PerishedLeak = Ru.Num("perishedLeak");

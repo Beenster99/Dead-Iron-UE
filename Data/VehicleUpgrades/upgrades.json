@@ -961,7 +961,7 @@
    "id": "compressor",
    "label": "Onboard compressor",
    "family": "cab",
-   "about": "A compressor and its air tank on a base plate at the front of its bed (or its load space) on its right, run off its dynamo. Air for air horns and a tyre pressure kit away from the shed. It takes a little of its engine's power all the while it runs.",
+   "about": "A compressor and its air tank on a base plate at the front of its bed (or its load space) on its right, run off its dynamo. Air for air horns away from the shed. It takes a little of its engine's power all the while it runs.",
    "point": "bed",
    "size": [0.36, 0.4, 0.6],
    "offset": [-0.4, 0.2, 0.55],
@@ -1015,53 +1015,6 @@
      "cartrailer"
     ],
     "why": "a trailer has no horn button"
-   },
-   "home": []
-  },
-  {
-   "id": "tyrePressureKit",
-   "label": "Tyre pressure kit",
-   "family": "cab",
-   "about": "A valve and gauge on its cab's console piped to every wheel: let its tyres down for soft ground and pump them back up for the road without getting out, as the big trucks do. Needs the onboard compressor; pumping up needs its engine running.",
-   "point": "cab",
-   "size": [0.16, 0.09, 0.1],
-   "offset": [0.09, 0, 0],
-   "mass": 9,
-   "price": 340,
-   "tier": 3,
-   "fixing": "bolts",
-   "requires": "compressor",
-   "edits": [
-    {
-     "path": "ctis.floor",
-     "set": 0.3
-    },
-    {
-     "path": "ctis.deflate",
-     "set": 0.05
-    },
-    {
-     "path": "ctis.inflate",
-     "set": 0.03
-    },
-    {
-     "path": "ctis.ratedRpm",
-     "set": 1800
-    }
-   ],
-   "controls": [
-    {
-     "id": "ctis",
-     "label": "Tyre pressure valve"
-    }
-   ],
-   "notOn": {
-    "kinds": [
-     "carrier",
-     "surveyor",
-     "drover"
-    ],
-    "why": "it has its own tyre pressure control"
    },
    "home": []
   },

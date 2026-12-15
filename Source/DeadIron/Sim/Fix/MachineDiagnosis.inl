@@ -62,7 +62,7 @@ void AddMachineDiagnoses(std::vector<Diagnosis>& L)
 			"Buy a seven-pin trailer plug from the parts book, carry it to the coupling and left click to fit it."}});
 	// ---- fitted upgrades ----
 	L.push_back({"leakingAirLine", "Leaking air line", "diagnose-machines", 540,
-		"A hiss with her engine running; the air horns are weak and the tyre pressure kit won't pump up.",
+		"A hiss with her engine running; the air horns are weak and slow to blow.",
 		"The compressor's palm coupling is split.",
 		{"With her engine running, listen at the compressor: the hiss is at the palm coupling.",
 			"Buy an air line palm coupling from the parts book, carry it to the compressor and left click to fit it."}});

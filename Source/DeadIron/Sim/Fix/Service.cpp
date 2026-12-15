@@ -180,6 +180,17 @@ bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds)
 	return true;
 }
 
+bool Deflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds)
+{
+	if (Wheel < 0 || Wheel >= int(T.Wheels.size())) return false;
+	const std::string Slot = "wheel" + std::to_string(Wheel);
+	if (T.IsGone(Slot.c_str()) || T.FaultIn(Slot.c_str(), "noTyre") >= 0.5 || T.FaultIn(Slot.c_str(), "broken") >= 0.5) return false;
+	auto& W = T.Wheels[Wheel];
+	if (W.Pressure <= 0) return false;
+	W.Pressure = ServiceDetail::Clamp01(W.Pressure - S.Tools.LetDownPerSecond * ServiceDetail::ClampTo(Seconds, 0, 0.5));
+	return true;
+}
+
 bool SetInjectors(const FixSpec& S, TruckState& T, FixState& F, bool bOpen)
 {
 	if (!S.Truck || S.Truck->Engine.Petrol || !F.bBonnetOpen || T.IsGone("engine") || T.Systems.Cracked == bOpen) return false;

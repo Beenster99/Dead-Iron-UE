@@ -72,7 +72,7 @@ void AddMachineFaults(std::vector<FaultDef>& L)
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("trailerPlug", "corroded"); }});
 	// ---- fitted upgrades ----
 	L.push_back({"leakingAirLine", ESystem::Brakes, nullptr, 1,
-		"The compressor's palm coupling is split: air hisses out as fast as it comes, so the air horns, the tyre pressure kit and trailer air brakes starve. A new palm coupling.", false, true,
+		"The compressor's palm coupling is split: air hisses out as fast as it comes, so the air horns and trailer air brakes starve. A new palm coupling.", false, true,
 		[](T_& T, F_&, const S_&, const Random&) { T.SetFault(CompressorPlace, "airLeak", 1); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn(CompressorPlace, "airLeak"); }});
 	L.push_back({"blownKitFuse", ESystem::Electrical, nullptr, 1,

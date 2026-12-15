@@ -460,7 +460,7 @@ void UDIFixComponent::HostPublish()
 	V.OilDirt = FMath::RoundToFloat(float(DeadIronFix::OilDirt(*S)) * 20.f) / 20.f;
 	V.WaterDirt = FMath::RoundToFloat(float(DeadIronFix::CoolantDirt(*S)) * 20.f) / 20.f;
 	V.Tyres.SetNum(int32(S->Wheels.size()));
-	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 100.f) / 100.f;
+	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 500.f) / 500.f;
 	V.Treads.SetNum(V.Tyres.Num());
 	for (int32 i = 0; i < V.Treads.Num(); i++)
 		V.Treads[i] = FMath::RoundToFloat(float(S->FaultIn(TCHAR_TO_UTF8(*FString::Printf(TEXT("wheel%d"), i)), "tread")) * 20.f) / 20.f;
@@ -740,6 +740,16 @@ FString UDIFixComponent::HostInflate(int32 Wheel, float Seconds)
 	const FDIKindFix* K = KindFix();
 	if (!S || !F || !K) return FString();
 	if (!DeadIronFix::Inflate(K->Spec, *S, Wheel, Seconds)) return FString();
+	HostPublish();
+	return FString();
+}
+
+FString UDIFixComponent::HostDeflate(int32 Wheel, float Seconds)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	const FDIKindFix* K = KindFix();
+	if (!S || !F || !K) return FString();
+	if (!DeadIronFix::Deflate(K->Spec, *S, Wheel, Seconds)) return FString();
 	HostPublish();
 	return FString();
 }

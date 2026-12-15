@@ -1,7 +1,6 @@
 # The cab kit's hands-off check (vehicle upgrades V4: Docs/VehicleUpgrades.md, Source/DeadIron/VehicleUpgrades/
-# DICabKitTest.h). One copy loads the estate on its own, orders a Ranger and fits her the tyre pressure kit
-# (a valve in her cab that does nothing without air), then the onboard compressor (her own sim gets air and
-# tyre pressure control), gets in and lets her tyres down from the seat, fits air horns, and at night lights
+# DICabKitTest.h). One copy loads the estate on its own, orders a Ranger and fits her the onboard
+# compressor (her own sim gets air, and still no tyre pressure valve: that is the foot pump's), gets in, fits air horns, and at night lights
 # each lamp set in turn: her headlamps, spot lamps, flood lamps, roof lamp bar and rear work lamps. It checks
 # the lamps draw her battery, saves a picture of each set's reach (Saved/Screenshots/.../cabkit_night_*.png),
 # then on a wet night fits her tilt, oil temperature and wading gauges (checked drawn and reading), the

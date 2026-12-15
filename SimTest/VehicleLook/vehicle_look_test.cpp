@@ -129,13 +129,25 @@ int main()
 		SIMTEST_CHECK(S.Flat == 0 && S.Sag == 0 && S.Bulge == 0, "an unloaded tyre at road pressure is round");
 		In.Load = In.StaticLoad;
 		S = Squash(In);
-		SIMTEST_NEAR(S.Sag, SagAtRest * 0.61, 1e-9, "at rest at road pressure it gives about 1.3 cm under her weight");
+		const double H = SectionOf(0.61, 0.36);
+		std::printf("  Ranger tyre: section %.0f mm; at road pressure under her weight it gives %.1f mm\n", H * 1000, S.Deflection() * 1000);
+		SIMTEST_NEAR(S.Sag, RatedDeflection * H, 1e-9, "at rest at road pressure it gives its design 13% of its section height (3.6 cm)");
 		SIMTEST_CHECK(S.Flat == 0, "and stands no lower in the sim");
+		SIMTEST_CHECK(S.Bulge > 0.003 && S.Bulge < 0.012, "its walls stand out a few millimetres");
+		In.Pressure = 0.3;
+		const double Sand = Squash(In).Deflection();
+		std::printf("  at 30%% of road pressure: %.1f mm (%.1f times)\n", Sand * 1000, Sand / S.Deflection());
+		SIMTEST_CHECK(Sand > 2.3 * S.Deflection() && Sand < 3.2 * S.Deflection(), "let down to the big trucks' 30% it gives two and a half to three times as much");
+		In.Pressure = 1;
+		In.Load = 2 * In.StaticLoad;
+		SIMTEST_NEAR(Squash(In).Deflection(), 2 * RatedDeflection * H, 1e-9, "twice the load, twice the give (a tyre is a near-linear spring)");
+		In.Load = In.StaticLoad;
 		In.Pressure = 0;
 		S = Squash(In);
 		SIMTEST_NEAR(S.Flat, 0.15, 1e-9, "flat: drawn down by the sim's own FlatDrop");
-		SIMTEST_CHECK(S.Deflection() <= MostDeflection * 0.61 + 1e-9, "never more than 30% of the radius all told");
-		SIMTEST_CHECK(S.Bulge > 0.04 && S.Bulge <= MostBulge * 0.36 + 1e-9, "a flat tyre's walls bulge a few cm");
+		SIMTEST_CHECK(S.Deflection() <= MostDeflection * 0.61 + 1e-9 && S.Deflection() <= RimDeflection * H + 1e-9, "never more than down onto its rim, nor 30% of the radius");
+		SIMTEST_CHECK(S.Deflection() > S.Flat, "with no air its casing alone gives more than the sim's drop: down to the rim");
+		SIMTEST_CHECK(S.Bulge > 0.03 && S.Bulge <= MostBulge * 0.36 + 1e-9, "a flat tyre's walls bulge a few cm");
 		In.Contact = false;
 		SIMTEST_CHECK(Squash(In).Deflection() == 0, "off the ground it hangs round");
 		In.Contact = true;
@@ -159,7 +171,7 @@ int main()
 			bMono = bMono && D >= Last - 1e-12;
 			Last = D;
 		}
-		SIMTEST_CHECK(bMono, "more load, more squash (up to 2.5 times her share)");
+		SIMTEST_CHECK(bMono, "more load, more squash (to its rim)");
 		SIMTEST_CHECK(ToMm(0.0134) == 13 && ToMm(1.0) == 255 && ToMm(-1) == 0, "millimetres in a byte");
 		SIMTEST_NEAR(FromMm(ToMm(0.087)), 0.087, 1e-9, "and back");
 	}

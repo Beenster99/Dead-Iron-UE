@@ -17438,7 +17438,7 @@
    "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A compressor and its air tank on a base plate at the front of its bed (or its load space) on its right, run off its dynamo. Air for air horns and a tyre pressure kit away from the shed. It takes a little of its engine's power all the while it runs."
+   "about": "A compressor and its air tank on a base plate at the front of its bed (or its load space) on its right, run off its dynamo. Air for air horns away from the shed. It takes a little of its engine's power all the while it runs."
   },
   {
    "id": "upg_airHorns",
@@ -17550,127 +17550,6 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A pair of trumpets on its roof, blown by the compressor's air: twice as loud as its own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and its engine running.",
-   "requires": "compressor"
-  },
-  {
-   "id": "upg_tyrePressureKit",
-   "group": "part",
-   "label": "Tyre pressure kit",
-   "file": "parts/upg_tyrePressureKit.glb",
-   "triangles": 392,
-   "pivot": [
-    0.19,
-    2.71,
-    0.82
-   ],
-   "pivotUE": [
-    82.0,
-    -19.0,
-    271.0
-   ],
-   "bounds": {
-    "min": [
-     0.11,
-     2.665,
-     0.706
-    ],
-    "max": [
-     0.27,
-     2.998,
-     0.845
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "black_metal",
-     "finish": "cat_black_metal",
-     "paintable": false,
-     "color": [
-      0.016,
-      0.018,
-      0.022
-     ],
-     "metallic": 0.6,
-     "roughness": 0.6
-    },
-    {
-     "tag": "paint_trim",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.5191,
-      0.3193,
-      0.0958
-     ],
-     "metallic": 0,
-     "roughness": 0.6
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2705,
-      0.2961,
-      0.3231
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 9,
-   "grip": [
-    0,
-    0,
-    0
-   ],
-   "bolts": [
-    [
-     -0.065,
-     -0.03,
-     0.027000000000000003
-    ],
-    [
-     -0.065,
-     0.03,
-     0.027000000000000003
-    ],
-    [
-     0.065,
-     -0.03,
-     0.027000000000000003
-    ],
-    [
-     0.065,
-     0.03,
-     0.027000000000000003
-    ]
-   ],
-   "on": [],
-   "under": [],
-   "open": false,
-   "addon": true,
-   "upgrade": "tyrePressureKit",
-   "point": "cab",
-   "pointLabel": "cab console",
-   "price": 340,
-   "tier": 3,
-   "family": "cab",
-   "familyName": "Cab, lights and air",
-   "about": "A valve and gauge on its cab's console piped to every wheel: let its tyres down for soft ground and pump them back up for the road without getting out, as the big trucks do. Needs the onboard compressor; pumping up needs its engine running.",
-   "controls": [
-    {
-     "id": "ctis",
-     "label": "Tyre pressure valve",
-     "at": [
-      0.155,
-      2.71,
-      0.716
-     ]
-    }
-   ],
    "requires": "compressor"
   },
   {
