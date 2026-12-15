@@ -76,6 +76,12 @@ private:
 		double Since = 0, LastKnockAt = -1;
 		DeadIronPhysics::FloatBody Float;
 		FVector BoxMidLocal = FVector::ZeroVector;   // cm, its own frame
+		FVector LastVel = FVector::ZeroVector;       // cm/s, as the last frame ended (the speed it came in at)
+		// A knock being felt: a landing takes a few frames to stop a heavy thing, so it is judged a moment on, on
+		// the whole change of speed since it came in (its fall over that moment taken out).
+		bool bKnocking = false;
+		double KnockAt = 0, KnockMost = 0;           // s; m/s
+		FVector KnockFrom = FVector::ZeroVector, KnockPoint = FVector::ZeroVector, KnockInto = FVector::ZeroVector;
 		bool bWet = false;
 	};
 	TArray<FWatched> List;

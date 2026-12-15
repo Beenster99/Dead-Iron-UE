@@ -178,13 +178,28 @@ void UDILooseFateSubsystem::OnHit(UPrimitiveComponent* HitComp, AActor* Other, U
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	const DeadIronPhysics::BreakTable& T = Breakage();
 	if (Now - W->Since < T.Grace) return;
+	// (Unreal's impulse is kg cm/s: over its weight, cm/s.) The hit's impulse can be well short of the knock:
+	// a body of several hulls is reported a hull at a time, and Chaos stops some of a landing by moving it,
+	// not by impulse, over more than one frame (an engine dropped 3 m read 3.5 m/s on its first frame, not its
+	// 7.7). So the change of its own speed too, from as it came in (hits come after the physics step; this
+	// subsystem ticks after them), taken over a moment and judged in Tick.
+	const FVector V = HitComp->GetPhysicsLinearVelocity();
+	const double ByImpulse = DeadIronPhysics::DeltaVOf(NormalImpulse.Size() / 100.0, FMath::Max(0.05f, HitComp->GetMass()));
+	if (W->bKnocking)
+	{
+		W->KnockMost = FMath::Max(W->KnockMost, ByImpulse);
+		return;
+	}
 	if (W->LastKnockAt >= 0 && Now - W->LastKnockAt < T.Gap) return;
-	// (Unreal's impulse is kg cm/s: over its weight, cm/s.)
-	const double DeltaV = DeadIronPhysics::DeltaVOf(NormalImpulse.Size() / 100.0, FMath::Max(0.05f, HitComp->GetMass()));
+	const double DeltaV = FMath::Max(ByImpulse, (V - W->LastVel).Size() / 100.0);
 	if (DeltaV < T.IgnoreBelow) return;
-	W->LastKnockAt = Now;
+	W->bKnocking = true;
+	W->KnockAt = Now;
+	W->KnockMost = DeltaV;
+	W->KnockFrom = W->LastVel;
+	W->KnockPoint = Hit.ImpactPoint;
 	// (Into it: the way the thing it met pushed it.)
-	Knock(*W, DeltaV, Hit.ImpactPoint, NormalImpulse.GetSafeNormal());
+	W->KnockInto = NormalImpulse.GetSafeNormal();
 }
 
 void UDILooseFateSubsystem::Knock(FWatched& W, double DeltaV, const FVector& At, const FVector& Into)
@@ -229,6 +244,35 @@ void UDILooseFateSubsystem::Tick(float DeltaTime)
 			continue;
 		}
 		K->HostSetAmount(K->Amount() - Leaks[I].Rate * DeltaTime);
+	}
+
+	// Knocks being felt: the whole change of speed since each came in, less what its fall alone would have
+	// added; a moment on (a few frames), judged. Then each watched thing's speed as this frame ends: the next
+	// frame's knocks start from it.
+	{
+		constexpr double KnockMoment = 0.1;   // s
+		const double Now = World->GetTimeSeconds();
+		const FVector Fall(0.0, 0.0, World->GetGravityZ());
+		TArray<TWeakObjectPtr<UPrimitiveComponent>> Felt;
+		for (FWatched& W : List)
+		{
+			const UPrimitiveComponent* B = W.Body.Get();
+			const FVector V = B && B->IsSimulatingPhysics() ? B->GetPhysicsLinearVelocity() : FVector::ZeroVector;
+			if (W.bKnocking)
+			{
+				const FVector Free = W.KnockFrom + Fall * (Now - W.KnockAt);
+				W.KnockMost = FMath::Max(W.KnockMost, (V - Free).Size() / 100.0);
+				if (Now - W.KnockAt >= KnockMoment || !B) Felt.Add(W.Body);
+			}
+			W.LastVel = V;
+		}
+		for (const TWeakObjectPtr<UPrimitiveComponent>& Body : Felt)
+			if (FWatched* W = Find(Body.Get()))
+			{
+				W->bKnocking = false;
+				W->LastKnockAt = W->KnockAt;
+				Knock(*W, W->KnockMost, W->KnockPoint, W->KnockInto);
+			}
 	}
 
 	// Floating: ten times a second, which watched things are at or in the water; their jobs for the physics thread.
