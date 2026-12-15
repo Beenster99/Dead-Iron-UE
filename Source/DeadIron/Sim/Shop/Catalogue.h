@@ -75,11 +75,12 @@ struct Item
 	std::vector<std::string> Paints;   // the surfaces that take paint ("paint", "paint_frame")
 	std::vector<std::string> Bare;     // the rest ("glass", "rubber")
 
-	// A vehicle upgrade (Docs/VehicleUpgrades.md), on its own aisle: one line for every kind it goes on
-	// (a loose one goes on any of them). Kind is the first of them (its model in the picture and on the
-	// pallet); Places its place "upg_<id>", the same on each.
+	// A vehicle upgrade (Docs/VehicleUpgrades.md), on its own aisle: a line for each kind it goes on
+	// (15 Dec 2026: the book has a section per vehicle, each with that vehicle's own model and caption).
+	// Kind is that vehicle (its model in the picture and on the pallet); Places its place "upg_<id>", the
+	// same on each. Sku "upgrade/<id>/<kind>"; "upgrade/<id>" still finds the first kind's line.
 	std::string Upgrade;
-	std::vector<std::string> FitsKinds;   // the vehicles' names
+	std::vector<std::string> FitsKinds;   // the names of every vehicle it is made for
 	std::string PointLabel, About;
 	// (V6) The contract tier (1..5) from which it is sold: the book shows it before, but won't take an
 	// order for it until the team's reputation has opened that tier (TierWhy).
@@ -133,11 +134,13 @@ struct Filter
 	ESort Sort = ESort::Shop;
 };
 
-// The book's contents page: a chapter for each vehicle with parts, then the kit and the consumables;
+// The book's contents page: a chapter for each vehicle with parts (its upgrades the last section, on pages of
+// their own after its parts: Section::Kind), then the kit and the consumables;
 // each chapter's sections (shop.json groups, in its order) with how many lines and the page it is on.
 struct Section
 {
 	std::string Id, Name;
+	std::string Kind;      // a vehicle's upgrades, the last section of its chapter (Id empty): that vehicle's kind
 	int Count = 0, Page = 0;
 };
 struct Chapter
@@ -177,7 +180,7 @@ public:
 	const Item* ForPlace(const std::string& Kind, const std::string& Place) const;
 	// The vehicle kinds with parts, in the index's order (the Ranger first), with their names.
 	const std::vector<std::pair<std::string, std::string>>& Kinds() const { return KindList; }
-	// The groups an aisle shows (parts: for Kind, "" all kinds), with how many are in each; empty ones left out.
+	// The groups an aisle shows (parts and upgrades: for Kind, "" all kinds), with how many are in each; empty ones left out.
 	std::vector<Group> Groups(EAisle Aisle, const std::string& Kind = std::string()) const;
 	// The contents (PerPage lines to a page, a section's heading taking one; every chapter starts a new
 	// page and her sections follow on down it; the contents themselves are page 1).
@@ -205,6 +208,9 @@ public:
 	// is not in the contents and they are not in ShownKinds. Kinds() still names every kind; Find and
 	// ForPlace still find their parts (a wreck's value, a part already in the yard). Empty: all shown.
 	void Hide(const std::vector<std::string>& Kinds) { HiddenKinds = Kinds; }
+	// A kind shown under another name everywhere in the book (a V3 variant marked "only" replaced its base
+	// kind: the Surveyor is the Carrick Surveyor III). Full is index.json-style, "Name: about"; only Name is used.
+	void RenameKind(const std::string& Kind, const std::string& Full);
 	bool Hidden(const std::string& Kind) const;
 	std::vector<std::pair<std::string, std::string>> ShownKinds() const;
 

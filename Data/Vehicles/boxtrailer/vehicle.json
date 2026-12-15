@@ -2768,7 +2768,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty.",
+   "about": "A short second leaf pack clamped on top of each rear spring. It sits up under a load and rolls less, and rides harder empty.",
    "slot": "springs"
   },
   {
@@ -2956,7 +2956,7 @@
    "tier": 2,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "Square blocks in two staggered rows on every wheel. A little better in mud than her own and a little worse on tarmac: the safe middle.",
+   "about": "Square blocks in two staggered rows on every wheel. A little better in mud than its own and a little worse on tarmac: the safe middle.",
    "onWheels": [
     {
      "wheel": 0,
@@ -3170,7 +3170,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres she has. The most grip there is in deep mud; slow, and skating, on tarmac.",
+   "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres it has. The most grip there is in deep mud; slow, and skating, on tarmac.",
    "onWheels": [
     {
      "wheel": 0,
@@ -3328,7 +3328,7 @@
    "tier": 3,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A second wheel and tyre outside each rear wheel, on a spacer. Her back end spreads its load over twice the ground: she sinks less and digs out less under a load. Heavy, and more to push.",
+   "about": "A second wheel and tyre outside each rear wheel, on a spacer. Its back end spreads its load over twice the ground: it sinks less and digs out less under a load. Heavy, and more to push.",
    "onWheels": [
     {
      "wheel": 2,
@@ -3505,7 +3505,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more."
+   "about": "Steel blocks between each spring and its axles, on longer U-bolts: it stands 8 cm higher and clears rocks and ruts that would ground it. Higher, it rolls more."
   },
   {
    "id": "upg_heavySprings",
@@ -3667,7 +3667,7 @@
    "tier": 2,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A four-leaf pack clamped on top of every spring. She carries a heavy load without sagging onto her bump stops, and rides hard empty. Not with helper springs.",
+   "about": "A four-leaf pack clamped on top of every spring. It carries a heavy load without sagging onto its bump stops, and rides hard empty. Not with helper springs.",
    "slot": "springs"
   },
   {
@@ -3765,7 +3765,7 @@
    "tier": 1,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+   "about": "Brackets at its tail that carry two more recovery planks, for a longer run over soft ground."
   },
   {
    "id": "upg_workLamps",
@@ -3876,7 +3876,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "about": "Two square work lamps on a bar across its chassis rear, tipped down, on its work lamps switch: the ground behind it lit for hitching, winching and recovery in the dark. A trailer's follow its tug's switch.",
    "beams": [
     {
      "switch": "work",
@@ -4015,7 +4015,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "about": "A steel locker standing at the front of its bed (or its load space) on its left. It carries two more straps and a shovel in it, ready for a recovery.",
    "slot": "bedFitting"
   },
   {
@@ -4179,7 +4179,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "The box trailer as a mobile workshop: a bench and vice across her front, shelving down one side, a generator strapped down on her other side and a field press at her back. Lay a bent part in the field press and pump it straight wherever she is parked, away from the shed; plug your work lights into her generator (its tank comes empty: fill it from a jerry can).",
+   "about": "The box trailer as a mobile workshop: a bench and vice across its front, shelving down one side, a generator strapped down on its other side and a field press at its back. Lay a bent part in the field press and pump it straight wherever it is parked, away from the shed; plug your work lights into its generator (its tank comes empty: fill it from a jerry can).",
    "press": [
     0.21,
     1.07,

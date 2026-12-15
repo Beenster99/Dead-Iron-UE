@@ -127,17 +127,14 @@ the current contracts. So:
   shapes, which the release's props check fails). Text is `UTextRenderComponent`; nothing collides.
 - **The panel** (`Shed/SDINoticeboard`) at the board shows the contracts and nothing else, drawn as the
   same notes (`SDIContractsPage`): pick a note to take it. No tabs.
-- **The order book** holds every other page. It is a ledger on a shelf under the board (`order_book`,
-  our own model, tagged `DIOrderBook`; `UDIShedSubsystem::Books()`), read with Interact
-  (`UDINoticeboardHands::OpenBook`): the same panel, headed THE ORDER BOOK, with a tab for each page registered in `Shed/DIBoardPages.h` but the contracts
-  (Reports, Upgrades). Nobody's page changed: registering is as it was. Looking between
-  the board and the book, the hands take the one the eyes are more squarely on. `HostNearBoard()` is
-  true near either.
+- **Every other page** (Reports, the shed's Upgrades) opens from the parts book's contents (SHED UPGRADES,
+  REPORTS): `UDINoticeboardHands::OpenBook`, the same panel headed THE PARTS BOOK: SHED AND REPORTS, with a
+  tab for each page registered in `Shed/DIBoardPages.h` but the contracts. Nobody's page changed:
+  registering is as it was. `HostNearBoard()` is true near a board or a parts book. (The old order book, a
+  ledger under the board tagged `DIOrderBook`, was removed on 15 Dec 2026 at the person's word; one still
+  in a level is hidden by the hands, and `layout.json` no longer places it.)
 - **Vehicles and parts** are ordered from the shop catalogue (the person's choice, 30 Nov; Docs/Shop.md
-  "The Vehicles chapter"): the shop registers no page and calls `DIBoardPages::Unpin("vehicles")`. Upgrades and Reports stay in the order book. When the book holds
-  no pages it gives no prompt.
-- **A level dressed before the order book came in** (no `DIOrderBook` actor) keeps every page on the
-  board as tabs behind the contracts, so nothing is out of reach until `Tools/shed/ue_shed.py` is run.
+  "The Vehicles chapter"): the shop registers no page and calls `DIBoardPages::Unpin("vehicles")`. Upgrades and Reports are in the parts book.
 - Taking a card goes to the host through `UDINoticeboardHands::TakeContract` (checked within 6 m of a
   board for a board card).
 

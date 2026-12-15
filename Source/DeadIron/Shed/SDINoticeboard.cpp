@@ -30,7 +30,9 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	UDIShedSubsystem* ShedNow = Hands.IsValid() ? UDIShedSubsystem::Get(Hands.Get()) : nullptr;
 	const bool bBook = InArgs._Book;
 	const bool bHasBook = ShedNow && ShedNow->Books().Num() > 0;
-	const bool bWantContracts = !bBook, bWantRest = bBook || !bHasBook;
+	// (15 Dec 2026: the board is contracts only in every level; the rest open from the parts book.)
+	(void)bHasBook;
+	const bool bWantContracts = !bBook, bWantRest = bBook;
 	TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
 	int32 TabCount = 0;
 	FName FirstPage;
@@ -56,7 +58,7 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	}
 	// (With one page there is no row of tabs; the button still takes the focus for a pad.)
 	const FName Opening = !InArgs._Page.IsNone() ? InArgs._Page : FirstPage;
-	const FString Heading = bBook ? TEXT("THE ORDER BOOK") : TEXT("THE NOTICEBOARD");
+	const FString Heading = bBook ? TEXT("THE PARTS BOOK: SHED AND REPORTS") : TEXT("THE NOTICEBOARD");
 
 	TSharedRef<SButton> CloseButton = SNew(SButton)
 		.ButtonColorAndOpacity(DIBoardPages::Paper)

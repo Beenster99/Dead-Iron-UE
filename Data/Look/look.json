@@ -437,10 +437,6 @@
    "name": "Workshop manual",
    "about": "One vehicle's book: how to take every part off, mend it and put it back"
   },
-  "prop:order_book": {
-   "name": "Order book",
-   "about": "Shed upgrades to buy, and reports"
-  },
   "prop:parts_book": {
    "name": "Parts book",
    "about": "Parts, supplies and trucks to order"

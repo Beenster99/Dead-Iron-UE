@@ -38,6 +38,12 @@ int main()
 		SIMTEST_CHECK(bOk, "it builds from Data/Shop, Data/Vehicles and Data/Kit");
 		SIMTEST_CHECK(C.Kinds().size() >= 10, "every kind of vehicle is in it");
 		SIMTEST_CHECK(!C.Kinds().empty() && C.Kinds()[0].first == "ranger", "the Ranger first");
+		// (Data/V3/pilot.json "only": the Surveyor III replaced the Surveyor, so the book names it so.)
+		bool bIII = false, bOld = false;
+		for (const auto& K : C.Kinds()) bIII = bIII || (K.first == "surveyor" && K.second == "Carrick Surveyor III"), bOld = bOld || K.second == "Surveyor";
+		for (const Item& I : C.All())
+			for (const std::string& F : I.FitsKinds) bOld = bOld || F == "Surveyor";
+		SIMTEST_CHECK(bIII && !bOld, "the Surveyor is the Carrick Surveyor III everywhere in the book");
 	}
 
 	SIMTEST_SECTION("Every part of every vehicle");
@@ -72,7 +78,8 @@ int main()
 		int Parts = 0, Running = 0;
 		for (const Item& I : C.All())
 		{
-			bUnique = bUnique && Skus.insert(I.Sku).second && Numbers.insert(I.Number).second;
+			// (A vehicle upgrade has one part number on every vehicle it is made for: a number per kind.)
+			bUnique = bUnique && Skus.insert(I.Sku).second && Numbers.insert(I.Number + (I.Aisle == EAisle::Upgrades ? "@" + I.Kind : std::string())).second;
 			bWeights = bWeights && I.Kg > 0;
 			bPrices = bPrices && I.Price >= 1;
 			bNames = bNames && !I.Name.empty() && !I.Number.empty();
@@ -109,7 +116,7 @@ int main()
 			bool bFits = false, bHeld = false, bOn = false;
 			for (const std::string& L : D)
 			{
-				bFits = bFits || L.find("Fits: Ranger, her left side") == 0;
+				bFits = bFits || L.find("Fits: Ranger, its left side") == 0;
 				bHeld = bHeld || L.find("Held by:") == 0;
 				bOn = bOn || L.find("Hangs on:") == 0;
 			}
@@ -237,7 +244,8 @@ int main()
 		SIMTEST_CHECK(bUp, "cheapest first, and lightest first");
 		Filter Q;
 		Q.Search = "scout radiator";
-		SIMTEST_CHECK(C.List(Q).size() == 1 && C.List(Q)[0]->Sku == "scout/radiator", "a search for scout radiator finds it");
+		// (and the Scout's auxiliary radiator upgrade, since each vehicle has its own upgrade lines)
+		SIMTEST_CHECK(!C.List(Q).empty() && C.List(Q)[0]->Sku == "scout/radiator" && C.List(Q).size() <= 2, "a search for scout radiator finds it first");
 		Q.Search = "diesel";
 		SIMTEST_CHECK(C.List(Q).size() >= 2, "a search looks along every aisle");
 		Q.Search = "RG-001";
@@ -245,16 +253,36 @@ int main()
 		SIMTEST_CHECK(C.Groups(EAisle::Kit).size() == 3, "the kit aisle's three groups");
 	}
 
-	SIMTEST_SECTION("Vehicle upgrades: one line each, for every vehicle it fits (Docs/VehicleUpgrades.md)");
+	SIMTEST_SECTION("Vehicle upgrades: a line for each vehicle it fits, under one number (Docs/VehicleUpgrades.md)");
 	{
 		const Item* H = C.Find("upgrade/helperSprings");
 		SIMTEST_CHECK(H && H->Aisle == EAisle::Upgrades && H->bSold && H->Price == 140 && H->Places.size() == 1 && H->Places[0] == "upg_helperSprings", "helper springs are sold, 140 pounds, for their place");
-		SIMTEST_CHECK(H && H->FitsKinds.size() >= 6 && H->Kind == "ranger", "one line, fitting the Ranger and the other wheeled trucks");
-		SIMTEST_CHECK(!C.Find("ranger/upg_helperSprings") && !C.Find("scout/upg_helperSprings"), "and not again in each vehicle's own chapter");
-		SIMTEST_CHECK(C.ForPlace("scout", "upg_helperSprings") == H, "a loose one is known from its place on any kind");
-		bool bFits = false, bPaint = false;
-		for (const std::string& L : C.Details(*H)) bFits = bFits || L.rfind("Fits: Ranger", 0) == 0, bPaint = bPaint || L.rfind("Takes paint", 0) == 0;
-		SIMTEST_CHECK(bFits && bPaint, "the book says what it fits and that it takes paint");
+		SIMTEST_CHECK(H && H->FitsKinds.size() >= 6 && H->Kind == "ranger" && C.Find("upgrade/helperSprings/ranger") == H, "the old id finds the Ranger's line, made for the other wheeled trucks too");
+		SIMTEST_CHECK(!C.Find("ranger/upg_helperSprings") && !C.Find("scout/upg_helperSprings"), "and not again in each vehicle's own parts chapter");
+		// (15 Dec 2026, the person: "Shouldn't we have a selection of upgrades per vehicle?") The Scout's own line:
+		// its model, its name on the plate, the same part number.
+		const Item* HS = C.Find("upgrade/helperSprings/scout");
+		SIMTEST_CHECK(H && HS && HS != H && HS->Kind == "scout" && HS->KindName == "Lochaber Scout" && HS->Number == H->Number && HS->Model.rfind("Vehicles/scout/", 0) == 0,
+			"the Scout has its own helper springs line, with its own model, under the same number");
+		SIMTEST_CHECK(C.ForPlace("scout", "upg_helperSprings") == HS && C.ForPlace("ranger", "upg_helperSprings") == H, "a loose one is known from its place, as that kind's");
+		bool bFits = false, bPaint = false, bAlso = false, bHer = false;
+		for (const std::string& L : C.Details(*H))
+		{
+			bFits = bFits || L.rfind("Fits: Ranger", 0) == 0, bPaint = bPaint || L.rfind("Takes paint", 0) == 0, bAlso = bAlso || L.rfind("Also made for: ", 0) == 0;
+			bHer = bHer || (" " + L + " ").find(" her ") != std::string::npos;
+		}
+		SIMTEST_CHECK(bFits && bPaint && bAlso, "the book says what it fits, what else it is made for and that it takes paint");
+		SIMTEST_CHECK(!bHer, "a vehicle is \"it\" in the book, never \"her\"");
+		// Only what fits a vehicle is listed for it.
+		Filter Up;
+		Up.Aisle = EAisle::Upgrades;
+		Up.Kinds = {"scout"};
+		bool bScoutOnly = true, bSprings = false;
+		for (const Item* I : C.List(Up)) bScoutOnly = bScoutOnly && I->Kind == "scout", bSprings = bSprings || I == HS;
+		SIMTEST_CHECK(bScoutOnly && bSprings, "the Scout's upgrades are the Scout's lines only");
+		bool bTilt = false;
+		for (const Item* I : C.List(Up)) bTilt = bTilt || I->Upgrade == "canvasTilt";
+		SIMTEST_CHECK(!bTilt, "and not the Ranger's canvas tilt");
 		SIMTEST_CHECK(C.Price(*H, EGrade::Used) == H->Price, "only comes new");
 		Line L{"upgrade/helperSprings", 1, EGrade::New, ""};
 		SIMTEST_CHECK(C.CanOrder({L}, 139) == ERefusal::CantAfford && C.CanOrder({L}, 140) == ERefusal::None && C.PlaceOf(L) == "upg_helperSprings", "ordered from the purse like a part");
@@ -272,8 +300,8 @@ int main()
 	{
 		const int PerPage = 30;
 		const std::vector<Chapter> Book = C.Contents(PerPage);
-		SIMTEST_CHECK(Book.size() == C.Kinds().size() + 3 && Book.front().Kind == "ranger", "a chapter for every vehicle, the Ranger first, then the vehicle upgrades, the kit and the consumables");
-		SIMTEST_CHECK(Book[C.Kinds().size()].Aisle == EAisle::Upgrades && Book[C.Kinds().size() + 1].Aisle == EAisle::Kit, "the upgrades' chapter after the vehicles' and before the kit");
+		SIMTEST_CHECK(Book.size() == C.Kinds().size() + 2 && Book.front().Kind == "ranger", "a chapter for every vehicle, the Ranger first, then the kit and the consumables");
+		SIMTEST_CHECK(Book[C.Kinds().size()].Aisle == EAisle::Kit, "no chapter of upgrades on its own: the kit after the vehicles'");
 		int Lines = 0, Last = 1;
 		bool bPages = true, bNamed = true;
 		std::set<std::string> RangerSections;
@@ -287,7 +315,7 @@ int main()
 			{
 				bPages = bPages && S.Page >= Last && S.Count > 0;
 				Last = S.Page;
-				if (Ch.Kind == "ranger") RangerSections.insert(S.Id);
+				if (Ch.Kind == "ranger" && S.Kind.empty()) RangerSections.insert(S.Id);
 			}
 		}
 		SIMTEST_CHECK(bNamed && Lines == static_cast<int>(C.All().size()), "the chapters hold every line in the book, none twice");
@@ -298,6 +326,26 @@ int main()
 			"gearbox and axles are drivetrain, the bumper is chassis");
 		SIMTEST_CHECK(C.PageOf(EAisle::Parts, "ranger", "", PerPage) == 2 && C.PageOf(EAisle::Parts, "ranger", "drivetrain", PerPage) >= 2 && C.PageOf(EAisle::Parts, "ranger", "body", PerPage) >= 3 && C.PageOf(EAisle::Parts, "nonsense", "", PerPage) == 0,
 			"the Ranger's chapter opens on page 2, and a section's page can be looked up");
+		// (15 Dec 2026) Each vehicle's upgrades close its own chapter, on a page of their own after its parts.
+		{
+			bool bLast = true, bOwnPage = true;
+			int WithUps = 0;
+			for (size_t K = 0; K < Book.size(); ++K)
+			{
+				const Chapter& Ch = Book[K];
+				for (size_t N = 0; N < Ch.Sections.size(); ++N)
+				{
+					const Section& S = Ch.Sections[N];
+					if (S.Kind.empty()) continue;
+					++WithUps;
+					bLast = bLast && N + 1 == Ch.Sections.size() && S.Kind == Ch.Kind && S.Id.empty() && S.Count > 0;
+					bOwnPage = bOwnPage && C.PageOf(EAisle::Upgrades, S.Kind, "", PerPage) == S.Page && (N == 0 || S.Page > Ch.Sections[N - 1].Page)
+						&& (K + 1 == Book.size() || Book[K + 1].Page > S.Page);
+				}
+			}
+			SIMTEST_CHECK(WithUps >= 8 && bLast, "every truck's chapter ends with the upgrades that fit it");
+			SIMTEST_CHECK(bOwnPage, "they start a page of their own after its parts, and the page can be looked up");
+		}
 		// The list is bound as the contents say: a vehicle at a time, her sections in order.
 		Filter All;
 		std::vector<const Item*> L = C.List(All);
@@ -796,10 +844,14 @@ int main()
 		const std::vector<Chapter> Book = D.Contents(30);
 		bool bScoutOnly = true;
 		for (const Chapter& Ch : Book) bScoutOnly = bScoutOnly && (Ch.Kind.empty() || Ch.Kind == "scout");
-		SIMTEST_CHECK(bScoutOnly && Book.size() == 4 && Book.front().Kind == "scout" && Book.front().Page == 2, "its contents: the Scout's chapter on page 2, then the upgrades, the kit and the consumables");
+		SIMTEST_CHECK(bScoutOnly && Book.size() == 3 && Book.front().Kind == "scout" && Book.front().Page == 2, "its contents: the Scout's chapter on page 2, then the kit and the consumables");
 		Filter All;
 		bool bNoHidden = true;
-		for (const Item* I : D.List(All)) bNoHidden = bNoHidden && (I->Aisle != EAisle::Parts || I->Kind == "scout");
+		for (const Item* I : D.List(All)) bNoHidden = bNoHidden && ((I->Aisle != EAisle::Parts && I->Aisle != EAisle::Upgrades) || I->Kind == "scout");
+		Filter Ups;
+		Ups.Aisle = EAisle::Upgrades;
+		for (const Item* I : D.List(Ups)) bNoHidden = bNoHidden && I->Kind == "scout";
+		SIMTEST_CHECK(!Book.empty() && !Book.front().Sections.empty() && Book.front().Sections.back().Kind == "scout", "the Scout's chapter ends with its upgrades");
 		Filter Look;
 		Look.Search = "ranger";
 		bool bLookHidden = false;
