@@ -102,9 +102,8 @@ private:
 	float ExposureBias = 0.9f, ExposureMin = 8.5f, ExposureMax = 13.5f, ExposureBiasMost = 1.2f;   // (1.5 put build 17's overcast at mean 0.68)
 	// The volumetric fog's look (0.2.0's estate builder saved 0.7: a near-white veil toward the sun).
 	float FogForward = 0.2f, FogAlbedo = 0.85f;
-	// By day under a roof (the shed), how many stops below the level's lowest the camera may open: 0.2.0's
-	// shed stayed near black at 8.5 EV, lit only by the doorway and its lamps.
-	float RoofOpenStops = 2.0f;   // (3 burnt the doorway out from the yard's start: 15.7% of build 17's view)
+	// (By day under a roof the camera's lowest is night_ev_roof's low, as at night: see Apply. The old
+	// RoofOpenStops, 2 stops under the open sky's lowest, left the shed's corners black under the real sun.)
 
 	// (Q2, Docs/Lighting.md "Physical units") The light is real: Data/Sky/sky_looks.json "physical" sets the sun
 	// (lux above the air: the atmosphere takes its share), the full moon's lux on the ground, the camera's range
