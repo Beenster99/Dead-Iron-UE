@@ -220,8 +220,7 @@ round 2). Pictures: `-DIRainShots=<folder> -DIRainShotSet=surfaces` writes `snow
   `WindDrift` alone (`SnowGround.h`, the same sums in HLSL). The wind's strength is (sway - 0.3) / 1.5 from
   the sky's wind; no new MPC parameters.
 - **Boot prints in mud**: the mud byte darkens and glosses the ground while it is wet (`Wetness`).
-- **Runoff**: in rain and while things drain, LOOK slides streaked noise along the slope (down a wall,
-  down the ground's fall) as thin sheets of water, two phases crossfaded like a flow map. `NS_DIRunoff`
+- **Runoff**: no sheets of water run down surfaces (taken out 15 Dec 2026: they showed inside cabs). `NS_DIRunoff`
   pours streams off edges: where the cover picture drops 60 cm or more to the next cell (a roof's or a
   truck's edge), driven by `RoofWet` (rate `Pour * 2400`).
 - **Checks**: `-DIRainTest`'s snow step presses a boot 3 m off and needs the depth there under 0.6 of what it was

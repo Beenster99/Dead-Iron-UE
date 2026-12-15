@@ -117,8 +117,8 @@ res.z = packed;
 return res;
 //== LOOK
 // In: State (STATE's), Base, Rough (the surface's own), WP, Eye, N (vertex world normal), Slush, Fresh, Wetness,
-// Rain, Time, Kind, Tracks. Out: the base colour; Rough (roughness) and NrmW (a world normal for the snow,
-// the prints and the runoff) and Amt (how much of NrmW to take) as extra outputs.
+// Rain, Time, Kind, Tracks. Out: the base colour; Rough (roughness) and NrmW (a world normal for the snow
+// and the prints) and Amt (how much of NrmW to take) as extra outputs.
 //@noise
 FSnowNoise S;
 float3 col = Base;
@@ -132,40 +132,8 @@ float2 uv = frac(WP.xy / 6400.0);
 float e = 1.0 / 1024.0;
 float4 tx0 = Tracks.SampleLevel(TracksSampler, uv - float2(e, 0.0), 0), tx1 = Tracks.SampleLevel(TracksSampler, uv + float2(e, 0.0), 0);
 float4 ty0 = Tracks.SampleLevel(TracksSampler, uv - float2(0.0, e), 0), ty1 = Tracks.SampleLevel(TracksSampler, uv + float2(0.0, e), 0);
-// Rain running off: thin sheets of water creeping down slopes and down the trucks' and walls' sides,
-// rippled, in the rain and while it drains (Wetness). Down the slope on the ground; straight down a wall.
-float wet = saturate(Rain * 1.5) * saturate((Wetness - 0.2) / 0.5);
-if (wet > 0.0 && State.x < 0.5)
-{
-    float2 lvl = N.xy;
-    float steep = length(lvl);
-    float2 p, flow;
-    if (N.z > 0.5)
-    {
-        flow = steep > 0.02 ? -lvl / steep : float2(0.0, 1.0);
-        p = WP.xy;
-    }
-    else
-    {
-        float2 across = steep > 0.01 ? float2(-lvl.y, lvl.x) / steep : float2(1.0, 0.0);
-        p = float2(dot(WP.xy, across), WP.z);
-        flow = float2(0.0, -1.0);
-    }
-    float speed = N.z > 0.5 ? 40.0 * saturate(steep * 4.0) : 60.0;
-    float along = dot(p, flow), side = dot(p, float2(-flow.y, flow.x));
-    // Two phases of the same streaked noise sliding along the flow, crossfaded (a flow map's trick).
-    float ph = frac(Time * 0.25);
-    float r0 = S.N(float2(along - (ph) * speed * 4.0, side * 4.0), 9.0);
-    float r1 = S.N(float2(along - (ph + 0.5) * speed * 4.0 + 17.0, side * 4.0 + 5.0), 9.0);
-    float k = abs(ph * 2.0 - 1.0);
-    float rill = lerp(r0, r1, k);
-    float sheet = wet * (N.z > 0.5 ? saturate(steep * 6.0) : 1.0) * smoothstep(0.45, 0.8, rill);
-    col *= 1.0 - 0.22 * sheet;
-    Rough = lerp(Rough, 0.04, sheet);
-    float g = (rill - 0.5) * 0.25 * sheet;
-    NrmW = normalize(float3(-flow.x * g, -flow.y * g, 1.0));
-    Amt = sheet * (N.z > 0.5 ? 1.0 : 0.0);
-}
+// (No sheets of rain running down surfaces: the person had them taken out, 15 Dec 2026. They showed inside
+// the cabs too, since a material can't tell inside from out. Water pouring off edges is NS_DIRunoff's.)
 // A boot's print in wet mud: darker, glossier, its rim catching the light.
 float pr = State.w * saturate((Wetness - 0.15) / 0.4);
 if (pr > 0.0 && State.x < 0.5)
