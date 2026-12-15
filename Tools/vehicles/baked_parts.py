@@ -82,6 +82,9 @@ OVER_KEPT = {('shackle', 'spring', 32), ('waterPump', 'fan', 32), ('clutch', 're
 # triangles, the fan's hub 128), and its wheels (kit_running build_wheel) carry their own 8 mm centre disc, flat
 # against the brake drum's face where the wheel bolts on: the wheel's, and it comes off with it.
 OVER_KEPT |= {('shackle', 'spring', 92), ('waterPump', 'fan', 128), ('drum', 'wheel', 764), ('drum', 'wheel', 380)}
+# The Surveyor III's locker doors (15 Dec 2026, Tools/vehicles/surveyor3_parts.py) close into the locker body's
+# folded frame round each opening: the frame is the body's and stays when a door comes off.
+OVER_KEPT |= {('lockerDoorL', 'lockers', 176), ('lockerDoorR', 'lockers', 176)}
 COPY_SLACK = 0.004  # m: a listed copy's island is found by its triangle count and its box to this
 
 
