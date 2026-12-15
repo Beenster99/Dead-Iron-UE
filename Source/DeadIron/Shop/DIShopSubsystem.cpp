@@ -801,18 +801,26 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	const DeadIronShop::Catalogue& C = Catalogue();
 	// Shed equipment that is a machine of its own (the engine crane, on the Kit aisle): stood by the
 	// shed's own order (UDIShedSubsystem::HostOrderIn, which charges its price and finds it a clear spot
-	// by the truck bay), one at a time and only from the book in the shed.
-	for (const FDIShopLine& L : Lines)
+	// by the truck bay), one to a shed and only from the book in the shed. The rest of the slip is then
+	// delivered as any order (0.17.0: a crane on the same slip as ratchet straps refused the lot).
+	for (int32 K = 0; K < Lines.Num(); ++K)
 	{
-		const DeadIronShop::Item* I = C.Find(U8(L.Sku));
+		const DeadIronShop::Item* I = C.Find(U8(Lines[K].Sku));
 		if (!I || I->Stands.empty()) continue;
 		if (bByRadio) { Say = FString::Printf(TEXT("The %s is too big for the van: order it from the parts book in the shed."), *S(I->Name).ToLower()); return false; }
-		if (Lines.Num() != 1 || L.Count != 1) { Say = FString::Printf(TEXT("Order the %s on its own: one comes at a time."), *S(I->Name).ToLower()); return false; }
+		if (Lines[K].Count != 1) { Say = FString::Printf(TEXT("One %s to a shed: order just one."), *S(I->Name).ToLower()); return false; }
 		UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 		if (!Shed) { Say = TEXT("There's no shed here to stand it in."); return false; }
-		const bool bOk = Shed->HostOrderIn(FName(*S(I->Stands)), By, Say, FName());
-		if (bOk) ++OrderCount;
-		return bOk;
+		if (!Shed->HostOrderIn(FName(*S(I->Stands)), By, Say, FName())) return false;
+		++OrderCount;
+		TArray<FDIShopLine> Rest = Lines;
+		Rest.RemoveAt(K);
+		if (Rest.Num() == 0) return true;
+		const FString Stood = Say;
+		FString RestSay;
+		const bool bRest = HostOrder(Rest, By, RestSay, bByRadio);
+		Say = Stood + TEXT(". ") + RestSay;
+		return bRest;
 	}
 	std::vector<DeadIronShop::Line> Basket;
 	// (Game loop L3) Which lines are big parts ordered in, none being in today.

@@ -186,6 +186,10 @@ public:
 	// The contents (PerPage lines to a page, a section's heading taking one; every chapter starts a new
 	// page and her sections follow on down it; the contents themselves are page 1).
 	std::vector<Chapter> Contents(int PerPage) const;
+	// A list (as List gives it) cut into the book's sheets: the index each sheet starts at, and (InChapter)
+	// which page of its chapter each one is. bPrinted (the book's own order): every chapter starts a sheet
+	// and each section's heading takes a line; else PerPage lines a sheet.
+	static std::vector<int> Sheets(const std::vector<const Item*>& List, bool bPrinted, int PerPage, std::vector<int>* InChapter = nullptr);
 	// The page a section starts on, 0 if there is no such section.
 	int PageOf(EAisle Aisle, const std::string& Kind, const std::string& Group, int PerPage) const;
 	// The list for a filter, in its order (parts: by vehicle, then by section, as the book is bound).

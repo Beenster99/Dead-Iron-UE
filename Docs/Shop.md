@@ -251,7 +251,7 @@ game already has, so nothing is written twice:
 |---|---|---|
 | Parts | `Data/Vehicles/<kind>/vehicle.json`, group `part` | One line for each place a part comes off (the workshop's parts register). A kind's road wheels of one weight are one line with several places. |
 | Parts, not sold yet | the same file, group `running` | The Sixty's axles and springs, the Thane's fan, road wheels and track plates: they have models, so they are shown. Every other kind's axles, springs and propeller shafts (SP1, `Tools/vehicles/running_gear.py`) and her engine's fittings and fan (SP2 and SP3, `Tools/vehicles/ancillaries.py`) are parts and are sold. |
-| Kit and tools | `Data/Kit/items.json`, categories `tool`, `equipment`, `kit` | |
+| Kit and tools | `Data/Kit/items.json`, categories `equipment`, `kit`, `tool` (shop.json `kitGroups` order: what can be bought first) and shop.json `shedKit` (`machines`) | |
 | Consumables | `Data/Shop/shop.json` `consumables` | Diesel, water, oils, primer, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
 
 A part added to a vehicle's `vehicle.json` is in the shop by itself. Each `Item` carries what the page
@@ -273,7 +273,7 @@ cheapest, dearest, lightest). `Groups()` gives an aisle's sections with a count 
 
 ### The engine crane on the Kit aisle
 
-The engine crane (`kit/engineCrane`, Equipment) is listed on the Kit aisle as well as the Vehicles order sheet, from `Data/Shop/shop.json` `shedKit`. It is not a thing of the kit: its `Stands` names the shed's offer (`crane`), and `UDIShopSubsystem::HostOrder` hands the order to `UDIShedSubsystem::HostOrderIn`, which charges `Data/Contracts/prices.json` `crane` and stands it on clear floor beside the truck bay (one to a shed). It is ordered on its own, never by radio. shop_test checks the two prices match.
+The engine crane (`kit/engineCrane`, Workshop machines: the Kit chapter's first section, so it opens its first page) is listed on the Kit aisle as well as the Vehicles order sheet, from `Data/Shop/shop.json` `shedKit`. It is not a thing of the kit: its `Stands` names the shed's offer (`crane`), and `UDIShopSubsystem::HostOrder` hands the order to `UDIShedSubsystem::HostOrderIn`, which charges `Data/Contracts/prices.json` `crane` and stands it on clear floor round the truck bay (rings out to 14 m, `DeadIronShed::FloorSpotsNear`, else in front of whoever ordered; one to a shed). A refused order is logged (`shop: ... was refused`). Its plate is drawn from a crane stood for a moment out of sight (`ADIShopPreview::BuildCrane`). It is ordered on its own, never by radio. shop_test checks the two prices match.
 
 ## Prices (`Data/Shop/prices.json`)
 

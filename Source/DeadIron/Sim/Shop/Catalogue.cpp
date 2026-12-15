@@ -392,7 +392,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 			I.Sku = "kit/" + Id;
 			I.Number = Num3("K", ++Number);
 			I.Name = E.Str("name", Id);
-			I.Group = E.Str("group", "equipment");
+			I.Group = E.Str("group", "machines");
 			I.Kg = E.Num("kg", 1.0);
 			I.Price = static_cast<int>(E.Num("price"));
 			I.For = E.Str("for");
@@ -645,6 +645,39 @@ std::vector<Chapter> Catalogue::Contents(int PerPage) const
 			Line += 1 + S.Count;
 		}
 		Page += std::max(1, (Line + PerPage - 1) / PerPage);
+	}
+	return Out;
+}
+
+std::vector<int> Catalogue::Sheets(const std::vector<const Item*>& List, bool bPrinted, int PerPage, std::vector<int>* InChapter)
+{
+	PerPage = std::max(1, PerPage);
+	std::vector<int> Out;
+	if (InChapter) InChapter->clear();
+	const int N = static_cast<int>(List.size());
+	auto NewChapter = [&](int K) { return K == 0 || List[K]->Aisle != List[K - 1]->Aisle || List[K]->Kind != List[K - 1]->Kind; };
+	auto NewSection = [&](int K) { return NewChapter(K) || List[K]->Group != List[K - 1]->Group; };
+	for (int K = 0, Line = 0; K < N; ++K)
+	{
+		bool bNew = K == 0;
+		if (bPrinted && NewChapter(K))
+		{
+			Line = 0;
+			bNew = true;
+		}
+		// A section's heading takes a line (the consumables have none).
+		if (bPrinted && NewSection(K) && List[K]->Aisle != EAisle::Consumables)
+		{
+			bNew = bNew || Line % PerPage == 0;
+			++Line;
+		}
+		bNew = bNew || Line % PerPage == 0;
+		if (bNew)
+		{
+			Out.push_back(K);
+			if (InChapter) InChapter->push_back(Line / PerPage);
+		}
+		++Line;
 	}
 	return Out;
 }

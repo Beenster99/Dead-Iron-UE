@@ -16,6 +16,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Styling/SlateTypes.h"
 #include "Widgets/SWidget.h"
 
 class UDINoticeboardHands;
@@ -48,4 +49,9 @@ extern const FLinearColor Slip, Stamp;
 // The board's colours and lettering, so every page looks pinned to the same cork.
 FSlateFontInfo Font(int32 Size, bool bBold = false);
 extern const FLinearColor Ink, Cork, Paper, Faint, Good, Bad;
+// The pages' buttons, so they read as buttons and not as greyed out (0.17.0: a plain SButton tinted the
+// paper's colour came out a dull grey, and the parts book's Next page looked dead): solid ink with paper
+// lettering (bSolid), or paper outlined in ink with ink lettering. A shade lighter under the pointer,
+// darker pressed; grey only when it really can't be pressed.
+const FButtonStyle& ButtonStyle(bool bSolid);
 } // namespace DIBoardPages

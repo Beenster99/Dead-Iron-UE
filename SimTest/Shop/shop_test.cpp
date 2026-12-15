@@ -177,7 +177,7 @@ int main()
 		// by the shed's order sheet offer "crane", at the order sheet's own price.
 		{
 			const Item* Crane = C.Find("kit/engineCrane");
-			SIMTEST_CHECK(Crane && Crane->Aisle == EAisle::Kit && Crane->bSold && Crane->Stands == "crane" && Crane->Group == "equipment", "the engine crane is sold on the Kit aisle, under Equipment");
+			SIMTEST_CHECK(Crane && Crane->Aisle == EAisle::Kit && Crane->bSold && Crane->Stands == "crane" && Crane->Group == "machines", "the engine crane is sold on the Kit aisle, under Workshop machines");
 			DeadIronSim::Json Con;
 			const bool bRead = DeadIronSim::Json::ParseFile("Data/Contracts/prices.json", Con);
 			const DeadIronSim::Json* Kinds = bRead ? Con.Get("kinds") : nullptr;
@@ -242,7 +242,7 @@ int main()
 		SIMTEST_CHECK(C.List(Q).size() >= 2, "a search looks along every aisle");
 		Q.Search = "RG-001";
 		SIMTEST_CHECK(C.List(Q).size() == 1, "a part number finds its part");
-		SIMTEST_CHECK(C.Groups(EAisle::Kit).size() == 3, "the kit aisle's three groups");
+		SIMTEST_CHECK(C.Groups(EAisle::Kit).size() == 4, "the kit aisle's four groups");
 	}
 
 	SIMTEST_SECTION("Vehicle upgrades: one line each, for every vehicle it fits (Docs/VehicleUpgrades.md)");
@@ -266,6 +266,45 @@ int main()
 		if (A)
 			for (const std::string& D : C.Details(*A)) bTierLine = bTierLine || D.find("tier 5") != std::string::npos;
 		SIMTEST_CHECK(bTierLine, "its details say when it comes on sale");
+	}
+
+	SIMTEST_SECTION("The engine crane is on the Kit chapter's first page (0.17.0: it was on the second, and Next page looked greyed out)");
+	{
+		const int PerPage = 32;   // the book's own (Shop/SDIShopBook.h LinesPerPage)
+		Filter F;
+		F.Aisle = EAisle::Kit;
+		const std::vector<const Item*> L = C.List(F);
+		std::vector<int> InChapter;
+		const std::vector<int> Sheets = Catalogue::Sheets(L, true, PerPage, &InChapter);
+		SIMTEST_CHECK(!L.empty() && L.front()->Sku == "kit/engineCrane", "the engine crane is the Kit chapter's first line, under Workshop machines");
+		SIMTEST_CHECK(!Sheets.empty() && Sheets.front() == 0 && InChapter.size() == Sheets.size() && InChapter.front() == 0, "its sheets start at the top");
+		const std::vector<Group> G = C.Groups(EAisle::Kit);
+		SIMTEST_CHECK(G.size() == 4 && G.front().Id == "machines" && G.back().Id == "tool", "the kit's sections: workshop machines first, the hand tools every player carries last");
+		bool bSoldFirst = true, bSeenUnsold = false;
+		for (const Item* I : L)
+		{
+			if (!I->bSold) bSeenUnsold = true;
+			else if (bSeenUnsold) bSoldFirst = false;
+		}
+		SIMTEST_CHECK(bSoldFirst, "what can be bought comes before what is \"not yet\" sold");
+		// Every line on one sheet or another, no sheet over the page (a section's heading takes a line).
+		int Shown = 0;
+		bool bFits = true;
+		for (size_t K = 0; K < Sheets.size(); ++K)
+		{
+			const int From = Sheets[K], To = K + 1 < Sheets.size() ? Sheets[K + 1] : static_cast<int>(L.size());
+			int Lines = 0;
+			for (int J = From; J < To; ++J) Lines += 1 + ((J == From || L[J]->Group != L[J - 1]->Group) ? 1 : 0);
+			bFits = bFits && To > From && Lines <= PerPage;
+			Shown += To - From;
+		}
+		SIMTEST_CHECK(Shown == static_cast<int>(L.size()) && bFits, "every kit line is on a sheet, and none runs over its page");
+		SIMTEST_CHECK(static_cast<int>(Sheets.size()) == C.PageOf(EAisle::Consumables, "", "", PerPage) - C.PageOf(EAisle::Kit, "", "", PerPage),
+			"the kit takes as many sheets as the contents give it pages");
+		Filter Q;
+		Q.Search = "engine hoist";
+		const std::vector<const Item*> Found = C.List(Q);
+		SIMTEST_CHECK(!Found.empty() && Found.front()->Sku == "kit/engineCrane", "the index finds it as an engine hoist too");
 	}
 
 	SIMTEST_SECTION("The book's contents and its drop-downs");
