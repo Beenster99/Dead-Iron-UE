@@ -967,15 +967,28 @@ if (t0.x > 0.5 && t0.w < 0.0)
             c.y = 1.0;
         }
     }
+    // How deep it is down in the ground now, the share of its radius (row 6: slots 0-3 x 999, whole, + slots 4-7 x
+    // 0.999, the fraction). Its walls take mud only that far in from the shoulder, and a few cm more where the tread's
+    // packing squeezes out (the person, 15 Dec 2026: "only the part of the tyre wall which has been submerged in mud
+    // should go brown"). (Si-Beast round 24: sunk 2-3 cm, the bits and smears struck its walls 10 cm and more in.)
+    float4 sk = float4(0.0, 0.0, 0.0, 0.0);
+    Tiles.Get((tile - 1) * 7 + 6, sk);
+    float sink = slot < 4 ? floor(sk[slot]) / 999.0 : frac(sk[slot - 4]) / 0.999;
+    float rrAt = s < 24 ? (s + 0.5) / 24.0 : (s < 40 ? 1.0 : (s - 40 + 0.5) / 24.0);
+    float wallReach = 1.0 - max(min(1.0, sink * 1.25 + 0.03), load * 0.14);
+    float wallOk = smoothstep(wallReach - 0.03, wallReach + 0.01, rrAt);
     float h0 = 0.0;
     float h1 = 0.0;
     Hits.GetGridValue(x, y, 0, h0);
     Hits.GetGridValue(x, y, 1, h1);
     if (h0 > 0.0 && h1 > 0.05)
     {
-        c.x = max(c.x, min(c.x + h0, 1.0));
-        c.y = max(c.y, 0.95);
-        c.z = max(c.z * 0.85, h1);
+        c.x = max(c.x, min(c.x + h0 * wallOk, 1.0));
+        if (wallOk > 0.5)
+        {
+            c.y = max(c.y, 0.95);
+            c.z = max(c.z * 0.85, h1);
+        }
     }
     else if (h0 > 0.0)
     {
@@ -984,8 +997,8 @@ if (t0.x > 0.5 && t0.w < 0.0)
     }
     float hsh = frac(sin(dot(float2(x * 0.37, y), float2(12.9898, 78.233))) * 43758.5453);
     // The tread packs with its load; and as it packs the mud squeezes out over its shoulders onto its walls, a
-    // band down from the shoulder as deep as the load (a caked tyre's walls mudded down to its rim), ragged at
-    // its inner edge, and the lugs rolling through it press spots of it into its rim's dish. Built up over time
+    // few cm in from the shoulder; further in only as far as it has sunk into the mud, ragged at its inner edge,
+    // and the lugs rolling through it press spots of it into its rim's dish where it went that deep. Built up over time
     // as the tread is (rt.x), never painted on. Besides, its walls and its rim's dish are mudded by what strikes
     // them: the bits thrown and the bog pushed onto them (FLING kind 5). (With the tread alone packed, its walls
     // were 40% mudded and its rims 1-3% after 18 m of bog.)
@@ -1003,9 +1016,6 @@ if (t0.x > 0.5 && t0.w < 0.0)
         // it goes 4 inches into mud then there should be 4 inches of dirt on the tyre wall, not the whole wall").
         // Row 6: the share of its radius down in the ground now; the coat keeps the deepest. Its edge ragged, a
         // little past the ground's line where the bog wells up against the wall.)
-        float4 sk = float4(0.0, 0.0, 0.0, 0.0);
-        Tiles.Get((tile - 1) * 7 + 6, sk);
-        float sink = slot < 4 ? floor(sk[slot]) / 999.0 : frac(sk[slot - 4]) / 0.999;
         float sinkEdge = 1.0 - min(1.0, sink * lerp(1.0, 1.2, hn) + 0.015);
         dip = step(0.01, sink) * smoothstep(sinkEdge - 0.025, sinkEdge + 0.01, rr);
         pack = max(pack, dip * lerp(0.75, 1.0, hn));

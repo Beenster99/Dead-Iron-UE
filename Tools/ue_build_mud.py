@@ -9,6 +9,7 @@ ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe
   /Game/Mud/SM_MudFleck     a droplet of spray, 80 triangles (Data/Mud/fleck.obj)
   /Game/Mud/M_MudFlung      their material: wet peat and clay, glossy, each glob its own shade (Tools/mud/flung.hlsl)
   /Game/Mud/M_MudLump       the lumps that gather in treads and arches: packed earth (Tools/mud/lump.hlsl)
+  /Game/Mud/SM_MudClump0-2  their shapes: squeezed, torn lumps (Data/Mud/clump*.obj)
   /Game/Mud/SM_WashDrop     the pressure washer's water drop (the fleck's shape) and M_WashDrop, clear water, glossy
   /Game/Mud/NS_DIMudFling   the Niagara GPU system that throws the mud off the tyres (clods, globs, spray),
                             flies it, strikes the scene's distance fields with it, splats it on the trucks and
@@ -201,6 +202,15 @@ mel.connect_material_property(node(lm, unreal.MaterialExpressionConstant, -350, 
 mel.recompile_material(lm)
 assets.save_loaded_asset(lm)
 log("mud: M_MudLump built")
+# Their shapes: squeezed and torn lumps (Data/Mud/clump*.obj, Tools/mud/make_mud_meshes.py), in M_MudLump.
+for i in range(3):
+    cm = import_mesh("clump%d.obj" % i, "SM_MudClump%d" % i)
+    if cm:
+        cm.set_material(0, lm)
+        assets.save_loaded_asset(cm)
+        log("mud: SM_MudClump%d %d triangles" % (i, cm.get_num_triangles(0) if hasattr(cm, "get_num_triangles") else -1))
+    else:
+        ok = False
 
 # ---- The washer's water (its drops are NS_DIMudFling's: Mud/UDIMudSubsystem::JetWater) ----
 drop = import_mesh("fleck.obj", "SM_WashDrop")

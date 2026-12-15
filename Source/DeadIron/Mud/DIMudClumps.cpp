@@ -9,8 +9,10 @@
 
 namespace
 {
-// Tools/ue_build_mud.py: the flung mud's globs, about 100 cm across.
-const TCHAR* LumpPaths[3] = {TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"), TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2")};
+// Tools/ue_build_mud.py: packed, torn lumps, about 100 cm across (the flight globs, rounded, read as river stones;
+// they stand in if the clumps aren't built).
+const TCHAR* LumpPaths[3] = {TEXT("/Game/Mud/SM_MudClump0.SM_MudClump0"), TEXT("/Game/Mud/SM_MudClump1.SM_MudClump1"), TEXT("/Game/Mud/SM_MudClump2.SM_MudClump2")};
+const TCHAR* GlobPaths[3] = {TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"), TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2")};
 
 DeadIronSim::V3 ToV3(const FVector& V) { return DeadIronSim::V3(V.X, V.Y, V.Z); }
 FVector ToVec(const DeadIronSim::V3& V) { return FVector(V.x, V.y, V.z); }
@@ -47,7 +49,11 @@ UInstancedStaticMeshComponent* NewLumps(ADITruck* Truck, UStaticMesh* Mesh, UMat
 void FDIMudClumps::Start()
 {
 	for (int32 I = 0; I < 3; ++I)
-		Meshes[I].Reset(LoadObject<UStaticMesh>(nullptr, LumpPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet));
+	{
+		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, LumpPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!M) M = LoadObject<UStaticMesh>(nullptr, GlobPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Meshes[I].Reset(M);
+	}
 	LumpLook.Reset(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mud/M_MudLump.M_MudLump"), nullptr, LOAD_NoWarn | LOAD_Quiet));
 }
 

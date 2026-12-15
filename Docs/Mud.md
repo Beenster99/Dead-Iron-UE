@@ -257,11 +257,14 @@ when only part of it went in.
   tread face, deeper toward the shoulders.
 - Lumps are kept out of ray tracing and distance fields, and an arch strike must be clear of the tyre (past 1.08
   radii) and above the hub: else the fling's traces struck the lumps and grew arch lumps out in the air.
-- Both draw in `M_MudLump` (`Tools/mud/lump.hlsl`): packed earth, browner and lighter than the flung peat. In
-  M_MudFlung's near-black they could not be seen in the grooves or under the arch (Si-Beast round 20).
+- Both draw in `M_MudLump` (`Tools/mud/lump.hlsl`): packed earth in her coat's browns, wet glints. In M_MudFlung's
+  near-black they could not be seen (round 20); at 0.18 albedo they were cream pebbles (round 23). Shapes are
+  `SM_MudClump0-2` (Data/Mud/clump*.obj, make_mud_meshes.py): ridged folds and a flat foot; the round flight globs
+  read as river stones (round 24) and are only the stand-in.
 - **Tyre walls as deep as it sank**: the person first asked for the whole wall brown, then (15 Dec 21:31): "only the
   part of the tyre wall which has been submerged in mud should go brown ... 4 inches into mud then ... 4 inches of
   dirt on the tyre wall". Wheel tile row 6 carries each slot's Sink/Radius; COAT_STAGE muds the wall from the
-  shoulder in that far (ragged, +0-20%), all the way round; the coat keeps the deepest. The tread's squeeze-out
+  shoulder in that far (ragged, +0-20%), all the way round; the coat keeps the deepest. Bits and smears striking a
+  wall mud it only inside that reach too (round 24: sunk 2-3 cm, they had mudded 10 cm and more in). The tread's squeeze-out
   adds only a few cm at the shoulder; rim-dish spots only where it went that deep.
 - Log: `DI MUD: lumps: N in her arches from S strikes (G grown on), w# n (biggest x cm); M packed in her treads`.
