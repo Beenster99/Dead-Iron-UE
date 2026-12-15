@@ -20,11 +20,12 @@ float h111 = frac(sin(dot(i + float3(1, 1, 1), float3(12.9898, 78.233, 37.719)))
 float n = lerp(lerp(lerp(h000, h100, g.x), lerp(h010, h110, g.x), g.y), lerp(lerp(h001, h101, g.x), lerp(h011, h111, g.x), g.y), g.z);
 float grit = frac(sin(dot(floor(P * 0.5 + R * 7.0), float3(39.3, 11.1, 73.7))) * 9431.7);
 // Wet packed clay to its drying skin (her coat's own wet and dry mud, stuck.hlsl / mud_tint.hlsl).
-float3 wetCol = float3(0.060, 0.043, 0.028);
-float3 dryCol = float3(0.180, 0.135, 0.090);
-float dry = saturate(R * 0.55 + 0.25 + (n - 0.5) * 0.9);
+// (Round 23: at 0.18 dry they read as pale cream pebbles; now her coat's own browns, mostly wet.)
+float3 wetCol = float3(0.045, 0.033, 0.022);
+float3 dryCol = float3(0.125, 0.090, 0.058);
+float dry = saturate(R * 0.4 + 0.12 + (n - 0.5) * 1.1);
 float3 col = lerp(wetCol, dryCol, dry);
-col = lerp(col, float3(0.24, 0.20, 0.12), step(0.96, grit) * 0.6); // (straw and grit)
+col = lerp(col, float3(0.16, 0.13, 0.08), step(0.96, grit) * 0.6); // (straw and grit)
 col = lerp(col, col * 0.6, step(grit, 0.05));                      // (stones)
-float rough = lerp(0.55, 0.92, dry);
+float rough = lerp(0.42, 0.92, dry); // (wet patches glint: wet mud, not stone)
 return float4(col, rough);

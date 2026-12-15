@@ -653,6 +653,10 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 				FString Loads;
 				for (int32 I = 0; I < Wh.Num(); ++I) Loads += FString::Printf(TEXT("%s%.2f"), I ? TEXT(", ") : TEXT(""), Mud->TreadLoad(T, I));
 				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: the treads carry %s (0 clean, 1 caked)"), *Loads);
+				// (How deep each is down in the ground: its walls are mudded that far in from the shoulder.)
+				FString Sunk;
+				for (int32 I = 0; I < Wh.Num(); ++I) Sunk += FString::Printf(TEXT("%s%.1f cm (%.0f%%)"), I ? TEXT(", ") : TEXT(""), Wh[I].Sink * 100.f, Wh[I].Radius > 0.f ? 100.f * Wh[I].Sink / Wh[I].Radius : 0.f);
+				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her wheels down in the ground %s"), *Sunk);
 				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her wheels' coats so far:%s"), *WheelCovers(Mud, T));
 			}
 			const double Gone = FVector::Dist2D(T->GetActorLocation(), StartAt) / 100.0;
