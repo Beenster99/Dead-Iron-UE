@@ -50,7 +50,8 @@ std::vector<Offer> ReadOffers(const DeadIronSim::Json& Index, const std::functio
 bool FindOnly(const DeadIronSim::Json* Kinds, const std::string& Kind);
 
 // (V3) Adds a line for each variant (Data/V3/pilot.json, Sim/V3/Pilot) right after its base kind's
-// line; a variant whose base kind isn't on the board is left off.
+// line; a variant whose base kind isn't on the board is left off. A variant marked "only" (it replaced its
+// base kind) gets no line of its own: the base kind's line takes its name and carries it.
 void AddVariants(std::vector<Offer>& Offers, const std::vector<DeadIronV3::Variant>& Variants);
 
 // "Ranger: ex-army 4x4 cargo truck (the first truck)" -> name "Ranger", about "ex-army 4x4 cargo truck";

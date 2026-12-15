@@ -22,6 +22,10 @@ struct Variant
 	std::string Name;     // "Carrick Surveyor III: about..." (the board splits it like index.json's names)
 	bool bMech = false;   // the V3 mechanical layer on
 	bool bAudio = false;  // the V3 engine sound on
+	// (15 Dec 2026, the person: "the original Surveyor can be removed from the game and the Carrick Surveyor 3
+	// remain") It IS its base kind now: every truck of that kind carries it (ordered, found, a wreck, a career
+	// fleet's, an old save's), and the board shows one line, the base kind's, under the variant's name.
+	bool bOnly = false;
 };
 
 // Every variant in Data/V3/pilot.json ({"variants": {"<id>": {kind, offer, name, mech, audio}}}), in id order.
@@ -29,4 +33,6 @@ struct Variant
 std::vector<Variant> ReadVariants(const DeadIronSim::Json& Pilot, std::vector<std::string>* Bad = nullptr);
 const Variant* FindById(const std::vector<Variant>& All, const std::string& Id);
 const Variant* FindByOffer(const std::vector<Variant>& All, const std::string& Offer);
+// The variant every truck of Kind carries ("only": it replaced its base kind), or null.
+const Variant* OnlyFor(const std::vector<Variant>& All, const std::string& Kind);
 } // namespace DeadIronV3
