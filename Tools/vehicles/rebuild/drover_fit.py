@@ -227,7 +227,7 @@ def door_entry(side, k, like):
         "pivot": piv, "pivotUE": ue(piv),
         "bounds": {"min": r4([min(side * 1.24, side * 1.265), DOOR_Y[0], za]), "max": r4([max(side * 1.24, side * 1.265), HINGE[1] + 0.006, zb])},
         "surfaces": surf(["paint", "raw_steel", "black_metal", "rubber"], like),
-        "fixing": "bolts", "drawn": "lid", "mass": 7, "grip": [0, -0.52, 0],
+        "fixing": "bolts", "drawn": "door", "mass": 7, "grip": [0, -0.52, 0],
         # (Two bolts through each end of its hinge leaf: it lifts off once they're out.)
         "bolts": [[side * 0.004, -0.018, round(w - 0.05, 4)], [side * 0.004, -0.018, round(-(w - 0.05), 4)]],
         "on": ["lockersL" if side > 0 else "lockersR"], "under": [], "open": False, "addon": False,
@@ -270,6 +270,11 @@ def fit_vehicle(v):
         for k in range(3):
             pid = door_id(side, k)
             if pid in parts:
+                # (Drawn as a door, not a lid: a lid counts as her bonnet, and the Drover's cab tips because she
+                # has none: Sim/Workshop PartsRegister BonnetOpen, DITeardownComponent HostSetCabUp.)
+                if parts[pid].get("drawn") != "door":
+                    parts[pid]["drawn"] = "door"
+                    lines.append("%s: drawn as a door" % pid)
                 continue
             e = door_entry(side, k, like)
             v["parts"].insert(at + k, e)
@@ -341,7 +346,7 @@ def lockers_line():
             # (Her sim's frame: x her right, z back: the cargo floor's, as loadFloor has it.)
             want.append({"door": door_id(side, k), "x": sorted([round(-side * BAY_X[0], 4), round(-side * BAY_X[1], 4)]),
                          "z": sorted([round(-za, 4), round(-zb, 4)]), "y": BAY_FLOOR,
-                         "word": "her %s %s locker" % ("left" if side > 0 else "right", BAY_WORD[2 - k])})
+                         "word": "the %s %s locker" % ("left" if side > 0 else "right", BAY_WORD[2 - k])})
     return '  "lockers": [\n' + ",\n".join("   " + json.dumps(w) for w in want) + "\n  ]"
 
 

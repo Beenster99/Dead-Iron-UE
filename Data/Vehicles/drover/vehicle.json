@@ -4777,7 +4777,7 @@
     }
    ],
    "fixing": "bolts",
-   "drawn": "lid",
+   "drawn": "door",
    "mass": 7,
    "grip": [
     0,
@@ -4890,7 +4890,7 @@
     }
    ],
    "fixing": "bolts",
-   "drawn": "lid",
+   "drawn": "door",
    "mass": 7,
    "grip": [
     0,
@@ -5003,7 +5003,7 @@
     }
    ],
    "fixing": "bolts",
-   "drawn": "lid",
+   "drawn": "door",
    "mass": 7,
    "grip": [
     0,
@@ -5229,7 +5229,7 @@
     }
    ],
    "fixing": "bolts",
-   "drawn": "lid",
+   "drawn": "door",
    "mass": 7,
    "grip": [
     0,
@@ -5342,7 +5342,7 @@
     }
    ],
    "fixing": "bolts",
-   "drawn": "lid",
+   "drawn": "door",
    "mass": 7,
    "grip": [
     0,
@@ -5455,7 +5455,7 @@
     }
    ],
    "fixing": "bolts",
-   "drawn": "lid",
+   "drawn": "door",
    "mass": 7,
    "grip": [
     0,

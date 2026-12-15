@@ -726,11 +726,11 @@
  },
   "loadFloor": {"x": 0.62, "z": [2.5, 4.6], "y": 1.5, "word": "her deck"},
   "lockers": [
-   {"door": "lockerDoorL0", "x": [-1.236, -0.735], "z": [1.605, 2.3], "y": 1.531, "word": "her left back locker"},
-   {"door": "lockerDoorL1", "x": [-1.236, -0.735], "z": [0.845, 1.555], "y": 1.531, "word": "her left middle locker"},
-   {"door": "lockerDoorL2", "x": [-1.236, -0.735], "z": [0.1, 0.795], "y": 1.531, "word": "her left front locker"},
-   {"door": "lockerDoorR0", "x": [0.735, 1.236], "z": [1.605, 2.3], "y": 1.531, "word": "her right back locker"},
-   {"door": "lockerDoorR1", "x": [0.735, 1.236], "z": [0.845, 1.555], "y": 1.531, "word": "her right middle locker"},
-   {"door": "lockerDoorR2", "x": [0.735, 1.236], "z": [0.1, 0.795], "y": 1.531, "word": "her right front locker"}
+   {"door": "lockerDoorL0", "x": [-1.236, -0.735], "z": [1.605, 2.3], "y": 1.531, "word": "the left back locker"},
+   {"door": "lockerDoorL1", "x": [-1.236, -0.735], "z": [0.845, 1.555], "y": 1.531, "word": "the left middle locker"},
+   {"door": "lockerDoorL2", "x": [-1.236, -0.735], "z": [0.1, 0.795], "y": 1.531, "word": "the left front locker"},
+   {"door": "lockerDoorR0", "x": [0.735, 1.236], "z": [1.605, 2.3], "y": 1.531, "word": "the right back locker"},
+   {"door": "lockerDoorR1", "x": [0.735, 1.236], "z": [0.845, 1.555], "y": 1.531, "word": "the right middle locker"},
+   {"door": "lockerDoorR2", "x": [0.735, 1.236], "z": [0.1, 0.795], "y": 1.531, "word": "the right front locker"}
   ]
 }

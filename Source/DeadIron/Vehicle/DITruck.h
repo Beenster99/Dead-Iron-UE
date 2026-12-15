@@ -235,8 +235,31 @@ struct FDIUpgradeRig
 	bool bOwnRigs = false;
 	double Stow = 0, Pitch = 0;
 	bool bModelOut = false;
+	// (A boom that luffs, vehicle.json `crane.luff`: the Drover's, 15 Dec 2026) It turns up and down about its
+	// foot pin LuffPin, LuffMin..LuffMax degrees from as drawn, LuffRate degrees a second; within LuffRest
+	// degrees of its rest's slew it won't go below as drawn (it lies on its rest). Its ram's base pin and its
+	// pin on the boom as drawn (the movers "ram" and "rod" turn about them to meet).
+	bool bLuff = false;
+	DeadIronSim::V3 LuffPin, RamBase, RamBoom;
+	double LuffMin = 0, LuffMax = 0, LuffRate = 6, LuffRest = 0;
+	// (`crane.remote`) Where its remote stands in its holder on her, and its turn there (Unreal yaw, degrees).
+	bool bRemoteAt = false;
+	DeadIronSim::V3 RemoteAt;
+	double RemoteYaw = 0;
 	TArray<FDIUpgradeMover> Moving;
 	TArray<DeadIronSim::V3> Feet;   // legs: each pad as stowed
+	// (Legs of her own, `legs.own`: the Drover's four, 15 Dec 2026) Not an upgrade: worked by the UP and DOWN
+	// buttons on their control boxes (LegControls, her design frame), not the crane's remote; how far each
+	// beam runs out, the share of the crane's moment they give it, and how far they lift her once down.
+	bool bOwnLegs = false;
+	FString OwnLegsLabel;
+	double LegOut = 0, OwnLegsShare = 1, Lift = 0;
+	struct FLegControl
+	{
+		int32 Side = 1;   // +1 her left, -1 her right
+		DeadIronSim::V3 Up, Down;
+	};
+	TArray<FLegControl> LegControls;
 };
 
 UCLASS()
