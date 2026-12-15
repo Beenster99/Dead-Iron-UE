@@ -778,8 +778,8 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		{
 			CarLogged = FMath::FloorToInt(In);
 			FString Wheels;
-			for (const DeadIronSim::WheelState& W : S->SimState()->Wheels)
-				Wheels += FString::Printf(TEXT(" [%s%s len %.2f load %.0f]"), W.Contact ? TEXT("on") : TEXT("off"), W.OnMade ? TEXT(" made") : TEXT(""), W.Length, W.Load);
+			for (const DeadIronSim::WheelState& Wh : S->SimState()->Wheels)
+				Wheels += FString::Printf(TEXT(" [%s%s len %.2f load %.0f]"), Wh.Contact ? TEXT("on") : TEXT("off"), Wh.OnMade ? TEXT(" made") : TEXT(""), Wh.Length, Wh.Load);
 			const UDITruckRamps* R = UDITruckRamps::Of(Ct);
 			UE_LOG(LogDeadIron, Display, TEXT("haul test: car-drive-on %d s: %s at %s pitch %.1f; wheels%s; bed %s"), CarLogged, *Seen, *P.ToCompactString(),
 				S->GetActorRotation().Pitch, *Wheels, R ? *R->DescribeDecks() : TEXT("none"));
