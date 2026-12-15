@@ -206,10 +206,20 @@ void ADILooseFateTest::Tick(float DeltaSeconds)
 		const UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this);
 		if (StepAge < 20.0) return;
 		auto Mid = [](const AActor* A) { return A ? A->GetComponentsBoundingBox(false).GetCenter() : FVector::ZeroVector; };
-		auto Riding = [&](const AActor* A) { return A && FMath::Abs(Mid(A).Z - SurfaceZ) < 40.0; };
-		if (!Riding(Plank.Get())) Fail(TEXT("float"), FString::Printf(TEXT("the plank isn't at the surface (%.0f cm off it)"), Mid(Plank.Get()).Z - SurfaceZ));
-		if (!Riding(EmptyCan.Get())) Fail(TEXT("float"), FString::Printf(TEXT("the empty can isn't at the surface (%.0f cm off it)"), Mid(EmptyCan.Get()).Z - SurfaceZ));
-		if (!Riding(Wheel.Get())) Fail(TEXT("float"), FString::Printf(TEXT("the wheel isn't at the surface (%.0f cm off it)"), Mid(Wheel.Get()).Z - SurfaceZ));
+		// (The surface where each thing is now: a burn's water falls as it runs, and they have drifted down it.)
+		const DeadIronSim::IWater* Wt = UDIWaterSubsystem::WaterOf(this);
+		auto Off = [&](const AActor* A)
+		{
+			const FVector M = Mid(A);
+			const DeadIronSim::V3 P = DITruckFrame::FromUnreal(M);
+			DeadIronSim::WaterHere WH;
+			return M.Z - (Wt && Wt->At(P.x, P.z, WH) ? WH.Surface * 100.0 : SurfaceZ);
+		};
+		auto Riding = [&](const AActor* A) { return A && FMath::Abs(Off(A)) < 40.0; };
+		if (!Riding(Plank.Get())) Fail(TEXT("float"), FString::Printf(TEXT("the plank isn't at the surface (%.0f cm off it)"), Off(Plank.Get())));
+		if (!Riding(EmptyCan.Get())) Fail(TEXT("float"), FString::Printf(TEXT("the empty can isn't at the surface (%.0f cm off it)"), Off(EmptyCan.Get())));
+		if (!Riding(Wheel.Get())) Fail(TEXT("float"), FString::Printf(TEXT("the wheel isn't at the surface (%.0f cm off it)"), Off(Wheel.Get())));
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] fate: off the surface where each is: plank %.0f cm, can %.0f, wheel %.0f"), Off(Plank.Get()), Off(EmptyCan.Get()), Off(Wheel.Get()));
 		const FVector G = Mid(Gearbox.Get());
 		if (!Gearbox.IsValid() || G.Z > SurfaceZ - 15.0) Fail(TEXT("float"), FString::Printf(TEXT("the gearbox didn't sink (%.0f cm off the surface)"), G.Z - SurfaceZ));
 		else if (FVector::Dist2D(G, GearboxIn) > 150.0) Fail(TEXT("float"), FString::Printf(TEXT("the gearbox was carried %.0f cm"), FVector::Dist2D(G, GearboxIn)));
