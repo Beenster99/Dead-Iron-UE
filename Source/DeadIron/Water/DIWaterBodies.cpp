@@ -22,6 +22,7 @@ namespace
 const FName BodyTag(TEXT("DIWaterBody"));
 constexpr double SpateStepCm = 2.0;    // the drawn water follows the sim's once they part by this much
 constexpr double SpateLookS = 0.5;     // how often it looks (floods rise over minutes)
+constexpr double SpateReachCm = 150.0; // the most it moves a body from where it was built (Saddell Water's spate is 1.2 m)
 }
 
 ADIWaterBodies::ADIWaterBodies()
@@ -282,7 +283,7 @@ void ADIWaterBodies::FollowSpate()
 	for (FBody& B : Bodies)
 	{
 		AWaterBody* A = B.Actor.Get();
-		if (!A || B.bSea) continue;
+		if (!A || B.bSea || B.bStuck) continue;
 		DeadIronSim::WaterHere H;
 		if (!W->At(UDIWaterSubsystem::SimX(B.Probe), UDIWaterSubsystem::SimZ(B.Probe), H)) continue;
 		// The drawn surface at the probe now: the spline's own height there (the actor carries it).
@@ -291,8 +292,35 @@ void ADIWaterBodies::FollowSpate()
 		const float Key = S->FindInputKeyClosestToWorldLocation(B.Probe);
 		const double Drawn = S->GetLocationAtSplineInputKey(Key, ESplineCoordinateSpace::World).Z;
 		const double Felt = H.Surface * 100.0;
-		if (FMath::Abs(Felt - Drawn) < SpateStepCm) continue;
-		A->AddActorWorldOffset(FVector(0.0, 0.0, Felt - Drawn));
+		const double Z = A->GetActorLocation().Z;
+		if (!B.bLooked)
+		{
+			// One probe can't speak for a whole run (a burn joining, a loch the sim reads as the sea): what the
+			// builder drew stands, and only the flood's change from now is followed.
+			B.bLooked = true;
+			B.Base = Felt - Drawn;
+			B.BuiltZ = Z;
+			UE_LOG(LogDIWaterBodies, Log, TEXT("spate: %s starts %+.0f cm from the felt (drawn %.0f, felt %.0f cm at %.0f %.0f)"),
+				*A->GetName(), B.Base, Drawn, Felt, B.Probe.X / 100.0, B.Probe.Y / 100.0);
+			continue;
+		}
+		const double Free = Z + (Felt - B.Base - Drawn);
+		const double To = FMath::Clamp(Free, B.BuiltZ - SpateReachCm, B.BuiltZ + SpateReachCm);
+		if (To != Free && !B.bAtReach)
+		{
+			UE_LOG(LogDIWaterBodies, Warning, TEXT("spate: %s held at %+.0f cm from where it was built (it wants %+.0f)"),
+				*A->GetName(), To - B.BuiltZ, Free - B.BuiltZ);
+		}
+		B.bAtReach = To != Free;
+		if (FMath::Abs(To - Z) < SpateStepCm) continue;
+		A->AddActorWorldOffset(FVector(0.0, 0.0, To - Z));
+		if (FMath::Abs(A->GetActorLocation().Z - Z) < 0.1)
+		{
+			B.bStuck = true;
+			UE_LOG(LogDIWaterBodies, Warning, TEXT("spate: %s can't be moved (its mobility); it stays as built"), *A->GetName());
+			continue;
+		}
+		UE_LOG(LogDIWaterBodies, Log, TEXT("spate: %s moved %+.0f cm (drawn %.0f, felt %.0f cm)"), *A->GetName(), To - Z, Drawn, Felt);
 		bMoved = true;
 	}
 	if (bMoved)

@@ -75,6 +75,11 @@ private:
 		bool bSea = false, bLoch = false;
 		FVector Probe = FVector::ZeroVector;   // where the sim's surface is read (cm; Z ignored)
 		double HalfWidthCm = 0.0;             // a river's widest half, for DrawnSurface
+		// FollowSpate: the gap (felt - drawn, cm) at the first look, which it keeps (it follows only the change);
+		// the actor's height then (the offset from it is held within SpateReachCm); and a body that won't move
+		// (its mobility), left alone: moving it every look rebuilt the whole water zone twice a second.
+		bool bLooked = false, bStuck = false, bAtReach = false;
+		double Base = 0.0, BuiltZ = 0.0;
 	};
 	TArray<FBody> Bodies;
 	UPROPERTY(Transient)
