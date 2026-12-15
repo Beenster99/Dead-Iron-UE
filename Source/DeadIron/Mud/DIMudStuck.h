@@ -74,6 +74,7 @@ private:
 	TMap<uint64, TWeakObjectPtr<UPrimitiveComponent>> Surfaces;
 	int32 SkippedGround = 0, SkippedOther = 0, Missed = 0, OnTrucks = 0, Fans = 0;
 	TMap<int32, FIntPoint> FansByWheel; // her wheel (1 on) -> fans laid (X), and with no panel there (Y)
+	TMap<int32, int32> FanWheelY;       // her wheel (1 on) -> its hub along her (cm, her design frame), for the log
 	double TraceBudget = 0.0; // traces allowed (at most 900 a second)
 	double OpenBudget = 0.0;
 	double SweepClock = 0.0;

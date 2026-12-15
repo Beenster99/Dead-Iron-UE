@@ -228,7 +228,6 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	}
 	const double Lo = Near < 0.0 ? Far : (Far < 0.0 ? Near : FMath::Min(Near, Far));
 	const double Hi = FMath::Max(Near, Far);
-	++Tally.X;
 	At.X = Out * (0.5 * (Lo + Hi) + 1.0);
 	// As fast along her as the tread threw it: what slides it on (MudStreak), less what the air and her face took.
 	const double TreadMs = FMath::Abs(Wheel.Spin) * Wheel.Radius;
@@ -267,7 +266,9 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	++OnTrucks;
 	++Fans;
 	Surfaces.Add(S.Surface, RootP);
-	Model.Add(S);
+	// (Laid, not too close to another of that wheel's.)
+	if (Model.Add(S) != 0) ++Tally.X;
+	if (!FanWheelY.Contains(WheelNo)) FanWheelY.Add(WheelNo, int32(FMath::RoundToInt(Hub.Y)));
 }
 
 void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
@@ -404,7 +405,8 @@ FString FDIMudStuck::Describe() const
 	int32 OnTrucksNow = 0;
 	for (const FMudSplat& K : Model.Splats()) OnTrucksNow += K.Truck ? 1 : 0;
 	FString ByWheel;
-	for (const auto& It : FansByWheel) ByWheel += FString::Printf(TEXT(" w%d %d laid/%d no panel"), It.Key, It.Value.X, It.Value.Y);
+	for (const auto& It : FansByWheel)
+		ByWheel += FString::Printf(TEXT(" w%d (Y %d cm) %d laid/%d no panel"), It.Key, FanWheelY.FindRef(It.Key), It.Value.X, It.Value.Y);
 	return FString::Printf(TEXT("stuck: fans by wheel:%s; %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d fanned from wheels (%d too close to another, not laid), %d thickened, %d ground, %d skipped, %d over budget)%s"), *ByWheel, Decals.Num(),
 		OnTrucksNow, Model.Added(), OnTrucks, Fans, Model.Crowded(), Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
 }
