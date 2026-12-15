@@ -368,7 +368,7 @@ extra axle, steering dolly and loading winch (PR 3, with her tuning: Docs/Haul.m
 | Hydraulic ramps `hydraulicRamps` | rear, the power pack on her left | `deck.rampLength` +1.2, `deck.rampTime` 2.5, `deck.powered` 1 |
 | Tilt bed `tiltBed` | bed, the rams under her middle | `deck.tilt` 1: let down, one straight slope foot to headboard |
 | Deck extensions `deckExtensions` | bed, channels under her tail | `deck.overhang` +1, `deck.capacity` +2000 |
-| Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1 |
+| Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1. Standard on the Carrier (`standard`: on her as she comes) |
 | Underlift `underlift` | rear (slot `towHitch`), folded under her tail | Drover: `underlift.on` 1 |
 | Tow pack `towPack` | rear (slot `towHitch`) | Wayfarer: `tow.rating` +1500, `tow.trailerBrake` 1.3 |
 | Winch bar `winchBar` | bed, lying on her floor | Wayfarer: `winchBar.on` 1 |

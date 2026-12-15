@@ -15,6 +15,7 @@
 //    one truck (ApplyEdits), from which a VehicleSpec and a TruckSim for her alone are built.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <map>
@@ -139,6 +140,10 @@ struct Upgrade
 	int Tier = 1;
 	std::vector<Edit> Edits;
 	std::vector<std::string> Home;   // the kinds it is only for (a truck's home upgrades); empty: any
+	// The kinds that come with it on (its place is on her as she comes, not an add-on: the Carrier's lashing
+	// points, 15 Dec 2026). The parts book still sells it there, to replace a worn or missing one.
+	std::vector<std::string> Standard;
+	bool StandardOn(const std::string& Kind) const { return std::find(Standard.begin(), Standard.end(), Kind) != Standard.end(); }
 	// (V4) The kinds it is not for, and why ("she has her own from the factory").
 	std::vector<std::string> NotOn;
 	std::string NotOnWhy;

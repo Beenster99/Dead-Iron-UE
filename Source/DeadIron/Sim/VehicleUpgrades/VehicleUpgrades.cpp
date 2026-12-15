@@ -175,6 +175,7 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.Price = int(E.Num("price"));
 		U.Tier = int(E.Num("tier", 1));
 		U.Home = Strings(E.Get("home"));
+		U.Standard = Strings(E.Get("standard"));
 		if (const Json* No = E.Get("notOn"))
 		{
 			U.NotOn = Strings(No->Get("kinds"));

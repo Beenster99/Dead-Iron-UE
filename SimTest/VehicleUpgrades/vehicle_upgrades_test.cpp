@@ -77,15 +77,20 @@ int main()
 			SIMTEST_CHECK(bool(F) == (Pl != nullptr), (Kind + ": " + U.Id + (F ? " fits and has its place" : " doesn't fit and has no place (" + F.Why + ")")).c_str());
 			if (F && Pl)
 			{
-				SIMTEST_CHECK(Pl->Upgrade == U.Id && Pl->Point == F.At->Id && Pl->bAddon, (Kind + ": " + U.Id + " is an add-on at her " + F.At->Label).c_str());
+				SIMTEST_CHECK(Pl->Upgrade == U.Id && Pl->Point == F.At->Id && Pl->bAddon == !U.StandardOn(Kind), (Kind + ": " + U.Id + (U.StandardOn(Kind) ? " is standard" : " is an add-on") + " at her " + F.At->Label).c_str());
 				SIMTEST_NEAR(Pl->Mass, U.Mass, 1e-9, (Kind + ": " + U.Id + " weighs what the list says").c_str());
 				bool bPaint = false;
 				for (const auto& S : Pl->Surfaces) bPaint = bPaint || (S.bPaintable && S.Tag.rfind("paint", 0) == 0);
 				// (A tread or chains over her tyres is all rubber or bare steel: nothing on them to paint.)
 				SIMTEST_CHECK((bPaint || U.Slot == "tyres" || U.Slot == "chains") && !Pl->Bolts.empty(), (Kind + ": " + U.Id + " has paint slots and bolts").c_str());
-				SIMTEST_CHECK(Has(R.GoneAtStart(), Pl->Id), (Kind + ": " + U.Id + " is not on her as she comes").c_str());
+				SIMTEST_CHECK(Has(R.GoneAtStart(), Pl->Id) == !U.StandardOn(Kind), (Kind + ": " + U.Id + (U.StandardOn(Kind) ? " is on her as she comes" : " is not on her as she comes")).c_str());
 			}
 		}
+	}
+
+	{
+		const Upgrade* L = B.Find("lashingPoints");
+		SIMTEST_CHECK(L && L->StandardOn("carrier"), "the Carrier comes with its lashing points (the person, 15 Dec 2026)");
 	}
 
 	SIMTEST_SECTION("Refused, with the reason");
