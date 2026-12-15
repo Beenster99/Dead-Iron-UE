@@ -71,7 +71,9 @@ void UDITruckRamps::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 void UDITruckRamps::HostSet(float InOpen, bool bInWant, float InLength, bool bInTilt, bool bInPowered, bool bInLoaded)
 {
 	// (Only what changed is written: a still deck sends nothing.)
-	if (FMath::Abs(OpenNow - InOpen) > 1e-4f) OpenNow = InOpen;
+	// (But always the last step home, all the way up or down: a ramp's last step can be smaller than the
+	// threshold, and the bed was left a hair open for good, 15 Dec, haul:car-level.)
+	if (OpenNow != InOpen && (FMath::Abs(OpenNow - InOpen) > 1e-4f || InOpen <= 0.f || InOpen >= 1.f)) OpenNow = InOpen;
 	if (bWant != bInWant) bWant = bInWant;
 	if (FMath::Abs(Length - InLength) > 1e-4f) Length = InLength;
 	if (bTilt != bInTilt) bTilt = bInTilt;

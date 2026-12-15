@@ -831,7 +831,7 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		if (!S || !Ct) { Fail(TEXT("car-level"), TEXT("a truck went")); return; }
 		if (Haul->RampsOpen(Ct) > 0.0)
 		{
-			if (In > 30.0) Fail(TEXT("car-level"), FString::Printf(TEXT("its bed still %.0f %% down after 30 s"), Haul->RampsOpen(Ct) * 100.0));
+			if (In > 30.0) Fail(TEXT("car-level"), FString::Printf(TEXT("its bed still %.3f %% down after 30 s"), Haul->RampsOpen(Ct) * 100.0));
 			return;
 		}
 		if (In < 2.0) return;
