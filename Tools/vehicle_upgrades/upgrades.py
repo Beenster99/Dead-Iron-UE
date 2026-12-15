@@ -17,7 +17,8 @@ model, and each upgrade written into every vehicle.json whose points can take it
 3. Each upgrade (Data/VehicleUpgrades/upgrades.json) is checked against each kind's points: the point
    must be there, the upgrade must fit its size, weigh no more than it carries, and the kind must be
    one of its home kinds if it has any. Where it fits, it goes into vehicle.json as an add-on place
-   "upg_<id>" (like the snorkel: not on her as she comes), with "upgrade": "<id>", its model at
+   "upg_<id>" (like the snorkel: not on her as she comes; on a kind in its row's "standard" list it is
+   on her as she comes, "addon" false: the Carrier's lashing points), with "upgrade": "<id>", its model at
    parts/upg_<id>.glb made for her (a helper spring pack sits on her own springs), its bolts, mass and
    paint surfaces (paint* slots, so blasting, primer and paint work on it). Where it does not, nothing
    is written: the game says why from the same rules (Sim/VehicleUpgrades, checked against this).
@@ -788,7 +789,7 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
         'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
         'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': made['bolts'],
-        'on': made.get('on', []), 'under': [], 'open': False, 'addon': True,
+        'on': made.get('on', []), 'under': [], 'open': False, 'addon': kind not in u.get('standard', []),
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
@@ -937,7 +938,7 @@ def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
         'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
         'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
-        'on': on, 'under': [], 'open': bool(u.get('open', False)), 'addon': True,
+        'on': on, 'under': [], 'open': bool(u.get('open', False)), 'addon': kind not in u.get('standard', []),
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         # (What the parts book shows: Sim/Shop/Catalogue lists it once, in its Vehicle upgrades chapter.)
         'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
@@ -982,7 +983,7 @@ def place_cab(m, u, p, kind, out_dir, write, fam, variant=None):
         'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
         'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
-        'on': on, 'under': [], 'open': False, 'addon': True,
+        'on': on, 'under': [], 'open': False, 'addon': kind not in u.get('standard', []),
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }

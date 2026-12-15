@@ -652,7 +652,9 @@
   "holdDeg": 12,
   "lashed": 0,
   "slide": 2.5,
-  "driveOff": 1.0
+  "driveOff": 1.0,
+  "lashRings": 14,
+  "strapsToLash": 4
  },
  "deckGrip": 0.85,
  "winch": {

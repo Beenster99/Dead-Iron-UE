@@ -1427,7 +1427,7 @@
    "id": "lashingPoints",
    "label": "Lashing points",
    "family": "role",
-   "about": "Rated rings along both edges of her deck, with ratchet straps. A truck home on her deck is strapped down and stays on however far the lorry leans; without them only her own handbrake holds her, and not past a gentle lean.",
+   "about": "Rated rings along both edges of her deck, with ratchet straps. A truck home on her deck is strapped down and stays on however far the lorry leans; without them only her own handbrake holds her, and not past a gentle lean. Standard on the Carrier: it comes with them; a new set replaces a worn one.",
    "point": "bed",
    "offset": [
     0,
@@ -1450,6 +1450,9 @@
     }
    ],
    "home": [
+    "carrier"
+   ],
+   "standard": [
     "carrier"
    ]
   },

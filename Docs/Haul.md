@@ -58,7 +58,7 @@ other (`IDITruckAfterTick::Apart`). Her winch's cable goes slack while the rails
 | Hydraulic ramps `hydraulicRamps` | `rampLength` +1.2 m (a shallower slope: less pull), `rampTime` 2.5 s, `powered` |
 | Tilt bed `tiltBed` | `tilt`: let down, her whole deck is one straight slope from the foot to the headboard; raised, level |
 | Deck extensions `deckExtensions` | `overhang` +1 m, `capacity` +2 t: the Surveyor goes on |
-| Lashing points `lashingPoints` | `lashed`: a carried truck stays put whatever the lorry leans |
+| Lashing points `lashingPoints` | `lashed`: a carried truck stays put whatever the lorry leans. Standard on the Carrier (row `standard`: its place is on her as she comes, `addon` false); the kit replaces a worn set. Her deck also has `lashRings` 14 for ratchet straps by hand, as the car transporter's |
 
 ## Towing (the underlift, the winch bar and the drawbar kits)
 

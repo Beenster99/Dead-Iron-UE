@@ -694,7 +694,7 @@ FString UDIVehicleUpgradeSubsystem::HostArrival(ADITruck* Truck, float Age)
 	if (!R) return FString();
 	std::vector<std::string> Takes;
 	for (const DeadIronWorkshop::Place& P : R->Places)
-		if (!P.Upgrade.empty()) Takes.push_back(P.Upgrade);
+		if (!P.Upgrade.empty() && P.bAddon) Takes.push_back(P.Upgrade);   // (not one her kind comes with: the Carrier's lashing points)
 	const std::string Id = DeadIronVehicleUpgrades::Arrival(Upgrades(), Takes, Age, uint32(GetTypeHash(Truck->GetName())));
 	if (Id.empty()) return FString();
 	C->HostPutOn(FName(S("upg_" + Id)));
