@@ -128,7 +128,7 @@ a few texels, and its streak's tail a line one texel wide. Now:
   wheel end (lines radiating from the wheel, drops at their ends, as mud/side_track.png); wet mud dark
   (0.045, 0.031, 0.019), a dull sheen (roughness 0.72: at 0.5 the sun off it read pale khaki); never merged and its drop never laid within 5 cm of another of that wheel's, solid (thick 0.9) (separate lines, not a band), 120 a wheel
   (that wheel's oldest go, so every arch keeps its own). Its plane is the panel actually there: her outermost piece box (collision.json; the part's bounds where it has none) or part
-  (not a wheel or cab fixture) whose bounds hold that point along and up, looked for 8 cm and 35 cm along its line (a line crossing from wing to bed side drawn on both: the decal between the two faces, 5 cm past each, at most 10); `stuck:` log line gives fans laid / no panel per wheel;
+  (not a wheel or cab fixture) whose bounds hold that point along and up, looked for 8 cm and 35 cm along its line (the decal from 3 cm outside the outer face to 12 cm inside the inner, as part bounds stand wider than the panel there: the Gunner's door and step sit 9 cm inside her front wing's bounds; a far face over 10 cm inside the near, the bonnet's middle, is ignored); `stuck:` log line gives fans laid / no panel per wheel;
   no part there, no streak. (Her coat box was wider than her body, set by her wheels and mirrors, and left the
   fans at the edge of the rear wings' reach.) Her wheels take no decals (their coat turns with them).
 - **The coat's film draws as specks.** Its grain now ragged in proportion to its thickness (the 0.17.0 grain was added
