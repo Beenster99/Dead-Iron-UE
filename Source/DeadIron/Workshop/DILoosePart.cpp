@@ -215,6 +215,12 @@ FVector ADILoosePart::CarryOffset(float InMass)
 void ADILoosePart::SetLying(bool bLying)
 {
 	if (!Mesh) return;
+	if (bRestInTruck)
+	{
+		// (Moved on from resting in a truck: it meets trucks again.)
+		bRestInTruck = false;
+		Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+	}
 	if (bLying)
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -292,6 +298,24 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	const FQuat Q = Where.GetRotation();
 	SetActorLocationAndRotation(Where.GetLocation() - Q.RotateVector(Foot) + FVector(0.0, 0.0, 1.0), Q, false, nullptr, ETeleportType::TeleportPhysics);
 	SetLying(true);
+	// Put down where it meets a truck's body (a roll cage set down in her cab, round her seats and under her roof):
+	// simulated there, Chaos throws it out of her (the person, 15 Dec 2026: "whenever I try to tighten it in place
+	// it jumps away from the vehicle"). It rests where it was put instead, still and passing through her, so it
+	// can be offered up to its place and bolted; picked up, it meets trucks again (SetLying).
+	if (Mesh && GetWorld())
+	{
+		TArray<FOverlapResult> Hits;
+		FComponentQueryParams Qp(SCENE_QUERY_STAT(DILoosePartPutDown), this);
+		FCollisionObjectQueryParams Obj;
+		Obj.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
+		if (GetWorld()->ComponentOverlapMulti(Hits, Mesh, Mesh->GetComponentLocation(), Mesh->GetComponentQuat(), Qp, Obj))
+		{
+			Mesh->SetSimulatePhysics(false);
+			Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Ignore);
+			bRestInTruck = true;
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] put down: %s meets a truck where it was put, so it rests there still"), *GetName());
+		}
+	}
 }
 
 void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal, bool bSnap)

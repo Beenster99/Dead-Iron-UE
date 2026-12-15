@@ -156,6 +156,9 @@ private:
 	TObjectPtr<USphereComponent> HangAnchor;
 	TWeakObjectPtr<USceneComponent> HangFrom;
 	bool bHangThroughTrucks = false;
+	// (Put down where it meets a truck's body, as a roll cage set down in her cab: it rests where it was put, still
+	// and passing through her, till it is picked up; simulated there, Chaos threw it out of her.)
+	bool bRestInTruck = false;
 	void HostUnhang(bool bFallClear = false);
 
 	UPROPERTY(ReplicatedUsing = OnRep_Tag)
