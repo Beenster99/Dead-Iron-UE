@@ -61,6 +61,8 @@ struct FDIStyle
 	// stretched (Paper).
 	static FSlateBrush Brush(EDISurface Surface, const FLinearColor& Tint = FLinearColor::White);
 	static void Play(UWorld* World, EDIMenuSound Sound);
+	// Load every font, surface and sound now (the loading screen calls it), so no menu stalls on first use.
+	static void Warm();
 
 	// The palette.
 	static const FLinearColor Paint;      // off-white stencil paint
