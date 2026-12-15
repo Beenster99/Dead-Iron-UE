@@ -4,6 +4,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "Vehicle/DITruck.h"
 
 namespace
@@ -22,10 +23,14 @@ FTransform RootFrame(const ADITruck* Truck)
 	return T;
 }
 
-UInstancedStaticMeshComponent* NewLumps(ADITruck* Truck, UStaticMesh* Mesh, const TCHAR* Name)
+UInstancedStaticMeshComponent* NewLumps(ADITruck* Truck, UStaticMesh* Mesh, UMaterialInterface* Look, const TCHAR* Name)
 {
 	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(Truck, MakeUniqueObjectName(Truck, UInstancedStaticMeshComponent::StaticClass(), Name));
 	C->SetStaticMesh(Mesh);
+	if (Look)
+	{
+		C->SetMaterial(0, Look);
+	}
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetCanEverAffectNavigation(false);
 	C->bReceivesDecals = false; // (her streaks' decals reach a few cm in: not onto these)
@@ -39,6 +44,7 @@ void FDIMudClumps::Start()
 {
 	for (int32 I = 0; I < 3; ++I)
 		Meshes[I].Reset(LoadObject<UStaticMesh>(nullptr, LumpPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet));
+	LumpLook.Reset(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mud/M_MudLump.M_MudLump"), nullptr, LOAD_NoWarn | LOAD_Quiet));
 }
 
 FDIMudClumps::FTruckLumps& FDIMudClumps::LumpsOf(ADITruck* Truck)
@@ -93,15 +99,15 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		const double S = K.SizeCm / 100.0;
 		const double Spin = K.Seed * 360.0;
 		const FQuat Q = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::DegreesToRadians(Spin));
-		const FVector Scale(S * FMath::Lerp(0.85, 1.2, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.8, 1.1, FMath::Frac(K.Seed * 3.17)), S * 0.6);
-		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, ToVec(K.At) + N * (0.15 * K.SizeCm), Scale));
+		const FVector Scale(S * FMath::Lerp(0.85, 1.2, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.8, 1.1, FMath::Frac(K.Seed * 3.17)), S * 0.45);
+		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, ToVec(K.At) + N * (0.1 * K.SizeCm), Scale));
 	}
 	for (int32 I = 0; I < 3; ++I)
 	{
 		UInstancedStaticMeshComponent* C = L.Arch[I].Get();
 		if (!C && Each[I].Num() > 0)
 		{
-			C = NewLumps(T, Meshes[I].Get(), TEXT("MudArchLumps"));
+			C = NewLumps(T, Meshes[I].Get(), LumpLook.Get(), TEXT("MudArchLumps"));
 			C->SetupAttachment(Root);
 			C->SetUsingAbsoluteScale(true);
 			C->RegisterComponent();
@@ -134,7 +140,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	{
 		// (None till its grooves first hold some.)
 		if (Packed < 0.15 || !Mesh) return;
-		C = NewLumps(Truck, Meshes[1].Get(), TEXT("MudTreadLumps"));
+		C = NewLumps(Truck, Meshes[1].Get(), LumpLook.Get(), TEXT("MudTreadLumps"));
 		// Its frame: at the hub, X along the axle, Z up; then carried by the wheel's own mesh, turning and steering
 		// with it (whichever way round it stands now: its lumps go all round).
 		const FVector Fwd = Wheel.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
@@ -146,7 +152,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	}
 	L.TreadPacked[I] = Packed;
 	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump sat down in the grooves between the lugs
-	// (its middle 1.2 cm under the tread's face, 2.4 cm deep, so the lugs' tops show through it), as long as its
+	// (its middle 0.5 cm under the tread's face, 2.4 cm deep: packed level with the lugs and a little proud of them, as a caked tyre's; Si-Beast round 20, sunk 1.2 cm they could not be seen), as long as its
 	// slot round and as wide as its slot across, a bigger share of that the fuller the grooves (MudTreadPack).
 	const double Rcm = Wheel.Radius * 100.0, Wcm = FMath::Max(10.0, Wheel.Width * 100.0);
 	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
@@ -167,7 +173,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			const double X = (B + 0.5) * Wide - 0.5 * Wcm;
 			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat();
 			const FVector Scale(Along * 1.05 * Share / 100.0, Wide * 0.95 * Share / 100.0, 2.4 * FMath::Lerp(0.8, 1.0, Share) / 100.0);
-			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - 1.2), Scale));
+			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - 0.5), Scale));
 			++Shown;
 		}
 	C->ClearInstances();

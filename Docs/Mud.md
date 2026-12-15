@@ -238,3 +238,22 @@ most, up to 3 retraces past other bits).
 Build order on the PC: compile; `Tools/ue_build_mud.py` (ends `[DeadIron] mud assets PASS`; it now also makes
 `M_MudStuck`) before
 `ue_build_workshop.py` and `ue_build_vehicle_materials.py`.
+
+## Mud that gathers: lumps in the treads and arches (15 Dec 2026, PR 648)
+
+The person (0.17.0): "loading up the tyre treads with mud and also a build up of mud on the inside of the wheel
+arches. These are not marks painted on they are physical objects of mud which gather", and the whole tyre wall brown
+when only part of it went in.
+
+- **Arch lumps** (`Sim/Mud/MudClumps`, drawn by `Mud/DIMudClumps`): the fling tells a wheel's own mud that strikes
+  within 1.9 radii of its hub on a face looking down or back at the wheel as scrub `-90 - kind - size`, velocity slot
+  the face normal x 100. Each told strike stands for `Carried` (30) globs: a new lump of about 5-6 cm, or it adds by
+  volume to a lump within its radius + 4 cm (up to 16 cm across, 260 an arch). Drawn as SM_MudGlob ISMs on her root,
+  flattened (0.45) and half sunk on the face. Washed by fords (dirt bands), the washer jet; forgotten with her.
+- **Tread lumps**: the groove load `Packed` (rows 3-4) fills slots round the tyre (`MudTreadPack`: patchy from 18%,
+  nearly all round full), one ISM per wheel attached to the wheel mesh so it turns and steers with it; lumps 2.4 cm
+  deep, their middle 0.5 cm under the tread face (level with the lugs and a little proud).
+- Both draw in `M_MudLump` (`Tools/mud/lump.hlsl`): packed earth, browner and lighter than the flung peat. In
+  M_MudFlung's near-black they could not be seen in the grooves or under the arch (Si-Beast round 20).
+- **Whole tyre walls**: COAT_STAGE spreads mud round the whole wall once any of it is loaded (at least half its load).
+- Log: `DI MUD: lumps: N in her arches from S strikes (G grown on), w# n (biggest x cm); M packed in her treads`.

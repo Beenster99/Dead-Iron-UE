@@ -8,6 +8,7 @@ ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe
                             Tools/mud/make_mud_meshes.py, with their own smooth normals)
   /Game/Mud/SM_MudFleck     a droplet of spray, 80 triangles (Data/Mud/fleck.obj)
   /Game/Mud/M_MudFlung      their material: wet peat and clay, glossy, each glob its own shade (Tools/mud/flung.hlsl)
+  /Game/Mud/M_MudLump       the lumps that gather in treads and arches: packed earth (Tools/mud/lump.hlsl)
   /Game/Mud/SM_WashDrop     the pressure washer's water drop (the fleck's shape) and M_WashDrop, clear water, glossy
   /Game/Mud/NS_DIMudFling   the Niagara GPU system that throws the mud off the tyres (clods, globs, spray),
                             flies it, strikes the scene's distance fields with it, splats it on the trucks and
@@ -166,6 +167,40 @@ for mesh in globs + [fleck]:
         assets.save_loaded_asset(mesh)
     else:
         ok = False
+
+# ---- The mud that gathers: lumps packed in her treads, caked in her arches (Mud/DIMudClumps.cpp) ----
+lpath = DIR + "/M_MudLump"
+if assets.does_asset_exist(lpath):
+    assets.delete_asset(lpath)
+lm = asset_tools.create_asset("M_MudLump", DIR, unreal.Material, unreal.MaterialFactoryNew())
+try_set(lm, "used_with_instanced_static_meshes", True)
+# Packed earth, browner and lighter than the flung peat (Tools/mud/lump.hlsl).
+with open(os.path.join(HERE, "mud", "lump.hlsl"), "r", encoding="utf-8") as f:
+    lcode = f.read()
+lpos = node(lm, unreal.MaterialExpressionLocalPosition, -900, -100)
+lrnd = node(lm, unreal.MaterialExpressionPerInstanceRandom, -900, 50)
+llook = node(lm, unreal.MaterialExpressionCustom, -600, 0)
+try_set(llook, "code", lcode)
+try_set(llook, "description", "Mud: packed lumps")
+try_set(llook, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+lins = []
+for n in ("P", "R"):
+    ci = unreal.CustomInput()
+    ci.set_editor_property("input_name", n)
+    lins.append(ci)
+try_set(llook, "inputs", lins)
+mel.connect_material_expressions(lpos, "", llook, "P")
+mel.connect_material_expressions(lrnd, "", llook, "R")
+lcol = node(lm, unreal.MaterialExpressionComponentMask, -350, -50, r=True, g=True, b=True, a=False)
+mel.connect_material_expressions(llook, "", lcol, "")
+lrough = node(lm, unreal.MaterialExpressionComponentMask, -350, 80, r=False, g=False, b=False, a=True)
+mel.connect_material_expressions(llook, "", lrough, "")
+mel.connect_material_property(lcol, "", unreal.MaterialProperty.MP_BASE_COLOR)
+mel.connect_material_property(lrough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+mel.connect_material_property(node(lm, unreal.MaterialExpressionConstant, -350, 180, r=0.4), "", unreal.MaterialProperty.MP_SPECULAR)
+mel.recompile_material(lm)
+assets.save_loaded_asset(lm)
+log("mud: M_MudLump built")
 
 # ---- The washer's water (its drops are NS_DIMudFling's: Mud/UDIMudSubsystem::JetWater) ----
 drop = import_mesh("fleck.obj", "SM_WashDrop")

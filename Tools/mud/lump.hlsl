@@ -1,0 +1,30 @@
+// Mud that has gathered (M_MudLump, Tools/ue_build_mud.py; Docs/Mud.md): the lumps packed in her treads and caked
+// inside her arches (Mud/DIMudClumps). One custom-node body.
+// In: P the pixel's place on the mesh (cm, the mesh is 100 cm across before the lump's own scale),
+//     R the instance's own random (0..1). Out: rgb colour, a roughness.
+// Packed earth, not the flung wet peat (flung.hlsl): squeezed out, its skin drying, so browner and lighter than a
+// fresh clod; each lump its own shade, wet darker patches, grit and straw. (15 Dec 2026, Si-Beast round 20: lumps
+// in M_MudFlung's near-black peat could not be seen in the dark tread grooves or the shadow under the arch.)
+float3 q = P * 0.09 + R * 23.0;
+float3 i = floor(q);
+float3 g = frac(q);
+g = g * g * (3.0 - 2.0 * g);
+float h000 = frac(sin(dot(i, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float h100 = frac(sin(dot(i + float3(1, 0, 0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float h010 = frac(sin(dot(i + float3(0, 1, 0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float h110 = frac(sin(dot(i + float3(1, 1, 0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float h001 = frac(sin(dot(i + float3(0, 0, 1), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float h101 = frac(sin(dot(i + float3(1, 0, 1), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float h011 = frac(sin(dot(i + float3(0, 1, 1), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float h111 = frac(sin(dot(i + float3(1, 1, 1), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float n = lerp(lerp(lerp(h000, h100, g.x), lerp(h010, h110, g.x), g.y), lerp(lerp(h001, h101, g.x), lerp(h011, h111, g.x), g.y), g.z);
+float grit = frac(sin(dot(floor(P * 0.5 + R * 7.0), float3(39.3, 11.1, 73.7))) * 9431.7);
+// Wet packed clay to its drying skin (her coat's own wet and dry mud, stuck.hlsl / mud_tint.hlsl).
+float3 wetCol = float3(0.060, 0.043, 0.028);
+float3 dryCol = float3(0.180, 0.135, 0.090);
+float dry = saturate(R * 0.55 + 0.25 + (n - 0.5) * 0.9);
+float3 col = lerp(wetCol, dryCol, dry);
+col = lerp(col, float3(0.24, 0.20, 0.12), step(0.96, grit) * 0.6); // (straw and grit)
+col = lerp(col, col * 0.6, step(grit, 0.05));                      // (stones)
+float rough = lerp(0.55, 0.92, dry);
+return float4(col, rough);

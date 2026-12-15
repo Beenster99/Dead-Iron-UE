@@ -18,6 +18,7 @@
 
 class ADITruck;
 class UInstancedStaticMeshComponent;
+class UMaterialInterface;
 class UStaticMesh;
 struct FDIDrawnWheel;
 
@@ -59,6 +60,7 @@ private:
 	void DrawArches(FTruckLumps& L);
 
 	TStrongObjectPtr<UStaticMesh> Meshes[3]; // (held here: not collected while no lump holds it)
+	TStrongObjectPtr<UMaterialInterface> LumpLook; // M_MudLump: packed earth (else the globs' own flung peat)
 	DeadIronSim::FMudClumps Model;
 	TMap<uint64, FTruckLumps> Trucks;
 	double DrawClock = 0.0;

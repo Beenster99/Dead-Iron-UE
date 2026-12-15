@@ -27,7 +27,7 @@ int FMudClumps::Add(uint64_t Truck, int Wheel, const V3& At, const V3& Normal, d
 	{
 		FMudClump& K = Kept[size_t(Best)];
 		const double Was = K.SizeCm;
-		const double Vol = Was * Was * Was + Cfg.Stick * Hit * Hit * Hit;
+		const double Vol = Was * Was * Was + Cfg.Stick * Cfg.Carried * Hit * Hit * Hit;
 		K.SizeCm = std::min(Cfg.MostCm, std::cbrt(Vol));
 		const double Pull = std::clamp(Hit / std::max(1.0, K.SizeCm) * 0.3, 0.0, 0.3);
 		K.At = K.At + (At - K.At) * Pull;
@@ -41,7 +41,7 @@ int FMudClumps::Add(uint64_t Truck, int Wheel, const V3& At, const V3& Normal, d
 	C.Wheel = Wheel;
 	C.At = At;
 	C.Normal = Normal.Normalized();
-	C.SizeCm = std::clamp(Hit * std::cbrt(Cfg.Stick) * 1.2, Cfg.LeastCm, Cfg.MostCm);
+	C.SizeCm = std::clamp(Hit * std::cbrt(Cfg.Stick * Cfg.Carried), Cfg.LeastCm, Cfg.MostCm);
 	C.HeightM = HeightM;
 	SeedState = SeedState * 1664525u + 1013904223u;
 	C.Seed = double(SeedState >> 8) / double(1u << 24);
