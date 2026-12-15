@@ -110,7 +110,7 @@ Most are found by looking: walk up to the part with nothing in your hands and th
 
 ## Leaking air line
 
-**What she does:** a hiss with her engine running; the air horns are weak and the tyre pressure kit won't pump up.
+**What she does:** a hiss with her engine running; the air horns are weak and slow to blow.
 
 **Checklist**
 - With her engine running, listen at the compressor: the hiss is at the palm coupling.

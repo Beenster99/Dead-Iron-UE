@@ -289,7 +289,6 @@ heater and demister, the wireless set, lockers and the roof rack). Checked in Si
 | Rear work lamps `workLamps` | rear, behind her chassis' end | two beams tipped 40 deg down, switch `work`; `lamps.work` +0.5 |
 | Onboard compressor `compressor` | bed (or her load space), front corner on her right | `air.on` 1; `engine.friction` +4 |
 | Air horns `airHorns` | roof, her right side | `requires` the compressor; `horn.air`, `horn.level` 2.2, `horn.pitch` 0.72 |
-| Tyre pressure kit `tyrePressureKit` | cab console | `requires` the compressor; sets her `ctis` (floor 0.3, deflate, inflate); a `ctis` valve in her cab. `notOn` the trucks that have their own |
 | Tilt gauge `tiltGauge` | cab console, lane x -0.035 | `gauges` tilt: her lean to her right, -40 .. +40 deg, red past 30. A pendulum: reads with her master off |
 | Oil temperature gauge `oilTempGauge` | cab console, lane x -0.09 | `gauges` oilTemp: 40 .. 160 C (the sim's new `Systems.OilTemp`) |
 | Wading depth gauge `wadeGauge` | cab console, lane x -0.145 | `gauges` wade: 0 .. 2 m, the deeper of her water line and her deepest wheel's water |
@@ -338,8 +337,9 @@ the sim. A `set` edit worn past half does nothing, and `set` and `add` make a pa
 lights its lens glass with her lamps (work lamps with her work lamps switch; a cab with no such switch
 runs them off her lamps switch). `UDIVehicleUpgradeSubsystem::WorkingParts` says which upgrades work now
 (on her, not worn out, not lacking what they need); `Recab` gives her a copy of her kind's cab seat with
-the controls of the upgrades on her added (`ADITruck::SetUpgradeCab`), so the tyre pressure valve is
-aimed at and worked like the big trucks' own (hold left click and drag).
+the controls of the upgrades on her added (`ADITruck::SetUpgradeCab`), so the heater's switch is aimed at
+and worked like her own. (There was a tyre pressure kit with a valve here until 15 Dec 2026; the person
+made tyre pressures the foot pump's job, Docs/Fix.md "The foot pump".)
 
 **The cab console** (point `cab`): `cab_models.console` finds, for each kind with a seat (cabs.json), a
 box 34 x 12 x 10 cm (plus 2 cm round it) ahead of and above her driver's eye, clear of all her meshes,
@@ -627,8 +627,8 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
 - SimTest `engine_upgrades_test` (V2): the table above.
 - SimTest `cab_kit_test` (V4): each lamp set's light on the ground at night against her headlamps
   (spots reach furthest, floods widest, the work lamps behind her), their draw on her battery with the
-  engine off, air horns louder and lower only with the compressor and her engine running, the tyre
-  pressure kit letting a Ranger's tyres down from her seat only with the compressor, which kinds take
+  engine off, air horns louder and lower only with the compressor and her engine running, no tyre
+  pressure kit among the upgrades (nor written into any vehicle.json), which kinds take
   each and why not, a Ranger's console point ahead of and above her driver's eye within reach. (The tool
   itself refuses a V4 model cutting into her.)
 - SimTest `cab_comforts_test` (V4 part 2): the gauges' scales; on every kind that takes them a face that
@@ -651,8 +651,8 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
   book, fit them, her sim's rear stiffer on both machines, off again, the save;
   a heavy winch on her and the recovery world's numbers for her twice her kind's pull.
-- `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the tyre pressure kit idle without air, the
-  compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
+- `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the compressor (air, and no tyre pressure valve:
+  tyres are the foot pump's, Docs/Fix.md), air horns, then at night each lamp set lit in turn with a
   picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
 - SimTest `deck_test` (V5, Docs/Haul.md): each Carrier kit doing its job against her plain deck.
 - SimTest `tow_test` (V5, Docs/Haul.md "Towing"): the underlift, winch bar, tow pack, heavy drawbar,

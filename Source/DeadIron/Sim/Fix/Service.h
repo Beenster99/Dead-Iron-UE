@@ -119,6 +119,10 @@ bool DryStarter(const FixSpec& S, TruckState& T, FixState& F, double Seconds);
 // The foot pump on a tyre for `Seconds`: its pressure rises (nothing on a wheel with no tyre, a
 // broken one, or one taken off).
 bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds);
+// The foot pump's release button held on a tyre's valve for `Seconds`: its air hisses out, down to flat
+// (soft ground, then pumped back for the road). Nothing on a wheel with no tyre, a broken one, one taken
+// off, or one already flat.
+bool Deflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds);
 // A cap or lid opened or shut ("fuelCap", "radCap", "oilCap", "locker", "dipstick"). The radiator's
 // cap and the dipstick want the bonnet open; no radiator, no cap. False if refused or no change.
 bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen);

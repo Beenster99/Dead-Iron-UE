@@ -1295,13 +1295,6 @@
    "res": 1024,
    "src": "15e05ff2038a8bfe"
   },
-  "upg_tyrePressureKit": {
-   "area_m2": 0.0924,
-   "cover": 0.332,
-   "glb": "99a13879512a6dad",
-   "res": 256,
-   "src": "7e2a5b602db4ae1a"
-  },
   "upg_wadeGauge": {
    "area_m2": 0.0403,
    "cover": 0.156,

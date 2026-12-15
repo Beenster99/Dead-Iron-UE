@@ -391,6 +391,7 @@
   ]
  },
  "tyre": {
+  "roadPsi": 50,
   "mu": 0.8,
   "slipPeak": 0.12,
   "anglePeak": 0.14,

@@ -193,7 +193,7 @@ inline bool PlugGreen(const TruckState& T) { return T.FaultIn("trailerPlug", "co
 // FITTED UPGRADES
 
 // The compressor's tank (share of full it reaches, running): a split palm coupling lets it out as fast as
-// it comes in (a hiss at the coupling), so air horns, the tyre pressure kit and trailer air brakes starve.
+// it comes in (a hiss at the coupling), so air horns and trailer air brakes starve.
 inline double AirTankFull(const TruckState& T) { return T.FaultIn(CompressorPlace, "airLeak") > 0 ? 0.15 : 1.0; }
 inline bool AirHiss(const TruckState& T) { return T.Engine.Running && T.FaultIn(CompressorPlace, "airLeak") > 0; }
 // Whether a lamp kit lights on its switch: its in-line fuse blown, not (her own lamps are not on it).

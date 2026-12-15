@@ -309,14 +309,6 @@
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 8 cm over the old one)."
   },
   {
-   "part": "upg_tyrePressureKit",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (3 cm lower)."
-  },
-  {
    "part": "upg_tiltGauge",
    "fields": [
     "bounds",
