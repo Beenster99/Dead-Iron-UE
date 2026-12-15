@@ -36,6 +36,12 @@ void ReadDial(const Json& J, DialTuning& T)
 	T.BoilAt = J.Num("boilAt", T.BoilAt);
 	T.LampLift = J.Num("lampLift", T.LampLift);
 	T.LampRadius = J.Num("lampRadius", T.LampRadius);
+	T.SpeedMax = std::max(10.0, J.Num("speedMax", T.SpeedMax));
+	if (const Json* S = J.Get("speedo"))
+	{
+		T.SpeedoX = S->Num("x", T.SpeedoX);
+		T.SpeedoUp = S->Num("up", T.SpeedoUp);
+	}
 }
 } // namespace DashDetail
 using namespace DashDetail;
@@ -151,6 +157,15 @@ std::vector<DialScale> Scales(const DialTuning& T)
 	for (int N = 0; N <= Top; N += 5) R.Figures.push_back({Rev(N * 100.0), std::to_string(N)});
 	R.Marks = std::max(1, Top);
 	R.Bands = {{Rev(T.RevGreenLo), Rev(T.RevGreenHi), BandGreen}, {Rev(T.RevAmber), Rev(T.RevRed), BandAmber}, {Rev(T.RevRed), 1.0, BandRed}};
+
+	// The speedometer: a figure every 10 mph, a mark every 5, no bands (a 1970s truck's plain one).
+	DialScale& Sp = Out[Speed];
+	Sp.Id = Speed;
+	Sp.Name = "SPEED";
+	Sp.Unit = "MPH";
+	const int Tens = std::max(1, int(std::floor(T.SpeedMax / 10.0 + 1e-9)));
+	for (int N = 0; N <= Tens; N++) Sp.Figures.push_back({N * 10.0 / T.SpeedMax, std::to_string(N * 10)});
+	Sp.Marks = std::max(1, int(std::lround(T.SpeedMax / 5.0)));
 	return Out;
 }
 
@@ -164,6 +179,7 @@ double Share(EDial D, double Reading, const DialTuning& T)
 	case Volts: S = (Reading - 16.0) / 16.0; break;
 	case Fuel: S = Reading; break;
 	case Revs: S = std::fabs(Reading) / std::max(1.0, T.RevMax); break;
+	case Speed: S = std::fabs(Reading) / std::max(1.0, T.SpeedMax); break;
 	case Tilt: S = (Reading + 40.0) / 80.0; break;
 	case OilTemp: S = (Reading - 40.0) / 120.0; break;
 	case Wade: S = Reading / 2.0; break;
@@ -176,6 +192,24 @@ double Share(EDial D, double Reading, const DialTuning& T)
 double Ease(double Now, double Want, double Dt, double Rate)
 {
 	return Now + (Clamp(Want, 0.0, 1.0) - Now) * std::min(1.0, std::max(0.0, Dt) * Rate);
+}
+
+double SpeedoMph(const std::vector<double>& Spin, const std::vector<bool>& Front, double Radius)
+{
+	bool bBack = false;
+	for (size_t i = 0; i < Spin.size(); i++) bBack |= !(i < Front.size() && Front[i]);
+	double Sum = 0.0;
+	int N = 0;
+	for (size_t i = 0; i < Spin.size(); i++)
+	{
+		if (bBack && i < Front.size() && Front[i]) continue;
+		if (!std::isfinite(Spin[i])) continue;
+		Sum += Spin[i];
+		N++;
+	}
+	// (The axle's two wheels average to its crown wheel's turning: one spinning and one still reads half.)
+	const double Mph = N > 0 ? std::fabs(Sum / N) * std::max(0.0, Radius) * MphPerMs : 0.0;
+	return std::isfinite(Mph) ? Mph : 0.0;
 }
 
 // ---- painting ----
@@ -349,7 +383,7 @@ void Paint(const DialTuning& T, Atlas& Out, int Tile)
 	for (const DialScale& G : GaugeScales()) All.push_back(G);
 	for (const DialScale& D : All)
 	{
-		Canvas C = Open(int(D.Id), 0x121311, R);
+		Canvas C = Open(TileOf(D.Id), 0x121311, R);
 		// A thin cream ring inside the rim.
 		C.Ring(R - 4.0 * K, R - 2.0 * K, 0xd9d2b8);
 		// The bands, just inside the marks.
@@ -371,7 +405,7 @@ void Paint(const DialTuning& T, Atlas& Out, int Tile)
 			C.Line(X0, Y0, X1, Y1, (bBig ? 5.0 : 2.5) * K, 0xefe8cf);
 		}
 		// The figures; the name below the middle, what it counts in under that.
-		const int Dot = std::max(1, int(std::lround((D.Id == Revs && D.Figures.size() > 7 ? 2.0 : 3.0) * K)));
+		const int Dot = std::max(1, int(std::lround(((D.Id == Revs || D.Id == Speed) && D.Figures.size() > 7 ? 2.0 : 3.0) * K)));
 		for (const auto& Fig : D.Figures)
 		{
 			double X = 0, Y = 0;
@@ -380,6 +414,19 @@ void Paint(const DialTuning& T, Atlas& Out, int Tile)
 		}
 		C.Text(D.Name, 0.0, 60.0 * K, std::max(1, int(std::lround(3.0 * K))), 0xd8b25a);
 		if (!D.Unit.empty()) C.Text(D.Unit, 0.0, 84.0 * K, std::max(1, int(std::lround(2.0 * K))), 0xb9b29a);
+	}
+	// The speedometer's bezel: satin black steel, the whole tile (so its smaller mips stay solid).
+	{
+		const int X0 = (BezelTile % 3) * Tile, Y0 = (BezelTile / 3) * Tile;
+		for (int Y = 0; Y < Tile; Y++)
+			for (int X = 0; X < Tile; X++)
+			{
+				uint8_t* P = &Out.Rgba[(size_t(Y0 + Y) * size_t(Out.Width()) + size_t(X0 + X)) * 4];
+				P[0] = 0x1e;
+				P[1] = 0x1e;
+				P[2] = 0x1c;
+				P[3] = 255;
+			}
 	}
 	// The jewel: a bright dome with a dark rim (lit, it glows the lamp's colour).
 	{
@@ -422,14 +469,14 @@ bool LayoutFrom(const Json& WorksKind, const DashTuning& Tuning, const DialTunin
 	Out = DashLayout();
 	const Json* D = WorksKind.Get("dash");
 	if (!D || !D->IsObject()) return false;
-	const char* Names[DialCount] = {"oil", "water", "volts", "fuel", "rev"};
+	const char* Names[WorksDials] = {"oil", "water", "volts", "fuel", "rev"};
 	const double Tilt = D->Num("tilt", -0.35);
 	const double C = std::cos(Tilt), S = std::sin(Tilt);
 	Out.Right = V3(1, 0, 0);
 	Out.Up = V3(0, C, S);
 	Out.Out = V3(0, -S, C);
 	const double Small = D->Num("radius", 0.05), Big = D->Num("revRadius", 0.085);
-	for (int i = 0; i < DialCount; i++)
+	for (int i = 0; i < WorksDials; i++)
 	{
 		const Json* P = D->Get(Names[i]);
 		if (!P || !P->IsArray() || P->Size() < 3) return false;
@@ -440,6 +487,18 @@ bool LayoutFrom(const Json& WorksKind, const DashTuning& Tuning, const DialTunin
 		Out.Faces[i].Tile = i;
 		Out.Pivot[i] = On + Out.Out * Tuning.NeedleOut;
 		Out.NeedleLength[i] = Out.Faces[i].Radius * 0.86;
+	}
+	// The speedometer: the rev counter's size, across at the kind's SpeedoX and up the dash from the rev
+	// counter's middle (on the same face of the dash).
+	{
+		const V3 RevOn = Out.Faces[Revs].Middle - Out.Out * Tuning.FaceOut;
+		const V3 On = RevOn + Out.Right * (Kind.SpeedoX - RevOn.x) + Out.Up * Kind.SpeedoUp;
+		Out.Faces[Speed].Middle = On + Out.Out * Tuning.FaceOut;
+		Out.Faces[Speed].Radius = Big;
+		Out.Faces[Speed].Tile = SpeedTile;
+		Out.Pivot[Speed] = On + Out.Out * Tuning.NeedleOut;
+		Out.NeedleLength[Speed] = Big * 0.86;
+		Out.FaceDepth = Tuning.FaceOut + 0.004;
 	}
 	// The warning lamps above the first three small dials (oil, water, volts), each a jewel in its bezel.
 	for (int L = 0; L < LampCount; L++)
@@ -474,6 +533,45 @@ std::vector<Quad> Quads(const DashLayout& L, const Atlas& A)
 	};
 	for (int i = 0; i < DialCount; i++) Add(L.Faces[i], false, i);
 	for (int i = 0; i < LampCount; i++) Add(L.Lamps[i], true, i);
+	// The speedometer's bezel: a lip round the face (from just inside its rim out to the bezel's edge, 2 mm
+	// proud of the face) and a drum from the lip back through the dash's face (its points are 4 mm out of
+	// it; 6 mm more in case the dash curves away under it). All in the bezel's solid tile.
+	{
+		const DashSpot& S = L.Faces[Speed];
+		// (The painted round ends at 0.95 of the quad's half-width: the lip laps its black edge, not its cream ring.)
+		const double Inner = S.Radius * 0.945, Outer = S.Radius * 1.09;
+		const V3 Lip = S.Middle + L.Out * 0.002;
+		const V3 Into = S.Middle - L.Out * (L.FaceDepth + 0.006);
+		double U0 = 0, V0 = 0, U1 = 1, V1 = 1;
+		A.TileUv(BezelTile, U0, V0, U1, V1);
+		const double Um = (U0 + U1) * 0.5, Vm = (V0 + V1) * 0.5;
+		const auto Ring = [&](double Ang) { return L.Right * std::cos(Ang) + L.Up * std::sin(Ang); };
+		for (int k = 0; k < BezelSides; k++)
+		{
+			const double A0 = 2.0 * 3.14159265358979323846 * k / BezelSides, A1 = 2.0 * 3.14159265358979323846 * (k + 1) / BezelSides;
+			const V3 D0 = Ring(A0), D1 = Ring(A1);
+			Quad Front;
+			Front.bBezel = true;
+			Front.Index = Speed;
+			Front.P[0] = Lip + D0 * Inner;
+			Front.P[1] = Lip + D0 * Outer;
+			Front.P[2] = Lip + D1 * Outer;
+			Front.P[3] = Lip + D1 * Inner;
+			Quad Drum = Front;
+			Drum.P[0] = Lip + D0 * Outer;
+			Drum.P[1] = Into + D0 * Outer;
+			Drum.P[2] = Into + D1 * Outer;
+			Drum.P[3] = Lip + D1 * Outer;
+			for (Quad* Q : {&Front, &Drum})
+				for (int c = 0; c < 4; c++)
+				{
+					Q->U[c] = Um;
+					Q->V[c] = Vm;
+				}
+			Out.push_back(Front);
+			Out.push_back(Drum);
+		}
+	}
 	return Out;
 }
 
@@ -548,6 +646,7 @@ std::string DriveName(int Wheels, bool bFourWD, bool bTracked)
 std::vector<Cell> Cells(const DriveIn& In)
 {
 	std::vector<Cell> Out;
+	if (In.Mph >= 0) Out.push_back({"SPEED", std::to_string(In.Mph) + " MPH", false});
 	Out.push_back({"GEAR", GearName(In.Gear), In.Gear < 0});
 	if (In.bHasRange) Out.push_back({"RATIO", In.Range ? "HIGH" : "LOW", In.Range == 0});
 	Out.push_back({"DRIVE", DriveName(In.Wheels, In.bFourWD, In.bTracked), false});
