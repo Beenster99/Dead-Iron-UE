@@ -27,15 +27,16 @@ Remove-Item -ErrorAction SilentlyContinue $Log
 # Windowed at the player's size; no -nosplash: the splash is what's being checked.
 $Args = @("-DILoadTest", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-ABSLOG=`"$Log`"")
 if ($LogPSO) { $Args += "-logPSO" }
+# Timed alone: wait for any earlier check's game of this package (e.g. coop's guest) to close first.
+DIWaitPackageGamesClosed $Win
 Write-Host "Loading check: $Game $($Args -join ' ')"
 $Proc = Start-Process -FilePath $Game -ArgumentList $Args -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
 while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
-if (-not $Proc.HasExited) {
-	Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"
-	# (The launcher's child is the game itself.)
-	Get-Process -Name "DeadIron*" -ErrorAction SilentlyContinue | Stop-Process -Force
-}
+if (-not $Proc.HasExited) { Write-Warning "Stopping $($Proc.Id) (failed or timed out after $TimeoutMin min)" }
+# (Only this check's launcher and the game under it: never every DeadIron* process, which would close
+# other copies' games and the person's own.)
+DIStopTree @($Proc.Id) $Win
 if (-not (Test-Path $Log)) { Write-Host "LOAD TEST: FAILED (no log at $Log)"; exit 1 }
 $Lines = Select-String -Path $Log -Pattern "DI TEST|Loading: " | ForEach-Object { $_.Line }
 $Lines | ForEach-Object { Write-Host "  $_" }
