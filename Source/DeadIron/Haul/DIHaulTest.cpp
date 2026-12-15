@@ -675,7 +675,17 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		Drive(Tg, 0.f, 1.f, true, false);
 		UDITrailerSubsystem* TS = UDITrailerSubsystem::Get(this);
 		CarTrailer = TS ? TS->HostStandHitched(Tg, TEXT("cartrailer")) : nullptr;
-		if (!CarTrailer.IsValid()) { Fail(TEXT("car-hitched"), TEXT("no room behind the Scout for the car transporter")); return; }
+		if (!CarTrailer.IsValid())
+		{
+			// (Something behind this Scout, the Sixty's ramps or the estate's own: another spot, as a player
+			// would back up somewhere with room. 15 Dec: stood beside instead, it never coupled.)
+			Tg->Destroy();
+			CarTug.Reset();
+			if (++CarSpots >= 6) { Fail(TEXT("car-hitched"), TEXT("no room behind a Scout for the car transporter in 6 spots")); return; }
+			Step = 60;
+			StepAt = Age;
+			return;
+		}
 		Next();
 		return;
 	}

@@ -1,5 +1,6 @@
 #include "Vehicle/DITruckSubsystem.h"
 
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Camera/PlayerCameraManager.h"
@@ -178,7 +179,7 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	UE_LOG(LogDITruck, Warning, TEXT("No clear place for the yard's Ranger near the player start: none placed (DI.SpawnTruck stands one in front of you)."));
 }
 
-bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides)
+bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides, FString* Blocker)
 {
 	UWorld* W = GetWorld();
 	const DeadIronSim::TruckSim* Sim = SimOf(Kind);
@@ -214,7 +215,17 @@ bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw, const
 		Besides->GetAttachedActors(Fitted, true, true);
 		for (const AActor* A : Fitted) Params.AddIgnoredActor(A);
 	}
-	return !W->OverlapAnyTestByObjectType(FVector(Mid.X, Mid.Y, Base * 100.0 + Half.Z), R.Quaternion(), Objects, FCollisionShape::MakeBox(Half), Params);
+	const FVector Centre(Mid.X, Mid.Y, Base * 100.0 + Half.Z);
+	if (!Blocker) return !W->OverlapAnyTestByObjectType(Centre, R.Quaternion(), Objects, FCollisionShape::MakeBox(Half), Params);
+	TArray<FOverlapResult> Hits;
+	if (!W->OverlapMultiByObjectType(Hits, Centre, R.Quaternion(), Objects, FCollisionShape::MakeBox(Half), Params)) return true;
+	Blocker->Reset();
+	for (const FOverlapResult& O : Hits)
+	{
+		if (Blocker->Len() > 300) break;
+		*Blocker += FString::Printf(TEXT("%s%s/%s"), Blocker->IsEmpty() ? TEXT("") : TEXT(", "), *GetNameSafe(O.GetActor()), *GetNameSafe(O.GetComponent()));
+	}
+	return Hits.Num() == 0;
 }
 
 bool UDITruckSubsystem::IsRetiredKind(FName Kind)

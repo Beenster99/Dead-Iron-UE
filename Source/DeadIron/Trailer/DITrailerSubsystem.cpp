@@ -174,7 +174,7 @@ void UDITrailerSubsystem::FitOut(AActor* A)
 	}
 }
 
-ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Gap)
+ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Gap, bool bBehindOnly)
 {
 	UWorld* W = GetWorld();
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
@@ -202,7 +202,14 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 	for (const TPair<FVector, const TCHAR*>& Try : Tries)
 	{
 		// (Behind: clear of all but the truck itself, whose tail her drawbar reaches over to its ball.)
-		if (!Trucks->ClearFor(Kind, Try.Key, Yaw, Try.Key == Behind ? Truck : nullptr)) continue;
+		const bool bBehind = Try.Key == Behind;
+		if (!bBehind && bBehindOnly) break;
+		FString Blocker;
+		if (!Trucks->ClearFor(Kind, Try.Key, Yaw, bBehind ? Truck : nullptr, bBehind ? &Blocker : nullptr))
+		{
+			if (bBehind) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] No %s behind %s: in the way, %s."), *Kind.ToString(), *Truck->GetName(), *Blocker);
+			continue;
+		}
 		T = Trucks->Spawn(Kind, Try.Key, Yaw);
 		if (T)
 		{
@@ -217,7 +224,8 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 ADITruck* UDITrailerSubsystem::HostStandHitched(ADITruck* Tug, FName Kind)
 {
 	// (Its coupling a hair behind the ball, inside the hitch's reach: Data/Sim/Vehicles/<kind>.json hitch.)
-	ADITruck* T = StandBehind(Tug, Kind, 0.05f);
+	// (Behind it or nowhere: stood beside, out of its towbar's reach, it never couples. 15 Dec, haul:car-hitched.)
+	ADITruck* T = StandBehind(Tug, Kind, 0.05f, true);
 	if (!T) return nullptr;
 	FToCouple C;
 	C.Trailer = T;

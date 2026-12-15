@@ -151,7 +151,8 @@ public:
 	// but the ground under her wheels: a box her length and width, from a hand's breadth over the
 	// ground to her roof. Besides (and everything fitted to it) is left out: the truck a trailer is
 	// stood behind to couple to, whose tail her drawbar reaches over.
-	bool ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides = nullptr);
+	// Blocker, if given, is told what is in the way (for a log line).
+	bool ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides = nullptr, FString* Blocker = nullptr);
 
 	// The fixed tick (Dead Iron CONFIG.tick: 60 Hz, 4 small steps each).
 	int32 TickRate() const { return Tuning.TickRate > 0 ? Tuning.TickRate : 60; }
