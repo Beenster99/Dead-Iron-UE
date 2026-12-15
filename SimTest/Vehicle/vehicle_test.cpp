@@ -307,6 +307,8 @@ int main(int argc, char** argv)
 	SIMTEST_SECTION("Tuning (Data/Sim/Vehicles)");
 	SimWorld World;
 	SIMTEST_CHECK(SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", World, &Err), ("the world's numbers load " + Err).c_str());
+	// (Dead Iron's traces: its ground always gave, firm or soft; the game's give, MudContact::Give, is SimTest/Coast's.)
+	World.Mud.GiveFrom = World.Mud.GiveFull = 0;
 	for (const char* K : Kinds)
 	{
 		VehicleSpec S;
