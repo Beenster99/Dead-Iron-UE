@@ -186,14 +186,16 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	// Its way out from the hub: from low behind (15 degrees up) to straight up and a little forward, most of them
 	// between 35 and 70 degrees (the person's reference, mud/side_track.png); from just past the tyre, out to half
 	// its radius again.
-	// (15 to 105 degrees up from straight back, as the reference's lines spread round the arch; more of them
-	// toward the middle. Out to twice its radius: her panels above the arch, not only the rails beside it.)
-	const double U = FMath::FRand(), V = FMath::FRand();
-	const double Theta = FMath::DegreesToRadians(15.0 + 90.0 * (0.5 * (U + V)));
+	// (15 to 110 degrees up from straight back, spread evenly round the arch as the reference's lines; each
+	// starting at the tyre's edge (1.02-1.2 radii) and running out from it.)
+	const double Theta = FMath::DegreesToRadians(FMath::Lerp(15.0, 110.0, FMath::FRand()));
 	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
-	const double R0 = R * FMath::Lerp(1.04, 2.0, FMath::Square(FMath::FRand()));
+	const double R0 = R * FMath::Lerp(1.02, 1.2, FMath::FRand());
 	FVector At = Hub + Dir * R0;
 	if (At.Z < 3.0) return;
+	// (The panel is looked for 20 cm out along it, where most of its line lies: its start at the tyre's edge is
+	// often under her wing, where only her frame is.)
+	const FVector Probe = At + Dir * 20.0;
 	// (Its plane: the panel actually there, beside the wheel at that height and along her: her outermost part
 	// whose bounds hold that point along and up (a wing, the bed's side, a locker, her shell), not her coat box,
 	// whose face is set by her wheels and mirrors, wider than her body. Nothing of hers there: no streak, not one
@@ -208,7 +210,7 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 			if (!C || !C->IsVisible() || !C->GetStaticMesh() || Truck->IsWheelMesh(C)) continue;
 			if (C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
 			const FBox B = C->GetStaticMesh()->GetBoundingBox().TransformBy(C->GetComponentTransform() * ToDesign);
-			if (At.Y < B.Min.Y - 2.0 || At.Y > B.Max.Y + 2.0 || At.Z < B.Min.Z - 2.0 || At.Z > B.Max.Z + 2.0) continue;
+			if (Probe.Y < B.Min.Y - 2.0 || Probe.Y > B.Max.Y + 2.0 || Probe.Z < B.Min.Z - 2.0 || Probe.Z > B.Max.Z + 2.0) continue;
 			const double Face = Out > 0 ? B.Max.X : -B.Min.X;
 			// (On her side of her middle, and not her wheel's own width out: a part reaching past the tyre is a
 			// step or a mirror arm, not a panel.)

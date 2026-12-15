@@ -67,7 +67,7 @@ for (int k = 0; k < 3; ++k)
     // Along the tail: striations, and toward where it struck it breaks into drops (the thin smear dries first).
     if (dt < db)
     {
-        body *= lerp(0.45, 1.0, smoothstep(0.25, 0.75, n3)) * lerp(0.55, 0.95, t);
+        body *= lerp(0.75, 1.0, smoothstep(0.25, 0.75, n3)) * lerp(0.55, 0.95, t);
         body *= smoothstep(0.08, 0.3, t + (n2 - 0.5) * 0.4);
     }
     // Side drips: a thin line or two beside the tail, dragged from the blob's edge (some splats only).
@@ -86,7 +86,7 @@ for (int k = 0; k < 3; ++k)
     float2 cc = ci + 0.25 + 0.5 * float2(frac(hc * 7.1), frac(hc * 13.7));
     float fr = 0.1 + 0.14 * frac(hc * 3.3);
     float nearB = 1.0 - saturate((length(float2(x - hx - 0.3, y)) - blobR) / 1.0);
-    float fleck = (hc > 0.82 ? 1.0 - smoothstep(fr - max(0.02, px * 4.0), fr, length(cq - cc)) : 0.0) * nearB * step(1.0, db);
+    float fleck = (hc > 0.72 ? 1.0 - smoothstep(fr - max(0.02, px * 4.0), fr, length(cq - cc)) : 0.0) * nearB * step(1.0, db);
     float c = max(max(body, side), fleck * 0.8);
     hgt[k] = c * (0.6 + 0.4 * n2) * (dt < db ? lerp(0.6, 1.0, n3) : 1.0);
     if (k == 0) cover0 = c;
@@ -98,7 +98,7 @@ float3 wetCol = float3(0.045, 0.031, 0.019);
 float3 dryCol = float3(0.20, 0.150, 0.100);
 float3 col = lerp(dryCol, wetCol, wet);
 col *= lerp(0.85, 1.1, hgt[0]);
-float rough = lerp(0.92, 0.5, wet); // (wet, a sheen, not a mirror of the sky)
+float rough = lerp(0.92, 0.72, wet); // (wet, a dull sheen: at 0.5 the sun off it read pale khaki on her side)
 if (Mode < 0.5)
 {
     return float4(col, op);
