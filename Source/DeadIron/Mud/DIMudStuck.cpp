@@ -186,11 +186,12 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	// Its way out from the hub: from low behind (15 degrees up) to straight up and a little forward, most of them
 	// between 35 and 70 degrees (the person's reference, mud/side_track.png); from just past the tyre, out to half
 	// its radius again.
-	// (Most low and back, 20-55 degrees up, most 30-45; a tenth from the top of the arch, 60-100.)
+	// (15 to 105 degrees up from straight back, as the reference's lines spread round the arch; more of them
+	// toward the middle. Out to twice its radius: her panels above the arch, not only the rails beside it.)
 	const double U = FMath::FRand(), V = FMath::FRand();
-	const double Theta = FMath::DegreesToRadians(FMath::FRand() < 0.1 ? FMath::Lerp(60.0, 100.0, U) : 20.0 + 35.0 * (0.5 * (U + V)));
+	const double Theta = FMath::DegreesToRadians(15.0 + 90.0 * (0.5 * (U + V)));
 	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
-	const double R0 = R * FMath::Lerp(1.04, 1.5, FMath::Square(FMath::FRand()));
+	const double R0 = R * FMath::Lerp(1.04, 2.0, FMath::Square(FMath::FRand()));
 	FVector At = Hub + Dir * R0;
 	if (At.Z < 3.0) return;
 	// (Its plane: the panel actually there, beside the wheel at that height and along her: her outermost part
@@ -232,9 +233,10 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	FMudStrike S;
 	S.Kind = Bit;
 	S.SizeCm = SizeCm * 0.5;
-	// (Its blob 3-7 cm in radius (2-4 cm spray), whatever the bit's size: seen from a few metres, not a pixel or
-	// two wide (the person: "1 pixel is not enough for a streak"). Its tail tapers back from it in M_MudStuck.)
-	S.BlotCm = Bit == EMudBit::Spray ? FMath::Lerp(2.0, 4.0, FMath::FRand()) : FMath::Lerp(3.0, 7.0, FMath::FRand());
+	// (Its blob 2-5 cm in radius (1.5-3 cm spray), whatever the bit's size: seen from a few metres, not a pixel or
+	// two wide (the person: "1 pixel is not enough for a streak"), but a drop at the end of a line, not a blot with
+	// a run under it. Its tail tapers back from it to a point in M_MudStuck.)
+	S.BlotCm = Bit == EMudBit::Spray ? FMath::Lerp(1.5, 3.0, FMath::FRand()) : FMath::Lerp(2.0, 5.0, FMath::FRand());
 	S.bFan = true;
 	S.Wheel = WheelNo;
 	S.Surface = uint64(RootP->GetUniqueID());

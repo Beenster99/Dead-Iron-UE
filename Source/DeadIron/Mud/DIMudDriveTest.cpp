@@ -296,6 +296,7 @@ bool ADIMudDriveTest::LookCheck()
 	// Each shot's pixels of her, by area, and how many look like mud: after the drive less before it (the two
 	// needn't be framed alike: she has moved, settled and turned her wheels between them).
 	int32 SeenB[Areas] = {}, MudB[Areas] = {};
+	int32 CabPast[2][2] = {}; // (before, after) x (not mud, mud): her cab view's pixels out past her glass
 	auto Count = [&](const FLookShot& S, int32 V, int32* SeenA, int32* MudA, const FTransform& Now)
 	{
 		for (int32 Y = 0; Y < LookH; ++Y)
@@ -309,7 +310,16 @@ bool ADIMudDriveTest::LookCheck()
 				const FVector P = Now.TransformPosition(S.Her.InverseTransformPosition(S.Eye + (S.Fwd + S.Right * Nx + S.Up * Ny) * D));
 				int32 Area = Upper;
 				if (V == 2)
+				{
+					// (Inside her cab only: what her driver's eye sees past 1.5 m is out through her glass (her
+					// bonnet, her wings, the ground), and the mud on it is her outside's. Counted for the log.)
+					if (((S.Fwd + S.Right * Nx + S.Up * Ny) * D).Size() > 150.0)
+					{
+						++CabPast[&S == &Clean[2] ? 0 : 1][LooksMud(S.Colour[I]) ? 1 : 0];
+						continue;
+					}
 					Area = Cab;
+				}
 				else
 				{
 					int32 Found = -1;
@@ -361,6 +371,8 @@ bool ADIMudDriveTest::LookCheck()
 		// (Her tyre, her sill and her cab must be in view: the check means nothing without them.)
 		if ((Ar == Tyre || Ar == Sill || Ar == Cab) && !bCounts) bOk = false;
 	}
+	UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her cab view past 1.5 m (out through her glass, not counted): mud-coloured %d of %d px before, %d of %d after"),
+		CabPast[0][1], CabPast[0][0] + CabPast[0][1], CabPast[1][1], CabPast[1][0] + CabPast[1][1]);
 	UE_LOG(LogDeadIron, Display, TEXT("mud drive test: what the eye sees, mud by area (mud_look_*.png):%s"), *Report);
 	if (!bOk) Fail(TEXT("look"), FString::Printf(TEXT("the mud seen falls short or is where it mustn't be:%s"), *Report));
 	else Pass(FString::Printf(TEXT("look%s"), *Report));

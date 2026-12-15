@@ -67,7 +67,7 @@ struct FMudStuckConfig
 	int Most = 4000;             // splats kept at most, everything (the oldest go first)
 	int MostOffTrucks = 768;     // of them on walls, posts and the rest (the oldest of those go first)
 	int MostOnATruck = 900;      // not fans, on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
-	int MostFansAWheel = 150;    // streaks fanned from any one of her wheels (past it, that wheel's oldest fan goes: each
+	int MostFansAWheel = 250;    // streaks fanned from any one of her wheels (past it, that wheel's oldest fan goes: each
 	                             // arch keeps its own, not only the one that threw last)
 	double TruckMergeCm = 2.0;   // on a truck: closer than this (+ half its blob) thickens it (her panels are close
 	                             // to her wheels and struck over and over: 6 cm merged them into blotches)

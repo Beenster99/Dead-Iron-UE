@@ -122,9 +122,11 @@ a few texels, and its streak's tail a line one texel wide. Now:
   side panels, so the physics alone left them clean. Now a wheel's own mud striking her within 2.5 radii of its hub
   (one in three clods and globs, one in twenty of the spray: the amount is the physics') is told as -60 - kind -
   size with that hub, and `FDIMudStuck::StrikeFan` lays a streak on her side beside the wheel: out from the hub
-  past the tyre (1.04-1.5 radii), up and back at 20-55 degrees (most 30-45; a tenth 60-100 off the arch's top), sliding by
-  `MudStreak` at 70-100% of the tread's speed (longer the faster it turns; at least 25 cm), a blob 3-7 cm in
-  radius (spray 2-4) and a tail tapering from half the blob's width to a third of that, never merged, 150 a wheel
+  past the tyre (1.04-2 radii), up and back at 15-105 degrees from straight back (most near the middle), sliding by
+  `MudStreak` at 70-100% of the tread's speed (longer the faster it turns; at least 25 cm), a blob 2-5 cm in
+  radius (spray 1.5-3) at its far end and a tail tapering from two thirds of the blob's width to a point at the
+  wheel end (lines radiating from the wheel, drops at their ends, as mud/side_track.png); wet mud dark
+  (0.045, 0.031, 0.019), a sheen not a mirror; never merged, 250 a wheel
   (that wheel's oldest go, so every arch keeps its own). Its plane is the panel actually there: her outermost part
   (not a wheel or cab fixture) whose bounds hold that point along and up, 2 cm out, the decal 6 cm deep either way;
   no part there, no streak. (Her coat box was wider than her body, set by her wheels and mirrors, and left the

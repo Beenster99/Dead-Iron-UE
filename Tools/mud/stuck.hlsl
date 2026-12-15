@@ -1,7 +1,8 @@
 // Mud stuck on walls, posts and buildings: M_MudStuck's custom node (Tools/ue_build_mud.py; Docs/Mud.md, "Where it
 // sticks"). A deferred decal (DBuffer: colour, normal, roughness) placed by Mud/DIMudStuck.cpp along the streak a
-// bit of mud left where it struck (Sim/Mud/MudStuck.cpp MudStreak): a thin tail from where it struck, thickening to
-// its blob where it stopped, flecks thrown on ahead (the person's reference, mud/side_track.png).
+// bit of mud left where it struck (Sim/Mud/MudStuck.cpp MudStreak): a tail from a point where it struck, widening
+// to its blob where it stopped, flecks thrown on ahead (the person's reference, mud/side_track.png: lines radiating
+// from the wheel, drops at their far ends).
 // In:  UV    the decal's texture coordinate (U along the streak: 0 its start, 1 past its blob; V across)
 //      C     the decal's colour, which carries its state: R thick 0..1, G wet 0..1, B its own seed 0..1,
 //            A its box's length over its width (1 a round blot)
@@ -52,12 +53,12 @@ for (int k = 0; k < 3; ++k)
     float ang = atan2(bq.y, bq.x);
     float lobes = 1.0 + 0.16 * sin(ang * 3.0 + seed * 31.0) + 0.1 * sin(ang * 5.0 + seed * 17.0);
     float db = length(bq) / (blobR * lobes);
-    // Its tail, from where it struck to its blob: thin and broken where it first touched, thickening as the
-    // mud piled up ahead of the slide; its width wanders (n1) and its line wavers a little, as wet mud slides.
+    // Its tail, from where it struck to its blob: a point, thin and broken where it first touched, thickening as
+    // the mud piled up ahead of the slide; its width wanders (n1) and its line wavers a little, as wet mud slides.
     float t = saturate((x - sx) / max(0.001, hx - sx));
-    // (Narrow: about half the blob's width where it meets it, tapering to a third of that at its start: never one
-    // thickness of line, and never thinner than the screen can draw.)
-    float tw = lerp(0.11, 0.34, pow(t, 1.4)) * lerp(0.7, 1.3, n1);
+    // (Wide where it meets the blob, about two thirds of the blob's width, tapering hard back to a point where it
+    // struck: never one thickness of line.)
+    float tw = lerp(0.03, 0.42, pow(t, 1.8)) * lerp(0.7, 1.3, n1);
     float wav = (n1 - 0.5) * 0.25 * (1.0 - t);
     float dt = (x >= sx - 0.1 && x <= hx) ? abs(y - wav) / max(0.02, tw) : 9.0;
     float d = min(db, dt) + (n2 - 0.5) * 0.5;
@@ -92,11 +93,12 @@ for (int k = 0; k < 3; ++k)
 }
 float op = saturate(cover0 * (0.45 + 0.8 * thick));
 // Wet: dark, glossy peat-brown; drying to a dull crust (lighter, not pale: 0.17.0's pale rims read as rust).
-float3 wetCol = float3(0.060, 0.046, 0.032);
-float3 dryCol = float3(0.22, 0.175, 0.13);
+// (Wet mud on a painted panel reads dark against it from 6 m: the 0.17.0 fans read khaki, near the paint.)
+float3 wetCol = float3(0.045, 0.031, 0.019);
+float3 dryCol = float3(0.20, 0.150, 0.100);
 float3 col = lerp(dryCol, wetCol, wet);
 col *= lerp(0.85, 1.1, hgt[0]);
-float rough = lerp(0.92, 0.38, wet);
+float rough = lerp(0.92, 0.5, wet); // (wet, a sheen, not a mirror of the sky)
 if (Mode < 0.5)
 {
     return float4(col, op);
