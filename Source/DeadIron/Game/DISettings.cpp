@@ -133,7 +133,7 @@ void FDISettings::Load()
 	Clamp(AntiAliasing, 0, 3);
 	for (int32* G : {&Shadows, &Textures, &GlobalIllumination, &Reflections, &Effects, &Foliage, &PostProcess, &Shading, &Anisotropy, &Clouds, &RainSnow}) Clamp(*G, -1, 4);
 	Clamp(Fog, -1, 2);
-	Clamp(DrawDistance, 0.5f, 1.5f);
+	Clamp(DrawDistance, 0.5f, 2.0f);
 	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
 	Clamp(Fov, 60.0f, 120.0f);
 	Clamp(HeadMotion, 0.0f, 1.0f);
@@ -340,7 +340,7 @@ void FDISettings::Apply(UWorld* InWorld) const
 		// (props, buildings, the trucks' small parts), how far the ground plants reach (Map/DIFoliageCover,
 		// live) and how far the trees keep their full models before the far ones (Map/DIFoliage).
 		static const float ByLevel[5] = {0.4f, 0.6f, 0.8f, 1.0f, 1.0f};
-		const float Dist = ByLevel[FMath::Clamp(Quality, 0, 4)] * FMath::Clamp(DrawDistance, 0.5f, 1.5f);
+		const float Dist = ByLevel[FMath::Clamp(Quality, 0, 4)] * FMath::Clamp(DrawDistance, 0.5f, 2.0f);
 		SetCVar(TEXT("r.ViewDistanceScale"), Dist, ECVF_SetByScalability);
 		SetCVar(TEXT("di.FoliageCull"), FMath::Max(Dist, 0.4f));
 		SetCVar(TEXT("di.TreeNearScale"), FMath::Max(Dist, 0.4f));

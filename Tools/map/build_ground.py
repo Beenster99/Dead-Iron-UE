@@ -718,6 +718,43 @@ def main():
         rs, cs, dist, _ = near_line(f, s["line"], half + 1)
         if dist.size:
             bm = bed_mask[rs, cs]; bm |= dist < half + 0.6; bed_mask[rs, cs] = bm
+    # ---- 3c. a river's banks stand clear of its water (every map: water.riverBank) ----
+    # OpenStreetMap's line for a river can run a few metres beside the survey's true channel, so the survey's
+    # lower channel lies beside the cut one, under the river's water: the Water plugin's river, drawn wider than
+    # the cut, spreads over it and shows through the grass as peaks. So the ground within `reach` m of every
+    # river is lifted to `clear` m over its water, rising from the bed's edge over `rise` m and eased back to the
+    # natural ground over `blend` m; at most `most` m (a deeper hollow is only raised that far); never lowered,
+    # and never at the fords, bridges or culverts (within `crossing` m), on the ways' surfaces, in any burn's
+    # bed, or within `mouth` m of the sea or a loch. The bed and the water (and so the sim's level) stay as cut.
+    RB = WA.get("riverBank")
+    if RB:
+        wet = sea.copy()
+        for pix in lochs:
+            wet[pix[:, 0], pix[:, 1]] = True
+        hold = way_surface | ramp_keep | deck_mask | bed_mask | (box_mean(wet.astype(np.float32), int(RB["mouth"] / f.cell)) > 0)
+        for c in fords + bridges + culverts:
+            rs, cs, dist, _ = near_line(f, np.array([[c["x"], c["z"]]]), RB["crossing"])
+            if dist.size:
+                hd = hold[rs, cs]; hd |= dist < RB["crossing"]; hold[rs, cs] = hd
+        lifted, most, capped = 0, 0.0, 0
+        for s in streams:
+            if s["kind"] != "river":
+                continue
+            half = WA["river"]["width"] / 2
+            rs, cs, dist, along = near_line(f, s["line"], RB["reach"] + RB["blend"])
+            if not dist.size:
+                continue
+            w_in = np.clip((dist - half) / RB["rise"], 0, 1); w_in = w_in * w_in * (3 - 2 * w_in)
+            w_out = np.clip(1 - (dist - RB["reach"]) / RB["blend"], 0, 1); w_out = w_out * w_out * (3 - 2 * w_out)
+            hh = H[rs, cs]
+            want = np.maximum(0.0, s["water"][along] + RB["clear"] - hh) * w_in * w_out
+            want[hold[rs, cs]] = 0.0
+            capped += int((want > RB["most"]).sum())
+            up = np.minimum(want, RB["most"])
+            lifted += int((up > 0.01).sum()); most = max(most, float(up.max()))
+            H[rs, cs] = hh + up
+        log("river banks: %d cells lifted clear of the water, the most %.2f m (%d wanted more than %.1f m)" % (
+            lifted, most, capped, RB["most"]))
     # (Under the culverts' tracks the bed is the track's.)
     bed_mask &= ~((surface_cls == C["track"]) | (surface_cls == C["road"]))
     surface_cls[bed_mask & ~sea] = C["bed"]

@@ -102,6 +102,7 @@
       "bankMost": 16.0
     },
     "fordBank": 9.0,
+    "riverBank": {"clear": 0.3, "reach": 10.5, "blend": 6.0, "rise": 2.5, "most": 2.5, "mouth": 30.0, "crossing": 20.0},
     "fordDepth": 0.18,
     "lochDepth": 2.0,
     "minSeaArea": 200000,
