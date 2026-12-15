@@ -1068,6 +1068,16 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		SettingF(TEXT("Sound effects"), Pct(S.Sfx), TEXT("Tools, knocks, the blaster and spray gun, the winch, doors and parts"), S.Sfx, 0.0f, 1.0f, 0.05f);
 		SettingF(TEXT("World"), Pct(S.Ambience), TEXT("The weather and the world round you: rain, wind, thunder"), S.Ambience, 0.0f, 1.0f, 0.05f);
 		SettingF(TEXT("Radio"), Pct(S.Radio), TEXT("The workshop radio's music and the forecast"), S.Radio, 0.0f, 1.0f, 0.05f);
+		Heading(TEXT("ENGINES"));
+		{
+			// (15 Dec 2026) Every truck's engine from the person's recordings or Engine Simulator's renders, changed live.
+			static const TCHAR* Kinds[] = {TEXT("Real recordings"), TEXT("Simulated")};
+			const int32 E = FMath::Clamp(S.EngineSounds, 0, 1);
+			Setting(TEXT("Engine sounds"), Kinds[E],
+				E == 0 ? TEXT("Every engine made from recordings of real engines: each truck its own, every start its own")
+					   : TEXT("Every engine made from Engine Simulator's simulated engines: each truck its own, every start its own"),
+				[&S](int32 D) { S.EngineSounds = Wrap(FMath::Clamp(S.EngineSounds, 0, 1) + D, 2); });
+		}
 		Back();
 		break;
 	case EPage::Gameplay:

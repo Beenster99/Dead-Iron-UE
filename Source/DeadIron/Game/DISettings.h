@@ -62,6 +62,10 @@ struct FDISettings
 	float Master = 1.0f, Engine = 1.0f, Sfx = 1.0f, Ambience = 1.0f;
 	// The workshop radio (the person, 2026-12-03: "add radio sound slider to settings"): it sets its own speaker's.
 	float Radio = 1.0f;
+	// (15 Dec 2026, the person: "add them to the game too and provide a switch in settings to flick between synthesized
+	// and real") What every truck's engine is made from (Fix/DIEngineAudio, Sim/TruckSound/EngineVoice): 0 the person's own
+	// recordings (the default), 1 Engine Simulator's renders. One for all trucks; changed live.
+	int32 EngineSounds = 0;
 
 	// --- Gameplay: time and weather (the host's in co-op) ---
 	// The date and hour a new game starts at: 0 for Dead Iron's own (7 September 2026, 10:00).
