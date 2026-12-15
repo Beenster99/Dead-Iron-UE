@@ -648,7 +648,15 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const float EvLoCvar = CVarNightEvLo.GetValueOnGameThread();
 		const float OpenLo = FMath::Lerp(NightOpenEv[0], FMath::Max(NightOpenEv[0], NightLampEv), LampsNear());
 		const float NightLo = FMath::Lerp(NightRoofEv[0], EvLoCvar > -98.f ? EvLoCvar : OpenLo, Out);
-		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen - RoofOpenStops * (1.0f - Out), NightLo, Night);
+		// (0.17.0, "the back corner of the shed is almost black in daylight") By day under a roof the camera may open
+		// as far as it does in the same shed at night (night_ev_roof's low): the roof lamps are the same lamps day
+		// or night, and the daylight through the doors only adds. The old roof allowance was 2 stops under the open
+		// sky's lowest, tuned under the old 4,700 lux sun: once the sun went real (+4.67 stops) the day's lowest
+		// under the roof was EV100 11.2, while a corner under the roof lamps is about EV100 3 to 5, so it showed
+		// black. The meter (10th to 80th percent) still decides where in that range the camera sits: a view out of
+		// the doors stays a daylight view.
+		const float DayLo = FMath::Lerp(NightRoofEv[0], ExposureMin - 3.0f * Dull - ShadeOpen, Out);
+		const float Lo = FMath::Lerp(DayLo, NightLo, Night);
 		const float Hi = FMath::Lerp(ExposureMax, NightOpenEv[1], Night * Out);
 		PS.AutoExposureMinBrightness = Lo;
 		PS.AutoExposureMaxBrightness = FMath::Max(Hi, Lo + 0.5f);
@@ -661,7 +669,10 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const float DayHighlight = (float)FMath::Clamp(Looks.LocalHighlightContrast, 0.0, 1.0);
 		const float HighlightCvar = CVarNightHighlight.GetValueOnGameThread();
 		const float NightHi = HighlightCvar >= 0.f ? FMath::Min(HighlightCvar, 1.f) : (NightHighlight >= 0.f ? NightHighlight : DayHighlight);
-		PS.LocalExposureHighlightContrastScale = FMath::Lerp(DayHighlight, NightHi, Night);
+		// (0.17.0) Under a roof by day too: the doorway's daylight seen from a lamp-lit shed is held like a lamp-lit
+		// foreground at night, not burnt white.
+		const float RoofDay = (1.0f - Out) * (1.0f - FMath::Clamp(Night, 0.f, 1.f));
+		PS.LocalExposureHighlightContrastScale = FMath::Lerp(FMath::Lerp(DayHighlight, NightHi, Night), FMath::Min(DayHighlight, NightHi), RoofDay);
 		PS.bOverride_AutoExposureSpeedUp = true;
 		PS.bOverride_AutoExposureSpeedDown = true;
 		PS.AutoExposureSpeedUp = (float)FMath::Clamp(Looks.ExposureSpeedUp, 0.05, 10.0);

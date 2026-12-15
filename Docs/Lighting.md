@@ -25,7 +25,7 @@ grey, lit-up dusk. Now:
 | White balance at night | 4,300 K (6,500 by day): the eye takes the 3,200 K headlamps and 4,300 K shed lamps for near white; at 6,500 the grass went mustard and lit rain mist brown (0.16.0) | `physical.night_white_k` (`di.NightWhite` live) |
 | Night with lamps by you | the camera's night floor rises to EV100 0.5 while a lit lamp (1,000 cd or more) is within 30 m, and local exposure's highlight contrast is 0.5 at night: a headlamp-lit foreground no longer burns white (0.16.0) | `physical.night_lamp_ev_floor`, `night_local_highlight_contrast`, `lamp_near_m`, `lamp_near_cd` (`di.NightEvLo`, `di.NightHighlight` live) |
 | Exposure meter | averages the histogram's 10th to 80th percent (Unreal's 90 let a lamp or a torch-lit hand darken the scene) | `physical.meter_low_percent`, `meter_high_percent` |
-| Camera at night, under a roof | EV100 1 to 9 (the shed under its lamps) | `physical.night_ev_roof` |
+| Camera under a roof | at night EV100 1 to 9 (the shed under its lamps); by day the lowest is the same EV100 1, so a corner lit only by the roof lamps shows (it was 2 stops under the open sky's lowest, EV100 11.2 under the real sun: near black, 0.17.0), and local exposure's highlight contrast is the night's 0.5 so the doorway holds | `physical.night_ev_roof` |
 | Exposure compensation | by the scene's EV100: -2 stops at EV -4, 0 from EV 8 up (a moonlit field stays dark to the eye) | `physical.exposure_curve` |
 | Star dome glows at night | their old nits times 0.045 for the darker camera; by day they rise with the sun | `physical.night_sky_scale` |
 
