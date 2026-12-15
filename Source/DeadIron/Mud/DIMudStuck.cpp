@@ -1,6 +1,7 @@
 // Mud stuck on walls, posts and buildings (DIMudStuck.h).
 #include "Mud/DIMudStuck.h"
 
+#include "Components/BoxComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -208,13 +209,28 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 		{
 			if (!C || !C->IsVisible() || !C->GetStaticMesh() || Truck->IsWheelMesh(C)) continue;
 			if (C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
-			const FBox B = C->GetStaticMesh()->GetBoundingBox().TransformBy(C->GetComponentTransform() * ToDesign);
-			if (Probe.Y < B.Min.Y - 2.0 || Probe.Y > B.Max.Y + 2.0 || Probe.Z < B.Min.Z - 2.0 || Probe.Z > B.Max.Z + 2.0) continue;
-			const double Face = Out > 0 ? B.Max.X : -B.Min.X;
-			// (On her side of her middle, and not past her coat box: a part reaching past the tyre is a step or a
-			// mirror arm, not a panel.)
-			if (Face <= 0.0 || Face > FMath::Abs(SideX)) continue;
-			Best = FMath::Max(Best, Face);
+			// (Its pieces' boxes where it has them (Data/Vehicles/<kind>/collision.json: a wing's side, its top, a
+			// door's skin, each its own box), else its whole bounds: a wing's bounds reach out over the door behind it,
+			// and a fan laid at the wing's face there met nothing.)
+			TArray<FBox, TInlineAllocator<16>> Boxes;
+			TArray<UBoxComponent*> Pieces;
+			Truck->PieceBoxes(C, Pieces);
+			for (const UBoxComponent* P : Pieces)
+				if (P)
+				{
+					const FVector E = P->GetUnscaledBoxExtent();
+					Boxes.Add(FBox(-E, E).TransformBy(P->GetComponentTransform() * ToDesign));
+				}
+			if (Boxes.IsEmpty()) Boxes.Add(C->GetStaticMesh()->GetBoundingBox().TransformBy(C->GetComponentTransform() * ToDesign));
+			for (const FBox& B : Boxes)
+			{
+				if (Probe.Y < B.Min.Y - 2.0 || Probe.Y > B.Max.Y + 2.0 || Probe.Z < B.Min.Z - 2.0 || Probe.Z > B.Max.Z + 2.0) continue;
+				const double Face = Out > 0 ? B.Max.X : -B.Min.X;
+				// (On her side of her middle, and not past her coat box: a part reaching past the tyre is a step or
+				// a mirror arm, not a panel.)
+				if (Face <= 0.0 || Face > FMath::Abs(SideX)) continue;
+				Best = FMath::Max(Best, Face);
+			}
 		}
 		return Best;
 	};

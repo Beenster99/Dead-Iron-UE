@@ -555,7 +555,10 @@ private:
 	// boxes welded in place of its mesh's one hull, which filled her bed (Docs/TruckPhysics.md "Collision from real
 	// pieces"). Made once a part (SetupBody); the part's boxes are its attached UBoxComponents tagged PieceTag.
 	void BuildPieces(UStaticMeshComponent* C, FName PartId);
+public:
+	// (Also the mud's: its streaks fanned from her wheels are laid on the piece there, Mud/DIMudStuck.cpp.)
 	void PieceBoxes(const UStaticMeshComponent* C, TArray<UBoxComponent*>& Out) const;
+private:
 	static const FName PieceTag;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
