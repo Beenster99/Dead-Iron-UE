@@ -181,7 +181,6 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 	if (!W || W->GetNetMode() == NM_Client || !Trucks || !IsValid(Truck) || !Truck->Sim()) return nullptr;
 	const DeadIronSim::HitchSpec* Hook = Trucks->HitchOf(Truck->Kind);
 	const DeadIronSim::HitchSpec* Mine = Trucks->HitchOf(Kind);
-	if (!Hook || !Hook->HasHook || !Mine || !Mine->IsTrailer) return nullptr;
 	if (!Hook || !Hook->HasHook || !Mine || !Mine->IsTrailer)
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No %s behind %s: %s."), *Kind.ToString(), *Truck->GetName(), !Mine || !Mine->IsTrailer ? TEXT("not a trailer kind") : TEXT("she has no tow hook"));
@@ -202,7 +201,8 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 	ADITruck* T = nullptr;
 	for (const TPair<FVector, const TCHAR*>& Try : Tries)
 	{
-		if (!Trucks->ClearFor(Kind, Try.Key, Yaw)) continue;
+		// (Behind: clear of all but the truck itself, whose tail her drawbar reaches over to its ball.)
+		if (!Trucks->ClearFor(Kind, Try.Key, Yaw, Try.Key == Behind ? Truck : nullptr)) continue;
 		T = Trucks->Spawn(Kind, Try.Key, Yaw);
 		if (T)
 		{

@@ -149,8 +149,9 @@ public:
 	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw, FName Name = NAME_None);
 	// Whether a truck of a kind standing there (as Spawn takes it) would be clear of everything solid
 	// but the ground under her wheels: a box her length and width, from a hand's breadth over the
-	// ground to her roof.
-	bool ClearFor(FName Kind, const FVector& At, float Yaw);
+	// ground to her roof. Besides (and everything fitted to it) is left out: the truck a trailer is
+	// stood behind to couple to, whose tail her drawbar reaches over.
+	bool ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides = nullptr);
 
 	// The fixed tick (Dead Iron CONFIG.tick: 60 Hz, 4 small steps each).
 	int32 TickRate() const { return Tuning.TickRate > 0 ? Tuning.TickRate : 60; }

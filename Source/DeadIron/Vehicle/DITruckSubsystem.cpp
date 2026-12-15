@@ -178,7 +178,7 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	UE_LOG(LogDITruck, Warning, TEXT("No clear place for the yard's Ranger near the player start: none placed (DI.SpawnTruck stands one in front of you)."));
 }
 
-bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw)
+bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides)
 {
 	UWorld* W = GetWorld();
 	const DeadIronSim::TruckSim* Sim = SimOf(Kind);
@@ -204,7 +204,17 @@ bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw)
 	Objects.AddObjectTypesToQuery(ECC_WorldStatic);
 	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
 	Objects.AddObjectTypesToQuery(ECC_Pawn);
-	return !W->OverlapAnyTestByObjectType(FVector(Mid.X, Mid.Y, Base * 100.0 + Half.Z), R.Quaternion(), Objects, FCollisionShape::MakeBox(Half));
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DIClearFor), false);
+	if (Besides)
+	{
+		// (15 Dec: a car transporter's box reached over a fully kitted Scout's rear winch, so it was
+		// never "clear" behind it and stood beside it, out of its towbar's reach: haul:car-hitched.)
+		Params.AddIgnoredActor(Besides);
+		TArray<AActor*> Fitted;
+		Besides->GetAttachedActors(Fitted, true, true);
+		for (const AActor* A : Fitted) Params.AddIgnoredActor(A);
+	}
+	return !W->OverlapAnyTestByObjectType(FVector(Mid.X, Mid.Y, Base * 100.0 + Half.Z), R.Quaternion(), Objects, FCollisionShape::MakeBox(Half), Params);
 }
 
 bool UDITruckSubsystem::IsRetiredKind(FName Kind)
