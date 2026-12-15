@@ -132,7 +132,49 @@ built from a Dataflow graph), made by hand in the editor on Si-Beast and kept in
   test reads the next frame that has them.
 - **Judged on screen** against photos of canvas-tilted Land Rover and Bedford beds in wind.
 
-## Breakage (to come)
+## Breakage
 
-Wooden crates and pallets as Chaos geometry collections that break apart; planks that snap under overload (the
-recovery sim's plank cracking, shown as a real break); a dropped part landing hard dents (Condition).
+Built 2026-12-09 (the person: "Start this plan", plan doc "Plan: diesel job pay, breakage and floating"). Not yet
+compiled or seen on Si-Beast. Every loose workshop part and piece of kit lying as a Chaos body is watched by
+`Physics/DILooseFate` (`UDILooseFateSubsystem::Watch` from `ADILoosePart` / `ADIKitItem::SetLying`, `Unwatch` when it
+is picked up, hung, fitted, at rest on a shelf, or gone). On the host each hard contact (`OnComponentHit`) is
+judged by `Sim/Physics/Breakage` against `Data/Physics/breakage.json`: the knock's strength is the change of speed
+it gave the thing (impulse over weight), so a pump and an engine dropped from the same height are judged alike.
+
+| Thing (first class that fits) | From | What happens |
+|---|---|---|
+| Glass: lamps, bulbs, mirrors, screens (by place, or material glass) | 3.2 m/s (a 0.5 m drop) | Smashed (`smashed` fault, label "(smashed)"); `HostFit` refuses it: a new one from the parts book |
+| A pair of batteries | 5 m/s (1.3 m) | Case cracked: half its charge gone |
+| Cans: jerry, petrol, water, oil, fluids | 8 m/s (3.3 m) | Seam split: runs out at 0.15 l/s till empty (stops while held) |
+| Cast parts: engine, gearbox, pumps, starter, dynamo, head, sump, radiator... | dent 5 m/s, crack 6.5 m/s (2.2 m) | Dented; cracked: wear +0.25, label "(cracked)", and on places that have one the oil `leak` fault the truck sim and fault board already know |
+| Steel, cast iron, aluminium | 4 m/s (0.8 m) | A dent where it hit (Sim/Condition `AddDent`, its paint chipped, bent by `BendFromKnock`), kept when it goes back on |
+| Rubber, wood, plastic, canvas, rope | | Nothing |
+
+Under 2.2 m/s nothing counts (sliding about on a bed, being put down); for 0.3 s after it starts lying loose (a part
+freed inside a truck is kicked out of her) and within 0.25 s of its last knock nothing counts either. Straps
+protect a load by keeping it still on her: a loose one on a rough track takes the knocks. Sounds: glass_smash,
+plastic_crack, can_split (ElevenLabs, Tools/physics/make_loose_sounds.py) and the workshop's metal_drop.
+
+Still to do: planks, crates and pallets as Chaos geometry collections that split for real (fractured in the editor on
+Si-Beast, Content/Authored); shed gear (drums, bins) isn't watched yet; tools and meters don't break; a broken part
+isn't yet worth less to Mr Hughes.
+
+## Floating
+
+Built 2026-12-09 with breakage (not yet compiled). A watched thing at or in the game's water (`UDIWaterSubsystem`'s
+`IWater`, the same water the trucks wade in, floods folded in) is pushed by `Sim/Physics/Float` inside Chaos's own
+step, before every substep, like the trucks (`FDILooseFloatCallback`), on every machine (the others simulate their
+copy too). Eight points over its box ask how deep they are; each lifts with its share of the water the thing pushes
+aside (Archimedes), and drag pulls it toward the water's speed, so it bobs, tips upright, drifts downstream with the
+current and washes up where the burn runs shallow. `Data/Physics/floating.json`: densities by material (batteries by
+their lead), hollow parts (a wheel's tyre), a can's room (its capacity and head room). A plank floats 55% under, an
+empty jerry can 17%, a full can of diesel 87% (as a real one does), a wheel with its tyre floats; batteries,
+engines, gearboxes and tools sink and stay put. Going in makes a ring on the water (`ADIWaterRipples::AddDrop`) and a
+splash (loose_splash). The Water plugin's Buoyancy Component was the cheaper option (it only sees drawn water bodies,
+not the game's floods and currents). To fish something out, wade in and pick it up.
+
+## Checks
+
+`SimTest/Physics/breakage_float_test` (the thresholds against drops, what floats, drifts and sinks). In game:
+`Tools/physics/loose_fate_test.ps1` (`-DILooseFateTest`, Physics/DILooseFateTest.h): drops beside the player, then a
+plank, an empty can, a wheel and a gearbox into the yard's ford.

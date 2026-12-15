@@ -14,7 +14,8 @@ param(
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
 	[int]$Perf = 0,
-	[int]$TimeoutMin = 20
+	[int]$TimeoutMin = 20,
+	[switch]$OffScreen   # no windows (-RenderOffScreen) and no log consoles, so it can run while someone else has the screen
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -29,7 +30,7 @@ $HostLog = Join-Path $Logs "recovery_host.log"
 $GuestLog = Join-Path $Logs "recovery_guest.log"
 Remove-Item -ErrorAction SilentlyContinue $HostLog, $GuestLog
 
-$Common = @("-windowed", "-ResX=1280", "-ResY=720", '-ExecCmds="t.MaxFPS 60"', "-log", "-nosplash")
+$Common = if ($OffScreen) { @("-RenderOffScreen", "-unattended", '-ExecCmds="t.MaxFPS 60"', "-nosplash") } else { @("-windowed", "-ResX=1280", "-ResY=720", '-ExecCmds="t.MaxFPS 60"', "-log", "-nosplash") }
 $PerfArg = if ($Perf -gt 0) { @("-DIPerf=$Perf") } else { @() }
 
 Write-Host "Host: the proving ground, listening on 7777"
