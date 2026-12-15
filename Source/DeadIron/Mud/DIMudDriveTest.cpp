@@ -47,6 +47,7 @@ void ADIMudDriveTest::StartIfAsked(UWorld* World)
 	float For = 18.f;
 	if (Test && FParse::Value(FCommandLine::Get(), TEXT("DIMudDriveFor="), For)) Test->DriveFor = FMath::Clamp(double(For), 18.0, 600.0);
 	// (-DIMudDriveKind=drover etc: any truck kind, not only the Ranger; 0.17.0 playtest, 15 Dec 2026.)
+	if (Test) Test->bFast = FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveFast"));
 	FString Kind;
 	if (Test && FParse::Value(FCommandLine::Get(), TEXT("DIMudDriveKind="), Kind) && !Kind.IsEmpty()) Test->Kind = FName(*Kind.ToLower());
 }
@@ -587,6 +588,14 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			Controls.Range = Stage < 2 ? 0 : 1;
 			Controls.Gear = Stage == 0 ? 1 : Stage == 1 ? 3 : 2;
 			Controls.Throttle = Stage == 0 ? 0.85f : 1.f;
+			// (-DIMudDriveFast: up through the high gears, foot down, straight on: her mud at speed, the air she drags
+			// drawing her spray onto her sides and back. 0.17.0.)
+			if (bFast)
+			{
+				Controls.Range = 1;
+				Controls.Gear = Stage + 2;
+				Controls.Throttle = 1.f;
+			}
 			T->HostSetControls(Controls);
 		}
 		// A wall along her far side, 65 cm out from it, 1.5 m tall, from behind her rear wheels to ahead of her front ones
@@ -608,7 +617,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: the wall stands at %s, along her far side"), *Wall->GetComponentLocation().ToCompactString());
 		}
 		// (Past 18 s she drives round in a circle, so she stays in the bog.)
-		if (In > 18.0 && Controls.Steer == 0.f)
+		if (In > (bFast ? 40.0 : 18.0) && Controls.Steer == 0.f)
 		{
 			Controls.Steer = 0.7f;
 			Controls.Gear = 2;
