@@ -163,5 +163,39 @@ int main()
 		}
 		SIMTEST_CHECK(T.Pos.y < Floor + H0 + 0.1 && std::fabs(T.Vel.y) < 0.05, "with the deck gone she settles on the ground again");
 	}
+
+	SIMTEST_SECTION("A tyre on the ground can't jump onto a made thing's top well above it");
+	// (14 Dec: a Gunner driven into a parked Ranger's flank had her springs throw her nose up onto it,
+	// 26 degrees and 63 cm up. A made thing higher than a kerb (a third of a wheel, 20 cm at most) above the ground she rolls on is a
+	// side for her wheel's hull to push against, not a top to stand on; a low kerb is still climbed.
+	// The probe only finds tops below her springs' tops, so 30 cm is about the most a Ranger's wheel sees.)
+	for (const double Rise : {0.3, 0.1})
+	{
+		const bool Tall = Rise > 0.2;
+		TruckSim Sim(Ranger, World);
+		TruckState T = Sim.NewTruck("kerb", 90, 150, 0, Ground);
+		const double Floor = Ground.Height(90, 145);
+		FDeck Block;
+		Block.Top = Floor + Rise;
+		// Across her path just ahead of her nose (she faces -z), 7 m deep.
+		Block.X0 = 85, Block.X1 = 95, Block.Z0 = 138, Block.Z1 = 145;
+		const double Y0 = T.Pos.y;
+		double YMost = Y0;
+		int Stood = 0;
+		Drive(T, 60 * 8, 1, 0.5, 0.0, [&](TruckState& t) {
+			ExternalBody Ext;
+			Ext.Probe = &Block;
+			Sim.Step(t, Dt, Ground, nullptr, nullptr, nullptr, nullptr, nullptr, &Ext);
+			Integrate(Ranger, t, Ext.Force, Ext.Torque, Dt);
+			YMost = std::fmax(YMost, t.Pos.y);
+			for (const WheelState& W : t.Wheels) Stood += W.OnMade ? 1 : 0;
+		});
+		SIMTEST_CHECK(T.Pos.z < 143, ((Tall ? std::string("her front wheels came to where the tall block stands") : std::string("her front wheels came onto the kerb")) + " (z " + std::to_string(T.Pos.z) + ")").c_str());
+		if (Tall)
+			SIMTEST_CHECK(Stood == 0 && YMost - Y0 < 0.1,
+						  ("a block 30 cm up: no wheel stood on it and she never rose (" + std::to_string(YMost - Y0) + " m)").c_str());
+		else
+			SIMTEST_CHECK(Stood > 0 && YMost - Y0 > 0.05, ("a 10 cm kerb: her wheels rode up onto it (" + std::to_string(YMost - Y0) + " m)").c_str());
+	}
 	return SimTest::Finish("external_body_test");
 }
