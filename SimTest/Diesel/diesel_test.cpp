@@ -218,6 +218,16 @@ int main()
 			const DeadIronShop::Item* F = C.ForPlace("scout", Id);
 			SIMTEST_CHECK(F && F->bSold && F->Group == "fuel" && F->Family.find("diesel") != std::string::npos, (std::string(Id) + ": sold as a diesel part").c_str());
 		}
+		// The kit the customer pays for at book price (types.json partsAtBook): every place in the book, and the
+		// whole of it, new, near the 1980 figure the pay was set from (about 1,112 pounds at Fair).
+		std::vector<std::string> Missing;
+		const int Kit = C.ListTotal("scout", {"engineDiesel", "injection", "glow0", "glow1", "glow2", "glow3", "fuelPumpDiesel", "fuelFilterDiesel"}, &Missing);
+		std::printf("       the diesel kit at book price: %d pounds new\n", Kit);
+		SIMTEST_CHECK(Missing.empty() && Kit > 900 && Kit < 1400, "the diesel kit is all in the book, about 1,100 pounds new");
+		// Reconditioned is the smart route: what the yard pays for an exchange engine and pump is well under
+		// what the customer pays for them.
+		const int Recon = (E ? C.Price(*E, DeadIronShop::EGrade::Recon) : 0) + (I ? C.Price(*I, DeadIronShop::EGrade::Recon) : 0);
+		SIMTEST_CHECK(E && I && Recon * 2 < E->Price + I->Price, "a reconditioned engine and pump cost under half of new: fitting them earns the difference");
 	}
 
 	SIMTEST_SECTION("The contract: dealt on the board for a Scout, paid more than its parts cost");
@@ -236,12 +246,19 @@ int main()
 			bool bGoal = false, bScoutOnly = Rule->Get("kinds")->A.size() == 1 && Rule->Get("kinds")->A[0].S == "scout";
 			for (const Json& G : Rule->Get("goals")->A) bGoal = bGoal || G.S == "custom:dieselConverted";
 			SIMTEST_CHECK(bGoal && bScoutOnly, "a Scout, and its goal is the conversion (custom:dieselConverted)");
-			const double Scale = Prices.Num("scale", 1);
-			// (At 1980 prices, 9 Dec 2026, a garage fits a reconditioned exchange engine and pump: the parts
-			// book's "recon" share of new.)
-			const double Kit = (Prices.Get("families")->Get("engine")->Get("variants")->Get("diesel-light")->Num("price") +
-				Prices.Get("families")->Get("injection")->Get("variants")->Get("diesel-light")->Num("price")) * Scale * Prices.Num("recon", 0.45);
-			SIMTEST_CHECK(Row->Num("pay") > Kit * 1.5, "its pay is well over a reconditioned engine and pump's cost");
+			// (Since 9 Dec 2026 the customer pays the labour plus the diesel parts at book price, Docs/
+			// DieselConversion.md: new parts break even on the parts, reconditioned ones earn the difference.)
+			const Json* Parts = Row->Get("partsAtBook");
+			bool bWhole = Parts && Parts->Str("kind") == "scout" && Parts->Get("places");
+			if (bWhole)
+				for (const char* P : {"engineDiesel", "injection", "glow0", "glow1", "glow2", "glow3", "fuelPumpDiesel", "fuelFilterDiesel"})
+				{
+					bool bIn = false;
+					for (const Json& E : Parts->Get("places")->A) bIn = bIn || E.S == P;
+					bWhole = bWhole && bIn;
+				}
+			SIMTEST_CHECK(bWhole, "the customer pays for the whole diesel kit at book price (engine, pump, four glow plugs, lift pump, filter)");
+			SIMTEST_CHECK(Row->Num("pay") >= 300 && Row->Num("pay") <= 800, "the labour alone is a tier 3 job's pay");
 		}
 	}
 	return SimTest::Finish("diesel_test");
