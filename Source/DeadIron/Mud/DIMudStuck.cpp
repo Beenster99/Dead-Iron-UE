@@ -175,7 +175,7 @@ void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 	// (On a truck its place is kept in the struck part's own frame, without its scale: put in the world by where the
 	// part is now, the decal attached to it with its own scale, so the part's scale doesn't stretch it.)
 	if (S.Truck)
-		if (const USceneComponent* P = D->GetAttachParent())
+		if (const USceneComponent* P = Surfaces.FindRef(S.Surface).Get())
 		{
 			FTransform Part = P->GetComponentTransform();
 			Part.SetScale3D(FVector::OneVector);
@@ -188,7 +188,8 @@ void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 	const FVector Start = At - Along * S.TailCm;
 	const FVector Mid = Start + Along * (Total * 0.5);
 	D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
-	D->DecalSize = FVector(DepthCm, HalfW, Total * 0.5);
+	// (On a truck only a cm and a half deep each way: her panels are thin, and deeper it showed through them.)
+	D->DecalSize = FVector(S.Truck ? 1.5 : DepthCm, HalfW, Total * 0.5);
 	D->MarkRenderStateDirty();
 }
 
@@ -254,7 +255,11 @@ void FDIMudStuck::Tick(UWorld* World, double Dt)
 			D->SetDecalMaterial(Material.Get());
 			D->SetFadeScreenSize(0.002f); // (far off, a few pixels: not drawn)
 			D->SortOrder = 1;
-			if (On && (S->Truck || On->Mobility == EComponentMobility::Movable))
+			// (A truck's go on her root, not the part: her parts are scaled meshes, some mirrored (a locker at
+			// scale 1,-1,1), and a decal under a mirrored part drew its whole box solid. Her root is unscaled.)
+			if (S->Truck && On->GetOwner() && On->GetOwner()->GetRootComponent())
+				D->SetupAttachment(On->GetOwner()->GetRootComponent());
+			else if (On && On->Mobility == EComponentMobility::Movable)
 				D->SetupAttachment(On);
 			else
 				D->SetupAttachment(Own->GetRootComponent());

@@ -242,6 +242,25 @@ if (wk >= 0)
         v += (float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5) * 30.0;
         // Leaves just clear of the lugs.
         p = U_Origin + w0.xyz + R * 1.06 + axle * across;
+        // Off its outer wall: the mud on the tyre's wall flung off it as it turns, out from its hub in the wall's own
+        // plane, fanning up and back over the top of the wheel, drifting a little in toward her. Her panels beside
+        // and above the wheel (a wing, the bed's side, a step) stand just in from that plane, so it meets them at a
+        // graze and slides on along them: the long streaks that radiate up and back from a real truck's arches
+        // (the person's reference, mud/side_track.png; 0.17.0: "they do not streak"). Globs and spray, a fifth.
+        {
+            float4 w6 = float4(0.0, 0.0, 0.0, 0.0);
+            Wheels.Get(wk * 7 + 6, w6);
+            float outS = w6.w > 0.0 ? 1.0 : (w6.w < 0.0 ? -1.0 : 0.0);
+            if (outS != 0.0 && kind != 0 && !carried && rand(1.0f) < 0.2)
+            {
+                float th = lerp(max(0.7, clear), 2.7, rand(1.0f));
+                float rr = radius * lerp(0.62, 0.98, rand(1.0f));
+                float3 Rw = up * -cos(th) - fwd * (sgn * sin(th));
+                float3 tw = cross(axle * spin, Rw * rr);
+                p = U_Origin + w0.xyz + Rw * rr + axle * outS * (max(w2.w * 0.5, 5.0) + lerp(1.0, 3.0, rand(1.0f)));
+                v = w3.xyz + tw * lerp(0.6, 0.9, rand(1.0f)) + Rw * lerp(40.0, 160.0, rand(1.0f)) - axle * outS * lerp(10.0, 60.0, rand(1.0f));
+            }
+        }
         float u = rand(1.0f);
         // Every size from a mist of tiny droplets to fist-sized lumps (the person, 0.13.0: "more variety in the size
         // of globs from tiny droplets to large lumps"): most small, a few big, as torn mud breaks up.

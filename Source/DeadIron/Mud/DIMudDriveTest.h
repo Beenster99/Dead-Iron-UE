@@ -46,6 +46,7 @@ public:
 	FName Kind = TEXT("ranger"); // the truck driven (-DIMudDriveKind=)
 	double DriveFor = 18.0;      // s in the bog (-DIMudDriveFor=; past 18 s she drives round in a circle)
 	int32 CoverMarks = 0;
+	int32 EndShots = 0;          // her body and close shots once she has stopped
 	int32 SeqShot = -1, SeqFrame = 0; // the slow-motion frame sequence of a glob off the tread (mud_drive_seq_NN)        // of the cover timeline (0, 30, 60, 120 s) logged
 
 private:
