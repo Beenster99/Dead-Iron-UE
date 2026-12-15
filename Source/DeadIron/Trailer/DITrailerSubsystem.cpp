@@ -207,7 +207,10 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 		FString Blocker;
 		if (!Trucks->ClearFor(Kind, Try.Key, Yaw, bBehind ? Truck : nullptr, bBehind ? &Blocker : nullptr))
 		{
-			if (bBehind) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] No %s behind %s: in the way, %s."), *Kind.ToString(), *Truck->GetName(), *Blocker);
+			if (bBehind)
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] No %s behind %s: in the way, %s."), *Kind.ToString(), *Truck->GetName(), *Blocker);
+			}
 			continue;
 		}
 		T = Trucks->Spawn(Kind, Try.Key, Yaw);
