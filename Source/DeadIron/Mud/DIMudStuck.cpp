@@ -257,8 +257,9 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	// (Its box from 3 cm out past the outer face in to 10 cm inside it: part bounds stand for her panels, and the
 	// panel there may sit inboard of the part's widest point: the Gunner's door skin behind her front wing's bounds,
 	// 9 cm in; her rear wing 2.6 cm inside her shell. Where a nearer part's own face is further in than that (her
-	// door found at its own bounds), only 1.5 cm past it: 12 cm past her door reached her dash. 0.17.0.)
-	const double OuterX = Hi + 3.0, InnerX = FMath::Min(Lo - 1.5, Hi - 10.0);
+	// door found at its own bounds), only 4 cm past it: its bounds stand out by its handle and hinges (1.5 cm past
+	// missed her door's skin), and 12 cm past reached her dash. 0.17.0.)
+	const double OuterX = Hi + 3.0, InnerX = FMath::Min(Lo - 4.0, Hi - 10.0);
 	At.X = Out * 0.5 * (OuterX + InnerX);
 	// As fast along her as the tread threw it: what slides it on (MudStreak), less what the air and her face took.
 	const double TreadMs = FMath::Abs(Wheel.Spin) * Wheel.Radius;
@@ -290,7 +291,7 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	S.VelRel = ToV3(RootT.InverseTransformVectorNoScale(VW));
 	S.Truck = uint64(Truck->GetUniqueID());
 	S.HeightM = At.Z / 100.0;
-	// (Out 3 cm past the outer face, in 10 past it (or 1.5 past an inner one): 9 cm each way of the coat box's
+	// (Out 3 cm past the outer face, in 10 past it (or 4 past an inner one): 9 cm each way of the coat box's
 	// face wrapped a rail and the panel above it as one sheet in round 1; the planes now sit at her parts.)
 	S.DepthCm = 0.5 * (OuterX - InnerX);
 	S.bOpen = false;
