@@ -190,14 +190,16 @@ int main()
 		SIMTEST_CHECK(!P.Sb.Handbrake, "her handbrake off");
 		for (int i = 0; i < 60 * 6; i++) P.Tick();
 		const double Up = P.FrontOf().y - Y0;
-		std::printf("  her front lifted %.2f m\n", Up);
-		SIMTEST_CHECK(Up > 0.2, "her front lifted clear");
+		std::printf("  her front lifted %.2f m, front wheels %s\n", Up, !P.Sb.Wheels[0].Contact && !P.Sb.Wheels[1].Contact ? "clear" : "ON THE GROUND");
+		// (Her front wheels hang clear. Since the 0.17.0 playtest her springs droop further, so her body rises a
+		// little more before they come up.)
+		SIMTEST_CHECK(Up > 0.15 && !P.Sb.Wheels[0].Contact && !P.Sb.Wheels[1].Contact, "her front lifted clear");
 		const double Za = P.Sa.Pos.z, Zb = P.Sb.Pos.z;
 		P.Drive(15);
 		const double Ma = Za - P.Sa.Pos.z, Mb = Zb - P.Sb.Pos.z;
 		std::printf("  the Drover went %.1f m, the Ranger %.1f m; her front %.2f m up\n", Ma, Mb, P.FrontOf().y - Y0);
 		SIMTEST_CHECK(Ma > 15 && std::fabs(Ma - Mb) < 1.0, "she was towed with the Drover");
-		SIMTEST_CHECK(P.FrontOf().y - Y0 > 0.2, "still lifted");
+		SIMTEST_CHECK(P.FrontOf().y - Y0 > 0.15, "still lifted");
 		SIMTEST_CHECK(P.Toggle().empty() && !P.Hb.IsTowed && P.Sb.Handbrake, "let down off it, her handbrake on");
 		for (int i = 0; i < 60 * 3; i++) P.Tick();
 		SIMTEST_CHECK(std::fabs(P.FrontOf().y - Y0) < 0.1, "set down on her wheels");

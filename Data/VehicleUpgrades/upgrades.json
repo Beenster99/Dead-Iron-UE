@@ -32,6 +32,7 @@
    "on": "springs",
    "edits": [
     {"path": "suspension.rear.stiffness", "mul": 1.35},
+    {"path": "suspension.rear.second", "mul": 1.35},
     {"path": "suspension.rear.damping", "mul": 1.25}
    ],
    "home": []
@@ -461,6 +462,8 @@
    "edits": [
     {"path": "suspension.front.stiffness", "mul": 1.45},
     {"path": "suspension.rear.stiffness", "mul": 1.45},
+    {"path": "suspension.front.second", "mul": 1.45},
+    {"path": "suspension.rear.second", "mul": 1.45},
     {"path": "suspension.front.damping", "mul": 1.3},
     {"path": "suspension.rear.damping", "mul": 1.3}
    ],

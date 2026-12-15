@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "simtest.h"
+#include "dead_iron_springs.h"
 #include "Ground/DigMap.h"
 #include "Recovery/Recovery.h"
 #include "Vehicle/GridTerrain.h"
@@ -116,6 +117,7 @@ struct Kinds
 		if (!VehicleSpec::LoadFile(Path, *S, &Err) || !RecoverySpec::LoadFile(Path, *R, &Err)) return false;
 		// (Dead Iron changed gear in an instant: its traces are matched with the gear-change pause off, Docs/Clutch.md.)
 		S->Gearbox.ShiftTime = 0;
+		DeadIronSprings(*S);
 		Sims[Kind] = std::make_unique<TruckSim>(*S, *World);
 		Specs[Kind] = std::move(S);
 		Rec[Kind] = std::move(R);

@@ -1258,7 +1258,7 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 	Drawn.SetNum(NW);
 	const double Radius = SimPtr->Spec().Wheel.Radius;
 	const double HalfWidth = SimPtr->Spec().Wheel.Width * 0.5;
-	const float MaxLen = float(SimPtr->Spec().Suspension.MaxLength);
+	const float MaxLen = float(SimPtr->Spec().Suspension.HangLength());
 	const FVector Down = -Rot.GetUpVector();
 	for (int32 i = 0; i < NW; i++)
 	{

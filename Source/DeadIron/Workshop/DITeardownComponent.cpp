@@ -2021,7 +2021,7 @@ void UDITeardownComponent::ShowJacks()
 		if (Place < int32(K.Mounts.size()))
 		{
 			const auto& M = K.Mounts[size_t(Place)];
-			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.MaxLength - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
+			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.HangLength() - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
 		}
 		// Its saddle under the point, on the floor, lying along Along (its working end toward her).
 		const FRotator Face = Along.Rotation();

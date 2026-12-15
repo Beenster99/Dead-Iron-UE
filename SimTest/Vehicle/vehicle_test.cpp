@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "simtest.h"
+#include "dead_iron_springs.h"
 #include "Ground/DigMap.h"
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
@@ -157,6 +158,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	// (Dead Iron's gears went in the instant the lever moved; Dead Iron UE's take their time (engine plan E4,
 	// Shift.inl). Her traces run on Dead Iron's.)
 	Spec.Gearbox.ShiftTime = 0;
+	DeadIronSprings(Spec);
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
 	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);
@@ -365,6 +367,7 @@ int main(int argc, char** argv)
 		SIMTEST_SECTION("Deterministic, and cheap");
 		VehicleSpec Spec;
 		VehicleSpec::LoadFile("Data/Sim/Vehicles/ranger.json", Spec, &Err);
+		DeadIronSprings(Spec); // (Dead Iron's numbers below were recorded on its springs.)
 		TruckSim Sim(Spec, World);
 		auto Drive = [&](TruckState& t, int Ticks) {
 			for (int Tick = 0; Tick < Ticks; Tick++)

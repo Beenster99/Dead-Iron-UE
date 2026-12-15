@@ -477,7 +477,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	// ---- the ground under her, her springs and body ----
 	DeadIronSim::FChassisIn In;
 	In.MinLength = Sp.Suspension.MinLength;
-	In.MaxLength = Sp.Suspension.MaxLength;
+	In.MaxLength = Sp.Suspension.HangLength();
 	In.bTracked = Sp.Tracked;
 	for (int32 i = 0; i < Snap.Spring.Num(); i++)
 	{
