@@ -51,9 +51,10 @@
  "notGiven": [
   "plank",
   "shovel",
-  "rope"
+  "rope",
+  "strap"
  ],
- "_notGiven": "Pieces the game never lays on a truck at the start (the person, 2026-12-01: the hidden planks and kinetic ropes are removed from every vehicle; the player adds them. 2026-12-02: no shovels in the vehicles either, the player buys one). The loadout stays Dead Iron's, for the checks against its traces.",
+ "_notGiven": "Pieces the game never lays on a truck at the start (the person, 2026-12-01: the hidden planks and kinetic ropes are removed from every vehicle; the player adds them. 2026-12-02: no shovels in the vehicles either, the player buys one. 2026-12-15: no tree strap either: every recovery piece is bought and loaded for each job). The loadout stays Dead Iron's, for the checks against its traces.",
  "perTruck": {
   "plank": 4,
   "shovel": 1,

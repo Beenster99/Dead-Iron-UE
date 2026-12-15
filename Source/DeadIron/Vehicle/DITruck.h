@@ -348,6 +348,12 @@ public:
 	bool HostDriverToPassenger();
 	// The passenger's door: her driver's door's place on her other side (both sides).
 	bool NearPassengerDoor(const FVector& At) const;
+	FVector PassengerDoorPoint() const;
+	// Her back doors (cabs.json rearDoorZ: the Wayfarer's): the back seat (passenger seat I >= 1) whose door At
+	// stands by, the nearest (-1: none, or a kind with no back doors); OutDist its distance (cm, level).
+	int32 NearRearDoor(const FVector& At, double& OutDist) const;
+	// Where back seat I's door is stood at (her design frame, on the ground; every machine).
+	DeadIronSim::V3 RearDoorDesign(int32 I) const;
 
 	// In water, every machine, as drawn this frame (Docs/VehicleSim.md "Water"; per wheel: Wheels()[i].WaterDepth).
 	// WaterLine: how high the water stands up her body, m up her design frame (above her own ground line),

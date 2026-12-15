@@ -26,9 +26,9 @@
   ]
  ],
  "wheelRadius": 0.4,
- "wheelWidth": 0.21,
+ "wheelWidth": 0.25,
  "mass": 1950,
- "triangles": 628266,
+ "triangles": 637534,
  "zFighting": {
   "found": 18,
   "foundArea": 0.09465,
@@ -61,7 +61,7 @@
     "max": [
      0.9207,
      0.66,
-     2.1749
+     2.158
     ]
    },
    "surfaces": [
@@ -484,6 +484,350 @@
    }
   },
   {
+   "id": "doorRL",
+   "group": "part",
+   "label": "Left rear door",
+   "file": "parts/doorRL.glb",
+   "triangles": 4892,
+   "pivot": [
+    0.909,
+    0,
+    -0.473
+   ],
+   "pivotUE": [
+    -47.3,
+    -90.9,
+    0
+   ],
+   "bounds": {
+    "min": [
+     0.83,
+     0.632,
+     -1.111
+    ],
+    "max": [
+     0.9235,
+     1.696,
+     -0.4671
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "canvas",
+     "finish": "cat_fabric",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0232,
+      0.0203
+     ],
+     "metallic": 0,
+     "roughness": 0.95
+    },
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.2551,
+      0.0427,
+      0.0268
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 20,
+   "grip": [
+    0.018,
+    1.13,
+    -0.552
+   ],
+   "bolts": [
+    [
+     0,
+     0.795,
+     -0.037
+    ],
+    [
+     0,
+     0.825,
+     -0.037
+    ],
+    [
+     0,
+     1.075,
+     -0.037
+    ],
+    [
+     0,
+     1.105,
+     -0.037
+    ]
+   ],
+   "on": [
+    "sideL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "left",
+   "hinge": {
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "openDeg": -68
+   }
+  },
+  {
+   "id": "doorRR",
+   "group": "part",
+   "label": "Right rear door",
+   "file": "parts/doorRR.glb",
+   "triangles": 4892,
+   "pivot": [
+    -0.909,
+    0,
+    -0.473
+   ],
+   "pivotUE": [
+    -47.3,
+    90.9,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -0.9235,
+     0.632,
+     -1.111
+    ],
+    "max": [
+     -0.83,
+     1.696,
+     -0.4671
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "canvas",
+     "finish": "cat_fabric",
+     "paintable": false,
+     "color": [
+      0.0242,
+      0.0232,
+      0.0203
+     ],
+     "metallic": 0,
+     "roughness": 0.95
+    },
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.2551,
+      0.0427,
+      0.0268
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 20,
+   "grip": [
+    -0.018,
+    1.13,
+    -0.552
+   ],
+   "bolts": [
+    [
+     0,
+     0.795,
+     -0.037
+    ],
+    [
+     0,
+     0.825,
+     -0.037
+    ],
+    [
+     0,
+     1.075,
+     -0.037
+    ],
+    [
+     0,
+     1.105,
+     -0.037
+    ]
+   ],
+   "on": [
+    "sideR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "right",
+   "hinge": {
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "openDeg": 68
+   }
+  },
+  {
    "id": "engine",
    "group": "part",
    "label": "Engine",
@@ -611,23 +955,23 @@
    "triangles": 1744,
    "pivot": [
     0.2531,
-    1.1225,
+    1.0835,
     1.6718
    ],
    "pivotUE": [
     167.18,
     -25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      0.2463,
-     1.0825,
+     1.0435,
      1.6644
     ],
     "max": [
      0.2599,
-     1.165,
+     1.126,
      1.6792
     ]
    },
@@ -677,23 +1021,23 @@
    "triangles": 1744,
    "pivot": [
     -0.2531,
-    1.1225,
+    1.0835,
     1.6718
    ],
    "pivotUE": [
     167.18,
     25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      -0.2599,
-     1.0825,
+     1.0435,
      1.6644
     ],
     "max": [
      -0.2463,
-     1.165,
+     1.126,
      1.6792
     ]
    },
@@ -743,23 +1087,23 @@
    "triangles": 1744,
    "pivot": [
     0.2531,
-    1.1225,
+    1.0835,
     1.4606
    ],
    "pivotUE": [
     146.06,
     -25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      0.2463,
-     1.0825,
+     1.0435,
      1.4532
     ],
     "max": [
      0.2599,
-     1.165,
+     1.126,
      1.468
     ]
    },
@@ -809,23 +1153,23 @@
    "triangles": 1744,
    "pivot": [
     -0.2531,
-    1.1225,
+    1.0835,
     1.4606
    ],
    "pivotUE": [
     146.06,
     25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      -0.2599,
-     1.0825,
+     1.0435,
      1.4532
     ],
     "max": [
      -0.2463,
-     1.165,
+     1.126,
      1.468
     ]
    },
@@ -875,23 +1219,23 @@
    "triangles": 1744,
    "pivot": [
     0.2531,
-    1.1225,
+    1.0835,
     1.2494
    ],
    "pivotUE": [
     124.94,
     -25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      0.2463,
-     1.0825,
+     1.0435,
      1.242
     ],
     "max": [
      0.2599,
-     1.165,
+     1.126,
      1.2568
     ]
    },
@@ -941,23 +1285,23 @@
    "triangles": 1744,
    "pivot": [
     -0.2531,
-    1.1225,
+    1.0835,
     1.2494
    ],
    "pivotUE": [
     124.94,
     25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      -0.2599,
-     1.0825,
+     1.0435,
      1.242
     ],
     "max": [
      -0.2463,
-     1.165,
+     1.126,
      1.2568
     ]
    },
@@ -1007,23 +1351,23 @@
    "triangles": 1744,
    "pivot": [
     0.2531,
-    1.1225,
+    1.0835,
     1.0382
    ],
    "pivotUE": [
     103.82,
     -25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      0.2463,
-     1.0825,
+     1.0435,
      1.0308
     ],
     "max": [
      0.2599,
-     1.165,
+     1.126,
      1.0456
     ]
    },
@@ -1073,23 +1417,23 @@
    "triangles": 1744,
    "pivot": [
     -0.2531,
-    1.1225,
+    1.0835,
     1.0382
    ],
    "pivotUE": [
     103.82,
     25.31,
-    112.25
+    108.35
    ],
    "bounds": {
     "min": [
      -0.2599,
-     1.0825,
+     1.0435,
      1.0308
     ],
     "max": [
      -0.2463,
-     1.165,
+     1.126,
      1.0456
     ]
    },
@@ -3075,27 +3419,27 @@
    "group": "part",
    "label": "Left wing mirror",
    "file": "parts/mirrorL.glb",
-   "triangles": 884,
+   "triangles": 944,
    "pivot": [
-    0.9,
-    1.38,
-    1.13
+    1.0,
+    1.33,
+    0.6
    ],
    "pivotUE": [
-    113.0,
-    -90.0,
-    138.0
+    60.0,
+    -100.0,
+    133.0
    ],
    "bounds": {
     "min": [
-     0.84,
-     1.12,
-     1.112
+     0.88,
+     1.145,
+     0.565
     ],
     "max": [
-     0.96,
-     1.44,
-     1.172
+     1.06,
+     1.39,
+     0.635
     ]
    },
    "surfaces": [
@@ -3158,23 +3502,23 @@
    ],
    "bolts": [
     [
-     0.0,
-     -0.2543,
-     -0.008
+     -0.114,
+     -0.16,
+     -0.02
     ],
     [
-     0.0,
-     -0.2543,
-     0.032
+     -0.114,
+     -0.12,
+     0.02
     ]
    ],
    "boltOut": [
-    0.0,
     1.0,
+    0.0,
     0.0
    ],
    "on": [
-    "wingL"
+    "scuttle"
    ],
    "under": [],
    "open": false,
@@ -3186,27 +3530,27 @@
    "group": "part",
    "label": "Right wing mirror",
    "file": "parts/mirrorR.glb",
-   "triangles": 884,
+   "triangles": 944,
    "pivot": [
-    -0.9,
-    1.38,
-    1.13
+    -1.0,
+    1.33,
+    0.6
    ],
    "pivotUE": [
-    113.0,
-    90.0,
-    138.0
+    60.0,
+    100.0,
+    133.0
    ],
    "bounds": {
     "min": [
-     -0.96,
-     1.12,
-     1.112
+     -1.06,
+     1.145,
+     0.565
     ],
     "max": [
-     -0.84,
-     1.44,
-     1.172
+     -0.88,
+     1.39,
+     0.635
     ]
    },
    "surfaces": [
@@ -3269,23 +3613,23 @@
    ],
    "bolts": [
     [
-     0.0,
-     -0.2543,
-     -0.008
+     0.114,
+     -0.16,
+     -0.02
     ],
     [
-     0.0,
-     -0.2543,
-     0.032
+     0.114,
+     -0.12,
+     0.02
     ]
    ],
    "boltOut": [
+    -1.0,
     0.0,
-    1.0,
     0.0
    ],
    "on": [
-    "wingR"
+    "scuttle"
    ],
    "under": [],
    "open": false,
@@ -4454,7 +4798,7 @@
    "group": "part",
    "label": "Windscreen frame",
    "file": "parts/screenFrame.glb",
-   "triangles": 3968,
+   "triangles": 4848,
    "pivot": [
     0,
     1.7,
@@ -4467,12 +4811,12 @@
    ],
    "bounds": {
     "min": [
-     -0.847,
+     -0.8557,
      1.2065,
      0.285
     ],
     "max": [
-     0.847,
+     0.8557,
      1.756,
      0.7117
     ]
@@ -4513,6 +4857,18 @@
       0.0257,
       0.0268
      ]
+    },
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
     }
    ],
    "fixing": "bolts",
@@ -4703,7 +5059,7 @@
    "group": "part",
    "label": "Left body side",
    "file": "parts/sideL.glb",
-   "triangles": 25512,
+   "triangles": 25872,
    "pivot": [
     0.9,
     1,
@@ -4716,12 +5072,12 @@
    ],
    "bounds": {
     "min": [
-     0.7,
+     0.72,
      0.55,
-     -2.6375
+     -2.6395
     ],
     "max": [
-     0.9387,
+     1.0329,
      1.77,
      0.765
     ]
@@ -4864,7 +5220,7 @@
    "group": "part",
    "label": "Right body side",
    "file": "parts/sideR.glb",
-   "triangles": 25512,
+   "triangles": 22712,
    "pivot": [
     -0.9,
     1,
@@ -4879,10 +5235,10 @@
     "min": [
      -0.9387,
      0.55,
-     -2.6375
+     -2.6395
     ],
     "max": [
-     -0.7,
+     -0.72,
      1.77,
      0.765
     ]
@@ -5277,14 +5633,27 @@
    "on": [],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "hinge": {
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "openDeg": 75,
+    "at": [
+     0,
+     0.256,
+     0
+    ]
+   }
   },
   {
    "id": "tailgate",
    "group": "part",
    "label": "Tail door",
    "file": "parts/tailgate.glb",
-   "triangles": 4716,
+   "triangles": 4116,
    "pivot": [
     0,
     1.15,
@@ -5297,12 +5666,12 @@
    ],
    "bounds": {
     "min": [
-     -0.892,
+     -0.718,
      0.622,
      -2.641
     ],
     "max": [
-     0.892,
+     0.718,
      1.218,
      -2.6
     ]
@@ -5425,14 +5794,14 @@
    ],
    "bounds": {
     "min": [
-     0.6313,
-     -0.1042,
-     0.9661
+     0.6173,
+     -0.1038,
+     0.9666
     ],
     "max": [
-     0.8387,
-     0.6933,
-     1.7639
+     0.8527,
+     0.6929,
+     1.7634
     ]
    },
    "surfaces": [
@@ -5547,14 +5916,14 @@
    ],
    "bounds": {
     "min": [
-     -0.8387,
-     -0.1042,
-     0.9661
+     -0.8527,
+     -0.1038,
+     0.9666
     ],
     "max": [
-     -0.6313,
-     0.6933,
-     1.7639
+     -0.6173,
+     0.6929,
+     1.7634
     ]
    },
    "surfaces": [
@@ -5669,14 +6038,14 @@
    ],
    "bounds": {
     "min": [
-     0.6313,
-     -0.0966,
-     -1.7639
+     0.6173,
+     -0.0962,
+     -1.7634
     ],
     "max": [
-     0.8387,
-     0.7009,
-     -0.9661
+     0.8527,
+     0.7005,
+     -0.9666
     ]
    },
    "surfaces": [
@@ -5791,14 +6160,14 @@
    ],
    "bounds": {
     "min": [
-     -0.8387,
-     -0.0966,
-     -1.7639
+     -0.8527,
+     -0.0962,
+     -1.7634
     ],
     "max": [
-     -0.6313,
-     0.7009,
-     -0.9661
+     -0.6173,
+     0.7005,
+     -0.9666
     ]
    },
    "surfaces": [
@@ -6149,36 +6518,36 @@
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.0252,
-      0.0273,
-      0.0284
-     ],
-     "metallic": 0,
-     "roughness": 0.7
-    },
-    {
-     "tag": "chrome",
-     "finish": "chrome",
-     "paintable": false,
-     "color": [
-      0.78,
-      0.78,
+      0.8,
+      0.8,
       0.8
      ],
-     "metallic": 1,
-     "roughness": 0.12
+     "metallic": 0,
+     "roughness": 0.5
     },
     {
      "tag": "rubber",
      "finish": "cat_rubber",
      "paintable": false,
      "color": [
-      0.0238,
-      0.0257,
-      0.0268
+      0.8,
+      0.8,
+      0.8
      ],
      "metallic": 0,
-     "roughness": 0.9
+     "roughness": 0.5
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.5
     }
    ],
    "fixing": "bolts",
@@ -6243,36 +6612,36 @@
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.0252,
-      0.0273,
-      0.0284
-     ],
-     "metallic": 0,
-     "roughness": 0.7
-    },
-    {
-     "tag": "chrome",
-     "finish": "chrome",
-     "paintable": false,
-     "color": [
-      0.78,
-      0.78,
+      0.8,
+      0.8,
       0.8
      ],
-     "metallic": 1,
-     "roughness": 0.12
+     "metallic": 0,
+     "roughness": 0.5
     },
     {
      "tag": "rubber",
      "finish": "cat_rubber",
      "paintable": false,
      "color": [
-      0.0238,
-      0.0257,
-      0.0268
+      0.8,
+      0.8,
+      0.8
      ],
      "metallic": 0,
-     "roughness": 0.9
+     "roughness": 0.5
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.5
     }
    ],
    "fixing": "bolts",
@@ -6647,27 +7016,27 @@
    "group": "part",
    "label": "Tank gauze",
    "file": "parts/tankGauze.glb",
-   "triangles": 612,
+   "triangles": 408,
    "pivot": [
-    0.925,
-    0.8581,
-    -1.8
+    0.83,
+    0.86,
+    -2.3
    ],
    "pivotUE": [
-    -180.0,
-    -92.5,
-    85.81
+    -230.0,
+    -83.0,
+    86.0
    ],
    "bounds": {
     "min": [
-     0.88,
-     0.7841,
-     -1.832
+     0.798,
+     0.786,
+     -2.332
     ],
     "max": [
-     0.957,
-     0.8921,
-     -1.768
+     0.899,
+     0.894,
+     -2.268
     ]
    },
    "surfaces": [
@@ -6746,26 +7115,26 @@
    "group": "part",
    "label": "Fuel line",
    "file": "parts/fuelLine.glb",
-   "triangles": 1192,
+   "triangles": 1640,
    "pivot": [
     0.35,
     0.63,
-    0.76
+    -2.0
    ],
    "pivotUE": [
-    76.0,
+    -200.0,
     -35.0,
     63.0
    ],
    "bounds": {
     "min": [
      0.3045,
-     0.6026,
-     -1.8076
+     0.5983,
+     -2.3265
     ],
     "max": [
-     0.9053,
-     0.8899,
+     0.8118,
+     0.8761,
      1.0734
     ]
    },
@@ -6805,14 +7174,14 @@
    ],
    "bolts": [
     [
-     0.555,
-     0.2381,
-     -2.56
+     0.46,
+     0.24,
+     -0.3
     ],
     [
      -0.04,
      0.08,
-     0.31
+     3.07
     ]
    ],
    "on": [
@@ -19420,7 +19789,7 @@
  "cabRaised": 0.11,
  "cabRaisedOver": 1.5,
  "rebuild": {
-  "newMeshes": 189,
+  "newMeshes": 194,
   "oldMeshes": 0
  }
 }

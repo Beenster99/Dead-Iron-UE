@@ -19,12 +19,13 @@ you can take off, carry, buy and fit:
 
 Run it (the bpy module from pip on Python 3.11, as Docs/Tools.md, or Blender 4.2+):
 
-    .bpy/bin/python Tools/vehicles/blender/engine_parts.py [kinds...] [--render <dir>]
+    .bpy/bin/python Tools/vehicles/blender/engine_parts.py [kinds...] [--only id,id] [--render <dir>]
 
 It writes Data/Vehicles/<kind>/parts/<id>.glb and Data/Vehicles/engine_parts.json (each part's pivot,
 bounds, triangles, surfaces, fixings, bolts and grip), which the pure-Python Tools/vehicles/engine_parts.py
 writes into each kind's vehicle.json, her truck sim's slots and the parts book (CI checks it with --check).
-It stops if two faces of different pieces would z-fight. --render draws each kind's engine bay with the new
+--only makes just those parts again (their .glb and their engine_parts.json entries) and leaves the rest
+as they are. It stops if two faces of different pieces would z-fight. --render draws each kind's engine bay with the new
 parts on it (Cycles on the CPU) for a look.
 
 Frames: vehicle.json's (glTF: metres, y up, x her left, z forward). Each part is built round its own
@@ -644,6 +645,17 @@ def relief_valve(L):
     return [p]
 
 
+# Where a kind's sediment trap goes when beside_tank's search, which starts under her filler, finds the wrong
+# thing: (head centre, the point its bracket is bolted to, the height its fuel line drops to before it runs
+# forward or None). The Wayfarer's filler is on its rear quarter ahead of its tank, so the search found the body
+# side and hung the trap in the rear wheel arch (the person, 15 Dec 2026: "The tank gauge should be mounted
+# somewhere internal - like on the rear part of the chassis near the petrol tank - not sticking into the rear
+# wheel arch"; then "it should be accessible without the need to crouch or lie down"): on the load bay's left
+# side, bracketed to it, above the floor, a reach in from the tailgate and seen from it, over the tank;
+# its line drops through the floor to the frame.
+GAUZE_AT = {"wayfarer": ((0.83, 0.86, -2.30), (0.899, 0.876, -2.30), 0.62)}
+
+
 def tank_gauze(L):
     s = L["s"]
     f = L["filler"]
@@ -652,7 +664,9 @@ def tank_gauze(L):
     # Beside her tank on the chassis, its bracket to the tank (0.8.0: 48 cm under the filler was inside the tank on
     # the Ranger, Surveyor and Carrier, so it and the fuel line's bolt were hidden; then under the tank, which the
     # person thought daft).
-    at = beside_tank(L["kind"], f, x, z, side)
+    at = GAUZE_AT.get(L["kind"])
+    L["gauze_drop"] = at[2] if at else None
+    at = at[:2] if at else beside_tank(L["kind"], f, x, z, side)
     if at is None:
         raise SystemExit("%s: nowhere beside her tank for its sediment trap" % L["kind"])
     c, to = at
@@ -688,6 +702,10 @@ def fuel_line(L):
             break
         y += 0.04
     pts = [add(a, (side * 0.01, 0, 0)), (rail_x, a[1] + 0.02, a[2]), (rail_x, y, a[2] + 0.3), (rail_x, y, lo[2] - 0.1), (rail_x, lift[1] - 0.02, lift[2] - 0.12), (lift[0] + side * 0.01, lift[1] - 0.03, lift[2] - 0.05)]
+    if L.get("gauze_drop") is not None:
+        # (Down from a trap mounted up in the body, through its floor, then in to her frame.)
+        d = L["gauze_drop"]
+        pts[1:2] = [(a[0] - side * 0.04, a[1] - 0.02, a[2]), (a[0] - side * 0.04, d, a[2]), (rail_x, d, a[2])]
     mid = pts[len(pts) // 2]
     p = Part("fuelLine", "Fuel line", mid, round(0.9 * s, 2), on=["tankGauze", "fuelPump"], opened=False)
     p.meets = ["injection"]  # (a lift pump on her injection pump's side)
@@ -1325,6 +1343,10 @@ def main(argv):
         render_dir = argv[argv.index("--render") + 1]
         argv = [a for a in argv if a not in ("--render", render_dir)]
         os.makedirs(render_dir, exist_ok=True)
+    only = None
+    if "--only" in argv:
+        only = set(argv[argv.index("--only") + 1].split(","))
+        argv = [a for a in argv if a not in ("--only", argv[argv.index("--only") + 1])]
     index = json.load(open(os.path.join(VEH, "index.json")))
     kinds = argv or sorted(index["kinds"])
     manifest_path = os.path.join(VEH, "engine_parts.json")
@@ -1343,13 +1365,20 @@ def main(argv):
         for f in fights:
             print("%s: z-fighting: %s piece %d with %s piece %d" % (kind, f[0], f[1], f[2], f[3]))
         bad += len(fights)
+        if only:
+            keep = {e["id"]: e for e in manifest["kinds"].get(kind, [])}
+            parts = [p for p in parts if p.id in only]
+            mine = {p.id: entry(p) for p in parts}
         bpy.ops.wm.read_factory_settings(use_empty=True)
         objs = []
         for p in parts:
             ob = make_object(p)
             objs.append(ob)
             export([ob], os.path.join(VEH, kind, "parts", p.id + ".glb"))
-        manifest["kinds"][kind] = [entry(p) for p in parts]
+        if only:
+            manifest["kinds"][kind] = [mine.get(i, e) for i, e in keep.items()]
+        else:
+            manifest["kinds"][kind] = [entry(p) for p in parts]
         print("%s: %d parts, %d triangles" % (kind, len(parts), sum(e["triangles"] for e in manifest["kinds"][kind])))
         for o, p in zip(objs, parts):
             o.location = to_blender(p.pivot)
