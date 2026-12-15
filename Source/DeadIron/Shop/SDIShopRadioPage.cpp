@@ -107,7 +107,8 @@ void SDIShopRadioPage::RebuildChips()
 	for (const DeadIronShop::EAisle A : {DeadIronShop::EAisle::Parts, DeadIronShop::EAisle::Upgrades, DeadIronShop::EAisle::Kit, DeadIronShop::EAisle::Consumables})
 		Aisles->AddSlot()[Chip(RS(DeadIronShop::AisleName(A)), Filter.Aisle == A, FOnClicked::CreateSP(this, &SDIShopRadioPage::OnAisle, A))];
 	ChipBox->AddSlot().AutoHeight()[Aisles];
-	if (Filter.Aisle == DeadIronShop::EAisle::Parts)
+	// (A vehicle's own parts, or the upgrades that fit it.)
+	if (Filter.Aisle == DeadIronShop::EAisle::Parts || Filter.Aisle == DeadIronShop::EAisle::Upgrades)
 	{
 		TSharedRef<SWrapBox> Kinds = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
 		for (const std::pair<std::string, std::string>& K : C.ShownKinds())

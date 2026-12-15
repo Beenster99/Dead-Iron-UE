@@ -110,6 +110,9 @@ const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
 			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shop: the catalogue doesn't hold together: %s"), *S(Err)); }
 		else
 		{
+			// A V3 variant that replaced its base kind gives it its name in the book (the Surveyor is the Surveyor III).
+			for (const DeadIronV3::Variant& V : ADITruck::Variants())
+				if (V.bOnly) C.RenameKind(V.Kind, V.Name);
 			// (Game loop L3) The big parts of kinds that aren't common are scarce (Docs/RestoreOrBreak.md).
 			C.SetScarcity(ScarcityRules());
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d things in the catalogue, for %d kinds of vehicle"), int32(C.All().size()), int32(C.Kinds().size()));

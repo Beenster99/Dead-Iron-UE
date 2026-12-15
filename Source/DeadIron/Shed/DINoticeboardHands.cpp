@@ -15,12 +15,12 @@
 #include "Shed/DIBoardPages.h"
 #include "Shed/SDINoticeboard.h"
 #include "Shop/DIShopHands.h"
+#include "Shop/DIShopSubsystem.h"
 #include "Vehicle/DITruck.h"
 
 namespace
 {
 const FName BoardClaim(TEXT("noticeboard"));
-const FName BookClaim(TEXT("orderbook"));
 const FName SwitchClaim(TEXT("lightswitch"));
 }
 
@@ -76,22 +76,9 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	}
 	// (The eyes right on the switch win over the board's looser look.)
 	if (Board.IsValid() && Switch.IsValid()) Board = nullptr;
-	// The order book hangs just under the board: of the two, the one the eyes are more squarely on.
-	float BookD = Reach;
-	Book = DIBoardPages::BookPages() > 0 ? LookedAt(Shed->Books(), Eye, Dir, BookD) : nullptr;
-	if (Book.IsValid() && Board.IsValid()) (OnIt(Book.Get(), Eye, Dir) > OnIt(Board.Get(), Eye, Dir) ? Board : Book) = nullptr;
-	if (Book.IsValid() && Switch.IsValid()) Book = nullptr;
-	if (Book.IsValid())
-	{
-		if (K)
-		{
-			K->ClaimAim(BookD, BookClaim);
-			if (K->ClaimedBy() != BookClaim) return;
-			K->SetPrompt(FString::Printf(TEXT("%s: the order book: upgrades and reports"), *FDIPrompts::Key(EDIKey::Work)));
-		}
-		if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) OpenBook();
-		return;
-	}
+	// (15 Dec 2026, the person: "the order book beneath the clipboard can be removed now - its redundant".) Its
+	// pages are opened from the parts book's contents; a level still dressed with the old ledger keeps it out of sight.
+	RetireOrderBooks(Shed);
 	if (!Board.IsValid() && !Switch.IsValid()) return;
 	if (K)
 	{
@@ -158,17 +145,30 @@ void UDINoticeboardHands::OpenBoard(FName Page)
 	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!PC || !Shed || PC->IsMenuUp()) return;
-	// (A page kept in the order book opens there, wherever it was asked for.)
-	if (!Page.IsNone() && Page != DIBoardPages::ContractsPage && Shed->Books().Num() > 0) return OpenBook(Page);
+	// (A page that isn't a contract opens as the parts book's, wherever it was asked for.)
+	if (!Page.IsNone() && Page != DIBoardPages::ContractsPage) return OpenBook(Page);
 	TSharedRef<SDINoticeboard> Panel = SNew(SDINoticeboard).Hands(this).Offers(Shed->Offers()).Page(Page);
 	PC->OpenPanel(Panel, Panel->FirstButton());
+}
+
+void UDINoticeboardHands::RetireOrderBooks(UDIShedSubsystem* Shed)
+{
+	for (const TWeakObjectPtr<AActor>& A : Shed->Books())
+		if (AActor* Old = A.Get(); Old && !Old->IsHidden())
+		{
+			Old->SetActorHiddenInGame(true);
+			Old->SetActorEnableCollision(false);
+		}
 }
 
 void UDINoticeboardHands::OpenBook(FName Page)
 {
 	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
-	if (!PC || !Shed || PC->IsMenuUp()) return;
+	if (!PC || !Shed) return;
+	// (From the parts book's contents: the book is up, these pages take its place.)
+	if (PC->IsPanelUp()) PC->ClosePanel();
+	if (PC->IsMenuUp()) return;
 	TSharedRef<SDINoticeboard> Panel = SNew(SDINoticeboard).Hands(this).Offers(Shed->Offers()).Page(Page).Book(true);
 	PC->OpenPanel(Panel, Panel->FirstButton());
 }
@@ -186,8 +186,10 @@ bool UDINoticeboardHands::HostNearBoard() const
 	if (!Who || !Shed) return false;
 	for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
 		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
-	for (const TWeakObjectPtr<AActor>& A : Shed->Books())
-		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
+	// (The pages that aren't contracts are opened from the parts book, which stands by the board.)
+	if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this))
+		for (const TWeakObjectPtr<AActor>& A : Shop->Books())
+			if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
 	return false;
 }
 
