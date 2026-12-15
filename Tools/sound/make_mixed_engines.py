@@ -15,7 +15,8 @@ remember the rules we talked about for increasing amplitude." So each engine FAM
                     loudest ... adds to the immersion")
   loudness          idle at IDLE_DB, rev1 +5 dB, rev2 +9, rev3 +13: the rule, louder with the revs, well over 6 dB
   <set>_crank_<s>   the starter turning over at five speeds, from the cranking in their starts and failed starts
-  <set>_catch_*     the moment it fires, from their starts (cold = their cold start where there is one)
+  <set>_catch_*     only the moment it fires (FIRES), from their starts (cold = their cold start where there is one),
+                    fading into the idle: none of the recording's own revs after it (15 Dec)
   <set>_stop/_stall run down from their idle
 
     python3 Tools/sound/render_mixed_clips.py && python3 Tools/sound/make_mixed_engines.py
@@ -154,6 +155,40 @@ def catch_at(x):
     return None
 
 
+# Where each of their starts FIRES (s into their mix, read off its level: the jump from the starter's turning to
+# running). The person (15 Dec, 0.17.0 playtest): "as soon as the engine has caught please blend through to the idle -
+# otherwise we get these ghost revs from the recording which we are not performing in the game". So a catch is only
+# its firing: from just before it fires to CATCH_HOLD after, faded out over CATCH_FADE while the idle loop comes up
+# under it (CatchShareOver: loops silent for its first half, full by its end). The cranking before it is the
+# starter's loops' (the game plays the catch when the model catches), and the revs after it were the recording's own.
+FIRES = {
+    "diesel-4cyl-startup": 2.5,
+    "diesel-6cyl-startup": 0.2,       # (a hot start: fires at once)
+    "diesel-6cyl-startup2": 0.4,      # (its blip at 3.9 s is the ghost rev)
+    "diesel-8cyl-cold-start2": 14.6,  # (14.5 s of cold cranking first)
+    "diesel-8cyl-cold-start": 0.1,    # (running from its first moment)
+    "petrol-v8-cold-startup2": 6.3,
+    "petrol-v8-cold-startup": 3.0,
+    "petrol-v8-startup": 0.2,         # (a hot start; its blip at 1.5 s is the ghost rev)
+}
+CATCH_LEAD, CATCH_HOLD, CATCH_FADE = 0.12, 0.55, 0.35
+
+
+def catch_level(x, idle_a):
+    """A catch's level: its firing as loud as the idle loop it blends into (no step up or down at the handover)."""
+    body = x[int(CATCH_LEAD * R):int((CATCH_LEAD + CATCH_HOLD) * R)]
+    return x * 10 ** ((idle_a - RE.loud(body)) / 20)
+
+
+def only_catch(x, fires):
+    """Just the firing: CATCH_LEAD before it to CATCH_HOLD + CATCH_FADE after, fading out (no recorded revs)."""
+    a = max(0, int((fires - CATCH_LEAD) * R))
+    y = x[a:a + int((CATCH_LEAD + CATCH_HOLD + CATCH_FADE) * R)].copy()
+    b = min(len(y), int(CATCH_FADE * R))
+    y[-b:] *= np.linspace(1, 0, b) ** 1.5
+    return y
+
+
 def make(name, spec, write, report, plan):
     cyl = spec["cyl"]
     idle = mix(spec["idle"])
@@ -179,7 +214,9 @@ def make(name, spec, write, report, plan):
     # (all cranking) or their own crank loop, borrowed from a family member's where an engine has none.
     turns, catches = [], []
     for when, sid in spec["starts"]:
-        catches.append((when, mix(sid)))
+        if sid not in FIRES:
+            raise SystemExit("%s: where does start %s fire? Add it to FIRES" % (name, sid))
+        catches.append((when, only_catch(mix(sid), FIRES[sid])))
     for sid in spec["fails"] + spec.get("borrow_fails", []):
         x = mix(sid)
         turns.append(x[int(0.1 * R):len(x) - int(0.2 * R)])
@@ -187,7 +224,7 @@ def make(name, spec, write, report, plan):
         turns.append(mix(sid))
     if spec.get("catch_from"):   # (their crank loop's own recording, from where their loop ends: it fires there)
         src, t0 = spec["catch_from"]
-        catches.append(("warm", M.read(os.path.join(RE.SRC, src), R)[int((t0 - 0.1) * R):]))
+        catches.append(("warm", only_catch(M.read(os.path.join(RE.SRC, src), R), t0)))
     turns = [t for t in turns if len(t) > int(0.5 * R)]
     if not turns:
         raise SystemExit(name + ": no cranking found in its starts")
@@ -207,7 +244,7 @@ def make(name, spec, write, report, plan):
         cranks.append({"name": nm, "speed": s, "seconds": round(len(y) / R, 3)})
     cat = []
     for when, x in catches:
-        y = RE.fade(RE.catch_level(x, idle_a))
+        y = RE.fade(catch_level(x, idle_a), out=0.02)   # (only_catch has faded its end)
         if np.abs(y).max() > 0.95:   # (scaled, never limited)
             y = y * 0.95 / np.abs(y).max()
         nm = "%s_catch_%s" % (name, when)

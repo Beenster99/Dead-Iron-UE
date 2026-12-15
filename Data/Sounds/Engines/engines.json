@@ -244,17 +244,17 @@
     {
      "name": "diesel4_catch_warm",
      "when": "warm",
-     "seconds": 3.4
+     "seconds": 1.02
     },
     {
      "name": "diesel4_catch_hot",
      "when": "hot",
-     "seconds": 3.269
+     "seconds": 0.981
     },
     {
      "name": "diesel4_catch_cold",
      "when": "cold",
-     "seconds": 3.335
+     "seconds": 0.983
     }
    ],
    "shots": {
@@ -329,17 +329,17 @@
     {
      "name": "diesel6_catch_hot",
      "when": "hot",
-     "seconds": 2.754
+     "seconds": 1.02
     },
     {
      "name": "diesel6_catch_warm",
      "when": "warm",
-     "seconds": 6.347
+     "seconds": 1.02
     },
     {
      "name": "diesel6_catch_cold",
      "when": "cold",
-     "seconds": 6.282
+     "seconds": 0.983
     }
    ],
    "shots": {
@@ -414,17 +414,17 @@
     {
      "name": "diesel8_catch_cold",
      "when": "cold",
-     "seconds": 17.941
+     "seconds": 1.02
     },
     {
      "name": "diesel8_catch_warm",
      "when": "warm",
-     "seconds": 5.427
+     "seconds": 1.02
     },
     {
      "name": "diesel8_catch_hot",
      "when": "hot",
-     "seconds": 5.218
+     "seconds": 0.981
     }
    ],
    "shots": {
@@ -499,17 +499,17 @@
     {
      "name": "petrol4_catch_warm",
      "when": "warm",
-     "seconds": 10.23
+     "seconds": 1.02
     },
     {
      "name": "petrol4_catch_hot",
      "when": "hot",
-     "seconds": 9.837
+     "seconds": 0.981
     },
     {
      "name": "petrol4_catch_cold",
      "when": "cold",
-     "seconds": 10.166
+     "seconds": 0.983
     }
    ],
    "shots": {
@@ -584,17 +584,17 @@
     {
      "name": "petrolv8_catch_cold",
      "when": "cold",
-     "seconds": 7.641
+     "seconds": 1.02
     },
     {
      "name": "petrolv8_catch_warm",
      "when": "warm",
-     "seconds": 4.096
+     "seconds": 1.02
     },
     {
      "name": "petrolv8_catch_hot",
      "when": "hot",
-     "seconds": 2.667
+     "seconds": 1.02
     }
    ],
    "shots": {
@@ -669,17 +669,17 @@
     {
      "name": "lr101v8_catch_cold",
      "when": "cold",
-     "seconds": 7.641
+     "seconds": 1.02
     },
     {
      "name": "lr101v8_catch_warm",
      "when": "warm",
-     "seconds": 4.096
+     "seconds": 1.02
     },
     {
      "name": "lr101v8_catch_hot",
      "when": "hot",
-     "seconds": 2.667
+     "seconds": 1.02
     }
    ],
    "shots": {
