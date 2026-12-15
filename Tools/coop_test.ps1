@@ -70,7 +70,7 @@ if (-not $Up)
 {
 	Write-Host "Host never came up on $Map (no 'DI TEST start: coop host' in $HostUpMin min). Last lines of its log:"
 	if (Test-Path $HostLog) { Get-Content $HostLog -Tail 25 | ForEach-Object { Write-Host "  $_" } }
-	if (-not $HostProc.HasExited) { Stop-Process -Id $HostProc.Id -Force }
+	DIStopTree @($HostProc.Id) (Split-Path $Exe -Parent)
 	Write-Host "COOP TEST: FAILED"
 	exit 1
 }
@@ -82,7 +82,9 @@ $GuestProc = Start-Process -FilePath $Exe -ArgumentList $GuestArgs -PassThru
 
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
 while ((-not $HostProc.HasExited -or -not $GuestProc.HasExited) -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($GuestLog, $HostLog))) { Start-Sleep -Seconds 5 }
-foreach ($P in @($HostProc, $GuestProc)) { if (-not $P.HasExited) { Write-Warning "Killing $($P.Id) after $TimeoutMin min"; Stop-Process -Id $P.Id -Force } }
+foreach ($P in @($HostProc, $GuestProc)) { if (-not $P.HasExited) { Write-Warning "Stopping $($P.Id) (finished, failed or timed out)" } }
+# (The whole tree: stopping only the launcher left the game running into the next check.)
+DIStopTree @($HostProc.Id, $GuestProc.Id) (Split-Path $Exe -Parent)
 
 $Ok = $true
 function Check([string]$Name, [string]$Path, [string[]]$Expect)
