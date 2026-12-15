@@ -166,7 +166,7 @@ her headlamps, so with her engine off they flatten her sooner. Rear work lamps h
 in the cabs that have a work lamps switch; in the rest they come on with her lamps.
 
 Air horns work off the onboard compressor. Without one on her they bolt on but do nothing, and pointing
-at them says *needs an onboard compressor on her to work*. Tyre pressures are not an upgrade: let her
+at them says *needs an onboard compressor on her to work*. Tyre pressures are not an upgrade: let its
 tyres down and pump them back up at each valve with the foot pump ([[fix-at-her]]).
 
 Sometimes there is no room for an upgrade on a truck: her own parts are in the way wherever it could

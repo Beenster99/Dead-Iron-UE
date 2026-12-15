@@ -30,7 +30,7 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 - **Torque wrench** (2): crack the bleed screw open, or do it up; crack the injectors' pipe nuts, or do them up.
 - **Multimeter** (5): open the locker and look at the battery terminals. The probes go on them (red on plus, black on minus) and the meter's own screen reads her volts live: about 24 V or more is a healthy pair, well under 24 V is flat. Look away and it reads 0.0.
 - **Penetrating oil** (6): oil on the stop lever. Hold **Left mouse** anywhere and the can squirts: a thin jet of amber oil comes out of the end of its straw where you are looking, with the hiss of the spray, and lands on what it meets. Let go and it stops.
-- **Foot pump** (7): look at a tyre's valve and its gauge reads the tyre's pressure round the dot, live, in psi (the green mark is her road pressure). Hold **Left mouse** to pump it up and **Right mouse** to let it down: soft for mud and sand (the tyre squashes out and spreads her weight), back up for the road (soft tyres drag and wear).
+- **Foot pump** (7): look at a tyre's valve and its gauge reads the tyre's pressure round the dot, live, in psi (the green mark is its road pressure). Hold **Left mouse** to pump it up and **Right mouse** to let it down: soft for mud and sand (the tyre squashes out and spreads her weight), back up for the road (soft tyres drag and wear).
 - **Water dispersant**: spray a damp starter and dynamo dry.
 - **Torch**: on or off, anywhere.
 
