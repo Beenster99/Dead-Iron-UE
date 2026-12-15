@@ -31,5 +31,3 @@ Dead Iron is about old trucks. You find one that won't go, work out why, fix it,
 4. [[wont-start]]: what to look at when a truck won't go.
 5. [[driving]]: getting in and driving away.
 6. [[winch]]: when it is stuck.
-
-Something new in the game? See [[whats-new]].

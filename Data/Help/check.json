@@ -1,6 +1,6 @@
 {
   "about": "Settings for Tools/help/check_help.py (Docs/Help.md).",
-  "docs_not_for_players": ["Docs/LAYOUT.md", "Docs/env.md", "Docs/Help.md", "Docs/Surfaces.md", "Docs/Authoring.md", "Docs/Tracks.md"],
+  "docs_not_for_players": ["Docs/LAYOUT.md", "Docs/env.md", "Docs/Help.md", "Docs/Surfaces.md", "Docs/Authoring.md", "Docs/Tracks.md", "Docs/Releases.md"],
   "keys_not_for_players": ["Mouse2D", "AnyKey"],
   "she_ok": ["cb-despatcher"],
   "key_names": {

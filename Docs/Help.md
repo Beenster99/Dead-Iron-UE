@@ -95,8 +95,8 @@ python3 Tools/help/check_help.py
 cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release && ctest --test-dir build/simtest -C Release --output-on-failure -R help
 ```
 
-When a topic changes a lot, add a line to `whats-new.md` too. The help thread reads new topics for
-tone and fills the gaps.
+The help has no "What's new": it stands alone for each release (the person, 15 Dec 2026), so a topic
+says how the game is now, not what changed. The help thread reads new topics for tone and fills the gaps.
 
 ## Pictures
 
