@@ -1023,8 +1023,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				TEXT("Keeps tracks and the yard's floor sharp at a slant"), [&S](int32 D) { S.Anisotropy = FMath::Clamp(S.Anisotropy + D, -1, 4); });
 		}
 		SettingF(TEXT("Draw distance"), Pct(S.DrawDistance),
-			TEXT("50% to 150% of the preset's: how far away plants, props and the trees' full detail are drawn. Above 100% costs frames in the forest"),
-			S.DrawDistance, 0.5f, 1.5f, 0.05f);
+			TEXT("50% to 200% of the preset's: how far away plants, props and the trees' full detail are drawn. Above 100% costs frames in the forest"),
+			S.DrawDistance, 0.5f, 2.0f, 0.05f);
 		Level(TEXT("Shading"), S.Shading, TEXT("How finely materials are lit: paint, rust, rubber, mud"));
 		Level(TEXT("Global illumination"), S.GlobalIllumination, TEXT("Lumen's bounce light, the light that fills the workshop and the forest"));
 		Level(TEXT("Reflections"), S.Reflections, TEXT("Lumen's reflections: paint, glass, puddles, the burns"));

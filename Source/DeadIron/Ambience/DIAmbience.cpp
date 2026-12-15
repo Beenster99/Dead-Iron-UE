@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIEngineAudio.h"
+#include "Foliage/EstateTrees.h"
 #include "Game/DISettings.h"
 #include "Sound/SoundClass.h"
 #include "GameFramework/PlayerController.h"
@@ -259,7 +260,9 @@ void ADIAmbience::Look(const FVector& Ear)
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAmbienceRoof), false);
 	if (Me) Q.AddIgnoredActor(Me);
 	bRoofed = W->LineTraceSingleByChannel(Hit, Ear + FVector(0, 0, 20), Ear + FVector(0, 0, 1200), ECC_Visibility, Q);
-	// The trees round you (once a second): the most of any one of the estate's tree meshes within 25 m.
+	// The trees round you (once a second): the solid trees within 25 m, from the trees' own chunk grid
+	// (Sim/Foliage/EstateTrees, as the job director counts them). Not the tree meshes' instances: asking
+	// those looks at every one of the map's two million trees, 12 ms once a second (15 Dec, the ford).
 	const double Now = W->GetTimeSeconds();
 	if (Now < NextTrees) return;
 	NextTrees = Now + 1.0;
@@ -267,9 +270,13 @@ void ADIAmbience::Look(const FVector& Ear)
 	for (TActorIterator<ADIFoliage> It(W); It; ++It)
 	{
 		if (!It->bIsTrees) continue;   // (the rocks are drawn the same way: no birdsong from boulders)
-		TInlineComponentArray<UInstancedStaticMeshComponent*> Comps(*It);
-		for (UInstancedStaticMeshComponent* C : Comps)
-			if (C && C->GetInstanceCount() > 0) Trees = FMath::Max(Trees, C->GetInstancesOverlappingSphere(Ear, TreesWithin, true).Num());
+		const DeadIronSim::FEstateTrees* T = It->Trees();
+		if (!T) continue;
+		// (A tree at the map's (x, z) m stands at (x, z) * 100 cm in the actor's frame: Map/DIFoliage.)
+		const FVector L = It->GetActorTransform().InverseTransformPosition(Ear);
+		NearTrees.clear();
+		T->AnchorsNear(L.X / 100.0, L.Y / 100.0, TreesWithin / 100.0, NearTrees);
+		Trees = FMath::Max(Trees, int32(NearTrees.size()));
 	}
 	LastEnv.Cover = FMath::Clamp(Trees / TreesFull, 0.f, 1.f);
 	LastEnv.Biome = LastEnv.Cover < 0.2 ? "moor" : "forest";

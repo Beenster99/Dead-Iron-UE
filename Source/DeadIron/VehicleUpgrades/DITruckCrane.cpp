@@ -182,7 +182,7 @@ void ADITruckCrane::Mount()
 	{
 		// Its pins and the falls' start as drawn, in this actor's frame as it stands stowed (the movers' too).
 		const FTransform Here = RestOnHer(Stow);
-		auto InHere = [&](const V3& P) { return Here.InverseTransformPosition(T->PartLocal(P)); };
+		auto InHere = [&](const V3& At) { return Here.InverseTransformPosition(T->PartLocal(At)); };
 		PinA = InHere(R->LuffPin);
 		RamBaseA = InHere(R->RamBase);
 		RamBoomA = InHere(R->RamBoom);
