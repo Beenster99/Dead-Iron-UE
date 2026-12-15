@@ -127,11 +127,11 @@
    "src": "e54edb31ba8fe6b7"
   },
   "bumper": {
-   "area_m2": 2.984,
-   "cover": 0.155,
-   "glb": "1eb9e2e4658ae6b4",
+   "area_m2": 3.8039,
+   "cover": 0.197,
+   "glb": "228afe5ff88991bc",
    "res": 2048,
-   "src": "bf35e23149180820"
+   "src": "7271477330c893ba"
   },
   "cabBack": {
    "area_m2": 17.68,
@@ -311,9 +311,9 @@
   "fixtures": {
    "area_m2": 2.3367,
    "cover": 0.129,
-   "glb": "24b86433e6fdae30",
+   "glb": "2dea94a70bdb8827",
    "res": 2048,
-   "src": "c657296ef02d9f41"
+   "src": "1e7f4e2efe246b88"
   },
   "fuelFilter": {
    "area_m2": 0.147,

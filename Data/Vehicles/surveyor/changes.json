@@ -803,6 +803,22 @@
    "why": "The person, 15 Dec 2026, for the Surveyor III: \"There needs to be an UP and DOWN for the crane\". Her jib (standard on the III) remade: a boxed post on a slewing ring, a box boom pinned at its top with two stages and a sheave head, and a luffing ram."
   },
   {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille. A chequer step plate over the winch (one Jump from in front onto the bonnet)."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "tags",
+    "surfaces"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: Its paint (the empty tool clamps and old locker door plates) is gone."
+  },
+  {
    "part": "lockers",
    "fields": [
     "bounds",

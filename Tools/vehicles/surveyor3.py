@@ -181,6 +181,13 @@ def compact(g, bin_):
         return len(accs) - 1
 
     g['meshes'][0]['primitives'] = [p for p in g['meshes'][0]['primitives'] if g['accessors'][p['indices']]['count']]
+    # (and only the materials they use: a tag left with no triangles is no surface of the part's)
+    used_m = sorted({p['material'] for p in g['meshes'][0]['primitives'] if 'material' in p})
+    remap = {m: i for i, m in enumerate(used_m)}
+    g['materials'] = [g['materials'][m] for m in used_m]
+    for p in g['meshes'][0]['primitives']:
+        if 'material' in p:
+            p['material'] = remap[p['material']]
     for prim in g['meshes'][0]['primitives']:
         idx = accessor(g, bin_, prim['indices']).reshape(-1)
         used, inv = np.unique(idx, return_inverse=True)
@@ -388,7 +395,12 @@ def clamps_gone(g, bin_):
     return drop_in_boxes(g, bytearray(bin_), pivot('fixtures'), LOOSE_CLAMPS) == 0
 
 
-STEPS = [step_shell, step_fixed, step_fixtures]
+def step_bumper():
+    # (Dead Iron's bumper as it was: Tools/vehicles/surveyor3_parts.py adds the step plate over the winch to it.)
+    return {'bumper': base_glb('bumper')}
+
+
+STEPS = [step_shell, step_fixed, step_fixtures, step_bumper]
 CHECKS = {'shell': neck_moved, 'fixed': lambda g, b: a_frame_gone(g, b) and winch_clear(g, b), 'fixtures': clamps_gone}
 
 

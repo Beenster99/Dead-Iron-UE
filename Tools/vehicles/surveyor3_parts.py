@@ -269,21 +269,47 @@ def deck_detail():
     return P
 
 
-def add_to_fixed(P, T):
-    """Export P as a glb with the rebuild's finish, then append it into parts/fixed.glb."""
+def add_to_fixed(P, T, pid="fixed"):
+    """Export P as a glb with the rebuild's finish, then append it into parts/<pid>.glb (P built about that
+    part's pivot)."""
     import surveyor3 as s3  # noqa: E402  (Tools/vehicles/surveyor3.py)
     from baked_parts import read, write_raw  # noqa: E402
     ob = P.build()
     tmp = os.path.join(ROOT, "build", "surveyor3")
     os.makedirs(tmp, exist_ok=True)
     ob.location = (0, 0, 0)
-    kv.finish_mesh(ob, T.colours("fixed"))
+    kv.finish_mesh(ob, T.colours(pid))
     path = kv.export(ob, P.id, tmp)
-    fixed = os.path.join(ROOT, "Data", "Vehicles", KIND, "parts", "fixed.glb")
+    fixed = os.path.join(ROOT, "Data", "Vehicles", KIND, "parts", pid + ".glb")
     g, b = read(fixed)
     g2, b2 = read(path)
     write_raw(fixed, *s3.append_glb(g, b, g2, b2))
     os.unlink(path)
+
+
+def winch_step(piv):
+    """A chequer step plate over the front winch, between the bumper and the grille, on two uprights off the
+    bumper's back and two legs down to the frame horns: up from the bumper, onto it, onto the bonnet (as
+    the climb's steps go: reach_test). The lever stands clear of it on the left."""
+    P = Part("winchStep", kv.Vector(piv), ["paint"])
+    y0, y1, za, zb = 1.322, 1.33, 3.15, 3.585
+    P.box((-0.30, y0, za), (0.30, y1, zb), "paint", 0.001)
+    for s in (1, -1):
+        a, b = sorted((s * 0.30, s * 0.29))
+        P.box((a, y0 - 0.03, za), (b, y1, zb), "paint", 0.001)            # its folded edges
+        P.box((min(s * 0.255, s * 0.285), 1.04, 3.572), (max(s * 0.255, s * 0.285), y0, 3.584), "paint", 0.001)
+        P.beam((s * 0.285, y0 - 0.01, 3.165), (s * 0.40, 1.06, 3.165), 0.03, 0.03, "paint")
+        P.box((min(s * 0.37, s * 0.43), 1.06, 3.14), (max(s * 0.37, s * 0.43), 1.068, 3.19), "paint", 0.001)
+    P.box((-0.30, y0 - 0.03, za), (0.30, y1, za + 0.01), "paint", 0.001)
+    for i in range(7):
+        for k in range(5):
+            x = -0.255 + i * 0.085
+            z = za + 0.04 + k * 0.085 + (0.04 if i % 2 else 0.0)
+            if z > zb - 0.03:
+                continue
+            P.hull([(x + dx, y1, z + dz) for (dx, dz) in ((-0.02, 0.0), (0.02, 0.0), (0.0, -0.006), (0.0, 0.006))]
+                   + [(x, y1 + 0.002, z)], "paint", 0.0)
+    return P
 
 
 # Dead Iron's places (z, design frame) of the bumper and the front upgrades fitted at her "front" point.
@@ -554,6 +580,8 @@ def main():
           + [(pid, ["pivot", "pivotUE", "bounds", "outline"], WHY_FRONT) for pid in FRONT_PLACES]
           + [("fixed", ["bounds", "outline"], WHY_FRONT), ("_truck", ["points", "outline"], WHY_FRONT)]
           + [(JIB, ["bounds", "outline", "surfaces", "tags", "crane", "moving"], WHY_JIB)]
+          + [("bumper", ["bounds", "outline"], WHY_FRONT + " A chequer step plate over the winch (one Jump from in front onto the bonnet).")]
+          + [("fixtures", ["tags", "surfaces"], "Its paint (the empty tool clamps and old locker door plates) is gone.")]
           + [("lockers", ["bounds", "outline"], "lockers: a shelf in each compartment and a drip rail over each door.")])
     T = kv.Truck(KIND)
     T.write({"spareCarrier": cP.build()})
@@ -565,6 +593,7 @@ def main():
     T = kv.Truck(KIND)
     T.write(dict({pid: D.build() for pid, D in doors.items()}, lockers=lk.build()))
     add_to_fixed(deck_detail(), T)
+    add_to_fixed(winch_step(by["bumper"]["pivot"]), kv.Truck(KIND), "bumper")
     T = kv.Truck(KIND)
     jp = jib_parts()
     for pid in jp:          # (its moving meshes aren't parts: their colours are the jib's)
@@ -572,6 +601,13 @@ def main():
     T.write({pid: P.build() for pid, P in jp.items()})
     v = json.load(open(path))
     jib_triangles(vdir, next(p for p in v["parts"] if p["id"] == JIB))
+    # Each touched part's surfaces are just the tags its mesh has (new_truck_test).
+    from baked_parts import read  # noqa: E402
+    for p in v["parts"]:
+        if p["id"] in ("fixtures", "spareCarrier", JIB, "bumper", "lockers"):
+            g, _ = read(os.path.join(vdir, p["file"]))
+            have = {g["materials"][q["material"]]["name"] for q in g["meshes"][0]["primitives"]}
+            p["surfaces"] = [s for s in p["surfaces"] if s["tag"] in have]
     with open(path, "w") as fh:
         json.dump(v, fh, indent=1)
         fh.write("\n")

@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 723378,
+ "triangles": 724010,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -331,7 +331,7 @@
    "group": "part",
    "label": "Front bumper",
    "file": "parts/bumper.glb",
-   "triangles": 9404,
+   "triangles": 10036,
    "pivot": [
     0,
     0.9,
@@ -346,11 +346,11 @@
     "min": [
      -1.171,
      0.66,
-     3.584
+     3.14
     ],
     "max": [
      1.171,
-     1.04,
+     1.332,
      3.78
     ]
    },
@@ -2731,18 +2731,6 @@
      ],
      "metallic": 0,
      "roughness": 0.1
-    },
-    {
-     "tag": "paint",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.0782,
-      0.0931,
-      0.0529
-     ],
-     "metallic": 0,
-     "roughness": 0.75
     },
     {
      "tag": "raw_steel",
@@ -13612,18 +13600,6 @@
      "roughness": 0.7
     },
     {
-     "tag": "black_metal",
-     "finish": "cat_black_metal",
-     "paintable": false,
-     "color": [
-      0.0075,
-      0.008,
-      0.0086
-     ],
-     "metallic": 0.6,
-     "roughness": 0.6
-    },
-    {
      "tag": "raw_steel",
      "finish": "cat_raw_steel",
      "paintable": false,
@@ -20382,18 +20358,6 @@
      ],
      "metallic": 0.6,
      "roughness": 0.6
-    },
-    {
-     "tag": "rubber",
-     "finish": "cat_rubber",
-     "paintable": false,
-     "color": [
-      0.0137,
-      0.0144,
-      0.0152
-     ],
-     "metallic": 0,
-     "roughness": 0.9
     }
    ],
    "fixing": "bolts",
