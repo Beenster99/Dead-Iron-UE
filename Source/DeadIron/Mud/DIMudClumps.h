@@ -54,6 +54,7 @@ private:
 		TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Treads; // a wheel each
 		TArray<double> TreadPacked;                                    // as last drawn (-1 never)
 		TArray<int32> TreadShown;                                      // lumps shown
+		TArray<FVector2D> TreadSize;                                   // its tyre as modelled: radius, width (cm)
 		bool bDirty = false;
 	};
 	FTruckLumps& LumpsOf(ADITruck* Truck);

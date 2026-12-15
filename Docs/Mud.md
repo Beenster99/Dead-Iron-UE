@@ -251,8 +251,12 @@ when only part of it went in.
   volume to a lump within its radius + 4 cm (up to 16 cm across, 260 an arch). Drawn as SM_MudGlob ISMs on her root,
   flattened (0.45) and half sunk on the face. Washed by fords (dirt bands), the washer jet; forgotten with her.
 - **Tread lumps**: the groove load `Packed` (rows 3-4) fills slots round the tyre (`MudTreadPack`: patchy from 18%,
-  nearly all round full), one ISM per wheel attached to the wheel mesh so it turns and steers with it; lumps 2.4 cm
-  deep, their middle 0.5 cm under the tread face (level with the lugs and a little proud).
+  nearly all round full), one ISM per wheel attached to the wheel mesh so it turns and steers with it. The tyre's
+  radius and width come from the wheel mesh's own bounds (the spec's radius put the middle lanes inside the rubber:
+  round 21's bead necklace at the shoulder). Each lump jittered off its slot, its own size, its middle 1 cm under the
+  tread face, deeper toward the shoulders.
+- Lumps are kept out of ray tracing and distance fields, and an arch strike must be clear of the tyre (past 1.08
+  radii) and above the hub: else the fling's traces struck the lumps and grew arch lumps out in the air.
 - Both draw in `M_MudLump` (`Tools/mud/lump.hlsl`): packed earth, browner and lighter than the flung peat. In
   M_MudFlung's near-black they could not be seen in the grooves or under the arch (Si-Beast round 20).
 - **Whole tyre walls**: COAT_STAGE spreads mud round the whole wall once any of it is loaded (at least half its load).

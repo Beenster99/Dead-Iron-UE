@@ -36,6 +36,10 @@ UInstancedStaticMeshComponent* NewLumps(ADITruck* Truck, UStaticMesh* Mesh, UMat
 	C->bReceivesDecals = false; // (her streaks' decals reach a few cm in: not onto these)
 	C->SetCastShadow(true);
 	C->SetMobility(EComponentMobility::Movable);
+	// (Not in the ray traced scene nor the distance fields: the flung mud's own traces would strike these lumps and
+	// build arch lumps on them, out in the air once the wheel turned on: Si-Beast round 21's disc beside a tyre.)
+	C->bVisibleInRayTracing = false;
+	C->bAffectDistanceFieldLighting = false;
 	return C;
 }
 } // namespace
@@ -128,6 +132,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 		L.Treads.SetNum(I + 1);
 		L.TreadPacked.SetNum(I + 1);
 		L.TreadShown.SetNum(I + 1);
+		L.TreadSize.SetNum(I + 1);
 		for (int32 J = 0; J <= I; ++J)
 			if (L.TreadPacked[J] == 0.0 && !L.Treads[J].IsValid()) L.TreadPacked[J] = -1.0;
 	}
@@ -141,11 +146,36 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 		// (None till its grooves first hold some.)
 		if (Packed < 0.15 || !Mesh) return;
 		C = NewLumps(Truck, Meshes[1].Get(), LumpLook.Get(), TEXT("MudTreadLumps"));
-		// Its frame: at the hub, X along the axle, Z up; then carried by the wheel's own mesh, turning and steering
-		// with it (whichever way round it stands now: its lumps go all round).
+		// Its frame: at the middle of the tyre as modelled, X along the axle, Z up; then carried by the wheel's own
+		// mesh, turning and steering with it (whichever way round it stands now: its lumps go all round). The tyre's
+		// size is the mesh's own, not her spec's: Si-Beast round 21, at the spec's radius the middle lanes sat inside
+		// the rubber and only the shoulder lane showed, a necklace of beads round the tyre's edge.
 		const FVector Fwd = Wheel.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
 		const FVector Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
-		C->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Axle, FVector::UpVector).ToQuat(), Wheel.Hub));
+		FVector Centre = Wheel.Hub;
+		FVector2D Size(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
+		const FBoxSphereBounds Local = Mesh->CalcBounds(FTransform::Identity);
+		if (Local.BoxExtent.GetMin() > 0.0)
+		{
+			const FTransform MT = Mesh->GetComponentTransform();
+			const FVector AxleLocal = MT.InverseTransformVectorNoScale(Axle);
+			const FVector Sc = MT.GetScale3D().GetAbs();
+			const FVector Half = Local.BoxExtent * Sc;
+			const int32 Ax = FMath::Abs(AxleLocal.X) >= FMath::Max(FMath::Abs(AxleLocal.Y), FMath::Abs(AxleLocal.Z)) ? 0 : (FMath::Abs(AxleLocal.Y) >= FMath::Abs(AxleLocal.Z) ? 1 : 2);
+			double Rad = 0.0;
+			for (int32 K = 0; K < 3; ++K)
+			{
+				if (K != Ax) Rad = FMath::Max(Rad, Half[K]);
+			}
+			// (Only a tyre's own: a mesh much off her spec's size is something else, keep the spec.)
+			if (Rad > 0.7 * Size.X && Rad < 1.4 * Size.X)
+			{
+				Size = FVector2D(Rad, FMath::Clamp(2.0 * Half[Ax], 0.5 * Size.Y, 1.6 * Size.Y));
+				Centre = MT.TransformPosition(Local.Origin);
+			}
+		}
+		L.TreadSize[I] = Size;
+		C->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Axle, FVector::UpVector).ToQuat(), Centre));
 		C->RegisterComponent();
 		C->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform);
 		L.Treads[I] = C;
@@ -154,7 +184,8 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump sat down in the grooves between the lugs
 	// (its middle 0.5 cm under the tread's face, 2.4 cm deep: packed level with the lugs and a little proud of them, as a caked tyre's; Si-Beast round 20, sunk 1.2 cm they could not be seen), as long as its
 	// slot round and as wide as its slot across, a bigger share of that the fuller the grooves (MudTreadPack).
-	const double Rcm = Wheel.Radius * 100.0, Wcm = FMath::Max(10.0, Wheel.Width * 100.0);
+	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
+	const double Rcm = TS.X, Wcm = TS.Y * 0.84; // (the tread's face: its shoulders round off)
 	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
 	const int32 Across = FMath::Clamp(FMath::RoundToInt(Wcm / 7.0), 2, 5);
 	const double Along = 2.0 * PI * Rcm / Round, Wide = Wcm / Across;
@@ -167,13 +198,19 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			const int32 Slot = A * Across + B;
 			const double Share = DeadIronSim::MudTreadPack(Slot + I * 1000, Packed);
 			if (Share <= 0.0) continue;
-			const double Ang = 2.0 * PI * (A + 0.5 * (B % 2)) / Round;
+			// Each its own: a little off its slot's middle, its own size (a groove holds a fat wad or a thin smear),
+			// down between the lugs, deeper toward the shoulders where the tyre rounds off.
+			const uint32 H = uint32(Slot + I * 1000) * 2654435761u;
+			const double H1 = double((H >> 8) & 1023u) / 1023.0, H2 = double((H >> 18) & 1023u) / 1023.0;
+			const double Ang = 2.0 * PI * (A + 0.5 * (B % 2) + 0.35 * (H1 - 0.5)) / Round;
 			const FVector Out(0.0, FMath::Sin(Ang), FMath::Cos(Ang));
 			const FVector Tan(0.0, FMath::Cos(Ang), -FMath::Sin(Ang));
-			const double X = (B + 0.5) * Wide - 0.5 * Wcm;
-			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat();
-			const FVector Scale(Along * 1.05 * Share / 100.0, Wide * 0.95 * Share / 100.0, 2.4 * FMath::Lerp(0.8, 1.0, Share) / 100.0);
-			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - 0.5), Scale));
+			const double X = (B + 0.5 + 0.3 * (H2 - 0.5)) * Wide - 0.5 * Wcm;
+			const double Edge = FMath::Square(FMath::Clamp(FMath::Abs(X) / (0.5 * Wcm), 0.0, 1.0));
+			const double Big = FMath::Lerp(0.55, 1.35, FMath::Frac(H1 * 7.13 + H2 * 3.71));
+			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat() * FQuat(FVector::UpVector, (H2 - 0.5) * 0.8);
+			const FVector Scale(Along * 1.15 * Share * Big / 100.0, Wide * 0.9 * Share * FMath::Lerp(0.7, 1.2, H2) / 100.0, 2.2 * FMath::Lerp(0.6, 1.0, Share) * FMath::Lerp(0.8, 1.15, H1) / 100.0);
+			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - 1.0 - 1.5 * Edge), Scale));
 			++Shown;
 		}
 	C->ClearInstances();

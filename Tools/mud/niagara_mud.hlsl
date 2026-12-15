@@ -830,8 +830,8 @@ if (sz > 0.0)
             // three clods and globs, one in ten of the spray, told as -60 - kind - size, its velocity slot that
             // wheel's hub from where it struck. The game draws it as a streak fanning up and back from the wheel on her side beside
             // it (FDIMudStuck::StrikeFan; the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape").)
-            // (A wheel's own mud striking the inside of its arch, within 1.9 of its radii of its hub, on a face looking
-            // down or back at the wheel: told as -90 - kind - size, its velocity slot the face's normal (x 100). The game
+            // (A wheel's own mud striking the inside of its arch, within 1.9 of its radii of its hub but clear of the tyre
+            // itself (past 1.08 radii) and above the hub, on a face looking down or back at the wheel: told as -90 - kind - size, its velocity slot the face's normal (x 100). The game
             // gathers it as a lump of mud there, or adds it to one (FDIMudClumps; the person, 15 Dec 2026: "a build
             // up of mud on the inside of the wheel arches ... physical objects of mud which gather"). Four in five
             // clods and globs, a quarter of the spray.)
@@ -847,7 +847,7 @@ if (sz > 0.0)
                 fanHub = U_Origin + f0.xyz;
                 float3 fd = hitAt - fanHub;
                 float fl = max(1.0, length(fd));
-                arch = fl < 1.9 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
+                arch = fl < 1.9 * fr && fl > 1.08 * fr && fd.z > 0.1 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
                 fan = !arch && dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
             }
             if (arch)
