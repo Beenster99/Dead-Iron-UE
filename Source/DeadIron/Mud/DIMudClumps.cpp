@@ -1,0 +1,238 @@
+// Mud that gathers as lumps, drawn: in the arches and packed in the treads (DIMudClumps.h).
+#include "Mud/DIMudClumps.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Vehicle/DITruck.h"
+
+namespace
+{
+// Tools/ue_build_mud.py: the flung mud's globs, about 100 cm across.
+const TCHAR* LumpPaths[3] = {TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"), TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2")};
+
+DeadIronSim::V3 ToV3(const FVector& V) { return DeadIronSim::V3(V.X, V.Y, V.Z); }
+FVector ToVec(const DeadIronSim::V3& V) { return FVector(V.x, V.y, V.z); }
+
+FTransform RootFrame(const ADITruck* Truck)
+{
+	// (Her root's frame without its scale: a lump's sums are in cm.)
+	FTransform T = Truck && Truck->GetRootComponent() ? Truck->GetRootComponent()->GetComponentTransform() : FTransform::Identity;
+	T.SetScale3D(FVector::OneVector);
+	return T;
+}
+
+UInstancedStaticMeshComponent* NewLumps(ADITruck* Truck, UStaticMesh* Mesh, const TCHAR* Name)
+{
+	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(Truck, MakeUniqueObjectName(Truck, UInstancedStaticMeshComponent::StaticClass(), Name));
+	C->SetStaticMesh(Mesh);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetCanEverAffectNavigation(false);
+	C->bReceivesDecals = false; // (her streaks' decals reach a few cm in: not onto these)
+	C->SetCastShadow(true);
+	C->SetMobility(EComponentMobility::Movable);
+	return C;
+}
+} // namespace
+
+void FDIMudClumps::Start()
+{
+	for (int32 I = 0; I < 3; ++I)
+		Meshes[I].Reset(LoadObject<UStaticMesh>(nullptr, LumpPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet));
+}
+
+FDIMudClumps::FTruckLumps& FDIMudClumps::LumpsOf(ADITruck* Truck)
+{
+	FTruckLumps& L = Trucks.FindOrAdd(uint64(Truck->GetUniqueID()));
+	L.Truck = Truck;
+	return L;
+}
+
+void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At, const FVector& Normal, double SizeCm)
+{
+	if (!Truck || !Ready()) return;
+	const FTransform R = RootFrame(Truck);
+	const double HeightM = Truck->DesignFrame().InverseTransformPosition(At).Z / 100.0;
+	Model.Add(uint64(Truck->GetUniqueID()), WheelNo, ToV3(R.InverseTransformPosition(At)), ToV3(R.InverseTransformVectorNoScale(Normal.GetSafeNormal(1e-3, -FVector::UpVector))),
+		SizeCm, HeightM);
+	LumpsOf(Truck).bDirty = true;
+	++Strikes;
+}
+
+void FDIMudClumps::WashTruck(const ADITruck* Truck, double LoM, double HiM, double Keep)
+{
+	if (!Truck) return;
+	Model.WashTruck(uint64(Truck->GetUniqueID()), LoM, HiM, Keep);
+	if (FTruckLumps* L = Trucks.Find(uint64(Truck->GetUniqueID()))) L->bDirty = true;
+}
+
+void FDIMudClumps::WashNear(const FVector& At, double RadiusCm, double Keep)
+{
+	for (auto& It : Trucks)
+	{
+		ADITruck* T = It.Value.Truck.Get();
+		if (!T) continue;
+		Model.WashNear(It.Key, ToV3(RootFrame(T).InverseTransformPosition(At)), RadiusCm, Keep);
+		It.Value.bDirty = true;
+	}
+}
+
+void FDIMudClumps::DrawArches(FTruckLumps& L)
+{
+	ADITruck* T = L.Truck.Get();
+	USceneComponent* Root = T ? T->GetRootComponent() : nullptr;
+	if (!Root) return;
+	TArray<FTransform> Each[3];
+	const uint64 Id = uint64(T->GetUniqueID());
+	for (const DeadIronSim::FMudClump& K : Model.Clumps())
+	{
+		if (K.Truck != Id) continue;
+		// Sat on the face it struck, half sunk into it (a lump of wet mud slumps onto what it hangs from), turned
+		// its own way, a little flattened against the face.
+		const FVector N = ToVec(K.Normal).GetSafeNormal(1e-3, -FVector::UpVector);
+		const double S = K.SizeCm / 100.0;
+		const double Spin = K.Seed * 360.0;
+		const FQuat Q = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::DegreesToRadians(Spin));
+		const FVector Scale(S * FMath::Lerp(0.85, 1.2, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.8, 1.1, FMath::Frac(K.Seed * 3.17)), S * 0.6);
+		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, ToVec(K.At) + N * (0.15 * K.SizeCm), Scale));
+	}
+	for (int32 I = 0; I < 3; ++I)
+	{
+		UInstancedStaticMeshComponent* C = L.Arch[I].Get();
+		if (!C && Each[I].Num() > 0)
+		{
+			C = NewLumps(T, Meshes[I].Get(), TEXT("MudArchLumps"));
+			C->SetupAttachment(Root);
+			C->SetUsingAbsoluteScale(true);
+			C->RegisterComponent();
+			L.Arch[I] = C;
+		}
+		if (!C) continue;
+		C->ClearInstances();
+		if (Each[I].Num() > 0) C->AddInstances(Each[I], false);
+	}
+}
+
+void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, double Packed)
+{
+	if (!Truck || !Ready() || Wheel.Radius <= 0.f) return;
+	FTruckLumps& L = LumpsOf(Truck);
+	if (L.Treads.Num() <= I)
+	{
+		L.Treads.SetNum(I + 1);
+		L.TreadPacked.SetNum(I + 1);
+		L.TreadShown.SetNum(I + 1);
+		for (int32 J = 0; J <= I; ++J)
+			if (L.TreadPacked[J] == 0.0 && !L.Treads[J].IsValid()) L.TreadPacked[J] = -1.0;
+	}
+	Packed = FMath::Clamp(Packed, 0.0, 1.0);
+	// (Drawn again only as its packing changes: a few times as a bog fills it, not every frame.)
+	if (L.TreadPacked[I] >= 0.0 && FMath::Abs(Packed - L.TreadPacked[I]) < 0.03) return;
+	UInstancedStaticMeshComponent* C = L.Treads[I].Get();
+	UStaticMeshComponent* Mesh = Truck->WheelMesh(I);
+	if (!C)
+	{
+		// (None till its grooves first hold some.)
+		if (Packed < 0.15 || !Mesh) return;
+		C = NewLumps(Truck, Meshes[1].Get(), TEXT("MudTreadLumps"));
+		// Its frame: at the hub, X along the axle, Z up; then carried by the wheel's own mesh, turning and steering
+		// with it (whichever way round it stands now: its lumps go all round).
+		const FVector Fwd = Wheel.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
+		const FVector Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
+		C->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Axle, FVector::UpVector).ToQuat(), Wheel.Hub));
+		C->RegisterComponent();
+		C->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform);
+		L.Treads[I] = C;
+	}
+	L.TreadPacked[I] = Packed;
+	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump sat down in the grooves between the lugs
+	// (its middle 1.2 cm under the tread's face, 2.4 cm deep, so the lugs' tops show through it), as long as its
+	// slot round and as wide as its slot across, a bigger share of that the fuller the grooves (MudTreadPack).
+	const double Rcm = Wheel.Radius * 100.0, Wcm = FMath::Max(10.0, Wheel.Width * 100.0);
+	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
+	const int32 Across = FMath::Clamp(FMath::RoundToInt(Wcm / 7.0), 2, 5);
+	const double Along = 2.0 * PI * Rcm / Round, Wide = Wcm / Across;
+	TArray<FTransform> Each;
+	Each.Reserve(Round * Across);
+	int32 Shown = 0;
+	for (int32 A = 0; A < Round; ++A)
+		for (int32 B = 0; B < Across; ++B)
+		{
+			const int32 Slot = A * Across + B;
+			const double Share = DeadIronSim::MudTreadPack(Slot + I * 1000, Packed);
+			if (Share <= 0.0) continue;
+			const double Ang = 2.0 * PI * (A + 0.5 * (B % 2)) / Round;
+			const FVector Out(0.0, FMath::Sin(Ang), FMath::Cos(Ang));
+			const FVector Tan(0.0, FMath::Cos(Ang), -FMath::Sin(Ang));
+			const double X = (B + 0.5) * Wide - 0.5 * Wcm;
+			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat();
+			const FVector Scale(Along * 1.05 * Share / 100.0, Wide * 0.95 * Share / 100.0, 2.4 * FMath::Lerp(0.8, 1.0, Share) / 100.0);
+			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - 1.2), Scale));
+			++Shown;
+		}
+	C->ClearInstances();
+	if (Each.Num() > 0) C->AddInstances(Each, false);
+	C->SetVisibility(Each.Num() > 0);
+	L.TreadShown[I] = Shown;
+}
+
+void FDIMudClumps::Tick(double Dt)
+{
+	for (const int32 Id : Model.TakeRemoved()) (void)Id; // (drawn again with her arch below)
+	(void)Model.TakeDirty();
+	DrawClock += Dt;
+	if (DrawClock < 0.25) return;
+	DrawClock = 0.0;
+	for (auto It = Trucks.CreateIterator(); It; ++It)
+	{
+		if (!It.Value().Truck.IsValid())
+		{
+			// (Her gone: her lumps with her; her components went with her.)
+			Model.Forget(It.Key());
+			It.RemoveCurrent();
+			continue;
+		}
+		if (It.Value().bDirty)
+		{
+			It.Value().bDirty = false;
+			DrawArches(It.Value());
+		}
+	}
+}
+
+void FDIMudClumps::Clear()
+{
+	for (auto& It : Trucks)
+	{
+		for (int32 I = 0; I < 3; ++I)
+			if (UInstancedStaticMeshComponent* C = It.Value.Arch[I].Get()) C->DestroyComponent();
+		for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& W : It.Value.Treads)
+			if (UInstancedStaticMeshComponent* C = W.Get()) C->DestroyComponent();
+		Model.Forget(It.Key);
+	}
+	Trucks.Reset();
+}
+
+int32 FDIMudClumps::TreadLumps() const
+{
+	int32 N = 0;
+	for (const auto& It : Trucks)
+		for (const int32 S : It.Value.TreadShown) N += S;
+	return N;
+}
+
+FString FDIMudClumps::Describe() const
+{
+	FString ByWheel;
+	TMap<int32, int32> Count;
+	TMap<int32, double> Biggest;
+	for (const DeadIronSim::FMudClump& K : Model.Clumps())
+	{
+		Count.FindOrAdd(K.Wheel)++;
+		double& B = Biggest.FindOrAdd(K.Wheel);
+		B = FMath::Max(B, K.SizeCm);
+	}
+	for (const auto& It : Count) ByWheel += FString::Printf(TEXT(" w%d %d (biggest %.0f cm)"), It.Key, It.Value, Biggest.FindRef(It.Key));
+	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d grown on),%s; %d packed in her treads%s"), ArchLumps(), Strikes, Model.Grown(),
+		ByWheel.IsEmpty() ? TEXT(" none by wheel") : *ByWheel, TreadLumps(), Ready() ? TEXT("") : TEXT(", NO SM_MudGlob meshes"));
+}

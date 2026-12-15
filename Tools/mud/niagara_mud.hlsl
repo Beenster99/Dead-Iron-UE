@@ -830,7 +830,13 @@ if (sz > 0.0)
             // three clods and globs, one in ten of the spray, told as -60 - kind - size, its velocity slot that
             // wheel's hub from where it struck. The game draws it as a streak fanning up and back from the wheel on her side beside
             // it (FDIMudStuck::StrikeFan; the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape").)
+            // (A wheel's own mud striking the inside of its arch, within 1.9 of its radii of its hub, on a face looking
+            // down or back at the wheel: told as -90 - kind - size, its velocity slot the face's normal (x 100). The game
+            // gathers it as a lump of mud there, or adds it to one (FDIMudClumps; the person, 15 Dec 2026: "a build
+            // up of mud on the inside of the wheel arches ... physical objects of mud which gather"). Four in five
+            // clods and globs, a quarter of the spray.)
             bool fan = false;
+            bool arch = false;
             float3 fanHub = float3(0.0, 0.0, 0.0);
             if (what == 1 && st.x > -0.5 && kind <= 2)
             {
@@ -840,9 +846,13 @@ if (sz > 0.0)
                 float fr = max(f0.w, 10.0);
                 fanHub = U_Origin + f0.xyz;
                 float3 fd = hitAt - fanHub;
-                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
+                float fl = max(1.0, length(fd));
+                arch = fl < 1.9 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
+                fan = !arch && dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
             }
-            if (fan)
+            if (arch)
+                Export.ExportParticleData(true, hitAt, -90.0 - (float)kind - min(0.95, sz * 5.0), n * 100.0, told);
+            else if (fan)
                 Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);
             else if (what == 1 && herDecal)
                 Export.ExportParticleData(true, hitAt, -30.0 - (float)(herFace * 3 + kind) - min(0.95, sz * 5.0), v, told);
@@ -985,10 +995,17 @@ if (t0.x > 0.5 && t0.w < 0.0)
         float hn = frac(sin(dot(float2(floor(x / 6.0), s), float2(41.13, 17.71))) * 24634.6345);
         float reach = 1.0 - load * lerp(0.32, 0.5, hn);
         pack = smoothstep(reach - 0.04, reach + 0.04, rr) * lerp(0.55, 0.9, hn);
+        // (And the whole wall, from its rim's edge out, once the tread has been in the mud at all (the person, 15 Dec
+        // 2026: "the whole of a tyre wall becomes brown with mud when only part of it was submerged"): every part of
+        // the wall goes under on its way round, and what isn't dipped is smeared and spattered from the tread.
+        // Thinner toward the rim.)
+        float whole = smoothstep(0.5, 0.58, rr) * smoothstep(0.04, 0.2, load);
+        pack = max(pack, whole * lerp(0.6, 0.95, hn) * lerp(0.75, 1.0, saturate((rr - 0.5) / 0.5)));
         // (The rim's dish, inside about 0.55 of the radius: spots, where the load is heavy.)
         if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * 0.6);
     }
-    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : load) * pack * lerp(0.45, 1.15, hsh);
+    // (A wall that has been in the mud reads as mud all over, not a faint film: at least half a coat.)
+    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : max(load, 0.5 * smoothstep(0.04, 0.2, load))) * pack * lerp(0.45, 1.15, hsh);
     if (target > c.x + 0.02)
     {
         c.x = lerp(c.x, target, rt.x);

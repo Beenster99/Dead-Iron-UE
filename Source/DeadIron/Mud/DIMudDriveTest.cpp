@@ -737,6 +737,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			const ADIFlungMud* Drawn = TActorIterator<ADIFlungMud>(GetWorld()) ? *TActorIterator<ADIFlungMud>(GetWorld()) : nullptr;
 			const int32 OnWall = Drawn ? Drawn->Stuck().Count() : 0;
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Stuck().Describe() : TEXT("no flung mud"));
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Clumps().Describe() : TEXT("no flung mud"));
 			const int32 Least = FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveRealGround")) ? 3 : 50;
 			if (!Wall || OnWall < Least)
 			{
