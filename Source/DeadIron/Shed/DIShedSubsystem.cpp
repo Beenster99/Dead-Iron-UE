@@ -163,6 +163,10 @@ const DeadIronShed::Offer* UDIShedSubsystem::Find(FName Kind)
 	const std::string K = TCHAR_TO_UTF8(*Kind.ToString());
 	for (const DeadIronShed::Offer& O : Offers())
 		if (O.Kind == K) return &O;
+	// (A variant that replaced its base kind, asked for by its own old line id: "surveyor3" is the Surveyor's line.)
+	if (const DeadIronV3::Variant* V = DeadIronV3::FindByOffer(ADITruck::Variants(), K); V && V->bOnly)
+		for (const DeadIronShed::Offer& O : Offers())
+			if (O.Kind == V->Kind) return &O;
 	return nullptr;
 }
 

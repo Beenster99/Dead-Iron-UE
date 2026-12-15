@@ -19,6 +19,7 @@ std::vector<Variant> ReadVariants(const DeadIronSim::Json& Pilot, std::vector<st
 		V.Name = KV.second.Str("name", V.Offer);
 		V.bMech = KV.second.Bool("mech", false);
 		V.bAudio = KV.second.Bool("audio", false);
+		V.bOnly = KV.second.Bool("only", false);
 		if (V.Kind.empty() || V.Offer.empty() || V.Offer == V.Kind)
 		{
 			if (Bad) Bad->push_back(V.Id);
@@ -40,6 +41,13 @@ const Variant* FindByOffer(const std::vector<Variant>& All, const std::string& O
 {
 	for (const Variant& V : All)
 		if (V.Offer == Offer) return &V;
+	return nullptr;
+}
+
+const Variant* OnlyFor(const std::vector<Variant>& All, const std::string& Kind)
+{
+	for (const Variant& V : All)
+		if (V.bOnly && V.Kind == Kind) return &V;
 	return nullptr;
 }
 } // namespace DeadIronV3

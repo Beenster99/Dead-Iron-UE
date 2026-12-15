@@ -127,11 +127,11 @@
    "src": "e54edb31ba8fe6b7"
   },
   "bumper": {
-   "area_m2": 2.984,
-   "cover": 0.155,
-   "glb": "1eb9e2e4658ae6b4",
+   "area_m2": 3.8039,
+   "cover": 0.197,
+   "glb": "228afe5ff88991bc",
    "res": 2048,
-   "src": "bf35e23149180820"
+   "src": "7271477330c893ba"
   },
   "cabBack": {
    "area_m2": 17.68,
@@ -302,18 +302,18 @@
    "src": "7bfe8ca3747f2230"
   },
   "fixed": {
-   "area_m2": 92.8746,
-   "cover": 0.477,
-   "glb": "9f6a928d3882e2ba",
+   "area_m2": 95.2239,
+   "cover": 0.479,
+   "glb": "f04f015fc57dea55",
    "res": 4096,
-   "src": "6b25461740b352cb"
+   "src": "ddb2a74856d4c560"
   },
   "fixtures": {
-   "area_m2": 6.7717,
-   "cover": 0.35,
-   "glb": "053a97a58fb7a0f0",
+   "area_m2": 2.3367,
+   "cover": 0.129,
+   "glb": "2dea94a70bdb8827",
    "res": 2048,
-   "src": "58e24b76c1b42f38"
+   "src": "1e7f4e2efe246b88"
   },
   "fuelFilter": {
    "area_m2": 0.147,
@@ -714,12 +714,26 @@
    "res": 64,
    "src": "5e4d72355cc7d08e"
   },
-  "lockers": {
-   "area_m2": 24.3873,
+  "lockerDoorL": {
+   "area_m2": 2.845,
    "cover": 0.368,
-   "glb": "8ac2b6f78f34a771",
+   "glb": "f189f7df28c57dc7",
+   "res": 1024,
+   "src": "827e38c3af637314"
+  },
+  "lockerDoorR": {
+   "area_m2": 2.845,
+   "cover": 0.373,
+   "glb": "beb299a0443004ed",
+   "res": 1024,
+   "src": "7564cfb54a1443d8"
+  },
+  "lockers": {
+   "area_m2": 29.608,
+   "cover": 0.47,
+   "glb": "ed6649c86d66dc96",
    "res": 2048,
-   "src": "dd6169d154c09812"
+   "src": "f388ff0d4de69ab9"
   },
   "masterCylinder": {
    "area_m2": 0.0653,
@@ -890,11 +904,11 @@
    "src": "e72abbbb269c0a35"
   },
   "shell": {
-   "area_m2": 17.5264,
-   "cover": 0.336,
-   "glb": "cbf5aabb5293846a",
+   "area_m2": 15.1393,
+   "cover": 0.462,
+   "glb": "2820cb9e562277ff",
    "res": 2048,
-   "src": "162e87553bb280f8"
+   "src": "9691ab363aeb07bb"
   },
   "shoes0": {
    "area_m2": 0.3313,
@@ -944,6 +958,20 @@
    "glb": "77d7995082984d87",
    "res": 512,
    "src": "56125b31c80ecbdd"
+  },
+  "spareCarrier": {
+   "area_m2": 2.9797,
+   "cover": 0.274,
+   "glb": "8cd3ac2ab386ff0e",
+   "res": 1024,
+   "src": "6d826b61d5e3ec25"
+  },
+  "spareWheel": {
+   "area_m2": 9.2817,
+   "cover": 0.371,
+   "glb": "40f13af1da3858d0",
+   "res": 2048,
+   "src": "183204347622c553"
   },
   "spring0": {
    "area_m2": 0.8897,
@@ -1401,46 +1429,60 @@
    "src": "326860e0cd614359"
   },
   "upg_surveyorJib": {
-   "area_m2": 2.1258,
-   "cover": 0.419,
-   "glb": "eb2347111b25e0aa",
+   "area_m2": 3.1748,
+   "cover": 0.633,
+   "glb": "4d213018d38ba051",
    "res": 1024,
-   "src": "a01ea98ec9e93f85"
+   "src": "dc773aab574dcfde"
   },
   "upg_surveyorJib_boom": {
-   "area_m2": 2.0376,
-   "cover": 0.398,
-   "glb": "ff0590a415634897",
+   "area_m2": 2.46,
+   "cover": 0.497,
+   "glb": "8c8ad8353cb79d51",
    "res": 1024,
-   "src": "7da0e607459f5848"
+   "src": "fed4480067dcd181"
   },
   "upg_surveyorJib_column": {
-   "area_m2": 4.83,
-   "cover": 0.236,
-   "glb": "a38943ba15038a7e",
+   "area_m2": 6.1102,
+   "cover": 0.226,
+   "glb": "4d0e7d17dafb1ccb",
    "res": 2048,
-   "src": "3f23fbe942635e5c"
+   "src": "2dcd0a615d0b97c1"
   },
   "upg_surveyorJib_head": {
-   "area_m2": 0.4766,
-   "cover": 0.379,
-   "glb": "636d018eb7eb6d1a",
+   "area_m2": 0.5636,
+   "cover": 0.475,
+   "glb": "e895b5d8659fd683",
    "res": 512,
-   "src": "07d8ac6d03071dc7"
+   "src": "6d39d07d27708522"
+  },
+  "upg_surveyorJib_ram": {
+   "area_m2": 0.4854,
+   "cover": 0.387,
+   "glb": "a6853341a21ce9d9",
+   "res": 512,
+   "src": "1635691f8d29a40b"
+  },
+  "upg_surveyorJib_rod": {
+   "area_m2": 0.2558,
+   "cover": 0.206,
+   "glb": "ceaa7475862e9cf1",
+   "res": 512,
+   "src": "3a5dcab639fabd74"
   },
   "upg_surveyorJib_stage1": {
-   "area_m2": 1.7308,
-   "cover": 0.34,
-   "glb": "229b5b14ae11bb76",
+   "area_m2": 1.7577,
+   "cover": 0.354,
+   "glb": "2d38b5dd04e7232d",
    "res": 1024,
-   "src": "ccd3436434191088"
+   "src": "68e06e50c83128d1"
   },
   "upg_surveyorJib_stage2": {
-   "area_m2": 1.5104,
-   "cover": 0.296,
-   "glb": "2cf565a220b4f40b",
+   "area_m2": 1.4678,
+   "cover": 0.299,
+   "glb": "0a154e69366acabf",
    "res": 1024,
-   "src": "5ed82f1c1479d444"
+   "src": "50779b026e6aa9a5"
   },
   "upg_tiltGauge": {
    "area_m2": 0.0271,

@@ -596,6 +596,235 @@
     "added"
    ],
    "why": "V3 M7b (Docs/V3.md): the Surveyor III's air-assisted brakes, from the research workbook (F068 air compressor, F069 air line). New bolted addon parts airCompressor, airTank and airLine: off every plain Surveyor, on the Surveyor III as it comes."
+  },
+  {
+   "part": "spareCarrier",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "spareWheel",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel4",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel5",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "upgradeAllowanceKg"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places. What she may carry in upgrades is counted afresh."
+  },
+  {
+   "part": "lockerDoorL",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The side lockers should be functional, allowing the user to open them independently, put stuff in and to close them\". Each side's door is a part of its own on a piano hinge along its top (Dead Iron drew them as plates in fixtures)."
+  },
+  {
+   "part": "lockerDoorR",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The side lockers should be functional, allowing the user to open them independently, put stuff in and to close them\". Each side's door is a part of its own on a piano hinge along its top (Dead Iron drew them as plates in fixtures)."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_winchUprated",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_winchHeavy",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "points",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
+  },
+  {
+   "part": "upg_surveyorJib",
+   "fields": [
+    "bounds",
+    "outline",
+    "surfaces",
+    "tags",
+    "crane",
+    "moving"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"There needs to be an UP and DOWN for the crane\". Her jib (standard on the III) remade: a boxed post on a slewing ring, a box boom pinned at its top with two stages and a sheave head, and a luffing ram."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille. A chequer step plate over the winch (one Jump from in front onto the bonnet)."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "tags",
+    "surfaces"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: Its paint (the empty tool clamps and old locker door plates) is gone."
+  },
+  {
+   "part": "lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: lockers: a shelf in each compartment and a drip rail over each door."
   }
  ],
  "addSurfaces": [

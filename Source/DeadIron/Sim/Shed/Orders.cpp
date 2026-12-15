@@ -80,6 +80,15 @@ void AddVariants(std::vector<Offer>& Offers, const std::vector<DeadIronV3::Varia
 		auto Base = std::find_if(Offers.begin(), Offers.end(), [&](const Offer& O) { return O.Base.empty() && O.Kind == V.Kind && !O.bCrane; });
 		if (Base == Offers.end()) continue;
 		if (std::any_of(Offers.begin(), Offers.end(), [&](const Offer& O) { return O.Kind == V.Offer; })) continue;
+		if (V.bOnly)
+		{
+			// (It replaced its base kind: the base kind's own line, under its name, carrying it. The line keeps
+			// the base kind's id, so every order, price and save that names the kind still finds it.)
+			Base->Variant = V.Id;
+			SplitName(V.Name, Base->Name, Base->About);
+			if (Base->Name.empty()) Base->Name = V.Offer;
+			continue;
+		}
 		Offer O;
 		O.Kind = V.Offer;
 		O.Base = V.Kind;
