@@ -1357,6 +1357,16 @@ def import_small(src, dest, name, what):
             unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(mesh, ns, True)
     except Exception as e:
         log("%s: couldn't turn Nanite off (%s)" % (what, e))
+    # (Drawn as instances: the glb's own materials need the instanced usage, or the game draws the default
+    # material on them. 0.17.0 logged it for wheel_nut/Materials/zinc_plated_steel.)
+    for sm in mesh.get_editor_property("static_materials") or []:
+        mi = sm.get_editor_property("material_interface")
+        base = mi.get_base_material() if mi else None
+        if base and not base.get_editor_property("used_with_instanced_static_meshes"):
+            try_set(base, "used_with_instanced_static_meshes", True)
+            unreal.MaterialEditingLibrary.recompile_material(base)
+            unreal.EditorAssetLibrary.save_loaded_asset(base)
+            log("%s: %s now used with instanced meshes" % (what, base.get_path_name()))
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     b = mesh.get_bounding_box()
     log("%s -> %s: %.1f x %.1f x %.1f cm" % (what, path, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z))

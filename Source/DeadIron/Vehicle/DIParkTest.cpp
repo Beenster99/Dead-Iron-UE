@@ -50,14 +50,27 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 	if (KickAt < 0)
 	{
 		// Getting ready: the pause with her awake (handbrake off, on the flat), the bolt with her resting.
+		UDITeardownComponent* Jk = KickStep == 1 ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
 		if (!bKickBusy)
 		{
 			Controls(KickStep != 0);
 			bKickBusy = true;
 			StageAt = Age;
+			// (The bolt with her front left wheel jacked off the ground, as a player undoes its nuts: 15 Dec, the
+			// person's Scout jumped as a nut came off on the jack, the falling nut taken for ground under the wheel.)
+			if (Jk)
+			{
+				const FString Why = Jk->HostJack(0, true);
+				UE_LOG(LogDeadIron, Display, TEXT("park test: %s: jack under wheel 0: %s"), *Name, Why.IsEmpty() ? TEXT("set") : *Why);
+			}
 			return;
 		}
-		const bool bReady = KickStep == 0 ? (In > 3.0 && !T->bResting) : T->bResting;
+		// (Pumped up until the wheel hangs clear of the floor, or 35 cm: the 12 cm first tried left the
+		// Scout's tyre on the ground, its springs stretching, and the nut never fell under it.)
+		const bool bHangs = T->SimState() && !T->SimState()->Wheels.empty() && !T->SimState()->Wheels[0].Contact;
+		const bool bJacked = !Jk || Jk->JackLift(0) < 0.f || Jk->JackLift(0) >= 0.35f || (bHangs && Jk->JackLift(0) >= 0.05f);
+		if (Jk && !bJacked) Jk->HostPumpJack(0, 1.f, DeltaSeconds);
+		const bool bReady = KickStep == 0 ? (In > 3.0 && !T->bResting) : (T->bResting && bJacked);
 		if (!bReady)
 		{
 			if (In > 20.0)
@@ -145,14 +158,18 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 					if (Pl.Wheel == 0 && !Pl.Bolts.empty()) { Wheel = &Pl; break; }
 			// (A tracked machine has no wheel nuts to undo.)
 			if (!Wheel) { Pass(Name + TEXT(" (no wheel with nuts in her register: tracks)")); KickAt = -1; bKickBusy = false; KickStep++; return; }
-			const FString Why = !Wheel ? FString(TEXT("no wheel with nuts in her register")) : Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
+			// (Every nut of the wheel, as the person did: more of them fall under it.)
+			FString Why = Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
+			for (int32 b = 1; Why.IsEmpty() && b < int32(Wheel->Bolts.size()); b++)
+				Td->HostTurnBolt(FName(TEXT("Wheel0")), b, true, DeadIronWorkshop::ToolFor(*Wheel));
 			if (!Why.IsEmpty())
 			{
 				Fail(Name, TEXT("the nut wouldn't come undone: ") + Why);
 				Next();
 				return;
 			}
-			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: Wheel0 nut 0 undone (her Z %.1f, %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: Wheel0 nuts undone (her Z %.1f, %s, jack up %.0f cm, wheel 0 %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"),
+				Td->JackLift(0) * 100.f, T->SimState() && !T->SimState()->Wheels.empty() && T->SimState()->Wheels[0].Contact ? TEXT("on the ground") : TEXT("hanging"));
 		}
 		KickAt = In;
 		return;
@@ -213,6 +230,13 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 	if (WorstRise > 3.0 || WorstVz > 8.0 || Drift > 10.0) Fail(Name, TEXT("she was kicked: ") + Seen);
 	else Pass(Name + TEXT(" (") + Seen + TEXT(")"));
 	if (KickStep == 3) DITruckPhysics::WatchContacts(nullptr);
+	// (The bolt's jack let down and taken away: the next steps stand her on her four wheels.)
+	if (KickStep == 1)
+		if (UDITeardownComponent* Jk = T->FindComponentByClass<UDITeardownComponent>(); Jk && Jk->JackLift(0) >= 0.f)
+		{
+			Jk->HostPumpJack(0, -1.f, 1000.f);
+			Jk->HostJack(0, false);
+		}
 	KickAt = -1;
 	bKickBusy = false;
 	if (++KickStep > LastKick) Next();

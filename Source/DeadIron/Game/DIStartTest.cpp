@@ -232,6 +232,15 @@ bool ADIStartTest::StandAndLook(APawn* Me, const FVector& Look, const FVector& F
 	return bMoved;
 }
 
+void ADIStartTest::LookAtJack(APawn* Me, const UDITeardownComponent* TD) const
+{
+	const UStaticMeshComponent* J = TD ? TD->JackMeshAt(JackPlace) : nullptr;
+	AController* C = Me ? Me->GetController() : nullptr;
+	if (!J || !C) return;
+	const FVector At = J->Bounds.Origin + FVector(0, 0, J->Bounds.BoxExtent.Z * 0.3);
+	C->SetControlRotation((At - Me->GetPawnViewLocation()).Rotation());
+}
+
 bool ADIStartTest::OnScreen(const UPrimitiveComponent* C) const
 {
 	APlayerController* P = PC();
@@ -491,7 +500,10 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				Go(EStep::StandFetch);
 				return;
 			}
-			Key(EDIKey::AltWork, true);
+			// Let down and taken away with empty hands, looking at the jack itself (the person, 2026-12-15: a jack
+			// set under the Scout couldn't be let down or picked up at all, with the jack in hand or none).
+			if (UDIKitComponent* K = UDIKitComponent::Of(Me)) K->ServerEmptyHands();
+			bLowering = false;
 			Go(EStep::JackDown);
 		}
 		return;
@@ -499,31 +511,57 @@ void ADIStartTest::Tick(float DeltaSeconds)
 	case EStep::JackDown:
 	{
 		UDITeardownComponent* TD = Teardown();
+		LookAtJack(Me, TD);
+		if (!bLowering)
+		{
+			if (StepAge < 1.0) return;
+			if (HintSays(TEXT("The jack under")) && HintSays(TEXT("let it down")))
+			{
+				Key(EDIKey::AltWork, true);
+				bLowering = true;
+			}
+			else if (StepAge > 4.0) Fail(TEXT("start:jack-down"), TEXT("empty-handed at the jack, nothing says Right mouse lets it down (") + Hints() + TEXT(")"));
+			return;
+		}
 		if (TD->JackLift(JackPlace) <= 0.005f)
 		{
 			Key(EDIKey::AltWork, false);
-			Tap(EDIKey::Interact);
+			bLowering = false;
 			Go(EStep::JackAway);
 		}
-		else if (StepAge > 10.0)
+		else if (StepAge > 12.0)
 		{
 			Key(EDIKey::AltWork, false);
-			Fail(TEXT("start:jack-down"), TEXT("10 s and she wasn't let down"));
+			Fail(TEXT("start:jack-down"), FString::Printf(TEXT("empty-handed, Right mouse held 10 s left it up %.0f cm"), TD->JackLift(JackPlace) * 100.f));
 		}
 		return;
 	}
 	case EStep::JackAway:
 	{
 		UDITeardownComponent* TD = Teardown();
+		LookAtJack(Me, TD);
 		if (StepAge < 0.5) return;
+		if (StepAge < 0.6)
+		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(1)) return;
+			if (!HintSays(TEXT("take it away")))
+			{
+				Fail(TEXT("start:jack-away"), TEXT("empty-handed at the jack let down, nothing says Left mouse takes it away (") + Hints() + TEXT(")"));
+				return;
+			}
+			Tap(EDIKey::Work);
+			return;
+		}
 		if (!TD->HasJack(JackPlace))
 		{
 			Pass(TEXT("start:jack-down"));
+			Pass(TEXT("start:jack-away (empty hands)"));
 			if (UDIKitComponent* K = UDIKitComponent::Of(Me)) K->ServerEmptyHands();
 			if (!StandAtDoor(Me, T)) Fail(TEXT("start:door"), TEXT("couldn't stand at her driver's door"));
 			else Go(EStep::Door);
 		}
-		else if (StepAge > 3.0) Fail(TEXT("start:jack-down"), TEXT("let down, E didn't take the jack away"));
+		else if (StepAge > 3.0) Fail(TEXT("start:jack-away"), TEXT("empty-handed, Left mouse at the jack let down didn't take it away (") + Hints() + TEXT(")"));
 		return;
 	}
 	case EStep::StandFetch:

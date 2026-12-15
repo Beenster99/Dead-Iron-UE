@@ -536,7 +536,17 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	// or beside it (a service point's claim leads its own distance by 30 cm, Fix/DIFixHands ClaimLead): 0.9.0's
 	// torque check held the right mouse on a bed side's bolt and it never went in. A claim at 0 (hands busy
 	// with something) still wins.
-	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist && !FixingWins(Kit->ClaimedAim())) return;
+	// A jack set under her that the look meets is the workshop's, whatever else claims the wheel or the panel
+	// behind it: its model has no collision, so the look went through it to her tyre, and the wheel's own
+	// service point (Fix/DIFixHands, 30 cm lead) or a bend there (Repair/) took the aim; the jack offered nothing,
+	// with the jack in hand or none (the person, 2026-12-15: "I WAS NOT ABLE TO UNSTICK THIS JACK FROM UNDER THE
+	// SCOUT"; "it seemed to connect to the car permanently").
+	UDITeardownComponent* JackT = nullptr;
+	int32 JackPlace = -1;
+	double JackD = 0.0;
+	const bool bJackSeen = !Held && !Crane && SetJackSeen(double(Reach) + 60.0, JackT, JackPlace, JackD);
+	const bool bJackTool = InHand == EDIWorkTool::Jack || InHand == EDIWorkTool::Hands;
+	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist && !FixingWins(Kit->ClaimedAim()) && !(bJackSeen && bJackTool)) return;
 	const bool bUse = DI_PRESSED(Work);
 	const bool bUseHeld = DI_DOWN(Work);
 	const bool bAltHeld = DI_DOWN(AltWork);
@@ -597,7 +607,15 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	const ADILoosePart* HeldBefore = Held;
 	switch (InHand)
 	{
-	case EDIWorkTool::Hands: UseHands(Dt, bUse, bUseHeld, bE, bShared); break;
+	case EDIWorkTool::Hands:
+		// (Empty hands at a set jack nearer than her part behind it: the jack's release and taking it away.)
+		if (bJackSeen && JackD <= double(Aim.Dist) + 5.0) SendPump(JackT, JackPlace, WorkSetJack(JackT, JackPlace, Dt, bUseHeld, bAltHeld, bE || bUse, bShared, true));
+		else
+		{
+			if (PumpSent != 0.f) SendPump(PumpOn.Get(), PumpWheel, 0.f);
+			UseHands(Dt, bUse, bUseHeld, bAltHeld, bE, bShared);
+		}
+		break;
 	case EDIWorkTool::Spanner:
 	case EDIWorkTool::Screwdriver:
 	case EDIWorkTool::Impact: UseBolts(Dt, bUse, bUseHeld, bAltHeld); break;
@@ -606,6 +624,10 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	case EDIWorkTool::Other: break;
 	default: UseSpray(Dt, bUseHeld, bPureE); break;
 	}
+	// Another tool in hand at a set jack: say what works it.
+	if (bJackSeen && !bJackTool && Prompt.IsEmpty() && JackD <= double(Aim.Dist) + 5.0)
+		Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   (take the jack in hand, or empty your hands, to let it down or take it away)"),
+			*JackT->JackPlaceName(JackPlace), JackT->JackLift(JackPlace) * 100.f);
 	// Carrying a part: left mouse (not used to fit or hang it) or G puts it down at the square.
 	// (Held up to work on, left mouse sprays: only G puts it down, in front of you.)
 	// A click the workshop used (a part taken off or picked up) is nobody else's this frame: 0.11.0 took the axle
@@ -770,7 +792,7 @@ void UDIWorkshopHands::TickDust(float Dt)
 	DIAuthoredFx::Wake(SandDust, bSanding, DustQuiet, Dt, 6.0);
 }
 
-void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared)
+void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bAltHeld, bool bE, bool bShared)
 {
 	UDITeardownComponent* T = Aim.Truck.Get();
 	if (Held)
@@ -1256,12 +1278,39 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 				FVector At, Along;
 				if (!T->JackPlaceAt(i, At, Along)) continue;
 				double Ahead = 0;
-				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				// A jack already set wins over the bare points beside it, and pointing at the jack itself counts:
+				// in 0.17.0 one set under a back axle end showed only "set the jack there" for the axle's middle,
+				// with no way to let it down or take it away (the person, 2026-12-15).
+				// Anywhere on a set jack is its click spot (the person, 2026-12-15): the look line through the
+				// jack's box, a few cm grown, takes it whatever point is nearer the line.
+				bool bSet = false;
+				if (T->HasJack(i))
+				{
+					bSet = true;
+					if (const UStaticMeshComponent* M = T->JackMeshAt(i))
+					{
+						const FBox Box = M->Bounds.GetBox().ExpandBy(8.0);
+						const FVector End = Aim.Eye + Aim.Dir * (Reach + 150.0);
+						FVector HitAt, HitNormal;
+						float HitTime = 0.f;
+						if (Box.IsInside(Aim.Eye) || FMath::LineExtentBoxIntersection(Box, Aim.Eye, End, FVector::ZeroVector, HitAt, HitNormal, HitTime))
+						{
+							Best = T;
+							BestW = i;
+							BestScore = -1e6;   // (nothing beats pointing at the jack itself)
+							continue;
+						}
+						double AheadM = 0;
+						const double OffM = OffLine(M->Bounds.Origin, Aim.Eye, Aim.Dir, AheadM);
+						if (OffM < Off) { Off = OffM; Ahead = AheadM; }
+					}
+				}
 				// (The nearer of two points on the line you look along: from her side, her near sill and her far
 				// one are in line, and with her rocked on the jack the far one could come out a few cm nearer the
 				// line: b26's stand:holds let down nothing, the far sill offered instead.)
-				const double Score = Off + 0.1 * Ahead;
-				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < BestOff && Score < BestScore)
+				const double Score = Off + 0.1 * Ahead - (bSet ? 60.0 : 0.0);
+				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < (bSet ? BestOff + 40.0 : BestOff) && Score < BestScore)
 				{
 					BestScore = Score;
 					Best = T;
@@ -1283,37 +1332,95 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 			if (bE) ServerJack(Best, BestW, true);
 			JackClickHeld = -1.f;   // (the same press, held on, pumps it: not a click to take it away)
 		}
-		else
-		{
-			Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Hold Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
-				Lift <= 0.01f ? TEXT("   Left mouse (tapped): take it away") : TEXT(""));
-			// Right down, a click takes it away and a hold pumps (E alone takes it away too).
-			if (bE && !bShared && Lift <= 0.01f) ServerJack(Best, BestW, false);
-			else if (bShared && Lift <= 0.01f) JackClickHeld = 0.f;
-			bool bPump = bUp;
-			if (JackClickHeld >= 0.f)
-			{
-				if (bUp) JackClickHeld += Dt;
-				bPump = bUp && JackClickHeld >= JackHold;
-				if (!bUp)
-				{
-					if (JackClickHeld < JackHold && Lift <= 0.01f) ServerJack(Best, BestW, false);
-					JackClickHeld = -1.f;
-				}
-				else if (bPump) JackClickHeld = -1.f;
-			}
-			Rate = bPump ? 1.f : (bDown ? -1.f : 0.f);
-		}
+		else Rate = WorkSetJack(Best, BestW, Dt, bUp, bDown, bE, bShared, false);
 	}
 	else if (bTruckNear)
 		Prompt = TEXT("The jack: look under her at an axle end (inside a wheel), an axle's middle or a sill, behind a front wheel or ahead of a back one");
-	if (Rate != PumpSent || (Rate != 0.f && (PumpOn.Get() != Best || PumpWheel != BestW)))
+	SendPump(Best, BestW, Rate);
+}
+
+float UDIWorkshopHands::WorkSetJack(UDITeardownComponent* T, int32 Place, float Dt, bool bUp, bool bDown, bool bE, bool bShared, bool bHands)
+{
+	const float Lift = T->JackLift(Place);
+	const FString Where = T->JackPlaceName(Place);
+	const bool bDown0 = Lift <= 0.01f;
+	if (bHands)
+		// With empty hands: let down by its release, taken away once down; pumping wants its handle (the jack in
+		// hand). (The person, 2026-12-15: a jack set under the Scout couldn't be let down or picked up at all.)
+		Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   %s%s"), *Where, Lift * 100.f,
+			bDown0 ? TEXT("Left mouse: take it away") : TEXT("Hold Right mouse: let it down"),
+			bDown0 ? TEXT("") : TEXT("   (the jack in hand pumps it up)"));
+	else
+		Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Hold Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
+			bDown0 ? TEXT("   Left mouse (tapped): take it away") : TEXT(""));
+	// Right down, a click takes it away and a hold pumps (E alone takes it away too).
+	if (bE && (!bShared || bHands) && bDown0)
+	{
+		ServerJack(T, Place, false);
+		JackClickHeld = -1.f;
+		if (bHands) bWorkUsed = true;   // (the click was the jack's: not a part picked up behind it)
+		return 0.f;
+	}
+	if (bHands) return bDown ? -1.f : 0.f;
+	if (bShared && bDown0) JackClickHeld = 0.f;
+	bool bPump = bUp;
+	if (JackClickHeld >= 0.f)
+	{
+		if (bUp) JackClickHeld += Dt;
+		bPump = bUp && JackClickHeld >= JackHold;
+		if (!bUp)
+		{
+			if (JackClickHeld < JackHold && bDown0) ServerJack(T, Place, false);
+			JackClickHeld = -1.f;
+		}
+		else if (bPump) JackClickHeld = -1.f;
+	}
+	return bPump ? 1.f : (bDown ? -1.f : 0.f);
+}
+
+void UDIWorkshopHands::SendPump(UDITeardownComponent* T, int32 Place, float Rate)
+{
+	if (Rate != PumpSent || (Rate != 0.f && (PumpOn.Get() != T || PumpWheel != Place)))
 	{
 		PumpSent = Rate;
-		PumpOn = Best;
-		PumpWheel = BestW;
-		ServerPump(Best, BestW, Rate);
+		PumpOn = T;
+		PumpWheel = Place;
+		ServerPump(T, Place, Rate);
 	}
+}
+
+bool UDIWorkshopHands::SetJackSeen(double MaxCm, UDITeardownComponent*& OutT, int32& OutPlace, double& OutDist) const
+{
+	OutT = nullptr;
+	OutPlace = -1;
+	OutDist = MaxCm;
+	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+		{
+			UDITeardownComponent* T = WT.Get();
+			if (!T || !T->Truck() || !T->Truck()->Sim()) continue;
+			for (int32 i = 0; i < T->JackPlaceCount(); i++)
+			{
+				const UStaticMeshComponent* M = T->HasJack(i) ? T->JackMeshAt(i) : nullptr;
+				if (!M) continue;
+				// (Its world box, 8 cm grown, as UseJack's own pick: the model's handle and its foot count.)
+				const FBox Box = M->Bounds.GetBox().ExpandBy(8.0);
+				double D = 0.0;
+				if (Box.IsInside(Aim.Eye)) D = 0.0;
+				else
+				{
+					FVector HitAt, HitNormal;
+					float HitTime = 0.f;
+					if (!FMath::LineExtentBoxIntersection(Box, Aim.Eye, Aim.Eye + Aim.Dir * MaxCm, FVector::ZeroVector, HitAt, HitNormal, HitTime)) continue;
+					D = FVector::Dist(Aim.Eye, HitAt);
+				}
+				if (D >= OutDist) continue;
+				OutDist = D;
+				OutT = T;
+				OutPlace = i;
+			}
+		}
+	return OutT != nullptr;
 }
 
 void UDIWorkshopHands::UseCrane(bool bHookKey, bool bClick, bool bPumpHeld, bool bReleaseHeld, bool bLetGo)
@@ -2134,7 +2241,7 @@ void UDIWorkshopHands::HostSound(ESound S, const FVector& At) { MulticastSound(u
 void UDIWorkshopHands::ServerSetTool_Implementation(EDIWorkTool T)
 {
 	if (T < EDIWorkTool::Count) InHand = T;
-	if (InHand != EDIWorkTool::Jack) PumpRate = 0.f;
+	if (InHand != EDIWorkTool::Jack && !(InHand == EDIWorkTool::Hands && PumpRate < 0.f)) PumpRate = 0.f;
 }
 
 void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FName Part)
@@ -2305,7 +2412,8 @@ void UDIWorkshopHands::ServerTighten_Implementation(UDITeardownComponent* T, FNa
 
 void UDIWorkshopHands::ServerJack_Implementation(UDITeardownComponent* T, int32 Wheel, bool bOn)
 {
-	if (!HostNearTruck(T, NAME_None) || InHand != EDIWorkTool::Jack) return;
+	// (Let down and taken away with empty hands too; only the jack in hand sets one.)
+	if (!HostNearTruck(T, NAME_None) || !(InHand == EDIWorkTool::Jack || (!bOn && InHand == EDIWorkTool::Hands && !Held))) return;
 	ClientSay(T->HostJack(Wheel, bOn));
 }
 
@@ -2313,7 +2421,7 @@ void UDIWorkshopHands::ServerPump_Implementation(UDITeardownComponent* T, int32 
 {
 	PumpOn = T;
 	PumpWheel = Wheel;
-	PumpRate = InHand == EDIWorkTool::Jack ? FMath::Clamp(Rate, -1.f, 1.f) : 0.f;
+	PumpRate = InHand == EDIWorkTool::Jack ? FMath::Clamp(Rate, -1.f, 1.f) : InHand == EDIWorkTool::Hands && !Held ? FMath::Clamp(Rate, -1.f, 0.f) : 0.f;
 	PumpClock = 0.f;
 }
 
