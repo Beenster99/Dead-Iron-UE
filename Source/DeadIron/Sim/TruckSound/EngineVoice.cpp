@@ -112,6 +112,7 @@ struct VoiceSet
 	// Simulated: its loops by layer (coast, part, full), slowest first, its idle, catch, and cranks by starter rpm.
 	std::vector<Clip> Layer[3];
 	Clip Idle, CatchClip;
+	double CatchGain = 1;   // its catch brought to the level of its idle (no jump up at the catch, no hole after it)
 	std::vector<Clip> SimCranks;   // by rpm, slowest first
 	double IdleRpm = 600, MaxRpm = 2600;
 };
@@ -197,6 +198,17 @@ struct VoiceLibrary::Impl
 			for (auto& L : S->Layer) std::sort(L.begin(), L.end(), [](const Clip& A, const Clip& B) { return A.Rpm < B.Rpm; });
 			std::sort(S->SimCranks.begin(), S->SimCranks.end(), [](const Clip& A, const Clip& B) { return A.Rpm < B.Rpm; });
 			Ok = !S->Layer[0].empty() && !S->Layer[1].empty() && !S->Layer[2].empty();
+			if (Ok && !S->CatchClip.Pcm.empty())
+			{
+				auto Rms = [](const Clip& C, double From, double Secs) {
+					double Sum = 0;
+					const size_t A = size_t(std::max(0.0, From * C.Rate)), B = std::min(C.Pcm.size(), size_t((From + Secs) * C.Rate));
+					for (size_t I = A; I < B; ++I) Sum += double(C.Pcm[I]) * C.Pcm[I];
+					return std::sqrt(Sum / std::max<size_t>(1, B - A));
+				};
+				const Clip& IdleLoop = S->Layer[0].front();   // (what she settles to, foot off)
+				S->CatchGain = std::clamp(0.8 * Rms(IdleLoop, 0, 1.0) / std::max(Rms(S->CatchClip, S->CatchClip.Catch, 0.5), 1.0), 0.05, 2.0);
+			}
 		}
 		if (!Ok) return nullptr;
 		return (Sets[Name] = std::move(S)).get();
@@ -248,7 +260,7 @@ struct EngineVoice::Impl
 	EVoiceSource Source = EVoiceSource::Recorded;
 	double SourceMix = 0;   // 0 recorded .. 1 simulated (eased: the switch crossfades)
 	VoiceInput In;
-	double Rpm = 0, Throttle = 0, Load = 0, CrankRpm = 0;   // eased per sample
+	double Rpm = 0, Throttle = 0, Load = 0, CrankRpm = 0, LastCrank = 0;   // (LastCrank: the starter's speed as it was let go)   // eased per sample
 	enum class EPhase { Off, Crank, Catch, Run, Die } Phase = EPhase::Off;
 	double PhaseT = 0;
 	Rng Life, Roll;
@@ -309,7 +321,7 @@ struct EngineVoice::Impl
 		// Each start its own: a cold one slow and rough, a hot one quick (coolant), and this morning's own luck.
 		const double Cold = std::clamp((60 - In.CoolantC) / 50, 0.0, 1.0);
 		CatchSecs = (0.35 + 1.3 * Cold) * Roll.Range(0.7, 1.4);
-		Miss0 = std::clamp((0.25 + 0.45 * Cold) * Roll.Range(0.6, 1.3), 0.05, 0.8);
+		Miss0 = std::clamp((0.2 + 0.3 * Cold) * Roll.Range(0.6, 1.3), 0.05, 0.5);
 	}
 
 	double MissChance() const
@@ -367,7 +379,7 @@ struct EngineVoice::Impl
 				{
 					const double Pull = std::max(Load, Throttle);
 					double G = Level(Rpm) * (0.5 + 0.5 * Pull) * Roll.Range(0.9, 1.1);
-					if (Phase == EPhase::Catch) G *= Roll.Range(0.7, 1.3);
+					if (Phase == EPhase::Catch) G *= Roll.Range(0.85, 1.3) * (1 + 0.6 * std::clamp(1 - PhaseT / std::max(CatchSecs, 0.05), 0.0, 1.0));   // (her first firings are hard ones)
 					if (Phase == EPhase::Die) G *= std::clamp(Rpm / K.IdleRpm, 0.2, 1.0);
 					Fire(S, G);
 				}
@@ -404,15 +416,16 @@ struct EngineVoice::Impl
 			if (TickT < 0.002) Out += TickLevel * (Roll.Next() * 2 - 1) * (1 - TickT / 0.002);
 		}
 		// The starter: its recorded turning, only while the model cranks, at the model's speed.
-		if (Phase == EPhase::Crank && !S.Cranks.empty() && CrankRpm > 5)
+		const double Starter = Phase == EPhase::Crank ? 1.0 : (Phase == EPhase::Catch && PhaseT < 0.25 ? 1 - PhaseT / 0.25 : 0.0);
+		if (Starter > 0 && !S.Cranks.empty() && LastCrank > 5)
 		{
-			const double Speed = CrankRpm / HealthyCrank;
+			const double Speed = LastCrank / HealthyCrank;
 			size_t Best = 0;
 			for (size_t I = 1; I < S.Cranks.size(); ++I)
 				if (std::fabs(S.Cranks[I].Speed - Speed) < std::fabs(S.Cranks[Best].Speed - Speed)) Best = I;
 			const VoiceSet::Crank& C = S.Cranks[Best];
 			const double Rate = std::clamp(Speed / C.Speed, 0.7, 1.4) * double(C.C.Rate) / OutRate;
-			Out += LoopAt(C.C, CrankPos[Best % 8], Rate) * 2.2;
+			Out += LoopAt(C.C, CrankPos[Best % 8], Rate) * 2.2 * Starter;
 		}
 		return Out;
 	}
@@ -427,7 +440,7 @@ struct EngineVoice::Impl
 		{
 			const double Hz = Rpm * K.Cylinders / 120.0;
 			DipT = 1 / std::max(Hz, 5.0);
-			Dip = Roll.Next() < MissChance() ? 0.35 : 1.0;
+			Dip = Roll.Next() < MissChance() ? 0.55 : 1.0;
 		}
 		DipNow += (Dip - DipNow) * std::min(1.0, Dt * 120);
 		if (bFiring && Rpm > 30)
@@ -458,7 +471,7 @@ struct EngineVoice::Impl
 			}
 			double G = 1;
 			if (Phase == EPhase::Die) G *= std::clamp(Rpm / K.IdleRpm, 0.0, 1.0);
-			if (Phase == EPhase::Catch) G *= std::clamp(PhaseT / std::max(CatchSecs, 0.05), 0.15, 1.0);
+			if (Phase == EPhase::Catch) G *= std::clamp(0.4 + PhaseT / 0.25, 0.4, 1.0);   // (up under the catch within a quarter second: no hole)
 			Out *= G * DipNow;
 		}
 		// Its catch: only the firing (from just before it to 0.6 s after, fading), as she catches.
@@ -466,21 +479,23 @@ struct EngineVoice::Impl
 		{
 			const double End = (S.CatchClip.Catch + 0.6) * S.CatchClip.Rate;
 			const double Fade = std::clamp((End - CatchPos) / (0.3 * S.CatchClip.Rate), 0.0, 1.0);
-			Out += S.CatchClip.At(CatchPos) * Fade;
+			Out += S.CatchClip.At(CatchPos) * Fade * S.CatchGain;
 			CatchPos += Pitch * double(S.CatchClip.Rate) / OutRate;
 			if (CatchPos >= End) CatchPos = -1;
 		}
 		// The starter: its three cranks (flat, weak, good battery) by the model's crank speed.
-		if (Phase == EPhase::Crank && !S.SimCranks.empty() && CrankRpm > 5)
+		const double Starter = Phase == EPhase::Crank ? 1.0 : (Phase == EPhase::Catch && PhaseT < 0.25 ? 1 - PhaseT / 0.25 : 0.0);
+		if (Starter > 0 && !S.SimCranks.empty() && LastCrank > 5)
 		{
+			const double CrankRpm = LastCrank;
 			const std::vector<Clip>& Cs = S.SimCranks;
 			size_t Hi = 0;
 			while (Hi < Cs.size() && Cs[Hi].Rpm < CrankRpm * 1.3) ++Hi;
 			const size_t A = Hi == 0 ? 0 : Hi - 1, B = std::min(Hi, Cs.size() - 1);
 			double U = 0;
 			if (A != B) U = std::clamp((CrankRpm * 1.3 - Cs[A].Rpm) / (Cs[B].Rpm - Cs[A].Rpm), 0.0, 1.0);
-			Out += LoopAt(Cs[A], SimCrankPos[A % 4], double(Cs[A].Rate) / OutRate) * std::cos(U * Pi / 2) * SimCrankGain;
-			if (A != B) Out += LoopAt(Cs[B], SimCrankPos[B % 4], double(Cs[B].Rate) / OutRate) * std::sin(U * Pi / 2) * SimCrankGain;
+			Out += LoopAt(Cs[A], SimCrankPos[A % 4], double(Cs[A].Rate) / OutRate) * std::cos(U * Pi / 2) * SimCrankGain * Starter;
+			if (A != B) Out += LoopAt(Cs[B], SimCrankPos[B % 4], double(Cs[B].Rate) / OutRate) * std::sin(U * Pi / 2) * SimCrankGain * Starter;
 		}
 		return Out;
 	}
@@ -493,6 +508,7 @@ struct EngineVoice::Impl
 		Throttle += (In.Throttle - Throttle) * E;
 		Load += (In.Load - Load) * E;
 		CrankRpm += (In.CrankRpm - CrankRpm) * E;
+		if (In.Cranking) LastCrank = CrankRpm;
 		SourceMix += ((Source == EVoiceSource::Simulated ? 1.0 : 0.0) - SourceMix) * std::min(1.0, Dt * 6);
 		PhaseT += Dt;
 		const EPhase Was = Phase;

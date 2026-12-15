@@ -209,12 +209,23 @@ int main(int Argc, char** Argv)
 			SIMTEST_CHECK(Db(Rms(S.Out, L0 + Rate / 20, S.Out.size())) < -70, (Name + ": the key let go, the starter stops at once (no recording plays on)").c_str());
 			SIMTEST_CHECK(std::string(V.Phase()) == "off", (Name + ": and she is off").c_str());
 
-			// 3. On the rev counter, louder with the revs, the bass.
+			// The catch into the idle: no hole and no jump (the person, 15 Dec: "after the start sequence and the catch the
+			// amplitude drops a lot for the idle, this shouldn't be so distinct"): every tenth of a second from the catch on
+			// within 7 dB of the idle it settles to.
 			S.In.Cranking = true, S.In.CrankRpm = 165, S.In.Rpm = 165;
 			S.Run(0.6);
 			S.In.Cranking = false, S.In.Running = true, S.In.CoolantC = 80;
 			S.In.Rpm = K->IdleRpm;
+			const size_t K0 = S.Out.size();
 			S.Run(2.5);
+			{
+				const double Settled = Db(Rms(S.Out, K0 + 2 * Rate, S.Out.size()));
+				double Worst = 0;
+				for (size_t A = K0; A + Rate / 10 <= K0 + 2 * Rate; A += Rate / 10) Worst = std::max(Worst, std::fabs(Db(Rms(S.Out, A, A + Rate / 10)) - Settled));
+				if (Worst >= 7)
+					for (size_t A = K0; A + Rate / 10 <= K0 + 2 * Rate; A += Rate / 10) std::printf("%+.0f ", Db(Rms(S.Out, A, A + Rate / 10)) - Settled);
+				SIMTEST_CHECK(Worst < 7, (Name + ": from the catch into the idle the level is even (" + std::to_string(Worst) + " dB at most)").c_str());
+			}
 			const size_t I0 = S.Out.size();
 			S.Run(2.0);
 			const double IdleDb = Db(Rms(S.Out, I0, S.Out.size()));
