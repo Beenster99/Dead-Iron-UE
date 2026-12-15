@@ -773,6 +773,17 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		if (Along > 380.0) bCarStopping = true;
 		if (bCarStopping) Drive(S, 0.f, 1.f, true, false);
 		else RunUp(S, In, 0.45f, true);
+		// (Once a second: its wheels and the bed's boxes, to see why a car stays low. 15 Dec: 19 cm up 4 m past the foot.)
+		if (FMath::FloorToInt(In) != CarLogged)
+		{
+			CarLogged = FMath::FloorToInt(In);
+			FString Wheels;
+			for (const DeadIronSim::WheelState& W : S->SimState()->Wheels)
+				Wheels += FString::Printf(TEXT(" [%s%s len %.2f load %.0f]"), W.Contact ? TEXT("on") : TEXT("off"), W.OnMade ? TEXT(" made") : TEXT(""), W.Length, W.Load);
+			const UDITruckRamps* R = UDITruckRamps::Of(Ct);
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: car-drive-on %d s: %s at %s pitch %.1f; wheels%s; bed %s"), CarLogged, *Seen, *P.ToCompactString(),
+				S->GetActorRotation().Pitch, *Wheels, R ? *R->DescribeDecks() : TEXT("none"));
+		}
 		if (Along > 150.0 && CarBestRise < 10.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("car-drive-on"), TEXT("it drove through the bed: ") + Seen); return; }
 		if (Haul->CarriedOn(S) == Ct)
 		{

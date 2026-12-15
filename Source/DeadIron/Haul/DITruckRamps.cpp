@@ -378,6 +378,20 @@ void UDITruckRamps::Draw()
 	DrawBox();
 }
 
+FString UDITruckRamps::DescribeDecks() const
+{
+	FString Out = FString::Printf(TEXT("%d boxes, open %.3f"), Decks.Num(), OpenNow);
+	for (int32 i = 0; i < Decks.Num(); i++)
+	{
+		const UBoxComponent* B = Decks[i];
+		if (!B) continue;
+		Out += FString::Printf(TEXT("; #%d %s%s at %s half %s pitch %.1f"), i, B->BodyInstance.WeldParent ? TEXT("welded") : TEXT("loose"),
+			B->GetCollisionEnabled() == ECollisionEnabled::NoCollision ? TEXT(" no-collision") : TEXT(""), *B->GetComponentLocation().ToCompactString(),
+			*B->GetUnscaledBoxExtent().ToCompactString(), B->GetComponentRotation().Pitch);
+	}
+	return Out;
+}
+
 void UDITruckRamps::SetDecks(const TArray<FTransform>& At, const TArray<FVector>& Half, const TArray<bool>& SolidOf)
 {
 	ADITruck* T = Cast<ADITruck>(GetOwner());
