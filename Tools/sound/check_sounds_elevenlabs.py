@@ -15,6 +15,11 @@ the ElevenLabs list.
 And for now (the person, 14 Dec 2026, ElevenLabs out of credits: "sythesize the sounds until my credits return on eleven
 labs"): the welder's and the sander's STAND-IN sounds Tools/sound/make_standins.py synthesises are listed in
 Tools/sound/standin_sounds.sha256, and every run names them as still to be replaced by ElevenLabs takes.
+
+And the engine voice (the person, 15 Dec 2026: "add them to the game too and provide a switch in settings to flick between
+synthesized and real"): Engine Simulator's renders (Data/Sounds/Engines/voice/sim, from the EngineSoundSimulator v0.1.0
+pack, Tools/sound/make_voice.py) are listed in Tools/sound/simulated_engines.sha256; the voice's takes of the person's own
+recordings (Data/Sounds/Engines/voice/*_take.wav) go with their own recordings.
 """
 import hashlib
 import os
@@ -30,7 +35,10 @@ STANDIN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'standin
 STANDIN = tuple('Data/Sounds/Workshop/%s.wav' % n for n in ('weld_arc_0', 'weld_strike_0', 'weld_stop_0', 'sand_0'))
 # The person's own recordings, cut by make_recorded_engines.py and engine_extract.py (grain banks; the 14 Dec Dead Iron
 # Sounds diesels too): the recorded engines' files (not the mech_ layers).
-OWN = tuple('Data/Sounds/Engines/' + s + '_' for s in ('lr101', 'scout', 'diesel4', 'diesel6', 'diesel8', 'petrol4', 'petrolv8', 'lr101v8'))
+OWN = tuple('Data/Sounds/Engines/' + s + '_' for s in ('lr101', 'scout', 'diesel4', 'diesel6', 'diesel8', 'petrol4', 'petrolv8', 'lr101v8')) + \
+    tuple('Data/Sounds/Engines/voice/' + s + '_take' for s in ('diesel4', 'diesel6', 'diesel8', 'petrol4', 'petrolv8', 'lr101v8'))
+SIM_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'simulated_engines.sha256')
+SIM = 'Data/Sounds/Engines/voice/sim/'
 
 
 def is_own(p):
@@ -42,7 +50,7 @@ def is_standin(p):
 
 
 def which(p):
-    return OWN_LIST if is_own(p) else (STANDIN_LIST if is_standin(p) else LIST)
+    return OWN_LIST if is_own(p) else (STANDIN_LIST if is_standin(p) else (SIM_LIST if p.startswith(SIM) else LIST))
 
 
 def now():
@@ -60,7 +68,7 @@ def now():
 def main():
     have = now()
     if '--write' in sys.argv:
-        for path in (LIST, OWN_LIST, STANDIN_LIST):
+        for path in (LIST, OWN_LIST, STANDIN_LIST, SIM_LIST):
             with open(path, 'w') as f:
                 for p in sorted(have):
                     if which(p) == path:
@@ -68,7 +76,7 @@ def main():
         print('check_sounds_elevenlabs: %d sounds listed (%d of them the person\'s own recordings)' % (len(have), sum(map(is_own, have))))
         return
     listed = {}
-    for path in (LIST, OWN_LIST, STANDIN_LIST):
+    for path in (LIST, OWN_LIST, STANDIN_LIST, SIM_LIST):
         if not os.path.exists(path):
             continue
         for line in open(path):

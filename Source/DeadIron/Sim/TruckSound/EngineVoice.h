@@ -62,6 +62,7 @@ struct VoiceKind
 	double IdleRpm = 600, MaxRpm = 2600;
 	double Pitch = 1;     // the strokes' tone (not their rate: that is always the revs')
 	double Sub = 0.5;     // the sub layer's level (0..1)
+	double SubHz = 48;    // its thump's note (deeper for bigger engines)
 	double WhineDb = 0;   // (kept with the gear whine as before: Layers)
 };
 
