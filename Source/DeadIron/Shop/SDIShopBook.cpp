@@ -12,6 +12,7 @@
 #include "Contracts/DIContractSubsystem.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Shed/DINoticeboardHands.h"
 #include "Sim/Shed/Orders.h"
 #include "Sim/Shop/Trade.h"
 #include "Shop/DIShopHands.h"
@@ -160,8 +161,8 @@ int32 SDIShopBook::BasketTotal() const
 TSharedRef<SWidget> SDIShopBook::Chip(const FString& Label, bool bOn, FOnClicked Do, int32 Size)
 {
 	return SNew(SButton)
-		.ButtonColorAndOpacity(bOn ? Ink : Tab)
-		.ContentPadding(FMargin(7.f, 2.f))
+		.ButtonStyle(&DIBoardPages::ButtonStyle(bOn))
+		.ContentPadding(FMargin(8.f, 3.f))
 		.OnClicked(Do)
 		[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(Size, true)).ColorAndOpacity(bOn ? Paper : Ink)];
 }
@@ -176,7 +177,7 @@ TSharedRef<SWidget> SDIShopBook::RuleLine(float Thick)
 TSharedRef<SWidget> SDIShopBook::Drop(TAttribute<FText> Label, FOnGetContent Menu)
 {
 	return SNew(SComboButton)
-		.ButtonColorAndOpacity(Tab)
+		.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 		.ContentPadding(FMargin(8.f, 2.f))
 		.OnGetMenuContent(Menu)
 		.ButtonContent()[SNew(STextBlock).Text(Label).Font(Font(10, true)).ColorAndOpacity(Ink)];
@@ -225,6 +226,15 @@ TSharedRef<SWidget> SDIShopBook::GroupsMenu()
 	Box->AddSlot().AutoHeight()[TickLine(TEXT("Every section"),
 		[Weak]() { const TSharedPtr<SDIShopBook> B = Weak.Pin(); return B.IsValid() && B->Filter.Groups.empty(); },
 		[Weak]() { if (const TSharedPtr<SDIShopBook> B = Weak.Pin()) B->SetGroup(FString()); })];
+	// (One vehicle open: its parts and its upgrades are a click apart, as they are in its chapter.)
+	if (Filter.Kinds.size() == 1 && (Filter.Aisle == DeadIronShop::EAisle::Parts || Filter.Aisle == DeadIronShop::EAisle::Upgrades))
+	{
+		const bool bUp = Filter.Aisle == DeadIronShop::EAisle::Upgrades;
+		const FString Kind = S(Filter.Kinds.front());
+		Box->AddSlot().AutoHeight()[TickLine(bUp ? TEXT("Its own parts") : TEXT("Upgrades to fit it"),
+			[]() { return false; },
+			[Weak, Kind, bUp]() { if (const TSharedPtr<SDIShopBook> B = Weak.Pin()) B->OpenSection(bUp ? DeadIronShop::EAisle::Parts : DeadIronShop::EAisle::Upgrades, Kind, FString()); })];
+	}
 	// (Every section of the aisle: the count is over the vehicles ticked.)
 	for (const DeadIronShop::Group& G : UDIShopSubsystem::Catalogue().Groups(Filter.Aisle))
 	{
@@ -241,8 +251,8 @@ TSharedRef<SWidget> SDIShopBook::ShowMenu()
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	TWeakPtr<SDIShopBook> Weak = SharedThis(this);
 	auto Head = [](const TCHAR* T) { return SNew(STextBlock).Text(FText::FromString(T)).Font(Font(9, true)).ColorAndOpacity(Faint); };
-	Box->AddSlot().AutoHeight()[Head(TEXT("WHICH SIDE OF HER"))];
-	const TCHAR* Sides[] = {TEXT("Either side"), TEXT("Her left only"), TEXT("Her right only")};
+	Box->AddSlot().AutoHeight()[Head(TEXT("WHICH SIDE OF IT"))];
+	const TCHAR* Sides[] = {TEXT("Either side"), TEXT("Its left only"), TEXT("Its right only")};
 	for (int32 Side = -1; Side <= 1; ++Side)
 		Box->AddSlot().AutoHeight()[TickLine(Sides[Side + 1],
 			[Weak, Side]() { const TSharedPtr<SDIShopBook> B = Weak.Pin(); return B.IsValid() && B->Filter.Side == Side; },
@@ -296,7 +306,7 @@ void SDIShopBook::Construct(const FArguments& InArgs)
 	bContents = true;
 
 	TSharedRef<SButton> ContentsButton = SNew(SButton)
-		.ButtonColorAndOpacity(Ink)
+		.ButtonStyle(&DIBoardPages::ButtonStyle(true))
 		.ContentPadding(FMargin(10.f, 2.f))
 		.OnClicked(this, &SDIShopBook::OnContents)
 		[SNew(STextBlock).Text(FText::FromString(TEXT("Contents"))).Font(Font(10, true)).ColorAndOpacity(Paper)];
@@ -356,7 +366,7 @@ void SDIShopBook::Construct(const FArguments& InArgs)
 										+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
 										[
 											SNew(SBox)
-											.Visibility_Lambda([this]() { return Filter.Aisle == DeadIronShop::EAisle::Parts ? EVisibility::Visible : EVisibility::Collapsed; })
+											.Visibility_Lambda([this]() { return Filter.Aisle == DeadIronShop::EAisle::Parts || Filter.Aisle == DeadIronShop::EAisle::Upgrades ? EVisibility::Visible : EVisibility::Collapsed; })
 											[Drop(TAttribute<FText>::CreateSP(this, &SDIShopBook::KindsWords), FOnGetContent::CreateSP(this, &SDIShopBook::KindsMenu))]
 										]
 										+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
@@ -560,7 +570,8 @@ void SDIShopBook::OpenSection(DeadIronShop::EAisle A, const FString& Kind, const
 	Filter.Aisle = A;
 	Filter.Kinds.clear();
 	Filter.Groups.clear();
-	if (A == DeadIronShop::EAisle::Parts && !Kind.IsEmpty()) Filter.Kinds.push_back(U8(Kind));
+	// (A vehicle's own parts, or since 15 Dec 2026 the upgrades that fit it.)
+	if ((A == DeadIronShop::EAisle::Parts || A == DeadIronShop::EAisle::Upgrades) && !Kind.IsEmpty()) Filter.Kinds.push_back(U8(Kind));
 	if (!Group.IsEmpty()) Filter.Groups.push_back(U8(Group));
 	bContents = false;
 	bVehicles = false;
@@ -746,6 +757,13 @@ void SDIShopBook::SendBack()
 }
 
 FReply SDIShopBook::OnContents() { OpenContents(); return FReply::Handled(); }
+FReply SDIShopBook::OnBoardPage(FName Page)
+{
+	const UDIShopHands* H = Hands.Get();
+	if (UDINoticeboardHands* NH = H && H->GetOwner() ? H->GetOwner()->FindComponentByClass<UDINoticeboardHands>() : nullptr) NH->OpenBook(Page);
+	return FReply::Handled();
+}
+
 FReply SDIShopBook::OnVehicles() { OpenVehicles(); return FReply::Handled(); }
 FReply SDIShopBook::OnVehicle(FString Kind, FString Condition) { OrderVehicle(Kind, Condition); return FReply::Handled(); }
 FReply SDIShopBook::OnSection(DeadIronShop::EAisle A, FString Kind, FString Group) { OpenSection(A, Kind, Group); return FReply::Handled(); }
@@ -847,6 +865,16 @@ void SDIShopBook::BuildContents()
 	[SNew(STextBlock).Text(FText::FromString(TEXT("Trucks, the trailer and the engine crane, brought to the yard"))).Font(Font(9)).ColorAndOpacity(Faint).AutoWrapText(true)];
 	++ContentsCount;
 	InCol = 3;
+	// The pages that were in the old order book under the board: the shed's upgrades, the reports.
+	for (const FDIBoardPage& P : DIBoardPages::All())
+	{
+		if (P.Id == DIBoardPages::ContractsPage) continue;
+		const FString Words = P.Id == FName(TEXT("upgrades")) ? FString(TEXT("SHED UPGRADES")) : P.Title.ToString().ToUpper();
+		Columns[0]->AddSlot().AutoHeight()[Line(Words, TEXT("page"), true, FOnClicked::CreateSP(this, &SDIShopBook::OnBoardPage, P.Id))];
+		Columns[0]->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)[RuleLine(1.f)];
+		++ContentsCount;
+		InCol += 2;
+	}
 	for (const DeadIronShop::Chapter& Ch : Book)
 	{
 		const int32 Takes = 2 + int32(Ch.Sections.size());
@@ -865,7 +893,8 @@ void SDIShopBook::BuildContents()
 		for (const DeadIronShop::Section& Sec : Ch.Sections)
 		{
 			Columns[Col]->AddSlot().AutoHeight()
-			[Line(S(Sec.Name), FString::FromInt(Sec.Page), false, FOnClicked::CreateSP(this, &SDIShopBook::OnSection, A, Kind, S(Sec.Id)))];
+			[Line(S(Sec.Name), FString::FromInt(Sec.Page), false, Sec.Kind.empty() ? FOnClicked::CreateSP(this, &SDIShopBook::OnSection, A, Kind, S(Sec.Id))
+				: FOnClicked::CreateSP(this, &SDIShopBook::OnSection, DeadIronShop::EAisle::Upgrades, S(Sec.Kind), FString()))];
 			++ContentsCount;
 		}
 	}
@@ -898,7 +927,7 @@ void SDIShopBook::BuildVehicles()
 	ListBox->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 	[
 		SNew(STextBlock)
-		.Text(FText::FromString(TEXT("What you order is brought to the yard and stands out by the truck bay. Your first truck is free in any condition; after that the purse pays, and contracts fill the purse. Pick the condition she comes in:")))
+		.Text(FText::FromString(TEXT("What you order is brought to the yard and stands out by the truck bay. Your first truck is free in any condition; after that the purse pays, and contracts fill the purse. Pick the condition it comes in:")))
 		.Font(Font(10)).ColorAndOpacity(Faint).AutoWrapText(true)
 	];
 	for (const DeadIronShop::VehicleCondition& In : Conditions)
@@ -922,7 +951,7 @@ void SDIShopBook::BuildVehicles()
 		VehicleButtons.Add({Kind.ToString().ToLower(), Condition, bCan});
 		return SNew(SButton)
 			.IsEnabled(bCan)
-			.ButtonColorAndOpacity(Ink)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(true))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.OnClicked(this, &SDIShopBook::OnVehicle, Kind.ToString().ToLower(), Condition)
 			[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(10, true)).ColorAndOpacity(Paper)];
@@ -998,26 +1027,10 @@ void SDIShopBook::RebuildList()
 	auto NewSection = [&](int32 K) { return NewChapter(K) || List[K]->Group != List[K - 1]->Group; };
 	SheetStart.Reset();
 	TArray<int32> InChapter;
-	for (int32 K = 0, Line = 0; K < RowCount; ++K)
 	{
-		bool bNew = K == 0;
-		if (bPrinted && NewChapter(K))
-		{
-			Line = 0;
-			bNew = true;
-		}
-		if (bPrinted && NewSection(K) && List[K]->Aisle != DeadIronShop::EAisle::Consumables)
-		{
-			bNew = bNew || Line % LinesPerPage == 0;
-			++Line;
-		}
-		bNew = bNew || Line % LinesPerPage == 0;
-		if (bNew)
-		{
-			SheetStart.Add(K);
-			InChapter.Add(Line / LinesPerPage);
-		}
-		++Line;
+		std::vector<int> PageInChapter;
+		for (const int K : DeadIronShop::Catalogue::Sheets(List, bPrinted, LinesPerPage, &PageInChapter)) SheetStart.Add(K);
+		for (const int P : PageInChapter) InChapter.Add(P);
 	}
 	Sheet = FMath::Clamp(Sheet, 0, FMath::Max(0, SheetStart.Num() - 1));
 	const int32 From = SheetStart.Num() > 0 ? SheetStart[Sheet] : 0;
@@ -1028,13 +1041,14 @@ void SDIShopBook::RebuildList()
 	FString Title = bLookup ? FString::Printf(TEXT("INDEX: \"%s\""), *S(Filter.Search)) : S(DeadIronShop::AisleName(Filter.Aisle)).ToUpper();
 	const DeadIronShop::Item* Top = RowCount > 0 ? List[From] : nullptr;
 	if (bPrinted && Top && Top->Aisle == DeadIronShop::EAisle::Parts) Title = S(Top->KindName).ToUpper();
+	if (bPrinted && Top && Top->Aisle == DeadIronShop::EAisle::Upgrades) Title = (TEXT("Upgrades for the ") + S(Top->KindName)).ToUpper();
 	if (Heading.IsValid()) Heading->SetText(FText::FromString(Title));
 	// The folio: the page the contents give when the sheet is as printed (a whole chapter, or one of her
 	// sections by itself), else which sheet of the lookup this is.
 	int32 Page = 0;
 	if (bPrinted && Top && Filter.Side < 0 && !Filter.bSoldOnly && Filter.Groups.size() <= 1)
 	{
-		const std::string Kind = Top->Aisle == DeadIronShop::EAisle::Parts ? Top->Kind : std::string();
+		const std::string Kind = Top->Aisle == DeadIronShop::EAisle::Parts || Top->Aisle == DeadIronShop::EAisle::Upgrades ? Top->Kind : std::string();
 		const int32 Base = C.PageOf(Top->Aisle, Kind, Filter.Groups.empty() ? std::string() : Filter.Groups.front(), LinesPerPage);
 		if (Base > 0) Page = Base + InChapter[Sheet];
 	}
@@ -1055,7 +1069,7 @@ void SDIShopBook::RebuildList()
 				[SNew(STextBlock).Text(FText::FromString(T)).Font(Font(9, bBold)).ColorAndOpacity(Colour)];
 		};
 		// (Several vehicles on one sheet: each line says whose it is.)
-		const bool bWhose = bLookup || (Filter.Aisle == DeadIronShop::EAisle::Parts && Filter.Kinds.size() != 1 && !bPrinted);
+		const bool bWhose = bLookup || ((Filter.Aisle == DeadIronShop::EAisle::Parts || Filter.Aisle == DeadIronShop::EAisle::Upgrades) && Filter.Kinds.size() != 1 && !bPrinted);
 		ListBox->AddSlot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
@@ -1109,7 +1123,7 @@ void SDIShopBook::RebuildList()
 	{
 		const bool bBack = Sheet > 0, bOn = Sheet + 1 < SheetStart.Num();
 		FootBox->AddSlot().AutoWidth()
-		[SNew(SBox).Visibility(bBack ? EVisibility::Visible : EVisibility::Hidden)[Chip(TEXT("< Previous page"), false, FOnClicked::CreateSP(this, &SDIShopBook::OnTurn, -1), 10)]];
+		[SNew(SBox).Visibility(bBack ? EVisibility::Visible : EVisibility::Hidden)[Chip(TEXT("< Previous page"), true, FOnClicked::CreateSP(this, &SDIShopBook::OnTurn, -1), 10)]];
 		FootBox->AddSlot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			SNew(STextBlock)
@@ -1117,7 +1131,7 @@ void SDIShopBook::RebuildList()
 			.Font(Font(9)).ColorAndOpacity(Faint)
 		];
 		FootBox->AddSlot().AutoWidth()
-		[SNew(SBox).Visibility(bOn ? EVisibility::Visible : EVisibility::Hidden)[Chip(TEXT("Next page >"), false, FOnClicked::CreateSP(this, &SDIShopBook::OnTurn, 1), 10)]];
+		[SNew(SBox).Visibility(bOn ? EVisibility::Visible : EVisibility::Hidden)[Chip(TEXT("Next page >"), true, FOnClicked::CreateSP(this, &SDIShopBook::OnTurn, 1), 10)]];
 	}
 }
 
@@ -1175,10 +1189,11 @@ void SDIShopBook::RebuildDetail()
 
 	// The picture's buttons, the place it is for, and the order button.
 	TSharedRef<SWrapBox> Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
-	if (I->Aisle == DeadIronShop::EAisle::Parts)
+	// (A part, or an upgrade fitted to the vehicle its line is for.)
+	if (I->Aisle == DeadIronShop::EAisle::Parts || I->Aisle == DeadIronShop::EAisle::Upgrades)
 	{
 		Buttons->AddSlot()[Chip(TEXT("By itself"), !bOnHer, FOnClicked::CreateSP(this, &SDIShopBook::OnOnHer))];
-		Buttons->AddSlot()[Chip(TEXT("On her"), bOnHer, FOnClicked::CreateSP(this, &SDIShopBook::OnOnHer))];
+		Buttons->AddSlot()[Chip(TEXT("On the vehicle"), bOnHer, FOnClicked::CreateSP(this, &SDIShopBook::OnOnHer))];
 	}
 	const ADIShopPreview* P = Picture.IsValid() ? Picture->Preview.Get() : nullptr;
 	Buttons->AddSlot()[Chip(!P || P->IsTurning() ? TEXT("Stop turning") : TEXT("Turn it"), false, FOnClicked::CreateSP(this, &SDIShopBook::OnSpin))];
@@ -1186,7 +1201,7 @@ void SDIShopBook::RebuildDetail()
 	DetailBox->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[Buttons];
 	if (I->Places.size() > 1)
 	{
-		// (A road wheel is one line for every corner: which one this is for. "On her" shows it.)
+		// (A road wheel is one line for every corner: which one this is for. "On the vehicle" shows it.)
 		TSharedRef<SWrapBox> Places = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
 		Places->AddSlot().VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(TEXT("For place  "))).Font(Font(9, true)).ColorAndOpacity(Faint)];
 		int32 N = 0;
@@ -1220,7 +1235,7 @@ void SDIShopBook::RebuildDetail()
 		DetailBox->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f).HAlign(HAlign_Left)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(Ink)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(true))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.OnClicked(this, &SDIShopBook::OnAddToOrder)
 			[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("Order it in   %s"), *Money(Price)))).Font(Font(10, true)).ColorAndOpacity(Paper)]
@@ -1238,7 +1253,7 @@ void SDIShopBook::RebuildDetail()
 		DetailBox->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f).HAlign(HAlign_Left)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(Ink)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(true))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.OnClicked(this, &SDIShopBook::OnAdd)
 			[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("Add to the order   %s"), *Money(Price)))).Font(Font(10, true)).ColorAndOpacity(Paper)]
@@ -1339,7 +1354,7 @@ void SDIShopBook::RebuildSlip()
 		[
 			SNew(SButton)
 			.IsEnabled(bCan)
-			.ButtonColorAndOpacity(Ink)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(true))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.OnClicked(this, &SDIShopBook::OnOrder)
 			[SNew(STextBlock).Text(FText::FromString(TEXT("Telephone the order"))).Font(Font(10, true)).ColorAndOpacity(Paper)]
@@ -1347,7 +1362,7 @@ void SDIShopBook::RebuildSlip()
 		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(Tab)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.ToolTipText(FText::FromString(TEXT("Anything delivered that still lies by the delivery spot as it came goes back, for all it cost.")))
 			.OnClicked(this, &SDIShopBook::OnSendBack)
@@ -1356,7 +1371,7 @@ void SDIShopBook::RebuildSlip()
 		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(Tab)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.ToolTipText(FText::FromString(TEXT("Mr Hughes buys the loose parts lying by the delivery spot. The first press gets his offer, the second takes it.")))
 			.OnClicked(this, &SDIShopBook::OnSell)
@@ -1369,7 +1384,7 @@ void SDIShopBook::RebuildSlip()
 		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(Tab)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.OnClicked(this, &SDIShopBook::OnClose)
 			[SNew(STextBlock).Text(FText::FromString(TEXT("Close"))).Font(Font(10, true)).ColorAndOpacity(Ink)]

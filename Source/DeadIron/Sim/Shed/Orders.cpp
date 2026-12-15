@@ -3,6 +3,7 @@
 #include "Vehicle/SimJson.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace DeadIronShed
 {
@@ -116,6 +117,24 @@ std::vector<Spot> SpotsRound(double Gap, double Row, int Beside, int Rows)
 	{
 		Line(Row * R);
 		Line(-Row * R);
+	}
+	return Out;
+}
+
+std::vector<Spot> FloorSpotsNear(double Near, double Far, double Step)
+{
+	std::vector<Spot> Out;
+	Step = std::max(0.25, Step);
+	for (double R = std::max(0.5, Near); R <= Far + 1e-6; R += Step)
+	{
+		const int N = std::max(8, static_cast<int>(std::ceil(2.0 * 3.14159265358979 * R / Step)));
+		for (int K = 0; K < N; ++K)
+		{
+			// Beside the bay first (90 degrees), then round both ways from there.
+			const int Way = (K % 2 == 0) ? K / 2 : -(K + 1) / 2;
+			const double A = 3.14159265358979 * 0.5 + Way * 2.0 * 3.14159265358979 / N;
+			Out.push_back({R * std::cos(A), R * std::sin(A)});
+		}
 	}
 	return Out;
 }

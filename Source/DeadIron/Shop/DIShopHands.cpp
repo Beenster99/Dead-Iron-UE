@@ -217,6 +217,10 @@ void UDIShopHands::ServerOrder_Implementation(const TArray<FDIShopLine>& Lines)
 	}
 	FString Say;
 	const bool bOk = Shop->HostOrder(Lines, Who, Say);
+	if (!bOk)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: %s's order of %d line(s) was refused: %s"), *Who->GetName(), Lines.Num(), *Say);
+	}
 	ClientSay(Say, bOk);
 }
 

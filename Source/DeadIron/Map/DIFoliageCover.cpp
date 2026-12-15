@@ -27,7 +27,7 @@ static TAutoConsoleVariable<float> CVarFoliageCull(
 
 namespace
 {
-constexpr int32 NumBands = 3;
+constexpr int32 NumBands = 6;   // a species thins out evenly over these, Cull .. Cull x CullSpread
 }
 
 ADIFoliageCover::ADIFoliageCover()
@@ -295,7 +295,7 @@ void ADIFoliageCover::Build(FResult& R)
 		if (P.Species >= NS) continue;
 		Cv.Settle(P, Height);
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
-		const int32 Band = S.CullSpread > 1.01 ? (P.Band < 0.5f ? 0 : P.Band < 0.8f ? 1 : 2) : 0;
+		const int32 Band = S.CullSpread > 1.01 ? FMath::Clamp(int32(P.Band * NumBands), 0, NumBands - 1) : 0;
 		const bool bScan = Scan(P.Species);
 		FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? 0.0f : FrameYaw) + P.Yaw));
 		if (P.Nx != 0.0f || P.Nz != 0.0f)
@@ -314,8 +314,10 @@ void ADIFoliageCover::Build(FResult& R)
 		if (!Species.IsValidIndex(Si) || !Species[Si].Mesh) continue;
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[Si];
 		const float Spread = float(S.CullSpread);
-		const float BandCull[NumBands] = {1.0f, 0.5f * (1.0f + Spread), Spread};
-		const float Cull = float(S.Cull) * 100.0f * CullMul * BandCull[Band];
+		// Each band ends a step further out, so a species thins out evenly to nothing at Cull x CullSpread
+		// (15 Dec: three bands, half the plants at the first, drew a ring the person could see at 150%).
+		const float BandCull = 1.0f + (Spread - 1.0f) * float(Band + 1) / float(NumBands);
+		const float Cull = float(S.Cull) * 100.0f * CullMul * BandCull;
 		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 		Ism->SetMobility(EComponentMobility::Static);
 		Ism->SetupAttachment(RootComponent);

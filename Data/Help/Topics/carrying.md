@@ -60,7 +60,7 @@ Carrying a part, take out the sandblaster, primer gun or spray gun (**8**, **9**
 
 Left mouse does what the thing is for first: a part goes on a truck at its place, the booster goes on her terminals, and the hoist's remote goes back in its cradle when you look at the cradle ([[overhead-hoist]]). Anywhere else, left mouse puts it down.
 
-Opening and shutting are on **Left mouse** too (the person's rule): a click opens or shuts her doors, bonnet and boot, undoes a cap, opens the noticeboard, the order book and the parts book, and on a work light's lamp head switches it ([[work-lights]]). A door, the bonnet or a boot lid with its fixings still in opens and shuts on a click; once its bolts are out, a click lifts it off into your hands, and **E** opens and shuts it. **E** still does the opening and switching, if you prefer a key ([[teardown]]). The engine crane goes the same way: a click takes its handle, a click on its hook hooks on or off, and a click anywhere else lets go ([[engine-crane]]).
+Opening and shutting are on **Left mouse** too (the person's rule): a click opens or shuts her doors, bonnet and boot, undoes a cap, opens the noticeboard and the parts book, and on a work light's lamp head switches it ([[work-lights]]). A door, the bonnet or a boot lid with its fixings still in opens and shuts on a click; once its bolts are out, a click lifts it off into your hands, and **E** opens and shuts it. **E** still does the opening and switching, if you prefer a key ([[teardown]]). The engine crane goes the same way: a click takes its handle, a click on its hook hooks on or off, and a click anywhere else lets go ([[engine-crane]]).
 
 > On a controller: **A** picks up and puts down, **LB + A** puts down, the **D-pad right / left** moves the square.
 

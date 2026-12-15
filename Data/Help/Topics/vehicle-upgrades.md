@@ -7,8 +7,9 @@ keywords: crane, loading crane, boom up, boom down, luff, Drover crane, crane ho
 keys: Up, Down, Left, Right, Page Up, Page Down, Wheel, Left mouse, RT, LT, LB, F2, View
 covers: Docs/VehicleUpgrades.md
 ---
-A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
-changes what that truck can do for as long as it is on her, and it does nothing on the shelf. Nothing
+A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself: each
+vehicle's chapter ends with **Upgrades to fit it**, only what that vehicle takes, shown on it. It
+changes what that truck can do for as long as it is on it, and it does nothing on the shelf. Nothing
 on sale is only for looks.
 
 ## Where they go

@@ -87,11 +87,15 @@ reads (`Suspension.Rear`).
 
 ## Buying
 
-The parts book (Docs/Shop.md) lists each upgrade once on its own aisle, `EAisle::Upgrades`, in a
-**Vehicle upgrades** chapter after the vehicles' chapters and before the kit, a section per family. Its
-line (`upgrade/<id>`) says what it does, which vehicles it fits and on which point, its weight, bolts and
-paint. It comes new only, is charged to the contract core's purse like any order, and is laid on the
-delivery spot as a loose part (the first kind it fits's model).
+The parts book (Docs/Shop.md) lists the upgrades on their own aisle, `EAisle::Upgrades`, **a line for each
+vehicle an upgrade fits** (15 Dec 2026, the person: "a selection of upgrades per vehicle"), all under the
+upgrade's one part number (UP-005). Each vehicle's chapter ends with an **Upgrades to fit it** section, on
+pages of its own after its parts, the families as headings (`Section::Kind`; `Catalogue::PageOf(EAisle::Upgrades, kind)`).
+Its line (`upgrade/<id>/<kind>`; `upgrade/<id>` still finds the first vehicle's) shows that vehicle's own
+model and caption, and says what it does, that it fits this vehicle and on which point, what else it is
+made for, its weight, bolts and paint. "On the vehicle" shows it fitted. It comes new only, is charged to
+the contract core's purse like any order, and is laid on the delivery spot as a loose part (that
+vehicle's model). An upgrade a vehicle can't take (its `notOn`, no room) has no line for it.
 
 ## Arriving with one
 
@@ -641,7 +645,7 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
 - `Tools/cab_kit_test.ps1` (V4, PC): after the night pictures, the three gauges drawn on a Ranger's pods
   (tilt mid-scale, wading at nought), the heater switch and her own sim's heater, a sharper bearing, her
   glass misting with her driver in on a wet night, no pane drawn more opaque than the mist's cap.
-- SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
+- SimTest `shop_test`: each vehicle's upgrades, a line per vehicle at the end of its chapter, ordered from the purse.
 - SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
   `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving
   her in the bog, the heavy winch dragging her onto firm ground; the electric winch winding her to a

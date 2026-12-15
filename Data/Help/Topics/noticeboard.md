@@ -41,6 +41,6 @@ What you pick stands out in the yard by the truck bay. If the bay is taken she g
 
 In co-op anyone can order. Parts, the booster pack, charged batteries and cans of diesel, water and oil are in the same book ([[shop]], [[bench]]).
 
-## The noticeboard and the order book
+## The noticeboard and the parts book
 
-The noticeboard itself is kept for paid work: the notes pinned to it are the contracts going just now ([[contracts]]). The **order book**, the ledger on the shelf under the board, holds the shed's **Upgrades** ([[upgrades]]) and the scouts' **Reports** ([[job-classes]]). The team's purse shows at the top right of each.
+The noticeboard itself is kept for paid work: the notes pinned to it are the contracts going just now ([[contracts]]). The shed's **Upgrades** ([[upgrades]]) and the scouts' **Reports** ([[job-classes]]) open from the parts book's contents page: **SHED UPGRADES** and **REPORTS**, near the top. The team's purse shows at the top right of each.

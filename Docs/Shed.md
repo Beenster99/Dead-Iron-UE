@@ -104,10 +104,9 @@ engine crane and no trailer in the yard.
 
 The board is for contracts (Docs/Contracts.md "The board is for contracts"): it shows them and nothing else,
 and the notes pinned to it in the world are the live contracts. Vehicles (each price from the team's purse, the first truck of a game free) are ordered from the
-parts book's Vehicles chapter (Docs/Shop.md). Reports and Upgrades are in the
-**order book**, a ledger on a shelf under the board (`order_book`, our own model, tagged `DIOrderBook`): the same
-panel, opened there (`UDINoticeboardHands::OpenBook`). `UDINoticeboardHands::HostNearBoard()` is the check every page's server call makes
-(near the board or the book).
+parts book's Vehicles chapter (Docs/Shop.md). Reports and the shed's Upgrades open from the
+parts book's contents (`UDINoticeboardHands::OpenBook`; the old order book under the board went on 15 Dec 2026). `UDINoticeboardHands::HostNearBoard()` is the check every page's server call makes
+(near the board or a parts book).
 
 On a wall in each shed (`noticeboard`, our own model: a bare cork board in a dark timber frame under a painted header; the game pins a note to it for each contract; tagged `DINoticeboard`): the barn's east wall (on both maps), flat on the wall. A player walks up and looks at it (within 2.6 m)
 and the prompt says **E** (or the pad's **A**: the Interact binding) reads it: a panel

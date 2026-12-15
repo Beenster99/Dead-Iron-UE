@@ -61,6 +61,11 @@ std::string TagWords(const std::string& Tag)
 	return W;
 }
 
+const char* const UpgradesSection = "Upgrades to fit it";
+
+// The aisles bound a vehicle at a time: its own parts, and (since 15 Dec 2026) its upgrades.
+bool ByKind(EAisle A) { return A == EAisle::Parts || A == EAisle::Upgrades; }
+
 bool Fail(std::string* Error, const std::string& Why)
 {
 	if (Error) *Error = Why;
@@ -154,7 +159,8 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 	PartGroups.clear();
 	KitGroups.clear();
 	UpgradeGroups.clear();
-	std::map<std::string, size_t> UpgradeAt;   // an upgrade's id -> its line
+	std::map<std::string, int> UpgradeNo;               // an upgrade's id -> its part number (the same on every vehicle)
+	std::map<std::string, std::vector<size_t>> UpgradeLines;   // an upgrade's id -> its line on each vehicle
 
 	PriceScale = Prices.Num("scale", 1.0);
 	Recon = Prices.Num("recon", 0.45);
@@ -217,27 +223,21 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 			{
 				if (P.Str("group") != Want) continue;
 				const std::string Id = P.Str("id");
-				// A vehicle upgrade's place (Docs/VehicleUpgrades.md): one line on the upgrades aisle for
-				// every kind that takes it.
+				// A vehicle upgrade's place (Docs/VehicleUpgrades.md): a line on the upgrades aisle for each
+				// kind that takes it, with that kind's own model, weight and price, under one part number.
 				if (!P.Str("upgrade").empty())
 				{
 					const std::string Up = P.Str("upgrade");
-					const auto Seen = UpgradeAt.find(Up);
-					if (Seen != UpgradeAt.end())
-					{
-						Items[Seen->second].FitsKinds.push_back(KindName);
-						continue;
-					}
+					if (!UpgradeNo.count(Up)) UpgradeNo[Up] = int(UpgradeNo.size()) + 1;
 					Item I;
 					I.Aisle = EAisle::Upgrades;
 					I.Upgrade = Up;
-					I.Sku = "upgrade/" + Up;
-					I.Number = Num3("UP", int(UpgradeAt.size()) + 1);
+					I.Sku = "upgrade/" + Up + "/" + Kind;
+					I.Number = Num3("UP", UpgradeNo[Up]);
 					I.Name = P.Str("label", Up);
 					I.Group = P.Str("family");
 					I.Kind = Kind;
 					I.KindName = KindName;
-					I.FitsKinds.push_back(KindName);
 					I.Places.push_back(Id);
 					I.Kg = P.Num("mass", 0.0);
 					I.Price = static_cast<int>(P.Num("price", 0));
@@ -257,7 +257,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 					bool bGroup = false;
 					for (const Group& G : UpgradeGroups) bGroup = bGroup || G.Id == I.Group;
 					if (!bGroup) UpgradeGroups.push_back({I.Group, P.Str("familyName", I.Group), 0});
-					UpgradeAt[Up] = Items.size();
+					UpgradeLines[Up].push_back(Items.size());
 					Items.push_back(I);
 					continue;
 				}
@@ -340,7 +340,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 				if (bRunning)
 				{
 					I.bSold = false;
-					I.Why = "It doesn't come off her on its own yet: it can be looked at, and is sold once it does.";
+					I.Why = "It doesn't come off on its own yet: it can be looked at, and is sold once it does.";
 				}
 				if (I.Kg <= 0) return Fail(Error, Kind + "'s " + Id + " has no weight (vehicle.json mass, or a family in prices.json)");
 				Items.push_back(I);
@@ -392,7 +392,7 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 			I.Sku = "kit/" + Id;
 			I.Number = Num3("K", ++Number);
 			I.Name = E.Str("name", Id);
-			I.Group = E.Str("group", "equipment");
+			I.Group = E.Str("group", "machines");
 			I.Kg = E.Num("kg", 1.0);
 			I.Price = static_cast<int>(E.Num("price"));
 			I.For = E.Str("for");
@@ -446,8 +446,19 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 		Items.push_back(I);
 	}
 
+	// Every line of an upgrade knows every vehicle it is made for.
+	for (const auto& UL : UpgradeLines)
+	{
+		std::vector<std::string> Names;
+		for (const size_t K : UL.second) Names.push_back(Items[K].KindName);
+		for (const size_t K : UL.second) Items[K].FitsKinds = Names;
+	}
 	for (size_t K = 0; K < Items.size(); ++K)
 		if (!BySku.insert({Items[K].Sku, K}).second) return Fail(Error, "two things share the id " + Items[K].Sku);
+	// (Before 15 Dec 2026 an upgrade was one line, "upgrade/<id>": a basket or a test that names it so gets
+	// the first vehicle's line.)
+	for (const auto& UL : UpgradeLines)
+		if (!UL.second.empty()) BySku.insert({"upgrade/" + UL.first, UL.second.front()});
 	// (The list price kept, for the Economy level's Reprice; fuel known by what it is.)
 	for (Item& I : Items)
 	{
@@ -465,8 +476,15 @@ bool Catalogue::BuildFromFiles(const std::string& DataDir, std::string* Error)
 	if (!Json::ParseFile(DataDir + "/Shop/prices.json", Prices, &E)) return Fail(Error, "prices.json: " + E);
 	if (!Json::ParseFile(DataDir + "/Vehicles/index.json", Index, &E)) return Fail(Error, "index.json: " + E);
 	if (!Json::ParseFile(DataDir + "/Kit/items.json", Kit, &E)) return Fail(Error, "items.json: " + E);
-	return Build(Shop, Prices, Index,
-		[&](const std::string& Kind, Json& Out) { return Json::ParseFile(DataDir + "/Vehicles/" + Kind + "/vehicle.json", Out); }, Kit, Error);
+	if (!Build(Shop, Prices, Index,
+		[&](const std::string& Kind, Json& Out) { return Json::ParseFile(DataDir + "/Vehicles/" + Kind + "/vehicle.json", Out); }, Kit, Error)) return false;
+	// A V3 variant that replaced its base kind gives it its name (Data/V3/pilot.json "only": the Surveyor III).
+	Json Pilot;
+	if (Json::ParseFile(DataDir + "/V3/pilot.json", Pilot))
+		if (const Json* Vs = Pilot.Get("variants"); Vs && Vs->IsObject())
+			for (const auto& KV : Vs->O)
+				if (KV.second.Bool("only", false)) RenameKind(KV.second.Str("kind"), KV.second.Str("name"));
+	return true;
 }
 
 const Item* Catalogue::Find(const std::string& Sku) const
@@ -495,7 +513,9 @@ const Item* Catalogue::ForPlace(const std::string& Kind, const std::string& Plac
 {
 	for (const Item& I : Items)
 		if (I.Aisle == EAisle::Parts && I.Kind == Kind && std::find(I.Places.begin(), I.Places.end(), Place) != I.Places.end()) return &I;
-	// (An upgrade's place is the same on every kind that takes it.)
+	// (An upgrade's place is the same on every kind that takes it: that kind's own line, else any.)
+	for (const Item& I : Items)
+		if (I.Aisle == EAisle::Upgrades && I.Kind == Kind && std::find(I.Places.begin(), I.Places.end(), Place) != I.Places.end()) return &I;
 	for (const Item& I : Items)
 		if (I.Aisle == EAisle::Upgrades && std::find(I.Places.begin(), I.Places.end(), Place) != I.Places.end()) return &I;
 	return nullptr;
@@ -504,6 +524,22 @@ const Item* Catalogue::ForPlace(const std::string& Kind, const std::string& Plac
 bool Catalogue::Hidden(const std::string& Kind) const
 {
 	return !Kind.empty() && std::find(HiddenKinds.begin(), HiddenKinds.end(), Kind) != HiddenKinds.end();
+}
+
+void Catalogue::RenameKind(const std::string& Kind, const std::string& Full)
+{
+	const std::string Name = ShortName(Full);
+	if (Name.empty()) return;
+	std::string Was;
+	for (std::pair<std::string, std::string>& K : KindList)
+		if (K.first == Kind) Was = K.second, K.second = Name;
+	if (Was.empty() || Was == Name) return;
+	for (Item& I : Items)
+	{
+		if (I.Kind == Kind) I.KindName = Name;
+		for (std::string& F : I.FitsKinds)
+			if (F == Was) F = Name;
+	}
 }
 
 std::vector<std::pair<std::string, std::string>> Catalogue::ShownKinds() const
@@ -519,7 +555,8 @@ std::vector<Group> Catalogue::Groups(EAisle Aisle, const std::string& Kind) cons
 	std::vector<Group> Out = Aisle == EAisle::Parts ? PartGroups : Aisle == EAisle::Kit ? KitGroups : Aisle == EAisle::Upgrades ? UpgradeGroups : std::vector<Group>();
 	for (const Item& I : Items)
 	{
-		if (I.Aisle != Aisle || (Aisle == EAisle::Parts && !Kind.empty() && I.Kind != Kind)) continue;
+		if (I.Aisle != Aisle || (ByKind(Aisle) && !Kind.empty() && I.Kind != Kind)) continue;
+		if (Aisle == EAisle::Upgrades && Hidden(I.Kind)) continue;
 		for (Group& G : Out)
 			if (G.Id == I.Group) ++G.Count;
 	}
@@ -545,9 +582,9 @@ std::vector<const Item*> Catalogue::List(const Filter& F) const
 	{
 		// A search looks along every aisle; otherwise the aisle's own. A kind the team hasn't discovered
 		// isn't in the book at all (Hide).
-		if (I.Aisle == EAisle::Parts && Hidden(I.Kind)) continue;
+		if (ByKind(I.Aisle) && Hidden(I.Kind)) continue;
 		if (Words.empty() && I.Aisle != F.Aisle) continue;
-		if (Words.empty() && I.Aisle == EAisle::Parts && (!F.Kind.empty() || !F.Kinds.empty()) && I.Kind != F.Kind
+		if (Words.empty() && ByKind(I.Aisle) && (!F.Kind.empty() || !F.Kinds.empty()) && I.Kind != F.Kind
 			&& std::find(F.Kinds.begin(), F.Kinds.end(), I.Kind) == F.Kinds.end()) continue;
 		if (Words.empty() && (!F.Group.empty() || !F.Groups.empty()) && I.Group != F.Group
 			&& std::find(F.Groups.begin(), F.Groups.end(), I.Group) == F.Groups.end()) continue;
@@ -577,7 +614,7 @@ std::vector<const Item*> Catalogue::List(const Filter& F) const
 		{
 			if (A->Aisle != B->Aisle) return AisleOrder(A->Aisle) < AisleOrder(B->Aisle);
 			if (A->Aisle == EAisle::Consumables) return false;
-			if (A->Aisle == EAisle::Parts && A->Kind != B->Kind) return KindAt(A) < KindAt(B);
+			if (ByKind(A->Aisle) && A->Kind != B->Kind) return KindAt(A) < KindAt(B);
 			return GroupAt(A) < GroupAt(B);
 		});
 	}
@@ -613,14 +650,19 @@ std::vector<Chapter> Catalogue::Contents(int PerPage) const
 		Ch.Kind = K.first;
 		Ch.Name = K.second;
 		Fill(Ch);
+		// (15 Dec 2026, the person: upgrades "listed in each vehicle section rather than a section on its own")
+		// Its upgrades close its chapter: one more section, on pages of their own, the families as headings.
+		Section Up;
+		Up.Kind = K.first;
+		Up.Name = UpgradesSection;
+		for (const Group& G : Groups(EAisle::Upgrades, K.first)) Up.Count += G.Count;
+		if (Up.Count > 0)
+		{
+			Ch.Sections.push_back(Up);
+			Ch.Count += Up.Count;
+		}
 		if (Ch.Count > 0) Out.push_back(Ch);
 	}
-	// The vehicle upgrades: after the vehicles' own parts, before the kit.
-	Chapter Up;
-	Up.Aisle = EAisle::Upgrades;
-	Up.Name = AisleName(EAisle::Upgrades);
-	Fill(Up);
-	if (Up.Count > 0) Out.push_back(Up);
 	Chapter Kit;
 	Kit.Aisle = EAisle::Kit;
 	Kit.Name = AisleName(EAisle::Kit);
@@ -641,10 +683,53 @@ std::vector<Chapter> Catalogue::Contents(int PerPage) const
 		if (Ch.Sections.empty()) Line = Ch.Count;
 		for (Section& S : Ch.Sections)
 		{
+			if (!S.Kind.empty()) continue;
 			S.Page = Page + Line / PerPage;
 			Line += 1 + S.Count;
 		}
 		Page += std::max(1, (Line + PerPage - 1) / PerPage);
+		// (Its upgrades start a new page after its parts, each family under a heading.)
+		for (Section& S : Ch.Sections)
+		{
+			if (S.Kind.empty()) continue;
+			S.Page = Page;
+			int Up = 0;
+			for (const Group& G : Groups(EAisle::Upgrades, S.Kind)) Up += 1 + G.Count;
+			Page += std::max(1, (Up + PerPage - 1) / PerPage);
+		}
+	}
+	return Out;
+}
+
+std::vector<int> Catalogue::Sheets(const std::vector<const Item*>& List, bool bPrinted, int PerPage, std::vector<int>* InChapter)
+{
+	PerPage = std::max(1, PerPage);
+	std::vector<int> Out;
+	if (InChapter) InChapter->clear();
+	const int N = static_cast<int>(List.size());
+	auto NewChapter = [&](int K) { return K == 0 || List[K]->Aisle != List[K - 1]->Aisle || List[K]->Kind != List[K - 1]->Kind; };
+	auto NewSection = [&](int K) { return NewChapter(K) || List[K]->Group != List[K - 1]->Group; };
+	for (int K = 0, Line = 0; K < N; ++K)
+	{
+		bool bNew = K == 0;
+		if (bPrinted && NewChapter(K))
+		{
+			Line = 0;
+			bNew = true;
+		}
+		// A section's heading takes a line (the consumables have none).
+		if (bPrinted && NewSection(K) && List[K]->Aisle != EAisle::Consumables)
+		{
+			bNew = bNew || Line % PerPage == 0;
+			++Line;
+		}
+		bNew = bNew || Line % PerPage == 0;
+		if (bNew)
+		{
+			Out.push_back(K);
+			if (InChapter) InChapter->push_back(Line / PerPage);
+		}
+		++Line;
 	}
 	return Out;
 }
@@ -653,6 +738,14 @@ int Catalogue::PageOf(EAisle Aisle, const std::string& Kind, const std::string& 
 {
 	for (const Chapter& Ch : Contents(PerPage))
 	{
+		if (Aisle == EAisle::Upgrades)
+		{
+			// (A vehicle's upgrades: the first page of that section of its chapter; a family by itself has none.)
+			if (Ch.Kind != Kind || Kind.empty()) continue;
+			for (const Section& S : Ch.Sections)
+				if (S.Kind == Kind) return Group.empty() ? S.Page : 0;
+			return 0;
+		}
 		if (Ch.Aisle != Aisle || Ch.Kind != Kind) continue;
 		if (Group.empty()) return Ch.Page;
 		for (const Section& S : Ch.Sections)
@@ -708,12 +801,12 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 	if (I.Aisle == EAisle::Parts)
 	{
 		std::string Fits = I.KindName;
-		if (I.Side >= 0) Fits += I.Side == 0 ? ", her left side" : ", her right side";
+		if (I.Side >= 0) Fits += I.Side == 0 ? ", its left side" : ", its right side";
 		if (I.Places.size() > 1)
 		{
 			const std::string Stem = PlaceStem(I.Places.front());
-			Fits += Stem == "plug" || Stem == "glow" ? ", any of her " + std::to_string(I.Places.size()) + " cylinders (and any " + (Stem == "plug" ? "petrol" : "diesel") + " engine's)"
-				: ", any of her " + std::to_string(I.Places.size()) + " wheels";
+			Fits += Stem == "plug" || Stem == "glow" ? ", any of its " + std::to_string(I.Places.size()) + " cylinders (and any " + (Stem == "plug" ? "petrol" : "diesel") + " engine's)"
+				: ", any of its " + std::to_string(I.Places.size()) + " wheels";
 		}
 		D.push_back("Fits: " + Fits);
 		std::string Weight = Trim1(I.Kg) + " kg";
@@ -721,13 +814,13 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		D.push_back("Weight: " + Weight);
 		if (I.Fixing == "hand" || I.Fixings == 0) D.push_back(I.Fixing == "hand" ? "Held by: its own weight, lifts off by hand" : "Held by: " + I.Fixing);
 		else if (PlaceStem(I.Places.empty() ? std::string() : I.Places.front()) == "plug" || PlaceStem(I.Places.empty() ? std::string() : I.Places.front()) == "glow")
-			D.push_back("Held by: its own thread, screwed into her head with the torque wrench");
+			D.push_back("Held by: its own thread, screwed into its head with the torque wrench");
 		else D.push_back("Held by: " + std::to_string(I.Fixings) + " " + I.Fixing + (I.Fixing == "screws" ? ", the screwdriver" : ", the torque wrench"));
 		if (!I.Under.empty()) D.push_back("Off first: " + Join(I.Under));
 		if (!I.On.empty()) D.push_back("Hangs on: " + Join(I.On));
-		if (I.bBonnet) D.push_back("Reach: with her bonnet open");
+		if (I.bBonnet) D.push_back("Reach: with its bonnet open");
 		if (I.bJack) D.push_back("Reach: with that corner jacked clear of the ground");
-		if (I.bAddon) D.push_back("Extra: not on her as she comes");
+		if (I.bAddon) D.push_back("Extra: not on it as it comes");
 		if (!I.Paints.empty()) D.push_back("Takes paint: " + Join(I.Paints));
 		if (!I.Bare.empty()) D.push_back("Also: " + Join(I.Bare));
 		// (Game loop L3) How easily a big part is had, and how long one takes to order when none is in.
@@ -738,11 +831,15 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 	else if (I.Aisle == EAisle::Upgrades)
 	{
 		if (!I.About.empty()) D.push_back("Does: " + I.About);
-		D.push_back("Fits: " + Join(I.FitsKinds) + (I.PointLabel.empty() ? std::string() : ", on her " + I.PointLabel));
+		D.push_back("Fits: " + I.KindName + (I.PointLabel.empty() ? std::string() : ", on its " + I.PointLabel));
+		std::vector<std::string> Others;
+		for (const std::string& K : I.FitsKinds)
+			if (K != I.KindName) Others.push_back(K);
+		if (!Others.empty()) D.push_back("Also made for: " + Join(Others));
 		D.push_back("On sale: " + (I.Tier <= 1 ? std::string("from the start") : "once tier " + std::to_string(I.Tier) + " contracts are open"));
 		std::string Weight = Trim1(I.Kg) + " kg";
 		Weight += I.bCrane ? ", a job for the crane or the hoist" : (I.bTwoHands ? ", carried in both hands" : ", carried in one hand");
-		D.push_back("Weight: " + Weight + "; counts against what her engine can carry");
+		D.push_back("Weight: " + Weight + "; counts against what its engine can carry");
 		if (I.Fixings > 0) D.push_back("Held by: " + std::to_string(I.Fixings) + " " + I.Fixing + (I.Fixing == "screws" ? ", the screwdriver" : ", the spanner"));
 		if (!I.On.empty()) D.push_back("Hangs on: " + Join(I.On));
 		if (!I.Paints.empty()) D.push_back("Takes paint: " + Join(I.Paints));

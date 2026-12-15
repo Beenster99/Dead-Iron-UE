@@ -1,5 +1,6 @@
 #include "Shed/DIBoardPages.h"
 
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Styling/CoreStyle.h"
 
 namespace DIBoardPages
@@ -15,6 +16,24 @@ const FLinearColor Stamp(0.72f, 0.08f, 0.06f);
 const FName ContractsPage(TEXT("contracts"));
 
 FSlateFontInfo Font(int32 Size, bool bBold) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
+
+const FButtonStyle& ButtonStyle(bool bSolid)
+{
+	auto Make = [](const FLinearColor& Fill, const FLinearColor& Over, const FLinearColor& Down, float EdgeW)
+	{
+		FButtonStyle B = FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder");
+		B.SetNormal(FSlateRoundedBoxBrush(Fill, 3.f, Ink, EdgeW))
+			.SetHovered(FSlateRoundedBoxBrush(Over, 3.f, Ink, EdgeW))
+			.SetPressed(FSlateRoundedBoxBrush(Down, 3.f, Ink, EdgeW))
+			.SetDisabled(FSlateRoundedBoxBrush(FLinearColor(0.72f, 0.71f, 0.68f), 3.f, FLinearColor(0.58f, 0.57f, 0.54f), 1.f))
+			.SetNormalPadding(FMargin(0.f))
+			.SetPressedPadding(FMargin(0.f, 1.f, 0.f, -1.f));
+		return B;
+	};
+	static const FButtonStyle Solid = Make(Ink, FLinearColor(0.24f, 0.21f, 0.17f), FLinearColor(0.03f, 0.03f, 0.02f), 0.f);
+	static const FButtonStyle Outlined = Make(FLinearColor(0.98f, 0.97f, 0.93f), FLinearColor(1.0f, 0.92f, 0.78f), FLinearColor(0.88f, 0.82f, 0.70f), 1.5f);
+	return bSolid ? Solid : Outlined;
+}
 
 namespace
 {

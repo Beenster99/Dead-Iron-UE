@@ -99,10 +99,12 @@ void ADIContractTest::TickHost(float)
 			if (P.Id == FName(TEXT("contracts"))) bPage = true;
 		if (!bPage) return Fail(TEXT("contract:board-page"), TEXT("the noticeboard has no Contracts page"));
 		Pass(TEXT("contract:board-page"));
-		// The board is kept for contracts: every other page is in the order book on the shelf under it.
-		if (Shed->Books().Num() == 0) return Fail(TEXT("contract:order-book"), TEXT("no order book under the noticeboard (a prop tagged DIOrderBook): run Tools/shed/ue_shed.py on this level"));
-		if (DIBoardPages::BookPages() < 1) return Fail(TEXT("contract:order-book"), TEXT("the order book holds no pages"));
-		Pass(FString::Printf(TEXT("contract:order-book %d page(s) kept off the board"), DIBoardPages::BookPages()));
+		// The board is kept for contracts: every other page opens from the parts book's contents (the old order
+		// book under the board went on 15 Dec 2026; one still in the level is hidden).
+		for (const TWeakObjectPtr<AActor>& Old : Shed->Books())
+			if (Old.IsValid() && !Old->IsHidden()) return Fail(TEXT("contract:order-book"), TEXT("the old order book under the noticeboard is still to be seen"));
+		if (DIBoardPages::BookPages() < 1) return Fail(TEXT("contract:order-book"), TEXT("no pages kept off the board for the parts book"));
+		Pass(FString::Printf(TEXT("contract:order-book gone; %d page(s) kept off the board, in the parts book"), DIBoardPages::BookPages()));
 		Next();
 		return;
 	}
