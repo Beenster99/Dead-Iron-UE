@@ -16,7 +16,7 @@ Dead Iron is about old trucks. You find one that won't go, work out why, fix it,
 ## Using this help
 
 - **F1** opens and shuts this help at any time, on foot, in a seat or in a menu. **Esc** shuts it too.
-- The **contents** down the left list every topic by section. Click one to read it.
+- The **contents** down the left list the sections, each with how many topics it holds. Click a section's heading to open it out or fold it away (**Open all** and **Shut all** are at the top), then click a topic to read it. Only the section you are in starts open, so the contents read as an overview.
 - Type in the **search box** at the top: results show as you type. **Enter** opens the best one.
 - Words in blue go to another topic. **Back** (or Backspace) returns to the one before.
 - In a driving seat, F1 opens at [[driving]].

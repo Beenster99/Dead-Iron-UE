@@ -41,4 +41,4 @@ Pick it up as you would any part lying about: left mouse on it with empty hands 
 
 > Its weight rides where it lies. A heavy load at its tail sits it down at the back; put heavy parts at the front.
 
-The Ranger, the Carrier, the Drover, the Colossus, the Scout and the Wayfarer carry parts. The Surveyor's body is shut.
+The Ranger, the Carrier, the Drover, the Colossus, the Scout and the Wayfarer carry parts. The Surveyor III's body is shut, but its side lockers and the Drover's take things with their doors open ([[vehicle-upgrades]]).

@@ -35,6 +35,7 @@ The time and the weather. On the title they are for your next **New Game**; in a
 | **Start time** / **Time of day** | Drag for any hour; Left / Right steps half an hour |
 | **Day/night cycle** | Off: the sun stays where it is |
 | **Day length** | Real time for a whole day, 10 minutes to 24 hours. The game starts on **24 hours (real time)**; Dead Iron's own is 30 minutes |
+| **Economy** | How hard the money is, for a new game (kept for that game; the host's in co-op). **Flush**: £1,000 to start, a Scout that runs, better pay and cheaper prices. **Fair** (as it was in 1980): £500 and a rough Scout with one small fault. **Hard up**: £250, a Scout that won't start, less pay, dearer parts, double-priced fuel and the yard's rent (£120 every 7 hours of play) |
 | **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
 | **Hints and prompts** | The box above the tools that says which key or button does what, shown in the controls you touched last (keyboard, Xbox or PlayStation pad). On by default; off hides it |
 

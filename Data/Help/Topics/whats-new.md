@@ -10,6 +10,55 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Coming in the next build
+
+- **The help's contents fold**: each section is one line with how many topics it holds; click it to open it out or fold it away, with **Open all** and **Shut all** at the top ([[welcome]]). The help now calls every vehicle "it".
+- **The Carrick Surveyor III is the only Surveyor**: its hydraulic jib comes as standard and its boom goes up and down (**Page Up** / **Page Down**), its side lockers open and hold things, it has a real spare wheel, its fuel cap moved back and its winch sits out in front of the grille ([[vehicle-upgrades]], [[trucks]]).
+- **The Wetherby Drover**: its crane's boom goes up and down, its own four stabiliser legs work from yellow boxes each side, its six lockers open and hold kit, and its spare wheel comes off ([[vehicle-upgrades]]).
+- **Mud on trucks**: mud packs into the treads and up into the arches, and each lump leaves a real streak on the body; mud sticks to walls and posts too ([[mud]]).
+- **Roads start worn**: wheel lines, troughs, gulleys and potholes on every road and track ([[ground]]).
+- **A speedometer** in every cab and on the driving panel ([[dials]]). **The paper map** has National Grid references and a ruler for distances.
+- **Softer springs** on the big trucks; the chase camera stays where you leave it and turns with the truck ([[driving]]).
+- **Drawbar trailers** bind at their turntable's lock instead of swinging out sideways ([[low-trailer]]). A car or small truck drives up the car transporter's skids without catching ([[car-trailer]]).
+- **The Carrier comes with its lashing rings**, and ratchet straps work on its deck ([[carrier-deck]]).
+- **Rain stays out of cabs**, and no more sheets of water running down trucks ([[weather]]). Shed corners no longer go black by day.
+- Engine starts run straight on into the idle; found trucks no longer boil dry; the radiator cap says so when you have water in hand; the Scout's rear work lamps sit on its roof, facing back; blasting, primer and paint show on dented panels and over old paint.
+
+## 0.17.0 (build 38, 15 December 2026)
+
+- **Changing gear takes a moment**, and the big lorries have no synchromesh. **Settings > Controller > Clutch**: automatic, a clutch button, or a full pedal you can stall and bump-start with ([[driving]]). A petrol engine can be pumped before starting, and flooded ([[wont-start]]).
+- **Welding**: plates lie flush over a hole and can be moved, turned and sized; the beads glow and ripple, and the welder and sander have their sounds ([[welding]]).
+- **Mud follows real rules**: it flies higher the faster the wheels turn, fords wash the tyres, the air behind a truck carries spray onto its back, and mud sticks to walls ([[mud]]).
+- **Rain and cab fixes**: drops bounce and are their real size, cab glass is clear, the cab light is dimmer and no rain falls in the cabs ([[weather]]).
+- **Night**: your eyes adapt to your lamps, with the white balance the eye sees. The shed runs faster.
+- **The Thane is gone** from the game.
+- **The estate's water**: the sea, lochs and rivers on Unreal's Water plugin.
+
+## 0.15.0 to 0.16.0 (builds 33 to 37, 10 to 14 December 2026)
+
+- **Every sound is new**, made for the game, and **every engine plays from real recordings** at the revs it is making ([[sound]]).
+- **The car transporter**: a two-axle tilt-bed trailer for a car or small truck, and towbars on the Scout and Wayfarer ([[car-trailer]]).
+- **Workshop effects** in Unreal's Niagara: blasting, paint, oil, weld sparks and fume, drips and wheel spray ([[blast-and-paint]]).
+- **Winches no longer throw trucks** about, and a healthy truck no longer overheats. Exhaust smoke coughs when the engine misfires ([[exhaust-smoke]]).
+- **The Surveyor III** has air-assisted brakes and drivetrain faults of its own to find ([[diagnose-brakes]], [[diagnose-axles]]).
+- **The Morvern Gunner**, a new find: never sold, only found as a wreck ([[trucks]]).
+
+## 0.14.0 (build 32, 10 December 2026)
+
+- **Money as it was in 1980**: every price is a 1980 British price, and you start with a rough Scout in the yard and a little money. **Settings > Gameplay > Economy** picks Flush, Fair or Hard up for a new game ([[settings]], [[noticeboard]]).
+- **Sell a truck** you have restored, for what its condition is worth, from **Your trucks** (**F2**) ([[shop]]).
+- **Restore or break**: big parts are scarce, the wreck survey gives a verdict, and the CB has wants ([[restore-or-break]]). **Customer commissions** ([[commissions]]). Restored trucks earn their keep on work that needs what they can do ([[contracts]]).
+- **Only what you have found**: the parts book, the manuals and the fault board show a kind of vehicle once the team has owned one, surveyed a wreck of one or had one in a bay ([[shop]]).
+- **The office corner**: a desk and chair with the parts book, CB, radio and manuals ([[shed]]).
+- **A searchlight on every truck**, aimed where you look, and amber beacons ([[vehicle-upgrades]]). The torch is held in your left hand.
+
+## 0.13.0 (build 31, 9 December 2026)
+
+- **Trucks on Unreal's physics** (Chaos), with loose cargo that slides and falls off unless strapped down: **ratchet straps** from the shop ([[carrying-parts]]). Canvas tilts are cloth.
+- **Loads on a hook swing** on the hoist and the cranes ([[overhead-hoist]]).
+- **Photoreal lighting**, with DLSS on NVIDIA cards ([[settings]]).
+- **The camera has a body**: your head moves as you walk and is thrown about in the cab; period menus ([[menus]]).
+
 ## 0.12.0
 
 - **Real lying snow**: snow lies deep on the ground, roofs and trucks, drifted by the wind behind and in front of what stands in it. Wheels and boots press real tracks into it that fill in as it keeps snowing, and you leave boot prints in wet mud. In the rain water streams off roofs and sheets down the trucks' sides ([[weather]]).

@@ -47,7 +47,7 @@ The purse shows in the parts book, the order book and on the noticeboard, and ea
 
 ## What the purse buys
 
-Your first truck is free. After that vehicles are bought from the parts book's **Vehicles** chapter ([[noticeboard]]), and each shows its price. A button the purse can't cover is greyed out.
+Every game starts with a Scout in the yard and a little money; other vehicles are bought from the parts book's **Vehicles** chapter ([[noticeboard]]), and each shows its price. A truck you have restored can be sold again ([[shop]]). A button the purse can't cover is greyed out.
 
 ## Tiers and reputation
 

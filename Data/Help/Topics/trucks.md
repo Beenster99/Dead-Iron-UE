@@ -11,16 +11,14 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 | Truck | What it is |
 |---|---|
 | **Ranger** | Ex-army 4x4 cargo truck. The first truck. |
-| **Surveyor** | Six-wheeler with the Ranger's front and a jib |
-| **Surveyor III** | The V3 pilot: a Surveyor that will get research-led mechanics and sound. For now it drives and sounds just like the Surveyor |
-| **Lomond Carrier** | Six-wheeled lorry with a deck and ramps |
-| **Wetherby Drover** | Forward-control wrecker with a crane; its cab tips forward |
+| **Carrick Surveyor III** | Six-wheeler with the Ranger's front: air-assisted brakes, a hydraulic jib behind the cab (UP and DOWN), side lockers that open and hold things, a real spare wheel and a front winch. It replaced the old Surveyor |
+| **Lomond Carrier** | Six-wheeled lorry with a deck, ramps and lashing rings ([[carrier-deck]]) |
+| **Wetherby Drover** | Forward-control wrecker with a luffing crane, its own stabiliser legs and working lockers; its cab tips forward |
 | **Lochaber Scout** | Short-wheelbase utility 4x4 |
 | **Kintail Wayfarer** | Four-door wagon |
 | **Strathmore Colossus** | Ballast tractor |
 | **Cromarty Sixty** | Drawbar low trailer with ramps ([[low-trailer]]) |
-| **Morvern Gunner** | A find: never on the order sheet, only ever found as a wreck |
-| **Kit Dummy** | A find: never on the order sheet, only ever found as a wreck |
+| **Morvern Gunner** | Forward-control light 4x4 with a petrol V8. A find: never on the order sheet, only ever found as a wreck. For now it borrows the Ranger's looks |
 
 Order any of them from the Vehicles chapter of the shed's parts book ([[noticeboard]]); the Ranger tops the list. How to take one apart is in [[teardown]].
 

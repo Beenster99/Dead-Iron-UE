@@ -15,7 +15,8 @@ bogie, with folding ramps at its tail. Order it from the Vehicles chapter of the
 
 Back the truck's tow hook up to the eye of its drawbar, both facing the same way. Within about a metre it
 couples itself with a clunk. Its brakes come on with the truck's. Drive gently: it is fourteen tonnes
-empty, and its tail cuts inside the truck's track on a tight bend.
+empty, and its tail cuts inside the truck's track on a tight bend. Its front axle turns on a turntable with a lock of its own: turn tighter than that and the drawbar
+binds, so the trailer is dragged round after the truck and you feel it catch. Take tight corners wide.
 
 ## Loading a truck
 
@@ -28,7 +29,7 @@ empty, and its tail cuts inside the truck's track on a tight bend.
    engine. Standing on its own, it won't turn.
 6. The ramps take the truck up to the front of the deck. Click the box's green **UP** button to fold them up.
 
-It takes up to **60 tonnes**, but not a tracked machine.
+It takes up to **60 tonnes**.
 
 ## Its kits
 

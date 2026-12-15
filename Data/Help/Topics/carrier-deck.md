@@ -30,7 +30,6 @@ handbrake off, select the gear that takes it away from the headboard and give it
 
 - Up to **8 tonnes**. A heavier truck is refused at the foot: *Too heavy for its deck*.
 - A truck longer than its deck can hang a little past its tail, but not much: *Too long for its deck*.
-- Not a tracked machine.
 
 ## Keeping it on
 

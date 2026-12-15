@@ -3,7 +3,7 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: discover, discovered, survey, new section, missing vehicle, contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: discover, discovered, survey, new section, missing vehicle, contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, sell a truck, sell truck, buyer, offer, restored, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 keys: PageDown, PageUp
 covers: Docs/Shop.md, Docs/Discovery.md
 ---
@@ -124,6 +124,15 @@ Mr Hughes buys parts you do not want, for scrap-yard money.
 A good part fetches a little; rust, holes, dents and bends fetch less; a wreck goes for its weight in
 scrap, and a very cheap part for nothing. A whole vehicle's parts never fetch what it cost. Something
 you had delivered and have not touched is not sold: send it back for all its money instead.
+
+## Selling a truck
+
+A truck of the team's own that you have put right can be sold. Open **Your trucks** (**F2**): each one has a **Sell** button by its name, beside **Send away**.
+
+1. Press **Sell**. A buyer looks it over and makes an offer, said on the screen with why ("body tidy, runs well").
+2. Press it again to take the offer. The money goes in the purse and the truck goes.
+
+The offer follows its real state: every part's rust, holes, dents and wear, anything missing, and each fault it has now, against what that kind sells for refurbished. A truck brought up to a sound condition fetches far more than you paid for it as a wreck. It can't be sold while someone sits in it, it hangs on the hoist or it is hitched, and a customer's truck isn't yours to sell.
 
 ## Ordering by radio
 
