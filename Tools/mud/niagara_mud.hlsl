@@ -50,7 +50,8 @@
 //   Tiles        seven float4 a tile of the atlas (16): 0 in use, wash it all off now, wetness kept this frame,
 //                her box's height m (-1: a wheel tile, her tile + 8: 1-2 each slot in a ford (the share of its radius
 //                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread (its grooves' packing x 999, whole, + its loose load), 5 its
-//                packing's and clearing's share this frame, the coat kept); 1-2 the coat kept in each dirt band this frame (8 bands of 0.25 m);
+//                packing's and clearing's share this frame, the coat kept; 6 how deep each slot is down in the ground, the share of its
+//                radius: slots 0-3 x 999, whole, + slots 4-7 x 0.999, the fraction); 1-2 the coat kept in each dirt band this frame (8 bands of 0.25 m);
 //                3-4 how thick each band may get (her band's dirt); 5-6 each band muddied again (the jet's
 //                washing covered)
 //   SpotCount    spots in Spots; two float4 each: 0 tile, face x 4 + layer, a, b; 1 radius in a, radius in b,
@@ -989,23 +990,29 @@ if (t0.x > 0.5 && t0.w < 0.0)
     // them: the bits thrown and the bog pushed onto them (FLING kind 5). (With the tread alone packed, its walls
     // were 40% mudded and its rims 1-3% after 18 m of bog.)
     float pack = (s >= 24 && s < 40) ? 1.0 : 0.0;
+    float dip = 0.0;
     if (pack < 0.5)
     {
         float rr = s < 24 ? (s + 0.5) / 24.0 : (s - 40 + 0.5) / 24.0;
         float hn = frac(sin(dot(float2(floor(x / 6.0), s), float2(41.13, 17.71))) * 24634.6345);
-        float reach = 1.0 - load * lerp(0.32, 0.5, hn);
-        pack = smoothstep(reach - 0.04, reach + 0.04, rr) * lerp(0.55, 0.9, hn);
-        // (And the whole wall, from its rim's edge out, once the tread has been in the mud at all (the person, 15 Dec
-        // 2026: "the whole of a tyre wall becomes brown with mud when only part of it was submerged"): every part of
-        // the wall goes under on its way round, and what isn't dipped is smeared and spattered from the tread.
-        // Thinner toward the rim.)
-        float whole = smoothstep(0.5, 0.58, rr) * smoothstep(0.04, 0.2, load);
-        pack = max(pack, whole * lerp(0.6, 0.95, hn) * lerp(0.75, 1.0, saturate((rr - 0.5) / 0.5)));
-        // (The rim's dish, inside about 0.55 of the radius: spots, where the load is heavy.)
-        if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * 0.6);
+        // (Squeezed out over its shoulders as the tread packs: a few cm in from the shoulder, ragged.)
+        float reach = 1.0 - load * lerp(0.06, 0.14, hn);
+        pack = smoothstep(reach - 0.03, reach + 0.03, rr) * lerp(0.55, 0.9, hn);
+        // (And as far in from the shoulder as it has sunk into the mud, all the way round as it turns: no further (the
+        // person, 15 Dec 2026: "only the part of the tyre wall which has been submerged in mud should go brown. So it
+        // it goes 4 inches into mud then there should be 4 inches of dirt on the tyre wall, not the whole wall").
+        // Row 6: the share of its radius down in the ground now; the coat keeps the deepest. Its edge ragged, a
+        // little past the ground's line where the bog wells up against the wall.)
+        float4 sk = float4(0.0, 0.0, 0.0, 0.0);
+        Tiles.Get((tile - 1) * 7 + 6, sk);
+        float sink = slot < 4 ? floor(sk[slot]) / 999.0 : frac(sk[slot - 4]) / 0.999;
+        float sinkEdge = 1.0 - min(1.0, sink * lerp(1.0, 1.2, hn) + 0.015);
+        dip = step(0.01, sink) * smoothstep(sinkEdge - 0.025, sinkEdge + 0.01, rr);
+        pack = max(pack, dip * lerp(0.75, 1.0, hn));
+        if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * dip * 0.6);
     }
-    // (A wall that has been in the mud reads as mud all over, not a faint film: at least half a coat.)
-    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : max(load, 0.5 * smoothstep(0.04, 0.2, load))) * pack * lerp(0.45, 1.15, hsh);
+    // (A wall where it has been down in the mud reads as mud, not a faint film.)
+    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : max(load, 0.75 * dip)) * pack * lerp(0.45, 1.15, hsh);
     if (target > c.x + 0.02)
     {
         c.x = lerp(c.x, target, rt.x);

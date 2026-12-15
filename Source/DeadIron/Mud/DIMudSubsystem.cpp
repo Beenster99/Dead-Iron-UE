@@ -712,6 +712,17 @@ void UDIMudSubsystem::TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVecto
 	// 5: how far the tread's packing goes toward its load this frame (filling over about 20 s), and clearing;
 	// the coat kept (washed as her lowest band).
 	WheelOut[5] = FVector4f(float(1.0 - FMath::Exp(-Dt / 20.0)), float(1.0 - FMath::Exp(-Dt / 4.0)), Keep[0], 0.f);
+	// 6: how deep each is down in the ground now, the share of its radius: slots 0-3 x 999, whole, + slots 4-7 x 0.999,
+	// the fraction. Its walls are mudded as far in from the shoulder as it sinks (the person, 15 Dec 2026: "only the
+	// part of the tyre wall which has been submerged in mud should go brown. So it it goes 4 inches into mud then
+	// there should be 4 inches of dirt on the tyre wall"); its coat keeps the deepest it has been.
+	float Sunk[8] = {};
+	for (int32 I = 0; I < FMath::Min(8, Truck->Wheels().Num()); ++I)
+	{
+		const FDIDrawnWheel& Wl = Truck->Wheels()[I];
+		Sunk[I] = Wl.Radius > 0.f ? FMath::Clamp(Wl.Sink / Wl.Radius, 0.f, 1.f) : 0.f;
+	}
+	for (int32 K = 0; K < 4; ++K) WheelOut[6][K] = FMath::FloorToFloat(Sunk[K] * 999.f) + FMath::Min(0.999f, Sunk[K + 4] * 0.999f);
 }
 
 void UDIMudSubsystem::PlaceWheels(ADITruck* Truck, FTruckMud& M)

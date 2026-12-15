@@ -259,5 +259,9 @@ when only part of it went in.
   radii) and above the hub: else the fling's traces struck the lumps and grew arch lumps out in the air.
 - Both draw in `M_MudLump` (`Tools/mud/lump.hlsl`): packed earth, browner and lighter than the flung peat. In
   M_MudFlung's near-black they could not be seen in the grooves or under the arch (Si-Beast round 20).
-- **Whole tyre walls**: COAT_STAGE spreads mud round the whole wall once any of it is loaded (at least half its load).
+- **Tyre walls as deep as it sank**: the person first asked for the whole wall brown, then (15 Dec 21:31): "only the
+  part of the tyre wall which has been submerged in mud should go brown ... 4 inches into mud then ... 4 inches of
+  dirt on the tyre wall". Wheel tile row 6 carries each slot's Sink/Radius; COAT_STAGE muds the wall from the
+  shoulder in that far (ragged, +0-20%), all the way round; the coat keeps the deepest. The tread's squeeze-out
+  adds only a few cm at the shoulder; rim-dish spots only where it went that deep.
 - Log: `DI MUD: lumps: N in her arches from S strikes (G grown on), w# n (biggest x cm); M packed in her treads`.
