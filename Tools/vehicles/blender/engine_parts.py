@@ -646,11 +646,14 @@ def relief_valve(L):
 
 
 # Where a kind's sediment trap goes when beside_tank's search, which starts under her filler, finds the wrong
-# thing: (head centre, the point on her tank its bracket is bolted to). The Wayfarer's filler is on its rear
-# quarter ahead of its tank, so the search found the body side and hung the trap in the rear wheel arch (the
-# person, 15 Dec 2026: "The tank gauge should be mounted somewhere internal - like on the rear part of the
-# chassis near the petrol tank - not sticking into the rear wheel arch"): behind the tank's back end instead.
-GAUZE_AT = {"wayfarer": ((0.63, 0.44, -2.465), (0.63, 0.456, -2.4))}
+# thing: (head centre, the point its bracket is bolted to, the height its fuel line drops to before it runs
+# forward or None). The Wayfarer's filler is on its rear quarter ahead of its tank, so the search found the body
+# side and hung the trap in the rear wheel arch (the person, 15 Dec 2026: "The tank gauge should be mounted
+# somewhere internal - like on the rear part of the chassis near the petrol tank - not sticking into the rear
+# wheel arch"; then "it should be accessible without the need to crouch or lie down"): on the load bay's left
+# side, bracketed to it, above the floor, a reach in from the tailgate and seen from it, over the tank;
+# its line drops through the floor to the frame.
+GAUZE_AT = {"wayfarer": ((0.83, 0.86, -2.30), (0.899, 0.876, -2.30), 0.62)}
 
 
 def tank_gauze(L):
@@ -661,7 +664,9 @@ def tank_gauze(L):
     # Beside her tank on the chassis, its bracket to the tank (0.8.0: 48 cm under the filler was inside the tank on
     # the Ranger, Surveyor and Carrier, so it and the fuel line's bolt were hidden; then under the tank, which the
     # person thought daft).
-    at = GAUZE_AT.get(L["kind"]) or beside_tank(L["kind"], f, x, z, side)
+    at = GAUZE_AT.get(L["kind"])
+    L["gauze_drop"] = at[2] if at else None
+    at = at[:2] if at else beside_tank(L["kind"], f, x, z, side)
     if at is None:
         raise SystemExit("%s: nowhere beside her tank for its sediment trap" % L["kind"])
     c, to = at
@@ -697,6 +702,10 @@ def fuel_line(L):
             break
         y += 0.04
     pts = [add(a, (side * 0.01, 0, 0)), (rail_x, a[1] + 0.02, a[2]), (rail_x, y, a[2] + 0.3), (rail_x, y, lo[2] - 0.1), (rail_x, lift[1] - 0.02, lift[2] - 0.12), (lift[0] + side * 0.01, lift[1] - 0.03, lift[2] - 0.05)]
+    if L.get("gauze_drop") is not None:
+        # (Down from a trap mounted up in the body, through its floor, then in to her frame.)
+        d = L["gauze_drop"]
+        pts[1:2] = [(a[0] - side * 0.04, a[1] - 0.02, a[2]), (a[0] - side * 0.04, d, a[2]), (rail_x, d, a[2])]
     mid = pts[len(pts) // 2]
     p = Part("fuelLine", "Fuel line", mid, round(0.9 * s, 2), on=["tankGauze", "fuelPump"], opened=False)
     p.meets = ["injection"]  # (a lift pump on her injection pump's side)

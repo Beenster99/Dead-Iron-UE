@@ -76,11 +76,12 @@ The person's list after 0.17.0, all in `blender/wayfarer.py` unless named:
 - A quarter-light triangle fills the gap between the screen post and the door window (`quarter_light`).
 - Mirrors on the scuttle's side by the sill (`MIRROR_C`), rectangular; tyres 25 cm wide (`TYRE_W`).
 - Glow plugs lowered under the shut bonnet (Tools/vehicles/bonnet_clearance.py now checks plugs too).
-- Side carriers lowered onto the body below the windows (`Tools/vehicles/rebuild/wayfarer_bars.py`), towing
-  rings hung from their lugs behind the bumper face (`wayfarer_rings.py`; the bumper's own eyes in
-  `detail_bumper`): `fixed` and `fixtures` can't be made again, so both edit those meshes in place.
-- Tank gauze behind the tank on the chassis (Tools/vehicles/blender/engine_parts.py `GAUZE_AT`,
-  `--only tankGauze,fuelLine`).
+- Side carriers lowered onto the body below the windows (`Tools/vehicles/rebuild/wayfarer_bars.py`: `fixtures`
+  can't be made again, so it edits that mesh in place).
+- The bumper's two small eyes sit under it, behind its face (`detail_bumper`). The big towing rings at the
+  dumb irons stay as they were (the person: "don't change the tow rings").
+- Tank gauze on the load bay's left side above the floor, reached standing at the open tailgate, its line
+  down through the floor (Tools/vehicles/blender/engine_parts.py `GAUZE_AT`, `--only tankGauze,fuelLine`).
 
 ## Not yet
 

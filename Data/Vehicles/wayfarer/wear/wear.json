@@ -206,9 +206,9 @@
   "fixed": {
    "area_m2": 40.2273,
    "cover": 0.469,
-   "glb": "57e73d08fd60c88a",
+   "glb": "0031ce3cab5e2fc3",
    "res": 4096,
-   "src": "a6ea848c75ae3c0d"
+   "src": "f07ac0b5beecfc13"
   },
   "fixtures": {
    "area_m2": 1.4821,
@@ -225,11 +225,11 @@
    "src": "0c210f63b7923026"
   },
   "fuelLine": {
-   "area_m2": 0.1207,
+   "area_m2": 0.1242,
    "cover": 0.007,
-   "glb": "3d47ee113771be1f",
+   "glb": "ee04b73c25bb22a3",
    "res": 2048,
-   "src": "9e7ec862d67c2dbe"
+   "src": "a43aac2a9fffdeec"
   },
   "fuelPump": {
    "area_m2": 0.0218,
@@ -869,11 +869,11 @@
    "src": "8e58862661ccd194"
   },
   "tankGauze": {
-   "area_m2": 0.0484,
-   "cover": 0.177,
-   "glb": "bd9d8c26b8a48246",
+   "area_m2": 0.0487,
+   "cover": 0.176,
+   "glb": "8e66eb8ef5e248fd",
    "res": 256,
-   "src": "c05355405063f711"
+   "src": "1a4a1ba1f75deaf9"
   },
   "thermostat": {
    "area_m2": 0.0125,

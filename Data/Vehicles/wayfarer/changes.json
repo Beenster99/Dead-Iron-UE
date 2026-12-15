@@ -733,7 +733,9 @@
    "part": "fuelLine",
    "fields": [
     "bounds",
-    "outline"
+    "outline",
+    "pivot",
+    "pivotUE"
    ],
    "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
   },
@@ -1542,16 +1544,18 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The tank gauge should be mounted somewhere internal - like on the rear part of the chassis near the petrol tank - not sticking into the rear wheel arch\": behind the tank's back end, its bracket to the tank (engine_parts.py GAUZE_AT)."
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The tank gauge should be mounted somewhere internal - like on the rear part of the chassis near the petrol tank - not sticking into the rear wheel arch\": and then \"it should be accessible without the need to crouch or lie down\": on the load bay's left side above the floor, over the tank, reached standing at the open tailgate (engine_parts.py GAUZE_AT)."
   },
   {
    "part": "fuelLine",
    "fields": [
     "bolts",
     "bounds",
-    "outline"
+    "outline",
+    "pivot",
+    "pivotUE"
    ],
-   "why": "The person, 15 Dec 2026 (Kintail feedback): the fuel line follows the tank gauze to its new place behind the tank."
+   "why": "The person, 15 Dec 2026 (Kintail feedback): the fuel line follows the tank gauze to its new place, down through the floor to the frame."
   },
   {
    "part": "glow0",
