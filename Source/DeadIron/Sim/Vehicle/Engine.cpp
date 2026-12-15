@@ -367,6 +367,11 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// fan blowing her heat into the cab; standing, only what drifts through it.
 	const double heater = t.Heater && Kc.Heater > 0 ? KC.Ua * Kc.Heater * (e.Running ? 1.0 : 0.15) : 0.0;
 	s.Temp += ((heatIn - (ua + heater) * (s.Temp - Kc.Ambient)) / KC.Capacity) * Kc.SpeedUp * dt;
+	s.HeatIn = heatIn;
+	s.HeatOut = (ua + heater) * (s.Temp - Kc.Ambient);
+	s.CoolUa = ua;
+	s.ShaftW = shaftPower;
+	s.ThermoOpen = open;
 	// (V4) Her oil follows her water, hotter the harder she works (only a gauge reads it).
 	{
 		// (Her work: her shaft's power over the most her engine makes, from her torque curve.)

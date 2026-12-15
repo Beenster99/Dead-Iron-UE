@@ -650,6 +650,22 @@ void UDITruckSubsystem::Frame(float DeltaTime)
 	const double Dt = 1.0 / TickRate();
 	const int32 N = Clock.Advance(double(DeltaTime), Dt, MostTicksAFrame);
 	for (int32 i = 0; i < N; i++) StepAll();
+	// (0.17.0 playtest, "vehicles overheating so quickly": every 30 s, each running truck's cooling, so a playtest's
+	// log says what heated her: "DI COOL" lines.)
+	CoolLogIn -= double(DeltaTime);
+	if (CoolLogIn <= 0)
+	{
+		CoolLogIn = 30.0;
+		for (ADITruck* T : Trucks)
+		{
+			const DeadIronSim::TruckState* S = IsValid(T) ? T->SimState() : nullptr;
+			if (!S || !S->Engine.Running) continue;
+			const auto& Sy = S->Systems;
+			UE_LOG(LogDITruck, Display, TEXT("DI COOL %s %s: %.1f C, coolant %.2f, %.0f rpm, %.1f km/h, throttle %.2f, gear %d, shaft %.1f kW, heat in %.1f kW, out %.1f kW, ua %.0f W/K, thermostat %.2f, radiator wear %.2f%s"),
+				*T->GetName(), *T->Kind.ToString(), Sy.Temp, Sy.Coolant, S->Engine.Rpm, FMath::Abs(S->Speed) * 3.6, S->Throttle, int32(S->Gear), Sy.ShaftW / 1000.0, Sy.HeatIn / 1000.0,
+				Sy.HeatOut / 1000.0, Sy.CoolUa, Sy.ThermoOpen, S->PartWear("radiator"), T->bResting ? TEXT(", resting") : TEXT(""));
+		}
+	}
 	// Each drawn between her last two ticks, by how far into the next one this frame is (Sim/Smooth).
 	const float Alpha = float(Clock.Alpha(Dt));
 	for (ADITruck* T : Trucks)
