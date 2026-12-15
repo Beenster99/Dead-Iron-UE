@@ -48,7 +48,7 @@ public:
 	static constexpr double Timeout = 900.0;
 
 private:
-	enum class EStage : uint8 { Wait, Place, Rest, Start, Restart, Turn, BumpSet, Bump, Home, Drive, Brake, Tip, Right, Next, Done };
+	enum class EStage : uint8 { Wait, Place, Rest, Start, Restart, Turn, BumpSet, Bump, Home, Drive, Coast, Brake, Tip, Right, Next, Done };
 	EStage Stage = EStage::Wait;
 	TArray<FName> Kinds;
 	int32 KindAt = -1;
@@ -61,7 +61,8 @@ private:
 	// numbers kept within a stage
 	double BrakeFromKmh = 0, ZMin = 0, ZMax = 0, TopKmh = 0, PitchAt = 0, PitchMost = 0, RollMost = 0, UpLeast = 1, YawFrom = 0, Turned = 0, NearestCm = 1e9, GapLeastCm = 1e9, BumpPitchMost = 0, BumpRiseMost = 0, BumpZFrom = 0, InsideMost = 0, ParkedYawFrom = 0, ParkedFrom = 0;
 	int32 Shifts = 0, LastGear = 0, AgreeBad = 0, AgreeAll = 0;
-	double ShiftAt = -10.0;   // when the last change up was made (a change is let settle before the next)
+	double ShiftAt = -10.0;
+	double CoastFromKmh = 0;   // (15 Dec, 0.17.0: "the Carrier grinds to a halt" in a gear change's pause on a road)   // when the last change up was made (a change is let settle before the next)
 	double RunFor = 0;   // (start: how long her engine has run on its own)
 	bool bShot = false;
 	bool bEntered = false;   // (a stage's first tick done: off screen a frame can be longer than any small window)

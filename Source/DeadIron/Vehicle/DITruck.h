@@ -775,6 +775,9 @@ private:
 	// The view from behind: zoomed, and eased back round behind her once left alone (Sim/Dash/CabGrip.h).
 	float ChaseZoom = 1.f;
 	double LastLookAt = -1e9;
+	// Her yaw at the last chase frame, so the look outside turns with her and stays where it was left.
+	float ChaseYawWas = 0.f;
+	bool bChaseYawKnown = false;
 	// The mouse's movement in the last half second: a look only once it adds up to a real turn (a mouse
 	// that twitches a count now and then, or a desk knocked, mustn't keep the camera from coming back:
 	// build 9's dash test left it 110 degrees round after 10 s).

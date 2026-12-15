@@ -1770,6 +1770,7 @@ bool ADITruck::Board(APawn* Walker)
 	Walker->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
 	// Looking where she points.
 	C->SetControlRotation(FRotator(-10.f, (CurRot * FVector(0.f, -1.f, 0.f)).Rotation().Yaw, 0.f));
+	bChaseYawKnown = false;
 	C->Possess(this);
 	return true;
 }
@@ -2526,6 +2527,7 @@ void ADITruck::ApplyView(bool bCab)
 		Arm->TargetArmLength = ChaseLength * ChaseZoom;
 		// From behind her, looking the way she points.
 		if (C) C->SetControlRotation(FRotator(-10.f, (GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw, 0.f));
+		bChaseYawKnown = false;
 	}
 	if (bCabStarterHeld)
 	{
@@ -2880,15 +2882,17 @@ void ADITruck::ChaseFrame(APlayerController* PC, float Dt)
 	// (Further back at speed: Docs/Camera.md, CameraFeelFrame.)
 	const float Motion = FDISettings::Get().HeadMotion;
 	Arm->TargetArmLength = ChaseLength * ChaseZoom * float(1.0 + (ChaseFeel.ReachScale() - 1.0) * Motion);
-	// Turned round her and left: back behind her, gently, once the look has been still a few seconds.
-	const float Idle = LookIdle();
-	if (Idle < ChaseTune.Wait) return;
-	const FRotator L = PC->GetControlRotation();
-	const float Behind = (GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw;
-	const float Yaw = float(DeadIronDash::SettleAngle(FRotator::NormalizeAxis(L.Yaw), Behind, Idle, Dt, ChaseTune));
-	const float Pitch = float(DeadIronDash::SettleAngle(FRotator::NormalizeAxis(L.Pitch), -10.0, Idle, Dt, ChaseTune));
-	if (!FMath::IsNearlyEqual(Yaw, FRotator::NormalizeAxis(L.Yaw), 0.001f) || !FMath::IsNearlyEqual(Pitch, FRotator::NormalizeAxis(L.Pitch), 0.001f))
-		PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
+	// Turned round her and left: it stays there, keeping its angle round her as she turns (the person,
+	// 15 Dec 2026: "stay in the place where it is left and not return to centre").
+	const float NowYaw = GetActorRotation().Yaw;
+	if (bChaseYawKnown)
+	{
+		const FRotator L = PC->GetControlRotation();
+		const float Yaw = float(DeadIronDash::TurnWith(FRotator::NormalizeAxis(L.Yaw), ChaseYawWas, NowYaw));
+		if (!FMath::IsNearlyEqual(Yaw, FRotator::NormalizeAxis(L.Yaw), 0.001f)) PC->SetControlRotation(FRotator(L.Pitch, Yaw, 0.f));
+	}
+	ChaseYawWas = NowYaw;
+	bChaseYawKnown = true;
 }
 
 void ADITruck::CameraFeelFrame(float Dt)
