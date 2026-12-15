@@ -171,6 +171,7 @@ public:
 	FTickFunction& StepTickFunction() { return StepTick; }
 
 private:
+	double CoolLogIn = 30.0;   // (Frame: the next "DI COOL" log line)
 	void StepAll();
 	// Steps one hitch group (a truck, or a truck and her trailer) a small step of Dt: her pulls, then the
 	// step itself. bChaos: their bodies are Chaos's (forces handed to them), else the step moves them.

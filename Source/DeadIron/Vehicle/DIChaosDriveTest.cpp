@@ -537,6 +537,11 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			const double Weight = Truck->Sim()->BodyMass(*S) * 9.81;
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive %.0f s: %.1f km/h, %.0f rpm, gear %d, wheels carry %.0f %% of her weight, slip %.2f m/s, sink %.3f m, soft %.2f, dug %.3f m, pitch %.1f, up %.2f"),
 				*Kinds[KindAt].ToString(), In, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, Weight > 0 ? 100.0 * LoadSum / Weight : 0.0, SlipMean, NW ? SinkSum / NW : 0.0, NW ? SoftSum / NW : 0.0, NW ? DugSum / NW : 0.0, Pitch(), Up());
+			// (0.17.0 playtest, "vehicles overheating so quickly": her cooling as the game steps her, to set beside
+			// SimTest/Cooling's plain sim at the same revs.)
+			const auto& Sy = S->Systems;
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s cooling %.0f s: %.1f C, coolant %.2f, throttle %.2f, shaft %.1f kW, heat in %.1f kW, out %.1f kW, ua %.0f W/K, thermostat %.2f"),
+				*Kinds[KindAt].ToString(), In, Sy.Temp, Sy.Coolant, S->Throttle, Sy.ShaftW / 1000.0, Sy.HeatIn / 1000.0, Sy.HeatOut / 1000.0, Sy.CoolUa, Sy.ThermoOpen);
 		}
 		// (A change up is let settle, her clutch in and her revs down, before the next: b5's Thane went from
 		// first to sixth inside a second, her revs read before the clutch had taken up, and lugged to a stop.)

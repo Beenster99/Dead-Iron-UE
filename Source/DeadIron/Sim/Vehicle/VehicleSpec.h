@@ -154,7 +154,7 @@ struct VehicleSpec
 		double DesignAmbient = 0, DesignTemp = 1, DesignRefKw = 1;
 		double AirRamFull = 1, AirPower = 1, LabourPower = 0, LabourMost = 1;
 		double Worn = 0, WornShare = 0, OilShare = 0, OldOilFriction = 0, Clogged = 0, StoppedUa = 0;
-		double Thermostat0 = 0, Thermostat1 = 1, LevelPower = 1, BoilAt = 0, BoilOff = 0, Derate0 = 0, Derate1 = 1, DerateTo = 1;
+		double Thermostat0 = 0, Thermostat1 = 1, LevelPower = 1, BoilAt = 0, VentAt = 0, BoilOff = 0, Derate0 = 0, Derate1 = 1, DerateTo = 1;
 		double SeizeAt = 0, RestartBelow = 0, LeakCold = 0, LeakHot = 0;
 		// (Dead Iron UE, vehicle upgrades: her radiator's share of the one sized for her engine; 1 as she
 		// comes, more with an auxiliary radiator or an oil cooler.)

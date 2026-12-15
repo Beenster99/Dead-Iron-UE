@@ -148,7 +148,9 @@ FString LevelWords(float Level, bool bPlug)
 // Which places the hands can be at, with what is in them.
 bool Wants(FName Tool, const ADIKitItem* Carried, const FDIFixView& V, EDIServicePoint P)
 {
-	if (UnderBonnet(P) && !V.bBonnetOpen) return false; // (the panel over it is the workshop's to open)
+	// (A can for a filler under her shut bonnet still finds it, to say how to get at it: 0.17.0, the person took a
+	// bottle of water to an overheated Scout with its bonnet shut and couldn't find where it went in.)
+	if (UnderBonnet(P) && !V.bBonnetOpen && !(Carried && PoursInto(Carried->Kind(), P))) return false; // (the panel over it is the workshop's to open)
 	if (P == EDIServicePoint::Terminals && !V.bLocker) return false;
 	const bool bTyre = UDIFixComponent::WheelOf(P) >= 0;
 	if (Carried)
@@ -514,10 +516,14 @@ void UDIFixHands::Describe()
 	const EDIServicePoint P = AimPoint;
 	const FName Tool = K->InHand();
 	const ADIKitItem* Carried = K->Carrying();
-	const FString Why = F->Reachable(P);
+	FString Why = F->Reachable(P);
 	FString Line = FString::Printf(TEXT("Her %s"), NameOf(P));
 	if (!Why.IsEmpty())
 	{
+		// (A can in hand at a filler under her shut bonnet: the whole way in, since the hands are full.)
+		if (Carried && UnderBonnet(P) && !V.bBonnetOpen && PoursInto(Carried->Kind(), P))
+			Why = FString::Printf(TEXT("under her bonnet. Put the %s down (%s at the square), open a bonnet side (E), take the cap off, then pour"),
+				Carried->Kind() == TEXT("water") ? TEXT("bottle") : TEXT("can"), *FDIPrompts::Key(EDIKey::Work));
 		K->SetPrompt(Line + TEXT(": ") + Why);
 		return;
 	}

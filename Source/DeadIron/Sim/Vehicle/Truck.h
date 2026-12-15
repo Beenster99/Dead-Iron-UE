@@ -155,6 +155,9 @@ struct SystemsState
 	// (V4, Dead Iron UE) Her oil's temperature, deg C: her water's, more under load, slower to follow. Read
 	// only by an oil temperature gauge; nothing else in her sim turns on it.
 	double OilTemp = 0;
+	// (Read only by logs and tests: her cooling's last step. Heat into her water and out through her radiator, W;
+	// her radiator's conductance now, W/K; her power at the flywheel, W; the thermostat's opening, 0..1.)
+	double HeatIn = 0, HeatOut = 0, CoolUa = 0, ShaftW = 0, ThermoOpen = 0;
 	double OilAge = 0, FilterAge = 0;
 	// (Dead Iron UE: oil and coolant draining, Docs/Fix.md "Oil changes and coolant flushes") How worn her
 	// coolant is, 0 fresh .. 1 rusty and spent, as OilAge is her oil's. The truck sim doesn't read it; the

@@ -367,6 +367,11 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// fan blowing her heat into the cab; standing, only what drifts through it.
 	const double heater = t.Heater && Kc.Heater > 0 ? KC.Ua * Kc.Heater * (e.Running ? 1.0 : 0.15) : 0.0;
 	s.Temp += ((heatIn - (ua + heater) * (s.Temp - Kc.Ambient)) / KC.Capacity) * Kc.SpeedUp * dt;
+	s.HeatIn = heatIn;
+	s.HeatOut = (ua + heater) * (s.Temp - Kc.Ambient);
+	s.CoolUa = ua;
+	s.ShaftW = shaftPower;
+	s.ThermoOpen = open;
 	// (V4) Her oil follows her water, hotter the harder she works (only a gauge reads it).
 	{
 		// (Her work: her shaft's power over the most her engine makes, from her torque curve.)
@@ -376,7 +381,8 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 		const double want = s.Temp + O.TempRise * work;
 		s.OilTemp += (want - s.OilTemp) * std::fmin(1.0, dt / std::fmax(1.0, O.TempLag));
 	}
-	if (s.Temp > Kc.BoilAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.BoilAt)) / 10) * dt);
+	// (15 Dec: her pressure cap holds her water in until it lifts at VentAt; past it she blows it out of her overflow.)
+	if (s.Temp > Kc.VentAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.VentAt)) / 10) * dt);
 	// A LEAKING RADIATOR: it weeps standing cold, and runs once the water is hot and under pressure.
 	if (s.Coolant > 0) s.Coolant = std::fmax(0.0, s.Coolant - CoolantLeakShare(T, t) * dt);
 	// (D3: her hoses, water pump and head gasket.)
