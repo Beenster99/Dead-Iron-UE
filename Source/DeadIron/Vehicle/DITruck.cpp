@@ -197,6 +197,7 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 	// (Always told, even when it's the default kind: the client builds her on it, OnRep_Kind.)
 	DOREPLIFETIME_CONDITION_NOTIFY(ADITruck, Kind, COND_InitialOnly, REPNOTIFY_Always);
 	DOREPLIFETIME(ADITruck, Variant);
+	DOREPLIFETIME(ADITruck, VoiceSeed);
 	DOREPLIFETIME(ADITruck, Snap);
 	DOREPLIFETIME(ADITruck, Riders);
 }

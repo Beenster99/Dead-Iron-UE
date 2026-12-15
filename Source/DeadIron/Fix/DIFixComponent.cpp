@@ -876,6 +876,24 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	if (Audio) Audio->SetV3(T->Pilot() && T->Pilot()->bAudio);   // (Docs/V3.md: the V3 pilot's own recorded engine)
 	// (11 Dec 2026: every kind's engine from the person's own recordings, Data/Sounds/Engines; the pilot keeps its own.)
 	if (Audio) Audio->SetRecorded(T->Kind.ToString(), float(K->Spec.Truck ? K->Spec.Truck->Engine.MaxRpm : 2400.0));
+	if (Audio)
+	{
+		// (15 Dec 2026) Her engine voice's seed, hers for life (ADITruck::VoiceSeed: the host's hash of her name, which a
+		// save keeps her by; a client hears the same once it arrives), and how hard she pulls: the host's model torque
+		// against her full torque at these revs; a client, the pedal while she is in gear.
+		ADITruck* MT = const_cast<ADITruck*>(T);
+		if (MT->VoiceSeed == 0 && MT->HasAuthority()) MT->VoiceSeed = int32(GetTypeHash(MT->GetName()) | 1u);
+		const uint32 VSeed = MT->VoiceSeed ? uint32(MT->VoiceSeed) : (GetTypeHash(MT->GetName()) | 1u);
+		float VLoad = 0.f;
+		if (const DeadIronSim::TruckState* S = T->SimState(); S && K->Spec.Truck)
+		{
+			const double Full = DeadIronSim::FullTorqueOf(*K->Spec.Truck, FMath::Max(double(Rpm), 1.0));
+			VLoad = S->Engine.Engaged && Full > 1.0 ? float(FMath::Clamp(S->Engine.Torque / Full, 0.0, 1.0)) : 0.f;
+		}
+		else
+			VLoad = T->ShownControls().Gear != 0 ? FMath::Clamp(Seen.Rack, 0.f, 1.f) : 0.f;
+		Audio->SetVoice(VSeed, VLoad);
+	}
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
 	// (After her voice: a beat it drops is the cough her exhaust shows, 10 Dec 2026.)
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);

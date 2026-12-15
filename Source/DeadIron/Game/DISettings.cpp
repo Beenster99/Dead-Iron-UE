@@ -103,7 +103,7 @@ bool FDISettings::IsMenuTest()
 	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) X(Bool, bScannedPlants) \
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) X(Bool, bLightGlare) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
-	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
+	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) X(Int, EngineSounds) \
 	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, Economy) X(Bool, bShowPrompts) X(Int, ClutchMode) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
 	X(String, Name) X(Int, Colour)
@@ -139,6 +139,7 @@ void FDISettings::Load()
 	Clamp(HeadMotion, 0.0f, 1.0f);
 	Clamp(CameraShake, 0.0f, 1.0f);
 	for (float* V : {&Master, &Engine, &Sfx, &Ambience, &Radio}) Clamp(*V, 0.0f, 1.0f);
+	EngineSounds = FMath::Clamp(EngineSounds, 0, 1);
 	if (StartYear < 1900 || StartYear > 2200) StartYear = 0;
 	if (StartYear == 0) StartDay = 0;
 	Clamp(StartDay, 0, DeadIronFront::IsLeap(StartYear) ? 366 : 365);
