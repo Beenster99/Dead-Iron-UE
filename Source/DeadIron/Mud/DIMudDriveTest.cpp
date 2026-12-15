@@ -43,6 +43,9 @@ void ADIMudDriveTest::StartIfAsked(UWorld* World)
 	ADIMudDriveTest* Test = World->SpawnActor<ADIMudDriveTest>(ADIMudDriveTest::StaticClass(), FTransform::Identity, P);
 	float For = 18.f;
 	if (Test && FParse::Value(FCommandLine::Get(), TEXT("DIMudDriveFor="), For)) Test->DriveFor = FMath::Clamp(double(For), 18.0, 600.0);
+	// (-DIMudDriveKind=drover etc: any truck kind, not only the Ranger; 0.17.0 playtest, 15 Dec 2026.)
+	FString Kind;
+	if (Test && FParse::Value(FCommandLine::Get(), TEXT("DIMudDriveKind="), Kind) && !Kind.IsEmpty()) Test->Kind = FName(*Kind.ToLower());
 }
 
 // Her coat by area (cover over 0.07): the filmed wheel's tread, walls and rim, her arches (faces looking down),
@@ -373,7 +376,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 	UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this);
 	ADITruck* T = Truck.Get();
 	const double In = Age - StepAt;
-	if (Step > 0 && !T) { Fail(TEXT("truck"), TEXT("the Ranger went")); return; }
+	if (Step > 0 && !T) { Fail(TEXT("truck"), *FString::Printf(TEXT("the %s went"), *Kind.ToString())); return; }
 	switch (Step)
 	{
 	case 0:
@@ -390,8 +393,8 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			{
 				const float Yaw = K * 37.f;
 				const FVector At = Me->GetActorLocation() + FRotator(0.f, Yaw, 0.f).Vector() * (6000.f + (K % 4) * 1500.f);
-				if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) continue;
-				if (Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw)) { ++Have; ++Added; }
+				if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+				if (Trucks->Spawn(Kind, At + FVector(0, 0, 50.f), Yaw)) { ++Have; ++Added; }
 			}
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %d trucks parked 60-105 m off first, %d in all, coat tiles for %d"), Added, Have, UDIMudSubsystem::Tiles / 2);
 			return;
@@ -401,10 +404,10 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			const int32 R = Tried / 12, I = Tried % 12;
 			const float Yaw = I * 30.f;
 			const FVector At = Me->GetActorLocation() + FRotator(0.f, Yaw + 90.f, 0.f).Vector() * (1500.f + R * 800.f);
-			if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) continue;
-			Truck = Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw);
+			if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+			Truck = Trucks->Spawn(Kind, At + FVector(0, 0, 50.f), Yaw);
 		}
-		if (!Truck.IsValid()) { Fail(TEXT("start"), TEXT("nowhere clear for a Ranger")); return; }
+		if (!Truck.IsValid()) { Fail(TEXT("start"), *FString::Printf(TEXT("nowhere clear for a %s"), *Kind.ToString())); return; }
 		Next();
 		return;
 	}

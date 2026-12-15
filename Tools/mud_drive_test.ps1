@@ -17,6 +17,8 @@ param(
 	[int]$ResY = 1440,
 	[int]$TimeoutMin = 5,
 	[int]$DriveFor = 18,
+	[string]$Kind = "ranger",   # any truck kind (Data/Vehicles/kinds.json)
+	[switch]$RealGround,       # the estate's own ground as it is (no bog): what a player drives through
 	[switch]$Hidden          # drawn off screen (no window): the pictures are still taken
 )
 
@@ -34,8 +36,10 @@ Remove-Item -ErrorAction SilentlyContinue $Log
 
 $RunArgs = $Pre + @("/Game/Maps/$Map", "-DIMudDriveTest", "-DIMudDriveFor=$DriveFor", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash", "-LiveCoding=0", "-unattended")
 # (-log opens a console window that -RenderOffScreen does not hide: off screen, -ABSLOG writes the log without it.)
+$RunArgs += "-DIMudDriveKind=$Kind"
+if ($RealGround) { $RunArgs += "-DIMudDriveRealGround" }
 if ($Hidden) { $RunArgs = @($RunArgs | Where-Object { $_ -ne "-log" -and $_ -ne "-windowed" }) + "-RenderOffScreen" }
-Write-Host "The $Map : a Ranger driven through a bog (leave the window alone)"
+Write-Host "The $Map : a $Kind driven through a bog (leave the window alone)"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
 while (-not $P.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
