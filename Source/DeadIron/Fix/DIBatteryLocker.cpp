@@ -8,6 +8,10 @@
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Sim/Fix/Locker.h"
+#include "Sim/Workshop/DoorSounds.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DISoundReach.h"
+#include "Sound/SoundBase.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 
@@ -167,6 +171,20 @@ bool UDIBatteryLocker::PlusAt(FVector& Out) const
 	return true;
 }
 
+void UDIBatteryLocker::DoorSound(bool bSlam)
+{
+	if (GetNetMode() == NM_DedicatedServer) return;
+	int32& Last = bSlam ? LastSlam : LastCreak;
+	Last = DeadIronWorkshop::NextDoorTake(Last, FMath::RandRange(0, DeadIronWorkshop::DoorTakes - 2));
+	const FString Name = UTF8_TO_TCHAR(DeadIronWorkshop::DoorSoundName(bSlam, DeadIronWorkshop::EDoorVoice::Locker, Last).c_str());
+	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
+	{
+		S->Priority = FMath::Max(S->Priority, 3.f);
+		DISoundReach::PlayAt(this, S, Door->Bounds.Origin, bSlam ? DeadIronSim::EReach::Tool : DeadIronSim::EReach::Hand, bSlam ? 0.8f : 0.65f,
+							 FMath::FRandRange(0.96f, 1.04f));
+	}
+}
+
 void UDIBatteryLocker::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
@@ -178,6 +196,10 @@ void UDIBatteryLocker::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	const bool bOpen = F->View().bLocker;
 	const float Was = Open;
 	Open = float(DeadIronFix::StepDoor(Open, bOpen, DeltaTime));
+	// Its creak on the click, its slam when it gets shut (Sim/Workshop/DoorSounds.h: every door, 15 Dec 2026).
+	if (Door && WantedWas >= 0 && WantedWas != int8(bOpen)) DoorSound(false);
+	WantedWas = int8(bOpen);
+	if (Door && DeadIronWorkshop::DoorSlams(Was, Open)) DoorSound(true);
 	if (Door && (Open != Was || !bDoorPlaced))
 	{
 		const double A = FMath::DegreesToRadians(double(DoorDegrees()));

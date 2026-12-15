@@ -68,6 +68,7 @@ spin-A, pump-C and clink-A recordings by Tools/washer/make_washer_sounds.py:
 | pour_glug_0.wav .. pour_glug_3.wav | a can glugging as it pours into a filler: generated with ElevenLabs sound effects, soundscape sample pack 1, cut into gulps |
 | cab_door_open_0/1.wav, cab_door_shut_0/1.wav | a cab door's latch and creak as it opens, its slam as it shuts: generated with ElevenLabs sound effects (paid plan, commercial use), 2 Dec 2026, trimmed |
 | bonnet_open_0.wav, bonnet_shut_0/1.wav | a bonnet's or lid's catch and creak up, its clang down: generated with ElevenLabs sound effects, 2 Dec 2026, trimmed |
+| door_creak_{cab,locker,tail,bonnet}_0..5.wav, door_slam_{cab,locker,tail,bonnet}_0..5.wav | every door's creak on the click and slam when it shuts (15 Dec 2026): made by Tools/sound/make_door_sounds.py only from the ElevenLabs takes above and in DeadIron/Chassis (cab door and bonnet slams, leaf spring squeaks, jack and chassis creaks, body rattles, the roller door's thump), cut, pitched, stretched, filtered and layered |
 
 ## The generators (gen_*.wav)
 

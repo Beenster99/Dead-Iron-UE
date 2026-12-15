@@ -496,8 +496,10 @@ const TArray<FString>& ADISoundCheck::Required()
 	// (10 Dec 2026) a roller door's thumps and the ping's call tone, recorded (Upgrades/DIRollerDoor, Ping/DIPing).
 	for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_door_thump_%d"), I));
 	R.Add(TEXT("Workshop/sc_ping_0"));
-	for (const TCHAR* N : {TEXT("cab_door_open_0"), TEXT("cab_door_open_1"), TEXT("cab_door_shut_0"), TEXT("cab_door_shut_1"), TEXT("bonnet_open_0"), TEXT("bonnet_shut_0"), TEXT("bonnet_shut_1")})
-		R.Add(FString::Printf(TEXT("Workshop/%s"), N));
+	// Every door's creak and slam (Sim/Workshop/DoorSounds.h, 15 Dec 2026).
+	for (const TCHAR* What : {TEXT("creak"), TEXT("slam")})
+		for (const TCHAR* Voice : {TEXT("cab"), TEXT("locker"), TEXT("tail"), TEXT("bonnet")})
+			for (int32 I = 0; I < 6; ++I) R.Add(FString::Printf(TEXT("Workshop/door_%s_%s_%d"), What, Voice, I));
 	return R;
 }
 
