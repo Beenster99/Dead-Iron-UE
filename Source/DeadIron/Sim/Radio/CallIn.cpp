@@ -128,6 +128,7 @@ bool Radio::Read(const DeadIronSim::Json& TuneJson, const DeadIronSim::Json& Lin
 	ByKey(LinesJson.Get("spot"), L.Spot);
 	Strings(LinesJson.Get("opening"), L.Opening);
 	Strings(LinesJson.Get("again"), L.Again);
+	Strings(LinesJson.Get("relay"), L.Relay);
 	if (L.Callers.empty())
 	{
 		if (Error) *Error = "radio: no callers in the lines";
@@ -304,6 +305,16 @@ Call Radio::First(const Deal& D, const Site& S, const Features& F, Point Yard, d
 	const double Up = S.Y - YardY;
 	const std::string Height = Up > 60 ? ", well up the hill" : Up < -30 ? (bAway ? ", down below you" : ", down below your yard") : "";
 	const std::vector<std::string> Clue = Clues(D, S, F);
+	if (D.From == DeadIronDirector::Source::Chance)
+	{
+		// Despatch to a cab out on the estate: who rang, their words, and where from the truck.
+		const std::string Relay = PickOf(L.Relay, R);
+		C.bDespatch = true;
+		C.Text = (Relay.empty() ? std::string("Despatch to the truck, come in.") : Relay) + " " + C.Caller + " has been on, not far from you: \"" + Trouble + "\" By their reckoning that's " +
+			Roughly(Dist) + " " + Compass(Deg) + " of where you are now" + Height + "." + (Clue.empty() ? "" : " They said: \"" + Clue[0] + "\"") + " Can you look in on it?";
+		C.Title = BearingTitle(Deg, Dist, true);
+		return C;
+	}
 	const std::string Opening = PickOf(L.Opening, R);
 	C.Text = (Opening.empty() ? "" : Opening + " ") + "It's " + C.Caller + ". " + Trouble + " I'm " + Roughly(Dist) + " " + Compass(Deg) + (bAway ? " of where you are" : " of your yard") + Height + ", I'd say." +
 		(Clue.empty() ? "" : " " + Clue[0]);

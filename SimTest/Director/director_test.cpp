@@ -250,36 +250,51 @@ int main()
 		SIMTEST_CHECK(!D5.Restore(Saved), "a save from another game's seed is refused");
 	}
 
-	SIMTEST_SECTION("Chance encounters");
+	SIMTEST_SECTION("Despatch's calls to a cab");
 	{
+		// (The person, 2026-12-15: no more trucks come upon by the way; Despatch calls a cab with a job near it,
+		// and rarely.)
 		Director C;
 		C.Load("Data/Director/director.json");
 		C.Begin(77, Pool, Yard);
-		// Someone out on the estate, by a place, driving about.
+		SIMTEST_CHECK(C.Tuning().Open[int(Source::Chance)] == 1, "one cab's call-in at a time");
+		SIMTEST_CHECK(C.Tuning().Every[int(Source::Chance)] >= 1200, "and rarely: twenty minutes of play or more between them");
 		const Site& Out = Pool[Pool.size() / 3];
 		std::vector<Point> Them = {{Out.X, Out.Z}};
+		std::vector<Point> NoCabs;
+		bool bOnFoot = false;
+		for (double Now = 0; Now < 6000; Now += 5)
+			for (const Deal& X : C.Step(Now, Them, 1, &NoCabs))
+				if (X.From == Source::Chance) bOnFoot = true;
+		SIMTEST_CHECK(!bOnFoot, "nobody in a cab out on the estate: no cab's call-in");
+		Director C2;
+		C2.Load("Data/Director/director.json");
+		C2.Begin(77, Pool, Yard);
 		std::vector<Deal> Got;
-		for (double Now = 0; Now < 2000 && Got.empty(); Now += 5)
-			for (const Deal& X : C.Step(Now, Them, 1))
-				if (X.From == Source::Chance) Got.push_back(X);
-		SIMTEST_CHECK(!Got.empty(), "something is dealt on the way for someone out on the estate");
+		double FirstAt = -1;
+		int Count = 0;
+		for (double Now = 0; Now < 7200; Now += 5)
+			for (const Deal& X : C2.Step(Now, Them, 1, &Them))
+				if (X.From == Source::Chance)
+				{
+					if (Got.empty()) FirstAt = Now;
+					Got.push_back(X);
+					++Count;
+					C2.Posted(X.N, 100 + X.N);
+					C2.Ended(X.N, Now + 300);   // (done in five minutes, to see how often the next comes)
+				}
+		SIMTEST_CHECK(!Got.empty(), "someone driving out on the estate is called now and then");
+		SIMTEST_CHECK(FirstAt >= 400, "but not the moment they set off");
+		SIMTEST_CHECK(Count <= 7, ("and rarely: " + std::to_string(Count) + " in two hours of play").c_str());
 		if (!Got.empty())
 		{
-			const Site* S = C.SiteOf(Got[0]);
+			const Deal& G = Got[0];
+			const Site* S = C2.SiteOf(G);
 			const double Dd = DistanceTo(S->X, S->Z, Out.X, Out.Z);
-			SIMTEST_CHECK(Dd >= C.Tuning().ChanceNear[0] && Dd <= C.Tuning().ChanceNear[1], "out ahead of them, not under their nose");
-			SIMTEST_CHECK(C.ComeUpon(Them).empty(), "not posted until someone comes upon it");
-			std::vector<Point> There = {{S->X + 30, S->Z}};
-			const std::vector<int> Up = C.ComeUpon(There);
-			SIMTEST_CHECK(Up.size() == 1 && Up[0] == Got[0].N, "come upon when someone gets near");
-			std::vector<Point> Far = {{S->X + 3000, S->Z}};
-			SIMTEST_CHECK(C.Stale(Got[0].Dealt + 60, Far).empty(), "it waits a while for someone to come by");
-			const std::vector<int> Gone = C.Stale(Got[0].Dealt + C.Tuning().ChanceLife + 1, Far);
-			SIMTEST_CHECK(std::find(Gone.begin(), Gone.end(), Got[0].N) != Gone.end(), "and goes if nobody does");
-			C.Posted(Got[0].N, 17);
-			SIMTEST_CHECK(C.FindByContract(17) && C.FindByContract(17)->N == Got[0].N, "once posted it is found by its contract");
-			SIMTEST_CHECK(C.Stale(Got[0].Dealt + C.Tuning().ChanceLife + 1, Far).empty() || C.Stale(Got[0].Dealt + C.Tuning().ChanceLife + 1, Far)[0] != Got[0].N,
-				"a posted one stays until its contract ends");
+			SIMTEST_CHECK(Dd >= C2.Tuning().ChanceNear[0] && Dd <= C2.Tuning().ChanceNear[1], "near the cab, not under its nose");
+			SIMTEST_CHECK(G.bHeardAway && G.FromX == Out.X && G.FromZ == Out.Z, "its wedge is from the cab it was called to");
+			const Point From = C2.FromOf(G);
+			SIMTEST_CHECK(From.X == Out.X && From.Z == Out.Z, "and stays from there");
 		}
 	}
 
@@ -370,6 +385,18 @@ int main()
 		std::printf("       e.g. \"%s\"\n", R.First(X, Pool[40], F, Yard, YardY).Text.c_str());
 		std::printf("       then \"%s\"\n", R.Back(X, Pool[40], F, Yard, 1).Text.c_str());
 		std::printf("       then \"%s\"\n", R.Back(X, Pool[40], F, Yard, 2).Text.c_str());
+		// Despatch's call to a cab: in her words, the caller's quoted, the way from the cab, and the wedge holds her.
+		Deal Cab = X;
+		Cab.From = Source::Chance;
+		Cab.bHeardAway = true;
+		Cab.FromX = Pool[40].X + 700;
+		Cab.FromZ = Pool[40].Z - 300;
+		const DeadIronRadio::Call CC = R.First(Cab, Pool[40], F, {Cab.FromX, Cab.FromZ}, YardY, true);
+		SIMTEST_CHECK(CC.bDespatch && CC.Text.find("Despatch") != std::string::npos && CC.Text.find("of where you are now") != std::string::npos,
+			"Despatch calls the cab in her own words, the way given from the truck");
+		SIMTEST_CHECK(DeadIronRadio::InWedge(CC.W, Pool[40].X, Pool[40].Z), "and her wedge from the cab holds the truck");
+		SIMTEST_CHECK(!R.First(X, Pool[40], F, Yard, YardY).bDespatch, "a caller's own call-in is theirs");
+		std::printf("       a cab's: \"%s\"\n", CC.Text.c_str());
 	}
 
 	SIMTEST_SECTION("The shed's radio and board upgrades");

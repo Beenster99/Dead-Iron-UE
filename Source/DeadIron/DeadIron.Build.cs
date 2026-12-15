@@ -38,7 +38,7 @@ public class DeadIron : ModuleRules
 			"MoviePlayer",
 			// Radio/DIDespatcher: the microphone for the CB's talk key (the AudioCapture plugin). AudioCaptureCore
 			// is only the interface; the plugin's AudioCapture module brings Windows' capture (WASAPI) with it,
-			// and FDIDespatcher loads them before opening the mic (build 28: "No Audio Capture implementations").
+			// and FDIDespatchMic loads them before opening the mic (build 28: "No Audio Capture implementations").
 			"AudioCaptureCore", "AudioCapture",
 			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
 			"Niagara",

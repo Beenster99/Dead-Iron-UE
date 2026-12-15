@@ -256,7 +256,7 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 				Line({P + FVector2f(0, -4), P + FVector2f(0, 4)}, PlotInk, 2.f);
 				Text(FString::Printf(TEXT("%d?"), KV.Key), FVector2D(P.X + Rpx * 0.7f + 3, P.Y - Rpx * 0.7f - 10), 11, PlotInk);
 			}
-		// Known places: a board card's, a chance job's, a found truck's.
+		// Known places: a board card's, a found truck's.
 		for (const FDIRadioJob& J : State->Jobs())
 		{
 			if (!J.bPlaceKnown) continue;
