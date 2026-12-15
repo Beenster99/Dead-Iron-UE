@@ -43,11 +43,12 @@ int FMudStuck::Add(const FMudStrike& S)
 	const V3 N = S.Normal.Normalized();
 	const V3 Head = S.At + St.Along * St.LengthCm;
 	const double Mass = S.Kind == EMudBit::Clod ? 0.55 : (S.Kind == EMudBit::Glob ? 0.38 : 0.18);
-	// A fan from a wheel: not laid over another of that wheel's (its lines stay apart, as the reference's).
+	// A fan from a wheel: its drop not laid over another of that wheel's (its lines stay apart, as the reference's;
+	// their starts all crowd at the tyre's edge, as lines radiating from it do).
 	if (S.bFan)
 		for (const FMudSplat& K : Kept)
 			if (K.bFan && K.Truck == S.Truck && K.Wheel == S.Wheel &&
-				((K.Head() - Head).LengthSq() < Cfg.FanGapCm * Cfg.FanGapCm || (K.At - S.At).LengthSq() < Cfg.FanGapCm * Cfg.FanGapCm))
+				(K.Head() - Head).LengthSq() < Cfg.FanGapCm * Cfg.FanGapCm)
 			{
 				++CrowdedCount;
 				return 0;
@@ -91,7 +92,7 @@ int FMudStuck::Add(const FMudStrike& S)
 	P.LengthCm = St.LengthCm;
 	P.BlotCm = S.BlotCm > 0 ? S.BlotCm : St.BlotCm;
 	P.TailCm = S.BlotCm > 0 ? std::max(0.3, S.BlotCm * 0.3) : St.TailCm;
-	P.Thick = std::min(1.0, Mass * 1.4);
+	P.Thick = S.bFan ? 0.9 : std::min(1.0, Mass * 1.4); // (a fan: a wheel's line of mud, solid, not a thin film)
 	P.Wet = std::clamp(S.Wet, 0.0, 1.0);
 	SeedState = SeedState * 1664525u + 1013904223u;
 	P.Seed = double(SeedState >> 8) / double(1u << 24);

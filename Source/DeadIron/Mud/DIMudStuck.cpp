@@ -187,10 +187,10 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	// between 35 and 70 degrees (the person's reference, mud/side_track.png); from just past the tyre, out to half
 	// its radius again.
 	// (15 to 110 degrees up from straight back, spread evenly round the arch as the reference's lines; each
-	// starting at the tyre's edge (1.02-1.2 radii) and running out from it.)
+	// starting near the tyre's edge (1.02-1.5 radii) and running out from it.)
 	const double Theta = FMath::DegreesToRadians(FMath::Lerp(15.0, 110.0, FMath::FRand()));
 	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
-	const double R0 = R * FMath::Lerp(1.02, 1.2, FMath::FRand());
+	const double R0 = R * FMath::Lerp(1.02, 1.5, FMath::FRand());
 	FVector At = Hub + Dir * R0;
 	if (At.Z < 3.0) return;
 	// (The panel is looked for 20 cm out along it, where most of its line lies: its start at the tyre's edge is
