@@ -132,10 +132,19 @@ void UDILooseFateSubsystem::Watch(UPrimitiveComponent* Body, const FDILooseWhat&
 	const FBoxSphereBounds Local = Body->CalcBounds(FTransform::Identity);
 	const FVector Size = Local.BoxExtent * 2.0 / 100.0;   // m (its own axes; a box is a box whichever way they're named)
 	const V3 Box(FMath::Max(0.02, Size.X), FMath::Max(0.02, Size.Z), FMath::Max(0.02, Size.Y));
-	W->Float.Kg = FMath::Max(0.05f, Body->GetMass());
-	W->Float.Volume = DeadIronPhysics::DisplacedVolume(W->Float.Kg, F.DensityFor(Utf8(What.Kit), Utf8(What.Material)), Box, F.HollowOf(PartStd(What.Part)), What.Litres);
 	W->Float.Half = Box * 0.5;
 	W->BoxMidLocal = Local.Origin;
+	Weigh(*W, FMath::Max(0.05f, Body->GetMass()));
+}
+
+void UDILooseFateSubsystem::Weigh(FWatched& W, double Kg)
+{
+	// Its weight and the water it pushes aside. Again whenever its weight changes: a body's mass can be set
+	// after it is first watched (a plank read 0.1 kg here, not its 22, and lay on the ford's bed), and a can
+	// that runs out gets lighter.
+	const DeadIronPhysics::FloatTable& F = Floating();
+	W.Float.Kg = Kg;
+	W.Float.Volume = DeadIronPhysics::DisplacedVolume(Kg, F.DensityFor(Utf8(W.What.Kit), Utf8(W.What.Material)), W.Float.Half * 2.0, F.HollowOf(PartStd(W.What.Part)), W.What.Litres);
 }
 
 void UDILooseFateSubsystem::Unwatch(UPrimitiveComponent* Body)
@@ -290,6 +299,11 @@ void UDILooseFateSubsystem::Tick(float DeltaTime)
 		{
 			List.RemoveAtSwap(I);
 			continue;
+		}
+		if (B->IsSimulatingPhysics())
+		{
+			const double Kg = FMath::Max(0.05f, B->GetMass());
+			if (FMath::Abs(Kg - W.Float.Kg) > 0.01 * Kg) Weigh(W, Kg);
 		}
 		bool bWetNow = false;
 		DeadIronSim::WaterHere H;

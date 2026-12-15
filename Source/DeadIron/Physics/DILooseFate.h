@@ -86,6 +86,7 @@ private:
 	};
 	TArray<FWatched> List;
 	FWatched* Find(const UPrimitiveComponent* Body);
+	void Weigh(FWatched& W, double Kg);
 
 	UFUNCTION()
 	void OnHit(UPrimitiveComponent* HitComp, AActor* Other, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
