@@ -127,7 +127,8 @@ void ADILooseFateTest::Tick(float DeltaSeconds)
 		const FVector Ground = Me->GetActorLocation() - FVector(0, 0, Me->GetSimpleCollisionHalfHeight()) + Fwd * 400.0;
 		auto At = [&](double Across, double Up) { return Ground + Right * Across + FVector(0, 0, Up); };
 		Lamp = Part(TEXT("lampL"), At(-300, 150), 2.f);
-		GentleLamp = Part(TEXT("lampR"), At(-200, 12), 2.f);
+		// (Well clear of the door: dropped on its edge it falls over, and its top edge lands 1.4 m off.)
+		GentleLamp = Part(TEXT("lampR"), At(-550, 12), 2.f);
 		Door = Part(TEXT("doorL"), At(-60, 250), 28.f);
 		Engine = Part(TEXT("engine"), At(150, 300), 230.f);
 		Batteries = ADIKitItem::SpawnKind(W, TEXT("batteries"), FTransform(At(320, 200)), float(DeadIronFix::PairAmount(100.0)));
