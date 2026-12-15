@@ -329,13 +329,12 @@ int main()
 		SIMTEST_NEAR(ChaseZoom(1.0, -50.0, T), T.Near, 1e-9, "no nearer than its limit");
 		SIMTEST_NEAR(ChaseZoom(1.0, 50.0, T), T.Far, 1e-9, "no further than its limit");
 		SIMTEST_CHECK(ChaseZoomHeld(1.0, -1, 0.5, T) < 1.0 && ChaseZoomHeld(1.0, 1, 0.5, T) > 1.0, "the D-pad held moves it in and out");
-		SIMTEST_NEAR(SettleAngle(90.0, 0.0, 1.0, 0.1, T), 90.0, 1e-9, "turned a moment ago, it stays where you put it");
-		const double After = SettleAngle(90.0, 0.0, T.Wait + 0.1, 0.1, T);
-		SIMTEST_CHECK(After < 90.0 && After > 75.0, "left alone a few seconds, it comes gently back round");
-		SIMTEST_CHECK(SettleAngle(170.0, -170.0, 10.0, 0.1, T) > 170.0, "the short way round");
-		double Ang = 120.0;
-		for (int I = 0; I < 600; ++I) Ang = SettleAngle(Ang, 0.0, 10.0, 1.0 / 60.0, T);
-		SIMTEST_NEAR(Ang, 0.0, 0.5, "in ten seconds it is behind her again");
+		SIMTEST_NEAR(TurnWith(90.0, 0.0, 0.0), 90.0, 1e-9, "left alone, it stays where you put it (no return to centre)");
+		SIMTEST_NEAR(TurnWith(90.0, 10.0, 40.0), 120.0, 1e-9, "she turns, it keeps its angle round her");
+		SIMTEST_NEAR(TurnWith(170.0, 170.0, -170.0), -170.0, 1e-9, "the short way round, across the seam");
+		double Ang = 120.0, Her = 0.0;
+		for (int I = 0; I < 600; ++I) { const double Was = Her; Her = std::fmod(Her + 0.5, 360.0); Ang = TurnWith(Ang, Was, Her); }
+		SIMTEST_NEAR(std::fmod(Ang - Her + 720.0, 360.0), 120.0, 1e-6, "ten seconds of turning later, still 120 degrees round her");
 	}
 
 	// ---- 8. her levers move ----

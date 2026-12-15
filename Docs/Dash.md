@@ -48,8 +48,9 @@ centre gently after a few seconds (unless the view is held by the user)".
   and dragged), a lever's notches from forward (0) to back as Dead Iron's `NotchLever`s are laid
   (`TakeLever`, `DragLever`: a notch per `GripTuning::Notch` of drag; `LetGoLever`: a click without a drag
   moves it a notch, a sprung lever goes home), `SteerDrag`, `PickWheel` (a look at the rim or spokes);
-  and the view from behind: `ChaseZoom`, `ChaseZoomHeld`, `SettleAngle` (`ChaseTuning`: 3 s still, then eased
-  back behind her).
+  and the view from behind: `ChaseZoom`, `ChaseZoomHeld`, `TurnWith` (the look keeps its angle round her as she
+  turns; since 15 Dec 2026 it no longer eases back behind her: the person, "it should stay in the place where
+  it is left and not return to centre").
 - `ADITruck::CabFrame`: the keyboard's `SeatWork` (left mouse) or `SeatWorkBack` (right) takes what the dot
   is on (`TakeGrip`); while held, `OnLook` hands the mouse's movement to it (`GripDrag`) instead of the head,
   and `GripFrame` moves the lever (`NotchOf` / `SetNotch` map each lever to her controls) or the wheel
@@ -57,11 +58,10 @@ centre gently after a few seconds (unless the view is held by the user)".
   read by `UDIRecoveryHands::Seat` through `CabWinchLever`.
 - `ADITruck::ChaseFrame`: `EDIKey::CamCloser` / `CamFurther` (mouse wheel; the pad's D-pad up / down in the
   seat, which outside take the place of the range and the unported winch out) zoom the arm
-  (`ChaseLength * ChaseZoom`); the control rotation eases back behind her once `LookIdle()` passes the wait
-  (`OnLook` and `OnPadLook` stamp `LastLookAt`: the pad past a quarter of the stick; the mouse only once it
-  has moved 4 of its units within half a second, `MouseLooked`, so a twitching mouse doesn't keep holding
-  the view round. Build 9's dash test found it still 110 degrees round after 10 s; the test now says how
-  often the mouse and the pad turned it).
+  (`ChaseLength * ChaseZoom`); the control rotation is turned by her own change of yaw each frame
+  (`TurnWith`, `ChaseYawWas`), so a look left at her side stays at her side, and nothing brings it back
+  behind her. Getting in and switching to the view from behind still start it behind her. `LookIdle()` and
+  the mouse/pad look counts remain for other uses.
 
 Build 9's cab faces were the engine's grey checker: `ue_build_dash.py` masked the alpha out of the vertex
 colour's first output, which is its RGB only, so `M_DIDialFace` didn't compile. It now takes the vertex
