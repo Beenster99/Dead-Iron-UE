@@ -135,6 +135,43 @@ def drop_in_boxes(g, bin_, piv, boxes):
     return dropped
 
 
+def compact(g, bin_):
+    """The glb rebuilt with only the vertices its triangles use (every attribute kept, in its own type)."""
+    views, chunks, accs = [], [], []
+    off = 0
+
+    def add(arr, a0, target):
+        nonlocal off
+        raw = np.ascontiguousarray(arr).tobytes()
+        pad = (4 - len(raw) % 4) % 4
+        views.append({'buffer': 0, 'byteOffset': off, 'byteLength': len(raw), 'target': target})
+        chunks.append(raw + b'\0' * pad)
+        off += len(raw) + pad
+        a = {k: v for k, v in a0.items() if k not in ('bufferView', 'byteOffset', 'min', 'max', 'count')}
+        a['bufferView'] = len(views) - 1
+        a['count'] = int(arr.shape[0])
+        if a0.get('min') is not None:
+            m = arr.reshape(arr.shape[0], -1)
+            a['min'] = [float(x) for x in m.min(axis=0)]
+            a['max'] = [float(x) for x in m.max(axis=0)]
+        accs.append(a)
+        return len(accs) - 1
+
+    for prim in g['meshes'][0]['primitives']:
+        idx = accessor(g, bin_, prim['indices']).reshape(-1)
+        used, inv = np.unique(idx, return_inverse=True)
+        at = {}
+        for k, ai in prim['attributes'].items():
+            at[k] = add(accessor(g, bin_, ai)[used], g['accessors'][ai], 34962)
+        ia = dict(g['accessors'][prim['indices']])
+        prim['indices'] = add(inv.astype(idx.dtype), ia, 34963)
+        prim['attributes'] = at
+    g['accessors'] = accs
+    g['bufferViews'] = views
+    g['buffers'] = [{'byteLength': off}]
+    return g, bytearray(b''.join(chunks))
+
+
 def step_shell():
     g, bin_ = base_glb('shell')
     n = move_in_box(g, bin_, pivot('shell'), NECK_BOX, (0.0, 0.0, -NECK_BACK))
@@ -142,7 +179,7 @@ def step_shell():
     k = drop_in_boxes(g, bin_, pivot('shell'), A_FRAME_SHELL)
     assert k == 3, 'the A-frame jib legs and braces were not found (%d)' % k
     print('shell: %d pieces of the filler neck moved %.2f m back' % (n, NECK_BACK))
-    return {'shell': (g, bin_)}
+    return {'shell': compact(g, bin_)}
 
 
 def set_filler(write):
@@ -185,15 +222,33 @@ def step_fixed():
     n = drop_in_boxes(g, bin_, pivot('fixed'), A_FRAME)
     assert n == 5, 'the A-frame jib was not found (%d pieces)' % n
     print('fixed: %d pieces of the static A-frame jib taken off' % n)
-    return {'fixed': (g, bin_)}
+    return {'fixed': compact(g, bin_)}
 
 
 def a_frame_gone(g, bin_):
     return drop_in_boxes(g, bytearray(bin_), pivot('fixed'), A_FRAME) == 0
 
 
-STEPS = [step_shell, step_fixed]
-CHECKS = {'shell': neck_moved, 'fixed': a_frame_gone}
+# Dead Iron's empty tool clamps hanging in the air over her bed (shovel and plank clamps: planks and shovels
+# are bought now, not carried, so they held nothing) - the spare wheel's carrier stands where the right-hand
+# ones were.
+LOOSE_CLAMPS = [((-1.2, 1.55, -3.45), (-0.79, 1.86, -2.17)),
+                ((0.34, 1.60, -3.42), (1.2, 1.74, -2.08))]
+
+
+def step_fixtures():
+    g, bin_ = base_glb('fixtures')
+    n = drop_in_boxes(g, bin_, pivot('fixtures'), LOOSE_CLAMPS)
+    print('fixtures: %d pieces of empty tool clamps taken off her bed' % n)
+    return {'fixtures': compact(g, bin_)}
+
+
+def clamps_gone(g, bin_):
+    return drop_in_boxes(g, bytearray(bin_), pivot('fixtures'), LOOSE_CLAMPS) == 0
+
+
+STEPS = [step_shell, step_fixed, step_fixtures]
+CHECKS = {'shell': neck_moved, 'fixed': a_frame_gone, 'fixtures': clamps_gone}
 
 
 def main():

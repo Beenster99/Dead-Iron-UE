@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 653266,
+ "triangles": 698774,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -2512,11 +2512,11 @@
     "min": [
      -1.4,
      0.4,
-     -4.68
+     -4.16
     ],
     "max": [
      1.4,
-     3.8495,
+     3.0235,
      3.509
     ]
    },
@@ -2672,7 +2672,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 27134,
+   "triangles": 25670,
    "pivot": [
     0,
     0,
@@ -2690,7 +2690,7 @@
      -4.0908
     ],
     "max": [
-     1.19,
+     1.181,
      3.032,
      1.825
     ]
@@ -5726,11 +5726,11 @@
     "min": [
      -1.098,
      0.55,
-     -4.5934
+     -4.03
     ],
     "max": [
      1.13,
-     3.7532,
+     2.05,
      1.3935
     ]
    },
@@ -6022,7 +6022,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 0
+   "wheel": 0,
+   "swap": "wheel_surveyor"
   },
   {
    "id": "wheel1",
@@ -6151,7 +6152,8 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 1
+   "wheel": 1,
+   "swap": "wheel_surveyor"
   },
   {
    "id": "wheel2",
@@ -6280,7 +6282,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 2
+   "wheel": 2,
+   "swap": "wheel_surveyor"
   },
   {
    "id": "wheel3",
@@ -6409,7 +6412,8 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 3
+   "wheel": 3,
+   "swap": "wheel_surveyor"
   },
   {
    "id": "wheel4",
@@ -6538,7 +6542,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 4
+   "wheel": 4,
+   "swap": "wheel_surveyor"
   },
   {
    "id": "wheel5",
@@ -6667,7 +6672,8 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 5
+   "wheel": 5,
+   "swap": "wheel_surveyor"
   },
   {
    "id": "wingL",
@@ -13563,6 +13569,289 @@
    "open": false,
    "addon": true,
    "maker": "v3_air_brakes"
+  },
+  {
+   "id": "spareCarrier",
+   "group": "part",
+   "label": "Spare wheel carrier",
+   "file": "parts/spareCarrier.glb",
+   "triangles": 17868,
+   "pivot": [
+    -0.64,
+    1.47,
+    -3.2
+   ],
+   "pivotUE": [
+    -320.0,
+    64.0,
+    147.0
+   ],
+   "bounds": {
+    "min": [
+     -1.15,
+     1.47,
+     -3.63
+    ],
+    "max": [
+     -0.15,
+     2.47,
+     -2.77
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 38,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.045,
+     0.0,
+     -0.405
+    ],
+    [
+     -0.045,
+     0.0,
+     -0.315
+    ],
+    [
+     0.175,
+     0.0,
+     -0.405
+    ],
+    [
+     0.175,
+     0.0,
+     -0.315
+    ],
+    [
+     0.395,
+     0.0,
+     -0.36
+    ],
+    [
+     0.465,
+     0.0,
+     -0.36
+    ],
+    [
+     -0.045,
+     0.0,
+     0.315
+    ],
+    [
+     -0.045,
+     0.0,
+     0.405
+    ],
+    [
+     0.175,
+     0.0,
+     0.315
+    ],
+    [
+     0.175,
+     0.0,
+     0.405
+    ],
+    [
+     0.395,
+     0.0,
+     0.36
+    ],
+    [
+     0.465,
+     0.0,
+     0.36
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "surveyor3"
+  },
+  {
+   "id": "spareWheel",
+   "group": "part",
+   "label": "Spare wheel",
+   "file": "parts/spareWheel.glb",
+   "triangles": 29104,
+   "pivot": [
+    -0.95,
+    2.102,
+    -3.2
+   ],
+   "pivotUE": [
+    -320.0,
+    95.0,
+    210.2
+   ],
+   "bounds": {
+    "min": [
+     -1.14,
+     1.4902,
+     -3.8118
+    ],
+    "max": [
+     -0.76,
+     2.7138,
+     -2.5882
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.147,
+      0.1683,
+      0.0844
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.0771,
+      0.0914,
+      0.0538
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0157,
+      0.0165,
+      0.0173
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 95,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.105,
+     0.141,
+     0
+    ],
+    [
+     -0.105,
+     0,
+     -0.141
+    ],
+    [
+     -0.105,
+     -0.141,
+     0
+    ],
+    [
+     -0.105,
+     0,
+     0.141
+    ]
+   ],
+   "on": [
+    "spareCarrier"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "surveyor3",
+   "swap": "wheel_surveyor"
   },
   {
    "id": "upg_helperSprings",
@@ -21833,7 +22122,7 @@
  ],
  "upgradeAllowanceKg": 925,
  "rebuild": {
-  "newMeshes": 213,
+  "newMeshes": 215,
   "oldMeshes": 0
  }
 }

@@ -596,6 +596,69 @@
     "added"
    ],
    "why": "V3 M7b (Docs/V3.md): the Surveyor III's air-assisted brakes, from the research workbook (F068 air compressor, F069 air line). New bolted addon parts airCompressor, airTank and airLine: off every plain Surveyor, on the Surveyor III as it comes."
+  },
+  {
+   "part": "spareCarrier",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "spareWheel",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel4",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "wheel5",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "upgradeAllowanceKg"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places. What she may carry in upgrades is counted afresh."
   }
  ],
  "addSurfaces": [

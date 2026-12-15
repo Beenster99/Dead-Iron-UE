@@ -306,14 +306,14 @@
    "cover": 0.476,
    "glb": "2f461a73a01e12cd",
    "res": 4096,
-   "src": "1b79a0b07fc84cb5"
+   "src": "0bb8cca4a4e98bb4"
   },
   "fixtures": {
-   "area_m2": 6.7717,
-   "cover": 0.35,
-   "glb": "053a97a58fb7a0f0",
+   "area_m2": 5.9111,
+   "cover": 0.304,
+   "glb": "c5bc7fac476e1172",
    "res": 2048,
-   "src": "58e24b76c1b42f38"
+   "src": "24b309f15d43a7f6"
   },
   "fuelFilter": {
    "area_m2": 0.147,
@@ -894,7 +894,7 @@
    "cover": 0.462,
    "glb": "2820cb9e562277ff",
    "res": 2048,
-   "src": "8c84358d882e0eb4"
+   "src": "9691ab363aeb07bb"
   },
   "shoes0": {
    "area_m2": 0.3313,
@@ -944,6 +944,20 @@
    "glb": "77d7995082984d87",
    "res": 512,
    "src": "56125b31c80ecbdd"
+  },
+  "spareCarrier": {
+   "area_m2": 2.9797,
+   "cover": 0.274,
+   "glb": "8cd3ac2ab386ff0e",
+   "res": 1024,
+   "src": "6d826b61d5e3ec25"
+  },
+  "spareWheel": {
+   "area_m2": 9.2817,
+   "cover": 0.371,
+   "glb": "40f13af1da3858d0",
+   "res": 2048,
+   "src": "183204347622c553"
   },
   "spring0": {
    "area_m2": 0.8897,
