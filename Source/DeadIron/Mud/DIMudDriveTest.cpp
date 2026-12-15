@@ -19,6 +19,9 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#endif
 #include "Mud/DIFlungMud.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Sim/Mud/MudBody.h"
@@ -43,6 +46,10 @@ void ADIMudDriveTest::StartIfAsked(UWorld* World)
 	ADIMudDriveTest* Test = World->SpawnActor<ADIMudDriveTest>(ADIMudDriveTest::StaticClass(), FTransform::Identity, P);
 	float For = 18.f;
 	if (Test && FParse::Value(FCommandLine::Get(), TEXT("DIMudDriveFor="), For)) Test->DriveFor = FMath::Clamp(double(For), 18.0, 600.0);
+	// (-DIMudDriveKind=drover etc: any truck kind, not only the Ranger; 0.17.0 playtest, 15 Dec 2026.)
+	if (Test) Test->bFast = FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveFast"));
+	FString Kind;
+	if (Test && FParse::Value(FCommandLine::Get(), TEXT("DIMudDriveKind="), Kind) && !Kind.IsEmpty()) Test->Kind = FName(*Kind.ToLower());
 }
 
 // Her coat by area (cover over 0.07): the filmed wheel's tread, walls and rim, her arches (faces looking down),
@@ -289,6 +296,7 @@ bool ADIMudDriveTest::LookCheck()
 	// Each shot's pixels of her, by area, and how many look like mud: after the drive less before it (the two
 	// needn't be framed alike: she has moved, settled and turned her wheels between them).
 	int32 SeenB[Areas] = {}, MudB[Areas] = {};
+	int32 CabPast[2][2] = {}; // (before, after) x (not mud, mud): her cab view's pixels out past her glass
 	auto Count = [&](const FLookShot& S, int32 V, int32* SeenA, int32* MudA, const FTransform& Now)
 	{
 		for (int32 Y = 0; Y < LookH; ++Y)
@@ -302,7 +310,16 @@ bool ADIMudDriveTest::LookCheck()
 				const FVector P = Now.TransformPosition(S.Her.InverseTransformPosition(S.Eye + (S.Fwd + S.Right * Nx + S.Up * Ny) * D));
 				int32 Area = Upper;
 				if (V == 2)
+				{
+					// (Inside her cab only: what her driver's eye sees past 1.5 m is out through her glass (her
+					// bonnet, her wings, the ground), and the mud on it is her outside's. Counted for the log.)
+					if (((S.Fwd + S.Right * Nx + S.Up * Ny) * D).Size() > 150.0)
+					{
+						++CabPast[&S == &Clean[2] ? 0 : 1][LooksMud(S.Colour[I]) ? 1 : 0];
+						continue;
+					}
 					Area = Cab;
+				}
 				else
 				{
 					int32 Found = -1;
@@ -354,6 +371,8 @@ bool ADIMudDriveTest::LookCheck()
 		// (Her tyre, her sill and her cab must be in view: the check means nothing without them.)
 		if ((Ar == Tyre || Ar == Sill || Ar == Cab) && !bCounts) bOk = false;
 	}
+	UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her cab view past 1.5 m (out through her glass, not counted): mud-coloured %d of %d px before, %d of %d after"),
+		CabPast[0][1], CabPast[0][0] + CabPast[0][1], CabPast[1][1], CabPast[1][0] + CabPast[1][1]);
 	UE_LOG(LogDeadIron, Display, TEXT("mud drive test: what the eye sees, mud by area (mud_look_*.png):%s"), *Report);
 	if (!bOk) Fail(TEXT("look"), FString::Printf(TEXT("the mud seen falls short or is where it mustn't be:%s"), *Report));
 	else Pass(FString::Printf(TEXT("look%s"), *Report));
@@ -373,7 +392,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 	UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this);
 	ADITruck* T = Truck.Get();
 	const double In = Age - StepAt;
-	if (Step > 0 && !T) { Fail(TEXT("truck"), TEXT("the Ranger went")); return; }
+	if (Step > 0 && !T) { Fail(TEXT("truck"), *FString::Printf(TEXT("the %s went"), *Kind.ToString())); return; }
 	switch (Step)
 	{
 	case 0:
@@ -390,8 +409,8 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			{
 				const float Yaw = K * 37.f;
 				const FVector At = Me->GetActorLocation() + FRotator(0.f, Yaw, 0.f).Vector() * (6000.f + (K % 4) * 1500.f);
-				if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) continue;
-				if (Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw)) { ++Have; ++Added; }
+				if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+				if (Trucks->Spawn(Kind, At + FVector(0, 0, 50.f), Yaw)) { ++Have; ++Added; }
 			}
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %d trucks parked 60-105 m off first, %d in all, coat tiles for %d"), Added, Have, UDIMudSubsystem::Tiles / 2);
 			return;
@@ -401,15 +420,20 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			const int32 R = Tried / 12, I = Tried % 12;
 			const float Yaw = I * 30.f;
 			const FVector At = Me->GetActorLocation() + FRotator(0.f, Yaw + 90.f, 0.f).Vector() * (1500.f + R * 800.f);
-			if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) continue;
-			Truck = Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw);
+			if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
+			Truck = Trucks->Spawn(Kind, At + FVector(0, 0, 50.f), Yaw);
 		}
-		if (!Truck.IsValid()) { Fail(TEXT("start"), TEXT("nowhere clear for a Ranger")); return; }
+		if (!Truck.IsValid()) { Fail(TEXT("start"), *FString::Printf(TEXT("nowhere clear for a %s"), *Kind.ToString())); return; }
 		Next();
 		return;
 	}
 	case 1:
-		if (In < 2.0 || !T->SimState()) return;
+		if (In < 6.0 || !T->SimState()) return;
+#if WITH_EDITOR
+		// (Her materials drawn as they are, not the stand-in while their shaders compile: a clean shot taken then
+		// was flat olive with no rust, and her rust after the drive was counted as mud. 15 Dec 2026.)
+		if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling() && In < 120.0) return;
+#endif
 		// Her views clean, before she drives (the look check's other half, once she's done).
 		if (!bLookClean)
 		{
@@ -576,6 +600,14 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			Controls.Range = Stage < 2 ? 0 : 1;
 			Controls.Gear = Stage == 0 ? 1 : Stage == 1 ? 3 : 2;
 			Controls.Throttle = Stage == 0 ? 0.85f : 1.f;
+			// (-DIMudDriveFast: up through the high gears, foot down, straight on: her mud at speed, the air she drags
+			// drawing her spray onto her sides and back. 0.17.0.)
+			if (bFast)
+			{
+				Controls.Range = 1;
+				Controls.Gear = Stage + 2;
+				Controls.Throttle = 1.f;
+			}
 			T->HostSetControls(Controls);
 		}
 		// A wall along her far side, 65 cm out from it, 1.5 m tall, from behind her rear wheels to ahead of her front ones
@@ -597,7 +629,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: the wall stands at %s, along her far side"), *Wall->GetComponentLocation().ToCompactString());
 		}
 		// (Past 18 s she drives round in a circle, so she stays in the bog.)
-		if (In > 18.0 && Controls.Steer == 0.f)
+		if (In > (bFast ? 40.0 : 18.0) && Controls.Steer == 0.f)
 		{
 			Controls.Steer = 0.7f;
 			Controls.Gear = 2;
@@ -642,11 +674,23 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		const FVector A = Ahead();
 		const FVector Side(-A.Y, A.X, 0);
 		const FVector Mid = T->GetActorLocation();
-		Aim(Mid + Side * 520.f - A * 160.f + FVector(0, 0, 40.f), Mid - A * 120.f + FVector(0, 0, 20.f));
-		if (In > 3.0 && Shots == 3)
+		// (Then lit, close on her near rear wheel and the panels behind and above it, from a little behind: her
+		// streaks at the end of the drive, as a player standing there sees them, mud_drive_close.png. 0.17.0.)
+		FVector CloseEye, CloseAt;
+		if (EndShots >= 1 && LookView(0, CloseEye, CloseAt))
+			Aim(CloseEye - A * 90.f + FVector(0, 0, 30.f), CloseAt + A * 40.f);
+		else
+			Aim(Mid + Side * 520.f - A * 160.f + FVector(0, 0, 40.f), Mid - A * 120.f + FVector(0, 0, 20.f));
+		// (Counted apart from the drive's wheel shots: those are not all taken on every drive.)
+		if (In > 2.4 && EndShots == 0)
 		{
-			++Shots;
+			++EndShots;
 			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_body.png"), false, false);
+		}
+		else if (In > 3.4 && EndShots == 1)
+		{
+			++EndShots;
+			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_close.png"), false, false);
 		}
 		// Her coat read back from the GPU after she stopped (what the body picture shows).
 		if (Mud) Mud->ReadAge(T);

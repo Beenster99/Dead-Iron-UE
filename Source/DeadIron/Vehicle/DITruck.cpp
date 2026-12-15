@@ -780,7 +780,13 @@ bool ADITruck::BuildModel()
 			bool bOpen = false;
 			P->TryGetStringField(TEXT("group"), Group);
 			P->TryGetBoolField(TEXT("open"), bOpen);
-			if (Group == TEXT("fixtures")) C->ComponentTags.Add(FName(TEXT("DIMudCab")));
+			// (Her cab's fixtures take no decals: her mud streaks on her outside (Mud/DIMudStuck) project a cm or
+			// two through her skin, and showed on her dash and floor. 0.17.0.)
+			if (Group == TEXT("fixtures"))
+			{
+				C->ComponentTags.Add(FName(TEXT("DIMudCab")));
+				C->bReceivesDecals = false;
+			}
 			else if (bOpen) C->ComponentTags.Add(FName(TEXT("DIMudBay")));
 		}
 		Parts.Add(FName(*Id), C);

@@ -202,6 +202,17 @@ if decal_color_cls is None:
     unreal.log_error("[DeadIron] mud: no MaterialExpressionDecalColor in this engine: M_MudStuck can't read its splat's state")
     ok = False
 dcol = node(sm, decal_color_cls, -1100, 150) if decal_color_cls else node(sm, unreal.MaterialExpressionConstant4Vector, -1100, 150)
+# (Its face's way and its box's: it draws only on faces looking out the way its box was laid, stuck.hlsl.)
+wp = node(sm, unreal.MaterialExpressionWorldPosition, -1100, 300)
+wpt = getattr(getattr(unreal, "WorldPositionIncludedOffsets", None), "WPT_CAMERA_RELATIVE", None)
+if wpt is None or not try_set(wp, "world_position_shader_offset", wpt):
+    unreal.log_error("[DeadIron] mud: M_MudStuck can't take a camera-relative world position: its decals draw on every face in their box")
+    ok = False
+axc = node(sm, unreal.MaterialExpressionConstant3Vector, -1300, 420, constant=unreal.LinearColor(1.0, 0.0, 0.0, 0.0))
+ax = node(sm, unreal.MaterialExpressionTransform, -1100, 420)
+try_set(ax, "transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+try_set(ax, "transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+mel.connect_material_expressions(axc, "", ax, "")
 outs = []
 for mode, y in ((0, -100), (1, 200)):
     c = node(sm, unreal.MaterialExpressionCustom, -700, y)
@@ -209,7 +220,7 @@ for mode, y in ((0, -100), (1, 200)):
     try_set(c, "description", "Mud stuck: look" if mode == 0 else "Mud stuck: relief")
     try_set(c, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     ins = []
-    for n in ("UV", "C", "Mode"):
+    for n in ("UV", "C", "Mode", "WP", "Ax"):
         ci = unreal.CustomInput()
         ci.set_editor_property("input_name", n)
         ins.append(ci)
@@ -217,6 +228,8 @@ for mode, y in ((0, -100), (1, 200)):
     mel.connect_material_expressions(uv, "", c, "UV")
     mel.connect_material_expressions(dcol, "RGBA" if decal_color_cls else "", c, "C")  # (its first pin is RGB: A, the box's shape, is only on RGBA)
     mel.connect_material_expressions(node(sm, unreal.MaterialExpressionConstant, -900, y + 80, r=float(mode)), "", c, "Mode")
+    mel.connect_material_expressions(wp, "", c, "WP")
+    mel.connect_material_expressions(ax, "", c, "Ax")
     outs.append(c)
 scol = node(sm, unreal.MaterialExpressionComponentMask, -400, -150, r=True, g=True, b=True, a=False)
 mel.connect_material_expressions(outs[0], "", scol, "")

@@ -43,12 +43,23 @@ int FMudStuck::Add(const FMudStrike& S)
 	const V3 N = S.Normal.Normalized();
 	const V3 Head = S.At + St.Along * St.LengthCm;
 	const double Mass = S.Kind == EMudBit::Clod ? 0.55 : (S.Kind == EMudBit::Glob ? 0.38 : 0.18);
+	// A fan from a wheel: its drop not laid over another of that wheel's (its lines stay apart, as the reference's;
+	// their starts all crowd at the tyre's edge, as lines radiating from it do).
+	if (S.bFan)
+		for (const FMudSplat& K : Kept)
+			if (K.bFan && K.Truck == S.Truck && K.Wheel == S.Wheel &&
+				(K.Head() - Head).LengthSq() < Cfg.FanGapCm * Cfg.FanGapCm)
+			{
+				++CrowdedCount;
+				return 0;
+			}
 	// Close to one already there, on the same thing and the same face: that one thickens, and spreads a little.
-	for (int I = int(Kept.size()) - 1; I >= 0; --I)
+	for (int I = S.bFan ? -1 : int(Kept.size()) - 1; I >= 0; --I)
 	{
 		FMudSplat& K = Kept[size_t(I)];
+		if (K.bFan) continue;
 		if (K.Surface != S.Surface || K.Normal.Dot(N) < 0.8) continue;
-		const double Reach = Cfg.MergeCm + 0.5 * K.BlotCm;
+		const double Reach = (S.Truck ? Cfg.TruckMergeCm : Cfg.MergeCm) + 0.5 * K.BlotCm;
 		if ((K.Head() - Head).LengthSq() > Reach * Reach) continue;
 		K.Thick = std::min(1.0, K.Thick + Mass * 0.5 * (1.0 - K.Thick));
 		K.Wet = std::max(K.Wet, S.Wet);
@@ -79,22 +90,70 @@ int FMudStuck::Add(const FMudStrike& S)
 		P.Along = Ref.Cross(N).Normalized();
 	}
 	P.LengthCm = St.LengthCm;
-	P.BlotCm = St.BlotCm;
-	P.TailCm = St.TailCm;
-	P.Thick = std::min(1.0, Mass * 1.4);
+	P.BlotCm = S.BlotCm > 0 ? S.BlotCm : St.BlotCm;
+	P.TailCm = S.BlotCm > 0 ? std::max(0.3, S.BlotCm * 0.3) : St.TailCm;
+	P.Thick = S.bFan ? 0.9 : std::min(1.0, Mass * 1.4); // (a fan: a wheel's line of mud, solid, not a thin film)
 	P.Wet = std::clamp(S.Wet, 0.0, 1.0);
 	SeedState = SeedState * 1664525u + 1013904223u;
 	P.Seed = double(SeedState >> 8) / double(1u << 24);
 	P.Surface = S.Surface;
+	P.Truck = S.Truck;
+	P.HeightM = S.HeightM;
+	P.DepthCm = S.DepthCm;
+	P.bFan = S.bFan;
+	P.Wheel = S.Wheel;
+	P.bBlobFirst = S.bBlobFirst;
 	P.bOpen = S.bOpen;
 	Kept.push_back(P);
 	++AddedCount;
-	// The oldest go first past the most kept.
-	while (int(Kept.size()) > Cfg.Most)
+	// Past the most on her: her smallest, thinnest splat goes (not the oldest: her mud builds up, it doesn't
+	// slide off at the back). Past the most off the trucks, or in all: the oldest of those go first.
+	auto Drop = [this](size_t I) {
+		Removed.push_back(Kept[I].Id);
+		Kept.erase(Kept.begin() + std::ptrdiff_t(I));
+	};
+	if (P.Truck && P.bFan)
 	{
-		Removed.push_back(Kept.front().Id);
-		Kept.erase(Kept.begin());
+		// (Her fans: that wheel's oldest go first past its own share.)
+		int Fans = 0;
+		for (const FMudSplat& K : Kept) Fans += (K.Truck == P.Truck && K.bFan && K.Wheel == P.Wheel) ? 1 : 0;
+		for (size_t I = 0; Fans > Cfg.MostFansAWheel && I + 1 < Kept.size();)
+			if (Kept[I].Truck == P.Truck && Kept[I].bFan && Kept[I].Wheel == P.Wheel)
+			{
+				Drop(I);
+				--Fans;
+			}
+			else
+				++I;
 	}
+	else if (P.Truck)
+	{
+		int On = 0;
+		size_t Least = Kept.size();
+		double LeastMud = 1e30;
+		for (size_t I = 0; I + 1 < Kept.size(); ++I)
+			if (Kept[I].Truck == P.Truck && !Kept[I].bFan)
+			{
+				++On;
+				const double Mud = Kept[I].Thick * (Kept[I].BlotCm * Kept[I].BlotCm + Kept[I].BlotCm * Kept[I].LengthCm);
+				if (Mud < LeastMud) LeastMud = Mud, Least = I;
+			}
+		if (On + 1 > Cfg.MostOnATruck && Least < Kept.size()) Drop(Least);
+	}
+	else
+	{
+		int Off = 0;
+		for (const FMudSplat& K : Kept) Off += K.Truck ? 0 : 1;
+		for (size_t I = 0; Off > Cfg.MostOffTrucks && I < Kept.size();)
+			if (!Kept[I].Truck)
+			{
+				Drop(I);
+				--Off;
+			}
+			else
+				++I;
+	}
+	while (int(Kept.size()) > Cfg.Most) Drop(0);
 	return P.Id;
 }
 
@@ -124,6 +183,46 @@ void FMudStuck::Step(double Dt, double Rain, double Drying)
 		}
 		++I;
 	}
+}
+
+void FMudStuck::WashTruck(uint64_t Truck, double LoM, double HiM, double Keep)
+{
+	Keep = std::clamp(Keep, 0.0, 1.0);
+	for (size_t I = 0; I < Kept.size();)
+	{
+		FMudSplat& K = Kept[I];
+		if (Truck != 0 && K.Truck == Truck && K.HeightM >= LoM && K.HeightM < HiM)
+		{
+			K.Thick *= Keep;
+			K.Wet = 1.0;
+			K.bDirty = true;
+			if (K.Thick < Cfg.GoneThick)
+			{
+				Removed.push_back(K.Id);
+				Kept.erase(Kept.begin() + std::ptrdiff_t(I));
+				continue;
+			}
+		}
+		++I;
+	}
+}
+
+void FMudStuck::WashSplat(int Id, double Keep)
+{
+	for (size_t I = 0; I < Kept.size(); ++I)
+		if (Kept[I].Id == Id)
+		{
+			FMudSplat& K = Kept[I];
+			K.Thick *= std::clamp(Keep, 0.0, 1.0);
+			K.Wet = 1.0;
+			K.bDirty = true;
+			if (K.Thick < Cfg.GoneThick)
+			{
+				Removed.push_back(K.Id);
+				Kept.erase(Kept.begin() + std::ptrdiff_t(I));
+			}
+			return;
+		}
 }
 
 void FMudStuck::ClearSurface(uint64_t Surface)

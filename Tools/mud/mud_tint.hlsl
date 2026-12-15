@@ -8,7 +8,8 @@ float wet = Mud.y;
 float thick = Mud.z;
 float tone = Mud.w;
 // (Earth-brown, warmer than 0.12's: under an overcast sky those near-greys read as grey dust, not mud.)
-float3 thinC = lerp(float3(0.32, 0.24, 0.15), float3(0.23, 0.175, 0.115), tone);
+// (0.17.0: the thin edges' pale crust ringed every patch, and read as rust: thin mud is a little lighter, no more.)
+float3 thinC = lerp(float3(0.245, 0.185, 0.125), float3(0.19, 0.145, 0.098), tone);
 float3 thickC = lerp(float3(0.19, 0.135, 0.095), float3(0.125, 0.09, 0.062), tone);
 // (Pale only where thin AND dry: a wet film is soaked as dark as the thick mud under it; its edges pale as
 // they dry first, not while fresh.)

@@ -49,7 +49,7 @@
 //                mud strikes her at its speed less hers, and the air she drags along behind her)
 //   Tiles        seven float4 a tile of the atlas (16): 0 in use, wash it all off now, wetness kept this frame,
 //                her box's height m (-1: a wheel tile, her tile + 8: 1-2 each slot in a ford (the share of its radius
-//                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread load, 0..1, 5 its
+//                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread (its grooves' packing x 999, whole, + its loose load), 5 its
 //                packing's and clearing's share this frame, the coat kept); 1-2 the coat kept in each dirt band this frame (8 bands of 0.25 m);
 //                3-4 how thick each band may get (her band's dirt); 5-6 each band muddied again (the jet's
 //                washing covered)
@@ -217,6 +217,12 @@ if (wk >= 0)
             theta = max(0.55, clear) - mean * log(max(0.000001, 1.0 - rand(1.0f)));
         }
         theta = min(theta, 2.4);
+        // Carried round the top: a sticky clod or glob held in the lugs rides up past the back of the tyre and comes
+        // away over its top, straight up into the arch over it, the liner and the mudguard's underside, a hand's
+        // breadth off. That is what packs a real truck's arches (the person, 0.17.0: "it doesn't collect in ... the
+        // wheel arches"; until then nearly all of it left low off the back, under and behind her). A third of them.
+        bool carried = kind <= 1 && rand(1.0f) < 0.33;
+        if (carried) theta = lerp(2.0, 2.9, rand(1.0f));
         float sgn = spin >= 0.0 ? 1.0 : -1.0;
         float3 R = (up * -cos(theta) - fwd * (sgn * sin(theta))) * radius;
         // The tread's velocity there: w x r, w the spin about the axle.
@@ -231,9 +237,32 @@ if (wk >= 0)
         float edge = across / max(1.0, w2.w * 0.5);
         float fan = edge * edge * edge * length(tangent) * 0.6;
         v = w3.xyz + tangent * lerp(0.58, 0.82, rand(1.0f)) + outward * kick + axle * ((rand(1.0f) - 0.5) * (kind == 2 ? 150.0 : 60.0) + fan * 0.75);
+        // (Carried over the top: flung off outward, up into the arch, more than along the tread's way.)
+        if (carried) v = w3.xyz + tangent * lerp(0.25, 0.45, rand(1.0f)) + outward * lerp(150.0, 350.0, rand(1.0f)) + axle * (rand(1.0f) - 0.5) * 40.0;
         v += (float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5) * 30.0;
         // Leaves just clear of the lugs.
         p = U_Origin + w0.xyz + R * 1.06 + axle * across;
+        // Off its outer wall: the mud on the tyre's wall flung off it as it turns, out from its hub in the wall's own
+        // plane, fanning up and back over the top of the wheel, drifting a little either way. Her panels beside
+        // and above the wheel (a wing, the bed's side, a step) stand just in from that plane, so it meets them at a
+        // graze and slides on along them: the long streaks that radiate up and back from a real truck's arches
+        // (the person's reference, mud/side_track.png; 0.17.0: "they do not streak"). Globs and spray, a fifth.
+        {
+            float4 w6 = float4(0.0, 0.0, 0.0, 0.0);
+            Wheels.Get(wk * 7 + 6, w6);
+            float outS = w6.w > 0.0 ? 1.0 : (w6.w < 0.0 ? -1.0 : 0.0);
+            if (outS != 0.0 && kind != 0 && !carried && rand(1.0f) < 0.2)
+            {
+                float th = lerp(max(0.7, clear), 2.7, rand(1.0f));
+                float rr = radius * lerp(0.62, 0.98, rand(1.0f));
+                float3 Rw = up * -cos(th) - fwd * (sgn * sin(th));
+                float3 tw = cross(axle * spin, Rw * rr);
+                p = U_Origin + w0.xyz + Rw * rr + axle * outS * (max(w2.w * 0.5, 5.0) + lerp(1.0, 3.0, rand(1.0f)));
+                // (Out past its wall a little, as often as in: what goes out is drawn back onto her flank by the air
+                // she drags (FLING_UPDATE), the rest grazes her panels in from the wall's plane.)
+                v = w3.xyz + tw * lerp(0.6, 0.9, rand(1.0f)) + Rw * lerp(40.0, 160.0, rand(1.0f)) + axle * outS * lerp(-40.0, 70.0, rand(1.0f));
+            }
+        }
         float u = rand(1.0f);
         // Every size from a mist of tiny droplets to fist-sized lumps (the person, 0.13.0: "more variety in the size
         // of globs from tiny droplets to large lumps"): most small, a few big, as torn mud breaks up.
@@ -377,6 +406,15 @@ if (sz > 0.0 && dt > 0.0 && !met)
                     share = sideOut > 0.0 ? 0.25 * (1.0 - saturate(sideOut / 0.6)) : 0.4;
                 }
                 air = (a3.xyz * a4.z + a1.xyz * a4.w) * share;
+                // Alongside her, ahead of her back, out to 60 cm past her side: the air her flank drags is drawn in
+                // toward her too (the low pressure along a bluff body's side), at up to an eighth of her speed. The
+                // spray thrown out past her wheels is drawn back in onto her flank as she runs on past it: the long
+                // streaks along a real truck's sides behind her wheels (0.17.0, the person: "they do not streak").
+                if (back < 0.0 && sideOut > -0.05)
+                {
+                    float inward = 0.125 * abs(a4.z) * (1.0 - saturate(sideOut / 0.6));
+                    air -= a1.xyz * (lp.x > midx ? 1.0 : -1.0) * inward;
+                }
                 break;
             }
         }
@@ -544,6 +582,8 @@ if (sz > 0.0)
             }
         }
     }
+    bool herDecal = false; // (on her skin: told to the game too, drawn as a splat of its own, FDIMudStuck)
+    int herFace = 0;
     for (int tk = 0; tk < U_TruckCount && (st.x > -0.5 || scrub) && met && what == 0; ++tk)
     {
         // On a truck, inside her coat box: its splat on her coat, at her face's texel (MudCoatLayout).
@@ -582,14 +622,17 @@ if (sz > 0.0)
         int Y0 = 0;
         int W = 256;
         int H = 104;
+        bool skin = false; // her outer skin: her sides' outer layer, her ends
         if (face <= 1)
         {
             int layer = (face == 0 ? ax < 0.125 : ax > 0.875) ? 0 : 1;
             X0 = face * 256;
             Y0 = layer * 104;
+            skin = layer == 0;
         }
         else if (face <= 3)
         {
+            skin = true;
             int layer = clamp((int)floor(3.0 * az), 0, 2);
             A = ax;
             spanA = hi.x - lo.x;
@@ -644,13 +687,22 @@ if (sz > 0.0)
         {
             float spreadN = 1.0 + min(0.6, abs(vn) / 2500.0);
             blot = kind == 2 ? max(0.8, sz * 100.0 * 1.3) : sz * 100.0 * (kind == 0 ? 1.6 : 1.8) * spreadN;
-            if (vtm >= 1.2)
+            if (vtm >= 0.5)
             {
                 float kshare = kind == 0 ? 0.5 : (kind == 1 ? 0.8 : 1.0);
-                slen = min(60.0, 0.35 * (vtm * vtm - 1.44) * kshare);
+                slen = min(80.0, 1.4 * (vtm * vtm - 0.25) * kshare);
                 blot *= 1.0 - 0.3 * min(1.0, slen / (4.0 * blot));
             }
         }
+        // (0.17.0, the person: the coat's blots were "far too low def and they do not streak". On her skin, every clod
+        // and glob and a third of the spray is told to the game, which draws it as a splat of its own on the part it
+        // struck (FDIMudStuck, M_MudStuck: its blob, its tail tapering back to where it struck, at the screen's own
+        // detail). Her coat then takes only a thin film of it, a soft round smear, no flecks: the shapes are the
+        // decal's.)
+        herDecal = skin && !scrub && st.x > -0.5 && kind <= 2 && (kind <= 1 || frac(st.w * 13.73) < 0.34);
+        herFace = face;
+        float film = herDecal ? 0.12 : 1.0;
+        if (herDecal) flecks = 0;
         float tail = max(0.3, blot * 0.3);
         // (Its blob's middle, where it stopped; a stamp a texel along its tail.)
         float hx = fx + sd.x * slen * perA;
@@ -699,8 +751,8 @@ if (sz > 0.0)
                     float dd = sqrt(ex * ex + ey * ey);
                     // Ragged: each texel of the blot in or out by its own hash.
                     float hsh = frac(sin(dot(float2(gx, gy), float2(12.9898, 78.233)) + st.w * 17.0) * 43758.5453);
-                    if (dd > 0.75 + 0.45 * hsh) continue;
-                    float amt = add * share * lerp(1.0, 0.55, saturate(dd)) * lerp(0.75, 1.0, hsh);
+                    if (dd > (herDecal ? 1.0 : 0.75 + 0.45 * hsh)) continue;
+                    float amt = add * share * film * lerp(1.0, 0.55, saturate(dd)) * lerp(0.75, 1.0, hsh);
                     int ign = 0;
                     Hits.SetGridValue(col * 512 + gx, row * 512 + gy, 0, amt, ign);
                     Hits.SetGridValue(col * 512 + gx, row * 512 + gy, 1, lumpy, ign);
@@ -771,7 +823,30 @@ if (sz > 0.0)
             float pick = frac(st.w * 13.73);
             bool upright = n.z < 0.7;
             bool stick = what == 0 && st.x > -0.5 && kind <= 2 && (upright ? (kind <= 1 || pick < 0.34) : (kind <= 1 && pick < 0.25));
-            if (stick)
+            // (On her skin: scrub -30 - (the face of her box it struck x 3 + its kind) - its size (m) x 5, its own
+            // velocity: the game draws its streak on the part there, FDIMudStuck::StrikeTruck. Her parts have no
+            // collision of their own to trace: the face says which way it looks.)
+            // (A wheel's own mud striking her near that wheel, within two and a half of its radii of its hub: one in
+            // three clods and globs, one in ten of the spray, told as -60 - kind - size, its velocity slot that
+            // wheel's hub from where it struck. The game draws it as a streak fanning up and back from the wheel on her side beside
+            // it (FDIMudStuck::StrikeFan; the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape").)
+            bool fan = false;
+            float3 fanHub = float3(0.0, 0.0, 0.0);
+            if (what == 1 && st.x > -0.5 && kind <= 2)
+            {
+                int fw = (int)(st.x + 0.5);
+                float4 f0 = float4(0.0, 0.0, 0.0, 0.0);
+                Wheels.Get(fw * 7, f0);
+                float fr = max(f0.w, 10.0);
+                fanHub = U_Origin + f0.xyz;
+                float3 fd = hitAt - fanHub;
+                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
+            }
+            if (fan)
+                Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);
+            else if (what == 1 && herDecal)
+                Export.ExportParticleData(true, hitAt, -30.0 - (float)(herFace * 3 + kind) - min(0.95, sz * 5.0), v, told);
+            else if (stick)
                 Export.ExportParticleData(true, hitAt, -10.0 - (float)kind - min(0.95, sz * 5.0), v, told);
             else
                 Export.ExportParticleData(true, hitAt, -1.0 - (float)what, n, told);
@@ -857,7 +932,12 @@ if (t0.x > 0.5 && t0.w < 0.0)
     Tiles.Get((tile - 1) * 7 + 3, l0);
     Tiles.Get((tile - 1) * 7 + 4, l1);
     Tiles.Get((tile - 1) * 7 + 5, rt);
-    float load = slot < 4 ? l0[slot] : l1[slot - 4];
+    // (Its tread's mud, rows 3-4: the grooves' packing x 999, whole, + the loose load on top, the fraction. The tread
+    // shows whichever is more; its walls' band from the shoulder, the loose load and some of the packing squeezed out.)
+    float lv = slot < 4 ? l0[slot] : l1[slot - 4];
+    float grooves = floor(lv) / 999.0;
+    float loose = frac(lv);
+    float load = max(loose, grooves * 0.6);
     c.x *= rt.z;
     // A ford (the person: "cleaning of mud through the fords"): turning through standing water, every part of it that
     // dips under the water line on its way round is washed, the tread first, its walls from the shoulder in as deep
@@ -908,7 +988,7 @@ if (t0.x > 0.5 && t0.w < 0.0)
         // (The rim's dish, inside about 0.55 of the radius: spots, where the load is heavy.)
         if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * 0.6);
     }
-    float target = load * pack * lerp(0.45, 1.15, hsh);
+    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : load) * pack * lerp(0.45, 1.15, hsh);
     if (target > c.x + 0.02)
     {
         c.x = lerp(c.x, target, rt.x);
