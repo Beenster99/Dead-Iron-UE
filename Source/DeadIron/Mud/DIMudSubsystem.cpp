@@ -1150,7 +1150,7 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 						if (D < BestD) BestD = D, Best = W;
 					}
 					if (Best < 0) continue;
-					Drawn->Stuck().StrikeFan(Her, Ws[Best], It.Value.Lo.x, It.Value.Hi.x, Kind, SizeCm);
+					Drawn->Stuck().StrikeFan(Her, Ws[Best], Best + 1, It.Value.Lo.x, It.Value.Hi.x, Kind, SizeCm);
 					break;
 				}
 				++MudStrikes[1];

@@ -840,7 +840,7 @@ if (sz > 0.0)
                 float fr = max(f0.w, 10.0);
                 fanHub = U_Origin + f0.xyz;
                 float3 fd = hitAt - fanHub;
-                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.33 : 0.1);
+                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.33 : 0.05);
             }
             if (fan)
                 Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);

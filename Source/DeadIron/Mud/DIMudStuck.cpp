@@ -3,6 +3,7 @@
 
 #include "Components/DecalComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Materials/MaterialInterface.h"
@@ -164,7 +165,7 @@ void FDIMudStuck::StrikeTruck(ADITruck* Truck, const FVector& At, const FVector&
 	Model.Add(S);
 }
 
-void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double LoX, double HiX, int32 Kind, double SizeCm)
+void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 WheelNo, double LoX, double HiX, int32 Kind, double SizeCm)
 {
 	USceneComponent* Root = Truck ? Truck->GetRootComponent() : nullptr;
 	UPrimitiveComponent* RootP = Cast<UPrimitiveComponent>(Root);
@@ -173,7 +174,7 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double 
 	const FTransform F = Truck->DesignFrame();
 	const FVector Hub = F.InverseTransformPosition(Wheel.Hub);
 	const double R = Wheel.Radius * 100.0;
-	// Her side beside the wheel, looking out: the side of her it is on; its plane at her coat box's face there.
+	// Her side beside the wheel, looking out: the side of her it is on (her coat box only bounds the panel search).
 	const double Out = Hub.X >= 0.5 * (LoX + HiX) * 100.0 ? 1.0 : -1.0;
 	const double SideX = (Out > 0 ? HiX : LoX) * 100.0;
 	// Back, the way the tread throws (behind her rolling forward, ahead of her rolling back), and up.
@@ -190,11 +191,36 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double 
 	const double Theta = FMath::DegreesToRadians(FMath::FRand() < 0.1 ? FMath::Lerp(60.0, 100.0, U) : 20.0 + 35.0 * (0.5 * (U + V)));
 	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
 	const double R0 = R * FMath::Lerp(1.04, 1.5, FMath::Square(FMath::FRand()));
-	// (Its start in her plane: a few cm in from her box's face, the box reaching 9 cm either way to whatever
-	// panel stands there: a wing, the bed's side, a step, a tank.)
 	FVector At = Hub + Dir * R0;
-	At.X = SideX - Out * 5.0;
 	if (At.Z < 3.0) return;
+	// (Its plane: the panel actually there, beside the wheel at that height and along her: her outermost part
+	// whose bounds hold that point along and up (a wing, the bed's side, a locker, her shell), not her coat box,
+	// whose face is set by her wheels and mirrors, wider than her body. Nothing of hers there: no streak, not one
+	// hanging in the air.)
+	double PanelX = -1e30;
+	{
+		TArray<UStaticMeshComponent*> Meshes;
+		Truck->GetComponents<UStaticMeshComponent>(Meshes);
+		const FTransform ToDesign = F.Inverse();
+		for (UStaticMeshComponent* C : Meshes)
+		{
+			if (!C || !C->IsVisible() || !C->GetStaticMesh() || Truck->IsWheelMesh(C)) continue;
+			if (C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
+			const FBox B = C->GetStaticMesh()->GetBoundingBox().TransformBy(C->GetComponentTransform() * ToDesign);
+			if (At.Y < B.Min.Y - 2.0 || At.Y > B.Max.Y + 2.0 || At.Z < B.Min.Z - 2.0 || At.Z > B.Max.Z + 2.0) continue;
+			const double Face = Out > 0 ? B.Max.X : -B.Min.X;
+			// (On her side of her middle, and not her wheel's own width out: a part reaching past the tyre is a
+			// step or a mirror arm, not a panel.)
+			if (Face <= 0.0 || Face > FMath::Abs(SideX)) continue;
+			PanelX = FMath::Max(PanelX, Face);
+		}
+	}
+	if (PanelX < 0.0)
+	{
+		++SkippedOther;
+		return;
+	}
+	At.X = Out * (PanelX + 2.0);
 	// As fast along her as the tread threw it: what slides it on (MudStreak), less what the air and her face took.
 	const double TreadMs = FMath::Abs(Wheel.Spin) * Wheel.Radius;
 	// (At least 25 cm of streak: a blob of a wheel's mud thrown up her side slides on; the slide's own sums, solved
@@ -205,9 +231,12 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double 
 	const double AlongMs = FMath::Clamp(FMath::Max(TreadMs * FMath::Lerp(0.7, 1.0, FMath::FRand()), LeastMs), 0.0, 14.0);
 	FMudStrike S;
 	S.Kind = Bit;
-	// (Its blob where it stops a streak's, not a clod's splat: half its size, so it is long and narrow.)
 	S.SizeCm = SizeCm * 0.5;
+	// (Its blob 3-7 cm in radius (2-4 cm spray), whatever the bit's size: seen from a few metres, not a pixel or
+	// two wide (the person: "1 pixel is not enough for a streak"). Its tail tapers back from it in M_MudStuck.)
+	S.BlotCm = Bit == EMudBit::Spray ? FMath::Lerp(2.0, 4.0, FMath::FRand()) : FMath::Lerp(3.0, 7.0, FMath::FRand());
 	S.bFan = true;
+	S.Wheel = WheelNo;
 	S.Surface = uint64(RootP->GetUniqueID());
 	S.Wet = 0.9;
 	// (Kept in her root's frame, unscaled: the frame's sums as hers, put through her design frame to her root's.)
@@ -221,9 +250,9 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double 
 	S.VelRel = ToV3(RootT.InverseTransformVectorNoScale(VW));
 	S.Truck = uint64(Truck->GetUniqueID());
 	S.HeightM = At.Z / 100.0;
-	// (9 cm either way of her box's face: deeper, one box wrapped a rail and the panel above it as one sheet, and cut
-	// into her cab door at a graze.)
-	S.DepthCm = 9.0;
+	// (6 cm either way of the panel's face: deeper, one box wrapped a rail and the panel above it as one sheet, and
+	// cut into her cab door at a graze.)
+	S.DepthCm = 6.0;
 	S.bOpen = false;
 	++OnTrucks;
 	++Fans;

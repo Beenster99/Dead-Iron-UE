@@ -80,8 +80,8 @@ int FMudStuck::Add(const FMudStrike& S)
 		P.Along = Ref.Cross(N).Normalized();
 	}
 	P.LengthCm = St.LengthCm;
-	P.BlotCm = St.BlotCm;
-	P.TailCm = St.TailCm;
+	P.BlotCm = S.BlotCm > 0 ? S.BlotCm : St.BlotCm;
+	P.TailCm = S.BlotCm > 0 ? std::max(0.3, S.BlotCm * 0.3) : St.TailCm;
 	P.Thick = std::min(1.0, Mass * 1.4);
 	P.Wet = std::clamp(S.Wet, 0.0, 1.0);
 	SeedState = SeedState * 1664525u + 1013904223u;
@@ -91,6 +91,7 @@ int FMudStuck::Add(const FMudStrike& S)
 	P.HeightM = S.HeightM;
 	P.DepthCm = S.DepthCm;
 	P.bFan = S.bFan;
+	P.Wheel = S.Wheel;
 	P.bOpen = S.bOpen;
 	Kept.push_back(P);
 	++AddedCount;
@@ -102,11 +103,11 @@ int FMudStuck::Add(const FMudStrike& S)
 	};
 	if (P.Truck && P.bFan)
 	{
-		// (Her fans: the oldest go first past their own share.)
+		// (Her fans: that wheel's oldest go first past its own share.)
 		int Fans = 0;
-		for (const FMudSplat& K : Kept) Fans += (K.Truck == P.Truck && K.bFan) ? 1 : 0;
-		for (size_t I = 0; Fans > Cfg.MostFansOnATruck && I + 1 < Kept.size();)
-			if (Kept[I].Truck == P.Truck && Kept[I].bFan)
+		for (const FMudSplat& K : Kept) Fans += (K.Truck == P.Truck && K.bFan && K.Wheel == P.Wheel) ? 1 : 0;
+		for (size_t I = 0; Fans > Cfg.MostFansAWheel && I + 1 < Kept.size();)
+			if (Kept[I].Truck == P.Truck && Kept[I].bFan && Kept[I].Wheel == P.Wheel)
 			{
 				Drop(I);
 				--Fans;

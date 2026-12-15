@@ -528,7 +528,7 @@ void StuckOnTrucks()
 	SIMTEST_CHECK(!S.Find(Low) && S.Find(Big), "a ford to 50 cm washes her splats below it off, not those above");
 	// Streaks fanned from her wheels: each its own (never merged into a blot), the oldest going past their share.
 	FMudStuckConfig FanCfg;
-	FanCfg.MostFansOnATruck = 5;
+	FanCfg.MostFansAWheel = 5;
 	FMudStuck Fans(FanCfg);
 	FMudStrike Fk = K;
 	Fk.bFan = true;
@@ -540,6 +540,23 @@ void StuckOnTrucks()
 		Fans.Add(Fk);
 	}
 	SIMTEST_CHECK(Fans.Splats().size() == 5 && Fans.Merged() == 0, "fanned streaks never merge, and keep to their own share");
+	// Each wheel its own share: another wheel's fans don't push the first wheel's off.
+	Fk.Wheel = 3;
+	Fk.BlotCm = 5.0;
+	for (int I = 0; I < 8; ++I)
+	{
+		Fk.At = V3(0, 50 + 0.5 * I, 0);
+		Fans.Add(Fk);
+	}
+	int Firsts = 0;
+	bool Wide = true;
+	for (const FMudSplat& Q : Fans.Splats())
+	{
+		Firsts += Q.Wheel == 0 ? 1 : 0;
+		if (Q.Wheel == 3) Wide = Wide && Q.BlotCm == 5.0;
+	}
+	SIMTEST_CHECK(Fans.Splats().size() == 10 && Firsts == 5, "each wheel keeps its own share of fans");
+	SIMTEST_CHECK(Wide, "a fan's blob is as wide as it was given");
 	S.WashSplat(Big, 0.5);
 	SIMTEST_CHECK(S.Find(Big) && S.Find(Big)->Wet == 1.0, "the washer's jet thins one and soaks it");
 }

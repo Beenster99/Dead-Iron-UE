@@ -46,7 +46,7 @@ public:
 	 * was fast (the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape"). LoX, HiX: her coat box
 	 * across her (m, her design frame), its outside faces.
 	 */
-	void StrikeFan(class ADITruck* Truck, const struct FDIDrawnWheel& Wheel, double LoX, double HiX, int32 Kind, double SizeCm);
+	void StrikeFan(class ADITruck* Truck, const struct FDIDrawnWheel& Wheel, int32 WheelNo, double LoX, double HiX, int32 Kind, double SizeCm);
 	/** Time passing: drying, the rain washing what's open to the sky; the decals kept in step. */
 	void Tick(UWorld* World, double Dt);
 	/** A truck washed by height (her wet bands: a ford, the rain): her streaks from LoM to HiM up her keep Keep. */

@@ -120,12 +120,15 @@ a few texels, and its streak's tail a line one texel wide. Now:
 - **Streaks fanning from the wheels (the person's choice, 15 Dec: "physics sets amount, rule sets shape").** On
   trucks whose wings and bed sides stand outboard of their tyres (the Gunner), flung mud almost never grazes the
   side panels, so the physics alone left them clean. Now a wheel's own mud striking her within 2.5 radii of its hub
-  (one in three clods and globs, one in ten of the spray: the amount is the physics') is told as -60 - kind -
+  (one in three clods and globs, one in twenty of the spray: the amount is the physics') is told as -60 - kind -
   size with that hub, and `FDIMudStuck::StrikeFan` lays a streak on her side beside the wheel: out from the hub
   past the tyre (1.04-1.5 radii), up and back at 20-55 degrees (most 30-45; a tenth 60-100 off the arch's top), sliding by
-  `MudStreak` at 70-100% of the tread's speed (longer the faster it turns; at least 25 cm), a blob half a splat's
-  size and a narrow tail, never merged, 600 a truck (the oldest go), its decal 9 cm deep either way of her
-  coat box's face to reach whatever panel stands there. Her wheels take no decals (their coat turns with them).
+  `MudStreak` at 70-100% of the tread's speed (longer the faster it turns; at least 25 cm), a blob 3-7 cm in
+  radius (spray 2-4) and a tail tapering from half the blob's width to a third of that, never merged, 150 a wheel
+  (that wheel's oldest go, so every arch keeps its own). Its plane is the panel actually there: her outermost part
+  (not a wheel or cab fixture) whose bounds hold that point along and up, 2 cm out, the decal 6 cm deep either way;
+  no part there, no streak. (Her coat box was wider than her body, set by her wheels and mirrors, and left the
+  fans at the edge of the rear wings' reach.) Her wheels take no decals (their coat turns with them).
 - **The coat's film draws as specks.** Its grain now ragged in proportion to its thickness (the 0.17.0 grain was added
   on top, so a film far under the 0.07 that reads as mud passed it in 15 cm camouflage blotches); under 0.07 it draws
   fine specks a few mm across, more the thicker the film. Thin mud is a little lighter, no pale rim.
