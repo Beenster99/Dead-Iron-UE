@@ -160,7 +160,7 @@ struct FMudLook
 		// (slick). Packed mud is flat and smooth (pressed in), not lumpy.
 		if (groove >= 0.0)
 		{
-			float level = saturate(ct * 1.15);
+			float level = saturate(ct * 1.5);
 			float top = 1.0 - groove + (grain - 0.5) * 0.12;
 			covC = ct > 0.0 ? 1.0 - smoothstep(level - 0.06, level + 0.02, top) : 0.0;
 			thickC = covC * (0.5 + 0.5 * level);

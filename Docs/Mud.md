@@ -114,7 +114,7 @@ a few texels, and its streak's tail a line one texel wide. Now:
   have no collision to trace), in that part's own frame, its velocity relative to her: `MudStreak`'s streak, drawn by
   `stuck.hlsl` at screen detail (a lobed blob where it stopped; a tail that starts thin and broken and thickens to it,
   its width wandering, striated along, a side drip on some; flecks ahead). Not her wheels or her cab; a third in her
-  engine bay. At most 500 on a truck (past it her smallest, thinnest goes, not the oldest), 3000 in all. Her wet
+  engine bay. At most 900 on a truck (past it her smallest, thinnest goes, not the oldest), 3000 in all. Her wet
   bands wash them with her coat (a ford, rain: `WashTruck`), and the pressure washer's jet scrubs those it strikes
   (`WashNear`). Her coat takes only an eighth of such a strike, as a soft round film.
 - **The coat's film draws as specks.** Its grain now ragged in proportion to its thickness (the 0.17.0 grain was added

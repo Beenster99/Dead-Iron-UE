@@ -19,6 +19,9 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#endif
 #include "Mud/DIFlungMud.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Sim/Mud/MudBody.h"
@@ -412,7 +415,12 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		return;
 	}
 	case 1:
-		if (In < 2.0 || !T->SimState()) return;
+		if (In < 6.0 || !T->SimState()) return;
+#if WITH_EDITOR
+		// (Her materials drawn as they are, not the stand-in while their shaders compile: a clean shot taken then
+		// was flat olive with no rust, and her rust after the drive was counted as mud. 15 Dec 2026.)
+		if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling() && In < 120.0) return;
+#endif
 		// Her views clean, before she drives (the look check's other half, once she's done).
 		if (!bLookClean)
 		{

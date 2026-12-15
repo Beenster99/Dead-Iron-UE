@@ -62,9 +62,9 @@ FMudStreak MudStreak(const V3& VelRel, const V3& Normal, double SizeCm, EMudBit 
 
 struct FMudStuckConfig
 {
-	int Most = 3000;             // splats kept at most, everything (the oldest go first)
+	int Most = 4000;             // splats kept at most, everything (the oldest go first)
 	int MostOffTrucks = 768;     // of them on walls, posts and the rest (the oldest of those go first)
-	int MostOnATruck = 500;      // on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
+	int MostOnATruck = 900;      // on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
 	double TruckMergeCm = 2.0;   // on a truck: closer than this (+ half its blob) thickens it (her panels are close
 	                             // to her wheels and struck over and over: 6 cm merged them into blotches)
 	double MergeCm = 6.0;        // a strike's blob this close to a splat's on the same surface thickens it

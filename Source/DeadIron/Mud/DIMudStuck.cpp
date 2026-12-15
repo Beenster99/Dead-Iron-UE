@@ -149,7 +149,9 @@ void FDIMudStuck::StrikeTruck(ADITruck* Truck, const FVector& At, const FVector&
 	S.Wet = 0.9;
 	// Its velocity relative to her (her own speed taken off), all in the struck part's own frame, which moves
 	// with her: a splat stays where it struck as she drives on.
-	const FTransform& Part = Best->GetComponentTransform();
+	// (Without its scale: her parts are scaled meshes, and a splat's sums are in cm.)
+	FTransform Part = Best->GetComponentTransform();
+	Part.SetScale3D(FVector::OneVector);
 	S.At = ToV3(Part.InverseTransformPosition(At));
 	S.Normal = ToV3(Part.InverseTransformVectorNoScale(Normal.GetSafeNormal(1e-3, FVector::UpVector)));
 	S.VelRel = ToV3(Part.InverseTransformVectorNoScale(Vel - TruckVel));
@@ -167,17 +169,25 @@ void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 	// Its box: from its tail's start (At, less its tail) to past its blob (by the flecks' reach), as wide as its
 	// flecks reach either side. Local X into the face; the decal's U runs along its Z (Unreal's DeferredDecal: UV
 	// from the box's z and y), so Z goes along the streak, its start at U 0 and its blob toward U 1.
-	const FVector N = ToVec(S.Normal);
-	const FVector Along = ToVec(S.Along);
+	FVector N = ToVec(S.Normal);
+	FVector Along = ToVec(S.Along);
+	FVector At = ToVec(S.At);
+	// (On a truck its place is kept in the struck part's own frame, without its scale: put in the world by where the
+	// part is now, the decal attached to it with its own scale, so the part's scale doesn't stretch it.)
+	if (S.Truck)
+		if (const USceneComponent* P = D->GetAttachParent())
+		{
+			FTransform Part = P->GetComponentTransform();
+			Part.SetScale3D(FVector::OneVector);
+			At = Part.TransformPosition(At);
+			N = Part.TransformVectorNoScale(N);
+			Along = Part.TransformVectorNoScale(Along);
+		}
 	const double HalfW = FleckReach * S.BlotCm;
 	const double Total = S.TailCm + S.LengthCm + FleckReach * S.BlotCm;
-	const FVector Start = ToVec(S.At) - Along * S.TailCm;
+	const FVector Start = At - Along * S.TailCm;
 	const FVector Mid = Start + Along * (Total * 0.5);
-	// (On a truck its place is in the struck part's own frame, the decal attached to that part.)
-	if (S.Truck)
-		D->SetRelativeLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
-	else
-		D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
+	D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
 	D->DecalSize = FVector(DepthCm, HalfW, Total * 0.5);
 	D->MarkRenderStateDirty();
 }
@@ -240,6 +250,7 @@ void FDIMudStuck::Tick(UWorld* World, double Dt)
 				continue;
 			}
 			D = NewObject<UDecalComponent>(Own);
+			D->SetUsingAbsoluteScale(true);
 			D->SetDecalMaterial(Material.Get());
 			D->SetFadeScreenSize(0.002f); // (far off, a few pixels: not drawn)
 			D->SortOrder = 1;
