@@ -556,8 +556,10 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		Controls(float(EasedThrottle(1.0)), 0.f, 0.f, Gear, false);
 		// (Through each change up, a line every quarter second: how much she loses while out of gear.)
 		if (In - ShiftAt < 2.0 && FMath::FloorToInt(In * 4) != FMath::FloorToInt((In - DeltaSeconds) * 4))
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s change +%.2f s: %.2f km/h, %.0f rpm, lever %d, in mesh %d, soft %.2f, sink %.3f m"),
 				*Kinds[KindAt].ToString(), In - ShiftAt, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, S->Shift.InMesh, NW ? SoftSum / NW : 0.0, NW ? SinkSum / NW : 0.0);
+		}
 		const double Kmh = FMath::Abs(S->Speed) * 3.6;
 		TopKmh = FMath::Max(TopKmh, Kmh);
 		// Chaos's own speed for her against her sim's (her sim reads her body, so they agree if Chaos moves her).
@@ -595,7 +597,9 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		Controls(0.f, 0.f, 0.f, 0, false);
 		const double Kmh = FMath::Abs(S->Speed) * 3.6;
 		if (FMath::FloorToInt(In * 2) != FMath::FloorToInt((In - DeltaSeconds) * 2))
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s coast %.1f s: %.2f km/h"), *Kinds[KindAt].ToString(), In, Kmh);
+		}
 		if (In < 2.0) return;
 		const double Decel = (CoastFromKmh - Kmh) / 3.6 / In;
 		const FString N = FString::Printf(TEXT("from %.1f to %.1f km/h in %.1f s out of gear: %.2f m/s2"), CoastFromKmh, Kmh, In, Decel);
