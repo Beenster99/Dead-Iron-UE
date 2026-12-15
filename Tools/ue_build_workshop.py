@@ -578,8 +578,10 @@ if (wOn > 0.0)
 }
 float worked = max(bareHere, max(primedHere, paintedHere));
 // The part's finish as a whole counts too (a part blasted or primed all over before its map).
+// (Not where the work has since blasted it: as M_DIVehicleSurface, 15 Dec 2026.)
+float strippedHere = smoothstep(0.3, 0.6, lay.r - max(lay.g, lay.b)) * wOn;
 bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
-primedHere = max(primedHere, Primed * (1.0 - paintedHere));
+primedHere = max(primedHere, Primed * (1.0 - paintedHere) * (1.0 - strippedHere));
 // Rust, scale, holes and chips (Docs/Condition.md): Dead Iron's rust field (FDIRust, Tools/vehicle_look/
 // rust.hlsl, the same as the rules' Sim/Condition/RustField), in her design frame: lowest at panel
 // edges and seams, the lower lips of upright panels, floors that hold water and low on her, so surface
@@ -893,10 +895,14 @@ else if (WorkOn > 0.5)
 float bareHere = smoothstep(0.3, 0.6, lay.r) * wOn;
 float primedHere = smoothstep(0.3, 0.6, lay.g) * wOn;
 float paintedHere = smoothstep(0.3, 0.6, lay.b) * wOn;
-// (A part painted all over: fresh paint everywhere, DIWorkshopLook's Refinished.)
-paintedHere = max(paintedHere, Refinished * (1.0 - Primed));
+// (A part painted all over: fresh paint everywhere, DIWorkshopLook's Refinished; primed all over, primer. Not where
+// the work has since blasted it: the brush strips primer and paint where it blasts, and the whole part's finish only
+// changes when the job finishes, so blasting a painted or primed part showed nothing until then. 0.17.0, the person:
+// "it also didnt work on a painted piece of wing", 15 Dec 2026.)
+float strippedHere = smoothstep(0.3, 0.6, lay.r - max(lay.g, lay.b)) * wOn;
+paintedHere = max(paintedHere, Refinished * (1.0 - Primed) * (1.0 - strippedHere));
 bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
-primedHere = max(primedHere, Primed * (1.0 - paintedHere));
+primedHere = max(primedHere, Primed * (1.0 - paintedHere) * (1.0 - strippedHere));
 // The rules' rust field in her design frame (as M_DIVehiclePaint).
 float3 U = P * 0.01;
 float3 G = float3(U.x, U.z, U.y);

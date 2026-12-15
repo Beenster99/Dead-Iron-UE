@@ -13,6 +13,8 @@
 #include "Sim/Weld/Plate.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
+#include "Rendering/StaticMeshVertexBuffer.h"
+#include "StaticMeshResources.h"
 #include "Weld/DIWeldSubsystem.h"
 #include "Workshop/DIPartShapes.h"
 
@@ -69,6 +71,63 @@ TArray<FDIPartDent> Standing(const TArray<FDIPartDent>& Dents)
 }
 int32 BendStep(float Bend) { return FMath::Clamp(FMath::RoundToInt(Bend * 50.f), 0, 50); }
 
+// The part's own UV 3 (the unwrap its fine work mask and wear bake are laid on: Workshop/DIWorkPaint, ue_import_vehicles.py),
+// read off its mesh's CPU copy, for the twin's corners. The twin is built from the part's .glb, which has no UV 3 (Unreal
+// made it on import, or the bake brought it), so without this every dented panel sampled one texel of its mask: blasting,
+// primer and paint never showed on a dented bonnet (0.17.0, the person, 15 Dec 2026), and its wear bake was lost too.
+struct FUv3Of
+{
+	TMultiMap<FIntVector, int32> Cells;
+	TArray<FVector3f> P, N;
+	TArray<FVector2f> U0, U3;
+	static constexpr float Cell = 0.5f;   // cm
+	static FIntVector CellOf(const FVector3f& At) { return FIntVector(FMath::FloorToInt(At.X / Cell), FMath::FloorToInt(At.Y / Cell), FMath::FloorToInt(At.Z / Cell)); }
+	bool Read(const UStaticMesh* M)
+	{
+		const FStaticMeshRenderData* RD = M ? M->GetRenderData() : nullptr;
+		if (!RD || RD->LODResources.Num() == 0) return false;
+		const FStaticMeshLODResources& L = RD->LODResources[0];
+		const FPositionVertexBuffer& PB = L.VertexBuffers.PositionVertexBuffer;
+		const FStaticMeshVertexBuffer& SB = L.VertexBuffers.StaticMeshVertexBuffer;
+		const uint32 Num = PB.GetNumVertices();
+		if (Num == 0 || !PB.GetVertexData() || !SB.GetTangentData() || !SB.GetTexCoordData() || SB.GetNumTexCoords() <= 3 || SB.GetNumVertices() != Num) return false;
+		P.SetNumUninitialized(Num), N.SetNumUninitialized(Num), U0.SetNumUninitialized(Num), U3.SetNumUninitialized(Num);
+		for (uint32 K = 0; K < Num; ++K)
+		{
+			P[K] = PB.VertexPosition(K);
+			const FVector4f Z = SB.VertexTangentZ(K);
+			N[K] = FVector3f(Z.X, Z.Y, Z.Z);
+			U0[K] = SB.GetVertexUV(K, 0);
+			U3[K] = SB.GetVertexUV(K, 3);
+			Cells.Add(CellOf(P[K]), int32(K));
+		}
+		return true;
+	}
+	// The mesh's corner at At (cm, the mesh's frame) facing Nrm, nearest in UV 0 where a seam doubles it.
+	FVector2f Find(const FVector& At, const FVector& Nrm, const FVector2f& Uv0) const
+	{
+		const FVector3f A(At);
+		const FVector3f Nf(Nrm);
+		const FIntVector C = CellOf(A);
+		int32 Best = INDEX_NONE;
+		float BestScore = TNumericLimits<float>::Max();
+		TArray<int32> Here;
+		for (int32 X = -1; X <= 1; ++X)
+			for (int32 Y = -1; Y <= 1; ++Y)
+				for (int32 Z = -1; Z <= 1; ++Z)
+				{
+					Here.Reset();
+					Cells.MultiFind(C + FIntVector(X, Y, Z), Here);
+					for (const int32 K : Here)
+					{
+						const float Score = FVector3f::DistSquared(P[K], A) * 100.f + (1.f - FVector3f::DotProduct(N[K], Nf)) + FVector2f::Distance(U0[K], Uv0) * 0.1f;
+						if (Score < BestScore) BestScore = Score, Best = K;
+					}
+				}
+		return Best == INDEX_NONE ? FVector2f::ZeroVector : U3[Best];
+	}
+};
+
 void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents, int32 Bend)
 {
 	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part, C->GetStaticMesh());   // (the rebuilt look's shape when it is drawn)
@@ -113,8 +172,10 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 	if (!M) return;
 	M->ClearAllMeshSections();
 	T->Slots.Reset();
-	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3).
-	constexpr int32 Stride = 15;
+	FUv3Of Uv3Of;
+	const bool bUv3 = Uv3Of.Read(C->GetStaticMesh());
+	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3), the part's UV 3 (2).
+	constexpr int32 Stride = 17;
 	int32 Section = 0;
 	for (const DeadIronWorkshop::GlbPrimitive& P : S->Prims)
 	{
@@ -128,8 +189,9 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 			const float* Uv = P.Uv.size() >= (I + 1) * 2 ? &P.Uv[I * 2] : nullptr;
 			const float* B = P.Box.size() >= (I + 1) * 4 ? &P.Box[I * 4] : nullptr;
 			const float* Co = P.Col.size() >= (I + 1) * 3 ? &P.Col[I * 3] : nullptr;
+			const FVector2f U3 = bUv3 ? Uv3Of.Find(V, N, FVector2f(Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f)) : FVector2f::ZeroVector;
 			const float Corner[Stride] = {float(V.X), float(V.Y), float(V.Z), float(N.X), float(N.Y), float(N.Z), Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f,
-				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f};
+				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f, U3.X, U3.Y};
 			Mesh.V.insert(Mesh.V.end(), Corner, Corner + Stride);
 		}
 		DeadIronCondition::Press(Mesh, Drawn, 100.0, 120000);
@@ -142,6 +204,7 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 		TArray<FProcMeshTangent> Tan;
 		Pos.SetNumUninitialized(N), Tri.SetNumUninitialized(N), Nrm.SetNumUninitialized(N);
 		Uv0.SetNumUninitialized(N), Uv1.SetNumUninitialized(N), Uv2.SetNumUninitialized(N), Col.SetNumUninitialized(N);
+		if (bUv3) Uv3.SetNumUninitialized(N);
 		for (int32 I = 0; I < N; ++I)
 		{
 			const float* V = &Mesh.V[size_t(I) * Stride];
@@ -151,6 +214,7 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 			Uv1[I] = FVector2D(V[8], V[9]);
 			Uv2[I] = FVector2D(V[10], V[11]);
 			Col[I] = FLinearColor(V[12], V[13], V[14], 1.f);
+			if (bUv3) Uv3[I] = FVector2D(V[15], V[16]);
 			Tri[I] = I;
 		}
 		// (The importer turns a glTF triangle's winding with its axes: keep the faces out.)
