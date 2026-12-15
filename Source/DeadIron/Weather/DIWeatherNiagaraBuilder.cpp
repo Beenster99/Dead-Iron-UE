@@ -470,7 +470,7 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		TArray<FUserParam> P = Common;
 		P.Append({{TEXT("Wind"), V4}, {TEXT("Gust"), V4}, {TEXT("Shape"), V4}, {TEXT("Alpha"), V4}, {TEXT("Fall"), F}, {TEXT("Life"), F},
 			{TEXT("NearRate"), F}, {TEXT("FarRate"), F},
-			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}});
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}, {TEXT("CabNose"), V3}, {TEXT("CabUp"), V3}});
 		FEmitterSpec Near;
 		Near.Name = TEXT("RainNear");
 		Near.Spawn = TEXT("RAIN_SPAWN");
@@ -516,7 +516,7 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		TArray<FUserParam> P = Common;
 		P.Append({{TEXT("Splash"), V4}, {TEXT("SplashRate"), F}, {TEXT("RingRate"), F}, {TEXT("PingRate"), F},
 			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("TruckVel"), V3},
-			{TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}});
+			{TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}, {TEXT("CabNose"), V3}, {TEXT("CabUp"), V3}});
 		FEmitterSpec Drops;
 		Drops.Name = TEXT("Droplets");
 		Drops.Spawn = TEXT("SPLASH_SPAWN");
@@ -563,7 +563,7 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	{
 		TArray<FUserParam> P = Common;
 		P.Append({{TEXT("Runoff"), V4}, {TEXT("RunoffRate"), F},
-			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}});
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}, {TEXT("CabNose"), V3}, {TEXT("CabUp"), V3}});
 		FEmitterSpec Streams;
 		Streams.Name = TEXT("Streams");
 		Streams.Spawn = TEXT("RUNOFF_SPAWN");
