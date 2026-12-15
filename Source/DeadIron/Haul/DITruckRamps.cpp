@@ -443,6 +443,20 @@ void UDITruckRamps::SetDecks(const TArray<FTransform>& At, const TArray<FVector>
 			bChanged = true;
 		}
 	}
+	// Boxes this layout has no use for any more: out of her body. (15 Dec: the car transporter's level bed
+	// laid two rail boxes, the tipped one only one plate, so the second rail stayed welded across its tipped
+	// bed, 50 cm up; a Scout driven up the skids caught on its end, haul:car-drive-on.)
+	for (int32 i = At.Num(); i < Decks.Num(); i++)
+	{
+		UBoxComponent* B = Decks[i];
+		if (!B) continue;
+		if (B->BodyInstance.WeldParent != nullptr)
+		{
+			B->UnWeldFromParent();
+			bChanged = true;
+		}
+		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
 	// (A weld or unweld has Chaos work her mass out again from her shapes: hers set back.)
 	if (bChanged) T->ApplyMass();
 }
