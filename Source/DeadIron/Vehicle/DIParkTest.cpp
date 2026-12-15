@@ -50,14 +50,25 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 	if (KickAt < 0)
 	{
 		// Getting ready: the pause with her awake (handbrake off, on the flat), the bolt with her resting.
+		UDITeardownComponent* Jk = KickStep == 1 ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
 		if (!bKickBusy)
 		{
 			Controls(KickStep != 0);
 			bKickBusy = true;
 			StageAt = Age;
+			// (The bolt with her front left wheel jacked off the ground, as a player undoes its nuts: 15 Dec, the
+			// person's Scout jumped as a nut came off on the jack, the falling nut taken for ground under the wheel.)
+			if (Jk)
+			{
+				const FString Why = Jk->HostJack(0, true);
+				UE_LOG(LogDeadIron, Display, TEXT("park test: %s: jack under wheel 0: %s"), *Name, Why.IsEmpty() ? TEXT("set") : *Why);
+			}
 			return;
 		}
-		const bool bReady = KickStep == 0 ? (In > 3.0 && !T->bResting) : T->bResting;
+		// (Pumped up until the wheel hangs, 12 cm.)
+		const bool bJacked = !Jk || Jk->JackLift(0) < 0.f || Jk->JackLift(0) >= 0.12f;
+		if (Jk && !bJacked) Jk->HostPumpJack(0, 1.f, DeltaSeconds);
+		const bool bReady = KickStep == 0 ? (In > 3.0 && !T->bResting) : (T->bResting && bJacked);
 		if (!bReady)
 		{
 			if (In > 20.0)
@@ -213,6 +224,13 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 	if (WorstRise > 3.0 || WorstVz > 8.0 || Drift > 10.0) Fail(Name, TEXT("she was kicked: ") + Seen);
 	else Pass(Name + TEXT(" (") + Seen + TEXT(")"));
 	if (KickStep == 3) DITruckPhysics::WatchContacts(nullptr);
+	// (The bolt's jack let down and taken away: the next steps stand her on her four wheels.)
+	if (KickStep == 1)
+		if (UDITeardownComponent* Jk = T->FindComponentByClass<UDITeardownComponent>(); Jk && Jk->JackLift(0) >= 0.f)
+		{
+			Jk->HostPumpJack(0, -1.f, 1000.f);
+			Jk->HostJack(0, false);
+		}
 	KickAt = -1;
 	bKickBusy = false;
 	if (++KickStep > LastKick) Next();
