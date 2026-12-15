@@ -45,13 +45,15 @@ struct FMudStreak
 namespace MudStreakConfig
 {
 // Slide: LengthCm = Slide x (speed along the face, m/s)^2 x the kind's share, at most MostCm. Wet mud on
-// painted steel: at 5 m/s a speck slides ~9 cm, at 10 m/s ~35 cm, at 13 m/s past half a metre (capped).
-constexpr double Slide = 0.35;
-constexpr double MostCm = 60.0;
+// painted steel slows at about 3.5 g as it slides (v^2 / 2a: 1.4 cm per (m/s)^2): at 3 m/s a glob slides ~10 cm,
+// at 6 m/s ~40 cm, past 8 m/s the longest. (0.35 until 0.17.0, whose streaks were dabs a few cm long: "they do
+// not streak given the velocity and direction in which they hit the body".)
+constexpr double Slide = 1.4;
+constexpr double MostCm = 80.0;
 constexpr double ClodShare = 0.5;  // heavy clods mostly stop where they land
 constexpr double GlobShare = 0.8;
 constexpr double SprayShare = 1.0;
-constexpr double FromMs = 1.2;     // under this along the face it is a plain blot
+constexpr double FromMs = 0.5;     // under this along the face it is a plain blot
 } // namespace MudStreakConfig
 
 /**

@@ -653,11 +653,22 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		const FVector A = Ahead();
 		const FVector Side(-A.Y, A.X, 0);
 		const FVector Mid = T->GetActorLocation();
-		Aim(Mid + Side * 520.f - A * 160.f + FVector(0, 0, 40.f), Mid - A * 120.f + FVector(0, 0, 20.f));
-		if (In > 3.0 && Shots == 3)
+		// (Then lit, close on her near rear wheel and the panels behind and above it, from a little behind: her
+		// streaks at the end of the drive, as a player standing there sees them, mud_drive_close.png. 0.17.0.)
+		FVector CloseEye, CloseAt;
+		if (Shots >= 4 && LookView(0, CloseEye, CloseAt))
+			Aim(CloseEye - A * 90.f + FVector(0, 0, 30.f), CloseAt + A * 40.f);
+		else
+			Aim(Mid + Side * 520.f - A * 160.f + FVector(0, 0, 40.f), Mid - A * 120.f + FVector(0, 0, 20.f));
+		if (In > 2.4 && Shots == 3)
 		{
 			++Shots;
 			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_body.png"), false, false);
+		}
+		else if (In > 3.4 && Shots == 4)
+		{
+			++Shots;
+			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_close.png"), false, false);
 		}
 		// Her coat read back from the GPU after she stopped (what the body picture shows).
 		if (Mud) Mud->ReadAge(T);

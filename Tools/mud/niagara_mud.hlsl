@@ -657,10 +657,10 @@ if (sz > 0.0)
         {
             float spreadN = 1.0 + min(0.6, abs(vn) / 2500.0);
             blot = kind == 2 ? max(0.8, sz * 100.0 * 1.3) : sz * 100.0 * (kind == 0 ? 1.6 : 1.8) * spreadN;
-            if (vtm >= 1.2)
+            if (vtm >= 0.5)
             {
                 float kshare = kind == 0 ? 0.5 : (kind == 1 ? 0.8 : 1.0);
-                slen = min(60.0, 0.35 * (vtm * vtm - 1.44) * kshare);
+                slen = min(80.0, 1.4 * (vtm * vtm - 0.25) * kshare);
                 blot *= 1.0 - 0.3 * min(1.0, slen / (4.0 * blot));
             }
         }

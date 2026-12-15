@@ -404,7 +404,7 @@ void Streak()
 	// Glancing, 8 m/s along the face and 3 m/s into it: a streak along its way.
 	const FMudStreak Glance = MudStreak(V3(800, 0, -300), Wall, 3.0, EMudBit::Glob);
 	std::printf("       glob at 8 m/s along the face: streak %.1f cm, blob %.1f cm, tail %.1f cm\n", Glance.LengthCm, Glance.BlotCm, Glance.TailCm);
-	SIMTEST_CHECK(Glance.LengthCm > 10 && Glance.LengthCm < 30, "a streak of a hand's length or two");
+	SIMTEST_CHECK(Glance.LengthCm > 40 && Glance.LengthCm <= 80, "a streak of half a metre or more");
 	SIMTEST_CHECK(Glance.Along.x > 0.99, "along the way it was going");
 	SIMTEST_CHECK(Glance.TailCm < Glance.BlotCm, "a thin tail to a thicker blob");
 	const FMudStreak Faster = MudStreak(V3(1300, 0, -300), Wall, 3.0, EMudBit::Glob);
@@ -423,11 +423,11 @@ void Streak()
 	std::stringstream Ss;
 	Ss << In.rdbuf();
 	const std::string H = Ss.str();
-	SIMTEST_CHECK(H.find("slen = min(60.0, 0.35 * (vtm * vtm - 1.44) * kshare)") != std::string::npos &&
+	SIMTEST_CHECK(H.find("slen = min(80.0, 1.4 * (vtm * vtm - 0.25) * kshare)") != std::string::npos &&
 			H.find("float kshare = kind == 0 ? 0.5 : (kind == 1 ? 0.8 : 1.0)") != std::string::npos &&
-			H.find("if (vtm >= 1.2)") != std::string::npos,
-		"niagara_mud.hlsl's streak is MudStreak's (slide 0.35, at most 60 cm, from 1.2 m/s, clod 0.5 glob 0.8)");
-	SIMTEST_CHECK(MudStreakConfig::Slide == 0.35 && MudStreakConfig::MostCm == 60.0 && MudStreakConfig::FromMs == 1.2, "MudStreak's own numbers, as the HLSL's");
+			H.find("if (vtm >= 0.5)") != std::string::npos,
+		"niagara_mud.hlsl's streak is MudStreak's (slide 1.4, at most 80 cm, from 0.5 m/s, clod 0.5 glob 0.8)");
+	SIMTEST_CHECK(MudStreakConfig::Slide == 1.4 && MudStreakConfig::MostCm == 80.0 && MudStreakConfig::FromMs == 0.5, "MudStreak's own numbers, as the HLSL's");
 }
 
 void Stuck()

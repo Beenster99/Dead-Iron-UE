@@ -76,7 +76,7 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
 5. **It has velocity: streaks, not blobs.** Its velocity relative to the face (a truck's own speed taken off) splits
    into the part into the face, which flattens it (a wider blob the harder it hits), and the part along it, which
    slides it on: a thin tail from where it struck thickening to its blob where it stopped, its flecks thrown on ahead
-   (as the person's mud/side_track.png). Slide 0.35 cm per (m/s)² along the face, from 1.2 m/s, at most 60 cm; a
+   (as the person's mud/side_track.png). Slide 1.4 cm per (m/s)² along the face (mud slowing at about 3.5 g; 0.35 until 0.17.0 gave dabs), from 0.5 m/s, at most 80 cm; a
    clod half as far, a glob 0.8. `Sim/Mud/MudStuck.cpp MudStreak` and niagara_mud.hlsl's "Its streak" are the same
    sums (SimTest checks the HLSL's text). On the trucks' coats only (a wheel's own coat turns: its splats stay blots).
 
