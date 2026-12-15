@@ -10,7 +10,8 @@
 // (not white, not black), and the whole Ranger "on her"; the team is paid and orders a door, a wheel for
 // one corner, a plank and two cans of diesel: the purse goes down by their prices, the five things lie by
 // the delivery spot, what isn't sold or can't be afforded is refused with nothing charged; sent back
-// unused, all the money returns; a door ordered again is kept by the save's text. Then the guest orders a
+// unused, all the money returns; the engine crane (with its plate) and two ratchet straps on one slip: the
+// crane stands by the bay and the straps lie by the spot; a door ordered again is kept by the save's text. Then the guest orders a
 // plank from its own machine at the book. Guest: sees the host's door lying in its own shed, orders with
 // its own hands and is told it came. Each step logs "DI TEST PASS shop:<step>" or
 // "DI TEST FAILED shop:<step>: why"; the run quits when done.

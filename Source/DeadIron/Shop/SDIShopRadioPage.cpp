@@ -92,7 +92,7 @@ void SDIShopRadioPage::Tick(const FGeometry& AllottedGeometry, const double InCu
 TSharedRef<SWidget> SDIShopRadioPage::Chip(const FString& Label, bool bOn, FOnClicked Do)
 {
 	return SNew(SButton)
-		.ButtonColorAndOpacity(bOn ? DIBoardPages::Ink : DIBoardPages::Paper)
+		.ButtonStyle(&DIBoardPages::ButtonStyle(bOn))
 		.ContentPadding(FMargin(8.f, 3.f))
 		.OnClicked(Do)
 		[SNew(STextBlock).Text(FText::FromString(Label)).Font(DIBoardPages::Font(11, bOn)).ColorAndOpacity(bOn ? DIBoardPages::Paper : DIBoardPages::Ink)];
@@ -150,7 +150,7 @@ void SDIShopRadioPage::RebuildList()
 			[
 				SNew(SButton)
 				.IsEnabled(bCan)
-				.ButtonColorAndOpacity(DIBoardPages::Paper)
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(10.f, 2.f))
 				.OnClicked(this, &SDIShopRadioPage::OnOrder, RS(I->Sku), bOrderIn)
 				[SNew(STextBlock).Text(FText::FromString(bOrderIn ? TEXT("Order in") : TEXT("Order"))).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(DIBoardPages::Ink)]

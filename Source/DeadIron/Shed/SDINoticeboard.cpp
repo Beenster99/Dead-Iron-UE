@@ -36,6 +36,7 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	FName FirstPage;
 	auto AddTab = [this, &Tabs, &TabCount, &FirstPage](FName Id, const FText& Title) {
 		TSharedRef<SButton> B = SNew(SButton)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ButtonColorAndOpacity_Lambda([this, Id]() -> FSlateColor { return FSlateColor(Shown == Id ? DIBoardPages::Paper : FLinearColor(0.78f, 0.74f, 0.66f)); })
 			.ContentPadding(FMargin(16.f, 6.f))
 			.OnClicked(this, &SDINoticeboard::Show, Id)
@@ -59,7 +60,7 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	const FString Heading = bBook ? TEXT("THE ORDER BOOK") : TEXT("THE NOTICEBOARD");
 
 	TSharedRef<SButton> CloseButton = SNew(SButton)
-		.ButtonColorAndOpacity(DIBoardPages::Paper)
+		.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 		.HAlign(HAlign_Center)
 		.ContentPadding(FMargin(14.f, 6.f))
 		.OnClicked(this, &SDINoticeboard::Close)
@@ -128,7 +129,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 		List->AddSlot().AutoHeight().Padding(0.f, 4.f)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(DIBoardPages::Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(14.f, 8.f))
 			.OnClicked(this, &SDINoticeboard::Choose, Kind)
 			[
@@ -151,7 +152,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 			List->AddSlot().AutoHeight().Padding(28.f, 0.f, 0.f, 6.f)
 			[
 				SNew(SButton)
-				.ButtonColorAndOpacity(DIBoardPages::Paper)
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(14.f, 5.f))
 				.OnClicked(this, &SDINoticeboard::ChooseUsed, Kind)
 				[

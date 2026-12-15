@@ -21,6 +21,7 @@
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Workshop/DIEngineCrane.h"
 #include "Workshop/DIWorkshopSubsystem.h"
@@ -330,34 +331,73 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 
 	if (O->bCrane)
 	{
-		if (TActorIterator<ADIEngineCrane>(W))
+		for (TActorIterator<ADIEngineCrane> It(W); It; ++It)
 		{
 			Said = TEXT("There's an engine crane in the yard already");
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shed: %s ordered the engine crane, but one stands at %s already."), *Who, *It->GetActorLocation().ToString());
 			return false;
 		}
 		UDIWorkshopSubsystem* Shop = UDIWorkshopSubsystem::Get(this);
 		if (!Shop) return false;
-		// Beside the bay (not on it: a truck goes there), on clear ground.
-		for (size_t I = 1; I < Spots.size(); ++I)
+		FCollisionObjectQueryParams Objects;
+		Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+		Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+		Objects.AddObjectTypesToQuery(ECC_Pawn);
+		Objects.AddObjectTypesToQuery(ECC_PhysicsBody);
+		Objects.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
+		// The crane's own footprint (Data/Crane/crane.json: castors from the mast to 1.5 m out along the boom,
+		// 1.1 m across, under 2 m high folded), with a hand's breadth round it, from 10 cm off the floor.
+		const FVector Half(105.f, 65.f, 95.f);
+		const float Out = 75.f;
+		auto Clear = [&](const FVector& Floor, float FaceYaw)
 		{
-			FVector At = BayAt + Ahead * (Spots[I].Ahead * 100.0) + Right * (Spots[I].Right * 100.0), Floor;
-			if (!GroundNear(At, Floor)) continue;
-			FCollisionObjectQueryParams Objects;
-			Objects.AddObjectTypesToQuery(ECC_WorldStatic);
-			Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-			Objects.AddObjectTypesToQuery(ECC_Pawn);
-			Objects.AddObjectTypesToQuery(ECC_PhysicsBody);
-			const FVector Half(130.f, 130.f, 110.f);
-			if (W->OverlapAnyTestByObjectType(Floor + FVector(0, 0, Half.Z + 10.f), FQuat::Identity, Objects, FCollisionShape::MakeBox(Half))) continue;
-			if (Shop->SpawnCrane(Floor, Yaw))
+			const FQuat Q = FRotator(0.f, FaceYaw, 0.f).Quaternion();
+			const FVector Centre = Floor + Q.RotateVector(FVector(Out, 0.f, 0.f)) + FVector(0.f, 0.f, Half.Z + 10.f);
+			return !W->OverlapAnyTestByObjectType(Centre, Q, Objects, FCollisionShape::MakeBox(Half));
+		};
+		// The shed's floor height: under whoever ordered (at the parts book), else the bay's own.
+		float FloorZ = BayAt.Z;
+		if (For)
+		{
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DICraneOrderFloor), false, For);
+			if (W->LineTraceSingleByChannel(Hit, For->GetActorLocation(), For->GetActorLocation() - FVector(0, 0, 400), ECC_WorldStatic, Q)) FloorZ = Hit.ImpactPoint.Z;
+		}
+		auto TryAt = [&](const FVector& At) -> bool
+		{
+			FVector Floor;
+			if (!GroundNear(At, Floor)) return false;
+			// (On the floor: not down the pit, nor up on a bench or a shelf.)
+			if (FMath::Abs(Floor.Z - FloorZ) > 40.f) return false;
+			// Its boom towards the bay if it fits that way, else along the bay.
+			const float ToBay = float((BayAt - Floor).GetSafeNormal2D().Rotation().Yaw);
+			for (const float FaceYaw : {ToBay, Yaw, Yaw + 180.f})
 			{
+				if (!Clear(Floor, FaceYaw)) continue;
+				if (!Shop->SpawnCrane(Floor, FaceYaw)) return false;
 				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered the engine crane: it stands at %s."), *Who, *Floor.ToString());
 				Said = TEXT("The engine crane stands out by the truck bay");
 				if (Con) Con->HostBought(Kind, bTruck, Name);
 				return true;
 			}
+			return false;
+		};
+		// Round the bay, nearest first (0.17.0: the three spots beside it were all taken, and nothing came).
+		for (const DeadIronShed::Spot& Sp : DeadIronShed::FloorSpotsNear())
+			if (TryAt(BayAt + Ahead * (Sp.Ahead * 100.0) + Right * (Sp.Right * 100.0))) return true;
+		// Else on clear floor in front of whoever ordered it.
+		if (For)
+		{
+			const FVector Fwd = FRotator(0.f, For->GetActorRotation().Yaw, 0.f).Vector();
+			for (float D = 150.f; D <= 500.f; D += 50.f)
+				if (TryAt(For->GetActorLocation() + Fwd * D))
+				{
+					Said = TEXT("The engine crane stands in front of you");
+					return true;
+				}
 		}
-		Said = TEXT("No clear place by the truck bay for the crane");
+		Said = TEXT("No clear floor for the engine crane: make room by the truck bay and order it again");
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shed: %s ordered the engine crane, but there's no clear floor for it near the bay at %s."), *Who, *BayAt.ToString());
 		return false;
 	}
 

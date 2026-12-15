@@ -18,6 +18,7 @@
 #include "Sim/Vehicle/SimJson.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DIEngineCrane.h"
 
 namespace
 {
@@ -53,6 +54,9 @@ const DeadIronSim::Json* VehicleOf(const std::string& Kind)
 	Read.Add(K, J);
 	return J.Get();
 }
+
+// A machine the shed stands (Item::Stands) that the plate draws from its own actor: the engine crane.
+bool IsCrane(const DeadIronShop::Item& I) { return I.Stands == "crane"; }
 
 UStaticMesh* KitModel(const DeadIronShop::Item& I)
 {
@@ -123,6 +127,7 @@ bool ADIShopPreview::HasModel(const DeadIronShop::Item& I)
 {
 	if (I.Aisle == DeadIronShop::EAisle::Parts || I.Aisle == DeadIronShop::EAisle::Upgrades)
 		return !I.Places.empty() && ADITruck::PartMeshOf(TitleOf(I.Kind), S(I.Places.front())) != nullptr;
+	if (IsCrane(I)) return LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Workshop/Crane/SM_CraneFrame.SM_CraneFrame"), nullptr, LOAD_NoWarn | LOAD_Quiet) != nullptr;
 	return KitModel(I) != nullptr;
 }
 
@@ -185,6 +190,34 @@ void ADIShopPreview::BuildPart(const DeadIronShop::Item& I, const FString& Place
 	}
 }
 
+void ADIShopPreview::BuildCrane()
+{
+	UWorld* W = GetWorld();
+	if (!W) return;
+	// Stood on this machine only (not replicated), far below the studio, and gone again this frame.
+	FActorSpawnParameters SP;
+	SP.bDeferConstruction = true;
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	SP.ObjectFlags |= RF_Transient;
+	const FTransform Away(FRotator::ZeroRotator, GetActorLocation() - FVector(0.0, 0.0, 50000.0));
+	ADIEngineCrane* Crane = W->SpawnActor<ADIEngineCrane>(ADIEngineCrane::StaticClass(), Away, SP);
+	if (!Crane) return;
+	Crane->SetReplicates(false);
+	Crane->FinishSpawning(Away);
+	if (Crane->HasModel())
+	{
+		TArray<UStaticMeshComponent*> Parts;
+		Crane->GetComponents(Parts);
+		for (UStaticMeshComponent* P : Parts)
+			if (P && P->GetStaticMesh()) Add(P->GetStaticMesh(), P->GetRelativeTransform(), false);
+	}
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: no engine crane model for its plate (Tools/crane/ue_import_crane.py)"));
+	}
+	Crane->Destroy();
+}
+
 void ADIShopPreview::Show(const DeadIronShop::Item* I, const FString& InPlace, bool bOnHer)
 {
 	FString NewKey, Place = InPlace;
@@ -202,6 +235,7 @@ void ADIShopPreview::Show(const DeadIronShop::Item* I, const FString& InPlace, b
 	if (I)
 	{
 		if (I->Aisle == DeadIronShop::EAisle::Parts || I->Aisle == DeadIronShop::EAisle::Upgrades) BuildPart(*I, Place, bOnHer);
+		else if (IsCrane(*I)) BuildCrane();
 		else Add(KitModel(*I), FTransform::Identity, false);
 	}
 	Framed();

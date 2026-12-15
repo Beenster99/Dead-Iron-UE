@@ -24,6 +24,7 @@
 #include "Sim/Shop/Trade.h"
 #include "Fix/DIFixComponent.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DIEngineCrane.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
@@ -348,6 +349,30 @@ void ADIShopTest::TickHost()
 			return;
 		}
 		Pass(TEXT("sent back: ") + Say);
+		// (0.17.0) The engine crane and ratchet straps on one slip, as the person ordered them: the crane stands
+		// by the truck bay, the straps lie by the spot; and the crane's line has its plate.
+		{
+			const DeadIronShop::Item* CraneItem = C.Find("kit/engineCrane");
+			if (!CraneItem || !ADIShopPreview::HasModel(*CraneItem)) { Fail(TEXT("crane"), TEXT("the engine crane has no plate (Tools/crane/ue_import_crane.py)")); return; }
+			if (View)
+			{
+				View->Show(CraneItem);
+				const int32 Pieces = View->MeshCount();
+				View->Show(nullptr);
+				if (Pieces < 8) { Fail(TEXT("crane"), FString::Printf(TEXT("the crane's plate shows %d pieces (14)"), Pieces)); return; }
+			}
+			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) It->Destroy();
+			Money->HostAward(TEXT("shop-test"), TEXT("Shop check"), 2000);
+			if (!Shop->HostOrder({Line(TEXT("kit/ratchetStrap"), 2), Line(TEXT("kit/engineCrane"), 1)}, Me, Say)) { Fail(TEXT("crane"), TEXT("the crane and two straps: ") + Say); return; }
+			int32 Cranes = 0, Straps = 0;
+			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) ++Cranes;
+			for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
+				if (const ADIKitItem* K = Cast<ADIKitItem>(G.Thing.Get())) Straps += K->Kind() == FName(TEXT("ratchetStrap")) ? 1 : 0;
+			if (Cranes != 1 || Straps != 2) { Fail(TEXT("crane"), FString::Printf(TEXT("%d crane(s) stood, %d of 2 straps by the spot: %s"), Cranes, Straps, *Say)); return; }
+			Pass(TEXT("crane and straps on one slip: ") + Say);
+			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) It->Destroy();
+			Shop->HostSendBack(Me, Say);
+		}
 		// A door again, kept by the save.
 		if (!Shop->HostOrder({Line(TEXT("ranger/doorL"), 1)}, Me, Say)) { Fail(TEXT("save"), Say); return; }
 		Next();

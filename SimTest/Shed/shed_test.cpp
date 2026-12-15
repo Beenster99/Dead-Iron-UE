@@ -68,6 +68,23 @@ int main()
 		SIMTEST_CHECK(FindOnly(&Find, "scout") && !bScoutOffered && !FindOnly(&Find, "ranger"), "a kind marked find-only is left off the board, the rest stay");
 	}
 
+	SIMTEST_SECTION("Where the engine crane may stand (0.17.0: paid for, never came)");
+	{
+		const std::vector<Spot> S = FloorSpotsNear();
+		bool bOff = true, bNearFirst = true;
+		double Last = 0.0;
+		for (const Spot& P : S)
+		{
+			const double R = std::sqrt(P.Ahead * P.Ahead + P.Right * P.Right);
+			bOff = bOff && R >= 3.0 - 1e-6 && R <= 14.0 + 1e-6;
+			bNearFirst = bNearFirst && R >= Last - 1e-6;
+			Last = R;
+		}
+		SIMTEST_CHECK(S.size() > 200, "hundreds of places round the bay, not three");
+		SIMTEST_CHECK(bOff && bNearFirst, "none on the bay itself, out to 14 m, nearest first");
+		SIMTEST_CHECK(!S.empty() && std::fabs(S[0].Ahead) < 1e-6 && std::fabs(S[0].Right - 3.0) < 1e-6, "first beside the bay, in the next painted bay");
+	}
+
 	SIMTEST_SECTION("Where she stands");
 	{
 		const std::vector<Spot> S = SpotsRound();
