@@ -274,8 +274,10 @@ bool ADIMudDriveTest::LookCheck()
 	// (four runs gave tyre 51-63%, arch 11-16%, sill 0-10%, rim 1.5-5%): her tyres caked (a quarter at
 	// least), her arches spattered, her sill a little (what her front wheels throw low is a few lumps).
 	// Her rims: reported, not asked for: the bog reaches a rim's dish only sunk past ~40% of a wheel. Her cab:
-	// none, at most a stray pixel or two in a thousand.
-	const double Least[Areas] = {0.25, 0.0, 0.05, 0.02, 0.0, 0.0};
+	// none, at most a stray pixel or two in a thousand. (15 Dec 2026: the tyre's walls are mudded only as deep as it
+	// sank, the person's rule; sunk 2-3 cm on this ground its tread and a thin shoulder edge show: +21%, was +35% with
+	// the walls spattered right in. A seventh at least.)
+	const double Least[Areas] = {0.14, 0.0, 0.05, 0.02, 0.0, 0.0};
 	const double Most[Areas] = {1.0, 1.0, 1.0, 1.0, 1.0, 0.002};
 	int32 Seen[Areas] = {}, Mud[Areas] = {};
 	const TArray<FDIDrawnWheel>& Ws = T->Wheels();
