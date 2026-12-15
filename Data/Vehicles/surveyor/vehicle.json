@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 698774,
+ "triangles": 719790,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -335,23 +335,23 @@
    "pivot": [
     0,
     0.9,
-    3.38
+    3.73
    ],
    "pivotUE": [
-    338,
+    373.0,
     0,
-    90
+    90.0
    ],
    "bounds": {
     "min": [
      -1.171,
      0.66,
-     3.234
+     3.584
     ],
     "max": [
      1.171,
      1.04,
-     3.43
+     3.78
     ]
    },
    "surfaces": [
@@ -2497,7 +2497,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 76630,
+   "triangles": 89854,
    "pivot": [
     0,
     0,
@@ -2517,7 +2517,7 @@
     "max": [
      1.4,
      3.0235,
-     3.509
+     3.859
     ]
    },
    "surfaces": [
@@ -2672,7 +2672,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 25670,
+   "triangles": 25622,
    "pivot": [
     0,
     0,
@@ -2690,7 +2690,7 @@
      -4.0908
     ],
     "max": [
-     1.181,
+     1.095,
      3.032,
      1.825
     ]
@@ -3581,7 +3581,7 @@
    "group": "part",
    "label": "Locker body",
    "file": "parts/lockers.glb",
-   "triangles": 11600,
+   "triangles": 12040,
    "pivot": [
     0,
     2.32,
@@ -3594,12 +3594,12 @@
    ],
    "bounds": {
     "min": [
-     -1.17,
+     -1.172,
      1.47,
      -1.5715
     ],
     "max": [
-     1.17,
+     1.172,
      2.4401,
      -0.34
     ]
@@ -13854,6 +13854,246 @@
    "swap": "wheel_surveyor"
   },
   {
+   "id": "lockerDoorL",
+   "group": "part",
+   "label": "Locker door, left",
+   "file": "parts/lockerDoorL.glb",
+   "triangles": 3700,
+   "pivot": [
+    1.168,
+    2.262,
+    -0.955
+   ],
+   "pivotUE": [
+    -95.5,
+    -116.8,
+    226.2
+   ],
+   "bounds": {
+    "min": [
+     1.06,
+     1.476,
+     -1.505
+    ],
+    "max": [
+     1.184,
+     2.2692,
+     -0.405
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1281,
+      0.1476,
+      0.0757
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 14,
+   "grip": [
+    0.012,
+    -0.682,
+    0.0
+   ],
+   "bolts": [
+    [
+     -0.008,
+     -0.02,
+     -0.435
+    ],
+    [
+     -0.008,
+     -0.02,
+     -0.0
+    ],
+    [
+     -0.008,
+     -0.02,
+     0.435
+    ]
+   ],
+   "on": [
+    "lockers"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "surveyor3",
+   "side": "left",
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": 95
+   }
+  },
+  {
+   "id": "lockerDoorR",
+   "group": "part",
+   "label": "Locker door, right",
+   "file": "parts/lockerDoorR.glb",
+   "triangles": 3700,
+   "pivot": [
+    -1.168,
+    2.262,
+    -0.955
+   ],
+   "pivotUE": [
+    -95.5,
+    116.8,
+    226.2
+   ],
+   "bounds": {
+    "min": [
+     -1.184,
+     1.476,
+     -1.505
+    ],
+    "max": [
+     -1.06,
+     2.2692,
+     -0.405
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1281,
+      0.1476,
+      0.0757
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 14,
+   "grip": [
+    -0.012,
+    -0.682,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.008,
+     -0.02,
+     -0.435
+    ],
+    [
+     0.008,
+     -0.02,
+     -0.0
+    ],
+    [
+     0.008,
+     -0.02,
+     0.435
+    ]
+   ],
+   "on": [
+    "lockers"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "surveyor3",
+   "side": "right",
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": -95
+   }
+  },
+  {
    "id": "upg_helperSprings",
    "group": "part",
    "label": "Helper springs",
@@ -14350,23 +14590,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.24,
      0.8967,
-     3.4119
+     3.7619
     ],
     "max": [
      0.24,
      1.19,
-     3.506
+     3.856
     ]
    },
    "surfaces": [
@@ -16971,23 +17211,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.28,
      0.565,
-     3.3659
+     3.7159
     ],
     "max": [
      0.28,
      0.787,
-     3.6094
+     3.9594
     ]
    },
    "surfaces": [
@@ -17069,23 +17309,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.34,
      0.565,
-     3.3659
+     3.7159
     ],
     "max": [
      0.34,
      0.787,
-     3.6094
+     3.9594
     ]
    },
    "surfaces": [
@@ -17167,23 +17407,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.25,
      0.565,
-     3.3659
+     3.7159
     ],
     "max": [
      0.43,
      0.787,
-     3.5953
+     3.9453
     ]
    },
    "surfaces": [
@@ -17265,23 +17505,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.1725,
      0.6,
-     3.397
+     3.747
     ],
     "max": [
      0.17,
      0.8895,
-     3.632
+     3.982
     ]
    },
    "surfaces": [
@@ -17353,23 +17593,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.17,
      0.595,
-     3.3977
+     3.7477
     ],
     "max": [
      0.1725,
      0.8899,
-     3.6163
+     3.9663
     ]
    },
    "surfaces": [
@@ -17441,23 +17681,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.749,
      0.6462,
-     3.43
+     3.78
     ],
     "max": [
      0.749,
      1.2448,
-     3.6807
+     4.0307
     ]
    },
    "surfaces": [
@@ -17956,23 +18196,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -1.0713,
      0.96,
-     3.2762
+     3.6262
     ],
     "max": [
      1.0713,
      1.1462,
-     3.3611
+     3.7111
     ]
    },
    "surfaces": [
@@ -18122,23 +18362,23 @@
    "pivot": [
     0.0,
     0.85,
-    3.42
+    3.77
    ],
    "pivotUE": [
-    342.0,
-    0.0,
+    377.0,
+    -0.0,
     85.0
    ],
    "bounds": {
     "min": [
      -0.7812,
      0.96,
-     3.2762
+     3.6262
     ],
     "max": [
      0.7812,
      1.1462,
-     3.3611
+     3.7111
     ]
    },
    "surfaces": [
@@ -22122,7 +22362,7 @@
  ],
  "upgradeAllowanceKg": 925,
  "rebuild": {
-  "newMeshes": 215,
+  "newMeshes": 217,
   "oldMeshes": 0
  }
 }

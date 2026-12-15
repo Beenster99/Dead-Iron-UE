@@ -302,18 +302,18 @@
    "src": "7bfe8ca3747f2230"
   },
   "fixed": {
-   "area_m2": 91.4649,
-   "cover": 0.476,
-   "glb": "2f461a73a01e12cd",
+   "area_m2": 95.2239,
+   "cover": 0.479,
+   "glb": "f04f015fc57dea55",
    "res": 4096,
-   "src": "0bb8cca4a4e98bb4"
+   "src": "ddb2a74856d4c560"
   },
   "fixtures": {
-   "area_m2": 5.9111,
-   "cover": 0.304,
-   "glb": "c5bc7fac476e1172",
+   "area_m2": 2.3367,
+   "cover": 0.129,
+   "glb": "24b86433e6fdae30",
    "res": 2048,
-   "src": "24b309f15d43a7f6"
+   "src": "c657296ef02d9f41"
   },
   "fuelFilter": {
    "area_m2": 0.147,
@@ -714,12 +714,26 @@
    "res": 64,
    "src": "5e4d72355cc7d08e"
   },
-  "lockers": {
-   "area_m2": 24.3873,
+  "lockerDoorL": {
+   "area_m2": 2.845,
    "cover": 0.368,
-   "glb": "8ac2b6f78f34a771",
+   "glb": "f189f7df28c57dc7",
+   "res": 1024,
+   "src": "827e38c3af637314"
+  },
+  "lockerDoorR": {
+   "area_m2": 2.845,
+   "cover": 0.373,
+   "glb": "beb299a0443004ed",
+   "res": 1024,
+   "src": "7564cfb54a1443d8"
+  },
+  "lockers": {
+   "area_m2": 29.608,
+   "cover": 0.47,
+   "glb": "ed6649c86d66dc96",
    "res": 2048,
-   "src": "dd6169d154c09812"
+   "src": "f388ff0d4de69ab9"
   },
   "masterCylinder": {
    "area_m2": 0.0653,

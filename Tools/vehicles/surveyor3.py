@@ -31,7 +31,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
-from baked_parts import read, accessor, write_raw  # noqa: E402
+from baked_parts import read, accessor, write_raw, TYPES as TYPES_  # noqa: E402
 
 KIND = 'surveyor'
 BASE = 'df9d128823'        # main before the Surveyor III changes (15 Dec 2026)
@@ -108,7 +108,30 @@ def move_in_box(g, bin_, piv, box, by):
     return moved
 
 
-def drop_in_boxes(g, bin_, piv, boxes):
+def stretch_in_box(g, bin_, piv, box, by):
+    """Move every vertex inside box (design frame) by `by`, in place: a piece crossing the box's side is
+    stretched (a frame rail lengthened at its end). Returns how many vertices."""
+    lo, hi = np.array(box[0]), np.array(box[1])
+    n = 0
+    for prim in g['meshes'][0]['primitives']:
+        ai = prim['attributes']['POSITION']
+        pos = accessor(g, bin_, ai).astype(np.float64)
+        hit = ((pos + piv >= lo) & (pos + piv <= hi)).all(axis=1)
+        if not hit.any():
+            continue
+        n += int(hit.sum())
+        pos[hit] += np.array(by)
+        a = g['accessors'][ai]
+        v = g['bufferViews'][a['bufferView']]
+        off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        assert v.get('byteStride', 12) == 12, 'interleaved positions'
+        bin_[off:off + 12 * len(pos)] = pos.astype(np.float32).tobytes()
+        a['min'] = [float(x) for x in pos.min(axis=0)]
+        a['max'] = [float(x) for x in pos.max(axis=0)]
+    return n
+
+
+def drop_in_boxes(g, bin_, piv, boxes, taller=0.0):
     """Drop every piece lying wholly inside one of the boxes (design frame), in place: the index list is
     rewritten without its triangles (their vertices stay in the buffer, unused). Returns how many."""
     dropped = 0
@@ -120,7 +143,7 @@ def drop_in_boxes(g, bin_, piv, boxes):
         keep = np.ones(len(tri), bool)
         for ts in pieces(pos, tri):
             d = pos[np.unique(tri[ts].reshape(-1))] + piv
-            if any((d >= np.array(lo)).all() and (d <= np.array(hi)).all() for lo, hi in boxes):
+            if np.ptp(d[:, 1]) >= taller and any((d >= np.array(lo)).all() and (d <= np.array(hi)).all() for lo, hi in boxes):
                 keep[ts] = False
                 dropped += 1
         if keep.all():
@@ -157,6 +180,7 @@ def compact(g, bin_):
         accs.append(a)
         return len(accs) - 1
 
+    g['meshes'][0]['primitives'] = [p for p in g['meshes'][0]['primitives'] if g['accessors'][p['indices']]['count']]
     for prim in g['meshes'][0]['primitives']:
         idx = accessor(g, bin_, prim['indices']).reshape(-1)
         used, inv = np.unique(idx, return_inverse=True)
@@ -169,6 +193,79 @@ def compact(g, bin_):
     g['accessors'] = accs
     g['bufferViews'] = views
     g['buffers'] = [{'byteLength': off}]
+    return g, bytearray(b''.join(chunks))
+
+
+def append_glb(g, bin_, g2, b2):
+    """Append glb (g2, b2)'s triangles to (g, bin_), each into the primitive of the same material (a new one if
+    it has none), every attribute in the target's own type; one the new geometry lacks is zero (the wear bake
+    rewrites TEXCOORD_3 after). Returns the merged glb, compacted."""
+    def as_float(a, acc):
+        arr = a.astype(np.float64)
+        if acc.get('normalized'):
+            arr /= float(np.iinfo(a.dtype).max)
+        return arr
+
+    def store(arr, acc):
+        dt = TYPES_[acc['componentType']]
+        if acc.get('normalized'):
+            return np.round(np.clip(arr, 0, 1) * np.iinfo(dt).max).astype(dt)
+        return arr.astype(dt)
+    # Everything as plain arrays first.
+    prims = []
+    for prim in g['meshes'][0]['primitives']:
+        prims.append({'mat': prim['material'], 'idx': accessor(g, bin_, prim['indices']).astype(np.uint32).reshape(-1),
+                      'att': {k: (accessor(g, bin_, i), g['accessors'][i]) for k, i in prim['attributes'].items()}})
+    names = [m['name'] for m in g['materials']]
+    for prim in g2['meshes'][0]['primitives']:
+        name = g2['materials'][prim['material']]['name']
+        idx = accessor(g2, b2, prim['indices']).astype(np.uint32).reshape(-1)
+        src = {k: (accessor(g2, b2, i), g2['accessors'][i]) for k, i in prim['attributes'].items()}
+        n = len(src['POSITION'][0])
+        if name not in names:
+            g['materials'].append(g2['materials'][prim['material']])
+            names.append(name)
+            prims.append({'mat': len(names) - 1, 'idx': idx, 'att': src})
+            continue
+        t = next(q for q in prims if q['mat'] == names.index(name))
+        base = len(t['att']['POSITION'][0])
+        for k, (arr, acc) in list(t['att'].items()):
+            comps = arr.shape[1] if arr.ndim > 1 else 1
+            if k in src:
+                add = as_float(src[k][0], src[k][1])
+                if add.shape[1] < comps:
+                    add = np.hstack([add, np.ones((n, comps - add.shape[1]))])
+                add = add[:, :comps]
+            else:
+                add = np.zeros((n, comps))
+            t['att'][k] = (np.vstack([arr, store(add, acc)]), acc)
+        t['idx'] = np.concatenate([t['idx'], idx + base])
+    # Written back as one buffer.
+    views, chunks, accs, out = [], [], [], []
+    off = 0
+
+    def put(arr, a0, target):
+        nonlocal off
+        raw = np.ascontiguousarray(arr).tobytes()
+        pad = (4 - len(raw) % 4) % 4
+        views.append({'buffer': 0, 'byteOffset': off, 'byteLength': len(raw), 'target': target})
+        chunks.append(raw + b'\0' * pad)
+        off += len(raw) + pad
+        a = {k: v for k, v in a0.items() if k not in ('bufferView', 'byteOffset', 'min', 'max', 'count')}
+        a['bufferView'] = len(views) - 1
+        a['count'] = int(arr.shape[0])
+        if a0.get('min') is not None:
+            m = arr.reshape(arr.shape[0], -1)
+            a['min'] = [float(x) for x in m.min(axis=0)]
+            a['max'] = [float(x) for x in m.max(axis=0)]
+        accs.append(a)
+        return len(accs) - 1
+    for q in prims:
+        at = {k: put(arr, acc, 34962) for k, (arr, acc) in q['att'].items()}
+        out.append({'attributes': at, 'indices': put(q['idx'], {'componentType': 5125, 'type': 'SCALAR'}, 34963),
+                    'material': q['mat'], 'mode': 4})
+    g['meshes'][0]['primitives'] = out
+    g['accessors'], g['bufferViews'], g['buffers'] = accs, views, [{'byteLength': off}]
     return g, bytearray(b''.join(chunks))
 
 
@@ -190,7 +287,9 @@ def set_filler(write):
         w[KIND]['filler'] = FILLER
         json.dump(w, open(p, 'w'), indent=1)
         open(p, 'a').write('\n')
-    return ok
+    # (Its filler for water getting in when she fords, Data/Sim/Vehicles/_water.json, is the same place.)
+    wp = os.path.join(ROOT, 'Data', 'Sim', 'Vehicles', '_water.json')
+    return ok and json.load(open(wp))['kinds'][KIND]['filler'] == FILLER
 
 
 def neck_moved(g, bin_):
@@ -222,24 +321,66 @@ def step_fixed():
     n = drop_in_boxes(g, bin_, pivot('fixed'), A_FRAME)
     assert n == 5, 'the A-frame jib was not found (%d pieces)' % n
     print('fixed: %d pieces of the static A-frame jib taken off' % n)
+    piv = pivot('fixed')
+    k = move_in_box(g, bin_, piv, BUMPER_FITTINGS, (0.0, 0.0, FRONT_OUT))
+    w = move_in_box(g, bin_, piv, WINCH_BOX, (0.0, 0.0, WINCH_OUT))
+    r = sum(stretch_in_box(g, bin_, piv, b, (0.0, 0.0, FRONT_OUT)) for b in RAIL_ENDS)
+    s = stretch_in_box(g, bin_, piv, SHAFT_END, (0.0, 0.0, WINCH_OUT))
+    assert k >= 10 and w >= 13 and r >= 24 and s >= 4, (k, w, r, s)
+    print('fixed: front winch (%d pieces) %.3f m out, in front of the grille; the fairlead and tow eyes (%d pieces) '
+          '%.2f m out with the bumper on lengthened frame horns' % (w, WINCH_OUT, k, FRONT_OUT))
     return {'fixed': compact(g, bin_)}
 
 
+# The front winch (the person: "The front winch needs the cable reel to be mounted in front of the grill not
+# clipped through it"). Dead Iron's drum (0.4 m flanges round z 3.02) stood through the grille (its face at
+# z 3.13) with 10 cm to the bumper. As on the real winch trucks, the bumper goes out on lengthened frame horns
+# and the winch sits between it and the grille: the bumper and what is fitted ahead of it (fairlead, tow
+# eyes, the front upgrades: surveyor3_parts.py moves their places) FRONT_OUT forward, the winch (drum, gearbox,
+# lever, its mounting plates and cross member) WINCH_OUT, the frame rails' ends and the winch's drive shaft
+# stretched to meet them.
+FRONT_OUT = 0.35
+WINCH_OUT = 0.34
+BUMPER_FITTINGS = ((-1.0, 0.6, 3.30), (1.0, 1.2, 3.60))
+WINCH_BOX = ((-0.46, 0.75, 2.79), (0.46, 1.37, 3.27))
+RAIL_ENDS = [((-0.46, 0.83, 3.2), (-0.34, 1.07, 3.25)), ((0.34, 0.83, 3.2), (0.46, 1.07, 3.25))]
+SHAFT_END = ((-0.38, 0.90, 2.80), (-0.32, 1.14, 2.86))
+GRILLE_FACE = 3.1305
+
+
+def winch_clear(g, bin_):
+    """Nothing of hers in fixed inside the grille's box (x +-0.5, y 0.72-1.88, z 2.96 to its face) but the
+    frame rails beside it."""
+    piv = pivot('fixed')
+    for prim in g['meshes'][0]['primitives']:
+        pos = accessor(g, bin_, prim['attributes']['POSITION']).astype(np.float64) + piv
+        tri = accessor(g, bin_, prim['indices']).astype(np.int64).reshape(-1)
+        d = pos[np.unique(tri)]
+        if (((np.abs(d[:, 0]) < 0.34) & (d[:, 1] > 0.72) & (d[:, 1] < 1.88) & (d[:, 2] > 2.96) & (d[:, 2] < GRILLE_FACE))).any():
+            return False
+    return True
+
+
 def a_frame_gone(g, bin_):
-    return drop_in_boxes(g, bytearray(bin_), pivot('fixed'), A_FRAME) == 0
+    # (Tall pieces only: the chequer plate added on the deck after this lies in the feet's boxes.)
+    return drop_in_boxes(g, bytearray(bin_), pivot('fixed'), A_FRAME, taller=0.05) == 0
 
 
 # Dead Iron's empty tool clamps hanging in the air over her bed (shovel and plank clamps: planks and shovels
 # are bought now, not carried, so they held nothing) - the spare wheel's carrier stands where the right-hand
 # ones were.
 LOOSE_CLAMPS = [((-1.2, 1.55, -3.45), (-0.79, 1.86, -2.17)),
-                ((0.34, 1.60, -3.42), (1.2, 1.74, -2.08))]
+                ((0.34, 1.60, -3.42), (1.2, 1.74, -2.08)),
+                # and the locker body's two side doors Dead Iron drew as plates, with their handles: each is a
+                # hinged part of its own now (lockerDoorL/R, Tools/vehicles/surveyor3_parts.py).
+                ((1.14, 1.49, -1.53), (1.19, 2.27, -0.38)),
+                ((-1.19, 1.49, -1.53), (-1.14, 2.27, -0.38))]
 
 
 def step_fixtures():
     g, bin_ = base_glb('fixtures')
     n = drop_in_boxes(g, bin_, pivot('fixtures'), LOOSE_CLAMPS)
-    print('fixtures: %d pieces of empty tool clamps taken off her bed' % n)
+    print('fixtures: %d pieces of empty tool clamps and the old locker door plates taken off' % n)
     return {'fixtures': compact(g, bin_)}
 
 
@@ -248,7 +389,7 @@ def clamps_gone(g, bin_):
 
 
 STEPS = [step_shell, step_fixed, step_fixtures]
-CHECKS = {'shell': neck_moved, 'fixed': a_frame_gone, 'fixtures': clamps_gone}
+CHECKS = {'shell': neck_moved, 'fixed': lambda g, b: a_frame_gone(g, b) and winch_clear(g, b), 'fixtures': clamps_gone}
 
 
 def main():
@@ -256,16 +397,14 @@ def main():
     ap.add_argument('--check', action='store_true', help='fail if the parts or works.json differ from what this writes')
     a = ap.parse_args()
     bad = []
-    for step in STEPS:
-        for pid, (g, bin_) in (step() if not a.check else {k: (None, None) for k in CHECKS}).items():
-            path = os.path.join(VDIR, 'parts', pid + '.glb')
-            if a.check:
-                # (The wear bake splits vertices along its seams after this writes, so the check looks at
-                # where the moved pieces are, not at the bytes.)
-                if not CHECKS[pid](*read(path)):
-                    bad.append(pid)
-            else:
-                write_raw(path, g, bin_)
+    if a.check:
+        # (The wear bake splits vertices along its seams after this writes, so the check looks at where the
+        # moved and taken-off pieces are, not at the bytes.)
+        bad = [pid for pid, ok in CHECKS.items() if not ok(*read(os.path.join(VDIR, 'parts', pid + '.glb')))]
+    else:
+        for step in STEPS:
+            for pid, (g, bin_) in step().items():
+                write_raw(os.path.join(VDIR, 'parts', pid + '.glb'), g, bin_)
     if not set_filler(not a.check) and a.check:
         bad.append('works.json filler')
     if bad:
