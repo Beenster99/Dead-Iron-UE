@@ -88,7 +88,9 @@ struct VehicleSpec
 		// (Dead Iron UE, vehicle upgrades: her torque curve scaled by this; 1 as she comes. A pump tune or
 		// a turbo kit raises it. Her radiator stays sized for her own curve, so she runs hotter.)
 		double Power = 1;
-		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; } Turbo;
+		// (DeadIronSpool: Dead Iron's own spool-up, which ran the turbo down at low revs and full throttle; only the
+		// trace tests against Dead Iron set it, see StepTurbo.)
+		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; bool DeadIronSpool = false; } Turbo;
 		struct { double Torque = 0, FreeRpm = 0, FireRpm = 0, FireTime = 0; } Starter;
 		struct { double WarmTime = 1, MissCold = 0, CoolTime = 1; } FirstStart;
 		struct { double DragLess = 0, FireRise = 0, Power = 0, MissCold = 0, OilUse = 0; } Worn;

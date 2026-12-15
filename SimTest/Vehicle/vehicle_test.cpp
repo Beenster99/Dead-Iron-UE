@@ -158,6 +158,7 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	// (Dead Iron's gears went in the instant the lever moved; Dead Iron UE's take their time (engine plan E4,
 	// Shift.inl). Her traces run on Dead Iron's.)
 	Spec.Gearbox.ShiftTime = 0;
+	Spec.Engine.Turbo.DeadIronSpool = true;
 	DeadIronSprings(Spec);
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
