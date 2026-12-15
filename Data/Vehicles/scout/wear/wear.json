@@ -1340,9 +1340,9 @@
   "upg_workLamps": {
    "area_m2": 0.4122,
    "cover": 0.25,
-   "glb": "648dfe8528adeb02",
+   "glb": "efdc7342635bf6a0",
    "res": 512,
-   "src": "bb668835e15d9bb3"
+   "src": "efdc7342635bf6a0"
   },
   "waterPump": {
    "area_m2": 0.0657,
