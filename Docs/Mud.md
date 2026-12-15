@@ -122,7 +122,7 @@ a few texels, and its streak's tail a line one texel wide. Now:
   side panels, so the physics alone left them clean. Now a wheel's own mud striking her within 2.5 radii of its hub
   (two in three clods and globs, one in ten of the spray: the amount is the physics') is told as -60 - kind -
   size with that hub, and `FDIMudStuck::StrikeFan` lays a streak on her side beside the wheel: out from the hub
-  from near the tyre's edge (1.02-1.5 radii), up and back at 10-68 degrees from straight back, more low, never vertical (the person, 15 Dec: "no splashes should be vertical ... a lot more variation ... more unpredictable"), each sliding up to 18 degrees off that line, its panel looked for 20 cm out along it, sliding by
+  from near the tyre's edge (1.02-1.5 radii), up and back at 8-55 degrees from straight back, more low, never vertical, each start scattered (out to 2.2 radii, -12..25 cm back, -10..15 cm up) (the person, 15 Dec: "no splashes should be vertical ... a lot more variation ... more unpredictable"), each sliding up to 18 degrees off that line, its panel looked for 20 cm out along it, sliding by
   `MudStreak` at 40-130% of the tread's speed (longer the faster it turns; at least 8-35 cm), a blob 1-5 cm in
   radius, most small (spray 0.8-2.5), at its far end, or for 4 in 10 where it struck with its tail running on, and a tail tapering from half the blob's width to a point at the
   wheel end (lines radiating from the wheel, drops at their ends, as mud/side_track.png); wet mud dark

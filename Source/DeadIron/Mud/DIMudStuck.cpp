@@ -187,12 +187,13 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	const FVector Back = Fwd * (Wheel.Spin >= 0.f ? -1.0 : 1.0);
 	const FVector Up(0, 0, 1);
 	// Its way out from the hub: low behind to steep up and back, never straight up (the person, 15 Dec: "no
-	// splashes should be vertical ... a lot more variation ... more unpredictable"): 10-68 degrees up from straight
-	// back, more of them low; from near the tyre's edge out to 1.6 radii.
-	const double Theta = FMath::DegreesToRadians(FMath::Lerp(10.0, 68.0, FMath::Pow(FMath::FRand(), 1.3)));
+	// splashes should be vertical ... a lot more variation ... more unpredictable"): 8-55 degrees up from straight
+	// back, more of them low; from near the tyre's edge out to 2.2 radii, and each start scattered (below), so they
+	// don't all ray out from one point like a drawn fan.
+	const double Theta = FMath::DegreesToRadians(FMath::Lerp(8.0, 55.0, FMath::Pow(FMath::FRand(), 1.3)));
 	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
-	const double R0 = R * FMath::Lerp(1.02, 1.6, FMath::FRand());
-	FVector At = Hub + Dir * R0;
+	const double R0 = R * FMath::Lerp(1.02, 2.2, FMath::Pow(FMath::FRand(), 1.5));
+	FVector At = Hub + Dir * R0 + Back * FMath::FRandRange(-12.0, 25.0) + Up * FMath::FRandRange(-10.0, 15.0);
 	if (At.Z < 3.0) return;
 	// (Its plane: the panels actually there along its line, looked for near its start (8 cm out) and near its end
 	// (35 cm out): at each, her outermost part whose bounds hold that point along and up (a wing, the bed's side, a
