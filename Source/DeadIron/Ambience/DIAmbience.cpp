@@ -266,6 +266,7 @@ void ADIAmbience::Look(const FVector& Ear)
 	int32 Trees = 0;
 	for (TActorIterator<ADIFoliage> It(W); It; ++It)
 	{
+		if (!It->bIsTrees) continue;   // (the rocks are drawn the same way: no birdsong from boulders)
 		TInlineComponentArray<UInstancedStaticMeshComponent*> Comps(*It);
 		for (UInstancedStaticMeshComponent* C : Comps)
 			if (C && C->GetInstanceCount() > 0) Trees = FMath::Max(Trees, C->GetInstancesOverlappingSphere(Ear, TreesWithin, true).Num());

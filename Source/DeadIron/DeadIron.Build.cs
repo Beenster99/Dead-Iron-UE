@@ -42,6 +42,8 @@ public class DeadIron : ModuleRules
 			"AudioCaptureCore", "AudioCapture",
 			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
 			"Niagara",
+			// Water/DIWaterBodies: the sea, lochs and rivers are Unreal's Water plugin bodies (Docs/Water.md).
+			"Water",
 			// Game/DICameraFeel: the camera shakes' perlin-noise pattern (Unreal's EngineCameras plugin).
 			"EngineCameras",
 			// Cloth/DICloth: canvas as Chaos Cloth (the ChaosClothAsset plugin's component and asset), authored with

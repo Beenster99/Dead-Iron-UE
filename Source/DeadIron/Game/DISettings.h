@@ -45,6 +45,7 @@ struct FDISettings
 	int32 RainSnow = -1;        // falling rain and snow (Docs/Weather.md): -1 the effects level's, 0 low (a quarter of the drops) .. 3 epic (all)
 	bool bAmbientOcclusion = true;
 	bool bCharacterShadows = true;
+	bool bScannedPlants = true; // photo-scanned trees and ground plants (Megaplants) where the map has them; off: the game's own models (di.ScannedPlants)
 	float Bloom = 1.0f, FilmGrain = 1.0f, Vignette = 1.0f;   // 0 off .. 2, times the level's own
 	bool bMotionBlur = true, bDepthOfField = true, bLensFlares = true, bChromaticAberration = true;
 	bool bLightGlare = true;   // star spikes and a horizontal streak round every bright light (Lights/DIGlare)

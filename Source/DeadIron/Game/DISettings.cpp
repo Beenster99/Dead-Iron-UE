@@ -100,7 +100,7 @@ bool FDISettings::IsMenuTest()
 	X(Int, Quality) X(Bool, bPerformance) X(Int, WindowMode) X(Int, Monitor) X(Int, Upscaler) X(Int, UpscaleMode) X(Bool, bHold60) \
 	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Bool, bRayRecon) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
-	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
+	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) X(Bool, bScannedPlants) \
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) X(Bool, bLightGlare) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
@@ -345,6 +345,8 @@ void FDISettings::Apply(UWorld* InWorld) const
 		SetCVar(TEXT("di.FoliageCull"), FMath::Max(Dist, 0.4f));
 		SetCVar(TEXT("di.TreeNearScale"), FMath::Max(Dist, 0.4f));
 	}
+	// Photo-scanned trees and ground plants, or the game's own (Map/DIFoliage, Map/DIFoliageCover: live).
+	SetCVar(TEXT("di.ScannedPlants"), bScannedPlants ? 1 : 0);
 	if (Fog >= 0)
 	{
 		SetCVar(TEXT("r.VolumetricFog"), Fog > 0 ? 1 : 0, ECVF_SetByScalability);

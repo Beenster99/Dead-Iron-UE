@@ -449,7 +449,7 @@
   },
   {
    "name": "pasture",
-   "share": 0.039,
+   "share": 0.0389,
    "layers": [
     {
      "layer": 0,
@@ -575,7 +575,7 @@
   },
   {
    "name": "moor_grass",
-   "share": 0.2361,
+   "share": 0.236,
    "layers": [
     {
      "layer": 0,
@@ -1015,7 +1015,7 @@
   },
   {
    "name": "bracken",
-   "share": 0.0159,
+   "share": 0.016,
    "layers": [
     {
      "layer": 0,
@@ -1385,7 +1385,7 @@
   },
   {
    "name": "burnside",
-   "share": 0.008,
+   "share": 0.0081,
    "layers": [
     {
      "layer": 0,
@@ -1477,7 +1477,7 @@
   },
   {
    "name": "crag",
-   "share": 0.0016,
+   "share": 0.0017,
    "layers": [
     {
      "layer": 2,

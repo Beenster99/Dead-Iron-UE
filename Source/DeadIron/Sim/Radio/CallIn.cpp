@@ -216,9 +216,14 @@ bool Plot(const std::vector<Wedge>& All, Point& At, double& Radius, int Grid)
 		Sz += P.Z;
 	}
 	At = {Sx / double(In.size()), Sz / double(In.size())};
-	Radius = 0;
-	for (const Point& P : In) Radius = std::max(Radius, DistanceTo(P.X, P.Z, At.X, At.Z));
-	Radius += 0.75 * std::max(Dx, Dz);   // (the grid's own coarseness)
+	// The ring takes in nine in ten of the agreeing points: a long thin sliver where two bearings cross
+	// nearly in line would otherwise draw a ring wider than the call-in's own wedge.
+	std::vector<double> Off;
+	Off.reserve(In.size());
+	for (const Point& P : In) Off.push_back(DistanceTo(P.X, P.Z, At.X, At.Z));
+	const size_t K = std::min(Off.size() - 1, size_t(std::ceil(0.9 * double(Off.size()))) - 1);
+	std::nth_element(Off.begin(), Off.begin() + K, Off.end());
+	Radius = Off[K] + 0.75 * std::max(Dx, Dz);   // (the grid's own coarseness)
 	return true;
 }
 

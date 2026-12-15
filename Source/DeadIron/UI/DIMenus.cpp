@@ -1032,6 +1032,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Level(TEXT("Effects"), S.Effects, TEXT("Rain, spray, mud, exhaust smoke and dust"));
 		Level(TEXT("Rain and snow"), S.RainSnow, TEXT("How many raindrops and snowflakes fall round you: Low draws a quarter of them, Epic all. Preset follows Effects"));
 		Level(TEXT("Foliage"), S.Foliage, TEXT("How thick the grass, bracken and heather are, and how far away"));
+		Toggle(TEXT("Scanned trees and plants"), S.bScannedPlants,
+			TEXT("Photo-scanned trees, heather and bracken. Off draws the game's own lighter models: faster in the forest"));
 		{
 			static const TCHAR* Fogs[] = {TEXT("Off"), TEXT("Low"), TEXT("High")};
 			Setting(TEXT("Volumetric fog"), S.Fog < 0 ? FString(TEXT("Preset")) : FString(Fogs[S.Fog]), TEXT("Light shafts and the haze you can see"),

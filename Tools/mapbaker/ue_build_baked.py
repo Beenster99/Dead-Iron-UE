@@ -125,7 +125,7 @@ def build():
     # The trees and ground plants: the same actors as the estate's, reading the current map's pack.
     try:
         import ue_foliage
-        ue_foliage.place(None, rvt=rvt, rvt_kind=kind)
+        ue_foliage.place(None, baked=True)
     except Exception as e:  # noqa: BLE001
         problem("no trees or plants placed (%s)" % e)
     if not E.levels.save_current_level():

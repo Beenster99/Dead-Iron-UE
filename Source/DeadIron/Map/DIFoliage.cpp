@@ -31,6 +31,9 @@ static TAutoConsoleVariable<float> CVarTreeTraced(
 static TAutoConsoleVariable<float> CVarTreeNearScale(
 	TEXT("di.TreeNearScale"), 1.0f,
 	TEXT("Times the full models' distance (Settings > Graphics > Draw distance sets it). Live."));
+static TAutoConsoleVariable<int32> CVarScannedPlants(
+	TEXT("di.ScannedPlants"), 1,
+	TEXT("1: photo-scanned trees and ground plants where the map has them (Megaplants); 0: the game's own models. Live."));
 static TAutoConsoleVariable<float> CVarTreeFarKeep(
 	TEXT("di.TreeFarKeep"), -1.0f,
 	TEXT("Share of the far chunks' trees drawn, 0..1 (-1: the actor's FarKeep). Takes effect as chunks are rebuilt."));
@@ -60,8 +63,13 @@ ADIFoliage* ADIFoliage::Find(const UObject* WorldContext)
 {
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 	if (!World) return nullptr;
-	for (TActorIterator<ADIFoliage> It(World); It; ++It) return *It;
-	return nullptr;
+	ADIFoliage* Any = nullptr;
+	for (TActorIterator<ADIFoliage> It(World); It; ++It)
+	{
+		if (It->bIsTrees) return *It;
+		if (!Any) Any = *It;
+	}
+	return Any;
 }
 
 void ADIFoliage::BeginPlay()
@@ -163,8 +171,18 @@ void ADIFoliage::Update()
 	if (Weather) bDown = UKismetMaterialLibrary::GetScalarParameterValue(this, Weather, TEXT("LeafDrop")) > 0.5f;
 	const bool bSeasonChanged = bDown != bLeavesDown;
 	bLeavesDown = bDown;
+	// Scanned trees or the game's own changed (Settings > Graphics): every built chunk again, nearest first.
+	const int32 Scanned = CVarScannedPlants.GetValueOnGameThread() != 0 ? 1 : 0;
+	if (ScannedShown >= 0 && Scanned != ScannedShown)
+	{
+		UE_LOG(LogDIFoliage, Log, TEXT("[DeadIron] trees: %s models"), Scanned ? TEXT("scanned") : TEXT("the game's own"));
+		for (int32 J = 0; J < T.ChunksZ; ++J)
+			for (int32 I = 0; I < T.ChunksX; ++I)
+				if (Chunks[J * T.ChunksX + I].Look != EChunkLook::None) BuildChunk(I, J, EChunkLook::None);
+	}
+	ScannedShown = Scanned;
 
-	FVector View;
+	FVector View = FVector::ZeroVector;
 	const bool bView = bDraw && ViewPoint(View);
 	const float NearCvar = CVarTreeNear.GetValueOnGameThread();
 	const float Near = (NearCvar >= 0.0f ? NearCvar : NearDistance) * FMath::Clamp(CVarTreeNearScale.GetValueOnGameThread(), 0.25f, 2.0f);
@@ -290,12 +308,24 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 		size_t E = K;
 		while (E < R.End && T.Trees[E].Model == Model) ++E;
 		UStaticMesh* Mesh = nullptr;
+		bool bScan = false;   // an Unreal asset (no glb frame), scaled by its Fit
+		float Fit = 1.0f, Lift = 0.0f;
 		if (Models.IsValidIndex(Model))
 		{
 			const FDITreeModel& M = Models[Model];
 			Mesh = M.Near;
 			if (Look == EChunkLook::Far && M.Far) Mesh = M.Far;
 			if (Look == EChunkLook::NearBare && M.Bare) Mesh = M.Bare;
+		}
+		if (CVarScannedPlants.GetValueOnGameThread() != 0 && ScannedModels.IsValidIndex(Model) && ScannedModels[Model].Near)
+		{
+			const FDITreeModel& S = ScannedModels[Model];
+			// (A broadleaf scan with no bare winter model leaves the winter to the game's own bare one; an
+			// evergreen, which has none of its own, stays scanned.)
+			const bool bOwnBare = Models.IsValidIndex(Model) && Models[Model].Bare;
+			UStaticMesh* Pick = Look == EChunkLook::Far ? S.Far.Get()
+				: Look == EChunkLook::NearBare && (S.Bare || bOwnBare) ? S.Bare.Get() : S.Near.Get();
+			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit, Lift = S.Lift;
 		}
 		if (Mesh)
 		{
@@ -305,9 +335,9 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 			{
 				if (Keep < 1.0f && Hash01(uint32(Q) * 2654435761u) >= Keep) continue;
 				const DeadIronSim::FTree& Tr = T.Trees[Q];
-				const float Sc = Tr.ScaleFactor() * FrameScale;
-				const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians(FrameYaw + float(Tr.YawDegrees())));
-				Xf.Add(FTransform(Rot, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0), FVector(Sc, Sc * FrameMirror, Sc)));
+				const float Sc = Tr.ScaleFactor() * (bScan ? Fit : FrameScale);
+				const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? 0.0f : FrameYaw) + float(Tr.YawDegrees())));
+				Xf.Add(FTransform(Rot, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + Lift * Sc), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
 			}
 			if (Xf.Num())
 			{
@@ -343,9 +373,11 @@ void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn)
 		const DeadIronSim::FTree& Tr = T.Trees[K];
 		if (!Tr.IsSolid()) continue;
 		const double Rad = T.TrunkRadius(Tr);
-		// The engine's cylinder: 100 cm across and tall, its pivot in its middle. 4 m of trunk from the foot.
-		Xf.Add(FTransform(FQuat::Identity, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + 200.0),
-		                  FVector(Rad * 2.0, Rad * 2.0, 4.0)));
+		// The engine's cylinder: 100 cm across and tall, its pivot in its middle. 4 m of trunk from the foot,
+		// or (rocks) the model's own height.
+		const double Tall = bColliderFitsHeight ? FMath::Max(0.3, T.TreeHeight(Tr)) : 4.0;
+		Xf.Add(FTransform(FQuat::Identity, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + Tall * 50.0),
+		                  FVector(Rad * 2.0, Rad * 2.0, Tall)));
 	}
 	if (!Xf.Num()) return;
 	UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
