@@ -73,6 +73,7 @@ private:
 	TMap<int32, TWeakObjectPtr<UDecalComponent>> Decals;
 	TMap<uint64, TWeakObjectPtr<UPrimitiveComponent>> Surfaces;
 	int32 SkippedGround = 0, SkippedOther = 0, Missed = 0, OnTrucks = 0, Fans = 0;
+	TMap<int32, FIntPoint> FansByWheel; // her wheel (1 on) -> fans laid (X), and with no panel there (Y)
 	double TraceBudget = 0.0; // traces allowed (at most 900 a second)
 	double OpenBudget = 0.0;
 	double SweepClock = 0.0;

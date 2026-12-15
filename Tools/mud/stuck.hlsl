@@ -56,9 +56,9 @@ for (int k = 0; k < 3; ++k)
     // Its tail, from where it struck to its blob: a point, thin and broken where it first touched, thickening as
     // the mud piled up ahead of the slide; its width wanders (n1) and its line wavers a little, as wet mud slides.
     float t = saturate((x - sx) / max(0.001, hx - sx));
-    // (Wide where it meets the blob, about two thirds of the blob's width, tapering hard back to a point where it
+    // (Wide where it meets the blob, about half the blob's width, tapering hard back to a point where it
     // struck: never one thickness of line.)
-    float tw = lerp(0.03, 0.42, pow(t, 1.8)) * lerp(0.7, 1.3, n1);
+    float tw = lerp(0.025, 0.3, pow(t, 1.8)) * lerp(0.7, 1.3, n1);
     float wav = (n1 - 0.5) * 0.25 * (1.0 - t);
     float dt = (x >= sx - 0.1 && x <= hx) ? abs(y - wav) / max(0.02, tw) : 9.0;
     float d = min(db, dt) + (n2 - 0.5) * 0.5;
@@ -95,7 +95,7 @@ float op = saturate(cover0 * (0.45 + 0.8 * thick));
 // Wet: dark, glossy peat-brown; drying to a dull crust (lighter, not pale: 0.17.0's pale rims read as rust).
 // (Wet mud on a painted panel reads dark against it from 6 m: the 0.17.0 fans read khaki, near the paint.)
 float3 wetCol = float3(0.045, 0.031, 0.019);
-float3 dryCol = float3(0.20, 0.150, 0.100);
+float3 dryCol = float3(0.15, 0.110, 0.072); // (still darker than her paint: 0.17.0's fans read tan on the Gunner's green)
 float3 col = lerp(dryCol, wetCol, wet);
 col *= lerp(0.85, 1.1, hgt[0]);
 float rough = lerp(0.92, 0.72, wet); // (wet, a dull sheen: at 0.5 the sun off it read pale khaki on her side)

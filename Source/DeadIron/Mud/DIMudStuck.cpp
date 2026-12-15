@@ -193,18 +193,17 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	const double R0 = R * FMath::Lerp(1.02, 1.5, FMath::FRand());
 	FVector At = Hub + Dir * R0;
 	if (At.Z < 3.0) return;
-	// (The panel is looked for 20 cm out along it, where most of its line lies: its start at the tyre's edge is
-	// often under her wing, where only her frame is.)
-	const FVector Probe = At + Dir * 20.0;
-	// (Its plane: the panel actually there, beside the wheel at that height and along her: her outermost part
-	// whose bounds hold that point along and up (a wing, the bed's side, a locker, her shell), not her coat box,
-	// whose face is set by her wheels and mirrors, wider than her body. Nothing of hers there: no streak, not one
-	// hanging in the air.)
-	double PanelX = -1e30;
+	// (Its plane: the panels actually there along its line, looked for near its start (8 cm out) and near its end
+	// (35 cm out): at each, her outermost part whose bounds hold that point along and up (a wing, the bed's side, a
+	// locker, her shell), not her coat box, whose face is set by her wheels and mirrors, wider than her body. A line
+	// crossing from her wing onto her bed's side (6 cm apart on the Gunner) is drawn on both: its decal set between
+	// them, deep enough to reach each. Nothing of hers at either: no streak, not one hanging in the air.)
+	TArray<UStaticMeshComponent*> Meshes;
+	Truck->GetComponents<UStaticMeshComponent>(Meshes);
+	const FTransform ToDesign = F.Inverse();
+	auto PanelAt = [&](const FVector& Probe)
 	{
-		TArray<UStaticMeshComponent*> Meshes;
-		Truck->GetComponents<UStaticMeshComponent>(Meshes);
-		const FTransform ToDesign = F.Inverse();
+		double Best = -1e30;
 		for (UStaticMeshComponent* C : Meshes)
 		{
 			if (!C || !C->IsVisible() || !C->GetStaticMesh() || Truck->IsWheelMesh(C)) continue;
@@ -212,18 +211,25 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 			const FBox B = C->GetStaticMesh()->GetBoundingBox().TransformBy(C->GetComponentTransform() * ToDesign);
 			if (Probe.Y < B.Min.Y - 2.0 || Probe.Y > B.Max.Y + 2.0 || Probe.Z < B.Min.Z - 2.0 || Probe.Z > B.Max.Z + 2.0) continue;
 			const double Face = Out > 0 ? B.Max.X : -B.Min.X;
-			// (On her side of her middle, and not her wheel's own width out: a part reaching past the tyre is a
-			// step or a mirror arm, not a panel.)
+			// (On her side of her middle, and not past her coat box: a part reaching past the tyre is a step or a
+			// mirror arm, not a panel.)
 			if (Face <= 0.0 || Face > FMath::Abs(SideX)) continue;
-			PanelX = FMath::Max(PanelX, Face);
+			Best = FMath::Max(Best, Face);
 		}
-	}
-	if (PanelX < 0.0)
+		return Best;
+	};
+	const double Near = PanelAt(At + Dir * 8.0), Far = PanelAt(At + Dir * 35.0);
+	FIntPoint& Tally = FansByWheel.FindOrAdd(WheelNo);
+	if (Near < 0.0 && Far < 0.0)
 	{
 		++SkippedOther;
+		++Tally.Y;
 		return;
 	}
-	At.X = Out * (PanelX + 2.0);
+	const double Lo = Near < 0.0 ? Far : (Far < 0.0 ? Near : FMath::Min(Near, Far));
+	const double Hi = FMath::Max(Near, Far);
+	++Tally.X;
+	At.X = Out * (0.5 * (Lo + Hi) + 1.0);
 	// As fast along her as the tread threw it: what slides it on (MudStreak), less what the air and her face took.
 	const double TreadMs = FMath::Abs(Wheel.Spin) * Wheel.Radius;
 	// (At least 35 cm of streak: a blob of a wheel's mud thrown up her side slides on; the slide's own sums, solved
@@ -254,9 +260,9 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	S.VelRel = ToV3(RootT.InverseTransformVectorNoScale(VW));
 	S.Truck = uint64(Truck->GetUniqueID());
 	S.HeightM = At.Z / 100.0;
-	// (6 cm either way of the panel's face: deeper, one box wrapped a rail and the panel above it as one sheet, and
-	// cut into her cab door at a graze.)
-	S.DepthCm = 6.0;
+	// (5 cm either way of the panels' faces, at most 10: deeper, one box wrapped a rail and the panel above it as one
+	// sheet, and cut into her cab door at a graze.)
+	S.DepthCm = FMath::Min(10.0, 0.5 * (Hi - Lo) + 5.0);
 	S.bOpen = false;
 	++OnTrucks;
 	++Fans;
@@ -397,6 +403,8 @@ FString FDIMudStuck::Describe() const
 {
 	int32 OnTrucksNow = 0;
 	for (const FMudSplat& K : Model.Splats()) OnTrucksNow += K.Truck ? 1 : 0;
-	return FString::Printf(TEXT("stuck: %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d fanned from wheels (%d too close to another, not laid), %d thickened, %d ground, %d skipped, %d over budget)%s"), Decals.Num(),
+	FString ByWheel;
+	for (const auto& It : FansByWheel) ByWheel += FString::Printf(TEXT(" w%d %d laid/%d no panel"), It.Key, It.Value.X, It.Value.Y);
+	return FString::Printf(TEXT("stuck: fans by wheel:%s; %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d fanned from wheels (%d too close to another, not laid), %d thickened, %d ground, %d skipped, %d over budget)%s"), *ByWheel, Decals.Num(),
 		OnTrucksNow, Model.Added(), OnTrucks, Fans, Model.Crowded(), Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
 }
