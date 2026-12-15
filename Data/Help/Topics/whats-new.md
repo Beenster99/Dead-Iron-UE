@@ -22,6 +22,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Drawbar trailers** bind at their turntable's lock instead of swinging out sideways ([[low-trailer]]). A car or small truck drives up the car transporter's skids without catching ([[car-trailer]]).
 - **The Carrier comes with its lashing rings**, and ratchet straps work on its deck ([[carrier-deck]]).
 - **Rain stays out of cabs**, and no more sheets of water running down trucks ([[weather]]). Shed corners no longer go black by day.
+- **Priming and painting finish by themselves at 90 %**, as blasting does ([[blast-and-paint]]).
 - Engine starts run straight on into the idle; found trucks no longer boil dry; the radiator cap says so when you have water in hand; the Scout's rear work lamps sit on its roof, facing back; blasting, primer and paint show on dented panels and over old paint.
 
 ## 0.17.0 (build 38, 15 December 2026)
