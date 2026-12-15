@@ -15,6 +15,8 @@ Steps:
 - shell: the fuel tank's filler neck moved 0.28 m back along the tank, out from under the frame crossmember
   over the tank's front strap (the person: "the petrol cap ... is clipped by the frame of the bed").
   Data/Fix/works.json `surveyor.filler` moves with it (sim frame: +z is back).
+- fixed: the static A-frame jib on her bed taken off; the hydraulic jib (upg_surveyorJib) is standard on the
+  Surveyor III instead (upgrades.json `standard`, vehicle.json addon false; the person's card, 15 Dec 2026).
 
 Frames as vehicle.json's (glTF: x her left, y up, z forward), a part's glb about its pivot.
 """
@@ -106,10 +108,39 @@ def move_in_box(g, bin_, piv, box, by):
     return moved
 
 
+def drop_in_boxes(g, bin_, piv, boxes):
+    """Drop every piece lying wholly inside one of the boxes (design frame), in place: the index list is
+    rewritten without its triangles (their vertices stay in the buffer, unused). Returns how many."""
+    dropped = 0
+    for prim in g['meshes'][0]['primitives']:
+        pos = accessor(g, bin_, prim['attributes']['POSITION']).astype(np.float64)
+        ai = prim['indices']
+        idx = accessor(g, bin_, ai)
+        tri = idx.astype(np.int64).reshape(-1, 3)
+        keep = np.ones(len(tri), bool)
+        for ts in pieces(pos, tri):
+            d = pos[np.unique(tri[ts].reshape(-1))] + piv
+            if any((d >= np.array(lo)).all() and (d <= np.array(hi)).all() for lo, hi in boxes):
+                keep[ts] = False
+                dropped += 1
+        if keep.all():
+            continue
+        a = g['accessors'][ai]
+        v = g['bufferViews'][a['bufferView']]
+        off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        new = tri[keep].reshape(-1).astype(idx.dtype)
+        old_len = idx.nbytes
+        bin_[off:off + old_len] = new.tobytes() + b'\0' * (old_len - new.nbytes)
+        a['count'] = int(new.size)
+    return dropped
+
+
 def step_shell():
     g, bin_ = base_glb('shell')
     n = move_in_box(g, bin_, pivot('shell'), NECK_BOX, (0.0, 0.0, -NECK_BACK))
     assert n >= 1, "the filler neck wasn't found"
+    k = drop_in_boxes(g, bin_, pivot('shell'), A_FRAME_SHELL)
+    assert k == 3, 'the A-frame jib legs and braces were not found (%d)' % k
     print('shell: %d pieces of the filler neck moved %.2f m back' % (n, NECK_BACK))
     return {'shell': (g, bin_)}
 
@@ -134,11 +165,35 @@ def neck_moved(g, bin_):
         d = accessor(g, bin_, prim['attributes']['POSITION']).astype(np.float64) + piv
         n_old += int(((d >= lo) & (d <= hi)).all(axis=1).sum())
         n_new += int(((d >= lo + back) & (d <= hi + back)).all(axis=1).sum())
-    return n_new > 20 and n_old < n_new // 4
+    return n_new > 20 and n_old < n_new // 4 and drop_in_boxes(g, bytearray(bin_), piv, A_FRAME_SHELL) == 0
 
 
-STEPS = [step_shell]
-CHECKS = {'shell': neck_moved}
+# The static A-frame jib Dead Iron drew on her bed (mast, back stays to the locker roof, its rope and head
+# sheave): the hydraulic jib (upg_surveyorJib) comes fitted instead (the person's card, 15 Dec 2026 17:21).
+A_FRAME = [((-0.95, 2.29, -4.60), (0.95, 3.75, -1.43)),     # (fixed) back stays to the locker roof
+           ((-0.02, 1.89, -4.57), (0.02, 3.86, -2.03)),     # (fixed) its rope
+           ((-0.04, 3.58, -4.69), (0.04, 3.85, -4.41)),     # (fixed) head sheave
+           ((-1.06, 1.46, -2.81), (-0.84, 1.58, -2.59)),    # (fixed) the legs' foot brackets on the bed
+           ((0.84, 1.46, -2.81), (1.06, 1.58, -2.59))]
+A_FRAME_SHELL = [((-1.01, 1.43, -4.60), (1.01, 3.76, -2.65)),   # (shell) its two legs to the head
+                 ((-0.63, 2.22, -3.39), (0.63, 2.29, -3.31)),   # (shell) its cross braces
+                 ((-0.31, 2.96, -4.00), (0.31, 3.04, -3.92))]
+
+
+def step_fixed():
+    g, bin_ = base_glb('fixed')
+    n = drop_in_boxes(g, bin_, pivot('fixed'), A_FRAME)
+    assert n == 5, 'the A-frame jib was not found (%d pieces)' % n
+    print('fixed: %d pieces of the static A-frame jib taken off' % n)
+    return {'fixed': (g, bin_)}
+
+
+def a_frame_gone(g, bin_):
+    return drop_in_boxes(g, bytearray(bin_), pivot('fixed'), A_FRAME) == 0
+
+
+STEPS = [step_shell, step_fixed]
+CHECKS = {'shell': neck_moved, 'fixed': a_frame_gone}
 
 
 def main():

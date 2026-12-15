@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 653466,
+ "triangles": 653266,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -2497,7 +2497,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 76742,
+   "triangles": 76630,
    "pivot": [
     0,
     0,
@@ -5711,7 +5711,7 @@
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 3388,
+   "triangles": 3300,
    "pivot": [
     0,
     0,
@@ -19876,7 +19876,7 @@
    "on": [],
    "under": [],
    "open": false,
-   "addon": true,
+   "addon": false,
    "upgrade": "surveyorJib",
    "point": "rear",
    "pointLabel": "chassis rear",

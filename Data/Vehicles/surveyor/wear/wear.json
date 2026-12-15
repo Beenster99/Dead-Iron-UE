@@ -302,11 +302,11 @@
    "src": "7bfe8ca3747f2230"
   },
   "fixed": {
-   "area_m2": 92.8746,
-   "cover": 0.477,
-   "glb": "9f6a928d3882e2ba",
+   "area_m2": 91.4649,
+   "cover": 0.476,
+   "glb": "2f461a73a01e12cd",
    "res": 4096,
-   "src": "6b25461740b352cb"
+   "src": "1b79a0b07fc84cb5"
   },
   "fixtures": {
    "area_m2": 6.7717,
@@ -890,11 +890,11 @@
    "src": "e72abbbb269c0a35"
   },
   "shell": {
-   "area_m2": 17.5264,
-   "cover": 0.464,
-   "glb": "fe13708cead17ac2",
+   "area_m2": 15.1393,
+   "cover": 0.462,
+   "glb": "2820cb9e562277ff",
    "res": 2048,
-   "src": "d6c30dfebbf22062"
+   "src": "8c84358d882e0eb4"
   },
   "shoes0": {
    "area_m2": 0.3313,
