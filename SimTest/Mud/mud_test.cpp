@@ -536,7 +536,7 @@ void StuckOnTrucks()
 	Fk.VelRel = V3(-150, 0, -600);
 	for (int I = 0; I < 8; ++I)
 	{
-		Fk.At = V3(0, 0.5 * I, 0);
+		Fk.At = V3(0, 10.0 * I, 0);
 		Fans.Add(Fk);
 	}
 	SIMTEST_CHECK(Fans.Splats().size() == 5 && Fans.Merged() == 0, "fanned streaks never merge, and keep to their own share");
@@ -545,7 +545,7 @@ void StuckOnTrucks()
 	Fk.BlotCm = 5.0;
 	for (int I = 0; I < 8; ++I)
 	{
-		Fk.At = V3(0, 50 + 0.5 * I, 0);
+		Fk.At = V3(0, 200 + 10.0 * I, 0);
 		Fans.Add(Fk);
 	}
 	int Firsts = 0;
@@ -557,6 +557,8 @@ void StuckOnTrucks()
 	}
 	SIMTEST_CHECK(Fans.Splats().size() == 10 && Firsts == 5, "each wheel keeps its own share of fans");
 	SIMTEST_CHECK(Wide, "a fan's blob is as wide as it was given");
+	Fk.At = V3(0, 272, 0);
+	SIMTEST_CHECK(Fans.Add(Fk) == 0 && Fans.Crowded() == 1, "a fan isn't laid over another of the same wheel's");
 	S.WashSplat(Big, 0.5);
 	SIMTEST_CHECK(S.Find(Big) && S.Find(Big)->Wet == 1.0, "the washer's jet thins one and soaks it");
 }

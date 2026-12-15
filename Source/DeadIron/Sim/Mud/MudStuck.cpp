@@ -43,6 +43,15 @@ int FMudStuck::Add(const FMudStrike& S)
 	const V3 N = S.Normal.Normalized();
 	const V3 Head = S.At + St.Along * St.LengthCm;
 	const double Mass = S.Kind == EMudBit::Clod ? 0.55 : (S.Kind == EMudBit::Glob ? 0.38 : 0.18);
+	// A fan from a wheel: not laid over another of that wheel's (its lines stay apart, as the reference's).
+	if (S.bFan)
+		for (const FMudSplat& K : Kept)
+			if (K.bFan && K.Truck == S.Truck && K.Wheel == S.Wheel &&
+				((K.Head() - Head).LengthSq() < Cfg.FanGapCm * Cfg.FanGapCm || (K.At - S.At).LengthSq() < Cfg.FanGapCm * Cfg.FanGapCm))
+			{
+				++CrowdedCount;
+				return 0;
+			}
 	// Close to one already there, on the same thing and the same face: that one thickens, and spreads a little.
 	for (int I = S.bFan ? -1 : int(Kept.size()) - 1; I >= 0; --I)
 	{

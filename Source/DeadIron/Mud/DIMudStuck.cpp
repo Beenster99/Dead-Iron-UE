@@ -224,19 +224,19 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	At.X = Out * (PanelX + 2.0);
 	// As fast along her as the tread threw it: what slides it on (MudStreak), less what the air and her face took.
 	const double TreadMs = FMath::Abs(Wheel.Spin) * Wheel.Radius;
-	// (At least 25 cm of streak: a blob of a wheel's mud thrown up her side slides on; the slide's own sums, solved
+	// (At least 35 cm of streak: a blob of a wheel's mud thrown up her side slides on; the slide's own sums, solved
 	// for its speed. Not past the longest.)
 	const EMudBit Bit = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
 	const double Share = Bit == EMudBit::Clod ? MudStreakConfig::ClodShare : (Bit == EMudBit::Glob ? MudStreakConfig::GlobShare : MudStreakConfig::SprayShare);
-	const double LeastMs = FMath::Sqrt(25.0 / (MudStreakConfig::Slide * Share) + MudStreakConfig::FromMs * MudStreakConfig::FromMs);
+	const double LeastMs = FMath::Sqrt(35.0 / (MudStreakConfig::Slide * Share) + MudStreakConfig::FromMs * MudStreakConfig::FromMs);
 	const double AlongMs = FMath::Clamp(FMath::Max(TreadMs * FMath::Lerp(0.7, 1.0, FMath::FRand()), LeastMs), 0.0, 14.0);
 	FMudStrike S;
 	S.Kind = Bit;
 	S.SizeCm = SizeCm * 0.5;
-	// (Its blob 2-5 cm in radius (1.5-3 cm spray), whatever the bit's size: seen from a few metres, not a pixel or
+	// (Its blob 1.5-3.5 cm in radius (1-2 cm spray), whatever the bit's size: seen from a few metres, not a pixel or
 	// two wide (the person: "1 pixel is not enough for a streak"), but a drop at the end of a line, not a blot with
 	// a run under it. Its tail tapers back from it to a point in M_MudStuck.)
-	S.BlotCm = Bit == EMudBit::Spray ? FMath::Lerp(1.5, 3.0, FMath::FRand()) : FMath::Lerp(2.0, 5.0, FMath::FRand());
+	S.BlotCm = Bit == EMudBit::Spray ? FMath::Lerp(1.0, 2.0, FMath::FRand()) : FMath::Lerp(1.5, 3.5, FMath::FRand());
 	S.bFan = true;
 	S.Wheel = WheelNo;
 	S.Surface = uint64(RootP->GetUniqueID());
@@ -395,6 +395,6 @@ FString FDIMudStuck::Describe() const
 {
 	int32 OnTrucksNow = 0;
 	for (const FMudSplat& K : Model.Splats()) OnTrucksNow += K.Truck ? 1 : 0;
-	return FString::Printf(TEXT("stuck: %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d fanned from wheels, %d thickened, %d ground, %d skipped, %d over budget)%s"), Decals.Num(),
-		OnTrucksNow, Model.Added(), OnTrucks, Fans, Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
+	return FString::Printf(TEXT("stuck: %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d fanned from wheels (%d too close to another, not laid), %d thickened, %d ground, %d skipped, %d over budget)%s"), Decals.Num(),
+		OnTrucksNow, Model.Added(), OnTrucks, Fans, Model.Crowded(), Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
 }
