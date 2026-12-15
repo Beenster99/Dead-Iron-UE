@@ -71,6 +71,16 @@ private:
 	static constexpr double PadLenCm = 24000.0, PadWideCm = 10000.0, PadUpCm = 3000.0;
 	double EasedThrottle(double Want) const;   // a driver's foot: eased off while her wheels spin
 
+	// Her filler caps, necks and dipstick while she drives: each one's place in her own frame, read after every
+	// actor has ticked (as it is drawn), frame to frame; the most any moved (cm). (0.17.0, the person: "all of the
+	// caps (Petrol, water, oil) move about when I drive the vehicle".)
+	TMap<TWeakObjectPtr<const USceneComponent>, FVector> CapWas;
+	double CapMostCm = 0;
+	int32 CapPieces = 0, CapFrames = 0;
+	FString CapWorst;
+	FDelegateHandle CapHook;
+	void CapsAfterTick(UWorld* W, ELevelTick Kind, float Dt);
+
 	UFUNCTION()
 	void OnParkedGone(AActor* Gone);
 	void Go(EStage Next);

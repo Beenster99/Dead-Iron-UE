@@ -332,6 +332,14 @@ void UDIFillerLook::Draw(FFiller& Fl, const FDIFixView& V)
 	}
 }
 
+void UDIFillerLook::ShownOnHer(TArray<const USceneComponent*>& Out) const
+{
+	for (const FFiller& Fl : Fillers)
+		for (const USceneComponent* C : {static_cast<const USceneComponent*>(Fl.Cap), static_cast<const USceneComponent*>(Fl.Hole), static_cast<const USceneComponent*>(Fl.Floor), static_cast<const USceneComponent*>(Fl.Rim)})
+			if (C && C->IsVisible()) Out.Add(C);
+	if (DipRoot && DipRoot->IsVisible()) Out.Add(DipRoot);
+}
+
 void UDIFillerLook::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);

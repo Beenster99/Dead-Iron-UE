@@ -1,5 +1,7 @@
 #include "Vehicle/DIChaosDriveTest.h"
 
+#include "Fix/DIFillerLook.h"
+
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -63,8 +65,48 @@ void ADIChaosDriveTest::Quit()
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
+void ADIChaosDriveTest::CapsAfterTick(UWorld* W, ELevelTick Kind, float Dt)
+{
+	if (W != GetWorld() || Stage != EStage::Drive) return;
+	const ADITruck* T = Truck.Get();
+	const UDIFillerLook* L = T ? T->FindComponentByClass<UDIFillerLook>() : nullptr;
+	const USceneComponent* Root = T ? T->GetRootComponent() : nullptr;
+	if (!L || !Root || !T->SimState() || FMath::Abs(T->SimState()->Speed) * 3.6 < 5.0)
+	{
+		CapWas.Reset();
+		return;
+	}
+	TArray<const USceneComponent*> On;
+	L->ShownOnHer(On);
+	const FTransform Her = Root->GetComponentTransform();
+	CapPieces = FMath::Max(CapPieces, On.Num());
+	if (On.Num() > 0) CapFrames++;
+	TMap<TWeakObjectPtr<const USceneComponent>, FVector> Now;
+	for (const USceneComponent* C : On)
+	{
+		const FVector Rel = Her.InverseTransformPositionNoScale(C->GetComponentLocation());
+		Now.Add(C, Rel);
+		if (const FVector* Was = CapWas.Find(C))
+		{
+			const double D = FVector::Dist(*Was, Rel);
+			if (D > CapMostCm)
+			{
+				CapMostCm = D;
+				CapWorst = C->GetName();
+			}
+		}
+	}
+	CapWas = MoveTemp(Now);
+}
+
 void ADIChaosDriveTest::Go(EStage Next)
 {
+	// (Left the drive another way, say she fell through: the caps' watch ends with it.)
+	if (Next != EStage::Drive && CapHook.IsValid())
+	{
+		FWorldDelegates::OnWorldPostActorTick.Remove(CapHook);
+		CapHook.Reset();
+	}
 	Stage = Next;
 	bEntered = false;
 	StageAt = Age;
@@ -514,6 +556,14 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 
 	case EStage::Drive:
 	{
+		if (!CapHook.IsValid())
+		{
+			CapWas.Reset();
+			CapMostCm = 0;
+			CapPieces = CapFrames = 0;
+			CapWorst.Reset();
+			CapHook = FWorldDelegates::OnWorldPostActorTick.AddUObject(this, &ADIChaosDriveTest::CapsAfterTick);
+		}
 		if (!Watch()) return;
 		const DeadIronSim::VehicleSpec& Sp = Truck->Sim()->Spec();
 		const int32 Top = FMath::Max(1, int32(Sp.Gearbox.Gears.size()) - 2);
@@ -571,6 +621,17 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		else if (Shifts < 1 && Top > 1) Fail(Step(TEXT("drive")), TEXT("never changed up: ") + N);
 		else if (Truck->UsesPhysicsBody() && (AgreeAll == 0 || AgreeBad > AgreeAll / 10)) Fail(Step(TEXT("drive")), TEXT("her body and her sim disagree: ") + N);
 		else Pass(Step(TEXT("drive")) + TEXT(" (") + N + TEXT(")"));
+		// Her caps rode with her: none moved over 0.5 cm in her frame from one frame to the next.
+		FWorldDelegates::OnWorldPostActorTick.Remove(CapHook);
+		CapHook.Reset();
+		{
+			const FString C = FString::Printf(TEXT("%d pieces over %d frames over 5 km/h, the most one moved in her frame %.2f cm a frame%s"), CapPieces, CapFrames, CapMostCm,
+				CapWorst.IsEmpty() ? TEXT("") : *(TEXT(" (") + CapWorst + TEXT(")")));
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s caps: %s"), *Kinds[KindAt].ToString(), *C);
+			if (CapPieces == 0 || CapFrames < 10) { UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s caps: none drawn on her to judge"), *Kinds[KindAt].ToString()); }
+			else if (CapMostCm > 0.5) Fail(Step(TEXT("caps")), TEXT("her caps moved about as she drove: ") + C);
+			else Pass(Step(TEXT("caps")) + TEXT(" (") + C + TEXT(")"));
+		}
 		PitchAt = Pitch();
 		PitchMost = 0;
 		BrakeFromKmh = FMath::Abs(S->Speed) * 3.6;
