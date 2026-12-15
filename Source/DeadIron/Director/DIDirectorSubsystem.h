@@ -30,6 +30,7 @@
 #include "Radio/Despatcher.h"
 #include "Radio/DIRadioState.h"   // (FDIRadioCall: held by value in SavedCalls)
 #include "Chart/PaperMap.h"
+#include "Chart/Grid.h"
 #include "Sim/Vehicle/VecMath.h"
 // (Whole: the generated code deletes GroundView, so its type must be complete here.)
 #include "Sim/Director/EstateDirectorGround.h"
@@ -71,6 +72,8 @@ public:
 	const DeadIronDirector::Features& MapFeatures() const { return Feat; }
 	const DeadIronChart::Sheet& Sheet() const { return Printed; }
 	UTexture2D* SheetTexture() const { return SheetTex; }
+	// The map's National Grid (the pack's origin): grid references on the paper map (Sim/Chart/Grid).
+	const DeadIronChart::Grid& MapGrid() const { return GridFrame; }
 	// Where the yard is (sim metres).
 	DeadIronDirector::Point Yard() const { return Feat.Yard; }
 
@@ -135,6 +138,7 @@ private:
 	float Waited = 0.f, StepClock = 0.f, GuestWaited = 0.f;
 	DeadIronDirector::Features Feat;
 	DeadIronChart::Sheet Printed;
+	DeadIronChart::Grid GridFrame;
 	UPROPERTY() TObjectPtr<UTexture2D> SheetTex;
 	TUniquePtr<DeadIronDirector::FEstateDirectorGround> GroundView;
 	DeadIronDirector::Director Dir;

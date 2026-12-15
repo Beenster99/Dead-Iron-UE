@@ -66,6 +66,24 @@ lit from the north-west, contours every 10 m (every fifth heavier), plantations,
 road. `Chart/SDIChart` draws it with the kilometre grid, named places, the wedges, bearings, found trucks, board
 places, pencil marks and the players over it. The compass (the way you face in degrees) is in the panel's side.
 
+### Grid references and the ruler
+
+The map is drawn on the Ordnance Survey's **National Grid** (`Sim/Chart/Grid`, SimTest `chart_grid_test`). Every
+pack's `estate_ground.json` names its `origin` (National Grid metres of sim 0, 0); a place's easting is `e + x` and
+its northing `n - z`, in the game's metres (so on a shortened baked map the squares are the kilometres you drive,
+not the real ones). The estate is square NR: the field's middle is NR 740 320, the yard NR 770 338. A pack with
+no origin gets a plain grid from 0, 0 and no letters.
+
+- Kilometre lines are numbered on all four edges with their two figures, as on an OS sheet (69 to 79 across the
+  estate, 27 to 37 up it); zoomed in to under about 2 km across, the 100 m lines show faintly between them
+  (`LineStep`). The 100 km square's letters sit in the bottom-left corner.
+- Under the map: the 8-figure reference under the pointer. In the side panel: where you stand.
+- **Measure** turns clicks on the map into a ruler (each player's own, not shared like pencil marks): each click
+  adds a point, each leg is labelled with its length and grid bearing, the whole line with its total; right click
+  takes the last point off, **Measure from me** starts a new line where you stand, **Clear ruler** rubs it out.
+  While measuring, a faint line runs on to the pointer and the readout gives the length to there. Drag and wheel
+  still move and zoom the map. Lengths read in metres, kilometres past 1 km, and miles in brackets past 400 m.
+
 ## Other channels
 
 Other areas put a page of their own on the CB through `Radio/DIRadioPages.h` (as the noticeboard's pages go through
