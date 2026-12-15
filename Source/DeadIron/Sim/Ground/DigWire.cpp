@@ -189,6 +189,7 @@ std::vector<std::vector<uint8_t>> EncodeSnapshot(const FDigMap& Host, size_t Max
 		W.U8('S');
 		W.U8(Version);
 		W.Var(Host.Epoch);
+		W.Var(static_cast<uint64_t>(Host.WornWet()));
 		// Every op issued so far is already in the tiles, those still in the outbox too: the receiver
 		// skips them when their delta comes.
 		W.Var(Host.OpsIssued);
@@ -214,16 +215,18 @@ bool FDigReceiver::OnSnapshot(const uint8_t* Data, size_t Size)
 	FReader R{Data, Data + Size};
 	if (R.U8() != 'S' || R.U8() != DigWire::Version) return false;
 	const uint32_t Epoch = static_cast<uint32_t>(R.Var());
+	const uint64_t Wear = R.Var();
 	const uint64_t Seq = R.Var();
 	const uint64_t Index = R.Var();
 	const uint64_t Chunks = R.Var();
 	const uint64_t Tiles = R.Var();
-	if (!R.bOk || Chunks == 0 || Index >= Chunks) return false;
+	if (!R.bOk || Chunks == 0 || Index >= Chunks || Wear >= uint64_t(IWornGround::Levels)) return false;
 	if (Index == 0)
 	{
 		// A new load: the copy starts again from nothing.
 		Map.Clear();
 		Map.Epoch = Epoch;
+		Map.LoadWornWet(static_cast<int>(Wear));
 		LoadingEpoch = Epoch;
 		Next = Seq;
 		bLoading = true;
@@ -302,7 +305,7 @@ bool FDigReceiver::ApplyDelta(const uint8_t* Data, size_t Size)
 	{
 		FDigOp Op;
 		const uint8_t Kind = R.U8();
-		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Slump)) return false;
+		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Wear)) return false;
 		Op.Kind = static_cast<FDigOp::EKind>(Kind);
 		if (Op.Kind == FDigOp::EKind::Forget)
 			Op.Key = R.Zig();

@@ -30,6 +30,7 @@
 #pragma once
 
 #include "Ground/DigConfig.h"
+#include "Ground/WornGround.h"
 #include "Vehicle/Ground.h"
 
 #include <array>
@@ -57,7 +58,8 @@ struct FDigOp
 		Work = 5,   // worked ground: the work cell holding (Xc, Zc) cm is now `Code` (0..255) churned
 		Settle = 6, // worked ground: every work cell settles by `Code` steps (dry weather)
 		Plough = 7, // deep mud: a tyre pressed to `Code` steps at (Xc, Zc) cm, its mud pushed aside and ahead; `Key` packs heading, wetness, half width and half length (DigMap.cpp PackPlough)
-		Slump = 8   // deep mud: tile `Key` slumps; `Code` = steepest step kept (low byte, in steps) and passes (high byte)
+		Slump = 8,  // deep mud: tile `Key` slumps; `Code` = steepest step kept (low byte, in steps) and passes (high byte)
+		Wear = 9    // worn ways: the wear level (WornGround.h) is now `Code`
 	};
 	EKind Kind = EKind::Press;
 	int32_t Xc = 0;
@@ -183,6 +185,25 @@ public:
 	/** Work cells along a tile's side (8 m tile / WorkCell). */
 	int WorkSide() const { return WorkN; }
 
+	// ---- Worn ways (WornGround.h; Docs/Ground.md "Worn ways") ---------------------------------
+
+	/**
+	 * The ruts the map's ways were worn with before play (not owned: it must outlive its use here; null for
+	 * none). Ground no wheel has touched reads as worn; a tile starts from it when first made, so every rule
+	 * above (pressing, ploughing, levelling, slumping) works on the worn ground as on any other. Set it before
+	 * play, the same on every machine.
+	 */
+	void SetWorn(const IWornGround* InWorn);
+	const IWornGround* Worn() const { return WornPtr; }
+	/** The wear level now (0 as worn .. IWornGround::Levels - 1 waterlogged). */
+	int WornWet() const { return WornLevel; }
+	/** Host: the ground's wetness says a new wear level. Untouched worn ground (in tiles too) takes it; recorded in `Outbox`. */
+	void SetWornWet(int Level);
+	/** The wear level for the ground's wetness (0..1): the same thresholds as the weather's words ("very wet" from 0.65). */
+	static int WornLevelOf(double Wetness, int Now = -1);
+	/** A copy's own level, as a joining player's snapshot says it (no op). */
+	void LoadWornWet(int Level);
+
 	// ---- Replaying (client) --------------------------------------------------------------------
 
 	/** Replays one op from the host's `Outbox`. Returns whether the map changed. */
@@ -237,6 +258,11 @@ private:
 	};
 
 	FTile* Find(int TileI, int TileJ) const;
+	/** The worn ground at grid point (i, j), in steps (0 with no worn ways), at wear level `Level`. */
+	int WornSteps(int I, int J, int Level) const;
+	/** A new tile starts as the worn ground. */
+	void Seed(FTile& T, int TileI, int TileJ) const;
+	bool ApplyWear(int Level);
 	FTile& Make(int TileI, int TileJ);
 	int Change(int I, int J) const;
 	bool ApplyPress(int32_t Xc, int32_t Zc, int Units);
@@ -268,5 +294,7 @@ private:
 	// Deep mud: tiles still settling, in the order they were unsettled; the host slumps them round robin from SlumpNext.
 	std::vector<int64_t> Unsettled;
 	size_t SlumpNext = 0;
+	const IWornGround* WornPtr = nullptr;
+	int WornLevel = 0;
 };
 } // namespace DeadIronSim

@@ -510,7 +510,7 @@ void WorkedGround()
 	Host.Settle(10);
 	SIMTEST_CHECK(Host.Outbox.size() == Before, "nothing worked: nothing sent");
 	// A malformed op kind is refused.
-	std::vector<uint8_t> Bad = {'D', DigWire::Version, 0, 0, 1, 9, 0, 0, 0};
+	std::vector<uint8_t> Bad = {'D', DigWire::Version, 0, 0, 1, 10, 0, 0, 0};
 	FDigMap Other(C);
 	FDigReceiver Ox(Other);
 	Ox.OnSnapshot(DigWire::EncodeSnapshot(Other)[0]);
@@ -704,6 +704,102 @@ void WheelOnDugGround()
 	SIMTEST_CHECK(Hi - Lo > 0.15 && Lo > 0.7 && Hi < 1.3, "the soil firmer and softer along a rut: its floor uneven");
 }
 
+/** A way's worn ground for the tests: a trough along z down x = 2 (10 cm), a ridge beside it, shallower wetter. */
+struct FFakeWorn final : IWornGround
+{
+	double Change(double X, double Z, int Wet) const override
+	{
+		if (X < 0.5 || X > 3.5 || Z < 0 || Z > 16) return 0.0;
+		const auto Bump = [](double U) { return std::fabs(U) >= 1 ? 0.0 : (1 - U * U) * (1 - U * U); };
+		const double K = 1.0 - 0.15 * Wet;
+		return -0.1 * Bump((X - 2.0) / 0.5) * (0.6 + 0.4 * K) + 0.03 * K * Bump((X - 2.9) / 0.25);
+	}
+	bool AnyIn(double X0, double Z0, double X1, double Z1) const override { return X1 >= 0.5 && X0 <= 3.5 && Z1 >= 0 && Z0 <= 16; }
+};
+
+void WornWays()
+{
+	SIMTEST_SECTION("Worn ways (Docs/Ground.md): the ways start worn; ruts, wire and wear level work on them");
+	FDigConfig C;
+	C.bWork = true;
+	C.bDeep = true;
+	C.MaxSteps = 600;
+	FFakeWorn Worn;
+	FDigMap Host(C);
+	Host.SetWorn(&Worn);
+	const double Unit = C.Unit;
+	// Untouched ground reads as worn: no tile made, nothing sent.
+	SIMTEST_CHECK(Host.Size() == 0 && Host.Outbox.empty(), "no tile and no op for the worn ground itself");
+	SIMTEST_NEAR(Host.DepthAt(2.0625, 8.0625), -Worn.Change(2.0625, 8.0625, 0), Unit, "the trough's floor reads as worn (10 cm)");
+	SIMTEST_NEAR(Host.HeightAt(2.0625, 8.0625), Worn.Change(2.0625, 8.0625, 0), Unit, "and its height below the survey");
+	SIMTEST_CHECK(Host.HeightAt(2.9375, 8.0625) > 0.02, "the ridge beside it stands up");
+	SIMTEST_CHECK(Host.DepthAt(6.0, 8.0) == 0 && Host.HeightAt(6.0, 8.0) == 0, "off the way: the survey");
+	SIMTEST_CHECK(Host.AnyIn(1.0, 1.0, 2.0, 2.0) && !Host.AnyIn(10, 10, 12, 12), "AnyIn sees the way (so the drawing shows it)");
+	// SampleChange agrees with HeightAt at the grid's points.
+	{
+		const int I0 = Host.GridOf(0.25), J0 = Host.GridOf(7.0), W = 40, H = 4;
+		std::vector<float> Out(size_t(W) * H);
+		Host.SampleChange(I0, J0, W, H, Out.data());
+		double Worst = 0;
+		for (int J = 0; J < H; ++J)
+			for (int I = 0; I < W; ++I)
+				Worst = std::max(Worst, std::fabs(Out[size_t(J) * W + I] - Host.HeightAt((I0 + I + 0.5) * C.Cell, (J0 + J + 0.5) * C.Cell)));
+		SIMTEST_CHECK(Worst < 1e-6, "the drawing's sample is the worn ground, point for point");
+	}
+	// A wheel running in the trough no deeper than it is worn changes nothing.
+	Host.Plough(2.0, 4.0, 0.08, 0, 1, 0.15, 0.2, 0.3);
+	SIMTEST_CHECK(Host.Outbox.empty(), "a wheel in the trough, no deeper than it, leaves it as it was");
+	SIMTEST_CHECK(Host.Size() > 0, "(its tile is made, seeded from the worn ground)");
+	SIMTEST_NEAR(Host.HeightAt(2.9375, 4.0625), Worn.Change(2.9375, 4.0625, 0), 2 * Unit, "the seeded tile keeps the ridge: no seam");
+	// Deeper: a rut in it, with its mud pushed aside.
+	Host.Plough(2.0, 4.0, 0.16, 0, 1, 0.15, 0.2, 0.3);
+	SIMTEST_CHECK(!Host.Outbox.empty() && Host.DepthAt(2.0625, 4.0625) > 0.15, "deeper than worn: ploughed down to 16 cm");
+	// A wheel across the ridge flattens it.
+	Host.Plough(2.9, 10.0, 0.0, 0, 1, 0.15, 0.2, 0.3);
+	Host.Plough(2.9, 10.0, 0.01, 0, 1, 0.15, 0.2, 0.3);
+	SIMTEST_CHECK(Host.HeightAt(2.9375, 10.0625) < 0.0, "a wheel over the ridge presses it down");
+
+	// A client replays it all and comes out alike; the wear level goes as an op.
+	FDigMap Client(C);
+	Client.SetWorn(&Worn);
+	FDigReceiver Rx(Client);
+	Rx.OnSnapshot(DigWire::EncodeSnapshot(FDigMap(C))[0]);
+	// (A fresh host's empty map first: the client then takes this host's deltas from op 0.)
+	const std::vector<uint8_t> D1 = DigWire::TakeDelta(Host);
+	SIMTEST_CHECK(Rx.OnDelta(D1), "the client takes the ploughs");
+	auto Same = [&](const FDigMap& A, const FDigMap& B) {
+		const int I0 = A.GridOf(0.0), J0 = A.GridOf(0.0), W = 40, H = 140;
+		std::vector<float> Oa(size_t(W) * H), Ob(size_t(W) * H);
+		A.SampleChange(I0, J0, W, H, Oa.data());
+		B.SampleChange(I0, J0, W, H, Ob.data());
+		return Oa == Ob;
+	};
+	SIMTEST_CHECK(Same(Host, Client), "the client's copy is the host's, point for point");
+	const double TroughDry = Host.DepthAt(2.0625, 13.0625), RidgeDry = Host.HeightAt(2.9375, 13.0625);
+	SIMTEST_CHECK(FDigMap::WornLevelOf(0.35) == 0 && FDigMap::WornLevelOf(0.66) == 1 && FDigMap::WornLevelOf(0.99) == IWornGround::Levels - 1,
+		"the wear level by wetness: none as usual, from 'very wet' up");
+	SIMTEST_CHECK(FDigMap::WornLevelOf(0.645, 1) == 1 && FDigMap::WornLevelOf(0.63, 1) == 0, "it is left only a little past its edge (no flapping)");
+	Host.SetWornWet(4);
+	SIMTEST_CHECK(Host.WornWet() == 4 && Host.Outbox.size() == 1 && Host.Outbox[0].Kind == FDigOp::EKind::Wear, "a new wear level is one op");
+	SIMTEST_CHECK(Host.DepthAt(2.0625, 13.0625) < TroughDry && Host.HeightAt(2.9375, 13.0625) < RidgeDry, "really wet: the trough silts up, the ridge slumps");
+	SIMTEST_CHECK(Host.DepthAt(2.0625, 4.0625) > 0.15, "but the rut ploughed into it stays as it was");
+	SIMTEST_NEAR(Host.HeightAt(2.9375, 4.875), Worn.Change(2.9375, 4.875, 4), 2 * Unit, "untouched ground in a made tile takes the new level too");
+	SIMTEST_CHECK(Rx.OnDelta(DigWire::TakeDelta(Host)) && Client.WornWet() == 4 && Same(Host, Client), "the client takes the new level and stays alike");
+	// A player joining now gets the level with the map.
+	FDigMap Joiner(C);
+	Joiner.SetWorn(&Worn);
+	FDigReceiver Jx(Joiner);
+	bool bOk = true;
+	for (const auto& Chunk : DigWire::EncodeSnapshot(Host, 4096)) bOk = bOk && Jx.OnSnapshot(Chunk);
+	SIMTEST_CHECK(bOk && Joiner.WornWet() == 4 && Same(Host, Joiner), "a joiner's snapshot carries the wear level: alike");
+	// Forgotten tiles go back to worn ground, not to flat.
+	for (const int64_t Key : Host.Keys()) Host.Forget(Key);
+	SIMTEST_NEAR(Host.DepthAt(2.0625, 4.0625), -Worn.Change(2.0625, 4.0625, 4), 2 * Unit, "a rut weathered away leaves the way as worn");
+	// No worn ways: exactly as before (Dead Iron's goldens run with none).
+	FDigMap Plain(C);
+	SIMTEST_CHECK(Plain.HeightAt(2.0, 8.0) == 0 && !Plain.AnyIn(0, 0, 4, 16), "with no worn ways the map is as it always was");
+}
+
 int main()
 {
 	GoldenAgainstDeadIron();
@@ -720,5 +816,6 @@ int main()
 	Speed();
 	DeepMud();
 	WheelOnDugGround();
+	WornWays();
 	return SimTest::Finish("ground_test");
 }

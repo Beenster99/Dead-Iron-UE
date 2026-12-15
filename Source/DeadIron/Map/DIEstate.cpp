@@ -86,6 +86,12 @@ void ADIEstate::BeginPlay()
 			double Softness(double X, double Z) const override { return View.Softness(X, Z); }
 		};
 		Mem->SetSurvey(MakeShared<FHeldSurvey>(G));
+		// The ways as years of traffic wore them (Sim/Map/WornWays.h): the ruts start there, on every machine.
+		if (!G->Worn.Empty())
+		{
+			Mem->SetWorn(TSharedPtr<const DeadIronSim::IWornGround>(G, static_cast<const DeadIronSim::IWornGround*>(&G->Worn)));
+			UE_LOG(LogDIEstate, Log, TEXT("[DeadIron] estate: %d ways worn in"), G->Worn.WayCount());
+		}
 	}
 	// The trucks' ground, on the host (the sim runs nowhere else).
 	if (HasAuthority())
