@@ -330,6 +330,30 @@
     0.6,
     0.45
    ]
+  },
+  "paint_yellow": {
+   "tag": "paint_yellow",
+   "finish": "paint",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.55,
+   "color": [
+    0.62,
+    0.42,
+    0.02
+   ]
+  },
+  "knob_green": {
+   "tag": "knob_green",
+   "finish": "bakelite",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.35,
+   "color": [
+    0.03,
+    0.28,
+    0.06
+   ]
   }
  }
 }

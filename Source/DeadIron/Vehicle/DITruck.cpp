@@ -2275,6 +2275,35 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 				(*Own)->TryGetNumberField(TEXT("noLegs"), R.OwnNoLegs);
 				(*Own)->TryGetBoolField(TEXT("rigs"), R.bOwnRigs);
 			}
+			const TSharedPtr<FJsonObject>* Luff = nullptr;
+			if ((*Block)->TryGetObjectField(TEXT("luff"), Luff) && Luff->IsValid())
+			{
+				const TArray<TSharedPtr<FJsonValue>>* Pin = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* Base = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* Boom = nullptr;
+				if ((*Luff)->TryGetArrayField(TEXT("pin"), Pin) && (*Luff)->TryGetArrayField(TEXT("ramBase"), Base) && (*Luff)->TryGetArrayField(TEXT("ramBoom"), Boom))
+				{
+					R.bLuff = true;
+					R.LuffPin = GltfOf(*Pin);
+					R.RamBase = GltfOf(*Base);
+					R.RamBoom = GltfOf(*Boom);
+					(*Luff)->TryGetNumberField(TEXT("min"), R.LuffMin);
+					(*Luff)->TryGetNumberField(TEXT("max"), R.LuffMax);
+					(*Luff)->TryGetNumberField(TEXT("rate"), R.LuffRate);
+					(*Luff)->TryGetNumberField(TEXT("rest"), R.LuffRest);
+				}
+			}
+			const TSharedPtr<FJsonObject>* Rem = nullptr;
+			if ((*Block)->TryGetObjectField(TEXT("remote"), Rem) && Rem->IsValid())
+			{
+				const TArray<TSharedPtr<FJsonValue>>* RAt = nullptr;
+				if ((*Rem)->TryGetArrayField(TEXT("at"), RAt))
+				{
+					R.bRemoteAt = true;
+					R.RemoteAt = GltfOf(*RAt);
+					(*Rem)->TryGetNumberField(TEXT("yaw"), R.RemoteYaw);
+				}
+			}
 		}
 		else if (P->TryGetObjectField(TEXT("legs"), Block) && Block->IsValid())
 		{
@@ -2289,6 +2318,29 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 					const TArray<TSharedPtr<FJsonValue>>* Xyz = nullptr;
 					if (F->TryGetArray(Xyz)) R.Feet.Add(GltfOf(*Xyz));
 				}
+			const TSharedPtr<FJsonObject>* Own = nullptr;
+			if ((*Block)->TryGetObjectField(TEXT("own"), Own) && Own->IsValid())
+			{
+				R.bOwnLegs = true;
+				(*Own)->TryGetStringField(TEXT("label"), R.OwnLegsLabel);
+				(*Own)->TryGetNumberField(TEXT("share"), R.OwnLegsShare);
+				(*Block)->TryGetNumberField(TEXT("out"), R.LegOut);
+				(*Block)->TryGetNumberField(TEXT("lift"), R.Lift);
+				const TArray<TSharedPtr<FJsonValue>>* Ctl = nullptr;
+				if ((*Block)->TryGetArrayField(TEXT("controls"), Ctl))
+					for (const TSharedPtr<FJsonValue>& V : *Ctl)
+					{
+						const TSharedPtr<FJsonObject> O = V->AsObject();
+						const TArray<TSharedPtr<FJsonValue>>* Up = nullptr;
+						const TArray<TSharedPtr<FJsonValue>>* Dn = nullptr;
+						if (!O || !O->TryGetArrayField(TEXT("up"), Up) || !O->TryGetArrayField(TEXT("down"), Dn)) continue;
+						FDIUpgradeRig::FLegControl K;
+						O->TryGetNumberField(TEXT("side"), K.Side);
+						K.Up = GltfOf(*Up);
+						K.Down = GltfOf(*Dn);
+						R.LegControls.Add(K);
+					}
+			}
 		}
 		else if (P->TryGetObjectField(TEXT("search"), Block) && Block->IsValid())
 		{

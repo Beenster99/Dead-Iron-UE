@@ -33,6 +33,9 @@ private:
 	bool GenChecked = false, bFitOutOff = false;
 	int32 Step = 0;
 	FVector BladeRest = FVector::ZeroVector;
+	// (The Drover's fit-out, 15 Dec 2026: its boom luffed, its own legs, a locker.)
+	double Reach0 = 0.0, Rated0 = 0.0, Z0 = 0.0;
+	int32 Spaces0 = 0;
 	TWeakObjectPtr<ADITruck> Trailer, Dozer, Wayfarer;
 	TWeakObjectPtr<ADILoosePart> Wing;
 	void Pass(const FString& What);
