@@ -496,13 +496,13 @@ struct EngineVoice::Impl
 		const double Starter = Phase == EPhase::Crank ? 1.0 : (Phase == EPhase::Catch && PhaseT < 0.25 && S.CatchClip.Pcm.empty() ? 1 - PhaseT / 0.25 : 0.0);   // (its catch carries its own last turns)
 		if (Starter > 0 && !S.SimCranks.empty() && LastCrank > 5)
 		{
-			const double CrankRpm = LastCrank;
+			const double TurnRpm = LastCrank;   // (not CrankRpm: that is the member, eased; MSVC C4458)
 			const std::vector<Clip>& Cs = S.SimCranks;
 			size_t Hi = 0;
-			while (Hi < Cs.size() && Cs[Hi].Rpm < CrankRpm * 1.3) ++Hi;
+			while (Hi < Cs.size() && Cs[Hi].Rpm < TurnRpm * 1.3) ++Hi;
 			const size_t A = Hi == 0 ? 0 : Hi - 1, B = std::min(Hi, Cs.size() - 1);
 			double U = 0;
-			if (A != B) U = std::clamp((CrankRpm * 1.3 - Cs[A].Rpm) / (Cs[B].Rpm - Cs[A].Rpm), 0.0, 1.0);
+			if (A != B) U = std::clamp((TurnRpm * 1.3 - Cs[A].Rpm) / (Cs[B].Rpm - Cs[A].Rpm), 0.0, 1.0);
 			Out += LoopAt(Cs[A], SimCrankPos[A % 4], double(Cs[A].Rate) / OutRate) * std::cos(U * Pi / 2) * SimCrankGain * Starter;
 			if (A != B) Out += LoopAt(Cs[B], SimCrankPos[B % 4], double(Cs[B].Rate) / OutRate) * std::sin(U * Pi / 2) * SimCrankGain * Starter;
 		}
