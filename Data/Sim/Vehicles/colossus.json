@@ -35,16 +35,21 @@
  },
  "suspension": {
   "sideways": 0.25,
-  "maxLength": 0.4,
+  "maxLength": 0.48,
+  "hang": 0.4,
   "minLength": 0.1,
   "lift": 0,
   "front": {
-   "stiffness": 420000,
-   "damping": 26000
+   "stiffness": 204000,
+   "damping": 12400,
+    "second": 204000,
+    "secondFrom": 0.09
   },
   "rear": {
-   "stiffness": 480000,
-   "damping": 28000
+   "stiffness": 188000,
+   "damping": 10500,
+    "second": 282000,
+    "secondFrom": 0.07
   },
   "bumpStiffness": 2500000,
   "bumpDamping": 60000

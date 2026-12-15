@@ -344,6 +344,8 @@ struct TruckKit
 		V3 P;
 		bool Front = false;
 		double Stiffness = 0, Damping = 0;
+		// Her leaf pack's second stage (SpringSpec::Second): in below this spring length, Second N/m more. 0: none.
+		double SecondAt = 0, Second = 0;
 	};
 	double R = 0, Wheelbase = 0;
 	V3 Com;

@@ -15,7 +15,7 @@ std::vector<JackPlace> JackPlaces(const VehicleSpec& S, const TruckKit& K)
 	using namespace JackPlacesDetail;
 	std::vector<JackPlace> Out;
 	const int N = int(K.Mounts.size());
-	const double Down = S.Suspension.MaxLength + S.Running.Jack.Foot;
+	const double Down = S.Suspension.HangLength() + S.Running.Jack.Foot;
 	// (Just inboard of the wheel, under the axle tube: her own axle end where she has one described.)
 	// (And far enough in that the jack's plates and casters stand clear of the tyre's inside wall.)
 	const double Inboard = std::fmax(S.Body.HasAxleEnd && S.Body.AxleEndInboard > 0 ? S.Body.AxleEndInboard : 0.0, S.Wheel.Width * 0.5 + 0.22);

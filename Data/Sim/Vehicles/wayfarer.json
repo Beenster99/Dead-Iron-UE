@@ -37,11 +37,15 @@
   "lift": 0,
   "front": {
    "stiffness": 48000,
-   "damping": 3100
+   "damping": 3100,
+    "second": 0,
+    "secondFrom": 0
   },
   "rear": {
    "stiffness": 46000,
-   "damping": 2900
+   "damping": 2900,
+    "second": 0,
+    "secondFrom": 0
   },
   "bumpStiffness": 230000,
   "bumpDamping": 5500

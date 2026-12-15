@@ -101,9 +101,10 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Suspension.Sideways = Su.Num("sideways");
 	Suspension.Lift = Su.Num("lift");
 	Suspension.MaxLength = Su.Num("maxLength") + Suspension.Lift;
+	Suspension.Hang = Su.Num("hang", 0) > 0 ? Su.Num("hang", 0) + Suspension.Lift : 0;
 	Suspension.MinLength = Su.Num("minLength") + Suspension.Lift;
-	Suspension.Front = {Obj(Su, "front").Num("stiffness"), Obj(Su, "front").Num("damping")};
-	Suspension.Rear = {Obj(Su, "rear").Num("stiffness"), Obj(Su, "rear").Num("damping")};
+	Suspension.Front = {Obj(Su, "front").Num("stiffness"), Obj(Su, "front").Num("damping"), Obj(Su, "front").Num("second", 0), Obj(Su, "front").Num("secondFrom", 0)};
+	Suspension.Rear = {Obj(Su, "rear").Num("stiffness"), Obj(Su, "rear").Num("damping"), Obj(Su, "rear").Num("second", 0), Obj(Su, "rear").Num("secondFrom", 0)};
 	Suspension.BumpStiffness = Su.Num("bumpStiffness");
 	Suspension.BumpDamping = Su.Num("bumpDamping");
 

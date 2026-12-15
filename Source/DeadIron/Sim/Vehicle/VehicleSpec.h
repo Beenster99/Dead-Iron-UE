@@ -17,6 +17,10 @@ struct Json;
 struct SpringSpec
 {
 	double Stiffness = 0, Damping = 0;
+	// (15 Dec, 0.17.0: "the larger trucks seem to have too stiff suspension") Her leaf pack's second stage: soft
+	// for her own weight, and SecondFrom (m) closed past where she rests empty its shorter leaves come in, Second N/m
+	// more, to carry a load without sitting on her bump stops. 0: none.
+	double Second = 0, SecondFrom = 0;
 };
 
 struct AxleSpec
@@ -58,6 +62,10 @@ struct VehicleSpec
 		double Lift = 0;
 		SpringSpec Front, Rear;
 		double BumpStiffness = 0, BumpDamping = 0;
+		// (15 Dec, 0.17.0) Her rebound straps: a wheel hangs at full droop at this spring length (Lift included),
+		// short of MaxLength, where her soft springs would still push (they're preloaded there). 0: at MaxLength.
+		double Hang = 0;
+		double HangLength() const { return Hang > 0 && Hang < MaxLength ? Hang : MaxLength; }
 	} Suspension;
 	struct
 	{
