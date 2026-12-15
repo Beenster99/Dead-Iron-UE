@@ -100,6 +100,17 @@ private:
 	bool bRainShown = false;
 	void ShowRain(ADITruck* T, float Dt);
 
+	// Her roof to the rain: a thin box on the top of her roof part, answering only to Visibility traces (the
+	// weather's cover picture comes down with one, ADIWeatherFx::TickCover), on while her roof is. Her parts ignore
+	// Visibility (ADITruck::PartFilter), so the cover picture found only her Body box, whose top is her body's
+	// touching points' (Data/Sim/Vehicles/<kind>.json body.points), 15 to 20 cm under her outer roof on the Carrier,
+	// Ranger, Gunner, Colossus, Drover and Wayfarer: the rain fell inside her roof, between its skin and its lining,
+	// and showed through the lining's rust holes (the Carrier, 15 Dec 2026).
+	UPROPERTY(Transient) TObjectPtr<class UBoxComponent> RainRoof;
+	TWeakObjectPtr<UStaticMeshComponent> RainRoofOf;
+	void MakeRainRoof(ADITruck* T);
+	void ShowRainRoof();
+
 	// A design-frame point or direction (cabs.json: x right, y up, -z forward) in her root's frame, and a glTF
 	// (vehicle.json) one in the world.
 	FVector Local(const DeadIronSim::V3& Design) const;
