@@ -40,6 +40,13 @@ public:
 	 * where, its velocity and hers then (cm/s), its kind and size (cm). Stuck as a streak on the part there.
 	 */
 	void StrikeTruck(class ADITruck* Truck, const FVector& At, const FVector& Normal, const FVector& Vel, const FVector& TruckVel, int32 Kind, double SizeCm);
+	/**
+	 * A bit of a wheel's mud that struck her near that wheel (the physics says how much lands round each wheel): a
+	 * streak on her side beside the wheel, fanning up and back from its hub out past its tyre, as long as the tread
+	 * was fast (the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape"). LoX, HiX: her coat box
+	 * across her (m, her design frame), its outside faces.
+	 */
+	void StrikeFan(class ADITruck* Truck, const struct FDIDrawnWheel& Wheel, double LoX, double HiX, int32 Kind, double SizeCm);
 	/** Time passing: drying, the rain washing what's open to the sky; the decals kept in step. */
 	void Tick(UWorld* World, double Dt);
 	/** A truck washed by height (her wet bands: a ford, the rain): her streaks from LoM to HiM up her keep Keep. */
@@ -65,7 +72,7 @@ private:
 	DeadIronSim::FMudStuck Model;
 	TMap<int32, TWeakObjectPtr<UDecalComponent>> Decals;
 	TMap<uint64, TWeakObjectPtr<UPrimitiveComponent>> Surfaces;
-	int32 SkippedGround = 0, SkippedOther = 0, Missed = 0, OnTrucks = 0;
+	int32 SkippedGround = 0, SkippedOther = 0, Missed = 0, OnTrucks = 0, Fans = 0;
 	double TraceBudget = 0.0; // traces allowed (at most 900 a second)
 	double OpenBudget = 0.0;
 	double SweepClock = 0.0;

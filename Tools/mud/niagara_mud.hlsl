@@ -826,7 +826,25 @@ if (sz > 0.0)
             // (On her skin: scrub -30 - (the face of her box it struck x 3 + its kind) - its size (m) x 5, its own
             // velocity: the game draws its streak on the part there, FDIMudStuck::StrikeTruck. Her parts have no
             // collision of their own to trace: the face says which way it looks.)
-            if (what == 1 && herDecal)
+            // (A wheel's own mud striking her near that wheel, within two and a half of its radii of its hub: one in
+            // five clods and globs, one in sixteen of the spray, told as -60 - kind - size, its velocity slot that
+            // wheel's hub from where it struck. The game draws it as a streak fanning up and back from the wheel on her side beside
+            // it (FDIMudStuck::StrikeFan; the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape").)
+            bool fan = false;
+            float3 fanHub = float3(0.0, 0.0, 0.0);
+            if (what == 1 && st.x > -0.5 && kind <= 2)
+            {
+                int fw = (int)(st.x + 0.5);
+                float4 f0 = float4(0.0, 0.0, 0.0, 0.0);
+                Wheels.Get(fw * 7, f0);
+                float fr = max(f0.w, 10.0);
+                fanHub = U_Origin + f0.xyz;
+                float3 fd = hitAt - fanHub;
+                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.2 : 0.0625);
+            }
+            if (fan)
+                Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);
+            else if (what == 1 && herDecal)
                 Export.ExportParticleData(true, hitAt, -30.0 - (float)(herFace * 3 + kind) - min(0.95, sz * 5.0), v, told);
             else if (stick)
                 Export.ExportParticleData(true, hitAt, -10.0 - (float)kind - min(0.95, sz * 5.0), v, told);

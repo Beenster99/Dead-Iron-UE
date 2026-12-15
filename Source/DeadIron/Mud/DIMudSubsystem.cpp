@@ -760,6 +760,9 @@ void UDIMudSubsystem::PlaceWheels(ADITruck* Truck, FTruckMud& M)
 		Best->SetCustomPrimitiveDataFloat(CpdTile, float(17 + 8 * (M.Tile - 1) + I));
 		Best->SetCustomPrimitiveDataFloat(CpdHeight, float((bOut ? 0.5 : -0.5) * W.Width * 100.0 / S));
 		M.WheelMesh[I] = Best;
+		// (Her wheels take no decals: they have their own coat, turning with them; her streaks' boxes beside them
+		// reach over their walls.)
+		if (Best) Best->bReceivesDecals = false;
 		M.WheelSlot[I] = I;
 		M.WheelRef[I] = RefL;
 		M.WheelOut[I] = bOut;
@@ -1127,6 +1130,32 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 		{
 			// A bit of mud struck something to stick to (a wall, a post, the shed; or the ground, which the trace
 			// finds and leaves be): stuck there (FDIMudStuck), counted as a strike on anything.
+			// A bit of a wheel's mud struck her near that wheel (niagara_mud.hlsl, "fan"): a streak fanning up and back
+			// from the wheel on her side beside it. Its velocity slot is that wheel's hub from where it struck.
+			if (H.Scrub <= -59.5f)
+			{
+				const float Code = -H.Scrub - 60.f;
+				const int32 Kind = FMath::Clamp(FMath::FloorToInt(Code + 0.001f), 0, 2);
+				const double SizeCm = FMath::Clamp(double(Code - Kind) / 5.0, 0.001, 0.2) * 100.0;
+				for (const auto& It : Trucks)
+				{
+					ADITruck* Her = It.Key.Get();
+					if (!Her || !It.Value.bHasBox) continue;
+					const TArray<FDIDrawnWheel>& Ws = Her->Wheels();
+					int32 Best = -1;
+					double BestD = 30.0 * 30.0;
+					for (int32 W = 0; W < Ws.Num(); ++W)
+					{
+						const double D = FVector::DistSquared(Ws[W].Hub, H.At + H.Vel);
+						if (D < BestD) BestD = D, Best = W;
+					}
+					if (Best < 0) continue;
+					Drawn->Stuck().StrikeFan(Her, Ws[Best], It.Value.Lo.x, It.Value.Hi.x, Kind, SizeCm);
+					break;
+				}
+				++MudStrikes[1];
+				continue;
+			}
 			// A bit of mud struck her skin (niagara_mud.hlsl, herDecal): its streak drawn on the part there.
 			if (H.Scrub <= -29.5f)
 			{

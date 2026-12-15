@@ -164,6 +164,63 @@ void FDIMudStuck::StrikeTruck(ADITruck* Truck, const FVector& At, const FVector&
 	Model.Add(S);
 }
 
+void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, double LoX, double HiX, int32 Kind, double SizeCm)
+{
+	USceneComponent* Root = Truck ? Truck->GetRootComponent() : nullptr;
+	UPrimitiveComponent* RootP = Cast<UPrimitiveComponent>(Root);
+	if (!Truck || !RootP || !Material.IsValid() || Wheel.Radius <= 0.f) return;
+	// Her design frame: X across her, Y along, Z up (Vehicle/DITruckFrame).
+	const FTransform F = Truck->DesignFrame();
+	const FVector Hub = F.InverseTransformPosition(Wheel.Hub);
+	const double R = Wheel.Radius * 100.0;
+	// Her side beside the wheel, looking out: the side of her it is on; its plane at her coat box's face there.
+	const double Out = Hub.X >= 0.5 * (LoX + HiX) * 100.0 ? 1.0 : -1.0;
+	const double SideX = (Out > 0 ? HiX : LoX) * 100.0;
+	// Back, the way the tread throws (behind her rolling forward, ahead of her rolling back), and up.
+	FVector Fwd = F.InverseTransformVectorNoScale(Wheel.Forward);
+	Fwd.X = 0.0;
+	Fwd = Fwd.GetSafeNormal(1e-3, FVector(0, 1, 0));
+	const FVector Back = Fwd * (Wheel.Spin >= 0.f ? -1.0 : 1.0);
+	const FVector Up(0, 0, 1);
+	// Its way out from the hub: from low behind (15 degrees up) to straight up and a little forward, most of them
+	// between 35 and 70 degrees (the person's reference, mud/side_track.png); from just past the tyre, out to half
+	// its radius again.
+	const double U = FMath::FRand(), V = FMath::FRand();
+	const double Theta = FMath::DegreesToRadians(15.0 + 85.0 * (0.5 * (U + V)));
+	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
+	const double R0 = R * FMath::Lerp(1.04, 1.5, FMath::Square(FMath::FRand()));
+	// (Its start in her plane: a few cm in from her box's face, the box reaching 25 cm either way to whatever
+	// panel stands there: a wing, the bed's side, a step, a tank.)
+	FVector At = Hub + Dir * R0;
+	At.X = SideX - Out * 5.0;
+	if (At.Z < 3.0) return;
+	// As fast along her as the tread threw it: what slides it on (MudStreak), less what the air and her face took.
+	const double TreadMs = FMath::Abs(Wheel.Spin) * Wheel.Radius;
+	const double AlongMs = FMath::Clamp(TreadMs * FMath::Lerp(0.35, 0.65, FMath::FRand()), 0.0, 14.0);
+	FMudStrike S;
+	S.Kind = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
+	S.SizeCm = SizeCm;
+	S.Surface = uint64(RootP->GetUniqueID());
+	S.Wet = 0.9;
+	// (Kept in her root's frame, unscaled: the frame's sums as hers, put through her design frame to her root's.)
+	FTransform RootT = RootP->GetComponentTransform();
+	RootT.SetScale3D(FVector::OneVector);
+	const FVector AtW = F.TransformPosition(At);
+	const FVector NW = F.TransformVectorNoScale(FVector(Out, 0, 0));
+	const FVector VW = F.TransformVectorNoScale(Dir * AlongMs * 100.0 - FVector(Out, 0, 0) * 150.0);
+	S.At = ToV3(RootT.InverseTransformPosition(AtW));
+	S.Normal = ToV3(RootT.InverseTransformVectorNoScale(NW));
+	S.VelRel = ToV3(RootT.InverseTransformVectorNoScale(VW));
+	S.Truck = uint64(Truck->GetUniqueID());
+	S.HeightM = At.Z / 100.0;
+	S.DepthCm = 25.0;
+	S.bOpen = false;
+	++OnTrucks;
+	++Fans;
+	Surfaces.Add(S.Surface, RootP);
+	Model.Add(S);
+}
+
 void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 {
 	// Its box: from its tail's start (At, less its tail) to past its blob (by the flecks' reach), as wide as its
@@ -189,7 +246,7 @@ void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 	const FVector Mid = Start + Along * (Total * 0.5);
 	D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
 	// (On a truck only a cm and a half deep each way: her panels are thin, and deeper it showed through them.)
-	D->DecalSize = FVector(S.Truck ? 1.5 : DepthCm, HalfW, Total * 0.5);
+	D->DecalSize = FVector(S.DepthCm > 0.0 ? S.DepthCm : (S.Truck ? 1.5 : DepthCm), HalfW, Total * 0.5);
 	D->MarkRenderStateDirty();
 }
 
@@ -297,6 +354,6 @@ FString FDIMudStuck::Describe() const
 {
 	int32 OnTrucksNow = 0;
 	for (const FMudSplat& K : Model.Splats()) OnTrucksNow += K.Truck ? 1 : 0;
-	return FString::Printf(TEXT("stuck: %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d thickened, %d ground, %d skipped, %d over budget)%s"), Decals.Num(),
-		OnTrucksNow, Model.Added(), OnTrucks, Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
+	return FString::Printf(TEXT("stuck: %d decals, %d of them streaks on trucks (%d struck, %d of those on trucks, %d fanned from wheels, %d thickened, %d ground, %d skipped, %d over budget)%s"), Decals.Num(),
+		OnTrucksNow, Model.Added(), OnTrucks, Fans, Model.Merged(), SkippedGround, SkippedOther, Missed, Material.IsValid() ? TEXT("") : TEXT(", NO M_MudStuck"));
 }

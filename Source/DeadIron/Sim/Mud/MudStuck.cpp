@@ -88,6 +88,7 @@ int FMudStuck::Add(const FMudStrike& S)
 	P.Surface = S.Surface;
 	P.Truck = S.Truck;
 	P.HeightM = S.HeightM;
+	P.DepthCm = S.DepthCm;
 	P.bOpen = S.bOpen;
 	Kept.push_back(P);
 	++AddedCount;
