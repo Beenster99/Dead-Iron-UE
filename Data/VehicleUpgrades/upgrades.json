@@ -1529,7 +1529,8 @@
    "fixing": "bolts",
    "edits": [],
    "crane": {"post": 1.45, "reach": [1.7, 4.5], "stages": 2, "slew": 140, "momentKgm": 3600, "maxKg": 1200, "noLegs": 0.5, "rigs": false, "boom": [0.24, 0.28], "column": 0.32, "base": 0.7},
-   "home": ["surveyor"]
+   "home": ["surveyor"],
+   "standard": ["surveyor"]
   },
   {
    "id": "longBoom",

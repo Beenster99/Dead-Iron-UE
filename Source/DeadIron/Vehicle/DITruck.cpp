@@ -217,6 +217,11 @@ void ADITruck::BeginPlay()
 	const V3 At = DITruckFrame::FromUnreal(GetActorLocation());
 	const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(At.y);
 	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Ground));
+	// (15 Dec 2026) A kind its variant replaced ("only": the Surveyor is the Surveyor III) carries it however
+	// it came: ordered, found, a wreck, a career fleet's or an old save's.
+	if (Variant.IsNone())
+		if (const DeadIronV3::Variant* Only = DeadIronV3::OnlyFor(Variants(), TCHAR_TO_UTF8(*Kind.ToString())))
+			Variant = FName(UTF8_TO_TCHAR(Only->Id.c_str()));
 	if (!Variant.IsNone()) State->Variant = TCHAR_TO_UTF8(*Variant.ToString());
 	if (const DeadIronV3::Variant* V = Pilot()) State->AirKit = V->bMech;   // (V3 M7b: plumbed for air)
 	// (No ground found under her placing: stand her where she was put, to fall onto whatever is there.)
