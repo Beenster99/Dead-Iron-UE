@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 566958,
+ "triangles": 565630,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -16267,27 +16267,27 @@
    "group": "part",
    "label": "Rear work lamps",
    "file": "parts/upg_workLamps.glb",
-   "triangles": 5572,
+   "triangles": 3048,
    "pivot": [
     0.0,
-    0.67,
-    -2.1736
+    1.951,
+    -1.732
    ],
    "pivotUE": [
-    -217.36,
+    -173.2,
     0.0,
-    67.0
+    195.1
    ],
    "bounds": {
     "min": [
-     -0.6089,
-     0.8335,
-     -2.2194
+     -0.645,
+     1.951,
+     -1.8039
     ],
     "max": [
-     0.6089,
-     1.0099,
-     -2.1
+     0.645,
+     2.1482,
+     -1.6772
     ]
    },
    "surfaces": [
@@ -16362,14 +16362,24 @@
    ],
    "bolts": [
     [
-     -0.33,
-     0.12,
-     -0.01
+     -0.625,
+     0.004,
+     0.0
     ],
     [
-     0.33,
-     0.12,
-     -0.01
+     -0.375,
+     0.004,
+     0.0
+    ],
+    [
+     0.375,
+     0.004,
+     0.0
+    ],
+    [
+     0.625,
+     0.004,
+     0.0
     ]
    ],
    "on": [],
@@ -16378,39 +16388,39 @@
    "addon": true,
    "upgrade": "workLamps",
    "point": "rear",
-   "pointLabel": "chassis rear",
+   "pointLabel": "roof rear",
    "price": 70,
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "about": "Two square work lamps on the roof's back edge, facing back and tipped down, on its work lamps switch: the ground behind it lit for hitching, winching and recovery in the dark. A trailer's follow its tug's switch.",
    "beams": [
     {
      "switch": "work",
      "yaw": 180,
-     "dip": 40,
+     "dip": 30,
      "lumens": 2000,
      "reach": 30,
      "inner": 40,
      "outer": 65,
      "at": [
-      -0.55,
-      0.94,
-      -2.2676
+      -0.5,
+      2.061,
+      -1.7787
      ]
     },
     {
      "switch": "work",
      "yaw": 180,
-     "dip": 40,
+     "dip": 30,
      "lumens": 2000,
      "reach": 30,
      "inner": 40,
      "outer": 65,
      "at": [
-      0.55,
-      0.94,
-      -2.2676
+      0.5,
+      2.061,
+      -1.7787
      ]
     }
    ]
@@ -19516,7 +19526,7 @@
  "cabRaised": 0.18,
  "cabRaisedOver": 1.55,
  "rebuild": {
-  "newMeshes": 193,
+  "newMeshes": 195,
   "oldMeshes": 0
  }
 }
