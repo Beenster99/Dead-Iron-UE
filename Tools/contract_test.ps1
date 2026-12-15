@@ -14,7 +14,8 @@ param(
 	[string]$Game = "",
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
-	[int]$TimeoutMin = 12
+	[int]$TimeoutMin = 12,
+	[switch]$OffScreen   # no windows (-RenderOffScreen) and no log consoles, so it can run while someone else has the screen
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -29,7 +30,7 @@ $HostLog = Join-Path $Logs "contract_host.log"
 $GuestLog = Join-Path $Logs "contract_guest.log"
 Remove-Item -ErrorAction SilentlyContinue $HostLog, $GuestLog
 
-$Common = @("-windowed", "-ResX=1280", "-ResY=720", '-ExecCmds="t.MaxFPS 60"', "-log", "-nosplash")
+$Common = if ($OffScreen) { @("-RenderOffScreen", "-unattended", '-ExecCmds="t.MaxFPS 60"', "-nosplash") } else { @("-windowed", "-ResX=1280", "-ResY=720", '-ExecCmds="t.MaxFPS 60"', "-log", "-nosplash") }
 
 Write-Host "Host: the yard, listening on 7777"
 $HostArgs = $Pre + @("/Game/Maps/Yard?listen?play?DIName=ContractHost", "-DIContractTest=host", "-ABSLOG=`"$HostLog`"", "-WinX=0", "-WinY=40") + $Common
