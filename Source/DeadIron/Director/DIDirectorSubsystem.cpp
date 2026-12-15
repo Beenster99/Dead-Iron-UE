@@ -253,6 +253,18 @@ void UDIDirectorSubsystem::TryReady()
 	{
 		if (const DeadIronSim::Json* M = RJ.Get("map")) PT.Read(*M);
 	}
+	// Its grid: the pack's origin (estate_ground.json "origin", National Grid metres at sim 0, 0).
+	GridFrame = DeadIronChart::Grid();
+	{
+		DeadIronSim::Json GJ;
+		if (DeadIronSim::Json::ParseFile(Std(FDIMaps::DataFile(this, TEXT("estate_ground.json"))), GJ))
+			if (const DeadIronSim::Json* O = GJ.Get("origin"); O && O->Num("e") > 0 && O->Num("n") > 0)
+			{
+				GridFrame.E0 = O->Num("e");
+				GridFrame.N0 = O->Num("n");
+				GridFrame.bReal = true;
+			}
+	}
 	const double Half = 5000.0;
 	DeadIronChart::Print(*GroundView, Feat, -Half, -Half, 2 * Half, PT, Printed);
 	SheetTex = UTexture2D::CreateTransient(Printed.Pixels, Printed.Pixels, PF_R8G8B8A8);
