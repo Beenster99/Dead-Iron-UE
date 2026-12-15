@@ -309,8 +309,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -319,7 +320,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,

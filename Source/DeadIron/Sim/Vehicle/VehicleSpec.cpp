@@ -232,6 +232,8 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Cooling.Thermostat1 = Obj(K, "thermostat").At(1);
 	Cooling.LevelPower = K.Num("levelPower", 1);
 	Cooling.BoilAt = K.Num("boilAt");
+	// (Her pressure cap: her water boils at BoilAt open to the air, but she only loses it once it lifts her cap.)
+	Cooling.VentAt = K.Num("ventAt", Cooling.BoilAt);
 	Cooling.BoilOff = K.Num("boilOff");
 	Cooling.Derate0 = Obj(K, "derate").At(0);
 	Cooling.Derate1 = Obj(K, "derate").At(1, 1);

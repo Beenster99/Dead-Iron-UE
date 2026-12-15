@@ -134,7 +134,7 @@ int main()
 	SIMTEST_SECTION("Stood for years (any of the three)");
 	{
 		R.New("stop");
-		SIMTEST_CHECK(CoolantLevel(R.T) < 0.5, "coolant low at the start (the spec: always)");
+		SIMTEST_CHECK(CoolantLevel(R.T) < 0.85 && std::fabs(CoolantLevel(R.T) - R.Fix.CoolantStart) < 1e-9, "coolant low at the start (the spec: always; below the neck, 70% since 15 Dec)");
 		SIMTEST_NEAR(DipstickMark(R.T), R.Fix.OilStart, 1e-9, "oil on the dipstick at the old level");
 		SIMTEST_CHECK(R.T.Stop && R.T.Systems.StopLever > 0.99, "stopped by the knob: the lever over at stop");
 		SIMTEST_CHECK(R.T.Engine.Warm == 0, "cold");
