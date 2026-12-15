@@ -102,6 +102,7 @@ int FMudStuck::Add(const FMudStrike& S)
 	P.DepthCm = S.DepthCm;
 	P.bFan = S.bFan;
 	P.Wheel = S.Wheel;
+	P.bBlobFirst = S.bBlobFirst;
 	P.bOpen = S.bOpen;
 	Kept.push_back(P);
 	++AddedCount;

@@ -186,14 +186,12 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	Fwd = Fwd.GetSafeNormal(1e-3, FVector(0, 1, 0));
 	const FVector Back = Fwd * (Wheel.Spin >= 0.f ? -1.0 : 1.0);
 	const FVector Up(0, 0, 1);
-	// Its way out from the hub: from low behind (15 degrees up) to straight up and a little forward, most of them
-	// between 35 and 70 degrees (the person's reference, mud/side_track.png); from just past the tyre, out to half
-	// its radius again.
-	// (15 to 110 degrees up from straight back, spread evenly round the arch as the reference's lines; each
-	// starting near the tyre's edge (1.02-1.5 radii) and running out from it.)
-	const double Theta = FMath::DegreesToRadians(FMath::Lerp(15.0, 110.0, FMath::FRand()));
+	// Its way out from the hub: low behind to steep up and back, never straight up (the person, 15 Dec: "no
+	// splashes should be vertical ... a lot more variation ... more unpredictable"): 10-68 degrees up from straight
+	// back, more of them low; from near the tyre's edge out to 1.6 radii.
+	const double Theta = FMath::DegreesToRadians(FMath::Lerp(10.0, 68.0, FMath::Pow(FMath::FRand(), 1.3)));
 	const FVector Dir = (Back * FMath::Cos(Theta) + Up * FMath::Sin(Theta)).GetSafeNormal();
-	const double R0 = R * FMath::Lerp(1.02, 1.5, FMath::FRand());
+	const double R0 = R * FMath::Lerp(1.02, 1.6, FMath::FRand());
 	FVector At = Hub + Dir * R0;
 	if (At.Z < 3.0) return;
 	// (Its plane: the panels actually there along its line, looked for near its start (8 cm out) and near its end
@@ -268,16 +266,27 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	// for its speed. Not past the longest.)
 	const EMudBit Bit = Kind <= 0 ? EMudBit::Clod : (Kind == 1 ? EMudBit::Glob : EMudBit::Spray);
 	const double Share = Bit == EMudBit::Clod ? MudStreakConfig::ClodShare : (Bit == EMudBit::Glob ? MudStreakConfig::GlobShare : MudStreakConfig::SprayShare);
-	const double LeastMs = FMath::Sqrt(35.0 / (MudStreakConfig::Slide * Share) + MudStreakConfig::FromMs * MudStreakConfig::FromMs);
-	const double AlongMs = FMath::Clamp(FMath::Max(TreadMs * FMath::Lerp(0.7, 1.0, FMath::FRand()), LeastMs), 0.0, 14.0);
+	// (Each its own: at least 8-35 cm, 40-130% of the tread's speed; it slides its own way, up to 18 degrees off
+	// the line out from the hub, so they cross and wander rather than ray out like a drawing.)
+	const double LeastCm = FMath::Lerp(8.0, 35.0, FMath::FRand());
+	const double LeastMs = FMath::Sqrt(LeastCm / (MudStreakConfig::Slide * Share) + MudStreakConfig::FromMs * MudStreakConfig::FromMs);
+	const double AlongMs = FMath::Clamp(FMath::Max(TreadMs * FMath::Lerp(0.4, 1.3, FMath::FRand()), LeastMs), 0.0, 14.0);
+	const double Turn = FMath::DegreesToRadians(FMath::FRandRange(-18.0, 18.0));
+	const double SlideTheta = FMath::Min(Theta + Turn, FMath::DegreesToRadians(75.0));
+	const FVector SlideDir = (Back * FMath::Cos(SlideTheta) + Up * FMath::Sin(SlideTheta)).GetSafeNormal();
 	FMudStrike S;
 	S.Kind = Bit;
 	S.SizeCm = SizeCm * 0.5;
 	// (Its blob 1.5-3.5 cm in radius (1-2 cm spray), whatever the bit's size: seen from a few metres, not a pixel or
 	// two wide (the person: "1 pixel is not enough for a streak"), but a drop at the end of a line, not a blot with
 	// a run under it. Its tail tapers back from it to a point in M_MudStuck.)
-	S.BlotCm = Bit == EMudBit::Spray ? FMath::Lerp(1.0, 2.0, FMath::FRand()) : FMath::Lerp(1.5, 3.5, FMath::FRand());
+	// (Sizes spread wide, most small: 0.8-2.5 cm spray, 1-5 cm clods and globs.)
+	const double SizeT = FMath::Square(FMath::FRand());
+	S.BlotCm = Bit == EMudBit::Spray ? FMath::Lerp(0.8, 2.5, SizeT) : FMath::Lerp(1.0, 5.0, SizeT);
 	S.bFan = true;
+	// (Some start in their blob and run on thinning (the person: "they dont all end in a blob, some can start in
+	// a blob"): a lump that struck and smeared on, against a drop that slid and gathered.)
+	S.bBlobFirst = FMath::FRand() < 0.4;
 	S.Wheel = WheelNo;
 	S.Surface = uint64(RootP->GetUniqueID());
 	S.Wet = 0.9;
@@ -286,7 +295,7 @@ void FDIMudStuck::StrikeFan(ADITruck* Truck, const FDIDrawnWheel& Wheel, int32 W
 	RootT.SetScale3D(FVector::OneVector);
 	const FVector AtW = F.TransformPosition(At);
 	const FVector NW = F.TransformVectorNoScale(FVector(Out, 0, 0));
-	const FVector VW = F.TransformVectorNoScale(Dir * AlongMs * 100.0 - FVector(Out, 0, 0) * 150.0);
+	const FVector VW = F.TransformVectorNoScale(SlideDir * AlongMs * 100.0 - FVector(Out, 0, 0) * 150.0);
 	S.At = ToV3(RootT.InverseTransformPosition(AtW));
 	S.Normal = ToV3(RootT.InverseTransformVectorNoScale(NW));
 	S.VelRel = ToV3(RootT.InverseTransformVectorNoScale(VW));
@@ -325,9 +334,19 @@ void FDIMudStuck::Place(UDecalComponent* D, const FMudSplat& S) const
 		}
 	const double HalfW = FleckReach * S.BlotCm;
 	const double Total = S.TailCm + S.LengthCm + FleckReach * S.BlotCm;
-	const FVector Start = At - Along * S.TailCm;
-	const FVector Mid = Start + Along * (Total * 0.5);
-	D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
+	// (Its blob first: the same shape turned end for end along the streak, its blob where it struck and its tail
+	// running on the way it went.)
+	if (S.bBlobFirst)
+	{
+		const FVector Mid = At + Along * (S.LengthCm + S.TailCm - Total * 0.5);
+		D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, -Along).Rotator());
+	}
+	else
+	{
+		const FVector Start = At - Along * S.TailCm;
+		const FVector Mid = Start + Along * (Total * 0.5);
+		D->SetWorldLocationAndRotation(Mid, FRotationMatrix::MakeFromXZ(-N, Along).Rotator());
+	}
 	// (On a truck only a cm and a half deep each way: her panels are thin, and deeper it showed through them.)
 	D->DecalSize = FVector(S.DepthCm > 0.0 ? S.DepthCm : (S.Truck ? 1.5 : DepthCm), HalfW, Total * 0.5);
 	D->MarkRenderStateDirty();

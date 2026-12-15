@@ -120,13 +120,13 @@ a few texels, and its streak's tail a line one texel wide. Now:
 - **Streaks fanning from the wheels (the person's choice, 15 Dec: "physics sets amount, rule sets shape").** On
   trucks whose wings and bed sides stand outboard of their tyres (the Gunner), flung mud almost never grazes the
   side panels, so the physics alone left them clean. Now a wheel's own mud striking her within 2.5 radii of its hub
-  (one in three clods and globs, one in twenty of the spray: the amount is the physics') is told as -60 - kind -
+  (two in three clods and globs, one in ten of the spray: the amount is the physics') is told as -60 - kind -
   size with that hub, and `FDIMudStuck::StrikeFan` lays a streak on her side beside the wheel: out from the hub
-  from near the tyre's edge (1.02-1.5 radii), up and back at 15-110 degrees from straight back (evenly), its panel looked for 20 cm out along it, sliding by
-  `MudStreak` at 70-100% of the tread's speed (longer the faster it turns; at least 35 cm), a blob 1.5-3.5 cm in
-  radius (spray 1-2) at its far end and a tail tapering from half the blob's width to a point at the
+  from near the tyre's edge (1.02-1.5 radii), up and back at 10-68 degrees from straight back, more low, never vertical (the person, 15 Dec: "no splashes should be vertical ... a lot more variation ... more unpredictable"), each sliding up to 18 degrees off that line, its panel looked for 20 cm out along it, sliding by
+  `MudStreak` at 40-130% of the tread's speed (longer the faster it turns; at least 8-35 cm), a blob 1-5 cm in
+  radius, most small (spray 0.8-2.5), at its far end, or for 4 in 10 where it struck with its tail running on, and a tail tapering from half the blob's width to a point at the
   wheel end (lines radiating from the wheel, drops at their ends, as mud/side_track.png); wet mud dark
-  (0.045, 0.031, 0.019), a dull sheen (roughness 0.72: at 0.5 the sun off it read pale khaki); never merged and its drop never laid within 7 cm of another of that wheel's, solid (thick 0.9) (separate lines, not a band), 120 a wheel
+  (0.045, 0.031, 0.019), a dull sheen (roughness 0.72: at 0.5 the sun off it read pale khaki); never merged and its drop never laid within 5 cm of another of that wheel's, solid (thick 0.9) (separate lines, not a band), 240 a wheel; each its own taper and width from its seed
   (that wheel's oldest go, so every arch keeps its own). Its plane is the panel actually there: her outermost piece box (collision.json; the part's bounds where it has none) or part
   (not a wheel or cab fixture) whose bounds hold that point along and up, looked for 8 cm and 35 cm along its line (the decal from 3 cm outside the outer face to 10 cm inside it, or 12 cm past an inner part's own face where that is further in (a door's bounds stand out by its handle and hinges: 1.5 and 4 cm missed the skin; what lies further in, her dash's top, faces another way and M_MudStuck skips it), as part bounds stand wider than the panel there: the Gunner's door and step sit 9 cm inside her front wing's bounds; a far face over 10 cm inside the near, the bonnet's middle, is ignored); `stuck:` log line gives fans laid / no panel per wheel;
   no part there, no streak. (Her coat box was wider than her body, set by her wheels and mirrors, and left the

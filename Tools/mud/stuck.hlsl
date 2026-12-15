@@ -59,7 +59,8 @@ for (int k = 0; k < 3; ++k)
     float t = saturate((x - sx) / max(0.001, hx - sx));
     // (Wide where it meets the blob, about half the blob's width, tapering hard back to a point where it
     // struck: never one thickness of line.)
-    float tw = lerp(0.025, 0.3, pow(t, 1.8)) * lerp(0.7, 1.3, n1);
+    // (Each its own taper and width, from its seed: some thin and needle-like, some fat and stubby.)
+    float tw = lerp(0.025, lerp(0.2, 0.42, frac(seed * 9.13)), pow(t, lerp(1.1, 2.6, frac(seed * 5.71)))) * lerp(0.7, 1.3, n1);
     float wav = (n1 - 0.5) * 0.25 * (1.0 - t);
     float dt = (x >= sx - 0.1 && x <= hx) ? abs(y - wav) / max(0.02, tw) : 9.0;
     float d = min(db, dt) + (n2 - 0.5) * 0.5;

@@ -67,9 +67,9 @@ struct FMudStuckConfig
 	int Most = 4000;             // splats kept at most, everything (the oldest go first)
 	int MostOffTrucks = 768;     // of them on walls, posts and the rest (the oldest of those go first)
 	int MostOnATruck = 900;      // not fans, on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
-	int MostFansAWheel = 120;    // streaks fanned from any one of her wheels (past it, that wheel's oldest fan goes: each
+	int MostFansAWheel = 240;    // streaks fanned from any one of her wheels (past it, that wheel's oldest fan goes: each
 	                             // arch keeps its own, not only the one that threw last)
-	double FanGapCm = 7.0;       // a fan whose blob falls this close to one already there from the same wheel
+	double FanGapCm = 5.0;       // a fan whose blob falls this close to one already there from the same wheel
 	                             // isn't laid (separate lines radiating from the wheel, not one smeared band)
 	double TruckMergeCm = 2.0;   // on a truck: closer than this (+ half its blob) thickens it (her panels are close
 	                             // to her wheels and struck over and over: 6 cm merged them into blotches)
@@ -97,6 +97,7 @@ struct FMudStrike
 	double DepthCm = 0;          // how far its decal reaches either side of the face (0: the game's own default)
 	bool bFan = false;           // a streak fanned from a wheel: never merged, its own share of her most
 	int Wheel = 0;               // a fan: which of her wheels threw it (its share is that wheel's)
+	bool bBlobFirst = false;     // drawn with its blob where it struck and its tail running on (else blob at its end)
 	double BlotCm = 0;           // when set, its blob's radius (cm), not the bit's own splat's
 };
 
@@ -120,6 +121,7 @@ struct FMudSplat
 	double DepthCm = 0;
 	bool bFan = false;
 	int Wheel = 0;
+	bool bBlobFirst = false;
 	bool bOpen = true;
 	bool bDirty = true;          // changed since the game last drew it
 	double SentThick = -1, SentWet = -1;
