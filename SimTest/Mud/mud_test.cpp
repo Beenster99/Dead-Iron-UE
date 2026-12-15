@@ -88,7 +88,8 @@ void LetGo()
 	const FRun Fast = Run(F, Wheel(1, 14.0, 35.0, 0.05), 3);
 	std::printf("       then 50 km/h on the track: %d globs, %d flecks, load %.3f\n", Fast.Globs, Fast.Specks, F.Load(1));
 	SIMTEST_CHECK(Fast.Globs + Fast.Specks > 100, "speeding up on the track slings it off in a shower");
-	SIMTEST_CHECK(F.Load(1) < 0.05, "and the tread comes out nearly clean");
+	SIMTEST_CHECK(F.Loose(1) < 0.05, "and the loose load on the tread is slung off");
+	SIMTEST_CHECK(F.Packed(1) > 0.2, "but the mud pressed into its grooves stays");
 	SIMTEST_CHECK(Fast.Specks > Fast.Globs, "mostly fine spray, some globs");
 }
 
@@ -483,6 +484,28 @@ void Stuck()
 	SIMTEST_CHECK(M.Splats().size() == 10 && !M.Find(First), "past the most kept, the oldest go first");
 }
 
+void Grooves()
+{
+	SIMTEST_SECTION("Rule 3 (0.17.0): mud collects in the treads' grooves and stays there at speed");
+	FMudFling F;
+	Run(F, Wheel(1, 8.0, 20.0, 0.85), 15); // 120 m of bog at 29 km/h
+	std::printf("       after 120 m of bog at 8 m/s: loose %.2f, packed in the grooves %.2f\n", F.Loose(1), F.Packed(1));
+	SIMTEST_CHECK(F.Packed(1) > 0.7, "the grooves fill driving through a bog at speed");
+	Run(F, Wheel(1, 14.0, 35.0, 0.27), 10); // then 140 m of dry track at 50 km/h
+	std::printf("       then 140 m of dry track at 14 m/s: loose %.2f, packed %.2f\n", F.Loose(1), F.Packed(1));
+	SIMTEST_CHECK(F.Packed(1) > 0.6, "and stay full at speed on a track (not slung out)");
+	Run(F, Wheel(1, 10.0, 25.0, 0.02), 60); // 600 m of hard standing
+	SIMTEST_CHECK(F.Packed(1) < 0.4 && F.Packed(1) > 0.0, "hard ground slowly wears them out");
+	FMudFling W;
+	Run(W, Wheel(1, 8.0, 20.0, 0.85), 15);
+	Run(W, Wheel(1, 2.0, 5.0, 0.85, 0.4), 4); // through a ford
+	std::printf("       after 4 s through a 40 cm ford: packed %.2f\n", W.Packed(1));
+	SIMTEST_CHECK(W.Packed(1) < 0.1, "a ford washes the grooves out");
+	FMudFling H;
+	Run(H, Wheel(1, 8.0, 20.0, 0.02), 30);
+	SIMTEST_CHECK(H.Packed(1) == 0, "hard ground never packs them");
+}
+
 int main()
 {
 	PickUp();
@@ -498,5 +521,6 @@ int main()
 	Ford();
 	Streak();
 	Stuck();
+	Grooves();
 	return SimTest::Finish("mud_test");
 }

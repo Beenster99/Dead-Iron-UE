@@ -678,7 +678,12 @@ void UDIMudSubsystem::TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVecto
 	}
 	// Her wheels, by slot: washed as her lowest band (1, 2), and the mud each tread carries, packing it (3, 4).
 	float Load[8] = {};
-	for (int32 I = 0; I < FMath::Min(8, Truck->Wheels().Num()); ++I) Load[I] = float(FMath::Clamp(MudFling.Load(WheelId(Truck, I)), 0.0, 1.0));
+	// (Each: its grooves' packing x 999, whole, + its loose load, the fraction: niagara_mud.hlsl's wheel tile.)
+	for (int32 I = 0; I < FMath::Min(8, Truck->Wheels().Num()); ++I)
+	{
+		const int64 Id = WheelId(Truck, I);
+		Load[I] = float(FMath::FloorToDouble(FMath::Clamp(MudFling.Packed(Id), 0.0, 1.0) * 999.0) + FMath::Min(0.999, FMath::Clamp(MudFling.Loose(Id), 0.0, 1.0)));
+	}
 	// (Its walls and its rim's dish are mudded only by what strikes them: its bits, and the bog pushed onto them as it
 	// rolls, the Fling's smears.) 1, 2: in a ford, each slot washed as deep as the water stands at its foot, all the
 	// way round as it turns (MudFordWash): the share of its radius under water x 1000, whole, and this frame's wash.

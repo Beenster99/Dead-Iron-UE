@@ -37,6 +37,14 @@ struct FMudFlingConfig
 	double SpecksPerLoad = 1100; // and flecks of spray (700 in 0.11)
 	double WashDepth = 0.15;    // m of water over the foot that washes the tread (and throws only spray)
 	double WearOff = 0.08;      // load a metre of tread rolled on firm ground rubs off (packed grooves clear)
+	// The mud pressed down into the grooves (Packed, 0..1): the 0.17.0 playtest (the person, 15 Dec 2026: "it doesn't
+	// collect in the treads") found the treads clean, as a fast wheel slings its loose load clean within a turn. Mud
+	// pressed into the bottom of the grooves isn't slung: it is held by the groove's walls, not by sticking to the
+	// rubber, and stays until water washes it out or firm ground slowly wears it out. So the grooves fill rolling
+	// through soft ground and stay filled, at any speed; the loose load on top is what flies (rule 1).
+	double PackIn = 0.06;       // packed a metre of tread rolled through bog (about 25 m of bog to fill the grooves)
+	double PackSpin = 0.1;      //   and a metre spun over it
+	double PackWear = 0.004;    // worn out a metre rolled on firm ground (about half gone in 170 m of hard track)
 };
 
 // What a wheel's tread let go in a step, for the GPU to throw (Count): globs and flecks of spray, how wet the
@@ -90,8 +98,11 @@ public:
 	 */
 	FMudThrown Wheel(const FMudWheelIn& W, double Dt);
 
-	/** Mud on a wheel's tread (0..1). */
+	/** Mud on a wheel's tread (0..1): the loose load (what flies) or the grooves' packing, whichever is more. */
 	double Load(int64_t Id) const;
+	/** The loose load alone, and the grooves' packing alone (0..1). */
+	double Loose(int64_t Id) const;
+	double Packed(int64_t Id) const;
 	/** Forgets wheels not seen by Wheel() since the last call (a truck gone). */
 	void ForgetUnseen();
 
@@ -102,6 +113,7 @@ private:
 	struct FTread
 	{
 		double Load = 0;
+		double Packed = 0;
 		double OwedGlobs = 0, OwedSpecks = 0;
 		bool bSeen = false;
 	};

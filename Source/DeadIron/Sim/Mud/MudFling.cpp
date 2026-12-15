@@ -32,7 +32,19 @@ FMudFling::FMudFling(const FMudFlingConfig& InConfig) : Cfg(InConfig) {}
 double FMudFling::Load(int64_t Id) const
 {
 	const auto It = Treads.find(Id);
+	return It == Treads.end() ? 0.0 : std::max(It->second.Load, It->second.Packed);
+}
+
+double FMudFling::Loose(int64_t Id) const
+{
+	const auto It = Treads.find(Id);
 	return It == Treads.end() ? 0.0 : It->second.Load;
+}
+
+double FMudFling::Packed(int64_t Id) const
+{
+	const auto It = Treads.find(Id);
+	return It == Treads.end() ? 0.0 : It->second.Packed;
 }
 
 void FMudFling::ForgetUnseen()
@@ -64,16 +76,24 @@ FMudThrown FMudFling::Wheel(const FMudWheelIn& W, double Dt)
 	// How wet the mud is: a bog's is wetter than a soft track's; in water it is slurry.
 	const double Wet = std::min(1.0, 0.35 + 0.5 * W.Soft + (bWater ? 0.35 : 0.0));
 
-	// Picking up: rolling through it, and more spinning in it.
+	// Picking up: rolling through it, and more spinning in it. The grooves pack as it rolls (Packed: never slung).
 	if (bWashed)
+	{
 		T.Load *= std::exp(-2.0 * Dt); // deep water takes it off the tread
+		T.Packed *= std::exp(-0.7 * Dt); //   and washes the grooves out (about 3 s turning through a ford)
+	}
 	else if (W.bContact && Soft > 0)
 	{
 		const double Gain = (Cfg.PickUp * std::fabs(Tread) + Cfg.PickSlip * std::fabs(Slip)) * Soft * Dt;
 		T.Load += Gain * (1 - T.Load);
+		const double Pack = (Cfg.PackIn * std::fabs(Tread) + Cfg.PackSpin * std::fabs(Slip)) * Soft * Dt;
+		T.Packed += Pack * (1 - T.Packed);
 	}
 	else if (W.bContact)
+	{
 		T.Load *= std::exp(-Cfg.WearOff * std::fabs(Tread) * Dt); // firm ground rubs the packing out
+		T.Packed *= std::exp(-Cfg.PackWear * std::fabs(Tread) * Dt);
+	}
 
 	// Letting go: when the turn pulls harder than the mud holds.
 	const double Pull = W.Spin * W.Spin * W.Radius / G;

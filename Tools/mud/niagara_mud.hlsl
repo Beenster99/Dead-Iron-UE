@@ -49,7 +49,7 @@
 //                mud strikes her at its speed less hers, and the air she drags along behind her)
 //   Tiles        seven float4 a tile of the atlas (16): 0 in use, wash it all off now, wetness kept this frame,
 //                her box's height m (-1: a wheel tile, her tile + 8: 1-2 each slot in a ford (the share of its radius
-//                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread load, 0..1, 5 its
+//                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread (its grooves' packing x 999, whole, + its loose load), 5 its
 //                packing's and clearing's share this frame, the coat kept); 1-2 the coat kept in each dirt band this frame (8 bands of 0.25 m);
 //                3-4 how thick each band may get (her band's dirt); 5-6 each band muddied again (the jet's
 //                washing covered)
@@ -217,6 +217,12 @@ if (wk >= 0)
             theta = max(0.55, clear) - mean * log(max(0.000001, 1.0 - rand(1.0f)));
         }
         theta = min(theta, 2.4);
+        // Carried round the top: a sticky clod or glob held in the lugs rides up past the back of the tyre and comes
+        // away over its top, straight up into the arch over it, the liner and the mudguard's underside, a hand's
+        // breadth off. That is what packs a real truck's arches (the person, 0.17.0: "it doesn't collect in ... the
+        // wheel arches"; until then nearly all of it left low off the back, under and behind her). A third of them.
+        bool carried = kind <= 1 && rand(1.0f) < 0.33;
+        if (carried) theta = lerp(2.0, 2.9, rand(1.0f));
         float sgn = spin >= 0.0 ? 1.0 : -1.0;
         float3 R = (up * -cos(theta) - fwd * (sgn * sin(theta))) * radius;
         // The tread's velocity there: w x r, w the spin about the axle.
@@ -231,6 +237,8 @@ if (wk >= 0)
         float edge = across / max(1.0, w2.w * 0.5);
         float fan = edge * edge * edge * length(tangent) * 0.6;
         v = w3.xyz + tangent * lerp(0.58, 0.82, rand(1.0f)) + outward * kick + axle * ((rand(1.0f) - 0.5) * (kind == 2 ? 150.0 : 60.0) + fan * 0.75);
+        // (Carried over the top: flung off outward, up into the arch, more than along the tread's way.)
+        if (carried) v = w3.xyz + tangent * lerp(0.25, 0.45, rand(1.0f)) + outward * lerp(150.0, 350.0, rand(1.0f)) + axle * (rand(1.0f) - 0.5) * 40.0;
         v += (float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5) * 30.0;
         // Leaves just clear of the lugs.
         p = U_Origin + w0.xyz + R * 1.06 + axle * across;
@@ -857,7 +865,12 @@ if (t0.x > 0.5 && t0.w < 0.0)
     Tiles.Get((tile - 1) * 7 + 3, l0);
     Tiles.Get((tile - 1) * 7 + 4, l1);
     Tiles.Get((tile - 1) * 7 + 5, rt);
-    float load = slot < 4 ? l0[slot] : l1[slot - 4];
+    // (Its tread's mud, rows 3-4: the grooves' packing x 999, whole, + the loose load on top, the fraction. The tread
+    // shows whichever is more; its walls' band from the shoulder, the loose load and some of the packing squeezed out.)
+    float lv = slot < 4 ? l0[slot] : l1[slot - 4];
+    float grooves = floor(lv) / 999.0;
+    float loose = frac(lv);
+    float load = max(loose, grooves * 0.6);
     c.x *= rt.z;
     // A ford (the person: "cleaning of mud through the fords"): turning through standing water, every part of it that
     // dips under the water line on its way round is washed, the tread first, its walls from the shoulder in as deep
@@ -908,7 +921,7 @@ if (t0.x > 0.5 && t0.w < 0.0)
         // (The rim's dish, inside about 0.55 of the radius: spots, where the load is heavy.)
         if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * 0.6);
     }
-    float target = load * pack * lerp(0.45, 1.15, hsh);
+    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : load) * pack * lerp(0.45, 1.15, hsh);
     if (target > c.x + 0.02)
     {
         c.x = lerp(c.x, target, rt.x);
