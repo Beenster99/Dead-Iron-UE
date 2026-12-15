@@ -21,11 +21,11 @@ The book holds only the vehicles your team has come across. A new game's book ha
 
 ## Finding something
 
-The book opens at its **contents** page: a chapter for each vehicle, with her sections under her (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the **vehicle upgrades** ([[vehicle-upgrades]]), the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
+The book opens at its **contents** page: a chapter for each vehicle, with its sections under it (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the **vehicle upgrades** ([[vehicle-upgrades]]), the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
 
 | Chapter | What is in it |
 |---|---|
-| **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition she comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse she is ([[noticeboard]]) |
+| **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition it comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse it is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
 | **Consumables** | Diesel, water, engine oil, charged batteries, steel plates for welding ([[welding]]), the seals that mend oil leaks (copper washer, gaskets, head gasket set: [[diagnose-oil-leaks]]), and what the sprayers use up: primer, a tin of each colour, lacquers and engine enamels |
@@ -36,7 +36,7 @@ Three drop-down lists at the top narrow it down. Tick as many lines as you like 
 
 - **Vehicles**: one, several or all
 - **Sections**: one, several or all
-- **Show**: her left or right side only, the order (as printed, cheapest, dearest or lightest first), and only what is sold
+- **Show**: its left or right side only, the order (as printed, cheapest, dearest or lightest first), and only what is sold
 
 The **index** box beside them searches the whole book by name or part number.
 
@@ -45,7 +45,7 @@ The **index** box beside them searches the whole book by name or part number.
 Pick a line and the part turns on a turntable on the right-hand page.
 
 - **Drag** turns it and tips it. The **mouse wheel** zooms. **Right-click** stops or starts the turning
-- **On her** shows the whole vehicle in grey with the part in its own colours, so you can see where it goes
+- **On it** shows the whole vehicle in grey with the part in its own colours, so you can see where it goes
 - **By itself** goes back to the part alone
 
 ## What it tells you about a part
@@ -53,7 +53,7 @@ Pick a line and the part turns on a turntable on the right-hand page.
 - Which vehicle it fits, and which side
 - What it weighs, and whether it is carried in one hand, both hands, or wants the crane or hoist
 - How it is held on: how many bolts or screws, and which tool undoes them ([[teardown]])
-- What has to come off first, whether her bonnet must be open, whether that corner must be jacked
+- What has to come off first, whether its bonnet must be open, whether that corner must be jacked
 - Which of its surfaces take paint ([[blast-and-paint]])
 - Its price, in pounds
 
@@ -75,7 +75,7 @@ Every part comes three ways. Pick one under **Comes** on its page.
 - Now and then the makers are out of a new part for a day. It is back the next day
 - Kit and supplies only come new
 
-A road wheel is one line for every corner. Pick which place it is for (1 is her first wheel); **On her**
+A road wheel is one line for every corner. Pick which place it is for (1 is its first wheel); **On it**
 shows which.
 
 ## Ordering
@@ -86,7 +86,7 @@ shows which.
 
 **Where it arrives.** Two steel racks stand by the east wall just past the book. Cans and batteries (diesel, a big bottle of water, oil, penetrating oil, dispersant, charged batteries) are laid on the **delivery shelves**, the nearer rack, while a board has room; once the Shelving upgrade is bought its racks take more. Parts, tools and whatever the shelves have no room for are laid on the delivery spot.
 
-The delivery spot is the yellow hatched square painted on the concrete just outside the front of the shed, to the left of the way out as you leave. A new part fits her exactly as the old
+The delivery spot is the yellow hatched square painted on the concrete just outside the front of the shed, to the left of the way out as you leave. A new part fits it exactly as the old
 one did ([[teardown]]): carry it over, or lift a heavy one with the crane or hoist ([[carrying-parts]]).
 Diesel comes as a full jerry can, batteries as a charged pair.
 
@@ -122,7 +122,7 @@ Mr Hughes buys parts you do not want, for scrap-yard money.
 3. Press it again within half a minute to take the offer. The money goes in the purse and the parts go
 
 A good part fetches a little; rust, holes, dents and bends fetch less; a wreck goes for its weight in
-scrap, and a very cheap part for nothing. A whole vehicle's parts never fetch what she cost. Something
+scrap, and a very cheap part for nothing. A whole vehicle's parts never fetch what it cost. Something
 you had delivered and have not touched is not sold: send it back for all its money instead.
 
 ## Ordering by radio

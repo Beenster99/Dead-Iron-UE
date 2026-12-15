@@ -20,7 +20,7 @@ hanging from the purlins. It is lit day and night.
 | **Back wall, left** | The long workbench (an upgrade) with its pegboard of spanners, sockets, pliers and hammers (another) |
 | **Left wall** | Steel shelving to put things on (an upgrade) and the straps and ropes rack |
 | **Left of the floor** | An engine stand, axle stands and the work lights, each bought (blasting, priming and painting work anywhere in the shed) |
-| **Over the truck bay** | The overhead hoist on its beam, over her engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
+| **Over the truck bay** | The overhead hoist on its beam, over its engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
 | **Behind the truck** | Shelving, spare tyres, an oil drum and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, the office corner, the generator (once bought: [[work-lights]]) under the noticeboard, more shelves and the metal bin |
 | **The office corner** | A steel desk and its chair against the right wall under the noticeboard: the parts book with its telephone ([[shop]]), the CB set ([[cb-radio]]) and the workshop radio stand on it, and the shelf of workshop manuals ([[workshop-manuals]]) hangs over it. Look at any of them and click |
@@ -41,11 +41,11 @@ at the noticeboard stands there first, and the next ones stand in the bays besid
 work: the workshop floor to the right, a walkway along the left-hand wall and the shelves along the back.
 
 Down the middle of the truck bay is an **inspection pit**, edged in yellow and black stripes, so you can
-work under a vehicle standing up. Her wheels stand on the floor either side of it; she can't drop into it. The pit is an upgrade ([[upgrades]]): until it is bought it is covered over with chequer plate.
+work under a vehicle standing up. Its wheels stand on the floor either side of it; it can't drop into it. The pit is an upgrade ([[upgrades]]): until it is bought it is covered over with chequer plate.
 
 - **Getting in**: the steps are at the end nearest the open front. Walk to the striped end and straight on
   down the steps.
-- **Under her**: stand and look up at her underside. Her axles hang low, so crouch (**C** or **Left Ctrl**; on a controller, click the right stick) to duck under
+- **Under it**: stand and look up at its underside. Its axles hang low, so crouch (**C** or **Left Ctrl**; on a controller, click the right stick) to duck under
   them as you walk along.
 - **Getting out**: walk back to the steps and up them. Mind the edge when you walk round a truck in the bay:
   you can step off into the pit.

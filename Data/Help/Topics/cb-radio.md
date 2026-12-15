@@ -32,17 +32,17 @@ The compass is at the top of the right-hand side: the way you face in degrees an
 
 There is a CB set in the shed, on the office desk under the noticeboard: look at it and click (**Left mouse** or **E**) to open the map and the CB. Once the team buys the **CB set for each truck** ([[upgrades]]), one hangs under the dash of every cab too, its microphone in a clip beside it. The base CB's tall aerial, the direction-finding loop and the wall map make the wedges narrower and plot each job on your map ([[upgrades]]). When a call comes in and you're at a set, it shows on the prompt band. Open the map to see it.
 
-A caller says what's wrong (in their words: they may be wrong about it) and roughly where they are: "about a mile north-west of your yard", and something they can see, such as a ford, a burn, the quarry, the road or the trees round them. The map pencils that in as a **wedge**, a slice of bearing and distance out from the yard. She is somewhere inside it. Working out where is part of the job.
+A caller says what's wrong (in their words: they may be wrong about it) and roughly where they are: "about a mile north-west of your yard", and something they can see, such as a ford, a burn, the quarry, the road or the trees round them. The map pencils that in as a **wedge**, a slice of bearing and distance out from the yard. It is somewhere inside it. Working out where is part of the job.
 
 | Button | What it does |
 |---|---|
 | **Call back** | Ask them again: another clue, and a narrower wedge. Each call back takes a little of the pay (10%), at most three times |
-| **Take a bearing** | Only from a cab (with the trucks' CB sets bought) out away from the yard: a line on her signal from where you are. Take two from different places and she is where they cross |
+| **Take a bearing** | Only from a cab (with the trucks' CB sets bought) out away from the yard: a line on its signal from where you are. Take two from different places and it is where they cross |
 | **We'll come (take it)** | Answer them and take the job for the team |
 
 The job's line gives the **bearing** in degrees and the **distance**: "Bearing 315 (north-west), about a mile from the yard". If you take a job from a cab out on the estate, the caller gives it again **from where you are** (the bearing and distance from your truck, not the yard), and any call back after that is from there too.
 
-Once anyone on the team comes within about 35 m of her, she's **found**, and the map marks her with a red ring. Rumoured wrecks are harder: see [[wrecks]].
+Once anyone on the team comes within about 35 m of it, it's **found**, and the map marks it with a red ring. Rumoured wrecks are harder: see [[wrecks]].
 
 ## Ordering parts
 
@@ -50,10 +50,10 @@ At a set, the CB has a **Parts order** button above the jobs. It opens a short l
 
 ## Come upon
 
-Out on the estate you may come across trouble nobody rang about: a truck bogged by a track, one on her side down a bank, one that won't start. Get out and walk up to her to stop and help; the job goes on the team's list. Drive on and it may be gone when you come back.
+Out on the estate you may come across trouble nobody rang about: a truck bogged by a track, one on its side down a bank, one that won't start. Get out and walk up to it to stop and help; the job goes on the team's list. Drive on and it may be gone when you come back.
 
 ## Good to know
 
 - The CB works only at a set: in the shed by the board, or in any seat.
 - Every player hears the same calls and sees the same wedges and pencil marks.
-- When a job is done and nobody is near, her owner drives her away.
+- When a job is done and nobody is near, its owner drives it away.

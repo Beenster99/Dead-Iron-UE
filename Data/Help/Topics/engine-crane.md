@@ -15,7 +15,7 @@ The folding hydraulic crane on castors lifts what is too heavy to carry (over 15
 - Roll the **mouse wheel** up to pump the handle on the pale orange ram: each notch is a push of the handle, raising the boom a few centimetres.
 - Roll the **mouse wheel** down (or hold **Right mouse**) to press the red release button on the pump handle's grip. The boom lets down slowly, a little quicker with a load on it.
 - Bring the hook over a part's lifting eye and pump or let it down to the eye's height. Look at the hook and **Left mouse** click: it hooks the part on. Undo the part's bolts first ([[teardown]]); then it lifts out as you pump.
-- Over a truck's engine bay, a **Left mouse** click on the hook (or on the part hanging from it) lowers the part back into her (its bolts still to go in). Anywhere else, the same click sets it down where it hangs.
+- Over a truck's engine bay, a **Left mouse** click on the hook (or on the part hanging from it) lowers the part back into it (its bolts still to go in). Anywhere else, the same click sets it down where it hangs.
 - A **Left mouse** click anywhere but the hook (or **E**, **G** or **1**) lets go of the crane, as with everything you take hold of ([[carrying]]). (**H** still works the hook too, if you like a key for it.)
 
 | Key | While you have the crane |

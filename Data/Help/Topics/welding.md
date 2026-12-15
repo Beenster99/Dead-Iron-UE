@@ -17,7 +17,7 @@ The other way to close a rust hole, besides body filler ([[rust-and-dents]]): st
 
 ## Welding a plate on
 
-1. **Blast** the panel back to bare steel first ([[blast-and-paint]]). A weld won't take on rust or old paint. It can be on her, or lifted off.
+1. **Blast** the panel back to bare steel first ([[blast-and-paint]]). A weld won't take on rust or old paint. It can be on it, or lifted off.
 2. **Plug the welder in.** Its plug lies on the floor by the cart. Click it to take it, then click a wall socket or a generator to plug it in, just as for a work light ([[work-lights]]).
 3. **Pick up a steel plate** and look at a hole. The plate shows in orange over the hole, already cut to fit it with a little overlap all round, lying flush on the panel and bent to its curve. Then place it how you like: move your look to slide it over the panel, roll the **mouse wheel** to make it bigger or smaller, hold **Right mouse** and roll the wheel to turn it, hold **Shift** (run) and roll the wheel to make it longer and narrower. It has to cover a hole and stay on the panel. Click **Left mouse** to stick it on.
 4. **Take the torch.** Click it where it hangs on the cart.

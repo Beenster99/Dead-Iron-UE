@@ -42,7 +42,7 @@ The time and the weather. On the title they are for your next **New Game**; in a
 
 Mouse and stick look speeds, **Invert look**, the steering stick's **dead zone** and **response**, and:
 
-- **Driving view**: in a truck's seat, see from the cab (the driver's own eyes, where you click her switches and levers) or from behind her. **V** switches it while driving ([[driving]]).
+- **Driving view**: in a truck's seat, see from the cab (the driver's own eyes, where you click its switches and levers) or from behind it. **V** switches it while driving ([[driving]]).
 
 - **Key bindings**: every action, its two keys and its **controller button** (Dead Iron's layout to start with; an action used both on foot and driving has a button for each). Choose a key's box (or pick it with Left / Right and press **Enter**), then press the new key or mouse button (left, right, **Middle mouse** or the wheel). **Esc** cancels, **Delete** clears it. A key two actions share in the same place (on foot, or driving) is marked. For a controller button, choose its box and press the button; hold **LB** first to make it an LB combo (LB held turns the other buttons into a second set, as in Dead Iron). **Reset to defaults** puts every key and button back.
 - **Controller check**: the pad's sticks, triggers and buttons as the game reads them.

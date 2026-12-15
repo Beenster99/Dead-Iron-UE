@@ -7,7 +7,7 @@ keys: F1, Esc, Backspace
 keywords: help, start, new, begin, contents, search, what is
 covers: Docs/coop.md
 ---
-Dead Iron is about old trucks. You find one that won't go, work out why, fix it, start her, take her apart and paint her, and get her (and others) out of the mud on a Scottish hill estate. Alone or with friends.
+Dead Iron is about old trucks. You find one that won't go, work out why, fix it, start it, take it apart and paint it, and get it (and others) out of the mud on a Scottish hill estate. Alone or with friends.
 
 ![help-screen] This help: the contents down the left, the topic on the right. Type in the box at the top to search.
 
@@ -30,6 +30,6 @@ Dead Iron is about old trucks. You find one that won't go, work out why, fix it,
 3. [[hot-bar]]: picking up tools and carrying things.
 4. [[wont-start]]: what to look at when a truck won't go.
 5. [[driving]]: getting in and driving away.
-6. [[winch]]: when she is stuck.
+6. [[winch]]: when it is stuck.
 
 Something new in the game? See [[whats-new]].

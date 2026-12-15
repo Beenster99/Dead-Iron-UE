@@ -14,29 +14,29 @@ You start alone in the shed with nothing in the yard. Your first vehicle is orde
 1. Walk up to the book and look at it. The prompt says **the parts book**.
 2. Click it with the **Left mouse** or press **E** (on a controller, **A**) to open it. It opens at its contents page.
 3. Pick the first line, **Vehicles, in four conditions**. The order sheet lists every vehicle.
-4. Under each one is a button for each condition she can come in, with its price. Press the one you want, with the mouse, or the D-pad and **A**. **Close**, **Esc** or **B** shuts the book.
+4. Under each one is a button for each condition it can come in, with its price. Press the one you want, with the mouse, or the D-pad and **A**. **Close**, **Esc** or **B** shuts the book.
 
 The first one you order to drive is free, in whichever condition you pick. After that each vehicle has a price, paid from the purse that contracts fill ([[contracts]]). A button the purse can't cover is greyed out.
 
 ## The four conditions
 
-You choose how she comes when you order her. The worse she is, the less she costs and the more there is to put right.
+You choose how it comes when you order it. The worse it is, the less it costs and the more there is to put right.
 
-| Condition | How she comes | Price |
+| Condition | How it comes | Price |
 |---|---|---|
 | **New** | Fresh paint, no rust, nothing wrong. Get in and drive | The list price |
-| **Rough runner** | Worn and going rusty, low on oil and water, but nothing stops her running. Top her up before a long day | Three quarters |
-| **Won't run** | Old, rusty and grimy, and something is wrong that you have to find before she will go | A little over half |
-| **Wreck** | A fixer-upper: rusted through in places, stood for years, her stop lever seized and air in her fuel line ([[rust-and-dents]]) | Under a third |
+| **Rough runner** | Worn and going rusty, low on oil and water, but nothing stops it running. Top it up before a long day | Three quarters |
+| **Won't run** | Old, rusty and grimy, and something is wrong that you have to find before it will go | A little over half |
+| **Wreck** | A fixer-upper: rusted through in places, stood for years, its stop lever seized and air in its fuel line ([[rust-and-dents]]) | Under a third |
 
 The box trailer and the engine crane only come new.
 
-What you pick stands out in the yard by the truck bay. If the bay is taken she goes beside it, ahead or behind. Up to six ordered vehicles can stand about at once; drive one off to make room.
+What you pick stands out in the yard by the truck bay. If the bay is taken it goes beside it, ahead or behind. Up to six ordered vehicles can stand about at once; drive one off to make room.
 
 | On the order sheet | What it brings |
 |---|---|
 | **The trucks** | Every truck the game can drive, the Ranger first ([[trucks]]) |
-| **The box trailer** | A trailer on her jockey wheel, for a truck to back up to ([[trailer]]) |
+| **The box trailer** | A trailer on its jockey wheel, for a truck to back up to ([[trailer]]) |
 | **The engine crane** | The crane for lifting an engine out, by the bay ([[engine-crane]]) |
 
 In co-op anyone can order. Parts, the booster pack, charged batteries and cans of diesel, water and oil are in the same book ([[shop]], [[bench]]).

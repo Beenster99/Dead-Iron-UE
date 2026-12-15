@@ -6,6 +6,7 @@
 #include "ImageUtils.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Sim/Prompts/PromptPick.h"
 
 namespace
 {
@@ -74,7 +75,14 @@ void FDIHelpLibrary::Read(const FString& ExtraTopic)
 	}
 	if (!ExtraTopic.IsEmpty())
 	{
-		DeadIronHelp::ParseResult R = DeadIronHelp::ParseTopic(ToS(ExtraTopic), std::string());
+		// The game's page ("What's wrong with it?") is put together from the faults' own words, which say
+		// "she": vehicles are "it" (the person's rule), as on the board and in the prompts. Its front matter
+		// (the id) is left as it is.
+		std::string Text = ToS(ExtraTopic);
+		const size_t Open = Text.find("---");
+		const size_t Shut = Open == std::string::npos ? std::string::npos : Text.find("\n---", Open + 3);
+		if (Shut != std::string::npos) Text = Text.substr(0, Shut + 4) + DeadIronPrompts::ItNotHer(Text.substr(Shut + 4));
+		DeadIronHelp::ParseResult R = DeadIronHelp::ParseTopic(Text, std::string());
 		if (!R.bOk) Help.Note(std::string("(made by the game): ") + R.Error);
 		else Help.Add(std::move(R.T));
 	}

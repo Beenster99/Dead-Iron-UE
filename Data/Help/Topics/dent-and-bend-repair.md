@@ -29,14 +29,14 @@ Two of you can work on the same panel at once.
 
 A bent part (a bumper, door, grille, bonnet, wing, bed side or tailgate) shows the bend pushed into it. A part only straightens as far as straight, then stops with a **clunk**.
 
-- **The winch:** hook another truck's tow point and wind in, and the part of hers nearest the hook is pulled straight. Or put your own hook on a post or tree, put your brakes on and wind in: it pulls straight the part of yours nearest your winch (your front bumper). See [[recovery-kit]].
-- **The jack:** at a bent part on a truck, or under her front axle at a bent track rod, hold **Left mouse** to push it straight.
-- **The portable ram:** for out on a job. It lives in your backpack too. At a bent part on a truck, a small loose part, or her track rod, each click of **Left mouse** is a pump.
+- **The winch:** hook another truck's tow point and wind in, and the part of its own nearest the hook is pulled straight. Or put your own hook on a post or tree, put your brakes on and wind in: it pulls straight the part of yours nearest your winch (your front bumper). See [[recovery-kit]].
+- **The jack:** at a bent part on a truck, or under its front axle at a bent track rod, hold **Left mouse** to push it straight.
+- **The portable ram:** for out on a job. It lives in your backpack too. At a bent part on a truck, a small loose part, or its track rod, each click of **Left mouse** is a pump.
 - **The field press** in a box trailer with the **Workshop fit-out** ([[vehicle-upgrades]]): carry a bent part that's off the truck (up to 45 kg) to the press and click (**Left mouse**, or **E**) to lay it in. Then **Left mouse** at the press pumps its handle. Pick the part up again with empty hands when it's straight.
 
-## Her track rod
+## Its track rod
 
-A hard knock low at her front can bend her **track rod**, under her front axle. A bent rod **pulls her steering to the left**: the more it's bent, the harder it pulls. An old wreck may come with one. Straighten it with the jack or the ram from in front of her, and the pull goes away.
+A hard knock low at its front can bend it **track rod**, under its front axle. A bent rod **pulls its steering to the left**: the more it's bent, the harder it pulls. An old wreck may come with one. Straighten it with the jack or the ram from in front of it, and the pull goes away.
 
 ## Why bother
 

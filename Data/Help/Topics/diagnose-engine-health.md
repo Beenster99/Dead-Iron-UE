@@ -11,7 +11,7 @@ Inside the engine: each cylinder must hold its compression (its valves seat, its
 
 ## Burnt valve
 
-**What she does:** She misses steadily on one cylinder, with a puff at the exhaust each time round.
+**What it does:** It misses steadily on one cylinder, with a puff at the exhaust each time round.
 
 **Checklist**
 - Compression tester in each plug or glow plug hole: one cylinder far down, the rest good.
@@ -24,11 +24,11 @@ Inside the engine: each cylinder must hold its compression (its valves seat, its
 
 ## Blown head gasket
 
-**What she does:** She misses on two cylinders side by side, runs hot, and steams white.
+**What it does:** It misses on two cylinders side by side, runs hot, and steams white.
 
 **Checklist**
 - Compression tester: two neighbouring cylinders low, the rest good.
-- Radiator cap off with her running: bubbles rising in the neck.
+- Radiator cap off with it running: bubbles rising in the neck.
 
 **Fix**
 1. Order a reconditioned cylinder head (with a new gasket set) from the parts book.
@@ -36,7 +36,7 @@ Inside the engine: each cylinder must hold its compression (its valves seat, its
 
 ## Sticking valve
 
-**What she does:** A sharp tapping from the top of the engine and a miss while she's cold; warm, it eases.
+**What it does:** A sharp tapping from the top of the engine and a miss while it's cold; warm, it eases.
 
 **Checklist**
 - The listening rod on the rocker cover: a sharp tap.
@@ -49,7 +49,7 @@ Inside the engine: each cylinder must hold its compression (its valves seat, its
 
 ## Worn big ends
 
-**What she does:** A deep knock from the bottom of the engine that follows her revs and gets worse under load; low oil pressure hot.
+**What it does:** A deep knock from the bottom of the engine that follows its revs and gets worse under load; low oil pressure hot.
 
 **Checklist**
 - The listening rod low on the block: a heavy knock.

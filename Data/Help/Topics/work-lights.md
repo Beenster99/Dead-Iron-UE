@@ -56,10 +56,10 @@ You need empty hands to push one (press **1** to put a tool away). Every piece o
 
 ## Under a truck
 
-1. Click **Left mouse** on the under light's base to take hold of it, and push it up to her side (it rolls over your feet).
-2. Keep walking at her: you stop at her side, the light goes on under her.
+1. Click **Left mouse** on the under light's base to take hold of it, and push it up to its side (it rolls over your feet).
+2. Keep walking at it: you stop at its side, the light goes on under it.
 3. Roll the **mouse wheel** forward to slide it further in, up to 2.6 m from you, then click **Left mouse** to let go.
-4. Press **E** to switch it on. Its bar shines up at her underside; tilt it with the wheel.
+4. Press **E** to switch it on. Its bar shines up at its underside; tilt it with the wheel.
 
 > The light switch by the shed's open front works the shed's own lamps, not these. Each work light has its own switch.
 
@@ -93,9 +93,9 @@ The prompt says whether it's switched on and running, how much petrol is in its 
 
 To take them out to a job:
 
-1. Carry the generator to a truck and look into her: the orange square shows on her floor (the boot of the Scout or the Wayfarer, a bed, a deck) or, climbed up on her, on her roof. **Left mouse** puts it there. It rides with her.
-2. Pick up each light, look into her and click to put it in the same way (or push it up to the bed and press **Q**, controller **B**, or **J**). Fold the tripod first to get it into a car's boot. It rides with the truck too.
-3. At the job, click a light in her: it comes down onto the ground in front of you. Pick up the generator and put it down near where you'll work.
+1. Carry the generator to a truck and look into it: the orange square shows on its floor (the boot of the Scout or the Wayfarer, a bed, a deck) or, climbed up on it, on its roof. **Left mouse** puts it there. It rides with it.
+2. Pick up each light, look into it and click to put it in the same way (or push it up to the bed and press **Q**, controller **B**, or **J**). Fold the tripod first to get it into a car's boot. It rides with the truck too.
+3. At the job, click a light in it: it comes down onto the ground in front of you. Pick up the generator and put it down near where you'll work.
 4. Plug each light into the generator, turn its engine switch on and press its start button, switch the lights on, and aim them. (Lifting a light onto a truck pulls its plug out.)
 
 In co-op anyone can switch or push a light, one person at a time on each, and anyone can plug a light in or start, stop or fill the generator. Where the lights and the generator are, where each plug is, how much petrol and oil it has and whether it's switched on, are saved with the game.

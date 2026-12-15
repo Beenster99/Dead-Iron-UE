@@ -4,10 +4,10 @@ title: The overhead hoist
 section: The workshop
 order: 11
 keys: Up, Down, Left, Right, Wheel, Left mouse, E, G, RT, LT, LB
-keywords: hoist, overhead, crane, chain, hook, remote, pendant, radio, cradle, trolley, beam, bridge, gantry, travelling, 3 axes, rail, runway, lift, engine, gearbox, bumper, frame, sling, bridle, lift her, whole, limiter, overload, 10 t
+keywords: hoist, overhead, crane, chain, hook, remote, pendant, radio, cradle, trolley, beam, bridge, gantry, travelling, 3 axes, rail, runway, lift, engine, gearbox, bumper, frame, sling, bridle, lift it, whole, limiter, overload, 10 t
 covers: Docs/Hoist.md
 ---
-The hoist is an upgrade: it is in the shed once bought on the Upgrades page ([[upgrades]]). A 10 t electric chain hoist runs on a trolley along a beam that spans the shed from wall to wall. The beam is a travelling bridge: it runs along the shed on rails on the side walls, from the open front to the back, so the hook can be brought over any truck in any bay without moving her. Its yellow radio remote hangs in a cradle on the shed's east wall, under the HOIST sign.
+The hoist is an upgrade: it is in the shed once bought on the Upgrades page ([[upgrades]]). A 10 t electric chain hoist runs on a trolley along a beam that spans the shed from wall to wall. The beam is a travelling bridge: it runs along the shed on rails on the side walls, from the open front to the back, so the hook can be brought over any truck in any bay without moving it. Its yellow radio remote hangs in a cradle on the shed's east wall, under the HOIST sign.
 
 - With empty hands, **Left mouse** at the remote takes it from its cradle. It works from anywhere in the shed.
 - **Up** / **Down** arrows, held, run the bridge along the shed, forward (away from you) or back (toward you) as you look (hold **LB** with **D-pad down** / **left stick click** on a controller).
@@ -22,10 +22,10 @@ What the hook can take:
 
 | Bring the hook to | Left mouse |
 |---|---|
-| An engine's or gearbox's lifting eye | hooks it. Undo its bolts first ([[teardown]]) and it lifts out of her. Lowered onto its place in a truck it goes back in, loose, for its bolts |
-| The middle of her front or back bumper | hooks a two-leg bridle to it. Lift, and that end comes up off its wheels. Over her open engine bay the hook is for her engine, not her bumper: bring it out over the bumper itself |
-| Over her middle, just above her roof | slings her by her frame over both axles. Lift, and she comes up whole, level |
-| Something already on the hook | lets it down, or unhooks her once she stands on her wheels again |
+| An engine's or gearbox's lifting eye | hooks it. Undo its bolts first ([[teardown]]) and it lifts out of it. Lowered onto its place in a truck it goes back in, loose, for its bolts |
+| The middle of its front or back bumper | hooks a two-leg bridle to it. Lift, and that end comes up off its wheels. Over its open engine bay the hook is for its engine, not its bumper: bring it out over the bumper itself |
+| Over its middle, just above its roof | slings it by its frame over both axles. Lift, and it comes up whole, level |
+| Something already on the hook | lets it down, or unhooks it once it stands on its wheels again |
 
 Over 11 t the limiter stops it lifting and the prompt says OVERLOAD. It will still let the load down.
 

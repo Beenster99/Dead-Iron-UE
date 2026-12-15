@@ -109,6 +109,16 @@ std::string ItNotHer(const std::string& Line)
 	size_t i = 0;
 	while (i < Line.size())
 	{
+		// A help link's topic id, [[fix-at-her]] or [[fix-at-her|words]], is a name: as written (its words are
+		// words).
+		if (Line[i] == '[' && i + 1 < Line.size() && Line[i + 1] == '[')
+		{
+			size_t End = i + 2;
+			while (End < Line.size() && Line[End] != ']' && Line[End] != '|') ++End;
+			Out.append(Line, i, End - i);
+			i = End;
+			continue;
+		}
 		// A token, {Work}, as written.
 		if (Line[i] == '{')
 		{
