@@ -25,7 +25,9 @@
 //   TruckAt   the nearest truck's middle from the camera, TruckX  x, y her nose's way (unit), z half her length,
 //             w half her width (0: none near), TruckVel her velocity: where the drops that ping off her land
 //   CabGlass  her windscreen, from TruckAt: x, y its foot (how far along her nose's way, how high), z, w its head;
-//             CabBack how far along is behind her hindmost seat (1e6: no cab)
+//             CabBack how far along is behind her hindmost seat (1e6: no cab), CabRoof how far along her roof's
+//             top reaches forward (-1e6: no roof); all of them along CabNose and up CabUp, her own nose's way and
+//             her own up (unit: she leans on a slope), not the world's
 //   Alpha     x near, y far opacity               Tint   colour (rgb)
 //   Flake     x a flake's size, y how hard the air swirls them
 //   Mist      x opacity, y swirl, z size          Splash x how hard it hits (droplet speed), y droplet opacity
@@ -54,19 +56,27 @@ float stopWater = 0.0;
 // through her windscreen (her glass isn't in the scene's depth, so a drop meant for it found her dash behind it).
 bool inCab = false;
 {
-    float along = dot(hitAt.xy - U_Eye.xy - U_TruckAt.xy, U_TruckX.xy);
-    float up = hitAt.z - U_Eye.z - U_TruckAt.z;
+    // In her own frame (CabNose, CabUp), so her cab stays her cab when she leans: nose down in a ditch at 25 degrees,
+    // her roof's back was higher than over her glass's head and her seat lower than it, and the rain fell inside it.
+    float3 cabSide = cross(U_CabUp, U_CabNose);
+    float3 rel = hitAt - U_Eye - U_TruckAt;
+    float along = dot(rel, U_CabNose);
+    float up = dot(rel, U_CabUp);
     float glassAt = lerp(U_CabGlass.x, U_CabGlass.z, saturate((up - U_CabGlass.y) / max(U_CabGlass.w - U_CabGlass.y, 1.0)));
-    float across = abs(dot(hitAt.xy - U_Eye.xy - U_TruckAt.xy, float2(-U_TruckX.y, U_TruckX.x)));
+    float across = abs(dot(rel, cabSide));
     // (A little over: a streak drawn round its middle reaches a few centimetres in from outside.)
     // From a seat in her, all there is to see within her cab's plan is its inside, up to the roof: the header over
     // the screen too, which is above the glass.
-    float eyeAlong = -dot(U_TruckAt.xy, U_TruckX.xy);
-    float eyeAcross = abs(dot(U_TruckAt.xy, float2(-U_TruckX.y, U_TruckX.x)));
-    bool sat = eyeAlong > U_CabBack && eyeAlong < U_CabGlass.x && eyeAcross < U_TruckX.w && -U_TruckAt.z < U_CabGlass.w + 15.0;
+    float eyeAlong = -dot(U_TruckAt, U_CabNose);
+    float eyeAcross = abs(dot(U_TruckAt, cabSide));
+    bool sat = eyeAlong > U_CabBack && eyeAlong < U_CabGlass.x && eyeAcross < U_TruckX.w && -dot(U_TruckAt, U_CabUp) < U_CabGlass.w + 15.0;
     // (The scene's depth is a frame old, and she has moved on since: at speed her scuttle's inside read as outside.)
     float moved = sat ? min(length(U_EyeVel) * Engine.DeltaTime * 1.5, 120.0) : 0.0;
-    inCab = along > U_CabBack && along < glassAt + 6.0 + moved && up < U_CabGlass.w + (sat ? 80.0 : 6.0) && across < U_TruckX.w;
+    // Over her glass's head, as far forward as her roof (a cab-forward truck's reaches past her glass, and the cover
+    // picture's 50 cm cells round its front edge let the rain fall inside it, seen through its rust).
+    float front = glassAt + 6.0 + moved;
+    if (up > U_CabGlass.w) front = max(front, U_CabRoof + 6.0 + moved);
+    inCab = along > U_CabBack && along < front && up < U_CabGlass.w + (sat ? 80.0 : 6.0) && across < U_TruckX.w;
 }
 //== RAIN_SPAWN
 // A drop somewhere in the box round the camera (all of it at once, so rain that starts fills the air at

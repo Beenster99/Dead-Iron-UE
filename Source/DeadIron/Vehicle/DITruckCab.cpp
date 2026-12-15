@@ -4,6 +4,7 @@
 #include "Lights/DILightProfiles.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -170,8 +171,45 @@ bool UDITruckCab::Setup()
 			P.Slot = Slot;
 			Panes.Add(P);
 		}
-	UE_LOG(LogDeadIron, Log, TEXT("%s: cab light %s, %d switches, %d wipers over %d panes"), *T->GetName(), Lamp ? TEXT("hung") : TEXT("none"), Switches, Defs.Num(), Panes.Num());
+	MakeRainRoof(T);
+	UE_LOG(LogDeadIron, Log, TEXT("%s: cab light %s, %d switches, %d wipers over %d panes, roof to the rain %s"), *T->GetName(), Lamp ? TEXT("hung") : TEXT("none"), Switches, Defs.Num(), Panes.Num(),
+		RainRoof ? TEXT("on") : TEXT("none"));
 	return true;
+}
+
+void UDITruckCab::MakeRainRoof(ADITruck* T)
+{
+	UStaticMeshComponent* Roof = T->PartMesh(FName(TEXT("roof")));
+	if (!Roof || !Roof->GetStaticMesh()) return;
+	// (On what her roof hangs from, so it rides with it: a tilt cab. Its top 2 cm only: a hand or an eye aiming up
+	// from her seat goes through her lining, which ignores Visibility, and stops there, a little above her Body box's
+	// top where it stopped before.)
+	USceneComponent* Under = Roof->GetAttachParent();
+	if (!Under) return;
+	const FBox B = Roof->GetStaticMesh()->GetBoundingBox().TransformBy(Roof->GetRelativeTransform());
+	const double Thick = 2.0;
+	RainRoof = NewObject<UBoxComponent>(T, TEXT("RainRoof"));
+	RainRoof->SetupAttachment(Under);
+	RainRoof->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	RainRoof->SetCollisionObjectType(ECC_WorldDynamic);
+	RainRoof->SetCollisionResponseToAllChannels(ECR_Ignore);
+	RainRoof->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	RainRoof->SetGenerateOverlapEvents(false);
+	RainRoof->SetCanEverAffectNavigation(false);
+	RainRoof->SetHiddenInGame(true);
+	RainRoof->SetRelativeLocation(FVector(B.GetCenter().X, B.GetCenter().Y, B.Max.Z - Thick * 0.5));
+	RainRoof->InitBoxExtent(FVector(B.GetExtent().X, B.GetExtent().Y, Thick * 0.5));
+	RainRoof->RegisterComponent();
+	RainRoofOf = Roof;
+}
+
+void UDITruckCab::ShowRainRoof()
+{
+	// (On while her roof is: taken off at the teardown, the rain comes in.)
+	if (!RainRoof) return;
+	const bool bOn = ADITruck::PartShown(RainRoofOf.Get());
+	if (bOn == (RainRoof->GetCollisionEnabled() != ECollisionEnabled::NoCollision)) return;
+	RainRoof->SetCollisionEnabled(bOn ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
 }
 
 void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -189,6 +227,7 @@ void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 		if (!bSetUp) return;
 	}
 	const FDITruckControls& C = T->ShownControls();
+	ShowRainRoof();
 
 	// The lamp.
 	const bool bLight = C.bMaster && C.bCabLight;
@@ -223,6 +262,18 @@ bool UDITruckCab::Inside(FVector& Foot, FVector& Head, FVector& Back) const
 	Foot = At.TransformPosition(FVector(X, Glass.Min.Y, Glass.Min.Z));
 	Head = At.TransformPosition(FVector(X, Glass.Max.Y, Glass.Max.Z));
 	Back = At.TransformPosition(FVector(X, Behind + 50.0, Glass.Min.Z));
+	return true;
+}
+
+bool UDITruckCab::RoofFront(FVector& Front) const
+{
+	const ADITruck* T = Truck();
+	if (!T || !RainRoof || RainRoof->GetCollisionEnabled() == ECollisionEnabled::NoCollision) return false;
+	const FTransform At = T->GetActorTransform();
+	const FBox B = FBox(-RainRoof->GetUnscaledBoxExtent(), RainRoof->GetUnscaledBoxExtent())
+		.TransformBy(RainRoof->GetComponentTransform().GetRelativeTransform(At));
+	// (Her nose is her -Y.)
+	Front = At.TransformPosition(FVector(B.GetCenter().X, B.Min.Y, B.Max.Z));
 	return true;
 }
 

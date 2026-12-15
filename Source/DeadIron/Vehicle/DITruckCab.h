@@ -48,6 +48,9 @@ public:
 	// the foot and the head of her windscreen in the middle and behind her hindmost seat, in the world. False with
 	// no windscreen in.
 	bool Inside(FVector& Foot, FVector& Head, FVector& Back) const;
+	// The front of her roof's top, in the world, while her roof is on (her rain roof's: a cab-forward truck's roof
+	// reaches past her windscreen's head, and the rain must not fall inside it there either). False with no roof.
+	bool RoofFront(FVector& Front) const;
 	bool HasLamp() const { return Lamp != nullptr; }
 
 	static constexpr float LightLumens = 10.f;       // (an old cab's dome lamp: what a 5 W festoon bulb gets out past its housing and an old lens)
@@ -99,6 +102,17 @@ private:
 	float CoverWait = 0.f;
 	bool bRainShown = false;
 	void ShowRain(ADITruck* T, float Dt);
+
+	// Her roof to the rain: a thin box on the top of her roof part, answering only to Visibility traces (the
+	// weather's cover picture comes down with one, ADIWeatherFx::TickCover), on while her roof is. Her parts ignore
+	// Visibility (ADITruck::PartFilter), so the cover picture found only her Body box, whose top is her body's
+	// touching points' (Data/Sim/Vehicles/<kind>.json body.points), 15 to 20 cm under her outer roof on the Carrier,
+	// Ranger, Gunner, Colossus, Drover and Wayfarer: the rain fell inside her roof, between its skin and its lining,
+	// and showed through the lining's rust holes (the Carrier, 15 Dec 2026).
+	UPROPERTY(Transient) TObjectPtr<class UBoxComponent> RainRoof;
+	TWeakObjectPtr<UStaticMeshComponent> RainRoofOf;
+	void MakeRainRoof(ADITruck* T);
+	void ShowRainRoof();
 
 	// A design-frame point or direction (cabs.json: x right, y up, -z forward) in her root's frame, and a glTF
 	// (vehicle.json) one in the world.
