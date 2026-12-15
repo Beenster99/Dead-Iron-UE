@@ -292,6 +292,182 @@ FRONT_PLACES = {"bumper": 3.38, **{u: 3.42 for u in ("upg_oilCooler", "upg_winch
                 "upg_floodLamps")}}
 
 
+# ---------------------------------------------------------------------------------------------------------
+# Her hydraulic jib (standard on the III, the person's card 15 Dec 2026; "There needs to be an UP and DOWN for
+# the crane"): Dead Iron's plain boxes remade as a boxed post on a slewing ring at her tail, a box boom pinned
+# in a clevis at its top with two telescopic stages and a sheave head, and the luffing ram from the post's back
+# to lugs under the boom. Its crane numbers stay (slew axis, pin height, reach, stages, travel), so the hook
+# hangs where it did at rest; the luff block is the Drover's (PR 640, DITruckCrane: luff, ram, rod).
+# ---------------------------------------------------------------------------------------------------------
+JIB = "upg_surveyorJib"
+J_AX = (0.0, -5.3)                  # the slewing axis (x, z)
+J_PIVOT = (0.0, 0.6477, -5.3)       # the part's (and the column's) pivot
+J_PIN = (0.0, 4.1697, -5.3)         # the boom's foot pin (and the boom's, stages' and head's pivot)
+J_RING = 0.86                       # the slewing ring's top
+J_POST = 0.30                       # the post's section
+J_BOOM = (0.22, 0.28)               # the boom's section (wide, deep)
+J_BOOM_Z = (-5.18, -6.88)           # the boom from its foot past the pin to its mouth
+J_ST1 = (0.19, 0.245, -5.24, -6.90)
+J_ST2 = (0.16, 0.21, -5.28, -6.92)
+RAM_BASE = (0.0, 2.95, -5.50)       # the ram's pin on lugs at the post's back
+RAM_BOOM = (0.0, 3.96, -6.15)       # its rod's pin on lugs under the boom
+RAM_LEN, ROD_LEN = 0.97, 0.97
+LUFF = (-8.0, 45.0)                 # degrees from as drawn (level): down, up
+LUFF_RATE = 5.0
+
+
+def jib_parts():
+    import mathutils as mu
+    x0, z0 = J_AX
+    tags = ["paint_frame", "raw_steel", "black_metal", "rubber"]
+    out = {}
+    # The base: two channels back from her tail crossmember to under the post, a deck plate across them with
+    # its eight bolts (the part's four fixing bolts at its corners), a pedestal and the ring's outer race.
+    B = Part(JIB, kv.Vector(J_PIVOT), tags)
+    for s in (1, -1):
+        xa, xb = sorted((s * 0.26, s * 0.34))
+        B.box((xa, 0.634, -5.65), (xb, 0.79, -4.14), "paint_frame", 0.003)
+        B.box((min(s * 0.24, s * 0.35), 0.634, -4.20), (max(s * 0.24, s * 0.35), 0.80, -4.14), "paint_frame", 0.002)
+    B.box((-0.35, 0.79, -5.65), (0.35, 0.802, -4.95), "paint_frame", 0.002)
+    for bx in (-0.29, 0.29):
+        for bz in (-0.29, 0.29):
+            B.bolt((bx, 0.802, z0 + bz), (0, 1, 0), "raw_steel", s=0.02, h=0.01)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        B.bolt((0.21 * math.cos(a), 0.802, z0 + 0.21 * math.sin(a)), (0, 1, 0), "raw_steel", s=0.014, h=0.007)
+    B.cyl((x0, 0.802, z0), (0, 1, 0), 0.19, 0.03, "paint_frame", n=32, centred=False)
+    B.cyl((x0, 0.832, z0), (0, 1, 0), 0.205, 0.016, "black_metal", n=40, centred=False)
+    for s in (1, -1):                                   # gussets from the channels up to the pedestal
+        B.hull([(s * 0.30 + dx, 0.79, z) for dx in (-0.005, 0.005) for z in (z0 - 0.30, z0 + 0.30)]
+               + [(s * 0.30 + dx, 0.79, z0) for dx in (-0.005, 0.005)], "paint_frame", 0.0)
+    out[JIB] = B
+    # The column: ring's inner race and slew gear, the boxed post with a weld seam at each corner, gussets at its
+    # foot, a cap, the clevis cheeks round the pin, the ram's lugs at its back, a step ladder and its hoses.
+    C = Part(JIB + "_column", kv.Vector(J_PIVOT), tags)
+    C.cyl((x0, 0.848, z0), (0, 1, 0), 0.185, 0.03, "raw_steel", n=40, centred=False)
+    for k in range(36):
+        a = 2 * math.pi * k / 36
+        C.box((0.18 * math.cos(a) - 0.008, 0.85, z0 + 0.18 * math.sin(a) - 0.008),
+              (0.18 * math.cos(a) + 0.008, 0.875, z0 + 0.18 * math.sin(a) + 0.008), "raw_steel", 0.0)
+    C.box((-0.20, 0.878, z0 - 0.20), (0.20, 0.90, z0 + 0.20), "paint_frame", 0.002)
+    h = J_POST / 2
+    C.box((-h, 0.90, z0 - h), (h, 3.92, z0 + h), "paint_frame", 0.004)
+    for sx in (-1, 1):                                   # its corner seams (plain beads: 3 m of ripples is too many)
+        for sz in (-1, 1):
+            C.box((sx * h - 0.004, 0.90, z0 + sz * h - 0.004), (sx * h + 0.004, 3.92, z0 + sz * h + 0.004), "paint_frame", 0.002)
+    for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        C.hull([(dx * h + dz * w, 0.90, z0 + dz * h + dx * w) for w in (-0.006, 0.006)]
+               + [(dx * (h + 0.12) + dz * w, 0.90, z0 + dz * (h + 0.12) + dx * w) for w in (-0.006, 0.006)]
+               + [(dx * h + dz * w, 1.25, z0 + dz * h + dx * w) for w in (-0.006, 0.006)], "paint_frame", 0.0)
+    C.box((-h - 0.01, 3.92, z0 - h - 0.01), (h + 0.01, 3.94, z0 + h + 0.01), "paint_frame", 0.002)
+    bw = J_BOOM[0] / 2
+    for s in (1, -1):
+        xa, xb = sorted((s * (bw + 0.006), s * (bw + 0.026)))
+        C.prism([(z0 - h, 3.92), (z0 + h, 3.92), (z0 + 0.10, J_PIN[1] + 0.02), (z0, J_PIN[1] + 0.10),
+                 (z0 - 0.10, J_PIN[1] + 0.02)], "x", xa, xb, "paint_frame", 0.002, convex=True)
+        C.cyl((s * (bw + 0.036), J_PIN[1], J_PIN[2]), (1, 0, 0), 0.055, 0.02, "paint_frame", n=24)
+        C.bolt((s * (bw + 0.046), J_PIN[1], J_PIN[2]), (s, 0, 0), "raw_steel", s=0.022, h=0.012)
+    C.cyl(J_PIN, (1, 0, 0), 0.035, J_BOOM[0] + 0.10, "raw_steel", n=16)
+    for s in (1, -1):                                    # the ram's lugs on its back
+        C.box((min(s * 0.035, s * 0.055), RAM_BASE[1] - 0.07, z0 - h - 0.11), (max(s * 0.035, s * 0.055), RAM_BASE[1] + 0.07, z0 - h), "paint_frame", 0.002)
+        C.cyl((s * 0.045, RAM_BASE[1], RAM_BASE[2]), (1, 0, 0), 0.04, 0.02, "paint_frame", n=20)
+    C.cyl(RAM_BASE, (1, 0, 0), 0.02, 0.13, "raw_steel", n=12)
+    for y in [1.20 + 0.30 * k for k in range(9)]:       # rungs up its right side
+        for dz in (-0.12, 0.12):
+            C.box((-h - 0.07, y - 0.008, z0 + dz - 0.008), (-h, y + 0.008, z0 + dz + 0.008), "raw_steel", 0.0)
+        C.beam((-h - 0.07, y, z0 - 0.12), (-h - 0.07, y, z0 + 0.12), 0.022, 0.022, "raw_steel")
+    for dx in (0.05, 0.09):                             # the ram's two hoses down its back to the ring
+        C.beam((dx, 0.92, z0 - h - 0.02), (dx, RAM_BASE[1] - 0.10, z0 - h - 0.02), 0.016, 0.016, "rubber", bevel=0.004)
+        for y in (1.4, 2.0, 2.6):
+            C.box((dx - 0.014, y - 0.01, z0 - h - 0.03), (dx + 0.014, y + 0.01, z0 - h), "raw_steel", 0.0)
+    out[JIB + "_column"] = C
+    # The boom: a box with seams along its bottom, a foot boss on the pin, lugs for the ram under it, wear pads
+    # in its mouth, a stencilled load plate.
+    def boxsect(P, w, d, za, zb, wall_tag="paint_frame"):
+        yc = J_PIN[1]
+        P.box((-w / 2, yc - d / 2, zb), (w / 2, yc + d / 2, za), wall_tag, 0.003)
+        for s in (1, -1):
+            P.box((s * w / 2 - 0.004, yc - d / 2 - 0.004, zb), (s * w / 2 + 0.004, yc - d / 2 + 0.004, za), wall_tag, 0.002)
+    D = Part(JIB + "_boom", kv.Vector(J_PIN), tags)
+    bw, bd = J_BOOM
+    boxsect(D, bw, bd, J_BOOM_Z[0], J_BOOM_Z[1])
+    D.cyl(J_PIN, (1, 0, 0), 0.07, bw + 0.008, "paint_frame", n=28)
+    D.box((-bw / 2 - 0.01, J_PIN[1] - bd / 2 - 0.01, J_BOOM_Z[1]), (bw / 2 + 0.01, J_PIN[1] + bd / 2 + 0.01, J_BOOM_Z[1] + 0.06), "paint_frame", 0.003)
+    for s in (1, -1):
+        D.box((min(s * 0.035, s * 0.055), RAM_BOOM[1] - 0.04, RAM_BOOM[2] - 0.08), (max(s * 0.035, s * 0.055), J_PIN[1] - bd / 2, RAM_BOOM[2] + 0.08), "paint_frame", 0.002)
+        D.cyl((s * 0.045, RAM_BOOM[1], RAM_BOOM[2]), (1, 0, 0), 0.035, 0.02, "paint_frame", n=20)
+        D.box((min(s * (bw / 2 - 0.012), s * (bw / 2 - 0.002)), J_PIN[1] - 0.06, J_BOOM_Z[1] + 0.005), (max(s * (bw / 2 - 0.012), s * (bw / 2 - 0.002)), J_PIN[1] + 0.06, J_BOOM_Z[1] + 0.05), "black_metal", 0.0)
+    D.cyl(RAM_BOOM, (1, 0, 0), 0.018, 0.12, "raw_steel", n=12)
+    D.box((bw / 2, J_PIN[1] - 0.06, -5.70), (bw / 2 + 0.002, J_PIN[1] + 0.06, -5.98), "black_metal", 0.0)
+    for z in (-5.72, -5.96):
+        for y in (J_PIN[1] - 0.045, J_PIN[1] + 0.045):
+            D.rivet((bw / 2 + 0.002, y, z), (1, 0, 0), "raw_steel")
+    out[JIB + "_boom"] = D
+    for (name, (w, d, za, zb)) in (("stage1", J_ST1), ("stage2", J_ST2)):
+        S = Part(JIB + "_" + name, kv.Vector(J_PIN), tags)
+        boxsect(S, w, d, za, zb, "paint_frame" if name == "stage1" else "raw_steel")
+        S.box((-w / 2 - 0.008, J_PIN[1] - d / 2 - 0.008, zb), (w / 2 + 0.008, J_PIN[1] + d / 2 + 0.008, zb + 0.04), "paint_frame", 0.002)
+        S.cyl((0, J_PIN[1] + d / 2 + 0.008, zb + 0.10), (0, 1, 0), 0.012, 0.016, "raw_steel", n=10)   # its locking pin
+        out[JIB + "_" + name] = S
+    # The head: side plates round a grooved sheave and its pin, a rope guard, the rope's lead down to the hook.
+    Hd = Part(JIB + "_head", kv.Vector(J_PIN), tags)
+    zc, yc = -7.01, 4.04
+    for s in (1, -1):
+        xa, xb = sorted((s * 0.07, s * 0.085))
+        Hd.box((xa, 3.96, -7.10), (xb, 4.34, -6.924), "paint_frame", 0.003)
+        Hd.bolt((s * 0.085, yc, zc), (s, 0, 0), "raw_steel", s=0.018, h=0.01)
+    Hd.box((-0.085, 4.30, -7.10), (0.085, 4.34, -6.924), "paint_frame", 0.003)
+    Hd.cyl((0, yc, zc), (1, 0, 0), 0.075, 0.05, "raw_steel", n=32)
+    Hd.tube((0, yc, zc), (1, 0, 0), 0.075, 0.062, 0.03, "black_metal", n=32)
+    Hd.cyl((0, yc, zc), (1, 0, 0), 0.016, 0.19, "raw_steel", n=12)
+    Hd.box((-0.06, 3.97, -7.12), (0.06, 3.985, -6.98), "paint_frame", 0.0)
+    Hd.cyl((0, 3.94, -7.075), (0, 1, 0), 0.008, 0.06, "raw_steel", n=10)
+    out[JIB + "_head"] = Hd
+    # The ram: a barrel from its foot pin with a gland at its mouth and a hose union; the chromed rod with its eye.
+    base, pin = mu.Vector(RAM_BASE), mu.Vector(RAM_BOOM)
+    d = (pin - base).normalized()
+    R = Part(JIB + "_ram", base, tags)
+    R.cyl(base, (1, 0, 0), 0.04, 0.05, "paint_frame", n=20)
+    R.cyl(base + d * 0.03, d, 0.062, RAM_LEN - 0.03, "paint_frame", n=28, centred=False)
+    R.cyl(base + d * (RAM_LEN - 0.05), d, 0.07, 0.05, "black_metal", n=28, centred=False)
+    R.cyl(base + d * 0.12, (1, 0, 0), 0.016, 0.18, "raw_steel", n=10)
+    R.cyl(base + d * (RAM_LEN - 0.10) + mu.Vector((0.07, 0, 0)), (1, 0, 0), 0.016, 0.03, "raw_steel", n=10)
+    out[JIB + "_ram"] = R
+    Rd = Part(JIB + "_rod", pin, tags)
+    Rd.cyl(pin, (1, 0, 0), 0.035, 0.05, "raw_steel", n=20)
+    Rd.cyl(pin - d * 0.03, -d, 0.035, ROD_LEN - 0.03, "raw_steel", n=24, centred=False)
+    Rd.cyl(pin - d * 0.05, -d, 0.05, 0.03, "rubber", n=20, centred=False)
+    out[JIB + "_rod"] = Rd
+    return out
+
+
+def jib_entry(by, made):
+    """Her jib's vehicle.json entry: the ram and rod among its moving meshes, the luff in its crane block,
+    triangles counted from what was written."""
+    e = by[JIB]
+    movers = {m["name"]: m for m in e["moving"]}
+    surf = [SURF[t] for t in ("paint_frame", "raw_steel", "black_metal", "rubber")]
+    for name, piv in (("ram", RAM_BASE), ("rod", RAM_BOOM)):
+        movers[name] = {"name": name, "mesh": JIB + "_" + name, "file": "parts/%s_%s.glb" % (JIB, name), "triangles": 0,
+                        "pivot": list(piv), "pivotUE": [round(piv[2] * 100, 2), round(-piv[0] * 100, 2), round(piv[1] * 100, 2)]}
+    for m in movers.values():
+        m["surfaces"] = surf
+    e["moving"] = list(movers.values())
+    e["surfaces"] = surf
+    e["crane"]["luff"] = {"pin": list(J_PIN), "min": LUFF[0], "max": LUFF[1], "rate": LUFF_RATE, "rest": 0.0,
+                          "ramBase": list(RAM_BASE), "ramBoom": list(RAM_BOOM)}
+
+
+def jib_triangles(vdir, e):
+    import struct
+    for m in e["moving"]:
+        with open(os.path.join(vdir, m["file"]), "rb") as fh:
+            data = fh.read()
+        n = struct.unpack("<I", data[12:16])[0]
+        g = json.loads(data[20:20 + n])
+        m["triangles"] = sum(g["accessors"][p["indices"]]["count"] // 3 for p in g["meshes"][0]["primitives"])
+
+
 def entry(pid, label, piv, bolts, mass, tags, on, extra=None):
     piv = [round(c, 4) for c in piv]
     e = {"id": pid, "group": "part", "label": label, "file": "parts/%s.glb" % pid, "triangles": 0,
@@ -315,6 +491,8 @@ def allow(changes):
         f.write(json.dumps(ch, indent=1) + "\n")
 
 
+WHY_JIB = ("\"There needs to be an UP and DOWN for the crane\". Her jib (standard on the III) remade: a boxed post on a "
+           "slewing ring, a box boom pinned at its top with two stages and a sheave head, and a luffing ram.")
 WHY_FRONT = ("\"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". "
              "The bumper goes %.2f m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; "
              "the winch sits between it and the grille." % s3.FRONT_OUT)
@@ -357,6 +535,7 @@ def main():
     paint = next(x for x in surf if x["tag"] == "paint")
     for e in made[-2:]:
         e["surfaces"] = [paint if t == "paint" else SURF[t] for t in ("paint", "black_metal", "raw_steel", "rubber")]
+    jib_entry(by, None)
     # (After her running gear's own parts, before her vehicle upgrades.)
     at = next((i for i, p in enumerate(parts) if "upgrade" in p), len(parts))
     parts[at:at] = made
@@ -374,6 +553,7 @@ def main():
               "along its top (Dead Iron drew them as plates in fixtures).") for x in "LR"]
           + [(pid, ["pivot", "pivotUE", "bounds", "outline"], WHY_FRONT) for pid in FRONT_PLACES]
           + [("fixed", ["bounds", "outline"], WHY_FRONT), ("_truck", ["points", "outline"], WHY_FRONT)]
+          + [(JIB, ["bounds", "outline", "surfaces", "tags", "crane", "moving"], WHY_JIB)]
           + [("lockers", ["bounds", "outline"], "lockers: a shelf in each compartment and a drip rail over each door.")])
     T = kv.Truck(KIND)
     T.write({"spareCarrier": cP.build()})
@@ -385,6 +565,16 @@ def main():
     T = kv.Truck(KIND)
     T.write(dict({pid: D.build() for pid, D in doors.items()}, lockers=lk.build()))
     add_to_fixed(deck_detail(), T)
+    T = kv.Truck(KIND)
+    jp = jib_parts()
+    for pid in jp:          # (its moving meshes aren't parts: their colours are the jib's)
+        T.parts.setdefault(pid, {"surfaces": [SURF[t] for t in ("paint_frame", "raw_steel", "black_metal", "rubber")]})
+    T.write({pid: P.build() for pid, P in jp.items()})
+    v = json.load(open(path))
+    jib_triangles(vdir, next(p for p in v["parts"] if p["id"] == JIB))
+    with open(path, "w") as fh:
+        json.dump(v, fh, indent=1)
+        fh.write("\n")
     # The spare is her road wheel's own mesh (its frame is the wheel's: its middle, outer face to her right).
     shutil.copyfile(os.path.join(vdir, "parts", "wheel1.glb"), os.path.join(vdir, "parts", "spareWheel.glb"))
 

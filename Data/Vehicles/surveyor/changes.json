@@ -791,6 +791,18 @@
    "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
   },
   {
+   "part": "upg_surveyorJib",
+   "fields": [
+    "bounds",
+    "outline",
+    "surfaces",
+    "tags",
+    "crane",
+    "moving"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"There needs to be an UP and DOWN for the crane\". Her jib (standard on the III) remade: a boxed post on a slewing ring, a box boom pinned at its top with two stages and a sheave head, and a luffing ram."
+  },
+  {
    "part": "lockers",
    "fields": [
     "bounds",

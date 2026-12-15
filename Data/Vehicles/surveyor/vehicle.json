@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 719790,
+ "triangles": 723378,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -20323,7 +20323,7 @@
    "group": "part",
    "label": "Hydraulic jib",
    "file": "parts/upg_surveyorJib.glb",
-   "triangles": 484,
+   "triangles": 4072,
    "pivot": [
     0.0,
     0.6477,
@@ -20337,13 +20337,13 @@
    "bounds": {
     "min": [
      -0.35,
-     0.6343,
+     0.634,
      -5.65
     ],
     "max": [
      0.35,
-     0.8984,
-     -4.1401
+     0.848,
+     -4.14
     ]
    },
    "surfaces": [
@@ -20370,6 +20370,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
     }
    ],
    "fixing": "bolts",
@@ -20419,20 +20443,8 @@
      "name": "column",
      "mesh": "upg_surveyorJib_column",
      "file": "parts/upg_surveyorJib_column.glb",
-     "triangles": 72,
+     "triangles": 3476,
      "surfaces": [
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
       {
        "tag": "paint_frame",
        "finish": "paint",
@@ -20456,6 +20468,30 @@
        ],
        "metallic": 1,
        "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
       }
      ],
      "pivot": [
@@ -20473,97 +20509,7 @@
      "name": "boom",
      "mesh": "upg_surveyorJib_boom",
      "file": "parts/upg_surveyorJib_boom.glb",
-     "triangles": 12,
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      }
-     ],
-     "pivot": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      416.97
-     ]
-    },
-    {
-     "name": "stage1",
-     "mesh": "upg_surveyorJib_stage1",
-     "file": "parts/upg_surveyorJib_stage1.glb",
-     "triangles": 12,
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      }
-     ],
-     "pivot": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      416.97
-     ]
-    },
-    {
-     "name": "stage2",
-     "mesh": "upg_surveyorJib_stage2",
-     "file": "parts/upg_surveyorJib_stage2.glb",
-     "triangles": 12,
-     "surfaces": [
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      }
-     ],
-     "pivot": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      416.97
-     ]
-    },
-    {
-     "name": "head",
-     "mesh": "upg_surveyorJib_head",
-     "file": "parts/upg_surveyorJib_head.glb",
-     "triangles": 24,
+     "triangles": 1196,
      "surfaces": [
       {
        "tag": "paint_frame",
@@ -20588,6 +20534,30 @@
        ],
        "metallic": 1,
        "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
       }
      ],
      "pivot": [
@@ -20599,6 +20569,336 @@
       -530.0,
       0.0,
       416.97
+     ]
+    },
+    {
+     "name": "stage1",
+     "mesh": "upg_surveyorJib_stage1",
+     "file": "parts/upg_surveyorJib_stage1.glb",
+     "triangles": 292,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
+      }
+     ],
+     "pivot": [
+      0.0,
+      4.1697,
+      -5.3
+     ],
+     "pivotUE": [
+      -530.0,
+      0.0,
+      416.97
+     ]
+    },
+    {
+     "name": "stage2",
+     "mesh": "upg_surveyorJib_stage2",
+     "file": "parts/upg_surveyorJib_stage2.glb",
+     "triangles": 292,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
+      }
+     ],
+     "pivot": [
+      0.0,
+      4.1697,
+      -5.3
+     ],
+     "pivotUE": [
+      -530.0,
+      0.0,
+      416.97
+     ]
+    },
+    {
+     "name": "head",
+     "mesh": "upg_surveyorJib_head",
+     "file": "parts/upg_surveyorJib_head.glb",
+     "triangles": 2564,
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
+      }
+     ],
+     "pivot": [
+      0.0,
+      4.1697,
+      -5.3
+     ],
+     "pivotUE": [
+      -530.0,
+      0.0,
+      416.97
+     ]
+    },
+    {
+     "name": "ram",
+     "mesh": "upg_surveyorJib_ram",
+     "file": "parts/upg_surveyorJib_ram.glb",
+     "triangles": 828,
+     "pivot": [
+      0.0,
+      2.95,
+      -5.5
+     ],
+     "pivotUE": [
+      -550.0,
+      -0.0,
+      295.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
+      }
+     ]
+    },
+    {
+     "name": "rod",
+     "mesh": "upg_surveyorJib_rod",
+     "file": "parts/upg_surveyorJib_rod.glb",
+     "triangles": 500,
+     "pivot": [
+      0.0,
+      3.96,
+      -6.15
+     ],
+     "pivotUE": [
+      -615.0,
+      -0.0,
+      396.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ],
+       "metallic": 0,
+       "roughness": 0.9
+      }
      ]
     }
    ],
@@ -20629,6 +20929,27 @@
      "stages": [
       "upg_surveyorJib_stage1",
       "upg_surveyorJib_stage2"
+     ]
+    },
+    "luff": {
+     "pin": [
+      0.0,
+      4.1697,
+      -5.3
+     ],
+     "min": -8.0,
+     "max": 45.0,
+     "rate": 5.0,
+     "rest": 0.0,
+     "ramBase": [
+      0.0,
+      2.95,
+      -5.5
+     ],
+     "ramBoom": [
+      0.0,
+      3.96,
+      -6.15
      ]
     }
    },
