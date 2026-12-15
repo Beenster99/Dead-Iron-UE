@@ -21,14 +21,14 @@ Owner: thread "Let players push vehicles". F1 topic: `Data/Help/Topics/pushing.m
 - The prompt says how it goes: her handbrake is on (let it off in the cab), she is in gear (put her in
   neutral: in gear her stopped engine holds her, as a real one does), she wants two of you (and how many
   push now), or soft ground: heavy going.
-- A trailer is walked by her drawbar instead (Docs/Trailer.md); nobody pushes the Thane.
+- A trailer is walked by her drawbar instead (Docs/Trailer.md).
 
 ## The rules (Source/DeadIron/Sim/Push, plain C++)
 
 | | |
 |---|---|
 | Her weight | her kind's mass less her parts off (`MassOff`) plus her load (`Cargo`) |
-| How many she wants | 1 up to 3000 kg (Scout 1600, Wayfarer 1950), 2 above (Ranger 7000 ... Colossus 20000), never over 25000 kg (the Thane), tracked kinds or trailers |
+| How many she wants | 1 up to 3000 kg (Scout 1600, Wayfarer 1950), 2 above (Ranger 7000 ... Colossus 20000), never over 25000 kg, tracked kinds or trailers |
 | Handbrake | must be off (a car's lever counts on past half way, as the hitch reads it) |
 | The team's shove | 5% of her weight on firm ground, split between as many as she wants; each pusher's share times how hard they walk into her (their acceleration along the way they face), less as she goes their way: none at 1.3 m/s |
 | Soft ground | they dig in: the shove times 1 + 4 x the ground's softness under her wheels (`DigIn`, `SoftUnder`); the shed's floor counts as 0 |

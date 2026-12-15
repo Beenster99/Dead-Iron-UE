@@ -33,7 +33,7 @@ Economy Economy::Read(const DeadIronSim::Json& J)
 			L.LateFloor = std::clamp(R.Num("lateFloor", L.LateFloor), 0.0, 1.0);
 			L.Rent = std::max(0, static_cast<int>(std::lround(R.Num("rent", L.Rent))));
 			L.RentHours = std::max(0.5, R.Num("rentHours", L.RentHours));
-			L.bManualsNeedSurvey = R.Bool("manualsNeedSurvey", false);
+			L.bBooksNeedDiscovery = R.Bool("booksNeedDiscovery", R.Bool("manualsNeedSurvey", false));
 			E.Levels.push_back(L);
 		}
 	return E;

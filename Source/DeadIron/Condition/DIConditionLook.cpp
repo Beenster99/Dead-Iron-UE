@@ -13,6 +13,8 @@
 #include "Sim/Weld/Plate.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
+#include "Rendering/StaticMeshVertexBuffer.h"
+#include "StaticMeshResources.h"
 #include "Weld/DIWeldSubsystem.h"
 #include "Workshop/DIPartShapes.h"
 
@@ -69,6 +71,63 @@ TArray<FDIPartDent> Standing(const TArray<FDIPartDent>& Dents)
 }
 int32 BendStep(float Bend) { return FMath::Clamp(FMath::RoundToInt(Bend * 50.f), 0, 50); }
 
+// The part's own UV 3 (the unwrap its fine work mask and wear bake are laid on: Workshop/DIWorkPaint, ue_import_vehicles.py),
+// read off its mesh's CPU copy, for the twin's corners. The twin is built from the part's .glb, which has no UV 3 (Unreal
+// made it on import, or the bake brought it), so without this every dented panel sampled one texel of its mask: blasting,
+// primer and paint never showed on a dented bonnet (0.17.0, the person, 15 Dec 2026), and its wear bake was lost too.
+struct FUv3Of
+{
+	TMultiMap<FIntVector, int32> Cells;
+	TArray<FVector3f> P, N;
+	TArray<FVector2f> U0, U3;
+	static constexpr float Cell = 0.5f;   // cm
+	static FIntVector CellOf(const FVector3f& At) { return FIntVector(FMath::FloorToInt(At.X / Cell), FMath::FloorToInt(At.Y / Cell), FMath::FloorToInt(At.Z / Cell)); }
+	bool Read(const UStaticMesh* M)
+	{
+		const FStaticMeshRenderData* RD = M ? M->GetRenderData() : nullptr;
+		if (!RD || RD->LODResources.Num() == 0) return false;
+		const FStaticMeshLODResources& L = RD->LODResources[0];
+		const FPositionVertexBuffer& PB = L.VertexBuffers.PositionVertexBuffer;
+		const FStaticMeshVertexBuffer& SB = L.VertexBuffers.StaticMeshVertexBuffer;
+		const uint32 Num = PB.GetNumVertices();
+		if (Num == 0 || !PB.GetVertexData() || !SB.GetTangentData() || !SB.GetTexCoordData() || SB.GetNumTexCoords() <= 3 || SB.GetNumVertices() != Num) return false;
+		P.SetNumUninitialized(Num), N.SetNumUninitialized(Num), U0.SetNumUninitialized(Num), U3.SetNumUninitialized(Num);
+		for (uint32 K = 0; K < Num; ++K)
+		{
+			P[K] = PB.VertexPosition(K);
+			const FVector4f Z = SB.VertexTangentZ(K);
+			N[K] = FVector3f(Z.X, Z.Y, Z.Z);
+			U0[K] = SB.GetVertexUV(K, 0);
+			U3[K] = SB.GetVertexUV(K, 3);
+			Cells.Add(CellOf(P[K]), int32(K));
+		}
+		return true;
+	}
+	// The mesh's corner at At (cm, the mesh's frame) facing Nrm, nearest in UV 0 where a seam doubles it.
+	FVector2f Find(const FVector& At, const FVector& Nrm, const FVector2f& Uv0) const
+	{
+		const FVector3f A(At);
+		const FVector3f Nf(Nrm);
+		const FIntVector C = CellOf(A);
+		int32 Best = INDEX_NONE;
+		float BestScore = TNumericLimits<float>::Max();
+		TArray<int32> Here;
+		for (int32 X = -1; X <= 1; ++X)
+			for (int32 Y = -1; Y <= 1; ++Y)
+				for (int32 Z = -1; Z <= 1; ++Z)
+				{
+					Here.Reset();
+					Cells.MultiFind(C + FIntVector(X, Y, Z), Here);
+					for (const int32 K : Here)
+					{
+						const float Score = FVector3f::DistSquared(P[K], A) * 100.f + (1.f - FVector3f::DotProduct(N[K], Nf)) + FVector2f::Distance(U0[K], Uv0) * 0.1f;
+						if (Score < BestScore) BestScore = Score, Best = K;
+					}
+				}
+		return Best == INDEX_NONE ? FVector2f::ZeroVector : U3[Best];
+	}
+};
+
 void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents, int32 Bend)
 {
 	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part, C->GetStaticMesh());   // (the rebuilt look's shape when it is drawn)
@@ -113,8 +172,10 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 	if (!M) return;
 	M->ClearAllMeshSections();
 	T->Slots.Reset();
-	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3).
-	constexpr int32 Stride = 15;
+	FUv3Of Uv3Of;
+	const bool bUv3 = Uv3Of.Read(C->GetStaticMesh());
+	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3), the part's UV 3 (2).
+	constexpr int32 Stride = 17;
 	int32 Section = 0;
 	for (const DeadIronWorkshop::GlbPrimitive& P : S->Prims)
 	{
@@ -128,8 +189,9 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 			const float* Uv = P.Uv.size() >= (I + 1) * 2 ? &P.Uv[I * 2] : nullptr;
 			const float* B = P.Box.size() >= (I + 1) * 4 ? &P.Box[I * 4] : nullptr;
 			const float* Co = P.Col.size() >= (I + 1) * 3 ? &P.Col[I * 3] : nullptr;
+			const FVector2f U3 = bUv3 ? Uv3Of.Find(V, N, FVector2f(Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f)) : FVector2f::ZeroVector;
 			const float Corner[Stride] = {float(V.X), float(V.Y), float(V.Z), float(N.X), float(N.Y), float(N.Z), Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f,
-				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f};
+				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f, U3.X, U3.Y};
 			Mesh.V.insert(Mesh.V.end(), Corner, Corner + Stride);
 		}
 		DeadIronCondition::Press(Mesh, Drawn, 100.0, 120000);
@@ -142,6 +204,7 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 		TArray<FProcMeshTangent> Tan;
 		Pos.SetNumUninitialized(N), Tri.SetNumUninitialized(N), Nrm.SetNumUninitialized(N);
 		Uv0.SetNumUninitialized(N), Uv1.SetNumUninitialized(N), Uv2.SetNumUninitialized(N), Col.SetNumUninitialized(N);
+		if (bUv3) Uv3.SetNumUninitialized(N);
 		for (int32 I = 0; I < N; ++I)
 		{
 			const float* V = &Mesh.V[size_t(I) * Stride];
@@ -151,6 +214,7 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 			Uv1[I] = FVector2D(V[8], V[9]);
 			Uv2[I] = FVector2D(V[10], V[11]);
 			Col[I] = FLinearColor(V[12], V[13], V[14], 1.f);
+			if (bUv3) Uv3[I] = FVector2D(V[15], V[16]);
 			Tri[I] = I;
 		}
 		// (The importer turns a glTF triangle's winding with its axes: keep the faces out.)
@@ -173,37 +237,39 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 	C->SetHiddenInGame(true);
 }
 
-// Steel plates welded over its holes (Sim/Weld/Plate.h, Docs/Weld.md): each a thin box on its face, and its welded
-// runs a bead along its edges; bare steel, or in the panel's paint once it has been painted over. Three instanced
-// cubes hung under the part (bare steel, painted, beads), filled again whenever its finish changes.
+// Steel plates welded over its holes (Sim/Weld/Plate.h, Docs/Weld.md). Each plate is laid over the panel's own shape
+// (Sim/Weld/Drape.h: flush on its curves, 0.16.0's flat boxes stood off them) and each welded run is a real bead with
+// ripples along it. Both are one procedural mesh hung under the part, two sections a plate (the plate, its beads),
+// built again only for a plate that changed.
+//
+// The beads glow (the person, 14 Dec 2026: "continue to glow red with heat and then cool through to a natural
+// colour"): each bead corner carries, in UV1.x, when its run was laid on this machine (seconds from when that plate's
+// beads were last built: small numbers, which UVs keep exactly), each plate's beads have their own look with Now on
+// the same clock, and M_DIWeldBead (Tools/weld/ue_build_weld.py) turns Now minus that into heat: white-orange, dull red by GlowSeconds, natural steel
+// with its straw-to-blue tint by CoolSeconds. A run seen for the first time with its part (loaded, joined late) is cold.
+// Painted over, a plate and its beads take the panel's coat: vertex colour rgb the coat, a 1.
+struct FPlateRec
+{
+	DeadIronWeld::PartPlate Where;   // (Welded and Sig cleared: where it lies)
+	uint32 Welded = 0;
+	bool bPainted = false;
+	FLinearColor Coat = FLinearColor::Black;
+	double Laid[4 * DeadIronWeld::EdgeSegs];
+	double Epoch = 0.0;   // world time its beads were last built: their UV1 times are from it
+	TWeakObjectPtr<UMaterialInstanceDynamic> BeadLook;
+};
 struct FPlates
 {
 	TWeakObjectPtr<UStaticMeshComponent> Part;
-	TWeakObjectPtr<UInstancedStaticMeshComponent> Bare, Painted, Bead;
-	TWeakObjectPtr<UMaterialInstanceDynamic> PaintLook;
+	TWeakObjectPtr<UProceduralMeshComponent> Mesh;
+	TWeakObjectPtr<UMaterialInstanceDynamic> PlateLook;
+	TArray<FPlateRec> Recs;
+	double HotUntil = -1.0;   // world time: past it every bead is cold (Now no longer wants setting)
 };
 TArray<FPlates>& PlateSets()
 {
 	static TArray<FPlates> P;
 	return P;
-}
-UInstancedStaticMeshComponent* PlateIsm(UStaticMeshComponent* C, const TCHAR* Name, const FLinearColor& Colour, UMaterialInstanceDynamic** OutLook = nullptr)
-{
-	UInstancedStaticMeshComponent* M = NewObject<UInstancedStaticMeshComponent>(C->GetOwner(), MakeUniqueObjectName(C->GetOwner(), UInstancedStaticMeshComponent::StaticClass(), FName(Name)));
-	M->SetupAttachment(C);
-	M->SetRelativeTransform(FTransform::Identity);
-	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	M->SetCastShadow(true);
-	if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))) M->SetStaticMesh(Cube);
-	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
-	{
-		UMaterialInstanceDynamic* Look = UMaterialInstanceDynamic::Create(Base, M);
-		Look->SetVectorParameterValue(TEXT("Color"), Colour);
-		M->SetMaterial(0, Look);
-		if (OutLook) *OutLook = Look;
-	}
-	M->RegisterComponent();
-	return M;
 }
 void DropPlates(const UStaticMeshComponent* C)
 {
@@ -211,72 +277,159 @@ void DropPlates(const UStaticMeshComponent* C)
 	for (int32 I = L.Num() - 1; I >= 0; --I)
 		if (L[I].Part.Get() == C)
 		{
-			for (UInstancedStaticMeshComponent* M : {L[I].Bare.Get(), L[I].Painted.Get(), L[I].Bead.Get()})
-				if (M) M->DestroyComponent();
+			if (UProceduralMeshComponent* M = L[I].Mesh.Get()) M->DestroyComponent();
 			L.RemoveAt(I);
 		}
 }
-// One box in the part's mesh frame (cm): its middle, its X along X, its Z along Z, its size (cm).
-FTransform Box(const FVector& Mid, const FVector& X, const FVector& Z, const FVector& SizeCm)
+// The plate's or the bead's look: the authored material, or a plain one while it isn't built yet.
+UMaterialInstanceDynamic* WeldLook(UObject* Outer, const TCHAR* Path, const FLinearColor& Fallback)
 {
-	return FTransform(FRotationMatrix::MakeFromXZ(X, Z).ToQuat(), Mid, SizeCm / 100.0);
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Base)
+	{
+		static bool bSaid = false;
+		if (!bSaid)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[DeadIron] weld: %s not built (Tools/weld/ue_build_weld.py): plain plates and beads"), Path);
+		}
+		bSaid = true;
+		Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	}
+	if (!Base) return nullptr;
+	UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, Outer);
+	M->SetVectorParameterValue(TEXT("Color"), Fallback);
+	const DeadIronWeld::WeldTuning& T = UDIWeldSubsystem::Tune();
+	M->SetScalarParameterValue(TEXT("GlowSeconds"), float(T.GlowSeconds));
+	M->SetScalarParameterValue(TEXT("CoolSeconds"), float(T.CoolSeconds));
+	M->SetScalarParameterValue(TEXT("RipplePitch"), float(T.RipplePitchMm / 1000.0));
+	return M;
 }
-void DrawPlates(UStaticMeshComponent* C, FName Kind, const FDIPartFinish& F)
+void Section(UProceduralMeshComponent* M, int32 Index, FName Kind, const DeadIronWeld::WeldMesh& W, const FLinearColor& Col, const double* Laid, double Epoch = 0.0)
+{
+	if (W.Pos.empty())
+	{
+		M->ClearMeshSection(Index);
+		return;
+	}
+	TArray<FVector> Pos, Nrm;
+	TArray<int32> Tri;
+	TArray<FVector2D> Uv0, Uv1;
+	TArray<FLinearColor> Colour;
+	const int32 N = int32(W.Pos.size());
+	Pos.Reserve(N);
+	Nrm.Reserve(N);
+	Uv0.Reserve(N);
+	Uv1.Reserve(N);
+	Colour.Init(Col, N);
+	for (int32 I = 0; I < N; ++I)
+	{
+		Pos.Add(DIPartShapes::ToMesh(Kind, W.Pos[size_t(I)]));
+		Nrm.Add(DIPartShapes::DirToMesh(Kind, W.Nrm[size_t(I)]));
+		Uv0.Add(FVector2D(W.Uv[size_t(I) * 2], W.Uv[size_t(I) * 2 + 1]));
+		const int R = W.Run[size_t(I)];
+		// (Long cold: as good as never, and still a number a half-float UV holds.)
+		Uv1.Add(FVector2D(Laid && R >= 0 ? FMath::Max(Laid[R] - Epoch, -30000.0) : -30000.0, 0.0));
+	}
+	Tri.Reserve(int32(W.Idx.size()));
+	for (size_t I = 0; I + 2 < W.Idx.size(); I += 3)
+	{
+		int32 A = int32(W.Idx[I]), B = int32(W.Idx[I + 1]), E = int32(W.Idx[I + 2]);
+		const FVector F = FVector::CrossProduct(Pos[E] - Pos[A], Pos[B] - Pos[A]);
+		if (FVector::DotProduct(F, Nrm[A] + Nrm[B] + Nrm[E]) < 0) Swap(B, E);
+		Tri.Append({A, B, E});
+	}
+	M->CreateMeshSection_LinearColor(Index, Pos, Tri, Nrm, Uv0, Uv1, TArray<FVector2D>(), TArray<FVector2D>(), Colour, TArray<FProcMeshTangent>(), false);
+}
+void DrawPlates(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F)
 {
 	if (F.Plates.Num() == 0)
 	{
 		DropPlates(C);
 		return;
 	}
+	UWorld* World = C->GetWorld();
+	const double Now = World ? World->GetTimeSeconds() : 0.0;
 	FPlates* Set = nullptr;
+	bool bNew = false;
 	for (FPlates& P : PlateSets())
 		if (P.Part.Get() == C) Set = &P;
-	if (!Set || !Set->Bare.IsValid() || !Set->Painted.IsValid() || !Set->Bead.IsValid())
+	if (!Set || !Set->Mesh.IsValid())
 	{
 		DropPlates(C);
 		FPlates New;
 		New.Part = C;
-		New.Bare = PlateIsm(C, TEXT("WeldPlates"), FLinearColor(0.33f, 0.34f, 0.35f));
-		UMaterialInstanceDynamic* Look = nullptr;
-		New.Painted = PlateIsm(C, TEXT("WeldPlatesPainted"), FLinearColor(0.5f, 0.5f, 0.5f), &Look);
-		New.PaintLook = Look;
-		New.Bead = PlateIsm(C, TEXT("WeldBeads"), FLinearColor(0.09f, 0.085f, 0.08f));
+		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(C->GetOwner(), MakeUniqueObjectName(C->GetOwner(), UProceduralMeshComponent::StaticClass(), FName(TEXT("WeldPlates"))));
+		M->SetupAttachment(C);
+		M->SetRelativeTransform(FTransform::Identity);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetCastShadow(true);
+		M->bUseAsyncCooking = true;
+		M->RegisterComponent();
+		New.Mesh = M;
+		New.PlateLook = WeldLook(M, TEXT("/Game/Weld/M_DIWeldPlate.M_DIWeldPlate"), FLinearColor(0.33f, 0.34f, 0.35f));
 		PlateSets().Add(New);
 		Set = &PlateSets().Last();
+		bNew = true;
 	}
-	UInstancedStaticMeshComponent* Bare = Set->Bare.Get();
-	UInstancedStaticMeshComponent* Painted = Set->Painted.Get();
-	UInstancedStaticMeshComponent* Bead = Set->Bead.Get();
-	Bare->ClearInstances();
-	Painted->ClearInstances();
-	Bead->ClearInstances();
-	// (Painted over: the panel's own colour, primer grey under it.)
+	UProceduralMeshComponent* M = Set->Mesh.Get();
+	// (Painted over: the panel's own coat, primer grey under it.)
 	const DeadIronWorkshop::PartFinish Sim = F.ToSim();
 	DeadIronWorkshop::Factory Own;
 	const DeadIronWorkshop::Look L = DeadIronWorkshop::LookOf(Sim, Own);
-	if (UMaterialInstanceDynamic* Look = Set->PaintLook.Get()) Look->SetVectorParameterValue(TEXT("Color"), FLinearColor(float(L.Colour.R), float(L.Colour.G), float(L.Colour.B)));
-	const double ThickCm = UDIWeldSubsystem::Tune().ThickMm / 10.0;
-	for (const FDIPartPlate& FP : F.Plates)
+	const FLinearColor Coat(float(L.Colour.R), float(L.Colour.G), float(L.Colour.B), 1.f);
+	const double ThickM = UDIWeldSubsystem::ThickM();
+	const DeadIronWeld::WeldTuning& Tn = UDIWeldSubsystem::Tune();
+	TArray<FPlateRec> Was = MoveTemp(Set->Recs);
+	Set->Recs.Reset();
+	for (int32 I = 0; I < F.Plates.Num(); ++I)
 	{
-		const DeadIronWeld::PartPlate P = FP.ToSim();
-		const bool bPainted = DeadIronWeld::PaintedOver(P, Sim);
-		const FVector N = DIPartShapes::DirToMesh(Kind, P.N), U = DIPartShapes::DirToMesh(Kind, P.U);
-		(bPainted ? Painted : Bare)->AddInstance(Box(DIPartShapes::ToMesh(Kind, P.C), U, N, FVector(P.HalfU * 200.0, P.HalfV * 200.0, ThickCm)));
-		// Its welded runs: a bead along each, on the plate's edge.
+		const DeadIronWeld::PartPlate P = F.Plates[I].ToSim();
+		FPlateRec R;
+		R.Where = P;
+		R.Where.Welded = 0;
+		R.Where.Sig = 0;
+		R.Welded = P.Welded;
+		R.bPainted = DeadIronWeld::PaintedOver(P, Sim);
+		R.Coat = R.bPainted ? Coat : FLinearColor(0.f, 0.f, 0.f, 0.f);
+		// Its runs' times: kept from before; a run new since then was laid just now (unless this part has just come
+		// into view: then every run is old and cold).
+		const FPlateRec* Old = Was.IsValidIndex(I) && Was[I].Where == R.Where ? &Was[I] : nullptr;
+		if (Old)
+		{
+			R.Epoch = Old->Epoch;
+			R.BeadLook = Old->BeadLook;
+		}
 		for (int32 Seg = 0; Seg < 4 * DeadIronWeld::EdgeSegs; ++Seg)
 		{
-			if (!((P.Welded >> Seg) & 1u)) continue;
-			const int32 Edge = Seg / DeadIronWeld::EdgeSegs;
-			const FVector A = DIPartShapes::ToMesh(Kind, DeadIronWeld::Corner(P, Edge)), B = DIPartShapes::ToMesh(Kind, DeadIronWeld::Corner(P, (Edge + 1) % 4));
-			const FVector Along = (B - A).GetSafeNormal();
-			const double Run = FVector::Dist(A, B) / DeadIronWeld::EdgeSegs;
-			const FVector Mid = DIPartShapes::ToMesh(Kind, DeadIronWeld::SegmentMid(P, Seg)) - N * (ThickCm * 0.3);
-			(bPainted ? Painted : Bead)->AddInstance(Box(Mid, Along, N, FVector(Run * 1.04, 0.9, ThickCm + 0.5)));
+			const bool bOn = (P.Welded >> Seg) & 1u;
+			R.Laid[Seg] = Old ? Old->Laid[Seg] : -1e6;
+			if (bOn && !bNew && (!Old || !((Old->Welded >> Seg) & 1u))) R.Laid[Seg] = Now;
+			if (bOn && R.Laid[Seg] > -1e5) Set->HotUntil = FMath::Max(Set->HotUntil, R.Laid[Seg] + Tn.CoolSeconds + 1.0);
 		}
+		const bool bSame = Old && Old->Welded == R.Welded && Old->bPainted == R.bPainted && Old->Coat.Equals(R.Coat);
+		if (!bSame)
+		{
+			const DeadIronWeld::Drape& D = UDIWeldSubsystem::DrapeOf(Kind, Part, P, C->GetStaticMesh());
+			DeadIronWeld::WeldMesh W;
+			if (!Old || Old->bPainted != R.bPainted || !Old->Coat.Equals(R.Coat))
+			{
+				DeadIronWeld::PlateOf(D, P, ThickM, W);
+				Section(M, I * 2, Kind, W, R.Coat, nullptr);
+				if (UMaterialInstanceDynamic* Look = Set->PlateLook.Get()) M->SetMaterial(I * 2, Look);
+			}
+			DeadIronWeld::BeadOf(D, P, P.Welded, ThickM, Tn, W);
+			R.Epoch = Now;
+			Section(M, I * 2 + 1, Kind, W, R.Coat, R.Laid, R.Epoch);
+			if (!R.BeadLook.IsValid()) R.BeadLook = WeldLook(M, TEXT("/Game/Weld/M_DIWeldBead.M_DIWeldBead"), FLinearColor(0.09f, 0.085f, 0.08f));
+			if (UMaterialInstanceDynamic* Look = R.BeadLook.Get()) M->SetMaterial(I * 2 + 1, Look);
+		}
+		if (UMaterialInstanceDynamic* Look = R.BeadLook.Get()) Look->SetScalarParameterValue(TEXT("Now"), float(Now - R.Epoch));
+		Set->Recs.Add(R);
 	}
+	// (Plates gone: their sections cleared.)
+	for (int32 I = F.Plates.Num() * 2; I < M->GetNumSections(); ++I) M->ClearMeshSection(I);
 	const bool bShow = C->GetVisibleFlag();
-	for (UInstancedStaticMeshComponent* M : {Bare, Painted, Bead})
-		if (M->GetVisibleFlag() != bShow) M->SetVisibility(bShow);
+	if (M->GetVisibleFlag() != bShow) M->SetVisibility(bShow);
 }
 } // namespace DIConditionLookDetail
 
@@ -356,7 +509,10 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		// (Body filler: its holes closing as it's filled, smooth once sanded.)
 		M->SetScalarParameterValue(TEXT("OpenCut"), float(DeadIronCondition::OpenCut(Cut.Hole, F.Filled)));
 		M->SetScalarParameterValue(TEXT("Sanded"), F.Sanded);
-		M->SetScalarParameterValue(TEXT("Holey"), DeadIronCondition::Holey(Id, TCHAR_TO_UTF8(*Slot.ToString())) ? 1.f : 0.f);
+		// (The slot's tag as the data spells it, lower case: a packaged game keeps one spelling for each FName, the
+		// first one made, and 0.15.2 named every "paint" slot "Paint", so Holey said no and no wreck showed a hole,
+		// the filler's putty with them. Ordered wrecks, 11 Dec 2026. Docs/Condition.md.)
+		M->SetScalarParameterValue(TEXT("Holey"), DeadIronCondition::Holey(Id, TCHAR_TO_UTF8(*Slot.ToString().ToLower())) ? 1.f : 0.f);
 		for (int32 I = 0; I < 4; ++I)
 		{
 			M->SetVectorParameterValue(*FString::Printf(TEXT("Dent%d"), I), Dent[I]);
@@ -368,7 +524,7 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		M->SetVectorParameterValue(TEXT("ChipRustA"), ChipRustA);
 	}
 	// Steel plates welded over its holes.
-	DrawPlates(C, Kind, F);
+	DrawPlates(C, Kind, Part, F);
 	// Its dents: pressed into a twin, made again only when they change shape.
 	FTwin* T = Find(C);
 	const TArray<FDIPartDent> In = Standing(F.Dents);
@@ -394,20 +550,26 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 
 void SyncTwins()
 {
-	// (The plates welded on a part are shown when it is.)
+	// (The plates welded on a part are shown when it is; their beads' heat follows the clock while any is hot.)
 	TArray<FPlates>& Pl = PlateSets();
 	for (int32 I = Pl.Num() - 1; I >= 0; --I)
 	{
 		const UStaticMeshComponent* C = Pl[I].Part.Get();
-		if (!C)
+		UProceduralMeshComponent* M = Pl[I].Mesh.Get();
+		if (!C || !M)
 		{
-			for (UInstancedStaticMeshComponent* M : {Pl[I].Bare.Get(), Pl[I].Painted.Get(), Pl[I].Bead.Get()})
-				if (M) M->DestroyComponent();
+			if (M) M->DestroyComponent();
 			Pl.RemoveAt(I);
 			continue;
 		}
-		for (UInstancedStaticMeshComponent* M : {Pl[I].Bare.Get(), Pl[I].Painted.Get(), Pl[I].Bead.Get()})
-			if (M && M->GetVisibleFlag() != C->GetVisibleFlag()) M->SetVisibility(C->GetVisibleFlag());
+		if (M->GetVisibleFlag() != C->GetVisibleFlag()) M->SetVisibility(C->GetVisibleFlag());
+		if (const UWorld* W = C->GetWorld(); W && Pl[I].HotUntil >= 0.0)
+		{
+			const double Now = W->GetTimeSeconds();
+			for (const FPlateRec& R : Pl[I].Recs)
+				if (UMaterialInstanceDynamic* Look = R.BeadLook.Get()) Look->SetScalarParameterValue(TEXT("Now"), float(Now - R.Epoch));
+			if (Now > Pl[I].HotUntil) Pl[I].HotUntil = -1.0;
+		}
 	}
 	TArray<FTwin>& L = Twins();
 	for (int32 I = L.Num() - 1; I >= 0; --I)

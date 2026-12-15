@@ -1,5 +1,6 @@
 #include "Vehicle/DITruckSubsystem.h"
 
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Camera/PlayerCameraManager.h"
@@ -178,7 +179,7 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	UE_LOG(LogDITruck, Warning, TEXT("No clear place for the yard's Ranger near the player start: none placed (DI.SpawnTruck stands one in front of you)."));
 }
 
-bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw)
+bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides, FString* Blocker)
 {
 	UWorld* W = GetWorld();
 	const DeadIronSim::TruckSim* Sim = SimOf(Kind);
@@ -204,11 +205,38 @@ bool UDITruckSubsystem::ClearFor(FName Kind, const FVector& At, float Yaw)
 	Objects.AddObjectTypesToQuery(ECC_WorldStatic);
 	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
 	Objects.AddObjectTypesToQuery(ECC_Pawn);
-	return !W->OverlapAnyTestByObjectType(FVector(Mid.X, Mid.Y, Base * 100.0 + Half.Z), R.Quaternion(), Objects, FCollisionShape::MakeBox(Half));
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DIClearFor), false);
+	if (Besides)
+	{
+		// (15 Dec: a car transporter's box reached over a fully kitted Scout's rear winch, so it was
+		// never "clear" behind it and stood beside it, out of its towbar's reach: haul:car-hitched.)
+		Params.AddIgnoredActor(Besides);
+		TArray<AActor*> Fitted;
+		Besides->GetAttachedActors(Fitted, true, true);
+		for (const AActor* A : Fitted) Params.AddIgnoredActor(A);
+	}
+	const FVector Centre(Mid.X, Mid.Y, Base * 100.0 + Half.Z);
+	if (!Blocker) return !W->OverlapAnyTestByObjectType(Centre, R.Quaternion(), Objects, FCollisionShape::MakeBox(Half), Params);
+	TArray<FOverlapResult> Hits;
+	if (!W->OverlapMultiByObjectType(Hits, Centre, R.Quaternion(), Objects, FCollisionShape::MakeBox(Half), Params)) return true;
+	Blocker->Reset();
+	for (const FOverlapResult& O : Hits)
+	{
+		if (Blocker->Len() > 300) break;
+		*Blocker += FString::Printf(TEXT("%s%s/%s"), Blocker->IsEmpty() ? TEXT("") : TEXT(", "), *GetNameSafe(O.GetActor()), *GetNameSafe(O.GetComponent()));
+	}
+	return Hits.Num() == 0;
+}
+
+bool UDITruckSubsystem::IsRetiredKind(FName Kind)
+{
+	static const FName Thane(TEXT("thane"));
+	return Kind == Thane;
 }
 
 const DeadIronSim::TruckSim* UDITruckSubsystem::SimOf(FName Kind)
 {
+	if (IsRetiredKind(Kind)) return nullptr;
 	if (const TUniquePtr<FKind>* Have = Kinds.Find(Kind)) return (*Have)->Sim.Get();
 	if (!bWorldLoaded || Missing.Contains(Kind)) return nullptr;
 	TUniquePtr<FKind> K = MakeUnique<FKind>();
@@ -643,6 +671,22 @@ void UDITruckSubsystem::Frame(float DeltaTime)
 	const double Dt = 1.0 / TickRate();
 	const int32 N = Clock.Advance(double(DeltaTime), Dt, MostTicksAFrame);
 	for (int32 i = 0; i < N; i++) StepAll();
+	// (0.17.0 playtest, "vehicles overheating so quickly": every 30 s, each running truck's cooling, so a playtest's
+	// log says what heated her: "DI COOL" lines.)
+	CoolLogIn -= double(DeltaTime);
+	if (CoolLogIn <= 0)
+	{
+		CoolLogIn = 30.0;
+		for (ADITruck* T : Trucks)
+		{
+			const DeadIronSim::TruckState* S = IsValid(T) ? T->SimState() : nullptr;
+			if (!S || !S->Engine.Running) continue;
+			const auto& Sy = S->Systems;
+			UE_LOG(LogDITruck, Display, TEXT("DI COOL %s %s: %.1f C, coolant %.2f, %.0f rpm, %.1f km/h, throttle %.2f, gear %d, shaft %.1f kW, heat in %.1f kW, out %.1f kW, ua %.0f W/K, thermostat %.2f, radiator wear %.2f%s"),
+				*T->GetName(), *T->Kind.ToString(), Sy.Temp, Sy.Coolant, S->Engine.Rpm, FMath::Abs(S->Speed) * 3.6, S->Throttle, int32(S->Gear), Sy.ShaftW / 1000.0, Sy.HeatIn / 1000.0,
+				Sy.HeatOut / 1000.0, Sy.CoolUa, Sy.ThermoOpen, S->PartWear("radiator"), T->bResting ? TEXT(", resting") : TEXT(""));
+		}
+	}
 	// Each drawn between her last two ticks, by how far into the next one this frame is (Sim/Smooth).
 	const float Alpha = float(Clock.Alpha(Dt));
 	for (ADITruck* T : Trucks)

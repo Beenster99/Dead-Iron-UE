@@ -22,6 +22,7 @@
 #include "simtest.h"
 #include "Contracts/Contracts.h"
 #include "Contracts/Economy.h"
+#include "Shop/Catalogue.h"
 #include "Upgrades/Upgrades.h"
 #include "Vehicle/SimJson.h"
 #include "VehicleUpgrades/Career.h"
@@ -61,12 +62,34 @@ int main()
 	SIMTEST_CHECK(!Types.empty() && !TruckPrice.empty(), "contract types and truck prices");
 	SIMTEST_CHECK(!PricesJ.Bool("firstFree", true), "no truck is free: every game starts with the Scout instead");
 
-	// Each tier's pay by the hour: its contract types' pay over the hours they take.
+	// A contract whose parts the customer pays for at book price (types.json partsAtBook, the diesel conversion)
+	// pays the labour, and the player keeps what they save by fitting reconditioned parts instead of new: about
+	// half the time one is in stock, so half of the gap between new and reconditioned.
+	DeadIronShop::Catalogue Parts;
+	SIMTEST_CHECK(Parts.BuildFromFiles("Data", &Err), "the parts book builds");
+	const auto PartsMargin = [&](const DC::TypeDef& T) {
+		if (T.PartsKind.empty()) return 0.0;
+		double Gap = 0;
+		for (const std::string& Place : T.PartsPlaces)
+			if (const DeadIronShop::Item* I = Parts.ForPlace(T.PartsKind, Place))
+				Gap += Parts.Price(*I) - Parts.Price(*I, DeadIronShop::EGrade::Recon);
+		return Gap * 0.5;
+	};
+	// What each contract earns the yard: its pay, plus that margin (the careers below are played on these).
+	std::vector<DC::TypeDef> Earned = Types;
+	for (DC::TypeDef& T : Earned)
+		if (const double M = PartsMargin(T); M > 0)
+		{
+			std::printf("  %s: labour %d, plus about %.0f kept by fitting reconditioned parts\n", T.Id.c_str(), T.Pay, M);
+			T.Pay += int(std::lround(M));
+		}
+
+	// Each tier's pay by the hour: its contract types' pay (and parts margin) over the hours they take.
 	double Rate[6] = {0, 0, 0, 0, 0, 0};
 	for (int Tier = 1; Tier <= 5; Tier++)
 	{
 		double Pay = 0, Hours = 0;
-		for (const auto& T : Types)
+		for (const auto& T : Earned)
 			if (T.Tier == Tier) Pay += T.Pay, Hours += T.WorkMinutes / 60.0 * Spec.WorkShare + Spec.TravelHours;
 		Rate[Tier] = Hours > 0 ? Pay / Hours : 0;
 		std::printf("  tier %d: about %.0f pounds an hour of work\n", Tier, Rate[Tier]);
@@ -100,13 +123,13 @@ int main()
 	SIMTEST_CHECK(Share["new"] == 1.0 && Share["rough"] < Share["new"] && Share["dead"] < Share["rough"] && Share["wreck"] < Share["dead"], "each condition cheaper than the one above it");
 	for (const auto& KV : TruckPrice)
 	{
-		if (KV.first == "boxtrailer" || KV.first == "sixty") continue;   // (trailers: nothing to restore)
+		if (KV.first == "boxtrailer" || KV.first == "cartrailer" || KV.first == "sixty") continue;   // (trailers: nothing to restore)
 		const double Restored = KV.second * (Share["wreck"] + Spec.PartsShare);
 		SIMTEST_CHECK(Restored < KV.second * Share["rough"], (KV.first + ": a wreck and its parts cost less than a runner").c_str());
 		SIMTEST_CHECK(KV.second >= 10.0 * Rate[1], (KV.first + ": bought refurbished, ten hours or more of tier 1 pay").c_str());
 	}
 	SIMTEST_CHECK(TruckPrice.count("scout") && TruckPrice["scout"] >= 2000 && TruckPrice["scout"] <= 3000, "a refurbished Scout is about 2,400 pounds");
-	SIMTEST_CHECK(TruckPrice.count("thane") && TruckPrice["thane"] > TruckPrice["colossus"] && TruckPrice["colossus"] > TruckPrice["scout"], "the tank dearest, the heavies above the light trucks");
+	SIMTEST_CHECK(TruckPrice.count("colossus") && TruckPrice["colossus"] > TruckPrice["scout"], "the heavies above the light trucks");
 	// Shed upgrades: none dearer than 8 hours of tier 4 pay, the pit and the hoist where they were.
 	for (const DeadIronUpgrades::FUpgrade& U : Shed.All())
 		SIMTEST_CHECK(U.Price <= 8.0 * Rate[4], (U.Id + ": " + std::to_string(U.Price) + " pounds, within 8 hours of tier 4 work").c_str());
@@ -121,12 +144,14 @@ int main()
 	for (size_t I = 0; I < Econ.Levels.size(); ++I)
 	{
 		const DC::EconomyLevel& L = Econ.Levels[I];
-		std::printf("  %-8s start %4d, pay x%.2f, prices x%.2f, fuel x%.2f, rent %d every %.0f h, manuals %s\n", L.Name.c_str(), L.StartMoney, L.Pay, L.Prices, L.Prices * L.Fuel, L.Rent,
-			L.RentHours, L.bManualsNeedSurvey ? "after a survey" : "always");
+		std::printf("  %-8s start %4d, pay x%.2f, prices x%.2f, fuel x%.2f, rent %d every %.0f h, books %s\n", L.Name.c_str(), L.StartMoney, L.Pay, L.Prices, L.Prices * L.Fuel, L.Rent,
+			L.RentHours, L.bBooksNeedDiscovery ? "as discovered" : "everything");
 		SIMTEST_CHECK(!L.Name.empty() && !L.About.empty(), (L.Id + ": a name and words for the menu").c_str());
 		SIMTEST_CHECK(L.StartMoney >= DC::Dear(Basic, L) + 50, (L.Id + ": the start money buys the basic kit with some over").c_str());
 		SIMTEST_CHECK(Share.count(L.StartCondition) && Fixes.count(L.StartFix), (L.Id + ": the start Scout's condition and fault are known ones").c_str());
-		SIMTEST_CHECK((L.Rent > 0) == (L.Id == "hard") && L.bManualsNeedSurvey == (L.Id == "hard"), (L.Id + ": rent and manuals after a survey on Hard up only").c_str());
+		SIMTEST_CHECK((L.Rent > 0) == (L.Id == "hard"), (L.Id + ": rent on Hard up only").c_str());
+		// (New vehicles plan N0b, Docs/Discovery.md: the book shows only what the team has discovered, on every level.)
+		SIMTEST_CHECK(L.bBooksNeedDiscovery, (L.Id + ": the parts book, manuals and fault board show only what has been discovered").c_str());
 		if (I == 0) continue;
 		const DC::EconomyLevel& E = Econ.Levels[I - 1];
 		SIMTEST_CHECK(L.StartMoney < E.StartMoney && L.Pay < E.Pay && L.Prices > E.Prices && L.LateFloor < E.LateFloor && L.PartSale < E.PartSale && L.Stock < E.Stock,
@@ -215,6 +240,8 @@ int main()
 		}
 	for (const auto& KV : TruckPrice)
 	{
+		// (A find is never bought from the board, so no career buys one: Docs/NewVehicles.md.)
+		if (SimTest::KindFindOnly(KV.first)) continue;
 		bool bIn = false;
 		for (const std::string& F : Spec.Fleet) bIn = bIn || F == "kind:" + KV.first;
 		for (const std::string& K : Spec.Start) bIn = bIn || K == KV.first;
@@ -227,7 +254,7 @@ int main()
 		double Hours[3] = {0, 0, 0};
 		for (const Style How : {Style::Restore, Style::Mix, Style::Buy})
 		{
-			const CareerResult R = RunCareer(Spec, B, Types, Tune, TruckPrice, Other, L, How, Share["rough"], Share["wreck"]);
+			const CareerResult R = RunCareer(Spec, B, Earned, Tune, TruckPrice, Other, L, How, Share["rough"], Share["wreck"]);
 			Hours[int(How)] = R.bDone ? R.Hours : 1e9;
 			std::printf("  %-8s a player who %-19s: the whole list in %5.1f h, the longest wait %4.1f h (%s)%s\n", L.Name.c_str(), StyleName(How), R.Hours, R.LongestWait,
 				R.LongestFor.c_str(), R.bDone ? "" : (", STUCK: " + R.Stuck).c_str());
@@ -254,7 +281,7 @@ int main()
 	}
 	{
 		std::map<std::string, double> Took;
-		for (const DC::EconomyLevel& L : Econ.Levels) Took[L.Id] = RunCareer(Spec, B, Types, Tune, TruckPrice, Other, L, Style::Restore, Share["rough"], Share["wreck"]).Hours;
+		for (const DC::EconomyLevel& L : Econ.Levels) Took[L.Id] = RunCareer(Spec, B, Earned, Tune, TruckPrice, Other, L, Style::Restore, Share["rough"], Share["wreck"]).Hours;
 		SIMTEST_CHECK(Took["flush"] < Took["fair"] && Took["fair"] < Took["hard"], "Flush is quicker than Fair, and Fair than Hard up");
 	}
 

@@ -44,6 +44,11 @@ public:
 	/** The surveyed ground the rut patch stands on. Flat (the yard's pad) until the map's terrain sets its own. */
 	const DeadIronSim::IGroundSurvey& Survey() const { return *SurveyPtr; }
 	void SetSurvey(TSharedPtr<DeadIronSim::IGroundSurvey> InSurvey);
+	/**
+	 * The level's ways as years of traffic wore them (Sim/Map/WornWays.h, Docs/Ground.md "Worn ways"), on every
+	 * machine, before play: the dig map starts their ground worn. Null for none (a level with no ways).
+	 */
+	void SetWorn(TSharedPtr<const DeadIronSim::IWornGround> InWorn);
 	/** Whether a level has set its own survey (its terrain then carries MF_GroundPatchHole). Until then the rut patch is not drawn. */
 	bool HasLevelSurvey() const { return bLevelSurvey; }
 
@@ -92,6 +97,9 @@ private:
 	double SettleOwed = 0.0;
 	double SettleClock = -1.0;
 	void SettleWorkedGround();
+	/** Host: the worn ways' wear level follows the ground's wetness (wetter, the ridges slump: less bumpy). */
+	void WearWornGround();
+	TSharedPtr<const DeadIronSim::IWornGround> WornPtr;
 	TUniquePtr<DeadIronSim::FDigReceiver> Receiver;
 	TSharedPtr<DeadIronSim::IGroundSurvey> SurveyPtr;
 	bool bLevelSurvey = false;

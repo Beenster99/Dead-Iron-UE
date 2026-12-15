@@ -201,6 +201,8 @@ bool UDISaveGames::SaveNow(const TCHAR* Why)
 		G->Slush = W.Slush;
 		G->Ice = W.Ice;
 		G->Chill = W.Chill;
+		G->Frost.Reset();
+		for (double F : W.Frost) G->Frost.Add(F);
 		G->TimeScale = Wx->GetTimeScale();
 		G->InGameWhen = InGameWhenOf(Wx);
 	}
@@ -265,6 +267,7 @@ void UDISaveGames::ApplyPending(UWorld* World)
 		W.Slush = G->Slush;
 		W.Ice = G->Ice;
 		W.Chill = G->Chill;
+		for (int32 I = 0; I < G->Frost.Num() && I < 5; ++I) W.Frost[I] = G->Frost[I];
 		Wx->RestoreState(W, G->TimeScale);
 	}
 	// (The trucks first: the other sections key theirs by truck name and wait for a truck of that name.)

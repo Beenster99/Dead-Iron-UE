@@ -108,7 +108,7 @@ int main()
 	std::vector<const Upgrade*> Role;
 	for (const Upgrade& U : B.List)
 		if (U.Family == "role" && (U.bCrane || U.bLegs || U.CraneMoment > 0)) Role.push_back(&U);
-	SIMTEST_CHECK(Role.size() >= 10, "ten cranes, booms, legs and counterweights in the list");
+	SIMTEST_CHECK(Role.size() >= 9, "nine cranes, booms, legs and counterweights in the list");
 	for (const Upgrade* U : Role)
 	{
 		if (U->bCrane)
@@ -124,7 +124,7 @@ int main()
 	}
 
 	// Each goes on every kind it is for (its home kinds), and the tool's crane block agrees with its row.
-	auto Kinds = {"ranger", "scout", "wayfarer", "carrier", "colossus", "drover", "surveyor", "thane"};
+	auto Kinds = {"ranger", "scout", "wayfarer", "carrier", "colossus", "drover", "surveyor"};
 	for (const char* K : Kinds)
 	{
 		Points P;
@@ -166,7 +166,9 @@ int main()
 		const Json* Own = CB ? CB->Get("own") : nullptr;
 		const Json* Moving = Fx ? Fx->Get("moving") : nullptr;
 		SIMTEST_CHECK(CB && Own, (std::string(Folder) + "drover: her own crane on her fixtures").c_str());
-		SIMTEST_CHECK(Moving && Moving->A.size() == 4, "her crane's column, boom, stage and head move");
+		// (15 Dec 2026: and its luffing ram, cylinder and rod, with crane.luff.)
+		SIMTEST_CHECK(Moving && Moving->A.size() == 6, "her crane's column, boom, stage, head, ram and rod move");
+		SIMTEST_CHECK(CB && CB->Get("luff") && CB->Get("remote"), "her crane luffs (crane.luff) and its remote has a holder (crane.remote)");
 		if (!CB || !Own) continue;
 		Upgrade Row;
 		Row.Id = "own";

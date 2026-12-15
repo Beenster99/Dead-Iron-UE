@@ -403,6 +403,18 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s retuned for %s"), *Truck->GetName(), *S(Signature.empty() ? std::string("nothing") : Signature));
 }
 
+bool UDIVehicleUpgradeSubsystem::TuningFor(const ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F, FName Engine, DeadIronSim::Json& Out)
+{
+	const DeadIronSim::Json* B = Truck ? BaseOf(Truck->Kind) : nullptr;
+	if (!B) return false;
+	Out = *B;
+	std::string Err;
+	if (!Engine.IsNone()) DeadIronSim::WithEngine(Out, TCHAR_TO_UTF8(*Engine.ToString()), &Err);
+	for (const auto& E : DeadIronVehicleUpgrades::Working(Upgrades(), F))
+		if (const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first)) DeadIronVehicleUpgrades::ApplyEdits(Out, *U, E.second, &Err);
+	return true;
+}
+
 void UDIVehicleUpgradeSubsystem::HostOwnCrane(ADITruck* Truck)
 {
 	// Her own crane (the Drover's): on her from the start, with its remote, as an upgrade's.
@@ -661,7 +673,7 @@ FString UDIVehicleUpgradeSubsystem::WhyNotOn(FName Kind, FName Part)
 	const DeadIronVehicleUpgrades::Points* P = PointsOf(Kind);
 	if (!P) return TEXT("Won't go on her: she has no fitting points");
 	const DeadIronWorkshop::Register* R = DIPartShapes::RegisterOf(Kind);
-	const bool bEngine = (R && R->Find("engine")) || Low(Kind) == TEXT("thane");
+	const bool bEngine = R && R->Find("engine");
 	// (Her kind's tuning, for one that would only set what she has already.)
 	static TMap<FString, TUniquePtr<DeadIronSim::Json>> Tunings;
 	TUniquePtr<DeadIronSim::Json>* Tn = Tunings.Find(Low(Kind));
@@ -682,7 +694,7 @@ FString UDIVehicleUpgradeSubsystem::HostArrival(ADITruck* Truck, float Age)
 	if (!R) return FString();
 	std::vector<std::string> Takes;
 	for (const DeadIronWorkshop::Place& P : R->Places)
-		if (!P.Upgrade.empty()) Takes.push_back(P.Upgrade);
+		if (!P.Upgrade.empty() && P.bAddon) Takes.push_back(P.Upgrade);   // (not one her kind comes with: the Carrier's lashing points)
 	const std::string Id = DeadIronVehicleUpgrades::Arrival(Upgrades(), Takes, Age, uint32(GetTypeHash(Truck->GetName())));
 	if (Id.empty()) return FString();
 	C->HostPutOn(FName(S("upg_" + Id)));

@@ -19,7 +19,7 @@ class UStaticMeshComponent;
 
 namespace DIOilLook
 {
-// Every kind's oil sources (Data/Leaks/oil_sources.json), loaded once; null for a kind without (the Thane).
+// Every kind's oil sources (Data/Leaks/oil_sources.json), loaded once; null for a kind without.
 const DeadIronLeak::KindOil* SourcesOf(const ADITruck* T);
 // Her down in her own (design) frame: {0, -1, 0} standing level.
 DeadIronSim::V3 DownOf(const ADITruck* T);

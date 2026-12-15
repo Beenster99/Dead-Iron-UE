@@ -9,7 +9,7 @@ her as modelled (Data/Vehicles).
 
 Writes Data/Vehicles/cab_lights.json: for each kind with a seat, the lamp's place (cabs.json's
 design frame: metres, x right, y up, -z forward) on the face of what is over it, and that face's height. A cab
-with nothing over the seats close enough (the Thane's driver sits with his head out of the hatch) has it on the
+with nothing over the seats close enough (a driver with his head out of a hatch) has it on the
 hull's roof plate over his knees, looked for from lower down. --check (CI) fails if the file is not as this
 would write it.
 """

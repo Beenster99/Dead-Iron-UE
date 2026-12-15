@@ -77,6 +77,10 @@ struct FDITruckControls
 	UPROPERTY() float HandThrottle = 0.f;
 	UPROPERTY() int8 Gear = 0;
 	UPROPERTY() uint8 Range = 1;
+	// (Engine plan E6, Docs/Clutch.md) The clutch pedal: below 0 the game works it; 0 up .. 1 right down, the
+	// player's. bClutchManual: the player's clutch changes her gears (Settings > Gameplay > Clutch button or pedal).
+	UPROPERTY() float Clutch = -1.f;
+	UPROPERTY() bool bClutchManual = false;
 	UPROPERTY() int8 Ctis = 0;
 	UPROPERTY() bool bHandbrake = true;
 	UPROPERTY() bool bFourWD = false;
@@ -105,7 +109,8 @@ struct FDITruckControls
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
 			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
 			   bBlade == O.bBlade && bSpade == O.bSpade && bCabLight == O.bCabLight && bWipers == O.bWipers &&
-			   bSearchlight == O.bSearchlight && bBeacons == O.bBeacons && SearchYaw == O.SearchYaw && SearchTilt == O.SearchTilt;
+			   bSearchlight == O.bSearchlight && bBeacons == O.bBeacons && SearchYaw == O.SearchYaw && SearchTilt == O.SearchTilt &&
+			   Clutch == O.Clutch && bClutchManual == O.bClutchManual;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -196,6 +201,9 @@ struct FDIUpgradeGauge
 	std::string Dial;
 	DeadIronSim::V3 At;
 	double Radius = 0.021;
+	// (V3 M7b) Its face's facing where it isn't straight back at the driver ("normal", vehicle.json's frame).
+	bool bFacing = false;
+	DeadIronSim::V3 Facing;
 };
 
 // (V5) A crane's or stabiliser legs' moving meshes and numbers, as Tools/vehicle_upgrades/crane_models.py
@@ -227,8 +235,31 @@ struct FDIUpgradeRig
 	bool bOwnRigs = false;
 	double Stow = 0, Pitch = 0;
 	bool bModelOut = false;
+	// (A boom that luffs, vehicle.json `crane.luff`: the Drover's, 15 Dec 2026) It turns up and down about its
+	// foot pin LuffPin, LuffMin..LuffMax degrees from as drawn, LuffRate degrees a second; within LuffRest
+	// degrees of its rest's slew it won't go below as drawn (it lies on its rest). Its ram's base pin and its
+	// pin on the boom as drawn (the movers "ram" and "rod" turn about them to meet).
+	bool bLuff = false;
+	DeadIronSim::V3 LuffPin, RamBase, RamBoom;
+	double LuffMin = 0, LuffMax = 0, LuffRate = 6, LuffRest = 0;
+	// (`crane.remote`) Where its remote stands in its holder on her, and its turn there (Unreal yaw, degrees).
+	bool bRemoteAt = false;
+	DeadIronSim::V3 RemoteAt;
+	double RemoteYaw = 0;
 	TArray<FDIUpgradeMover> Moving;
 	TArray<DeadIronSim::V3> Feet;   // legs: each pad as stowed
+	// (Legs of her own, `legs.own`: the Drover's four, 15 Dec 2026) Not an upgrade: worked by the UP and DOWN
+	// buttons on their control boxes (LegControls, her design frame), not the crane's remote; how far each
+	// beam runs out, the share of the crane's moment they give it, and how far they lift her once down.
+	bool bOwnLegs = false;
+	FString OwnLegsLabel;
+	double LegOut = 0, OwnLegsShare = 1, Lift = 0;
+	struct FLegControl
+	{
+		int32 Side = 1;   // +1 her left, -1 her right
+		DeadIronSim::V3 Up, Down;
+	};
+	TArray<FLegControl> LegControls;
 };
 
 UCLASS()
@@ -317,6 +348,12 @@ public:
 	bool HostDriverToPassenger();
 	// The passenger's door: her driver's door's place on her other side (both sides).
 	bool NearPassengerDoor(const FVector& At) const;
+	FVector PassengerDoorPoint() const;
+	// Her back doors (cabs.json rearDoorZ: the Wayfarer's): the back seat (passenger seat I >= 1) whose door At
+	// stands by, the nearest (-1: none, or a kind with no back doors); OutDist its distance (cm, level).
+	int32 NearRearDoor(const FVector& At, double& OutDist) const;
+	// Where back seat I's door is stood at (her design frame, on the ground; every machine).
+	DeadIronSim::V3 RearDoorDesign(int32 I) const;
 
 	// In water, every machine, as drawn this frame (Docs/VehicleSim.md "Water"; per wheel: Wheels()[i].WaterDepth).
 	// WaterLine: how high the water stands up her body, m up her design frame (above her own ground line),
@@ -722,6 +759,9 @@ private:
 	FDITruckControls Sent;
 	float SendWait = 0.f;
 	float ThrottleIn = 0.f, BrakeIn = 0.f, SteerIn = 0.f; // what the keys or the pads ask for
+	float ClutchFoot = 0.f;   // (E6) the keyboard's clutch pedal in full pedal mode, moved at a foot's pace (ClutchFrame)
+	// (E6, Docs/Clutch.md) The clutch as the player's mode and keys make it, into Want (every frame she is driven).
+	void ClutchFrame(float DeltaSeconds);
 	bool bCabView = false;
 	float ChaseLength = 900.f;
 	// Puts the camera in the cab (at her seat's eye, turning with her) or behind her.
@@ -758,6 +798,9 @@ private:
 	// The view from behind: zoomed, and eased back round behind her once left alone (Sim/Dash/CabGrip.h).
 	float ChaseZoom = 1.f;
 	double LastLookAt = -1e9;
+	// Her yaw at the last chase frame, so the look outside turns with her and stays where it was left.
+	float ChaseYawWas = 0.f;
+	bool bChaseYawKnown = false;
 	// The mouse's movement in the last half second: a look only once it adds up to a real turn (a mouse
 	// that twitches a count now and then, or a desk knocked, mustn't keep the camera from coming back:
 	// build 9's dash test left it 110 degrees round after 10 s).

@@ -51,6 +51,18 @@ public:
 				const ADITruck* T = A ? Cast<ADITruck>(A->GetOwner()) : nullptr;
 				if (!T || A != T->GetRootComponent()) continue;
 				bool bOff = false;
+				// A rope's bead (a winch line, a tow rope, a lead) never touches her: beads ignore trucks (UDIRopeComponent),
+				// and any contact that still comes is dropped. Its ends held fast (a fairlead, a hand), a line carried round
+				// her or across her bonnet was pressed into her with no limit and Chaos threw her into the air (0.15.1
+				// playtest). Making her immovable to it per contact (ModifyInvMassScale 0) did not stop it: the park test's
+				// winch step still threw a Ranger 5 m. What a rope pulls is the recovery sim's cable tension, not its beads.
+				bool bOneWay = false;
+				if (B && B->GetCollisionObjectType() == DITruckPhysics::RopeChannel)
+				{
+					Pair.Disable();
+					bOff = true;
+					bOneWay = true;
+				}
 				// Two trucks kept apart (a carried truck and her lorry, a truck and her trailer): never in contact.
 				if (B && Cast<ADITruck>(B->GetOwner()) && Owner->AreApart(T, B->GetOwner()))
 				{
@@ -82,6 +94,7 @@ public:
 					DITruckPhysics::FContactSeen& C = Seen.FindOrAdd(Key);
 					C.Points += Pair.GetNumContacts();
 					C.Disabled += bOff ? Pair.GetNumContacts() : 0;
+					C.OneWay += bOneWay ? Pair.GetNumContacts() : 0;
 					for (int32 i = 0; i < Pair.GetNumContacts(); i++)
 					{
 						const double Sep = double(Pair.GetSeparation(i));
@@ -246,7 +259,22 @@ bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DITruckWheel), false);
 	for (const AActor* A : Ignore) Params.AddIgnoredActor(A);
 	FHitResult Hit;
-	if (!W->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Types, FCollisionShape::MakeSphere(float(Radius * 100.0)), Params)) return false;
+	// (Small loose things, a fallen wheel nut, a spanner, a can: not something a wheel stands on. Her tyre's
+	// hull meets them through Chaos and shoves them aside. 15 Dec: undoing a wheel nut with her on the jack,
+	// the falling nut passed under the hanging wheel and her spring took it for the ground: she jumped. A
+	// small thing jittering under a tyre made a parked Scout bob.)
+	// (By size, a cached field: this runs on the physics thread, where a body's mass can't be read safely.)
+	constexpr float SmallestCm = 30.f;
+	bool bHit = false;
+	for (int32 Tries = 0; Tries < 4; Tries++)
+	{
+		bHit = W->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Types, FCollisionShape::MakeSphere(float(Radius * 100.0)), Params);
+		const UPrimitiveComponent* C = bHit ? Hit.GetComponent() : nullptr;
+		if (!C || C->Bounds.SphereRadius >= SmallestCm || C->GetCollisionObjectType() == DITruckPhysics::TruckChannel) break;
+		Params.AddIgnoredComponent(C);
+		bHit = false;
+	}
+	if (!bHit) return false;
 	// (Already inside it as she stands: not something to stand on now; Chaos pushes her bodies apart.)
 	if (Hit.bStartPenetrating) return false;
 	// (A face steeper than 60 degrees to her "down" is a side, not a top: another truck's flank or a deck's

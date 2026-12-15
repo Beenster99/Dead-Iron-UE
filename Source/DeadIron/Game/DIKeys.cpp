@@ -116,6 +116,15 @@ const FDIKeys::FAction* ActionList()
 	// four-wheel drive in the seat, and J and the keys round T are taken, so Caps Lock: under the left hand
 	// as T is, free on foot and driving. Docs/Despatcher.md.)
 	{TEXT("Talk"), TEXT("CB: hold to talk to the despatcher (at the shed's set or in a cab)"), FD, Anywhere, {EKeys::CapsLock, FKey()}, {NO_, NO_}},
+	// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md) Only with Settings > Gameplay > Clutch on "clutch button" or "full
+	// pedal": held, the clutch is down. Q is free in the seat (it packs the backpack on foot); on a pad the left stick
+	// pressed in (free while driving; LB + LT would brake too). Bound to a trigger or a pedal's axis, its travel is the pedal's.
+	{TEXT("Clutch"), TEXT("Clutch (hold; with Settings > Gameplay > Clutch on button or full pedal)"), D, Driving, {EKeys::Q, FKey()}, {PAD_(Gamepad_LeftThumbstick), NO_}},
+	// (15 Dec 2026, the person's Wetherby feedback: "an UP and DOWN for the crane additional to the side to side and
+	// the extension".) Page Up / Page Down, free on foot; on a pad LB + the D-pad's right and left, the spray gun's
+	// colour buttons (never in a hand with the crane's controls).
+	{TEXT("CraneRaise"), TEXT("A truck crane's controls: boom up (hold)"), F, Workshop, {EKeys::PageUp, FKey()}, {LB_(Gamepad_DPad_Right), NO_}},
+	{TEXT("CraneLower"), TEXT("A truck crane's controls: boom down (hold)"), F, Workshop, {EKeys::PageDown, FKey()}, {LB_(Gamepad_DPad_Left), NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;
@@ -334,10 +343,11 @@ FString FDIKeys::Clash(EDIKey A)
 	// And the winch's control box shares the triggers with the hoist remote in hand (never both in use).
 	// And the left click opens and picks up as it sprays the pressure washer (the gun in hand: it sprays).
 	// And the D-pad up: the range in the cab, the view from behind her nearer outside (the person, 30 Nov 2026).
+	// And the spray gun's colour buttons on a pad: a truck crane's boom up and down with its controls in hand.
 	// And the wheel: the hoist's hook with its remote in hand, a tool's setting otherwise (the person, 2 Dec
 	// 2026: "lower and raise the hook on wheelmouse"; the remote carried puts down at a fixed reach).
 	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser", "Spray|WinchIn", "Spray|HoistUp", "Work|Spray", "Interact|Spray",
-		"HoistUp|AdjustUp", "HoistDown|AdjustDown"};
+		"HoistUp|AdjustUp", "HoistDown|AdjustDown", "ColourNext|CraneRaise", "ColourPrev|CraneLower"};
 	const std::string Other = DeadIronFront::Clash(All, (size_t)A, Allowed);
 	if (Other.empty()) return FString();
 	for (int32 I = 0; I < (int32)EDIKey::Count; ++I)

@@ -70,6 +70,9 @@ CHM_ZOOM = 9
 WORLD_M = 40075016.685578488
 TREE_MIN = 3.0          # canopy this tall (m) or more is a tree's
 RESTOCK = (1.5, 3.0)    # in a plantation, canopy this tall is young restock (small spruce, sparser)
+EDGE_RIM_M = 12.0       # m: a wood's rim, canopy this near open ground (trees keep their own height there)
+EDGE_OPEN_M = 20.0      # m: open ground at least this wide counts as the open beside a wood's rim
+EDGE_SCRUB_M = 20.0     # m: young growth (RESTOCK tall) this near a wood, outside the plantations, is planted
 SPACING = 1.0           # multiplies the gaps between trees (more trees: less than 1)
 ANCHOR_TRUNK = 0.07     # a trunk this thick (radius, m) or more is solid: trucks hit it, winches go round it
 CREDIT = ("Trees: canopy heights from Meta and World Resources Institute, High Resolution Canopy Height Maps "
@@ -88,6 +91,7 @@ CONIFERS = ("spruce", "larch", "pine")
 # Japanese larch among them, some lodgepole and Scots pine, and the odd compartment of birch and rowan
 # come back where larch was felled).
 COMPARTMENT_M = 320.0
+COMPARTMENT_EDGE_M = 7.0   # m: how far off its place a tree reads its compartment (the crops' edges interleave)
 COMPARTMENTS = (("spruce", 0.74), ("larch", 0.1), ("pine", 0.09), ("broad", 0.07))
 
 # East of the Great Glen (Deeside, Speyside, the Cairngorms, Atholl, the Angus glens) the woods are the
@@ -314,6 +318,15 @@ def find_trees(est, C, conifer_mask, rng):
     occupy(P, pcon)
     Cf = C.astype(np.float32)
     HL = maxfilt(Cf, 2)
+    # (14 Dec) A wood's rim: canopy within EDGE_RIM_M of open ground. The fill below skipped low canopy
+    # beside taller trees (32% of the estate's wood rims) and gave each filled tree the tallest height
+    # near it (28% too tall on the rims it kept), so woods stood as a full-height wall. On the rim each
+    # tree keeps its own height and low canopy is kept: the wood steps down to the open.
+    # Open ground means a real opening, about EDGE_OPEN_M across or more (a 10 m square nearly all under
+    # TREE_MIN), not a small gap inside a wood: with every 2 m gap counted, half of all canopy was "rim".
+    half = max(1, int(round(EDGE_OPEN_M / 2 / est.cell)))
+    core = FL.box_mean(Cf < TREE_MIN, half) > 0.9
+    rim = FL.dilate(core, half + max(1, int(round(EDGE_RIM_M / est.cell))))
     out = [P]
     # Fill: per height band (and conifer or not) a lattice at the band's crown spacing.
     for lo, hi in ((TREE_MIN, 6), (6, 11), (11, 18), (18, 99)):
@@ -323,12 +336,14 @@ def find_trees(est, C, conifer_mask, rng):
             Q = hex_points(est, sp, rng)
             j, i = est.point(Q[:, 0], Q[:, 1])
             h = Cf[j, i]
-            keep = (h >= lo) & (h < hi) & (conifer_mask[j, i] == con) & (h >= 0.6 * HL[j, i])
+            on_rim = rim[j, i]
+            keep = (h >= lo) & (h < hi) & (conifer_mask[j, i] == con) & ((h >= 0.6 * HL[j, i]) | on_rim)
             Q = Q[keep]; h = h[keep]
             oi = np.clip(np.round((Q[:, 0] - est.x0) / occ_step).astype(np.int64), 0, onx - 1)
             oj = np.clip(np.round((Q[:, 1] - est.z0) / occ_step).astype(np.int64), 0, onx - 1)
             free = ~occ[oj, oi]
-            T = np.stack([Q[free, 0], Q[free, 1], HL[j[keep][free], i[keep][free]]], 1)
+            jk, ik = j[keep][free], i[keep][free]
+            T = np.stack([Q[free, 0], Q[free, 1], np.where(rim[jk, ik], Cf[jk, ik], HL[jk, ik])], 1)
             if len(T):
                 occupy(T, con)
                 out.append(T)
@@ -383,7 +398,11 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west"):
     out = np.empty(len(T), object)
     burn = near_burn[j, i]
     in_f = forest[j, i]; in_w = wood[j, i] & ~in_f
-    _, crop = compartments(x, z, table=EAST_COMPARTMENTS if east else COMPARTMENTS)
+    # (Each tree reads its compartment a little off where it stands, so neighbouring crops interleave over
+    # 10 to 20 m at their edges instead of meeting along a ruled line: 14 Dec, the yard's view showed a
+    # bright birch compartment against dark spruce along one hard edge.)
+    jx = rng.normal(0.0, COMPARTMENT_EDGE_M, len(T)); jz = rng.normal(0.0, COMPARTMENT_EDGE_M, len(T))
+    _, crop = compartments(x + jx, z + jz, table=EAST_COMPARTMENTS if east else COMPARTMENTS)
     # Plantations: the compartment's crop, broadleaves along the burns (the riparian strip the
     # forest standard keeps), a few strays.
     m = in_f
@@ -405,6 +424,10 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west"):
     w[low] = pick(uu[low], EAST_WOOD_LOW if east else (("oak", 0.3), ("birch", 0.2), ("hazel", 0.14), ("ash", 0.1), ("rowan", 0.08),
                                                      ("holly", 0.07), ("hawthorn", 0.04), ("sycamore", 0.04), ("beech", 0.03)))
     w[~low] = pick(uu[~low], EAST_WOOD_HIGH if east else (("birch", 0.48), ("rowan", 0.2), ("oak", 0.16), ("hawthorn", 0.1), ("hazel", 0.06)))
+    # (Where a wood meets a plantation, the plantation's spruce seeds into the wood's edge, thinning out over
+    # its 40 m: no ruled line between the dark conifers and the pale broadleaves.)
+    edge = forest_near[j[m], i[m]] & (uu < 0.35)
+    w[edge] = "spruce"
     wb = burn[m] < 10
     w[wb] = pick(rng.uniform(0, 1, wb.sum()), (("alder", 0.4), ("willow", 0.2), ("ash", 0.15), ("birch", 0.15), ("hazel", 0.1)))
     out[m] = w
@@ -584,9 +607,14 @@ def main():
     rng = np.random.default_rng(seed)
     T = find_trees(est, C, forest, rng)
     R = restock(est, C, K == FL.FOREST, rng)
-    young = np.concatenate([np.zeros(len(T), bool), np.ones(len(R), bool)])
-    T = np.concatenate([T, R])
-    print("  young restock: %d" % len(R), flush=True)
+    # (14 Dec) The 1.5-3 m growth beside a wood but off the mapped plantations (39% of it, all of it by the
+    # river at the ford) was never planted: a bare strip under each wood's edge. Planted now, as the
+    # species round it would seed (species_for, not the plantations' young spruce).
+    by_wood = FL.dilate(C >= TREE_MIN, max(1, int(round(EDGE_SCRUB_M / est.cell)))) & (K != FL.FOREST)
+    E = restock(est, C, by_wood, rng)
+    young = np.concatenate([np.zeros(len(T), bool), np.ones(len(R), bool), np.zeros(len(E), bool)])
+    T = np.concatenate([T, R, E])
+    print("  young restock: %d, young growth by woods: %d" % (len(R), len(E)), flush=True)
 
     # Never on (or right next to) a way, the yard, a burn bed, the shore or under a bridge; not in the sea.
     bare = np.isin(K, FL.BARE)
@@ -653,7 +681,15 @@ def main():
                  for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7))], axis=0)
     Y = lo - 0.1 - 0.04 * heights[model] * scale
     # Not on a crag's edge or a burn's cut bank: the foot would show on one side or be lost on the other.
-    ok = (hi - lo) < 0.9
+    # (14 Dec: a flat 0.9 m across the trunk's reach also took every tree off ordinary steep hillsides and
+    # river banks, so woods stopped in a ruled line at the foot of the slope (Si-Beast run4). Real trees
+    # grow on 35-degree slopes with the uphill side of the foot buried, as the foot here is set at the
+    # lowest ground. Now: up to 12% of the tree's height, 0.9 to 2.5 m; only real steps are left bare.)
+    th = heights[model] * scale
+    step_most = np.clip(0.12 * th, 0.9, 2.5)
+    ok = (hi - lo) < step_most
+    print("  on steps too steep for a foot: %d of %d (was %d at a flat 0.9 m)" % (
+        int((~ok).sum()), len(ok), int(((hi - lo) >= 0.9).sum())), flush=True)
     T, sp, model, scale, yawr, tr, Y, young = T[ok], sp[ok], model[ok], scale[ok], yawr[ok], tr[ok], Y[ok], young[ok]
     counts = {s: int((sp == s).sum()) for s in VARIANTS if (sp == s).any()}
     flags = (tr >= ANCHOR_TRUNK).astype(np.uint8)

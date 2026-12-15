@@ -27,6 +27,19 @@
     "afterFixArea": 0
    }
   },
+  "cartrailer": {
+   "name": "Carradale car transporter",
+   "manifest": "cartrailer/vehicle.json",
+   "assembled": "cartrailer/cartrailer_assembled.glb",
+   "parts": 17,
+   "triangles": 14440,
+   "zFighting": {
+    "found": 0,
+    "foundArea": 0,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
   "colossus": {
    "name": "Strathmore Colossus: ballast tractor",
    "manifest": "colossus/vehicle.json",
@@ -51,6 +64,19 @@
     "foundArea": 0.18847,
     "afterFix": 2,
     "afterFixArea": 0.00056
+   }
+  },
+  "gunner": {
+   "name": "Morvern Gunner: one-tonne forward-control gun tractor, V8 petrol",
+   "manifest": "gunner/vehicle.json",
+   "assembled": "gunner/gunner_assembled.glb",
+   "parts": 184,
+   "triangles": 696389,
+   "zFighting": {
+    "found": 24,
+    "foundArea": 0.17845,
+    "afterFix": 0,
+    "afterFixArea": 0
    }
   },
   "ranger": {
@@ -101,19 +127,6 @@
    "zFighting": {
     "found": 22,
     "foundArea": 0.16273,
-    "afterFix": 0,
-    "afterFixArea": 0
-   }
-  },
-  "thane": {
-   "name": "Torridon Thane: tank (tracks as instanced road wheels and plates)",
-   "manifest": "thane/vehicle.json",
-   "assembled": "thane/thane_assembled.glb",
-   "parts": 51,
-   "triangles": 964556,
-   "zFighting": {
-    "found": 0,
-    "foundArea": 0,
     "afterFix": 0,
     "afterFixArea": 0
    }
@@ -316,6 +329,30 @@
     0.66,
     0.6,
     0.45
+   ]
+  },
+  "paint_yellow": {
+   "tag": "paint_yellow",
+   "finish": "paint",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.55,
+   "color": [
+    0.62,
+    0.42,
+    0.02
+   ]
+  },
+  "knob_green": {
+   "tag": "knob_green",
+   "finish": "bakelite",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.35,
+   "color": [
+    0.03,
+    0.28,
+    0.06
    ]
   }
  }

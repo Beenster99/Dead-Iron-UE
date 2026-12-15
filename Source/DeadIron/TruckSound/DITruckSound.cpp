@@ -308,9 +308,9 @@ void UDITruckSound::OnUnregister()
 
 void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 {
-	// The soundscape's recording of it where there is one (Game/DISoundBank), placed at her; the computed one if not.
-	// Her starter's click and clunk, a stall and her cooling ticks stay as they are (the person: her engine's and
-	// starting sounds are not part of this).
+	// The soundscape's recording of it where there is one (Game/DISoundBank), placed at her; else her engine voice's
+	// (Sim/TruckSound/Layers), which plays her own recorded takes for the solenoid's click and clunk, a stall and the
+	// cooling ticks (Data/Sounds/Truck).
 	using DeadIronSim::EShot;
 	const TCHAR* Name = nullptr;
 	switch (Kind)
@@ -372,10 +372,11 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	if (Recorded && RecordedV.Get() != Recorded)
 	{
 		RecordedV = Recorded;
-		Recorded->SetPiped(true);
+		// (10 Dec 2026, the person: every sound from ElevenLabs) her recorded loops carry her engine alone, at their
+		// full level: the computed pipes are never heard (Docs/Sound.md "Every sound is ElevenLabs'").
+		Recorded->SetPiped(false);
 	}
-	// (Docs/V3.md) The V3 pilot's recorded loops carry its engine alone where they are imported.
-	EngineV->SetPipesOn(!(Recorded && Recorded->IsSampleLed()));
+	EngineV->SetPipesOn(false);
 
 	// ---- her pipes: revs, the fuel, the turbo's boost, how much of her fires ----
 	float Fire = 0.f;
@@ -405,6 +406,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	L.Cylinders = Sp.Engine.Cylinders;
 	L.Speed = Snap.Speed;
 	L.ShaftPerMetre = Sp.Wheel.Radius > 0 ? Sp.Gearbox.Axle / (2.0 * UE_DOUBLE_PI * Sp.Wheel.Radius) : 0.0;
+	if (const DeadIronSim::RecordedKind* RK = UDIEngineAudio::Recorded().KindOf(Sp.Id)) L.WhineLevel = RK->Whine;
 	L.Temp = Seen.Temp;
 	{
 		std::vector<DeadIronSim::FSquealWheel> Q;
@@ -458,7 +460,9 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----
 	if (bHadControls)
 	{
-		if (C.Gear != LastGear && Recorded) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
+		// (A kind whose gears take their time, Shift.inl, clunks as the gear goes in: UDIEngineAudio::OnTruckEvents. Into
+		// neutral, and on a kind with no pause, as the lever moves.)
+		if (C.Gear != LastGear && Recorded && (C.Gear == 0 || Sp.Gearbox.ShiftTime <= 0)) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
 		if (C.bHandbrake != bLastHandbrake || C.Range != LastRange || C.bFourWD != bLastFourWD || C.bDiffLock != bLastDiffLock || C.Ctis != LastCtis)
 			Shot(DeadIronSim::EShot::Lever);
 	}
@@ -473,7 +477,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	// ---- the ground under her, her springs and body ----
 	DeadIronSim::FChassisIn In;
 	In.MinLength = Sp.Suspension.MinLength;
-	In.MaxLength = Sp.Suspension.MaxLength;
+	In.MaxLength = Sp.Suspension.HangLength();
 	In.bTracked = Sp.Tracked;
 	for (int32 i = 0; i < Snap.Spring.Num(); i++)
 	{

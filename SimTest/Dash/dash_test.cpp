@@ -12,6 +12,9 @@
 //      notch (a quick click still moves it), the wheel is held and dragged, and a look at the rim takes it.
 //   6. Her driver sits behind her wheel: the eye straight back from its middle, above it.
 //   7. The view from behind: zoomed between its limits, and eased back behind her only once left alone.
+//   9. (15 Dec 2026, the person: "add a speedometer to all vehicles, inside the cab and on the HUD too")
+//      Every cab has a speedometer in front of its driver, seen through the wheel, on its own bezel, reading
+//      mph off the back axle as a speedo cable does; the HUD says the speed.
 //   8. Her levers move (the person, 30 Nov 2026: "the levers that I click on should move"): every lever her
 //      cab offers the mouse is a mesh of its own (vehicle.json `levers`), gone from her fixed fittings, on
 //      the place the mouse takes it, and turned as it is set: notch to notch, the gear stick through its gate.
@@ -94,8 +97,8 @@ int main()
 	std::string Err;
 	SIMTEST_SECTION("Data/Dash/dash.json");
 	if (!SIMTEST_CHECK(ReadDashFile("Data/Dash/dash.json", Tune, &Err), "Data/Dash/dash.json reads")) return SimTest::Finish("dash_test");
-	SIMTEST_CHECK(Near(Tune.Default.RevMax, 3000, 1e-9) && Near(Tune.For("scout").RevMax, 4000, 1e-9) && Near(Tune.For("thane").RevMax, 2600, 1e-9),
-		"rev counters: 3000 by default, the Scout's 4000, the Thane's 2600 (Dead Iron's own)");
+	SIMTEST_CHECK(Near(Tune.Default.RevMax, 3000, 1e-9) && Near(Tune.For("scout").RevMax, 4000, 1e-9),
+		"rev counters: 3000 by default, the Scout's 4000");
 	SIMTEST_CHECK(Near(Tune.For("ranger").RevMax, 3000, 1e-9), "a kind with none of her own takes the default");
 
 	// ---- 1. readings and needles ----
@@ -111,6 +114,9 @@ int main()
 	SIMTEST_NEAR(Share(Revs, -1500.0, D), 0.5, 1e-9, "revs: turning backwards reads the same");
 	SIMTEST_NEAR(Share(Revs, 9000.0, D), 1.0, 1e-9, "revs: over the top sits at its stop");
 	SIMTEST_NEAR(Share(Oil, std::nan(""), D), 0.0, 1e-9, "a reading that isn't a number sits at nothing");
+	SIMTEST_NEAR(Share(Speed, 30.0, D), 0.5, 1e-9, "speed: 30 mph is half a lorry's 0..60");
+	SIMTEST_NEAR(Share(Speed, 40.0, Tune.For("scout")), 0.5, 1e-9, "speed: 40 mph is half the Scout's 0..80");
+	SIMTEST_NEAR(Share(Speed, 200.0, D), 1.0, 1e-9, "speed: past the top it sits at its stop");
 	SIMTEST_NEAR(NeedleAngle(0.0), 2.1, 1e-12, "nothing: 2.1 rad anticlockwise of the top (lower left)");
 	SIMTEST_NEAR(NeedleAngle(0.5), 0.0, 1e-12, "half: straight up");
 	SIMTEST_NEAR(NeedleAngle(1.0), -2.1, 1e-12, "full: 2.1 rad clockwise (lower right)");
@@ -126,7 +132,7 @@ int main()
 	SIMTEST_SECTION("2. the faces painted");
 	Atlas A;
 	Paint(D, A, 256);
-	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 768 && A.Rgba.size() == size_t(768 * 768 * 4), "three faces a row, three rows, 256 px each");
+	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 1024 && A.Rgba.size() == size_t(768 * 1024 * 4), "three faces a row, four rows, 256 px each");
 	for (int i = 0; i <= JewelTile; i++)
 	{
 		const int X0 = (i % 3) * 256, Y0 = (i / 3) * 256;
@@ -159,9 +165,27 @@ int main()
 		SIMTEST_CHECK(Gold > 60, "the oil gauge's name is written under its middle");
 	}
 	{
+		// The speedometer's face (tile 10): round, opaque in its middle, its figures cream; the bezel's tile solid.
+		const int X0 = (SpeedTile % 3) * 256, Y0 = (SpeedTile / 3) * 256;
+		SIMTEST_CHECK(Alpha(A.Pixel(X0 + 128, Y0 + 128)) == 255 && Alpha(A.Pixel(X0 + 2, Y0 + 2)) == 0, "the speedometer's tile: round, clear in its corners");
+		int Cream = 0;
+		for (int Y = Y0; Y < Y0 + 256; Y++)
+			for (int X = X0; X < X0 + 256; X++)
+			{
+				const uint32_t P = A.Pixel(X, Y);
+				if (Alpha(P) == 255 && Ch(P, 0) > 200 && Ch(P, 1) > 200) Cream++;
+			}
+		SIMTEST_CHECK(Cream > 2000, "and marked and figured in cream");
+		const int Bx = (BezelTile % 3) * 256, By = (BezelTile / 3) * 256;
+		SIMTEST_CHECK(Alpha(A.Pixel(Bx, By)) == 255 && Alpha(A.Pixel(Bx + 255, By + 255)) == 255 && Ch(A.Pixel(Bx + 128, By + 128), 0) < 60, "the bezel's tile is solid dark steel to its corners");
+		const std::vector<DialScale> Sc = Scales(Tune.For("scout"));
+		SIMTEST_CHECK(Sc.size() > size_t(Speed) && Sc[Speed].Figures.size() == 9 && Sc[Speed].Figures.back().second == "80" && Sc[Speed].Unit == "MPH", "the Scout's speedometer: 0 to 80 mph, a figure every 10");
+		SIMTEST_CHECK(Scales(D)[Speed].Figures.back().second == "60" && Scales(D)[Speed].Marks == 12, "a lorry's: 0 to 60, a mark every 5");
+	}
+	{
 		std::vector<uint8_t> Half;
 		HalfSize(A.Rgba, A.Width(), A.Height(), Half);
-		SIMTEST_CHECK(Half.size() == size_t(384 * 384 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
+		SIMTEST_CHECK(Half.size() == size_t(384 * 512 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
 		Atlas S;
 		Paint(Tune.For("scout"), S, 128);
 		SIMTEST_CHECK(S.Width() == 384 && Alpha(S.Pixel(64, 64)) == 255, "a smaller picture paints the same faces");
@@ -218,24 +242,52 @@ int main()
 		Atlas Small;
 		Paint(Tune.For(Kind), Small, 64);
 		const std::vector<Quad> Qs = Quads(L, Small);
-		std::snprintf(What, sizeof What, "%s: five faces and three lamps", Kind.c_str());
-		SIMTEST_CHECK(Qs.size() == size_t(DialCount + LampCount), What);
+		size_t Plain = 0, Bezel = 0;
+		for (const Quad& Q : Qs) (Q.bBezel ? Bezel : Plain)++;
+		std::snprintf(What, sizeof What, "%s: six faces (the speedometer too), three lamps and the speedometer's bezel", Kind.c_str());
+		SIMTEST_CHECK(Plain == size_t(DialCount + LampCount) && Bezel == size_t(2 * BezelSides), What);
 		bool bFlat = true;
 		for (const Quad& Q : Qs)
-			for (int c = 0; c < 4; c++) bFlat &= std::fabs((Q.P[c] - Qs[0].P[0]).Dot(L.Out)) < 5e-4;   // (works.json keeps 4 places)
+			if (!Q.bBezel)
+				for (int c = 0; c < 4; c++) bFlat &= std::fabs((Q.P[c] - Qs[0].P[0]).Dot(L.Out)) < 5e-4;   // (works.json keeps 4 places)
 		std::snprintf(What, sizeof What, "%s: the faces lie in one plane, out of the dash", Kind.c_str());
 		SIMTEST_CHECK(bFlat, What);
 		SIMTEST_CHECK(Qs.size() > 4 && Qs[4].U[0] < Qs[4].U[1] && Qs[4].V[2] < Qs[4].V[1], "the rev counter's picture is the right way up (v runs down, u right)");
+		{
+			// The speedometer: the rev counter's size, in its own tile, its bezel's lip proud of its face and
+			// its drum back through the dash's face.
+			double U0 = 0, V0 = 0, U1 = 1, V1 = 1;
+			Small.TileUv(SpeedTile, U0, V0, U1, V1);
+			const Quad& Sq = Qs[size_t(Speed)];
+			std::snprintf(What, sizeof What, "%s: the speedometer is the rev counter's size and wears its own picture", Kind.c_str());
+			SIMTEST_CHECK(Near(L.Faces[Speed].Radius, L.Faces[Revs].Radius, 1e-12) && Near(Sq.U[0], U0, 1e-9) && Near(Sq.V[0], V1, 1e-9), What);
+			double Proud = -1, Deep = 1;
+			for (const Quad& Q : Qs)
+				if (Q.bBezel)
+					for (int c = 0; c < 4; c++)
+					{
+						const double O = (Q.P[c] - L.Faces[Speed].Middle).Dot(L.Out);
+						Proud = std::max(Proud, O);
+						Deep = std::min(Deep, O);
+					}
+			std::snprintf(What, sizeof What, "%s: its bezel stands 2 mm proud of the face and goes back past the dash's face (%.1f mm .. %.1f mm)", Kind.c_str(), Deep * 1000, Proud * 1000);
+			SIMTEST_CHECK(Near(Proud, 0.002, 1e-6) && Deep < -L.FaceDepth, What);
+			// In front of its driver (seen through the wheel) where the kind has a seat.
+			const auto Seat = Cabs.find(Kind);
+			if (Seat != Cabs.end())
+			{
+				std::snprintf(What, sizeof What, "%s: the speedometer is in front of the driver (%.0f cm aside of the eye)", Kind.c_str(), std::fabs(L.Faces[Speed].Middle.x - Seat->second.Eye.x) * 100);
+				SIMTEST_CHECK(std::fabs(L.Faces[Speed].Middle.x - Seat->second.Eye.x) < 0.2, What);
+			}
+		}
 
 		// Facing her driver, near enough to read, seen with nothing of her between.
 		const auto Seat = Cabs.find(Kind);
 		if (Seat == Cabs.end()) continue;
 		const V3 Eye0 = Seat->second.Eye;
 		std::vector<FTri> Tris;
-		// (The Thane's driver has his head out of her hatch, his eye lifted 40 cm over Dead Iron's (Docs/CabView.md):
-		// he looks down into her hull at the panel, round her glacis' edge; Dead Iron's own eye is checked for her.)
 		const bool bModel = LoadKind(Kind, Tris);
-		const V3 Eye = Kind == "thane" ? Eye0 - V3(0, 0.4, 0) : Eye0;
+		const V3 Eye = Eye0;
 		for (int d = 0; d < DialCount; d++)
 		{
 			const V3 To = L.Faces[d].Middle - Eye;
@@ -272,12 +324,28 @@ int main()
 		In.Wheels = 6;
 		In.bDiffLock = true;
 		In.bHandbrake = false;
-		const std::vector<Cell> C = Cells(In);
+		std::vector<Cell> C = Cells(In);
 		SIMTEST_CHECK(C.size() == 5, "five cells: gear, ratio, drive, diff, handbrake");
 		SIMTEST_CHECK(C.size() == 5 && C[0].Value == "2" && C[1].Value == "LOW" && C[2].Value == "6WD" && C[3].Value == "LOCKED" && C[4].Value == "OFF", "they say 2, LOW, 6WD, LOCKED, OFF");
 		SIMTEST_CHECK(C.size() == 5 && C[1].bWarn && C[3].bWarn && !C[4].bWarn, "low ratio and the diff locked catch the eye; the handbrake off doesn't");
 		In.bHandbrake = true;
 		SIMTEST_CHECK(Cells(In)[4].Value == "ON" && Cells(In)[4].bWarn, "the handbrake on does");
+		In.Mph = 23;
+		C = Cells(In);
+		SIMTEST_CHECK(C.size() == 6 && C[0].Label == "SPEED" && C[0].Value == "23 MPH" && !C[0].bWarn && C[1].Label == "GEAR", "with the speedometer read, the speed leads: SPEED 23 MPH");
+	}
+	{
+		// The speedometer off the back axle, as its cable from the transfer box (9.).
+		const double R = 0.45;
+		const double Ms = 10.0;   // 10 m/s, 22.4 mph
+		SIMTEST_NEAR(SpeedoMph({Ms / R, Ms / R, Ms / R, Ms / R}, {true, true, false, false}, R), Ms * MphPerMs, 1e-9, "rolling at 10 m/s it reads 22.4 mph");
+		SIMTEST_NEAR(SpeedoMph({-Ms / R, -Ms / R, -Ms / R, -Ms / R}, {true, true, false, false}, R), Ms * MphPerMs, 1e-9, "backwards it reads the same");
+		SIMTEST_NEAR(SpeedoMph({0.0, 0.0, 2 * Ms / R, 2 * Ms / R}, {true, true, false, false}, R), 2 * Ms * MphPerMs, 1e-9, "the back wheels spinning in mud read high, whatever the front do");
+		SIMTEST_NEAR(SpeedoMph({Ms / R, Ms / R, 0.0, 0.0}, {true, true, false, false}, R), 0.0, 1e-9, "locked back wheels sliding read nothing");
+		SIMTEST_NEAR(SpeedoMph({0.0, 0.0, 2 * Ms / R, 0.0}, {true, true, false, false}, R), Ms * MphPerMs, 1e-9, "one back wheel spinning, the other still: half (the differential)");
+		SIMTEST_NEAR(SpeedoMph({1, 1, 1, 1, 1, 1}, {true, true, false, false, false, false}, R), R * MphPerMs, 1e-9, "a six-wheeler: her two back axles");
+		SIMTEST_NEAR(SpeedoMph({}, {}, R), 0.0, 1e-12, "no wheels, nothing");
+		SIMTEST_NEAR(SpeedoMph({std::nan(""), 1.0}, {false, false}, R), R * MphPerMs, 1e-9, "a wheel that isn't a number is left out");
 	}
 
 	// ---- 5. the mouse in the cab ----
@@ -331,13 +399,12 @@ int main()
 		SIMTEST_NEAR(ChaseZoom(1.0, -50.0, T), T.Near, 1e-9, "no nearer than its limit");
 		SIMTEST_NEAR(ChaseZoom(1.0, 50.0, T), T.Far, 1e-9, "no further than its limit");
 		SIMTEST_CHECK(ChaseZoomHeld(1.0, -1, 0.5, T) < 1.0 && ChaseZoomHeld(1.0, 1, 0.5, T) > 1.0, "the D-pad held moves it in and out");
-		SIMTEST_NEAR(SettleAngle(90.0, 0.0, 1.0, 0.1, T), 90.0, 1e-9, "turned a moment ago, it stays where you put it");
-		const double After = SettleAngle(90.0, 0.0, T.Wait + 0.1, 0.1, T);
-		SIMTEST_CHECK(After < 90.0 && After > 75.0, "left alone a few seconds, it comes gently back round");
-		SIMTEST_CHECK(SettleAngle(170.0, -170.0, 10.0, 0.1, T) > 170.0, "the short way round");
-		double Ang = 120.0;
-		for (int I = 0; I < 600; ++I) Ang = SettleAngle(Ang, 0.0, 10.0, 1.0 / 60.0, T);
-		SIMTEST_NEAR(Ang, 0.0, 0.5, "in ten seconds it is behind her again");
+		SIMTEST_NEAR(TurnWith(90.0, 0.0, 0.0), 90.0, 1e-9, "left alone, it stays where you put it (no return to centre)");
+		SIMTEST_NEAR(TurnWith(90.0, 10.0, 40.0), 120.0, 1e-9, "she turns, it keeps its angle round her");
+		SIMTEST_NEAR(TurnWith(170.0, 170.0, -170.0), -170.0, 1e-9, "the short way round, across the seam");
+		double Ang = 120.0, Her = 0.0;
+		for (int I = 0; I < 600; ++I) { const double Was = Her; Her = std::fmod(Her + 0.5, 360.0); Ang = TurnWith(Ang, Was, Her); }
+		SIMTEST_NEAR(std::fmod(Ang - Her + 720.0, 360.0), 120.0, 1e-6, "ten seconds of turning later, still 120 degrees round her");
 	}
 
 	// ---- 8. her levers move ----

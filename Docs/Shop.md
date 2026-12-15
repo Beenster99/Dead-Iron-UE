@@ -271,6 +271,10 @@ order): by aisle, vehicles (`Kinds`, several), sections (`Groups`, several), sid
 name, number, vehicle, group or use; a search looks along every aisle) and an order (the shop's,
 cheapest, dearest, lightest). `Groups()` gives an aisle's sections with a count each.
 
+### The engine crane on the Kit aisle
+
+The engine crane (`kit/engineCrane`, Equipment) is listed on the Kit aisle as well as the Vehicles order sheet, from `Data/Shop/shop.json` `shedKit`. It is not a thing of the kit: its `Stands` names the shed's offer (`crane`), and `UDIShopSubsystem::HostOrder` hands the order to `UDIShedSubsystem::HostOrderIn`, which charges `Data/Contracts/prices.json` `crane` and stands it on clear floor beside the truck bay (one to a shed). It is ordered on its own, never by radio. shop_test checks the two prices match.
+
 ## Prices (`Data/Shop/prices.json`)
 
 Whole pounds. A part whose place is one of its kind's `slots` (trailing digits dropped, so `wheel2` is

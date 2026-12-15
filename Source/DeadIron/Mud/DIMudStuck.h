@@ -1,0 +1,61 @@
+// MUD STUCK ON WALLS, POSTS AND BUILDINGS (Docs/Mud.md, "Where it sticks"). The person (14 Dec 2026): "mud
+// hits and sticks to surfaces: this may be someone else's vehicle, the wall of a building, the post (we do
+// not expect mud to land on avatars)". The trucks' own coats take what strikes them (NS_DIMudFling, their
+// tiles of RT_MudCoat); everything else that is neither a truck nor the ground gets a deferred decal here, a
+// streak of mud shaped by the bit's own velocity along the face (Sim/Mud/MudStuck.h MudStreak), that dries
+// pale and the rain washes off. The model (merging, drying, washing, the most kept) is FMudStuck's, plain
+// C++ tested in SimTest/Mud; this side finds what was struck (a short trace along the bit's way: the GPU's
+// strike only knows where), places the decals and keeps them drawn as the model changes.
+//
+// Every machine that draws keeps its own (nothing replicated): every machine flings the same mud from the
+// same replicated wheels, so players see about the same.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Sim/Mud/MudStuck.h"
+#include "UObject/StrongObjectPtr.h"
+
+class AActor;
+class UDecalComponent;
+class UMaterialInterface;
+class UPrimitiveComponent;
+class UWorld;
+
+class FDIMudStuck
+{
+public:
+	/** Decals go on Owner (ADIFlungMud); their material /Game/Mud/M_MudStuck (Tools/ue_build_mud.py). */
+	void Start(AActor* InOwner);
+	bool Ready() const { return Material.IsValid(); }
+
+	/**
+	 * A bit of mud that struck something that is neither a truck nor one of its wheels, handed back by the GPU:
+	 * where, its velocity then (cm/s), its kind (0 clod, 1 glob, 2 spray) and size (cm). Traced along its way
+	 * to find what it struck; stuck there unless that is the ground, a truck or a person.
+	 */
+	void Strike(UWorld* World, const FVector& At, const FVector& Vel, int32 Kind, double SizeCm);
+	/** Time passing: drying, the rain washing what's open to the sky; the decals kept in step. */
+	void Tick(UWorld* World, double Dt);
+	/** Every decal gone (a new game). */
+	void Clear();
+
+	int32 Count() const { return Decals.Num(); }
+	int32 Stuck() const { return Model.Added(); }
+	int32 Merged() const { return Model.Merged(); }
+	int32 Skipped() const { return SkippedGround + SkippedOther; }
+	FString Describe() const;
+	const DeadIronSim::FMudStuck& Splats() const { return Model; }
+
+private:
+	void Place(UDecalComponent* D, const DeadIronSim::FMudSplat& S) const;
+	void Look(UDecalComponent* D, const DeadIronSim::FMudSplat& S) const;
+
+	TWeakObjectPtr<AActor> Owner;
+	TStrongObjectPtr<UMaterialInterface> Material; // (held here, so it isn't collected before the first decal holds it)
+	DeadIronSim::FMudStuck Model;
+	TMap<int32, TWeakObjectPtr<UDecalComponent>> Decals;
+	TMap<uint64, TWeakObjectPtr<UPrimitiveComponent>> Surfaces;
+	int32 SkippedGround = 0, SkippedOther = 0, Missed = 0;
+	double TraceBudget = 0.0; // traces allowed (at most 400 a second)
+	double OpenBudget = 0.0;
+};

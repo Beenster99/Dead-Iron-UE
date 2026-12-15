@@ -319,6 +319,42 @@ int main()
 		SIMTEST_CHECK(T.Sb.Vel.Length() < 0.3, "and she stopped with her tug");
 	}
 
+	// ---- a Drover turning tight with her: her bar swings no further than her turntable's lock ----
+	// (0.17.0, the person: the bar stood out sideways from the Drover's pintle, its eye beside the truck's
+	// back wheel; "it should move properly behind the truck and catch on the side if too tight an angle is
+	// taken".) The bar's angle to her, as her front axle sees it, is held at the lock; the eye stays on the hook.
+	{
+		Tuned D, Sx;
+		Tune(B, "drover", {}, World, D);
+		Tune(B, "sixty", {}, World, Sx);
+		Train T;
+		SIMTEST_CHECK(T.Couple(D, Sx), "she couples to a Drover's hook");
+		T.Start();
+		T.Sa.Range = 0;
+		T.Sa.Gear = 1;
+		T.Sa.Throttle = 0.45;
+		for (int i = 0; i < 60 * 6; i++) T.Tick();
+		const double Lock = Sx.Spec.Steering.MaxDeg;
+		double MostBar = 0, MostOff = 0;
+		for (int Way = 0; Way < 2; Way++)
+		{
+			T.Sa.Steer = Way == 0 ? 1 : -1;
+			for (int i = 0; i < 60 * 40; i++)
+			{
+				T.Tick();
+				const V3 Hook = D.Sim->DesignToWorld(T.Sa, D.Hitch.Hook), Pin = Sx.Sim->DesignToWorld(T.Sb, Sx.Hitch.Pivot);
+				const V3 Bar = Hook - Pin;
+				const V3 Fwd = V3(0, 0, -1).Rotated(T.Sb.Rot), Right = V3(1, 0, 0).Rotated(T.Sb.Rot);
+				MostBar = std::max(MostBar, std::fabs(std::atan2(Bar.Dot(Right), Bar.Dot(Fwd))) * 57.2958);
+				MostOff = std::max(MostOff, std::fabs(Bar.Length() - Sx.Hitch.Bar));
+			}
+		}
+		std::printf("  full lock both ways behind a Drover: her bar most %.1f deg off her line (lock %.0f), the eye most %.1f cm off the hook\n", MostBar, Lock, MostOff * 100);
+		SIMTEST_CHECK(T.Hb.Tug == &T.Sa && std::isfinite(T.Sb.Pos.x) && std::isfinite(T.Sa.Pos.x), "still coupled and sane");
+		SIMTEST_CHECK(MostBar < Lock + 4, "her bar never swings past her turntable's lock");
+		SIMTEST_CHECK(MostOff < 0.15, "her eye stays on the hook");
+	}
+
 	// ---- her winch: off the tug, or her own with the loading winch ----
 	{
 		Tuned L0, L1, D;

@@ -69,6 +69,7 @@ struct Vehicle
 	std::string Kind;                   // "ranger"
 	const DeadIronSim::VehicleSpec* Spec = nullptr;
 	std::vector<std::string> Upgrades;  // vehicle upgrade ids fitted
+	bool bAirBrakes = false;            // (V3 M7b) her brakes plumbed for air (TruckState::AirKit: the Surveyor III)
 };
 bool NeedsHold(const std::vector<std::string>& Needs, const Vehicle& V);
 

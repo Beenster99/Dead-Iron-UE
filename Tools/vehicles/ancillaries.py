@@ -15,8 +15,8 @@ as `parts/<slot>.glb` with an entry in vehicle.json like any part's. Her fan bec
 
 Each hangs `on` her engine: it comes off before the engine does and goes back after it, and is got at
 with her bonnet open. Run by the export after itself (and before running_gear.py); running it twice
-changes nothing (a kind that already has the parts is left alone). The Thane's engine is not a part,
-so hers stay as drawn.
+changes nothing (a kind that already has the parts is left alone). A kind whose engine is not a part keeps
+hers as drawn.
 
 Frames: vehicle.json's (glTF: metres, y up, x her left, z forward). Dead Iron's drawing frame is
 x her right, -z forward: a point (x, y, z) there is (-x, y, -z) here.

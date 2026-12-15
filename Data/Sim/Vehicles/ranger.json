@@ -32,16 +32,21 @@
  },
  "suspension": {
   "sideways": 0.25,
-  "maxLength": 0.45,
+  "maxLength": 0.5,
+  "hang": 0.41,
   "minLength": 0.1,
   "lift": 0,
   "front": {
-   "stiffness": 160000,
-   "damping": 9000
+   "stiffness": 108000,
+   "damping": 6600,
+    "second": 108000,
+    "secondFrom": 0.09
   },
   "rear": {
-   "stiffness": 145000,
-   "damping": 7200
+   "stiffness": 89000,
+   "damping": 5000,
+    "second": 134000,
+    "secondFrom": 0.07
   },
   "bumpStiffness": 900000,
   "bumpDamping": 20000
@@ -279,8 +284,8 @@
   "frictionToCoolant": 0.33,
   "idleHeat": 2500,
   "design": {
-   "ambient": 30,
-   "temp": 100,
+   "ambient": 40,
+   "temp": 96,
    "refKw": 110
   },
   "air": {
@@ -301,8 +306,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -311,7 +317,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,
@@ -347,6 +353,8 @@
   "brakeOut": 0.25
  },
  "gearbox": {
+  "shiftTime": 1.2,
+  "synchro": true,
   "gears": [
    -6.6,
    0,

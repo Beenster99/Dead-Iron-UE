@@ -231,6 +231,9 @@ int main()
 	// ---- her deck as she comes ----
 	HaulSpec H;
 	SIMTEST_CHECK(HaulSpec::LoadFile("Data/Sim/Vehicles/carrier.json", H, &Err) && H.Deck.Has, "the Carrier has a deck");
+	// (15 Dec 2026, the person: "the lashing rings should be standard on the carrier!" Ratchet straps by hand, as the
+	// car transporter's, and her lashing points kit on her as she comes: Data/Vehicles/carrier, upg_lashingPoints.)
+	SIMTEST_CHECK(H.Deck.LashRings > 0 && H.Deck.StrapsToLash == 4, "her deck has lashing rings as standard; four straps hold a truck");
 	SIMTEST_NEAR(H.Deck.FootZ(), 9.7, 0.01, "her ramps' foot where Dead Iron's is (9.7 m behind her middle)");
 	SIMTEST_NEAR(H.Deck.Rail(9.7), 0.0, 1e-6, "the rails start on the ground at the foot");
 	SIMTEST_NEAR(H.Deck.Rail(7.3), 0.95, 1e-6, "up the ramps to her hinge");

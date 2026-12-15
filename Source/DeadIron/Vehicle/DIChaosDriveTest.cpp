@@ -1,5 +1,7 @@
 #include "Vehicle/DIChaosDriveTest.h"
 
+#include "Fix/DIFillerLook.h"
+
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -24,8 +26,8 @@ ADIChaosDriveTest::ADIChaosDriveTest()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PrePhysics;   // (her state is only touched outside the physics step)
-	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("surveyor"), TEXT("wayfarer"), TEXT("carrier"), TEXT("drover"), TEXT("sixty"), TEXT("colossus"), TEXT("thane")};
-	// -DIChaosKinds=ranger,thane runs only those.
+	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("surveyor"), TEXT("wayfarer"), TEXT("carrier"), TEXT("drover"), TEXT("sixty"), TEXT("colossus")};
+	// -DIChaosKinds=ranger,scout runs only those.
 	FString Only;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DIChaosKinds="), Only, false))
 	{
@@ -63,8 +65,48 @@ void ADIChaosDriveTest::Quit()
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
+void ADIChaosDriveTest::CapsAfterTick(UWorld* W, ELevelTick Kind, float Dt)
+{
+	if (W != GetWorld() || Stage != EStage::Drive) return;
+	const ADITruck* T = Truck.Get();
+	const UDIFillerLook* L = T ? T->FindComponentByClass<UDIFillerLook>() : nullptr;
+	const USceneComponent* Root = T ? T->GetRootComponent() : nullptr;
+	if (!L || !Root || !T->SimState() || FMath::Abs(T->SimState()->Speed) * 3.6 < 5.0)
+	{
+		CapWas.Reset();
+		return;
+	}
+	TArray<const USceneComponent*> On;
+	L->ShownOnHer(On);
+	const FTransform Her = Root->GetComponentTransform();
+	CapPieces = FMath::Max(CapPieces, On.Num());
+	if (On.Num() > 0) CapFrames++;
+	TMap<TWeakObjectPtr<const USceneComponent>, FVector> Now;
+	for (const USceneComponent* C : On)
+	{
+		const FVector Rel = Her.InverseTransformPositionNoScale(C->GetComponentLocation());
+		Now.Add(C, Rel);
+		if (const FVector* Was = CapWas.Find(C))
+		{
+			const double D = FVector::Dist(*Was, Rel);
+			if (D > CapMostCm)
+			{
+				CapMostCm = D;
+				CapWorst = C->GetName();
+			}
+		}
+	}
+	CapWas = MoveTemp(Now);
+}
+
 void ADIChaosDriveTest::Go(EStage Next)
 {
+	// (Left the drive another way, say she fell through: the caps' watch ends with it.)
+	if (Next != EStage::Drive && CapHook.IsValid())
+	{
+		FWorldDelegates::OnWorldPostActorTick.Remove(CapHook);
+		CapHook.Reset();
+	}
 	Stage = Next;
 	bEntered = false;
 	StageAt = Age;
@@ -514,6 +556,14 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 
 	case EStage::Drive:
 	{
+		if (!CapHook.IsValid())
+		{
+			CapWas.Reset();
+			CapMostCm = 0;
+			CapPieces = CapFrames = 0;
+			CapWorst.Reset();
+			CapHook = FWorldDelegates::OnWorldPostActorTick.AddUObject(this, &ADIChaosDriveTest::CapsAfterTick);
+		}
 		if (!Watch()) return;
 		const DeadIronSim::VehicleSpec& Sp = Truck->Sim()->Spec();
 		const int32 Top = FMath::Max(1, int32(Sp.Gearbox.Gears.size()) - 2);
@@ -537,6 +587,11 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			const double Weight = Truck->Sim()->BodyMass(*S) * 9.81;
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive %.0f s: %.1f km/h, %.0f rpm, gear %d, wheels carry %.0f %% of her weight, slip %.2f m/s, sink %.3f m, soft %.2f, dug %.3f m, pitch %.1f, up %.2f"),
 				*Kinds[KindAt].ToString(), In, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, Weight > 0 ? 100.0 * LoadSum / Weight : 0.0, SlipMean, NW ? SinkSum / NW : 0.0, NW ? SoftSum / NW : 0.0, NW ? DugSum / NW : 0.0, Pitch(), Up());
+			// (0.17.0 playtest, "vehicles overheating so quickly": her cooling as the game steps her, to set beside
+			// SimTest/Cooling's plain sim at the same revs.)
+			const auto& Sy = S->Systems;
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s cooling %.0f s: %.1f C, coolant %.2f, throttle %.2f, shaft %.1f kW, heat in %.1f kW, out %.1f kW, ua %.0f W/K, thermostat %.2f"),
+				*Kinds[KindAt].ToString(), In, Sy.Temp, Sy.Coolant, S->Throttle, Sy.ShaftW / 1000.0, Sy.HeatIn / 1000.0, Sy.HeatOut / 1000.0, Sy.CoolUa, Sy.ThermoOpen);
 		}
 		// (A change up is let settle, her clutch in and her revs down, before the next: b5's Thane went from
 		// first to sixth inside a second, her revs read before the clutch had taken up, and lugged to a stop.)
@@ -549,6 +604,12 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		}
 		LastGear = Gear;
 		Controls(float(EasedThrottle(1.0)), 0.f, 0.f, Gear, false);
+		// (Through each change up, a line every quarter second: how much she loses while out of gear.)
+		if (In - ShiftAt < 2.0 && FMath::FloorToInt(In * 4) != FMath::FloorToInt((In - DeltaSeconds) * 4))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s change +%.2f s: %.2f km/h, %.0f rpm, lever %d, in mesh %d, soft %.2f, sink %.3f m"),
+				*Kinds[KindAt].ToString(), In - ShiftAt, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, S->Shift.InMesh, NW ? SoftSum / NW : 0.0, NW ? SinkSum / NW : 0.0);
+		}
 		const double Kmh = FMath::Abs(S->Speed) * 3.6;
 		TopKmh = FMath::Max(TopKmh, Kmh);
 		// Chaos's own speed for her against her sim's (her sim reads her body, so they agree if Chaos moves her).
@@ -571,9 +632,42 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		else if (Shifts < 1 && Top > 1) Fail(Step(TEXT("drive")), TEXT("never changed up: ") + N);
 		else if (Truck->UsesPhysicsBody() && (AgreeAll == 0 || AgreeBad > AgreeAll / 10)) Fail(Step(TEXT("drive")), TEXT("her body and her sim disagree: ") + N);
 		else Pass(Step(TEXT("drive")) + TEXT(" (") + N + TEXT(")"));
+		// Her caps rode with her: none moved over 0.5 cm in her frame from one frame to the next.
+		FWorldDelegates::OnWorldPostActorTick.Remove(CapHook);
+		CapHook.Reset();
+		{
+			const FString C = FString::Printf(TEXT("%d pieces over %d frames over 5 km/h, the most one moved in her frame %.2f cm a frame%s"), CapPieces, CapFrames, CapMostCm,
+				CapWorst.IsEmpty() ? TEXT("") : *(TEXT(" (") + CapWorst + TEXT(")")));
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s caps: %s"), *Kinds[KindAt].ToString(), *C);
+			if (CapPieces == 0 || CapFrames < 10) { UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s caps: none drawn on her to judge"), *Kinds[KindAt].ToString()); }
+			else if (CapMostCm > 0.5) Fail(Step(TEXT("caps")), TEXT("her caps moved about as she drove: ") + C);
+			else Pass(Step(TEXT("caps")) + TEXT(" (") + C + TEXT(")"));
+		}
 		PitchAt = Pitch();
 		PitchMost = 0;
-		BrakeFromKmh = FMath::Abs(S->Speed) * 3.6;
+		CoastFromKmh = FMath::Abs(S->Speed) * 3.6;
+		Go(EStage::Coast);
+		return;
+	}
+
+	case EStage::Coast:
+	{
+		// Out of gear, foot off, for two seconds on the hard pad: what holds her back rolling free (her tyres'
+		// rolling, her driveline, the air). A truck rolling free on a hard road loses well under 1 m/s each second.
+		if (!Watch()) return;
+		Controls(0.f, 0.f, 0.f, 0, false);
+		const double Kmh = FMath::Abs(S->Speed) * 3.6;
+		if (FMath::FloorToInt(In * 2) != FMath::FloorToInt((In - DeltaSeconds) * 2))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s coast %.1f s: %.2f km/h"), *Kinds[KindAt].ToString(), In, Kmh);
+		}
+		if (In < 2.0) return;
+		const double Decel = (CoastFromKmh - Kmh) / 3.6 / In;
+		const FString N = FString::Printf(TEXT("from %.1f to %.1f km/h in %.1f s out of gear: %.2f m/s2"), CoastFromKmh, Kmh, In, Decel);
+		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s coast: %s"), *Kinds[KindAt].ToString(), *N);
+		if (Decel > 1.0) Fail(Step(TEXT("coast")), TEXT("she stops too fast rolling free on hard ground: ") + N);
+		else Pass(Step(TEXT("coast")) + TEXT(" (") + N + TEXT(")"));
+		BrakeFromKmh = Kmh;
 		Go(EStage::Brake);
 		return;
 	}

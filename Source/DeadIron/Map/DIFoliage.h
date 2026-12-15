@@ -43,6 +43,12 @@ struct FDITreeModel
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") TObjectPtr<UStaticMesh> Far = nullptr;
 	/** The bare winter model (broadleaves): drawn near while the leaves are down. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") TObjectPtr<UStaticMesh> Bare = nullptr;
+	/** Scanned set only: times each tree's own scale, so the scan stands as tall as the model it stands in for
+	    (the builder measures both). Scans are Unreal assets: no glb frame (FrameYaw/Mirror/Scale) applies. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") float Fit = 1.0f;
+	/** Scanned set only: cm (the scan's own, before Fit and the tree's scale) it's raised, so its foot lies where
+	    the foot of the model it stands in for does, wherever each has its origin. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") float Lift = 0.0f;
 };
 
 UCLASS()
@@ -59,6 +65,12 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Trees")
 	TArray<FDITreeModel> Models;
+
+	/** The photo-scanned set (Megaplants, Content/Authored/Trees), entry for entry with Models; an entry with
+	    no Near mesh falls back to the game's own. Drawn while di.ScannedPlants is 1 (Settings > Graphics >
+	    Scanned trees and plants); a far chunk with no scanned Far uses the game's own far model. */
+	UPROPERTY(EditAnywhere, Category = "Trees")
+	TArray<FDITreeModel> ScannedModels;
 
 	/** How the glTF importer turned the glb frame into Unreal's (found by the builder). */
 	UPROPERTY(EditAnywhere, Category = "Trees") float FrameYaw = 0.0f;
@@ -84,6 +96,16 @@ public:
 	/** The colliders' mesh (a 1 m cylinder, base at its middle: the engine's basic shape). */
 	UPROPERTY(EditAnywhere, Category = "Trees")
 	TObjectPtr<UStaticMesh> TrunkCollider = nullptr;
+
+	/** A collider as tall as its model (rocks: the boulders' own height, the "trunk" as their half width)
+	 *  instead of 4 m of trunk. */
+	UPROPERTY(EditAnywhere, Category = "Trees")
+	bool bColliderFitsHeight = false;
+
+	/** The estate's trees (Find, the winch's anchors, the director, the jobs). false for another set drawn the
+	 *  same way from its own folder (TreesDir "Rocks": Tools/map/make_rocks.py). */
+	UPROPERTY(EditAnywhere, Category = "Trees")
+	bool bIsTrees = true;
 
 	/** The weather's collection (LeafDrop): /Game/Weather/MPC_Weather. */
 	UPROPERTY(EditAnywhere, Category = "Trees")
@@ -126,6 +148,7 @@ private:
 	bool bObstaclesHooked = false;
 	bool bDraw = true;
 	bool bLeavesDown = false;
+	int32 ScannedShown = -1;   // di.ScannedPlants as the chunks were built
 	float UpdateClock = 0.0f;
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> AllParts;
 };

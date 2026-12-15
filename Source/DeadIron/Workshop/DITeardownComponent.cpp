@@ -1,4 +1,12 @@
 #include "Workshop/DITeardownComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Haul/DIHaulSubsystem.h"
+#include "Haul/DITruckRamps.h"
+#include "Sim/Haul/Deck.h"
+
+#include "Loop/DILoopSubsystem.h"
+#include "Loop/DITruckLoop.h"
 
 #include "Sound/SoundBase.h"
 #include "Bench/DITyreChanger.h"
@@ -25,6 +33,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Front/TruckSave.h"
+#include "Sim/V3/Pilot.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Look/DIFittings.h"
 #include "DeadIron.h"
@@ -559,6 +568,9 @@ void UDITeardownComponent::HostStart()
 	for (const DeadIronWorkshop::Place& P : R->Places)
 		if (P.Paintable() && !Rules.IsGone(P.Id)) HostFinish.Add(Un(P.Id), DIWorkshopLook::Starting(Un(P.Id), Age).ToSim());
 	for (const DeadIronWorkshop::Fixed& F : R->Shells) HostFinish.Add(Un(F.Id), DIWorkshopLook::Starting(Un(F.Id), Age).ToSim());
+	// (V3 M7b, Docs/V3.md) The Surveyor III comes with its air brake kit on: compressor, reservoir and line.
+	if (const DeadIronV3::Variant* V = T->Pilot(); V && V->bMech)
+		for (const TCHAR* Air : {TEXT("airCompressor"), TEXT("airTank"), TEXT("airLine")}) OnAtStart.AddUnique(FName(Air));
 	// What was asked on before she started (a vehicle upgrade she arrives with): on her as she comes.
 	for (FName On : OnAtStart)
 		if (const DeadIronWorkshop::Place* P = R->Find(Std(On)))
@@ -577,7 +589,11 @@ void UDITeardownComponent::HostStart()
 		}
 	PendingEngine = NAME_None;
 	// (Each part its own rust and rust-through, and an old wreck's dents: Docs/Condition.md.)
-	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
+	// (Tests: -DIConditionSeed=<n> deals every truck from the same seed, so a check sees the same look each launch:
+	// the shed's frame rate hung on whether the workfx check's Ranger came out glossy or rusty, 14 Dec.)
+	int32 Seed = int32(GetTypeHash(T->GetFName()) & 0x7fffffff);
+	FParse::Value(FCommandLine::Get(), TEXT("-DIConditionSeed="), Seed);
+	UDIConditionSubsystem::DealStart(Kind(), Age, Seed, HostFinish);
 	HostPublish(true);
 	HostToSim();
 }
@@ -753,6 +769,8 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 			Faults.Add({AirLostFault, float(1 - S->Wheels[size_t(W)].Pressure)});
 		L->HostSetRecord(float(Rec.Wear), Faults);
 	}
+	// (Game loop L0) Who it is goes with it, and her history notes the place empty.
+	UDILoopSubsystem::HostPartOff(T, Part, L);
 	// Its work map goes with it.
 	L->HostTakeWork(Part, Work, WorkPaint);
 	Maps.Remove(Part);
@@ -794,6 +812,7 @@ FString UDITeardownComponent::HostStrip(FName Part, bool bLoose, ADILoosePart*& 
 			L->HostSetRecord(float(Rec.Wear), Faults);
 		}
 	}
+	UDILoopSubsystem::HostPartOff(T, Part, L);
 	Maps.Remove(Part);
 	if (L) L->HostDrop();
 	OutLoose = L;
@@ -865,6 +884,8 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 			if (DeadIronSim::OilLeaks::Refitted(*S, Rec.Slot.c_str(), Kit && Kit->HasPackedOrCarried(KitKind)) && Kit)
 				Kit->HostUsePacked(KitKind);
 		}
+	// (Game loop L0) Into her history: her own part back, a new one, or one off another truck.
+	UDILoopSubsystem::HostPartOn(Truck(), Part, Loose);
 	Loose->Destroy();
 	HostPublish(true);
 	HostToSim();
@@ -1113,6 +1134,7 @@ bool UDITeardownComponent::HostApplyJob(FName Part, const DeadIronWorkshop::Job&
 	}
 	OutText = UTF8_TO_TCHAR(DeadIronWorkshop::Apply(*F, J, std::string(TCHAR_TO_UTF8(*DIPartShapes::Label(Kind(), Part)))).c_str());
 	HostPublish(true);
+	if (UDITruckLoop* Loop = UDITruckLoop::Of(Truck())) Loop->HostWorked(Part);
 	return true;
 }
 
@@ -1132,6 +1154,7 @@ bool UDITeardownComponent::HostWork(FName Part, const DeadIronWorkshop::Job& J, 
 		return false;
 	}
 	Maps.HostLay(Kind(), Part, J, Idx, Amt, Work, WorkPaint);
+	if (UDITruckLoop* Loop = UDITruckLoop::Of(Truck())) Loop->HostWorked(Part);
 	return true;
 }
 
@@ -1307,7 +1330,7 @@ void UDITeardownComponent::ShowAll()
 		if (!T->PartMesh(N)) continue;
 		bAnyMesh = true;
 		const bool bGone = IsGone(N);
-		T->ShowPart(N, !bGone);
+		T->ShowPart(N, !bGone && (P.HiddenBy.empty() || !AnyShown(P.HiddenBy)));
 		// (A panel taken off swung open goes back on shut.)
 		if (bGone && P.bHinged && HingeShown.Remove(N))
 		{
@@ -1763,11 +1786,81 @@ FTransform UDITeardownComponent::CabTilt() const
 	return FTransform(Q, H - Q.RotateVector(H));
 }
 
+FTransform UDITeardownComponent::BedTilt(float Open) const
+{
+	ADITruck* T = Truck();
+	UDIHaulSubsystem* Haul = UDIHaulSubsystem::Get(this);
+	const DeadIronSim::HaulSpec* K = T && T->Sim() && Haul ? Haul->KindHaul(T->Kind) : nullptr;
+	if (!K || !K->Deck.HasTiltPivot || Open <= 0.f) return FTransform::Identity;
+	const DeadIronSim::DeckSpec& D = K->Deck;
+	// Turned about the pivot under the bed's top (the deck's frame is her design frame), about her x, its tail
+	// (+z on the deck) going down by the deck's own tilt at this Open: the bed's top stays the deck's rail.
+	const V3 Com = T->Sim()->Kit().Com;
+	const FVector H = DITruckFrame::ToUnreal(V3(0.0, D.CrestH, D.TiltPivotZ) - Com);
+	const double Th = FMath::DegreesToRadians(D.TiltDeg(double(Open)));
+	const FVector Axis = DITruckFrame::DirToUnreal(V3(1, 0, 0)).GetSafeNormal();
+	const FVector From = DITruckFrame::DirToUnreal(V3(0, 0, 1)), To = DITruckFrame::DirToUnreal(V3(0, -FMath::Sin(Th), FMath::Cos(Th)));
+	const double Ang = FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(From, To), Axis), FVector::DotProduct(From, To));
+	const FQuat Q(Axis, Ang);
+	return FTransform(Q, H - Q.RotateVector(H));
+}
+
+void UDITeardownComponent::ShowBed()
+{
+	const DeadIronWorkshop::Register* R = Rules.Reg;
+	ADITruck* T = Truck();
+	const UDITruckRamps* Ramps = UDITruckRamps::Of(T);
+	if (!R || !T || !Ramps) return;
+	const float Want = FMath::Clamp(Ramps->Open(), 0.f, 1.f);
+	if (Want == BedShown) return;
+	// (Where each bed part sits level, kept before its first turn: the bed's parts are never welded into her
+	// body, DITruck IsBodyPart, so moving them moves no Chaos shape. Its solid top is her ramps' bed box.)
+	if (BedShown == 0.f)
+		for (const DeadIronWorkshop::Place& Q : R->Places)
+			if (Q.bBed && !Q.bHinged)
+				if (UStaticMeshComponent* QC = T->PartMesh(Un(Q.Id)); QC && !BedBase.Contains(Un(Q.Id))) BedBase.Add(Un(Q.Id), QC->GetRelativeTransform());
+	BedShown = Want;
+	const FTransform Tilt = BedTilt(BedShown);
+	for (const DeadIronWorkshop::Place& Q : R->Places)
+	{
+		if (!Q.bBed || Q.bHinged) continue;
+		const FName QN = Un(Q.Id);
+		UStaticMeshComponent* QC = IsGone(QN) ? nullptr : T->PartMesh(QN);
+		const FTransform* QB = BedBase.Find(QN);
+		if (QC && QB) QC->SetRelativeTransform(*QB * Tilt);
+	}
+}
+
+bool UDITeardownComponent::AnyShown(const std::vector<std::string>& Parts) const
+{
+	ADITruck* T = Truck();
+	for (const std::string& Id : Parts)
+		if (const UStaticMeshComponent* C = T ? T->PartMesh(Un(Id)) : nullptr; C && ADITruck::PartShown(C)) return true;
+	return false;
+}
+
+void UDITeardownComponent::ShowHiddenBy()
+{
+	const DeadIronWorkshop::Register* R = Rules.Reg;
+	ADITruck* T = Truck();
+	if (!R || !T) return;
+	for (const DeadIronWorkshop::Place& P : R->Places)
+	{
+		if (P.HiddenBy.empty()) continue;
+		const FName N = Un(P.Id);
+		if (!T->PartMesh(N) || IsGone(N)) continue;
+		// (ShowPart does nothing when it is already so.)
+		T->ShowPart(N, !AnyShown(P.HiddenBy));
+	}
+}
+
 void UDITeardownComponent::ShowHinges(float Dt)
 {
 	const DeadIronWorkshop::Register* R = Rules.Reg;
 	ADITruck* T = Truck();
 	if (!R || !T) return;
+	ShowBed();
+	ShowHiddenBy();
 	// The tilt cab (the person, 2026-12-07: climbing on top of a big truck to reach its engine "is a bit
 	// challenging, and daft"): pumped over on its hinge while her cab is tipped (HostSetCabUp), and back.
 	bool bCabMoving = false;
@@ -1932,7 +2025,7 @@ void UDITeardownComponent::ShowJacks()
 		if (Place < int32(K.Mounts.size()))
 		{
 			const auto& M = K.Mounts[size_t(Place)];
-			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.MaxLength - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
+			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.HangLength() - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
 		}
 		// Its saddle under the point, on the floor, lying along Along (its working end toward her).
 		const FRotator Face = Along.Rotation();

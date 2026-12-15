@@ -1,0 +1,2000 @@
+{
+ "kind": "cartrailer",
+ "about": "What the rebuilt cartrailer must keep (Tools/vehicles/rebuild/check_rebuild.py). Written from Data/Vehicles/cartrailer before the rebuild; don't edit by hand.",
+ "made": "2026-12-10",
+ "sourceHash": "2bae43f3bd7d53310790c9ec3fdd263bdf44f66a",
+ "vehicle": {
+  "kind": "cartrailer",
+  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
+  "wheels": [
+   [
+    0.8,
+    0.285,
+    0.42
+   ],
+   [
+    -0.8,
+    0.285,
+    0.42
+   ],
+   [
+    0.8,
+    0.285,
+    -0.42
+   ],
+   [
+    -0.8,
+    0.285,
+    -0.42
+   ]
+  ],
+  "wheelRadius": 0.285,
+  "wheelWidth": 0.165,
+  "mass": 780,
+  "upgradeAllowanceKg": 195
+ },
+ "sim": {
+  "mass": 780,
+  "com": [
+   0,
+   0.52,
+   -0.35
+  ],
+  "inertia": {
+   "pitch": 1500,
+   "yaw": 1550,
+   "roll": 330
+  },
+  "axles": {
+   "front": {
+    "z": -0.42,
+    "halfTrack": 0.8
+   },
+   "rear": {
+    "z": 0.42,
+    "halfTrack": 0.8
+   },
+   "rear2": null
+  },
+  "track": null,
+  "wheel": {
+   "radius": 0.285,
+   "width": 0.165,
+   "inertia": 0.5
+  },
+  "trailer": {
+   "pivot": [
+    0,
+    0.5,
+    -3.55
+   ],
+   "ball": true,
+   "bar": 0,
+   "reach": 0.5,
+   "lift": 0.75,
+   "stiffness": 600000.0,
+   "damping": 8000.0,
+   "most": 60000,
+   "coupleSpeed": 1.0,
+   "settle": 0.5,
+   "clear": 0.8,
+   "jockey": [
+    0.24,
+    0.0,
+    -3.05
+   ],
+   "jockeyStiffness": 60000,
+   "jockeyDamping": 3000,
+   "jockeyDrag": 400,
+   "jockeyRaise": 0.15
+  }
+ },
+ "points": [
+  {
+   "id": "front",
+   "type": "front",
+   "label": "drawbar",
+   "at": [
+    0,
+    0.55,
+    2.9
+   ],
+   "size": [
+    0.6,
+    0.4,
+    0.6
+   ],
+   "strengthKg": 60
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "tilt bed",
+   "at": [
+    0,
+    0.75,
+    -0.3
+   ],
+   "size": [
+    1.9,
+    0.3,
+    4.2
+   ],
+   "strengthKg": 2200
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0,
+    0.6,
+    -2.5
+   ],
+   "size": [
+    1.9,
+    0.4,
+    0.4
+   ],
+   "strengthKg": 100
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0,
+    0.45,
+    -0.3
+   ],
+   "size": [
+    0.9,
+    0.2,
+    1.2
+   ],
+   "strengthKg": 100
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0,
+    0.33,
+    0.0
+   ],
+   "size": [
+    1.6,
+    0.25,
+    0.5
+   ],
+   "strengthKg": 1100
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0,
+    0.33,
+    -0.6
+   ],
+   "size": [
+    1.6,
+    0.25,
+    0.5
+   ],
+   "strengthKg": 1100
+  }
+ ],
+ "levers": [],
+ "parts": {
+  "shell": {
+   "contract": {
+    "id": "shell",
+    "group": "shell",
+    "label": "Chassis, drawbar and winch post (stays on)",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "pivotUE": [
+     0,
+     0,
+     0
+    ],
+    "tags": [
+     "black_metal",
+     "knob_red",
+     "paint_frame",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.92,
+     0.372,
+     -0.8
+    ],
+    "max": [
+     0.92,
+     1.515,
+     3.36
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.97,
+     0.322,
+     -0.85
+    ],
+    "hi": [
+     0.97,
+     1.565,
+     3.41
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       427,
+       125
+      ],
+      "bits": "eNrtmLFuxCAMhkEZ2Moj8Ci8WCUi9cV4jI5stzIyIFxI7i7+PVxV9a6KKpjOis+fbezIjlK/Ogs1kB1lkIlWLhqq8NhT4qImEo8LFy1R5HJA+EIIdwLuEd5hz7ROaN0QhuYxtJfDv4k8CbhCeBHwiPAm7jhP+IQ/rxlm2mfaJ3zC/y/86ZPMTPtfwFFbi1nXorYKVYzKSYzKOEqjqx0e1YRP+IRP+IRP+ISfDK6FNYvWVMjCV7TmhLqAG6HuJTwJXwW8CHg8D/yniarC13TSRLmI8IZwkxHuV4DrinCbEB7iFb5sNpc2xlN28ljv2Vk1iHXMxuykPhvzM2Zjdsqtl979iFB3+OeeoC3CN2Xa7mtI0Eu2Qi/pW36uveTyfTAfCgsdg/lQuBkbC083ZOoxmI9J/Z4es3tY2IcNindjYyvof/eZbQU9W41tBR1+5HqD28K3rarZxY5LPIx1+Jb94x4zc3wP2bIy6L+5saHqMi+4IwsbvHBjI2bDa6pHARXqsytQ7R9Q37Z6KNhwaY/3oSL2oRWrPT9+f4pWK6LVsLUW0Voui1bDvjbiNeCTgKvzwj3CtYBbAQ8IXwT8pecLPzO9wg=="
+     },
+     "front": {
+      "shape": [
+       195,
+       125
+      ],
+      "bits": "eNrtlj1OxDAQhW25SIdbitXmJvhioOQmexPkG+wRcEdJpC0I2mweSRwTvyn4EQEWaacb2cnnN2/GiVLfCoOe8hIN5UCdpwU6WnYIeaoBWrZoKa/gL/AV4Cawi6Vwldmq8JzfcKqZrWzN+a36Ehze5LyiV1sqXKNynj4ok/PsDpt8+x2oNAZcmhJUmnHZkytU6GE3xO5WLHtygZ4uwGex4iyOzzLCg9jOLUFwcfThMK1oCc8tcc7t+yTg3ELuKOAPDO8F/FnA77PsWpWnDK796Nogbu7Sq8m1JZrRpSxqTWk3ubREGF3KYnJpiTbBo77Kz8ojXPdJeRwR2yTlUV9Vz8rjfJouKY/zWYZZ+TyfSMrjfBYC7laFu4+VUx7L/hb9p8ru0820EZ4H9twIzxV7/rsN99NwPIo559vavTT8tn3Nb2N4dQgsZcdSGK7Byh0r12DlViivhHIcBfz9S+esv2p/Cb/8Rv1H+KrxCh2BHuo="
+     },
+     "top": {
+      "shape": [
+       195,
+       427
+      ],
+      "bits": "eNrtmT1u3DAQhSmoUDqlTGVeZAFey9VSN/ARchWlSrlHiAwXLsPAjYxlqJC0RpRogfuoxoFBdQb0PJz5OD87YuwzPnLae/q0iO+KdFpU74qm7sj5VFrU7opMWlRNR0IhdkVjWtTsm7qBal80FFQFVUFVUEWw5ggLMq6AZlDNEW7I/TPSQsiEjkynYc0meLc1nX505IxARGTiHJlOw1KRMxoxdY6c4R0g+k9R6SOogsMZqILDOai+HUEVHM5AVesjqGR3AFWrlmKhYFTtUk6lAVB9nQ3oZFnar9iSypXEVPP5VKqD7NfRijpLhYnebAgKhQBVnW8cY7KD7Pe8pbOAofBGBHWW9nmI752ME0U+/PKdiBOqSsdZxdohSpT2zyidW+2CSnyPssr+nyhRKiNqF/f6QqialzirmOiiA4ufgyWqqsdlCDBxVrFGRQduRu3g9PctxY9f+thzEyfKZK3aEJ4qil/9GmcV4310YP6k/O1mghyVcQFk9RgduNZn39+HhuKHoer9RegofiAqf70Np/hhqN5u6pWuOohqHlvGPFTMXaQpFxWrf4QhCkXFKhvzKRcVUy7ufSaqk6tFJhPVna9FYx6qpmPiQrFAUdW9Db6k2RBFZf+aFrdQVPf21Ucqnyiqk33DcOoKIKrWWexd8megsuFjfHSB1ziqanBtTdAgD6JSoZZ3MKpTaGsGRnVHbe2vv04Yqoe5rfnkR1G99Esn5U4FoZJD6KTSRhBDNYZOWllYGCq96qTchh0ugPbtgeYkvADS0OPmJATVVa+GHjdmQaj86/PQU9mIQKiuajX0iCmjABKqBkbVr4YeGNX4Magmk9GrCNWEouIrVBOK6knNw+LgREMOKr9uML6Y4aho3aBZDqo6DNM4KiafSYSjYq12jpmsscLe9c7iMlljhX1DkSgDlf0BN4tyUMlO0g8YHFWrSJSBqjIkykEllrksA1UThjkcFQtrqhxUiygDVRBlFcBFhKMSYQuJo1qJcFRrEYxqLYJRbUQoKr5ed6KoNiIU1VYEotqKQFRbEYiq3e5VMVS/o2XslLOuSO+7b4iaIyKWsay4te++IaqPiMBtyvjugwGwA/zy7oPB8HnWtWWzXlAVVACo8mkxXWrLV+CCqqAqqD4KVXvkfOUJzz+/nHrX"
+     }
+    }
+   },
+   "triangles": 3052
+  },
+  "axle0": {
+   "contract": {
+    "id": "axle0",
+    "group": "part",
+    "label": "Front axle",
+    "pivot": [
+     0,
+     0.285,
+     0.42
+    ],
+    "pivotUE": [
+     42.0,
+     0,
+     28.5
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 55,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      0.392,
+      -0.03,
+      0.04
+     ],
+     [
+      0.392,
+      -0.03,
+      -0.04
+     ],
+     [
+      0.448,
+      -0.03,
+      0.04
+     ],
+     [
+      0.448,
+      -0.03,
+      -0.04
+     ],
+     [
+      -0.392,
+      -0.03,
+      0.04
+     ],
+     [
+      -0.392,
+      -0.03,
+      -0.04
+     ],
+     [
+      -0.448,
+      -0.03,
+      0.04
+     ],
+     [
+      -0.448,
+      -0.03,
+      -0.04
+     ]
+    ],
+    "on": [],
+    "under": [
+     "wheel0",
+     "wheel1"
+    ],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.77,
+     0.195,
+     0.33
+    ],
+    "max": [
+     0.77,
+     0.375,
+     0.51
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.82,
+     -0.14,
+     -0.14
+    ],
+    "hi": [
+     0.82,
+     0.14,
+     0.14
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       29,
+       29
+      ],
+      "bits": "eNptibENgDAQxByloGQE2AQ2S0bLKIyQMkWE+YYCCTc++eDLDkcn2zgMzVBPWteYxStrlIm2xfs9FweblTJIIU5+eAC03SPg"
+     },
+     "front": {
+      "shape": [
+       165,
+       29
+      ],
+      "bits": "eNrVkLENgDAQAy9KkTIjZJRsBhktozACZYoI89AgBB1KgSvrz5JfhodiJas7aYkSsxphgQyunZAJ/AqpQOc79AaTWdnFbK64zeKWm8uozl/D+0K+X/ONfshLNWlDWoNUDviuHfZ4hL4="
+     },
+     "top": {
+      "shape": [
+       165,
+       29
+      ],
+      "bits": "eNrVkLENwyAABA9RUDICo7CZ7dEYhREoKZDPUbokShW5yLdX/OngY7lRXUF7VnYnqUOFMJ+QDeKAcsDid5iFfRJtlBMcJA/qItjv+vxr+FroLd+tQlFb8URH8qGw8WUXaSqMwg=="
+     }
+    }
+   },
+   "triangles": 1244
+  },
+  "axle1": {
+   "contract": {
+    "id": "axle1",
+    "group": "part",
+    "label": "Rear axle",
+    "pivot": [
+     0,
+     0.285,
+     -0.42
+    ],
+    "pivotUE": [
+     -42.0,
+     0,
+     28.5
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 55,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      0.392,
+      -0.03,
+      0.04
+     ],
+     [
+      0.392,
+      -0.03,
+      -0.04
+     ],
+     [
+      0.448,
+      -0.03,
+      0.04
+     ],
+     [
+      0.448,
+      -0.03,
+      -0.04
+     ],
+     [
+      -0.392,
+      -0.03,
+      0.04
+     ],
+     [
+      -0.392,
+      -0.03,
+      -0.04
+     ],
+     [
+      -0.448,
+      -0.03,
+      0.04
+     ],
+     [
+      -0.448,
+      -0.03,
+      -0.04
+     ]
+    ],
+    "on": [],
+    "under": [
+     "wheel2",
+     "wheel3"
+    ],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.77,
+     0.195,
+     -0.51
+    ],
+    "max": [
+     0.77,
+     0.375,
+     -0.33
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.82,
+     -0.14,
+     -0.14
+    ],
+    "hi": [
+     0.82,
+     0.14,
+     0.14
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       29,
+       29
+      ],
+      "bits": "eNptibENgDAQxByloGQE2AQ2S0bLKIyQMkWE+YYCCTc++eDLDkcn2zgMzVBPWteYxStrlIm2xfs9FweblTJIIU5+eAC03SPg"
+     },
+     "front": {
+      "shape": [
+       165,
+       29
+      ],
+      "bits": "eNrVkLENgDAQAy9KkTIjZJRsBhktozACZYoI89AgBB1KgSvrz5JfhodiJas7aYkSsxphgQyunZAJ/AqpQOc79AaTWdnFbK64zeKWm8uozl/D+0K+X/ONfshLNWlDWoNUDviuHfZ4hL4="
+     },
+     "top": {
+      "shape": [
+       165,
+       29
+      ],
+      "bits": "eNrVkLENwyAABA9RUDICo7CZ7dEYhREoKZDPUbokShW5yLdX/OngY7lRXUF7VnYnqUOFMJ+QDeKAcsDid5iFfRJtlBMcJA/qItjv+vxr+FroLd+tQlFb8URH8qGw8WUXaSqMwg=="
+     }
+    }
+   },
+   "triangles": 1244
+  },
+  "spring0": {
+   "contract": {
+    "id": "spring0",
+    "group": "part",
+    "label": "Left front spring",
+    "pivot": [
+     0.42,
+     0.36,
+     0.42
+    ],
+    "pivotUE": [
+     42.0,
+     -42.0,
+     36.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 9,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.0,
+      0.025,
+      0.3
+     ],
+     [
+      -0.0,
+      0.025,
+      -0.3
+     ]
+    ],
+    "on": [
+     "axle0"
+    ],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.386,
+     0.25,
+     0.1073
+    ],
+    "max": [
+     0.454,
+     0.3977,
+     0.7327
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.084,
+     -0.16,
+     -0.3627
+    ],
+    "hi": [
+     0.084,
+     0.0877,
+     0.3627
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       74,
+       26
+      ],
+      "bits": "eNpjYEAHMgwM7AwMjAcYGBIYGAwYGHgYGJiB/AYwX4KBwYSBgR8oBJT/wMBgA+EAJR8wMFgwMPBh5dj/YOD/R6IMBgfDUgewc9ggboM4FOpKhBcwAQDX6Brk"
+     },
+     "front": {
+      "shape": [
+       18,
+       26
+      ],
+      "bits": "eNpjYEAGTAzM/xsY6v8zMNgfYOD/wMD8h+H/fwb7HwzYAAAjaAk1"
+     },
+     "top": {
+      "shape": [
+       18,
+       74
+      ],
+      "bits": "eNpjYCAOMP4/AGXVfwCT/yGAQR7KOMAOZXxghDL+IBQBAft/BgoAACZlKuQ="
+     }
+    }
+   },
+   "triangles": 816
+  },
+  "spring1": {
+   "contract": {
+    "id": "spring1",
+    "group": "part",
+    "label": "Right front spring",
+    "pivot": [
+     -0.42,
+     0.36,
+     0.42
+    ],
+    "pivotUE": [
+     42.0,
+     42.0,
+     36.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 9,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.0,
+      0.025,
+      0.3
+     ],
+     [
+      -0.0,
+      0.025,
+      -0.3
+     ]
+    ],
+    "on": [
+     "axle0"
+    ],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.454,
+     0.25,
+     0.1073
+    ],
+    "max": [
+     -0.386,
+     0.3977,
+     0.7327
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.084,
+     -0.16,
+     -0.3627
+    ],
+    "hi": [
+     0.084,
+     0.0877,
+     0.3627
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       74,
+       26
+      ],
+      "bits": "eNpjYEAHMgwM7AwMjAcYGBIYGAwYGHgYGJiB/AYwX4KBwYSBgR8oBJT/wMBgA+EAJR8wMFgwMPBh5dj/YOD/R6IMBgfDUgewc9ggboM4FOpKhBcwAQDX6Brk"
+     },
+     "front": {
+      "shape": [
+       18,
+       26
+      ],
+      "bits": "eNpjYEAGTAzM/+cw1P9nYLA/wMD/gYH5D8P//wz2PxiwAQAn5AlR"
+     },
+     "top": {
+      "shape": [
+       18,
+       74
+      ],
+      "bits": "eNpjYCAOMP4/ACKBRP0HBgYZhvr/EMAgD2UcYIcyPjBCGX8QioCA/T8DBQAAjTorwQ=="
+     }
+    }
+   },
+   "triangles": 816
+  },
+  "spring2": {
+   "contract": {
+    "id": "spring2",
+    "group": "part",
+    "label": "Left rear spring",
+    "pivot": [
+     0.42,
+     0.36,
+     -0.42
+    ],
+    "pivotUE": [
+     -42.0,
+     -42.0,
+     36.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 9,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.0,
+      0.025,
+      0.3
+     ],
+     [
+      -0.0,
+      0.025,
+      -0.3
+     ]
+    ],
+    "on": [
+     "axle1"
+    ],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.386,
+     0.25,
+     -0.7327
+    ],
+    "max": [
+     0.454,
+     0.3977,
+     -0.1073
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.084,
+     -0.16,
+     -0.3627
+    ],
+    "hi": [
+     0.084,
+     0.0877,
+     0.3627
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       74,
+       26
+      ],
+      "bits": "eNpjYEAHMgwM7AwMjAcYGBIYGAwYGHgYGJiB/AYwX4KBwYSBgR8oBJT/wMBgA+EAJR8wMFgwMPBh5dj/YOD/R6IMBgfDUgewc9ggboM4FOpKhBcwAQDX6Brk"
+     },
+     "front": {
+      "shape": [
+       18,
+       26
+      ],
+      "bits": "eNpjYEAGTAzM/xsY6v8zMNgfYOD/wMD8h+H/fwb7HwzYAAAjaAk1"
+     },
+     "top": {
+      "shape": [
+       18,
+       74
+      ],
+      "bits": "eNpjYCAOMP4/AGXVfwCT/yGAQR7KOMAOZXxghDL+IBQBAft/BgoAACZlKuQ="
+     }
+    }
+   },
+   "triangles": 816
+  },
+  "spring3": {
+   "contract": {
+    "id": "spring3",
+    "group": "part",
+    "label": "Right rear spring",
+    "pivot": [
+     -0.42,
+     0.36,
+     -0.42
+    ],
+    "pivotUE": [
+     -42.0,
+     42.0,
+     36.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 9,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.0,
+      0.025,
+      0.3
+     ],
+     [
+      -0.0,
+      0.025,
+      -0.3
+     ]
+    ],
+    "on": [
+     "axle1"
+    ],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.454,
+     0.25,
+     -0.7327
+    ],
+    "max": [
+     -0.386,
+     0.3977,
+     -0.1073
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.084,
+     -0.16,
+     -0.3627
+    ],
+    "hi": [
+     0.084,
+     0.0877,
+     0.3627
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       74,
+       26
+      ],
+      "bits": "eNpjYEAHMgwM7AwMjAcYGBIYGAwYGHgYGJiB/AYwX4KBwYSBgR8oBJT/wMBgA+EAJR8wMFgwMPBh5dj/YOD/R6IMBgfDUgewc9ggboM4FOpKhBcwAQDX6Brk"
+     },
+     "front": {
+      "shape": [
+       18,
+       26
+      ],
+      "bits": "eNpjYEAGTAzM/+cw1P9nYLA/wMD/gYH5D8P//wz2PxiwAQAn5AlR"
+     },
+     "top": {
+      "shape": [
+       18,
+       74
+      ],
+      "bits": "eNpjYCAOMP4/ACKBRP0HBgYZhvr/EMAgD2UcYIcyPjBCGX8QioCA/T8DBQAAjTorwQ=="
+     }
+    }
+   },
+   "triangles": 816
+  },
+  "wheel0": {
+   "contract": {
+    "id": "wheel0",
+    "group": "part",
+    "label": "Front left wheel",
+    "pivot": [
+     0.8,
+     0.285,
+     0.42
+    ],
+    "pivotUE": [
+     42.0,
+     -80.0,
+     28.5
+    ],
+    "fixing": "bolts",
+    "drawn": "wheel",
+    "mass": 14,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      0.03,
+      0.0389,
+      -0.0389
+     ],
+     [
+      0.03,
+      0.0389,
+      0.0389
+     ],
+     [
+      0.03,
+      -0.0389,
+      0.0389
+     ],
+     [
+      0.03,
+      -0.0389,
+      -0.0389
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "side": "left",
+    "wheel": 0,
+    "tags": [
+     "black_metal",
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.7224,
+     0.0005,
+     0.1355
+    ],
+    "max": [
+     0.8776,
+     0.5695,
+     0.7045
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1276,
+     -0.3345,
+     -0.3345
+    ],
+    "hi": [
+     0.1276,
+     0.3345,
+     0.3345
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       68,
+       68
+      ],
+      "bits": "eNq9UbkNxDAMU5DC5Y3gUTJaMppHyQguUxzC6KGFQ4AUac4NBZGi9Yi8eDMOIroHAHbDRQPDovgl4YwR2IJwBmSqByKTY6dSpa406epBk4/jSaXWRilGorMU2xx4ZCK81Cy80P6ceGwsW7/Nsue0OX7uYywoN1apzJ2W+ITM7xnyLpWE2TfDaZxy3Pb1uwDW/EiW"
+     },
+     "front": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAIZN/Pl7f7zsBg/x8MGtgh9B+GegjjAG4BmBZmCP2DHDNgAlDGAQYyAABs3HJl"
+     },
+     "top": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAI5Gt/fv5+n4HB/j8YNLBD6D8M9RDGAdwCMC3MEPoHOWbABBhgNBkAAJCedEQ="
+     }
+    }
+   },
+   "triangles": 30552
+  },
+  "wheel1": {
+   "contract": {
+    "id": "wheel1",
+    "group": "part",
+    "label": "Front right wheel",
+    "pivot": [
+     -0.8,
+     0.285,
+     0.42
+    ],
+    "pivotUE": [
+     42.0,
+     80.0,
+     28.5
+    ],
+    "fixing": "bolts",
+    "drawn": "wheel",
+    "mass": 14,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.03,
+      0.0389,
+      -0.0389
+     ],
+     [
+      -0.03,
+      0.0389,
+      0.0389
+     ],
+     [
+      -0.03,
+      -0.0389,
+      0.0389
+     ],
+     [
+      -0.03,
+      -0.0389,
+      -0.0389
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "side": "right",
+    "wheel": 1,
+    "tags": [
+     "black_metal",
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.8776,
+     0.0005,
+     0.1355
+    ],
+    "max": [
+     -0.7224,
+     0.5695,
+     0.7045
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1276,
+     -0.3345,
+     -0.3345
+    ],
+    "hi": [
+     0.1276,
+     0.3345,
+     0.3345
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       68,
+       68
+      ],
+      "bits": "eNq9UbERw0AIw5cipUfwKBktHu1H8Qguv8hFBoHeSZHCTWjEgdCBMLsQN3TiBOxMAGyBiyeBd8dXNdh5RLJmgx1UJybwphSoRqZTyQwqEc1mJDWZPrtk4tvUbI5irUIfhdRysWeJ/bnwc7FJq+sW03G6tsTa6YcMGo7JQitmUrtc/3zD+IseFfLt65X67eU4AGZ/SPQ="
+     },
+     "front": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAI5Gt/fv5+n4HB/j8YNLBD6D8M9RDGAdwCMC3MEPoHOWbABBhgNBkAAJCedEQ="
+     },
+     "top": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAIZN/Pl7f7zsBg/x8MGtgh9B+GegjjAG4BmBZmCP2DHDNgAlDGAQYyAABs3HJl"
+     }
+    }
+   },
+   "triangles": 30552
+  },
+  "wheel2": {
+   "contract": {
+    "id": "wheel2",
+    "group": "part",
+    "label": "Rear left wheel",
+    "pivot": [
+     0.8,
+     0.285,
+     -0.42
+    ],
+    "pivotUE": [
+     -42.0,
+     -80.0,
+     28.5
+    ],
+    "fixing": "bolts",
+    "drawn": "wheel",
+    "mass": 14,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      0.03,
+      0.0389,
+      -0.0389
+     ],
+     [
+      0.03,
+      0.0389,
+      0.0389
+     ],
+     [
+      0.03,
+      -0.0389,
+      0.0389
+     ],
+     [
+      0.03,
+      -0.0389,
+      -0.0389
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "side": "left",
+    "wheel": 2,
+    "tags": [
+     "black_metal",
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.7224,
+     0.0005,
+     -0.7045
+    ],
+    "max": [
+     0.8776,
+     0.5695,
+     -0.1355
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1276,
+     -0.3345,
+     -0.3345
+    ],
+    "hi": [
+     0.1276,
+     0.3345,
+     0.3345
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       68,
+       68
+      ],
+      "bits": "eNq9UbkNxDAMU5DC5Y3gUTJaMppHyQguUxzC6KGFQ4AUac4NBZGi9Yi8eDMOIroHAHbDRQPDovgl4YwR2IJwBmSqByKTY6dSpa406epBk4/jSaXWRilGorMU2xx4ZCK81Cy80P6ceGwsW7/Nsue0OX7uYywoN1apzJ2W+ITM7xnyLpWE2TfDaZxy3Pb1uwDW/EiW"
+     },
+     "front": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAIZN/Pl7f7zsBg/x8MGtgh9B+GegjjAG4BmBZmCP2DHDNgAlDGAQYyAABs3HJl"
+     },
+     "top": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAI5Gt/fv5+n4HB/j8YNLBD6D8M9RDGAdwCMC3MEPoHOWbABBhgNBkAAJCedEQ="
+     }
+    }
+   },
+   "triangles": 30552
+  },
+  "wheel3": {
+   "contract": {
+    "id": "wheel3",
+    "group": "part",
+    "label": "Rear right wheel",
+    "pivot": [
+     -0.8,
+     0.285,
+     -0.42
+    ],
+    "pivotUE": [
+     -42.0,
+     80.0,
+     28.5
+    ],
+    "fixing": "bolts",
+    "drawn": "wheel",
+    "mass": 14,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.03,
+      0.0389,
+      -0.0389
+     ],
+     [
+      -0.03,
+      0.0389,
+      0.0389
+     ],
+     [
+      -0.03,
+      -0.0389,
+      0.0389
+     ],
+     [
+      -0.03,
+      -0.0389,
+      -0.0389
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "side": "right",
+    "wheel": 3,
+    "tags": [
+     "black_metal",
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.8776,
+     0.0005,
+     -0.7045
+    ],
+    "max": [
+     -0.7224,
+     0.5695,
+     -0.1355
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1276,
+     -0.3345,
+     -0.3345
+    ],
+    "hi": [
+     0.1276,
+     0.3345,
+     0.3345
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       68,
+       68
+      ],
+      "bits": "eNq9UbERw0AIw5cipUfwKBktHu1H8Qguv8hFBoHeSZHCTWjEgdCBMLsQN3TiBOxMAGyBiyeBd8dXNdh5RLJmgx1UJybwphSoRqZTyQwqEc1mJDWZPrtk4tvUbI5irUIfhdRysWeJ/bnwc7FJq+sW03G6tsTa6YcMGo7JQitmUrtc/3zD+IseFfLt65X67eU4AGZ/SPQ="
+     },
+     "front": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAI5Gt/fv5+n4HB/j8YNLBD6D8M9RDGAdwCMC3MEPoHOWbABBhgNBkAAJCedEQ="
+     },
+     "top": {
+      "shape": [
+       27,
+       68
+      ],
+      "bits": "eNpjYCAIZN/Pl7f7zsBg/x8MGtgh9B+GegjjAG4BmBZmCP2DHDNgAlDGAQYyAABs3HJl"
+     }
+    }
+   },
+   "triangles": 30552
+  },
+  "bed": {
+   "contract": {
+    "id": "bed",
+    "group": "part",
+    "label": "Tilt bed",
+    "pivot": [
+     0,
+     0.66,
+     -0.62
+    ],
+    "pivotUE": [
+     -62.0,
+     0,
+     66.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 310,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      0.45,
+      -0.1,
+      0.04
+     ],
+     [
+      0.45,
+      -0.1,
+      -0.04
+     ],
+     [
+      -0.45,
+      -0.1,
+      0.04
+     ],
+     [
+      -0.45,
+      -0.1,
+      -0.04
+     ]
+    ],
+    "on": [],
+    "under": [
+     "lampL",
+     "lampR"
+    ],
+    "open": false,
+    "addon": false,
+    "bed": true,
+    "tags": [
+     "black_metal",
+     "chrome",
+     "lamp_amber",
+     "paint_frame",
+     "raw_steel",
+     "rubber",
+     "wood"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.0647,
+     0.52,
+     -2.48
+    ],
+    "max": [
+     1.0647,
+     0.79,
+     2.5655
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.1147,
+     -0.19,
+     -1.91
+    ],
+    "hi": [
+     1.1147,
+     0.18,
+     3.2355
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       516,
+       38
+      ],
+      "bits": "eNrt1rENgDAQA0BHKejICKxBl9HIaIzCCJQUEc67BYkFsAvrdV7ggVdSi5p1rSreQOYFFB5AZXvSFpREk2gxmUwmk8lk+jVlUSHPeJy4x8gY2fGVAWQ+7fs="
+     },
+     "front": {
+      "shape": [
+       224,
+       38
+      ],
+      "bits": "eNpjYMAETCDCDogZ/wAJNgMgIXEASNTDhOz//z/A8P//fwbm////MPD///8BTYgdJCQPEqoHCjHChYAKDjCDVPGDhOwHuxCa60EeYgepkgcJAeU+MP7HI8SILyRGhagnRFx0wIWGZ8IEC+HKjwgheXhG7oHlbbCQHQN+AABiq2lM"
+     },
+     "top": {
+      "shape": [
+       224,
+       516
+      ],
+      "bits": "eNrt28EJgzAUANCIUI8dwVG6ipN0NkdxEEFNPbWIir8QhPcv8WuCj1wSSH5K4hPdbnrc5ZH20hNdbg1ohquA9/q4NPX49fEn3XqX0/zn1E6h6KvY+BEA4P6AOgqYgoBnaUB4Bl4AAAAAAACW49IzYE8IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAU4tnN0CwAAAADgFo1bNPaEAADhIpc/VNkodBJlYwY23FtV"
+     }
+    }
+   },
+   "triangles": 33036
+  },
+  "lampL": {
+   "contract": {
+    "id": "lampL",
+    "group": "part",
+    "label": "Left rear lamp",
+    "pivot": [
+     0.94,
+     0.61,
+     -2.47
+    ],
+    "pivotUE": [
+     -247.0,
+     -94.0,
+     61.0
+    ],
+    "fixing": "screws",
+    "drawn": "body",
+    "mass": 1.0,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.05,
+      0.0,
+      0.015
+     ],
+     [
+      0.045,
+      0.0,
+      0.015
+     ]
+    ],
+    "on": [
+     "bed"
+    ],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "bed": true,
+    "tags": [
+     "black_metal",
+     "chrome",
+     "lamp_amber",
+     "lamp_red",
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.875,
+     0.568,
+     -2.4895
+    ],
+    "max": [
+     0.998,
+     0.652,
+     -2.451
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.115,
+     -0.092,
+     -0.0695
+    ],
+    "hi": [
+     0.108,
+     0.092,
+     0.069
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       15,
+       19
+      ],
+      "bits": "eNpjYIABeQb+H4z/GewfsP9hQAUAVJ8ESQ=="
+     },
+     "front": {
+      "shape": [
+       23,
+       19
+      ],
+      "bits": "eNpjYEAA/h+M/xnsH7D/YfjfIP+B+R9D/QFkISSVDACS8g6g"
+     },
+     "top": {
+      "shape": [
+       23,
+       15
+      ],
+      "bits": "eNpjYICBD8wP2A/wN8gzyDHUMPxgBHPZG/gZEAAAvWoIDA=="
+     }
+    }
+   },
+   "triangles": 4004
+  },
+  "lampR": {
+   "contract": {
+    "id": "lampR",
+    "group": "part",
+    "label": "Right rear lamp",
+    "pivot": [
+     -0.94,
+     0.61,
+     -2.47
+    ],
+    "pivotUE": [
+     -247.0,
+     94.0,
+     61.0
+    ],
+    "fixing": "screws",
+    "drawn": "body",
+    "mass": 1.0,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      0.05,
+      0.0,
+      0.015
+     ],
+     [
+      -0.045,
+      0.0,
+      0.015
+     ]
+    ],
+    "on": [
+     "bed"
+    ],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "bed": true,
+    "tags": [
+     "black_metal",
+     "chrome",
+     "lamp_amber",
+     "lamp_red",
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.998,
+     0.568,
+     -2.4895
+    ],
+    "max": [
+     -0.875,
+     0.652,
+     -2.451
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.108,
+     -0.092,
+     -0.0695
+    ],
+    "hi": [
+     0.115,
+     0.092,
+     0.069
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       15,
+       19
+      ],
+      "bits": "eNpjYIABeQb+H4z/GewfsP9hQAUAVJ8ESQ=="
+     },
+     "front": {
+      "shape": [
+       23,
+       19
+      ],
+      "bits": "eNpjYICB+gP8Pxj/M9g/YP/D8L9B/gPzPzQhBiQAAMpFD98="
+     },
+     "top": {
+      "shape": [
+       23,
+       15
+      ],
+      "bits": "eNpjYIAAC4YPzA/YD/A3yDPYMdgw/GAEc9kb+BkQAADCqggk"
+     }
+    }
+   },
+   "triangles": 4004
+  },
+  "hitch": {
+   "contract": {
+    "id": "hitch",
+    "group": "part",
+    "label": "Ball coupling",
+    "pivot": [
+     -0.0,
+     0.5,
+     3.55
+    ],
+    "pivotUE": [
+     355.0,
+     0.0,
+     50.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 6,
+    "grip": [
+     -0.0,
+     0.08,
+     -0.05
+    ],
+    "bolts": [
+     [
+      0.03,
+      0.01,
+      -0.28
+     ],
+     [
+      0.03,
+      0.01,
+      -0.22
+     ],
+     [
+      -0.03,
+      0.01,
+      -0.28
+     ],
+     [
+      -0.03,
+      0.01,
+      -0.22
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.0621,
+     0.4208,
+     3.2136
+    ],
+    "max": [
+     0.0499,
+     0.618,
+     3.6053
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1121,
+     -0.1292,
+     -0.3864
+    ],
+    "hi": [
+     0.0999,
+     0.168,
+     0.1053
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       50,
+       31
+      ],
+      "bits": "eNptzLEJwzAUhOFfpHCpEbRCNtBK3kBvAs+TUp1XSCnIAk7ngNHzgUlh7INrHt89uCYbwY2Hw9AhbpBWnRco7ajXC4nrmfmfVTFjEI1q6kezJuUt8hJ56stI7I20VfKvUb4V/1jwWetJDIJxlx3HGTa4"
+     },
+     "front": {
+      "shape": [
+       22,
+       31
+      ],
+      "bits": "eNpjYMAEfAwMjP8fMDD//8DADqT5/x9nkP//j8H+/x+G+v8/GP7/KWAEUmDpfwxYAQCb2BXC"
+     },
+     "top": {
+      "shape": [
+       22,
+       50
+      ],
+      "bits": "eNpjYCAI7D8w1P///7+BQR5I/n/ADiJ/MILIf2CJ/w34JRrYfzAQAQCxdjKe"
+     }
+    }
+   },
+   "triangles": 328
+  },
+  "jockey": {
+   "contract": {
+    "id": "jockey",
+    "group": "part",
+    "label": "Jockey wheel",
+    "pivot": [
+     -0.24,
+     0.5,
+     3.05
+    ],
+    "pivotUE": [
+     305.0,
+     24.0,
+     50.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 7,
+    "grip": [
+     -0.0,
+     0.2,
+     -0.0
+    ],
+    "bolts": [
+     [
+      -0.04,
+      -0.005,
+      -0.0
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.3515,
+     0.0,
+     2.97
+    ],
+    "max": [
+     -0.17,
+     0.76,
+     3.13
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1615,
+     -0.55,
+     -0.13
+    ],
+    "hi": [
+     0.12,
+     0.31,
+     0.13
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       27,
+       87
+      ],
+      "bits": "eNpjYCAL8H+AM+t/wFiM/+FM5v9wBfwgJuP/A0Cm/H8oaGCwhzH/MNTDmD8YYKz/HxjhzAfMcEEGdrAN/x8ACXYwCbXhAIIJdxf7DwaqAQB2zkug"
+     },
+     "front": {
+      "shape": [
+       29,
+       87
+      ],
+      "bits": "eNpjYCAdMP6AM5k/wJn8D+BM+QNwpgVCWwGCiVDKeICB8X8DUPc/BuYGhv8wABSEAqA4jPmHgR3G/MHAD2MeYJCHMYHmALlAVQhH/UM46g+caY/wQP0HBrIBAMgSReE="
+     },
+     "top": {
+      "shape": [
+       29,
+       27
+      ],
+      "bits": "eNplicEJwCAUxSKFeil0BFfoAIKrOEpH+6M4gkcP4lOPpTmFBD4YRPAvZLjALXvgXK1xqzoNksyrIRFUSLYXglA4Oj8mj1wUlQ=="
+     }
+    }
+   },
+   "triangles": 1104
+  },
+  "winch": {
+   "contract": {
+    "id": "winch",
+    "group": "part",
+    "label": "Hand winch",
+    "pivot": [
+     0,
+     1.06,
+     2.64
+    ],
+    "pivotUE": [
+     264.0,
+     0,
+     106.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 14,
+    "grip": [
+     -0.17,
+     0.0,
+     -0.0
+    ],
+    "bolts": [
+     [
+      0.09,
+      -0.08,
+      0.069
+     ],
+     [
+      -0.09,
+      -0.08,
+      0.069
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": false,
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.16,
+     0.9605,
+     2.57
+    ],
+    "max": [
+     0.098,
+     1.1393,
+     2.7048
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.21,
+     -0.1495,
+     -0.12
+    ],
+    "hi": [
+     0.148,
+     0.1293,
+     0.1148
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       24,
+       29
+      ],
+      "bits": "eNpjYEAH7P//Mdj//8D4//8BfiCz/v8H5v//G+T//2AAiiAkG/j//wFKPgBKMmACAHswH9s="
+     },
+     "front": {
+      "shape": [
+       37,
+       29
+      ],
+      "bits": "eNpjYMAAjA8YGPiBdAUDA/MBBub/Dxjk/wPRH4b//x+wyf9hMKh/wNj8n4FH/gdDwv8DzOz/GCTsPzAc/N/Axo9L8vD/Bvb//xjs/39gwA4AwcMmUA=="
+     },
+     "top": {
+      "shape": [
+       37,
+       24
+      ],
+      "bits": "eNpjYEAFNgjE/P8AELH/f0A2YsAAAJNTKm0="
+     }
+    }
+   },
+   "triangles": 832
+  }
+ },
+ "outline": {
+  "lo": [
+   -1.1647,
+   -0.1,
+   -2.5895
+  ],
+  "hi": [
+   1.1647,
+   1.615,
+   3.7053
+  ],
+  "views": {
+   "side": {
+    "shape": [
+     630,
+     173
+    ],
+    "bits": "eNrtmrGO1DAQQGNZwqV/AMmfAZ1/i+qcP+B3rsMdJS0d6a4NQkKWCBniZHeR7Ye0x3JIB06xq52dm3kzGY+zcx6Gf+a6I+GrBEItE0idkAFZQWhkBqmXsRUqWUDVIkEQ9JXQVyRfK/qa0ddIiVkwMQQrHbbDdtgO22E7bIftsB22w3bYDvucYbUQrBOCDQKwm4EVDcyUF4D1ArB2U50IQDCC1OR6A6hhN8VPLazs19zgSwOrDuHS4EsDqw+hoGpC1UiqK6rOpFrCnlgr2FNYJexZVZob0MIKwRoh2ECw5whKWEewF6yJsAR9JfQVydeKcc0UVwnrnxMsZnZAWIOw/tYycFizCKsR1hLsJYm0QCtYgwvMEezZ7IxmRzK7DEQ7YTsZqB2kpsd9a1vX4JNQnzVCfdZTn1VCfVZhn7W4KQTaFLTQpuBwU0BYc/2m0GF3rFvKIHyGMvDyvYW1VLOKFti5vCNtVitugTPuayOpLqg6YZdC1YT9KNIK/+3WZbF1hRv7rOo72BPBcmbtrQ8yjyiDxzx1edzBENZgzTpcYIFgFS4wg8+zDrtBINgBu4HCh29NsBnhXdu6tLy97ZfCEUXfwTpsh+2wHbbDdtgO22E7bIftsB32KtgBYQ3CeoJVCGsRNhCsRljXYf8A7AeCXQPEIF8gBpN/ojcx+CXkGELxjTo+6TI6K6f8FNGFdMpPLGDj4XItYU/5KaI7Pqk9DJUusOPhModhpwvsKT9ZEAhWJ4J1kWBXgjWJYH2sJmbFFMUU0rmaFhVTFFUIl3piVox8QiGtB17FyMd929/u3O7mAvvx+JPdzYsz7Hp8HYpq9EcsthrvHbG0w7Xscobep4V6n5+g95mlHUxtr7FZYGmwqR1eRwUj8bV2dcCalRp1iNCoa1eDW7LpeoXle+TqNZrd6MJV9uDnKte5lrLFIgF7vefsF65Ctham0pXOd0XLVOZ6P7/gpEyAEhqEWqGZZxCYef6stghjzHJ1oy9zVEXzT7+x6SObgWW3MlZ3JcKp932VejqcoegcR1XXl5AnEGo8jO/ozMiAvgxh7WVwLSwaCDPCjgSL0eIJGYPR+oSwZMD+1XRRtGa50YBdn8TAL24Y5cCxgXS9ga+Y73tMFxkID+jrHquLDMjDSNX1Eqtrosy+x8y+Jilldngz/BfXD/wbX/g="
+   },
+   "front": {
+    "shape": [
+     234,
+     173
+    ],
+    "bits": "eNrtmD1OAzEQhW1ZwnRu6XwFTsBehRvQUgBeiYNwlISGDnEEtqPMShRZlMXD2pgkY79IkZKQ8DNdRtbsN5Pn8dhC/Bo7Rk7ZIq8dI+8Dch6dIm9Vo2/1aKkjKhcrIrDYEjWll4hKpybqABZRmZkk8jBAURozfKqEHRIoYVVY2oAEOGx0BOuQk8HOnZ5TJmt5mslqlmayPk+JcthFAIECdDDAvmAdgsWVDTEancOGGBEjk4HqZA4b9waSgUcy0C2SQVXL10Kzw94wdwBWXCFY9QJgha0ArHhDsPoJwIoztxNYgrC0PuwjhL1AsFMIO0Kw1wjWlrCaNJBBVWh2ofu+aCVIBqVmU9soYG1voWYdqqyCmrVQswi21VCzFYHKSrjBzCawNAawdsNuoGjDPrsIy2BdvbvKPkdY2bDK+k9YE3+f88q2lzHV5cpmaSfYLG0vmNMvw2YdO8Hyjp1kkHXsJIPsPxpgp+ETchYzJi4D8xw4dcc1exM5qzGrrJoGTul5Ze0ocJqWV/Y9crqaaVZPAqfquWYrFzhtwyq7fVi3CnajyjLvVmUwF+HpF+xsSbOy5prNuoGH3WAKu8EIta53uMEmcIOhE4zB5hvs4GBfISw6bk0PYV8gLJoNLDxuCc0G2pety7Vu3RPMlH123lQ9DLDOcSvpHvZZgacuPBvcwkHGokGmgYOMPsyp6yeNiN85fP/fwfZ+B0sYY3A9L6/iSAarruJh8Z7fDQyAXfHIMQgfmOqQ92T9FxmNn3TE37UPdbd3pw=="
+   },
+   "top": {
+    "shape": [
+     234,
+     630
+    ],
+    "bits": "eNrtnD1uGzEQhUksYHZWm8q8Qg4QYK/iYySNuV2OkaOErlLmCJartHTHgtjJUj+75FoQBM+TQdgzgAoKxID6uOS8mSWllJjYx7Cbs81Lu8z25Wzz0i6z3Z9tXtrlaHo417y0yzXQ2eGN6HQ85e5BqS5V36yap77LTbN91asnloWVO5438rU3w3S3ngaetzVjB0Wnm0a3EXSNPHXgBdtD0XVNP3VNo1NYdB0W3UbQCTpBJ+gEnaATdFdA13QiBtB1Gw9F1+MEe0b3FSfY8+/0uFwnD8jDcp2MzkHR6QRFZwISnS6XGR+dKZcZH50tlxkfnSNB90Z0BEVnsOgcFJ15AqKL6tv01G1R6FL3PH08qq6T7jT5W1hdh7aGihqt5bpTNhX1bMd1N7iw1LO56Igeyd/g0NEf0oRC9zfPrUkodFl5vSw7gGb/0vxJIHRj1kp22QGY6LaTu+SWHYC7102Cf4ShSzsR7Dxsr6PfpWznholutKVsZ6OLrpDtfHTPeXpR6L7TzzKpYKJ7/EdZ80cQOvMrZV4RhO7Oha5IyLjofhwWLipM1NmnA7kbQGFiF8eOo+OHibArIiQUusOgBgy6tM9dR9VFBLpwSIVtHh8fnZ8LMAGFbl+U8Ch0ak4tUOgOqYWg+2DoPHjBYva6sB9UBO11EbvXTQ71HLK5EdZWUYctTlwBkB9hNTTCerOLYLMm5uo6CxUnyoW8leAk8WBwum6SxGqZB4QktkXpGSKJo4JmE7iiU0dV0R6RiAGLTn31CoCLrtT+AHSufhfD3evqlydcdNU8wCIsrOgUkeewjsoaVXQK0HNYI/Qc1vqVmEPOAxudgh5hC9gjbB57+k9B0SVBJ+gEnaCTA7FtoZOTToJO0Ak6QSfoBJ0ciGWiw2b/YF1nWkb3qa7XuZafOrkP2wq6thOx/U3vvkbQ+9d3xE90eXiHC+yf6e7/Ff42QUxM7Cr2H7TuzmI="
+   }
+  }
+ },
+ "floatingBefore": []
+}

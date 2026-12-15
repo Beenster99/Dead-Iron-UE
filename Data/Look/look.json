@@ -97,13 +97,13 @@
    "name": "Cromarty Sixty",
    "about": "Drawbar low trailer for moving heavy machines"
   },
-  "kind:thane": {
-   "name": "Torridon Thane",
-   "about": "Tracked tank: steered by its two levers"
-  },
   "kind:boxtrailer": {
    "name": "Box trailer",
    "about": "Four-wheeled box trailer: hitch it to a truck's tow ball, open its rear doors to load it"
+  },
+  "kind:cartrailer": {
+   "name": "Car transporter",
+   "about": "Tilt-bed trailer for a car or small truck: pump the bed down, drive on, strap the wheels"
   },
   "kit:spanner": {
    "name": "Torque wrench",
@@ -660,6 +660,10 @@
   "prop:barrel_03": {
    "name": "Oil drum",
    "about": "A steel drum of oil"
+  },
+  "kind:gunner": {
+   "name": "Ranger",
+   "about": "Ex-army 4x4 cargo truck, the first truck: tough, slow and easy to fix"
   }
  }
 }

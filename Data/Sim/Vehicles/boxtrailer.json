@@ -62,11 +62,15 @@
   "lift": 0,
   "front": {
    "stiffness": 60000,
-   "damping": 2000
+   "damping": 2000,
+    "second": 0,
+    "secondFrom": 0
   },
   "rear": {
    "stiffness": 60000,
-   "damping": 2000
+   "damping": 2000,
+    "second": 0,
+    "secondFrom": 0
   },
   "bumpStiffness": 150000,
   "bumpDamping": 4000
@@ -302,8 +306,8 @@
   "frictionToCoolant": 0.33,
   "idleHeat": 2500,
   "design": {
-   "ambient": 30,
-   "temp": 100,
+   "ambient": 40,
+   "temp": 96,
    "refKw": 110
   },
   "air": {
@@ -324,8 +328,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -334,7 +339,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,

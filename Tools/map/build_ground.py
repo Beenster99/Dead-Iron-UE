@@ -419,35 +419,119 @@ def main():
         run = max(np.split(idx, np.where(np.diff(idx) > 1)[0] + 1), key=len)
         line = line[run]
         spec = WA["river" if ww == "river" else "stream"]
-        g = height_at(H, f, line[:, 0], line[:, 1])
         d = np.gradient(line, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
         nrm = np.stack([-d[:, 1], d[:, 0]], 1)
+        g = height_at(H, f, line[:, 0], line[:, 1])
         for o in (-3, -1.5, 1.5, 3):
             p = line + nrm * o
             g = np.minimum(g, height_at(H, f, p[:, 0], p[:, 1]))
-        g = np.minimum.accumulate(g)                      # downhill all the way (the map draws a burn downstream)
-        bed = g - spec["cut"]
         streams.append({"id": w["id"], "kind": "river" if ww == "river" else "stream", "line": line, "name": t.get("name", ""),
-                        "bed": bed, "water": bed + spec["depth"], "length": float(len(line))})
+                        "low": g, "length": float(len(line))})
+    # Downhill all the way (the map draws a burn downstream), along each river as one chain: a river the map
+    # draws as several lines end to end is levelled as one, so its water can't step where they meet. Narrow
+    # dips (under DIP_SPAN m along the line: a hole in the survey, a pool) are closed over first, so one low
+    # spot can't hold the water down for everything after it. (Until 9 Dec each line ran its own running
+    # minimum: Saddell Water's upper line hit a low spot and held its water flat, cut 6 m into the rising
+    # ground, for 150 m, and the next line began 6 m higher.)
+    DIP_SPAN = int(WA.get("dipSpan", 40))
+    nxt = {}
+    for a_, sa in enumerate(streams):
+        for b_, sb in enumerate(streams):
+            if a_ != b_ and sa["kind"] == sb["kind"] and sa["name"] and sa["name"] == sb["name"] and b_ not in nxt.values() \
+                    and np.hypot(*(sa["line"][-1] - sb["line"][0])) < 4.0:
+                nxt[a_] = b_
+                break
+    heads = [i for i in range(len(streams)) if i not in nxt.values()]
+    for h in heads:
+        chain = [h]
+        while chain[-1] in nxt and nxt[chain[-1]] not in chain:
+            chain.append(nxt[chain[-1]])
+        g = np.concatenate([streams[i]["low"] for i in chain])
+        if len(g) > 2 * DIP_SPAN:
+            # (A closing: the lowest of the highest within DIP_SPAN/2 either way fills dips narrower than DIP_SPAN.)
+            r_ = DIP_SPAN // 2
+            gp = np.pad(g, r_, mode="edge")
+            hi_ = np.max([gp[k:k + len(g)] for k in range(2 * r_ + 1)], axis=0)
+            hp = np.pad(hi_, r_, mode="edge")
+            g = np.min([hp[k:k + len(g)] for k in range(2 * r_ + 1)], axis=0)
+        # Each line runs downhill from where the last one left its water, unless that would cut more than
+        # chainCutMost m deeper than the line alone does: then the map's lines don't truly meet on the ground
+        # (a gorge's rim, a bridge in the survey) and the line keeps its own level. (9 Dec: carried through
+        # every joint, Torrisdale Water's mouth was cut 34 m and Ifferdale Burn's middle 10 m.)
+        out_, at = [], 0
+        for i in chain:
+            gi = g[at:at + len(streams[i]["line"])]
+            at += len(gi)
+            own = np.minimum.accumulate(gi)
+            if out_:
+                carried = np.minimum(own, out_[-1][-1])
+                if (own - carried).max() <= WA.get("chainCutMost", 5.0):
+                    own = carried
+            out_.append(own)
+        g = np.concatenate(out_)
+        held = np.concatenate([streams[i]["low"] for i in chain]) - g
+        if held.max() > 3.0:
+            j_ = int(np.argmax(held)); at_ = 0
+            for i in chain:
+                if j_ < at_ + len(streams[i]["line"]):
+                    p_ = streams[i]["line"][j_ - at_]
+                    break
+                at_ += len(streams[i]["line"])
+            log("  %s: water held %.1f m under the ground along it at (%.0f, %.0f)" % (
+                streams[h]["name"] or streams[h]["kind"], held.max(), p_[0], p_[1]))
+        at = 0
+        for i in chain:
+            s = streams[i]
+            n_ = len(s["line"])
+            spec = WA[s["kind"]]
+            s["bed"] = g[at:at + n_] - spec["cut"]
+            s["water"] = s["bed"] + spec["depth"]
+            at += n_
+            del s["low"]
 
     def carve(s, ease=None, keep=None):
         """Cut a burn's channel: the bed under its width, banks blended out (eased to `ease` m where given)."""
         spec = WA[s["kind"]]
         half = spec["width"] / 2
-        reach = half + max(spec["bank"], WA["fordBank"]) + 2
+        wide = spec.get("bankMost", spec["bank"])
+        reach = half + max(wide, WA["fordBank"]) + 2
         rs, cs, dist, along = near_line(f, s["line"], reach)
         if dist.size == 0:
             return rs, cs, dist
         bank = spec["bank"] if ease is None else spec["bank"] + (WA["fordBank"] - spec["bank"]) * ease[along]
+        if "bankSlope" in WA:
+            # Banks no steeper than bankSlope (a smoothstep is 1.5 times its mean slope at its middle): each
+            # cross-section's bank as wide as its height there needs, up to bankMost m. (Until 9 Dec every bank
+            # was cut over the same 5 m or 2.5 m: a third of the rivers' banks stood steeper than 45 degrees.)
+            top = np.zeros(len(s["line"]))
+            band = np.abs(dist - half - bank) <= 1.0          # (the height the old bank had to climb)
+            np.maximum.at(top, along[band], (H[rs, cs] - s["bed"][along])[band])
+            # (Not every cross-section has a cell in the band: the highest within 4 m each way, then eased.)
+            tp = np.pad(top, 4, mode="edge")
+            top = np.max([tp[k:k + len(top)] for k in range(9)], axis=0)
+            top = np.convolve(np.pad(top, 4, mode="edge"), np.ones(9) / 9, mode="valid")
+            need = np.clip(1.5 * top / WA["bankSlope"], 0, wide)
+            bank0 = bank
+            bank = np.maximum(bank, need[along])
         t = np.clip((dist - half) / bank, 0, 1)
         t = t * t * (3 - 2 * t)
         target = s["bed"][along] + (H[rs, cs] - s["bed"][along]) * t
+        if "bankSlope" in WA:
+            # (A gorge stays a gorge: the wider bank cuts at most bankCutMost m under what the old one did. The
+            # first run without this cut Torrisdale's gorge sides back by up to 26 m.)
+            t0 = np.clip((dist - half) / bank0, 0, 1)
+            t0 = t0 * t0 * (3 - 2 * t0)
+            # (Measured from the ground before any burn was cut, so a ford's second pass or two burns' banks
+            # meeting can't stack it: 4 to 6 m at fords and confluences until it was.)
+            h0 = H_uncut[rs, cs]
+            target = np.maximum(target, s["bed"][along] + (h0 - s["bed"][along]) * t0 - WA.get("bankCutMost", 2.0))
         new = np.minimum(H[rs, cs], target)
         if keep is not None:
             new = np.where(keep[rs, cs], H[rs, cs], new)
         H[rs, cs] = new
         return rs, cs, dist
 
+    H_uncut = H.copy()                           # (carve's gorge limit is measured from this)
     for s in streams:
         carve(s)
 
@@ -465,10 +549,31 @@ def main():
         k = int(spec["smooth"])
         prof = np.convolve(np.pad(prof, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="valid")
         w["profile"] = prof
-        rs, cs, dist, along = near_line(f, line, half + spec["shoulder"] + 6)
+        most = spec.get("shoulderMost", spec["shoulder"])
+        rs, cs, dist, along = near_line(f, line, half + most + 6)
         if dist.size == 0:
             continue
-        bl = np.clip(1 - (dist - half) / spec["shoulder"], 0, 1)
+        shoulder = spec["shoulder"]
+        if "batter" in spec:
+            # Cut and fill eased to no steeper than `batter`, each side of the way on its own: the shoulder as
+            # wide as the step from the way's level to the ground at its edge needs, up to shoulderMost m. (Until
+            # 9 Dec every shoulder was 3.5 m: on side-hill tracks a 2 m step over less than two cells, drawn as
+            # hard creases and sawtooth triangles along the way's edges.)
+            d_ = np.gradient(line, axis=0)
+            X_, Z_ = np.meshgrid(f.gx[cs], f.gz[rs])
+            side = ((X_ - line[along, 0]) * d_[along, 1] - (Z_ - line[along, 1]) * d_[along, 0]) > 0
+            key = along * 2 + side
+            step = np.zeros(2 * len(line))
+            band = (dist >= half + spec["shoulder"] - 1.0) & (dist <= half + spec["shoulder"] + 1.0)
+            np.maximum.at(step, key[band], np.abs(H[rs, cs] - prof[along])[band])
+            # (Not every cross-section has a cell in the band: the highest within 4 m each way, then a running
+            # mean over 9 m, so the shoulder's edge doesn't wander.)
+            for sd in (0, 1):
+                v = np.pad(step[sd::2], 4, mode="edge")
+                v = np.max([v[k:k + len(line)] for k in range(9)], axis=0)
+                step[sd::2] = np.convolve(np.pad(v, 4, mode="edge"), np.ones(9) / 9, mode="valid")
+            shoulder = np.clip(1.5 * step / spec["batter"], spec["shoulder"], most)[key]
+        bl = np.clip(1 - (dist - half) / shoulder, 0, 1)
         bl = bl * bl * (3 - 2 * bl)
         H[rs, cs] = H[rs, cs] * (1 - bl) + prof[along] * bl
         way_dist[rs, cs] = np.minimum(way_dist[rs, cs], dist)
@@ -574,6 +679,7 @@ def main():
             culverts.append(rec)
     # The burns cut again through their fords (banks eased) and under their bridges (not the deck).
     bed_mask = np.zeros((nz, nx), bool)
+    way_surface = (surface_cls == C["track"]) | (surface_cls == C["road"])
     for si, s in enumerate(streams):
         ease = np.zeros(len(s["line"]))
         kk = np.arange(len(s["line"]))
@@ -586,14 +692,27 @@ def main():
             if c["kind"] == "ford":
                 ease = np.maximum(ease, np.clip(1 - np.abs(kk - c["at_stream"]) / 16.0, 0, 1))
         culv = [c for c in crossings if c["stream"] == si and c["kind"] == "culvert"]
-        if cuts:
-            # (Not through its culverts: the track's embankment stays over the pipe; nor a bridge's ramps.)
-            keep = ramp_keep.copy()
+        if cuts or "batter" in T:
+            # (Not through its culverts: the track's embankment stays over the pipe, as long as the pipe; nor a
+            # bridge's ramps; nor the ways' own running surface. Every burn is cut again once the ways are
+            # graded: their fill is battered out up to shoulderMost m and would otherwise bury a burn's bed
+            # where a track runs alongside it (9 Dec: Allt na Beiste's bed raised 3.9 m) or past a culvert's ends.)
+            keep = ramp_keep | way_surface
+            for c in crossings:
+                if c["stream"] == si and c["kind"] in ("ford", "bridge"):
+                    # (A ford's track is cut through, as before: it runs down into the water; and the channel is
+                    # cut under a bridge's deck, its ramps kept. CI's map_test caught the decks over uncut beds.)
+                    r_ = WA["fordBank"] + 6 if c["kind"] == "ford" else 16.0
+                    rs, cs, dist, _ = near_line(f, np.array([[c["x"], c["z"]]]), r_)
+                    if dist.size:
+                        kp = keep[rs, cs]; kp &= ~(dist < r_) | ramp_keep[rs, cs]; keep[rs, cs] = kp
             for c in culv:
                 w = ways[c["way"]]
-                rs, cs, dist, _ = near_line(f, w["line"][max(0, int(c["at_way"]) - 12):int(c["at_way"]) + 13], 6)
+                sp = T if w["track"] else RD
+                rs, cs, dist, _ = near_line(f, w["line"][max(0, int(c["at_way"]) - 12):int(c["at_way"]) + 13], 6 + sp["shoulder"])
                 if dist.size:
-                    kp = keep[rs, cs]; kp |= dist < (T if w["track"] else RD)["width"] / 2 + 1.5; keep[rs, cs] = kp
+                    reach = sp["width"] / 2 + (sp["shoulder"] + 1 if "batter" in sp else 1.5)
+                    kp = keep[rs, cs]; kp |= dist < reach; keep[rs, cs] = kp
             carve(s, ease=ease, keep=keep)
         half = WA[s["kind"]]["width"] / 2
         rs, cs, dist, _ = near_line(f, s["line"], half + 1)
@@ -612,6 +731,29 @@ def main():
             ends.append(round(float(height_at(H, f, ex, ez)), 3))
         b["ends"] = ends
         b["deck"] = round(min(ends), 3)
+        lo_ = b["water"] + WA.get("deckClearMost", 0.5)
+        if b["deck"] < lo_:
+            # (Never down onto its water: the burn's second cut can take a ramp's end down with it. 9 Dec: the
+            # small-burn bridge at (-3371, 3404) came out 0.19 m over its water. The ramps rise to it again.)
+            # (Lifted at each end itself, along the deck's line, not the way's: a way can stop at its bridge, and
+            # its ramp cells then miss that end. The span's own cells, the channel under it, stay as they are.)
+            dx_, dz_ = b["dir"]
+            wd_ = b["width"] / 2
+            for sg in (-1, 1):
+                pts = np.array([[b["x"] + dx_ * sg * (b["span"] / 2 + t_), b["z"] + dz_ * sg * (b["span"] / 2 + t_)]
+                                for t_ in np.arange(0.0, 14.0, 1.0)])
+                rs, cs, dist, _ = near_line(f, pts, wd_ + 3)
+                if not dist.size:
+                    continue
+                X_, Z_ = np.meshgrid(f.gx[cs], f.gz[rs])
+                out_m = ((X_ - b["x"]) * dx_ + (Z_ - b["z"]) * dz_) * sg - b["span"] / 2   # metres past the span's end
+                ramp = np.clip(1 - (out_m - 1.5) / 12.0, 0, 1) * (out_m >= -2.0)   # (from the abutment, so the ends read whole)
+                wgt = ramp * np.clip(1 - (dist - wd_) / 3.0, 0, 1)
+                hh = H[rs, cs]
+                H[rs, cs] = np.maximum(hh, hh * (1 - wgt) + lo_ * wgt)
+            b["ends"] = [round(float(height_at(H, f, b["x"] + b["dir"][0] * sg * (b["span"] / 2 + 0.5),
+                                                b["z"] + b["dir"][1] * sg * (b["span"] / 2 + 0.5))), 3) for sg in (-1, 1)]
+            b["deck"] = round(min(b["ends"]), 3)
     log("%d burns and rivers cut in; %d crossings: %d fords, %d bridges, %d culverts" % (
         len(streams), len(crossings), len(fords), len(bridges), len(culverts)))
     # ---- 5. the sites: the yard's pad, the shieling's floor, the quarry ----

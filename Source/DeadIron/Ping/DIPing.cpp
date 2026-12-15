@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DIPlayerState.h"
+#include "Game/DISoundBank.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "Kismet/GameplayStatics.h"
@@ -43,7 +44,9 @@ void ADIPing::BeginPlay()
 
 void ADIPing::Chirp()
 {
-	// Two quick high notes at the spot (heard by everyone near enough), as a radio's call tone.
+	// Two quick high notes at the spot (heard by everyone near enough), as a radio's call tone: the soundscape's
+	// recording (Game/DISoundBank "ping"), the computed notes only if it isn't imported.
+	if (DISoundBank::Play(this, TEXT("ping"), GetActorLocation())) return;
 	const UDIRecoverySound::FThump T[] = {{1650.f, 0.35f, 0.06f}, {2200.f, 0.3f, 0.09f}};
 	float Seconds = 0.f;
 	UDIRecoverySound* S = UDIRecoverySound::NewBurst(this, MakeArrayView(T, 2), Seconds);

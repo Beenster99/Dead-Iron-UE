@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 563478,
+ "triangles": 565630,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -2029,6 +2029,111 @@
      1.9258
     ]
    }
+  },
+  {
+   "id": "towbar",
+   "group": "part",
+   "label": "Towbar and ball",
+   "file": "parts/towbar.glb",
+   "triangles": 3480,
+   "pivot": [
+    0.0,
+    0.505,
+    -1.8737
+   ],
+   "pivotUE": [
+    -187.37,
+    -0.0,
+    50.5
+   ],
+   "bounds": {
+    "min": [
+     -0.623,
+     0.3995,
+     -2.055
+    ],
+    "max": [
+     0.623,
+     0.56,
+     -1.8742
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    -0.1413
+   ],
+   "bolts": [
+    [
+     -0.57,
+     -0.075,
+     0.0
+    ],
+    [
+     -0.57,
+     0.025,
+     0.0
+    ],
+    [
+     0.57,
+     -0.075,
+     0.0
+    ],
+    [
+     0.57,
+     0.025,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "towbars",
+   "hiddenBy": [
+    "upg_rearWinch"
+   ]
   },
   {
    "id": "gearbox",
@@ -16162,27 +16267,27 @@
    "group": "part",
    "label": "Rear work lamps",
    "file": "parts/upg_workLamps.glb",
-   "triangles": 5572,
+   "triangles": 3048,
    "pivot": [
     0.0,
-    0.67,
-    -2.1736
+    1.951,
+    -1.732
    ],
    "pivotUE": [
-    -217.36,
+    -173.2,
     0.0,
-    67.0
+    195.1
    ],
    "bounds": {
     "min": [
-     -0.6089,
-     0.8335,
-     -2.2194
+     -0.645,
+     1.951,
+     -1.8039
     ],
     "max": [
-     0.6089,
-     1.0099,
-     -2.1
+     0.645,
+     2.1482,
+     -1.6772
     ]
    },
    "surfaces": [
@@ -16257,14 +16362,24 @@
    ],
    "bolts": [
     [
-     -0.33,
-     0.12,
-     -0.01
+     -0.625,
+     0.004,
+     0.0
     ],
     [
-     0.33,
-     0.12,
-     -0.01
+     -0.375,
+     0.004,
+     0.0
+    ],
+    [
+     0.375,
+     0.004,
+     0.0
+    ],
+    [
+     0.625,
+     0.004,
+     0.0
     ]
    ],
    "on": [],
@@ -16273,39 +16388,39 @@
    "addon": true,
    "upgrade": "workLamps",
    "point": "rear",
-   "pointLabel": "chassis rear",
+   "pointLabel": "roof rear",
    "price": 70,
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "about": "Two square work lamps on the roof's back edge, facing back and tipped down, on its work lamps switch: the ground behind it lit for hitching, winching and recovery in the dark. A trailer's follow its tug's switch.",
    "beams": [
     {
      "switch": "work",
      "yaw": 180,
-     "dip": 40,
+     "dip": 30,
      "lumens": 2000,
      "reach": 30,
      "inner": 40,
      "outer": 65,
      "at": [
-      -0.55,
-      0.94,
-      -2.2676
+      -0.5,
+      2.061,
+      -1.7787
      ]
     },
     {
      "switch": "work",
      "yaw": 180,
-     "dip": 40,
+     "dip": 30,
      "lumens": 2000,
      "reach": 30,
      "inner": 40,
      "outer": 65,
      "at": [
-      0.55,
-      0.94,
-      -2.2676
+      0.5,
+      2.061,
+      -1.7787
      ]
     }
    ]
@@ -19411,7 +19526,7 @@
  "cabRaised": 0.18,
  "cabRaisedOver": 1.55,
  "rebuild": {
-  "newMeshes": 193,
+  "newMeshes": 195,
   "oldMeshes": 0
  }
 }

@@ -8,7 +8,7 @@
 import { worksOf, dashPointOf } from '../../reference/dead-iron-64766a9/src/view/truck/works';
 import { SPECS } from '../../reference/dead-iron-64766a9/src/sim/specs';
 import { CONFIG } from '../../reference/dead-iron-64766a9/src/config';
-const KINDS = ['ranger', 'surveyor', 'carrier', 'drover', 'scout', 'wayfarer', 'colossus', 'sixty', 'thane'];
+const KINDS = ['ranger', 'surveyor', 'carrier', 'drover', 'scout', 'wayfarer', 'colossus', 'sixty'];  // (Dead Iron's Thane is not in the port: removed 14 Dec 2026)
 const round = (k: string, v: unknown) => (typeof v === 'number' ? Math.round(v * 10000) / 10000 : v);
 
 function works(): Record<string, unknown> {
@@ -34,16 +34,10 @@ function lever(at: { pivot: readonly number[]; length: number }): { at: V3; reac
   return { at: [at.pivot[0], at.pivot[1] + at.length, at.pivot[2]], reach: Math.max(0.06, at.length * Math.sin(0.35) + 0.03) };
 }
 
-// The port's own change to a seat: the Thane's driver's eye (her head out of her hatch in Dead Iron)
-// stands 8 cm under her hull's top plate in her exported model, which has no hatch cut in it, so the
-// eye would be in the plate or shut in the hull. It is lifted this much (m), his head and shoulders
-// out over the plate (SimTest/Cab checks it clears her by more than Unreal's 10 cm near plane).
-const EYE_LIFT: Record<string, number> = { thane: 0.4 };
-
 function cabs(): Record<string, unknown> {
   const out: Record<string, unknown> = {
     _note:
-      "Each kind's driving seat, from Dead Iron at 64766a9 (dumped by Tools/fix/dump_works.ts): eye is her driver's eye (CONFIG driverEye, the Thane's lifted 40 cm, out over her hull's top plate: EYE_LIFT; the passenger's is passengerEye), and controls are the cab's controls where they are clicked from the seat (src/view/truckView.ts places them from src/view/truck/works.ts): a dash switch at its face, a lever at its knob in the middle of its throw, each with a reach (m) round it. Design frame: metres, x right, y up from the ground, -z forward, origin midway between her axles. A kind with no seat (a trailer) has none.",
+      "Each kind's driving seat, from Dead Iron at 64766a9 (dumped by Tools/fix/dump_works.ts): eye is her driver's eye (CONFIG driverEye; the passenger's is passengerEye), and controls are the cab's controls where they are clicked from the seat (src/view/truckView.ts places them from src/view/truck/works.ts): a dash switch at its face, a lever at its knob in the middle of its throw, each with a reach (m) round it. Design frame: metres, x right, y up from the ground, -z forward, origin midway between her axles. A kind with no seat (a trailer) has none.",
   };
   for (const kind of KINDS) {
     const s = (SPECS as any)[kind];
@@ -78,7 +72,7 @@ function cabs(): Record<string, unknown> {
     if (!s.noWinch) floor('winch', 'Winch: back to WIND IN, forward to pay out (hold)', C.winch);
     if (s.ctis && C.ctis) floor('ctis', 'AIR (tyres): forward to let them DOWN, back to pump them UP (engine running), middle to hold', C.ctis);
     out[kind] = {
-      eye: [s.driverEye[0], s.driverEye[1] + (EYE_LIFT[kind] ?? 0), s.driverEye[2]],
+      eye: [s.driverEye[0], s.driverEye[1], s.driverEye[2]],
       passengerEye: s.passengerEye,
       steering: tracked ? null : { centre: C.steering.centre, tilt: C.steering.tilt, radius: C.steering.radius },
       dash: C.dash,

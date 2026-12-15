@@ -17,6 +17,10 @@ struct Json;
 struct SpringSpec
 {
 	double Stiffness = 0, Damping = 0;
+	// (15 Dec, 0.17.0: "the larger trucks seem to have too stiff suspension") Her leaf pack's second stage: soft
+	// for her own weight, and SecondFrom (m) closed past where she rests empty its shorter leaves come in, Second N/m
+	// more, to carry a load without sitting on her bump stops. 0: none.
+	double Second = 0, SecondFrom = 0;
 };
 
 struct AxleSpec
@@ -58,6 +62,10 @@ struct VehicleSpec
 		double Lift = 0;
 		SpringSpec Front, Rear;
 		double BumpStiffness = 0, BumpDamping = 0;
+		// (15 Dec, 0.17.0) Her rebound straps: a wheel hangs at full droop at this spring length (Lift included),
+		// short of MaxLength, where her soft springs would still push (they're preloaded there). 0: at MaxLength.
+		double Hang = 0;
+		double HangLength() const { return Hang > 0 && Hang < MaxLength ? Hang : MaxLength; }
 	} Suspension;
 	struct
 	{
@@ -94,7 +102,24 @@ struct VehicleSpec
 			struct { double LowVolts = 20, NoVolts = 15, Fires = 0.35; } Spark;
 			struct { double ColdBelow = 0.5, ColdFire = 2.4, RichSmoke = 0.5, RichMiss = 0.25, ColdEven = 0.3, ColdThin = 1.5; } Choke;
 			struct { double Refill = 0.3, GumFill = 0.25, GumMiss = 0.55, GumClears = 1800; } Carb;
+			// (Engine plan E5, 14 Dec 2026) Pumping the accelerator to start (Starting.inl, Docs/Starting.md): the neat fuel
+			// standing in her cylinders and manifold, `Wet` (SystemsState), against what she needs to catch. A full
+			// stroke of the pedal squirts Shot; the pedal held while cranking adds Hold a second; cranking draws Draw
+			// a second through the carburettor (ChokeDraw times as much with the choke out) and burns Burn x Wet off
+			// (FloodBurn once she is flooded and her plugs are wet: slow), all at the speed of a healthy crank
+			// (CrankRef rpm); standing, it evaporates over Evap s. She needs NeedCold cold, NeedWarm warm; under
+			// Lean x need she is too thin to catch, over Flood x need she is flooded and will not fire.
+			struct
+			{
+				bool On = true;
+				double Shot = 0.8, Hold = 1.2, Draw = 1.0, ChokeDraw = 2.5, Burn = 1.0, FloodBurn = 0.12, CrankRef = 165, Evap = 45;
+				double NeedCold = 2.5, NeedWarm = 1.0, Lean = 0.55, Flood = 1.9;
+			} Pump;
 		} Ignition;
+		// (E5) A cold DIESEL cranked with the pedal partly down gets the extra fuel she wants and fires sooner, up to
+		// Help less of the turning speed she needs at Upto of the pedal; past RoughAbove it is too much: she catches
+		// rough and hunting (Rough), smoking white, but she does not flood.
+		struct { double Help = 0.15, Upto = 0.4, RoughAbove = 0.6, Rough = 0.6; } ColdThrottle;
 		// A diesel's glow plugs (Dead Iron UE, Docs/SparkPlugs.md): one per cylinder, a part `glow<n>`.
 		// While her engine is cold a cylinder whose glow plug is burnt out or missing misses ColdMiss more
 		// of the time, and with all of them dead she must turn ColdFire times faster to catch (her
@@ -137,7 +162,7 @@ struct VehicleSpec
 		double DesignAmbient = 0, DesignTemp = 1, DesignRefKw = 1;
 		double AirRamFull = 1, AirPower = 1, LabourPower = 0, LabourMost = 1;
 		double Worn = 0, WornShare = 0, OilShare = 0, OldOilFriction = 0, Clogged = 0, StoppedUa = 0;
-		double Thermostat0 = 0, Thermostat1 = 1, LevelPower = 1, BoilAt = 0, BoilOff = 0, Derate0 = 0, Derate1 = 1, DerateTo = 1;
+		double Thermostat0 = 0, Thermostat1 = 1, LevelPower = 1, BoilAt = 0, VentAt = 0, BoilOff = 0, Derate0 = 0, Derate1 = 1, DerateTo = 1;
 		double SeizeAt = 0, RestartBelow = 0, LeakCold = 0, LeakHot = 0;
 		// (Dead Iron UE, vehicle upgrades: her radiator's share of the one sized for her engine; 1 as she
 		// comes, more with an auxiliary radiator or an oil cooler.)
@@ -166,6 +191,14 @@ struct VehicleSpec
 	{
 		std::vector<double> Gears; // R, N, then the forward gears
 		double LowRange = 1, Axle = 1;
+		// (Engine plan E4, 14 Dec 2026, Shift.inl) A change of gear as these trucks really make it: clutch down, out
+		// of gear, the lever through the gate, into the next, clutch up. ShiftTime: the whole change, s (0: at
+		// once, as Dead Iron's). Synchro: her gearbox has synchromesh (the light trucks); without it (the heavy
+		// ones) a gear only goes in once its shafts have slowed, NoSynchroWait of ShiftTime out of gear, and a
+		// change rushed or made with the clutch in grinds (with a clutch the player works).
+		double ShiftTime = 0;
+		bool Synchro = true;
+		double NoSynchroWait = 0.45;
 	} Gearbox;
 	bool DiffLockFront = false;
 	struct
@@ -243,6 +276,9 @@ struct SimWorld
 	{
 		double MuLoss = 0, SlipPeakSoft = 0, AnglePeakSoft = 0, StaticSink = 0, MaxSink = 1, DigRate = 0, DigFrom = 0, RecoverLength = 1;
 		double DragSoft = 0, DragSink = 0, DragSpeed = 0, ChurnSoft = 0, ChurnSink = 0;
+		// (15 Dec) The ground's give: from GiveFrom softness (none) to GiveFull (all) the mud's drag and churn come in;
+		// firmer, a rut is pressed into packed ground and rolls like it. GiveFull 0: always all (Dead Iron's).
+		double GiveFrom = 0, GiveFull = 0;
 		// Deep mud (Sim/Ground/MudContact.h; only where the dig map keeps deep mud): how much deeper than
 		// MaxSink a wheel can sink in bog (softness from DeepFrom up), but no further than DeepHub of its
 		// radius; and how much of the loose mud heaped in front of a wheel counts as ground to plough.

@@ -7,6 +7,7 @@
 #include "Weather/DIWeatherFx.h"
 #include "Weather/Snow.h"
 #include "Weather/DIWeatherTest.h"
+#include "Weather/DIRainDrive.h"
 #include "Weather/DIRainProfile.h"
 #include "Weather/Torque/SkyModel.h"
 #include "Camera/PlayerCameraManager.h"
@@ -157,6 +158,7 @@ void ADIWeather::BeginPlay()
 	ApplySky();
 	ADIWeatherTest::StartIfAsked(GetWorld());   // (-DIRainTest: the rain and snow's hands-off check)
 	ADIRainProfile::StartIfAsked(GetWorld());   // (-DIRainProfile=cab|out: the rain's frame cost, measured)
+	ADIRainDrive::StartIfAsked(GetWorld());     // (-DIRainDrive=<folder>: pictures of the rain from a truck at rest and at speed)
 }
 
 void ADIWeather::EndPlay(const EEndPlayReason::Type Reason)
@@ -396,6 +398,7 @@ void ADIWeather::ToRep()
 	Rep.Snow[5] = (float)W.Slush;
 	Rep.Snow[6] = (float)W.Ice;
 	Rep.Snow[7] = (float)W.Chill;
+	for (int32 I = 0; I < 5; ++I) Rep.Frost[I] = (float)W.Frost[I];
 }
 
 void ADIWeather::FromRep()
@@ -414,6 +417,7 @@ void ADIWeather::FromRep()
 	W.Slush = Rep.Snow[5];
 	W.Ice = Rep.Snow[6];
 	W.Chill = Rep.Snow[7];
+	for (int32 I = 0; I < 5; ++I) W.Frost[I] = Rep.Frost[I];
 	bHaveState = !W.Spells.empty();
 }
 

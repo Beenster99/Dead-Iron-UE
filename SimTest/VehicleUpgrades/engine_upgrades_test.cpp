@@ -30,7 +30,7 @@ using namespace DeadIronSim;
 namespace
 {
 constexpr double Dt = 1.0 / 240;
-static const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
+static const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "boxtrailer"};
 static const char* V2[] = {"pumpTune", "turboKit", "auxRadiator", "oilCooler", "longRangeTank", "jerryRack", "secondBattery", "bigDynamo",
 						   "coldStart", "waterTrap", "breathers", "stackExhaust"};
 
@@ -189,7 +189,7 @@ int main()
 			if (!P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json")) continue;
 			DeadIronWorkshop::Register R;
 			R.LoadFile(std::string("Data/Vehicles/") + K + "/vehicle.json");
-			const bool bEngine = R.Find("engine") != nullptr || std::string(K) == "thane";
+			const bool bEngine = R.Find("engine") != nullptr;
 			int Takes = 0;
 			for (const char* Id : V2)
 			{

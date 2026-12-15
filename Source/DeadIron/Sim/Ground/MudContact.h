@@ -255,11 +255,25 @@ inline void Peaks(const SimWorld& W, const IDig* Dig, const FWheel& In, double T
  * spin). `Rolling` is the tyre's own rolling coefficient (let-down drag and a bare road wheel's in it).
  * (A track presses the ground far less hard than a tyre, so soft ground costs it less: by the root of its spread.)
  */
+/**
+ * How much the ground gives, 0..1: none on packed earth and gravel (a laden truck presses ruts a few cm into it
+ * and rolls on as on a firm road), all from GiveFull softness up (mud that heaps and drags). 0.17.0, the person:
+ * "the friction might be too strong on the ground ... the Carrier grinds to a halt" in a gear change on a road,
+ * whose packed soil (0.2, EstateGround::WaySoil) dragged at 1.4 m/s2, like loose sand.
+ */
+inline double Give(const SimWorld& W, double Soft)
+{
+	const auto& M = W.Mud;
+	if (M.GiveFull <= M.GiveFrom) return 1.0;
+	const double X = Clamp((Soft - M.GiveFrom) / (M.GiveFull - M.GiveFrom), 0, 1);
+	return X * X * (3 - 2 * X);
+}
+
 inline double Churn(const SimWorld& W, const FWheel& In, double Rolling, double TrackSpread, const FContact& C)
 {
 	const auto& M = W.Mud;
 	const double Lighter = In.Tracked ? 1 / std::sqrt(TrackSpread) : 1;
-	return In.Load * In.Radius * (Rolling + M.ChurnSoft * C.Soft * Lighter + (M.ChurnSink * C.Plough) / M.MaxSink);
+	return In.Load * In.Radius * (Rolling + Give(W, C.Soft) * (M.ChurnSoft * C.Soft * Lighter + (M.ChurnSink * C.Plough) / M.MaxSink));
 }
 
 /**
@@ -271,7 +285,7 @@ inline double Drag(const SimWorld& W, const FWheel& In, double TrackSpread, cons
 {
 	const auto& M = W.Mud;
 	const double R = In.Radius;
-	double D = In.Load * ((M.DragSoft * C.Soft) / (In.Tracked ? std::sqrt(TrackSpread) : 1) + (M.DragSink * C.Plough) / M.MaxSink) * (1 + M.DragSpeed * std::fabs(In.Vx));
+	double D = Give(W, C.Soft) * In.Load * ((M.DragSoft * C.Soft) / (In.Tracked ? std::sqrt(TrackSpread) : 1) + (M.DragSink * C.Plough) / M.MaxSink) * (1 + M.DragSpeed * std::fabs(In.Vx));
 	if (C.Pit > 0)
 	{
 		const auto& SO = M.Turf;

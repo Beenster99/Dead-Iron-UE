@@ -290,6 +290,9 @@ with the clip before it goes to every part:
 Rust, bare steel, primer and paint are all one material on the part's own paint slots, never layers of
 geometry. The wet coat while spraying is an overlay material on the same mesh (Torque Shed's
 `M_SprayCoat`), drawn only on the sprayer's machine for the length of the job.
+On a part with a fine work mask the overlay is hidden for blasting, priming and painting alike: the mask
+draws the work, and the overlay's coarser coat only drew a glossy, silvery halo past its edge (0.16.0
+feedback). Primer's overlay is never wet-glossy (it dries dead matt).
 
 ## Tests
 
@@ -523,6 +526,8 @@ sound"), not Dead Iron's bolt drop.
 
 A part's finish also carries how far it has rusted through (`Holes`) and its dents with their chipped paint;
 the rust is drawn by Dead Iron's rust field rather than a uniform patch. See [Condition.md](Condition.md).
+
+**Drawing (8 Dec 2026):** the blaster, the guns and the oil can are now the hand-authored Niagara systems `NS_DIBlast`, `NS_DIPaintSpray` and `NS_DIOilSpray` (Docs/WorkshopFx.md); the washer jet is separate.
 
 ## 0.13.0 playtest polish (9 Dec 2026)
 

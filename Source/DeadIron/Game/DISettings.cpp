@@ -100,11 +100,11 @@ bool FDISettings::IsMenuTest()
 	X(Int, Quality) X(Bool, bPerformance) X(Int, WindowMode) X(Int, Monitor) X(Int, Upscaler) X(Int, UpscaleMode) X(Bool, bHold60) \
 	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Bool, bRayRecon) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
-	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
+	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) X(Bool, bScannedPlants) \
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) X(Bool, bLightGlare) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
-	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, Economy) X(Bool, bShowPrompts) \
+	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, Economy) X(Bool, bShowPrompts) X(Int, ClutchMode) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
 	X(String, Name) X(Int, Colour)
 
@@ -345,6 +345,8 @@ void FDISettings::Apply(UWorld* InWorld) const
 		SetCVar(TEXT("di.FoliageCull"), FMath::Max(Dist, 0.4f));
 		SetCVar(TEXT("di.TreeNearScale"), FMath::Max(Dist, 0.4f));
 	}
+	// Photo-scanned trees and ground plants, or the game's own (Map/DIFoliage, Map/DIFoliageCover: live).
+	SetCVar(TEXT("di.ScannedPlants"), bScannedPlants ? 1 : 0);
 	if (Fog >= 0)
 	{
 		SetCVar(TEXT("r.VolumetricFog"), Fog > 0 ? 1 : 0, ECVF_SetByScalability);
@@ -385,7 +387,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 			// Unreal's plain one, at its own strength, times the setting; and the lens flare's ghost rings.
 			const float GlareOwn = DIGlare::Apply(P, bLightGlare && Bloom >= 0.005f, bLensFlares);
 			P.bOverride_BloomIntensity = true;
-			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * FMath::Clamp(Bloom, 0.0f, 2.0f);
+			// (0.16.0) Below the usual, squared: the eye reads glare by its log, so half the spread looked nearly the
+			// same ("I turned bloom down and it's still bloomy"); 0.5 now spreads a quarter, 0.3 a tenth.
+			const float BloomK = FMath::Clamp(Bloom, 0.0f, 2.0f);
+			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * (BloomK <= 1.0f ? BloomK * BloomK : BloomK);
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;

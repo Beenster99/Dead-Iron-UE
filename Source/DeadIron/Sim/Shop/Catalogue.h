@@ -23,6 +23,10 @@ namespace DeadIronSim
 {
 struct Json;
 }
+namespace DeadIronLoop
+{
+struct ScarcityTuning;
+}
 
 namespace DeadIronShop
 {
@@ -84,12 +88,26 @@ struct Item
 	// Kit: its Data/Kit/items.json id. A consumable: the kit thing it comes as ("" if none), the tool
 	// it feeds, what is in a pack, and its spray colour or coat.
 	std::string KitId, Tool, Pack, Unit, For, Coat;
+	// Shed equipment on the Kit aisle that is its own machine, not a thing of the kit: the shed's
+	// order sheet offer it stands (Sim/Shed/Orders.h, "crane" for the engine crane). Ordered through
+	// UDIShedSubsystem::HostOrderIn, which charges its own price (Data/Contracts/prices.json).
+	std::string Stands;
 	double Amount = 0;
 	int Colour = -1;
 	// A consumable that goes on the shed's shelf of supplies (Shop/Supplies.h) and not into the hands:
 	// primer, a colour, a top coat. Shelf is its name there ("primer", "paint7").
 	bool bShelf = false;
 	std::string Shelf;
+
+	// (Game loop L3, Docs/RestoreOrBreak.md) A big part (an engine, a gearbox, an axle, a cab or body panel,
+	// glass), and whether it is scarce: big, of a kind that isn't common (Sim/Loop/Scarcity.h). A scarce part
+	// costs its Premium over the list in every grade, the makers have one on NewIn of days, Mr Hughes's
+	// chances are times ReconBy and UsedBy, and one not in today comes to order in OrderDays shop days.
+	// Supply: the book's words ("hard to come by"). Set by Catalogue::SetScarcity; as below without it.
+	bool bBig = false, bScarce = false;
+	double Premium = 1, NewIn = 1, ReconBy = 1, UsedBy = 1;
+	int OrderDays = 0;
+	std::string Supply;
 };
 
 struct Group
@@ -186,17 +204,31 @@ public:
 	// What comes back for one put back unused (all of what was paid).
 	int RefundFor(const Line& L) const;
 
+	// The book shows only what the team has discovered (new vehicles plan N0b, Docs/Discovery.md): the
+	// kinds it leaves out on this machine. Their parts are not listed (looked up or browsed), their chapter
+	// is not in the contents and they are not in ShownKinds. Kinds() still names every kind; Find and
+	// ForPlace still find their parts (a wreck's value, a part already in the yard). Empty: all shown.
+	void Hide(const std::vector<std::string>& Kinds) { HiddenKinds = Kinds; }
+	bool Hidden(const std::string& Kind) const;
+	std::vector<std::pair<std::string, std::string>> ShownKinds() const;
+
 	double Scale() const { return PriceScale; }
 	// Every price on an Economy level (Contracts/Economy.h): list price times Prices, fuel times Fuel as
 	// well, to the nearest pound, never under one. 1, 1 puts the list prices back.
 	void Reprice(double Prices, double Fuel);
+	// (Game loop L3) Marks every part big or scarce by those rules, and prices it again with its premium.
+	void SetScarcity(const DeadIronLoop::ScarcityTuning& T);
+	// What it costs new without its scarcity's premium (what Mr Hughes pays on).
+	static int ListOf(const Item& I);
 
 private:
 	std::vector<Item> Items;
 	std::map<std::string, size_t> BySku;
 	std::vector<std::pair<std::string, std::string>> KindList;
+	std::vector<std::string> HiddenKinds;
 	std::vector<Group> PartGroups, KitGroups, UpgradeGroups;
 	double PriceScale = 1, Recon = 0.45, Used = 0.25;
+	double LastPrices = 1, LastFuel = 1;
 };
 
 // (V6) Why an item is not sold to a team whose contracts are open to TierOpen ("" if it is).

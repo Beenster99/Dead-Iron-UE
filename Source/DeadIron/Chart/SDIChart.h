@@ -10,9 +10,15 @@
 // live jobs: a CB call's words, Call back (another clue, a little less pay), Take a bearing (from a cab
 // away from the yard), Take it (answer and take the job); a board card's or chance job's place.
 // Keyboard and pad: Up/Down move between buttons, Enter or A presses, M, B or Esc closes.
+//
+// The grid is the map's real Ordnance Survey National Grid (Sim/Chart/Grid): kilometre lines numbered on
+// the edges as on an OS sheet, 100 m lines as you zoom in, the grid reference under the pointer and where
+// you stand. Measure turns clicks into a ruler (yours only, not the team's): each click pencils a point,
+// each leg shows its length and bearing, the whole line its length, right click takes the last point off.
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Chart/Grid.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -40,6 +46,15 @@ public:
 	// Centre the view on a place (sim metres), at a zoom (1: the whole estate).
 	void LookAt(double X, double Z, double Zoom);
 	void ZoomBy(double Factor);
+	virtual void OnMouseLeave(const FPointerEvent& MouseEvent) override;
+
+	// The ruler: clicks pencil its points instead of crosses while measuring.
+	void SetMeasuring(bool bOn) { bMeasure = bOn; }
+	bool IsMeasuring() const { return bMeasure; }
+	void ClearRuler() { Ruler.Clear(); }
+	void RulerFromMe();
+	// "Pointer NR 7412 3205" and "Ruler 1.24 km (0.77 mi), 2 legs" for the line under the map.
+	FString ReadoutText() const;
 
 private:
 	TWeakObjectPtr<UDIRadioHands> Hands;
@@ -48,6 +63,11 @@ private:
 	bool bDown = false, bDragged = false;
 	FVector2D DownAt = FVector2D::ZeroVector, LastAt = FVector2D::ZeroVector;
 	mutable FSlateBrush Sheet;
+	DeadIronChart::Ruler Ruler;
+	bool bMeasure = false;
+	bool bHover = false;
+	FVector2D HoverAt = FVector2D::ZeroVector, ViewSize = FVector2D(760.0, 760.0);
+	const DeadIronChart::Grid* MapGrid() const;
 
 	FVector2D ToLocal(double X, double Z, const FVector2D& Size) const;
 	void ToSim(const FVector2D& Local, const FVector2D& Size, double& X, double& Z) const;
@@ -70,7 +90,7 @@ private:
 	TWeakObjectPtr<UDIRadioHands> Hands;
 	TSharedPtr<SDIChartView> View;
 	TSharedPtr<SVerticalBox> List;
-	TSharedPtr<STextBlock> CompassText, SetText, SaidText;
+	TSharedPtr<STextBlock> CompassText, WhereText, SetText, SaidText, ReadoutText, HintText, MeasureLabel;
 	int32 Shown = -1;
 	// Another area's page open in place of the jobs (Radio/DIRadioPages.h), or none.
 	FName OpenPage;

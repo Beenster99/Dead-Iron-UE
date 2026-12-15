@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "simtest.h"
+#include "dead_iron_springs.h"
 #include "Ground/DigMap.h"
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
@@ -32,10 +33,8 @@ using namespace DeadIronSim;
 
 namespace
 {
-const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
-const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond",
-							  // (The Thane on her tracks: Tools/vehicle_sim/record_tracks.rec.ts.)
-							  "thane_settle", "thane_straight", "thane_pivot", "thane_levers", "thane_reverse", "thane_soft", "thane_grass_pivot", "thane_thrown", "thane_slack_throw", "thane_seized"};
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus"};
+const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond"};
 
 // How close she must stay to Dead Iron's own truck (the worst over the whole trace).
 struct Tolerance
@@ -145,7 +144,21 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	// (Dead Iron's Scout was a diesel when these were recorded; Dead Iron UE's is its petrol four
 	// (Docs/SparkPlugs.md), so her traces run on the diesel she was: SimTest/Vehicle/data/scout_diesel.json.)
 	const std::string SpecPath = Kind == "scout" ? std::string("SimTest/Vehicle/data/scout_diesel.json") : "Data/Sim/Vehicles/" + Kind + ".json";
-	if (!SIMTEST_CHECK(VehicleSpec::LoadFile(SpecPath, Spec, &Err), ("spec loads " + Err).c_str())) return false;
+	// (Dead Iron's radiators were sized for 100 C at full power on a 30 C day; Dead Iron UE's, since the 0.15.1
+	// playtest, for 96 C on a 40 C day (SimTest/Cooling). Her traces run on Dead Iron's.)
+	Json SpecJ;
+	if (!SIMTEST_CHECK(Json::ParseFile(SpecPath, SpecJ, &Err), ("spec loads " + Err).c_str())) return false;
+	if (Json* Co = SpecJ.O.count("cooling") ? &SpecJ.O["cooling"] : nullptr)
+		if (Co->O.count("design"))
+		{
+			Co->O["design"].O["ambient"].N = 30;
+			Co->O["design"].O["temp"].N = 100;
+		}
+	if (!SIMTEST_CHECK(Spec.FromJson(SpecJ, &Err), ("spec loads " + Err).c_str())) return false;
+	// (Dead Iron's gears went in the instant the lever moved; Dead Iron UE's take their time (engine plan E4,
+	// Shift.inl). Her traces run on Dead Iron's.)
+	Spec.Gearbox.ShiftTime = 0;
+	DeadIronSprings(Spec);
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
 	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);
@@ -296,6 +309,8 @@ int main(int argc, char** argv)
 	SIMTEST_SECTION("Tuning (Data/Sim/Vehicles)");
 	SimWorld World;
 	SIMTEST_CHECK(SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", World, &Err), ("the world's numbers load " + Err).c_str());
+	// (Dead Iron's traces: its ground always gave, firm or soft; the game's give, MudContact::Give, is SimTest/Coast's.)
+	World.Mud.GiveFrom = World.Mud.GiveFull = 0;
 	for (const char* K : Kinds)
 	{
 		VehicleSpec S;
@@ -352,6 +367,7 @@ int main(int argc, char** argv)
 		SIMTEST_SECTION("Deterministic, and cheap");
 		VehicleSpec Spec;
 		VehicleSpec::LoadFile("Data/Sim/Vehicles/ranger.json", Spec, &Err);
+		DeadIronSprings(Spec); // (Dead Iron's numbers below were recorded on its springs.)
 		TruckSim Sim(Spec, World);
 		auto Drive = [&](TruckState& t, int Ticks) {
 			for (int Tick = 0; Tick < Ticks; Tick++)

@@ -10,6 +10,7 @@
 #include "Map/EstateGround.h"
 #include "Map/GroundMesher.h"
 #include "Map/MapPack.h"
+#include "Vehicle/SimJson.h"
 #include "simtest.h"
 
 using namespace DeadIronSim;
@@ -36,6 +37,14 @@ int main(int argc, char** argv)
 	SIMTEST_CHECK(Ok, ("the ground loads " + Err).c_str());
 	if (!Ok) return SimTest::Finish("baked_pack_check");
 	SIMTEST_CHECK(G.Nx == 2001 && G.Nz == 2001 && G.Cell() == 2.0, "4 km on the 2 m grid");
+	// Its ways start worn (Sim/Map/WornWays, Docs/Ground.md "Worn ways"), as the estate's do.
+	{
+		Json Fe;
+		const Json* Ws = Json::ParseFile(Dir + "/features.json", Fe, nullptr) ? Fe.Get("ways") : nullptr;
+		const int Ways = Ws ? int(Ws->A.size()) : 0;
+		std::printf("  %d ways, %d worn in\n", Ways, G.Worn.WayCount());
+		SIMTEST_CHECK(Ways == 0 || G.Worn.WayCount() > 0, "a baked map's ways are worn in too");
+	}
 	double Lo = 1e9, Hi = -1e9;
 	bool Finite = true;
 	for (int J = 0; J < G.Nz; J += 7)

@@ -10,6 +10,11 @@
 //   - a rough engine (air in the fuel, cold) drops beats: her voice dips as the model misses.
 // So starting, catching, running up, lugging and stalling all come out of the model.
 //
+// (11 Dec 2026) Every truck's engine now comes from the person's own recordings (an LR101 and their Scout,
+// Data/Sounds/Engines/engines.json, Sim/TruckSound/RecordedEngine): her kind plays one of the two sets at its own depth,
+// louder up the revs, the starter's turn at the model's cranking speed (a flat battery labours), a catch for her coolant,
+// knock and tap well behind, and every start a little different. Where those sounds aren't imported she plays as before.
+//
 // If a MetaSound source is at /Game/Fix/Sounds/MS_Engine (the editor script builds one where the
 // engine's MetaSound builder is available), it plays instead, given the same model numbers as
 // parameters each frame: Rpm, Rack, Cranking, Running, Rough, Temp, IdleRpm (floats).
@@ -19,6 +24,7 @@
 #include "Components/SceneComponent.h"
 #include "Fix/DIFixTypes.h"
 #include "Sim/TruckSound/Reach.h"
+#include "Sim/TruckSound/RecordedEngine.h"
 #include "Sim/V3/EngineBed.h"
 #include "DIEngineAudio.generated.h"
 
@@ -45,6 +51,8 @@ public:
 	void OnTruckEvents(int32 Events);
 	// Her gear lever moved (Mag 0.4 into neutral, 1 into a gear): one of the recorded clunks.
 	void PlayGear(float Mag);
+	// (Engine plan E6) A gear grinding (EvCrunch).
+	void PlayGrind();
 	// Her computed pipes are playing over these (TruckSound/DITruckSound): the recordings then lie under them,
 	// quieter (Dead Iron's "blend", config.audio.engine.pipes.loops and .roar), and fade above their top speed.
 	void SetPiped(bool bOn) { bPiped = bOn; }
@@ -56,12 +64,26 @@ public:
 	// are imported, each two-headed where the file says, with the governor's wander at speed; its computed pipes then
 	// stay quiet (IsSampleLed). Not imported, or off: the usual loops. Starter, clunk and load layer are every truck's.
 	void SetV3(bool bOn);
+	// (11 Dec 2026) Her kind (Data/Sim/Vehicles/<Kind>.json) and her governed top revs: her engine from the person's own
+	// recordings where engines.json has her kind and its sounds are imported (the V3 pilot keeps its own). A change
+	// builds her voices again at the next frame.
+	void SetRecorded(const FString& Kind, float MaxRpm);
+	// Data/Sounds/Engines/engines.json, read once (empty if missing or bad).
+	static const DeadIronSim::RecordedEngines& Recorded();
 	bool IsSampleLed() const { return bBedOn; }
+	// Her engine is playing from a grain bank (engine cycles of a real recording) now.
+	bool IsGranular() const { return Gran != nullptr; }
+	// A beat was dropped this frame (a misfire heard): her exhaust coughs on it.
+	bool MissedNow() const { return bMissedNow; }
 	// Data/V3/audio.json, read once (an empty bed if missing or bad).
 	static const DeadIronV3::Bed& V3Bed();
 
 	// A sound of /Game/Fix/Sounds or /Game/Workshop/Sounds by name (null if not imported).
 	static USoundBase* SoundOf(const TCHAR* Folder, const FString& Name);
+	// For the sound check: her running loops she wants heard now, and how many of those are actually sounding (playing,
+	// not virtualised). They must match while she runs (0.15.0 idled silent).
+	int32 LoopsWanted() const;
+	int32 LoopsSounding() const;
 
 private:
 	struct FLoop
@@ -86,6 +108,22 @@ private:
 	DeadIronV3::HeadMix Mix[4];
 	DeadIronV3::Wander Wand;
 	DeadIronV3::Rand Rng;
+	// (11 Dec 2026) The person's recordings: her kind as asked, her top revs, and, built, her set and kind's entry.
+	FString RecKind;
+	float RecMax = 0.f;
+	bool bRecOn = false;
+	const DeadIronSim::RecordedSet* RecSet = nullptr;
+	DeadIronSim::RecordedKind RecK;
+	DeadIronSim::StartJitter Jit;   // this start's own small difference
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Cranks;   // her starter turning her over, slowest first (in place of Starter)
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Mech;     // knock, tap: behind the engine
+	float CrankVol[5] = {0, 0, 0, 0, 0};
+	float MechVol[2] = {0, 0};
+	float CatchSecs = 0.f;   // the catch playing's length
+	// The bed playing: the V3 pilot's or her recorded set's.
+	const DeadIronV3::Bed& BedNow() const;
 	// (M5) How long since she caught (the catch's recording playing; <0: none), and whether she was running.
 	float CatchAt = -1.f;
 	bool bWasRunning = false;
@@ -97,11 +135,20 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAudioComponent>> Voices; // idle, low, mid, high
 	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Bodies; // each loop an octave down under a low-pass (null under the V3 bed)
+	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Load;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Starter;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Meta;
+	// (Engine plan, 14 Dec 2026) Her running engine as real engine cycles (MetaSound MS_DIGranularEngine and its
+	// "DI Granular Engine" node, Fix/DIGranularNode.cpp) where her kind has a grain bank: the loops then stay quiet.
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Gran;
+	float GranVol = 0.f;
+	float GranIdle = 0.f, GranTop = 0.f;   // the bank's own idle and top revs: her idle..top mapped onto them
+	void BuildGrains();
 
 	// Each voice's volume and rate as heard now (eased toward what the model says, as Dead Iron's setTargetAtTime).
 	float Vol[6] = {0, 0, 0, 0, 0, 0};
@@ -112,9 +159,11 @@ private:
 	bool bBuilt = false;
 	// A missed beat: how long her voice is dipped for.
 	float MissFor = 0.f;
+	bool bMissedNow = false;
 	float MissClock = 0.f;
 
 	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);
+	static void KeepAlive(UAudioComponent* A, float Want);
 	void Build();
 	void Teardown();
 	void BuildLoops();

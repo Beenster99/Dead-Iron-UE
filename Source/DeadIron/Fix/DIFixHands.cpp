@@ -148,7 +148,9 @@ FString LevelWords(float Level, bool bPlug)
 // Which places the hands can be at, with what is in them.
 bool Wants(FName Tool, const ADIKitItem* Carried, const FDIFixView& V, EDIServicePoint P)
 {
-	if (UnderBonnet(P) && !V.bBonnetOpen) return false; // (the panel over it is the workshop's to open)
+	// (A can for a filler under her shut bonnet still finds it, to say how to get at it: 0.17.0, the person took a
+	// bottle of water to an overheated Scout with its bonnet shut and couldn't find where it went in.)
+	if (UnderBonnet(P) && !V.bBonnetOpen && !(Carried && PoursInto(Carried->Kind(), P))) return false; // (the panel over it is the workshop's to open)
 	if (P == EDIServicePoint::Terminals && !V.bLocker) return false;
 	const bool bTyre = UDIFixComponent::WheelOf(P) >= 0;
 	if (Carried)
@@ -276,8 +278,32 @@ void UDIFixHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 		{
 			const FVector Eye = P->GetPawnViewLocation();
 			const FRotator Rot = P->GetBaseAimRotation();
+			const FVector Ahead = Rot.Vector();
 			const FVector Right = FRotationMatrix(Rot).GetUnitAxis(EAxis::Y);
-			Torch->SetWorldLocationAndRotation(Eye + Rot.Vector() * 30.f - Right * 16.f + FVector(0, 0, -15.f), Rot);
+			// (0.16.0) From the torch's lens, just ahead of it: it shone from its grip, inside the hand, so the
+			// hand and the torch's own body threw their shadows over everything ahead and, a few centimetres
+			// from a 3,000 cd lamp, the lit fingers burnt white and filled the screen with glare. The lens is
+			// the drawn torch's end furthest ahead (its bounds' face centres, whatever frame the import gave
+			// it); with no model drawn, about where a 21 cm torch held low on the left puts it.
+			FVector Lens = Eye + Ahead * 45.f - Right * 16.f + FVector(0, 0, -15.f);
+			if (const UDIKitComponent* TK = Kit())
+				if (const UStaticMeshComponent* M = TK->LeftHandMesh(); M && M->IsVisible() && M->GetStaticMesh())
+				{
+					const FBox B = M->GetStaticMesh()->GetBoundingBox();
+					const FVector C = B.GetCenter(), E = B.GetExtent();
+					const FTransform& T = M->GetComponentTransform();
+					double Best = -UE_BIG_NUMBER;
+					for (int32 Axis = 0; Axis < 3; Axis++)
+						for (const double Sign : {-1.0, 1.0})
+						{
+							FVector Face = C;
+							Face[Axis] += Sign * E[Axis];
+							const FVector W = T.TransformPosition(Face);
+							const double D = FVector::DotProduct(W - Eye, Ahead);
+							if (D > Best) { Best = D; Lens = W; }
+						}
+				}
+			Torch->SetWorldLocationAndRotation(Lens + Ahead * 2.f, Rot);
 		}
 	if (LocalPC())
 	{
@@ -490,10 +516,14 @@ void UDIFixHands::Describe()
 	const EDIServicePoint P = AimPoint;
 	const FName Tool = K->InHand();
 	const ADIKitItem* Carried = K->Carrying();
-	const FString Why = F->Reachable(P);
+	FString Why = F->Reachable(P);
 	FString Line = FString::Printf(TEXT("Her %s"), NameOf(P));
 	if (!Why.IsEmpty())
 	{
+		// (A can in hand at a filler under her shut bonnet: the whole way in, since the hands are full.)
+		if (Carried && UnderBonnet(P) && !V.bBonnetOpen && PoursInto(Carried->Kind(), P))
+			Why = FString::Printf(TEXT("under her bonnet. Put the %s down (%s at the square), open a bonnet side (E), take the cap off, then pour"),
+				Carried->Kind() == TEXT("water") ? TEXT("bottle") : TEXT("can"), *FDIPrompts::Key(EDIKey::Work));
 		K->SetPrompt(Line + TEXT(": ") + Why);
 		return;
 	}

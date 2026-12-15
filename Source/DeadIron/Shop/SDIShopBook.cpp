@@ -1,5 +1,8 @@
 #include "Shop/SDIShopBook.h"
 
+#include "Loop/DIStoresSubsystem.h"
+#include "Sim/Loop/Scarcity.h"
+
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "Game/DIPlayerController.h"
@@ -205,7 +208,7 @@ TSharedRef<SWidget> SDIShopBook::KindsMenu()
 	Box->AddSlot().AutoHeight()[TickLine(TEXT("Every vehicle"),
 		[Weak]() { const TSharedPtr<SDIShopBook> B = Weak.Pin(); return B.IsValid() && B->Filter.Kinds.empty(); },
 		[Weak]() { if (const TSharedPtr<SDIShopBook> B = Weak.Pin()) B->SetKind(FString()); })];
-	for (const std::pair<std::string, std::string>& K : UDIShopSubsystem::Catalogue().Kinds())
+	for (const std::pair<std::string, std::string>& K : UDIShopSubsystem::Catalogue().ShownKinds())
 	{
 		const std::string Id = K.first;
 		Box->AddSlot().AutoHeight()[TickLine(S(K.second),
@@ -264,7 +267,7 @@ FText SDIShopBook::KindsWords() const
 	const DeadIronShop::Catalogue& C = UDIShopSubsystem::Catalogue();
 	if (Filter.Kinds.empty()) return FText::FromString(TEXT("Vehicles: all"));
 	if (Filter.Kinds.size() > 1) return FText::FromString(FString::Printf(TEXT("Vehicles: %d chosen"), int32(Filter.Kinds.size())));
-	for (const std::pair<std::string, std::string>& K : C.Kinds())
+	for (const std::pair<std::string, std::string>& K : C.ShownKinds())
 		if (K.first == Filter.Kinds.front()) return FText::FromString(TEXT("Vehicle: ") + S(K.second));
 	return FText::FromString(TEXT("Vehicles"));
 }
@@ -569,7 +572,8 @@ void SDIShopBook::SetAisle(DeadIronShop::EAisle A)
 {
 	const DeadIronShop::Catalogue& C = UDIShopSubsystem::Catalogue();
 	Filter.Side = -1;
-	OpenSection(A, A == DeadIronShop::EAisle::Parts && !C.Kinds().empty() ? S(C.Kinds().front().first) : FString(), FString());
+	const std::vector<std::pair<std::string, std::string>> Shown = C.ShownKinds();
+	OpenSection(A, A == DeadIronShop::EAisle::Parts && !Shown.empty() ? S(Shown.front().first) : FString(), FString());
 }
 
 void SDIShopBook::SetKind(const FString& Kind)
@@ -769,6 +773,30 @@ FReply SDIShopBook::OnResetView()
 	return FReply::Handled();
 }
 FReply SDIShopBook::OnAdd() { AddPicked(); return FReply::Handled(); }
+FReply SDIShopBook::OnAddToOrder() { AddPickedToOrder(); return FReply::Handled(); }
+
+bool SDIShopBook::AddPickedToOrder()
+{
+	const DeadIronShop::Item* I = Picked();
+	const UDIShopSubsystem* Shop = Sub();
+	if (!I || !Shop || PickedGrade != DeadIronShop::EGrade::New || !Shop->CanOrderIn(*I) || !UDIShopSubsystem::CanDeliver(*I)) return false;
+	for (FDIShopLine& L : Lines)
+		if (L.Sku == PickedSku && L.Place == PickedPlace && L.bToOrder)
+		{
+			L.Count = FMath::Min(L.Count + 1, 99);
+			RebuildSlip();
+			return true;
+		}
+	FDIShopLine L;
+	L.Sku = PickedSku;
+	L.Place = PickedPlace;
+	L.Grade = 0;
+	L.Count = 1;
+	L.bToOrder = true;
+	Lines.Add(L);
+	RebuildSlip();
+	return true;
+}
 FReply SDIShopBook::OnRemove(int32 Index) { RemoveLine(Index); return FReply::Handled(); }
 FReply SDIShopBook::OnOrder() { SendOrder(); return FReply::Handled(); }
 FReply SDIShopBook::OnSendBack() { SendBack(); return FReply::Handled(); }
@@ -1180,7 +1208,25 @@ void SDIShopBook::RebuildDetail()
 		}
 		DetailBox->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[Grades];
 	}
-	if (I->bSold && bDeliver && Has <= 0)
+	// (Game loop L3) A big part the makers haven't got: refused, and the order offered (Docs/RestoreOrBreak.md).
+	if (I->bSold && bDeliver && Has <= 0 && Shop && PickedGrade == DeadIronShop::EGrade::New && Shop->CanOrderIn(*I))
+	{
+		DetailBox->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f)
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(FString::Printf(TEXT("The makers have none in: %s. It can be ordered in and comes on the van in %s."), *S(I->Supply), *S(DeadIronLoop::DaysWords(I->OrderDays)))))
+			.Font(Font(10, true)).ColorAndOpacity(DIBoardPages::Bad).AutoWrapText(true)
+		];
+		DetailBox->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f).HAlign(HAlign_Left)
+		[
+			SNew(SButton)
+			.ButtonColorAndOpacity(Ink)
+			.ContentPadding(FMargin(10.f, 3.f))
+			.OnClicked(this, &SDIShopBook::OnAddToOrder)
+			[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("Order it in   %s"), *Money(Price)))).Font(Font(10, true)).ColorAndOpacity(Paper)]
+		];
+	}
+	else if (I->bSold && bDeliver && Has <= 0)
 		DetailBox->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f)
 		[
 			SNew(STextBlock)
@@ -1222,6 +1268,10 @@ void SDIShopBook::RebuildDetail()
 			More.push_back("Condition: " + DeadIronShop::Note(F));
 			for (const std::string& W : DeadIronShop::Wrong(F)) More.push_back("To put right: " + W + ": " + DeadIronShop::Mends(W));
 		}
+		// (Game loop L3) What the team holds of it in the yard's stores, and which of its trucks want one.
+		if (const UDIStoresSubsystem* Stores = Shop ? UDIStoresSubsystem::Get(Shop) : nullptr)
+			for (const std::string& Line : Stores->BookLines(I->Kind, I->Places.empty() ? std::string() : (PickedPlace.IsEmpty() ? I->Places.front() : std::string(TCHAR_TO_UTF8(*PickedPlace)))))
+				More.push_back(Line);
 		const int32 Sells = DeadIronShop::SellPrice(C, *I, DeadIronWorkshop::PartFinish(), UDIShopSubsystem::TradeRules());
 		More.push_back(Sells > 0 ? "Sells for: up to " + DeadIronContracts::Pounds(Sells) + " to Mr Hughes, less for rust, holes, dents and bends" : "Sells for: nothing, Mr Hughes takes it away");
 		Known.insert(Known.begin() + 1, More.begin(), More.end());
@@ -1263,6 +1313,7 @@ void SDIShopBook::RebuildSlip()
 		FString Name = S(I->Name);
 		if (!I->KindName.empty()) Name += TEXT(", ") + S(I->KindName);
 		if (L.Grade != 0) Name += L.Grade == 1 ? TEXT(", reconditioned") : TEXT(", used");
+		if (L.bToOrder) Name += FString::Printf(TEXT(", ordered in (%s)"), *S(DeadIronLoop::DaysWords(I->OrderDays)));
 		if (I->Places.size() > 1)
 			for (int32 N = 0; N < int32(I->Places.size()); ++N)
 				if (S(I->Places[N]) == L.Place) Name += FString::Printf(TEXT(", place %d"), N + 1);

@@ -17,6 +17,15 @@ struct FDIRoofLoad
 	FString Word;
 };
 
+// (15 Dec 2026, the Drover's side lockers) A locker bay that takes things while its door (a hinged part) is open:
+// its floor in her sim's frame (x her right, z back, m), Data/Sim/Vehicles/<kind>.json `lockers`.
+struct FDILocker
+{
+	FName Door;
+	double X0 = 0, X1 = 0, Z0 = 0, Z1 = 0, Y = 0;
+	FString Word;
+};
+
 UCLASS()
 class UDICargoSubsystem : public UTickableWorldSubsystem
 {
@@ -36,6 +45,8 @@ public:
 	FString WordOf(FName Kind);
 	// A kind's roof that takes a load (null: she has none to carry things on).
 	const FDIRoofLoad* RoofOf(FName Kind);
+	// A kind's locker bays (none: she has no lockers that open).
+	const TArray<FDILocker>& LockersOf(FName Kind);
 	const DeadIronCargo::Tuning& Tuning() const { return Tu; }
 
 private:
@@ -46,6 +57,7 @@ private:
 		FString Word;
 		bool bRoof = false;
 		FDIRoofLoad Roof;
+		TArray<FDILocker> Lockers;
 	};
 	TMap<FName, FKindFloor> Floors;
 	DeadIronCargo::Tuning Tu;

@@ -12,6 +12,11 @@ change seat option when inside."
 - Getting in: **F** at the driver's door takes the driver's seat, or a passenger seat if someone drives. **F** at
   the passenger's door (the driver's door's place on her other side) takes a passenger seat, or the driver's if
   they are all taken. **F** again gets a passenger out at the door on their side.
+- Rear doors (the person, 15 Dec 2026, of the Kintail: "The rear passenger doors should work and I should be
+  able to sit in the back seats"): a kind with a `rearDoorZ` in cabs.json (the Wayfarer: 0.8, the back doors' middle along
+  it in the design frame) has back doors of its own (`doorRL`, `doorRR`, hinged parts). **F**
+  nearer a back door than the front one takes the back seat on that side (`ADITruck::NearRearDoor`,
+  `RearDoorDesign`; `ADICharacter::ServerBoard`), and a back-seat rider gets out at that door.
 - Change seat: **X** (`EDIKey::ChangeSeat`, rebindable). Driving, it moves you to a free passenger seat. Riding,
   it moves you to the driver's seat when that is free, else to the next free passenger seat.
 - How: `ADITruck::Riders` (replicated, a slot a seat), `HostRide` / `HostUnride` / `HostDriverToPassenger`.

@@ -98,6 +98,20 @@
   "boxtrailer": {
    "sealed": 0.06,
    "floodRate": 0.1
+  },
+  "cartrailer": {
+   "bottom": 0.52,
+   "top": 0.67,
+   "sealed": 0.0,
+   "floodRate": 0.1
+  },
+  "gunner": {
+   "sealed": 0.144,
+   "filler": [
+    -1.02,
+    1.1,
+    0.52
+   ]
   }
  }
 }

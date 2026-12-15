@@ -122,6 +122,9 @@ bool FEstateGround::Load(const std::string& Dir, std::string* Error)
 					if (const Json* Dv = Bj.Get("dir")) D.DirX = Dv->At(0), D.DirZ = Dv->At(1);
 					Decks.push_back(D);
 				}
+		// The ways' old wear (after the decks: it fades out onto them).
+		Worn.Reset();
+		if (Fe.IsObject()) Worn.Build(Fe, *this);
 	}
 	// Obstacles (buildings' walls, winch trees, posts): Data/Maps/Estate/obstacles.json and obstacles_<what>.json
 	// ({"obstacles": [[x, z, r], ...]}: the sites' from Tools/map/make_sites.py, the trees' from theirs).
@@ -239,8 +242,10 @@ double FEstateGround::Softness(double X, double Z) const
 {
 	const double S0 = DrySoftness(X, Z);
 	if (DeckAt(X, Z) || InFirm(X, Z)) return 0.0;
-	if (Wet.Open == NormalWet && Wet.Forest == NormalWet) return S0;
-	return WetSoftness(S0, IsForest(X, Z) ? Wet.Forest : Wet.Open, Surface(X, Z));
+	// (Frozen ground carries a wheel: game loop L5, Docs/Loop.md "Weather windows".)
+	const double Frozen = Snow.AnyFrost() ? FGroundSnow::FrostFirm(Snow.FrostAt(Height(X, Z))) : 1.0;
+	if (Wet.Open == NormalWet && Wet.Forest == NormalWet) return S0 * Frozen;
+	return WetSoftness(S0, IsForest(X, Z) ? Wet.Forest : Wet.Open, Surface(X, Z)) * Frozen;
 }
 
 bool FEstateGround::SnowAt(double X, double Z, SnowPatch& Out) const

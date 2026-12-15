@@ -48,6 +48,7 @@ struct FLayerFeed
 	int Cylinders = 6;
 	double Speed = 0;              // m/s along her
 	double ShaftPerMetre = 0;      // her propeller shaft's turns a metre (axle ratio / the wheel's circumference)
+	double WhineLevel = 1;         // her gear whine against the usual (engines.json kinds' whine_db: louder on the military trucks)
 	double Temp = 20;              // her coolant, deg C
 	FSqueal Squeal;
 	double Horn = 0;               // HornShare
@@ -66,10 +67,14 @@ struct FLayerFeed
 // The soundscape's recordings of her continuous layers (the person, 7 Dec 2026: recorded sound first, computed only
 // for shaping): Data/Sounds/Truck/*.wav, read loose. Where one is read, its layer plays the recording, looped, its
 // speed following what the computed note would have been and its level the computed level; where it isn't, the
-// computed layer plays as before. Her engine's own layers (the fan, the idle rattle, cracked injectors) stay computed.
+// computed layer plays as before. Since 10 Dec 2026 (the person: every sound from ElevenLabs) her engine bay's own
+// layers are recorded too (the fan, the idle rattle, cracked injectors), and her one-offs (the solenoid's click and
+// clunk, a stall, the cooling ticks) are takes played whole, a different one each time.
 struct FRecordedLayers
 {
 	std::vector<float> GearWhine, BrakeSqueal, Horn, Rumble, GearWhineFault, AxleWhine, Release, Grind, OilRun, Trickle, Pour;
+	std::vector<float> Fan, Rattle, Spurt;
+	std::vector<std::vector<float>> Click, Clunk, Stall, Tick;
 	double Rate = 48000.0;
 	bool Any() const;
 };
@@ -146,7 +151,17 @@ private:
 	double RumbleG = 0, GearWhPh = 0, GearWhG = 0, AxleWhPh = 0, AxleWhG = 0, ReleasePh = 0, ReleaseG = 0, GrindG = 0;
 	// The recordings, and where each is in its loop.
 	const FRecordedLayers* Rec = nullptr;
-	double RecPos[11] = {};
+	double RecPos[14] = {};
+	// The recorded one-offs sounding: which take, where in it, how loud.
+	struct FTake
+	{
+		const std::vector<float>* S = nullptr;
+		double Pos = 0, Gain = 0;
+	};
+	std::vector<FTake> Takes;
+	// Starts one of Set's takes (never the same twice running); false if there are none (the computed one plays).
+	bool PlayTake(const std::vector<std::vector<float>>& Set, double Gain);
+	int LastTake = -1;
 	// The next sample of a recorded loop, Speed times as fast as recorded (0 if it isn't there).
 	double Loop(const std::vector<float>& S, int Which, double Speed);
 };

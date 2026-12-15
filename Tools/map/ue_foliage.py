@@ -3,7 +3,7 @@
 Called by Tools/map/ue_build_estate.py once the level is made:
 
     import ue_foliage
-    ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)
+    ue_foliage.place(frame)
 
 or on its own, on the estate level as it is (it opens /Game/Maps/Estate, replaces its trees and plants,
 and saves it):
@@ -22,8 +22,8 @@ What it makes:
   /Game/Map/Foliage/M_Tree          the trees (torque-shed-ue's M_Tree): vertex colour, two-sided foliage
                                     shading, wind (MPC_Weather Wind, WindX, WindY), the seasons (LeafFresh,
                                     LeafTurn, LeafDrop), leaf glow under the sky (LeafGlow), wet bark (WetForest)
-  /Game/Map/Foliage/M_Foliage*      the plants: vertex colour, the ground's colour at their roots from the
-                                    estate's virtual texture (RVT_EstateGround), wind, wet (Wetness)
+  /Game/Map/Foliage/M_Foliage*      the plants: vertex colour, the ground's colour at their roots and
+                                    from afar (the ground's weight pictures), wind, wet (Wetness)
   in the level: "Trees" (ADIFoliage) and "GroundPlants" (ADIFoliageCover), always loaded; they plant
                 everything at Play and keep it near the camera themselves.
 
@@ -33,9 +33,11 @@ cushions are sunk 2 cm into the ground and drawn as blades and domes, never as a
 import json
 import math
 import os
+import re
 import struct
 import subprocess
 import sys
+import time
 
 import unreal
 
@@ -61,6 +63,13 @@ levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 LEAF_MOST = 0.3
 LEAF_THROUGH = (0.45, 0.55, 0.2)
 
+# How much of the ground's colour a plant takes by 100 m, and how much of its own normal it's lit by (the rest: straight up).
+GROUND_FAR = 0.85
+BLADE_NORMAL = 0.2
+
+# How many of a scanned kind's whole plants are used (each takes a minute or more to convert, and memory in game).
+SCAN_VARIANTS = 2
+
 def log(msg):
     unreal.log("[DeadIron] foliage: " + msg)
 
@@ -83,9 +92,17 @@ def project():
 
 
 def fresh(name, folder, cls, factory):
+    """The asset made afresh. A material the open level's plants still use can't be deleted (14 Dec: run on
+    its own this stopped there), so an existing one of the right class is emptied and reused."""
     path = folder + "/" + name
     if eal.does_asset_exist(path):
-        eal.delete_asset(path)
+        old = unreal.load_asset(path)
+        if isinstance(old, cls):
+            if isinstance(old, unreal.Material):
+                unreal.MaterialEditingLibrary.delete_all_material_expressions(old)
+            return old
+        if not eal.delete_asset(path):
+            raise RuntimeError("couldn't replace " + path)
     return asset_tools.create_asset(name, folder, cls, factory)
 
 
@@ -368,21 +385,67 @@ def wet_darken(g, base, which):
 
 def grade_green(g, base):
     """Grass blades, as torque-shed graded them against the person's drone footage: darker, a little
-    richer, blue at most 0.4 of green."""
-    base = g.k(base, 0.65)
+    richer, blue at most 0.4 of green. Only green plants (14 Dec): the grade used to crush every plant,
+    so ling's purple (blue over 0.4 green) and bracken's rust went near black on the hill in Si-Beast's
+    pictures. How green a plant is (green over red and blue, x8) sets how much of the grade it takes."""
+    src = base
+    graded = g.k(base, 0.65)
     grey = g.node(unreal.MaterialExpressionDesaturation, -600)
-    g.link(base, grey)
+    g.link(graded, grey)
     g.link(g.const(1.0), grey, "Fraction")
-    base = g.lerp(grey, base, g.const(1.25))
-    rg = g.mask(base, r=True, g=True)
-    cap = g.op(unreal.MaterialExpressionMin, g.mask(base, b=True), g.k(g.mask(base, g=True), 0.4))
-    return g.op(unreal.MaterialExpressionAppendVector, rg, cap)
+    graded = g.lerp(grey, graded, g.const(1.25))
+    rg = g.mask(graded, r=True, g=True)
+    cap = g.op(unreal.MaterialExpressionMin, g.mask(graded, b=True), g.k(g.mask(graded, g=True), 0.4))
+    graded = g.op(unreal.MaterialExpressionAppendVector, rg, cap)
+    top = g.op(unreal.MaterialExpressionMax, g.mask(src, r=True), g.mask(src, b=True))
+    green = g.op(unreal.MaterialExpressionSaturate, g.k(g.op(unreal.MaterialExpressionSubtract, g.mask(src, g=True), top), 8.0))
+    # Not green: a milder darkening only (x0.85), the old grade's brightness without its colour shift.
+    return g.lerp(g.k(src, 0.85), graded, green)
 
 
-def foliage_material(rvt, rvt_kind, blend, name):
-    """The plants: vertex colour (a little varied per plant), the ground's colour at the roots from the
-    estate's virtual texture, two-sided foliage shading, occlusion from the vertex alpha, wind (UV y is how
-    far each vertex may move), darker and glossier in the wet."""
+def estate_library():
+    """Tools/map/ue_build_estate.py's makers (imported without building the estate)."""
+    was = os.environ.get("DI_ESTATE_LIBRARY")
+    os.environ["DI_ESTATE_LIBRARY"] = "1"
+    try:
+        here = os.path.join(project(), "Tools", "map")
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import ue_build_estate
+        return ue_build_estate
+    finally:
+        if was is None:
+            del os.environ["DI_ESTATE_LIBRARY"]
+        else:
+            os.environ["DI_ESTATE_LIBRARY"] = was
+
+
+def ground_colour(m):
+    """The estate ground's colour at a plant's place: each layer's calibrated albedo (textures.json) by the
+    ground's own weight pictures, with the macro picture's heather, bracken and swathes. Raises without
+    the pictures. (14 Dec) The plants read RVT_EstateGround until then, which came back far too dark in the game:
+    far mats wearing it alone drew at 0.28 of the ground's brightness, against 0.51 in plain grass colour."""
+    E = estate_library()
+    man = json.load(open(os.path.join(E.terrain_dir(), "terrain.json")))
+    tex = [unreal.load_asset("/Game/Map/T_Estate" + n) if eal.does_asset_exist("/Game/Map/T_Estate" + n) else None
+           for n in ("Weights_A", "Weights_B", "Macro")]
+    if not man.get("weights") or tex[0] is None or tex[1] is None:
+        raise RuntimeError("no ground weight pictures (Tools/map/ue_build_estate.py)")
+    info = dict(man["weights"], macro_tex=tex[2])
+    roles = json.load(open(os.path.join(project(), "Tools", "map", "textures.json")))["roles"]
+    plain = {r["layer"]: tuple(r["albedo"]) for r in roles.values() if r.get("layer", -1) >= 0 and r.get("albedo")}
+    g = E.Graph(m)
+    g.y = 2500
+    w = E.weights_by_position(g, (tex[0], tex[1], info))
+    return E.macro_tint(g, E.blend(g, [(g.const(plain.get(k, (0.12, 0.12, 0.08))),) for k in range(8)], 0, w), w)
+
+
+def foliage_material(blend, name, baked=False):
+    """The plants: vertex colour (a little varied per plant), the ground's colour at the roots and more of it
+    with distance (ground_colour; not on a baked map, whose ground the estate's pictures don't show), two-sided
+    foliage shading, occlusion from the vertex alpha, wind (UV y is how far each vertex may move), darker and
+    glossier in the wet. Lit mostly as the ground they stand on is: thin blades by their own normals drew a
+    field's far mats as dark stripes, half the ground's brightness in the same colour (14 Dec, Si-Beast)."""
     m = fresh(name, FOLIAGE_DEST, unreal.Material, unreal.MaterialFactoryNew())
     g = Graph(m)
     foliage_flags(m)
@@ -391,11 +454,15 @@ def foliage_material(rvt, rvt_kind, blend, name):
     base = g.mul(vc, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
     h = g.mask(g.node(unreal.MaterialExpressionTextureCoordinate), g=True)
     base = grade_green(g, base)
-    if rvt is not None and blend > 0:
+    if not baked and blend > 0:
         try:
-            s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -900, virtual_texture=rvt, material_type=rvt_kind)
+            s = ground_colour(m)
             f = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.35))
-            base = g.lerp(base, s, g.lerp(g.const(0.75 * blend), g.const(0.22 * blend), f), b_out="BaseColor")
+            near = g.lerp(g.const(0.75 * blend), g.const(0.22 * blend), f)
+            # (From 25 m to 100 m a plant melts into the ground's colour: its own far share, GROUND_FAR.)
+            d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
+            far = g.op(unreal.MaterialExpressionSaturate, d)
+            base = g.lerp(base, s, g.lerp(near, g.const(max(GROUND_FAR * blend, 0.22 * blend)), far))
         except Exception as e:  # noqa: BLE001
             warn("no ground colour at the plants' roots (%s)" % e)
     base = wet_darken(g, base, "Wetness")
@@ -411,6 +478,9 @@ def foliage_material(rvt, rvt_kind, blend, name):
     rough = g.lerp(g.const(0.92), g.const(0.74), wp(g, "Wetness"))
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.1), "", unreal.MaterialProperty.MP_SPECULAR)
+    try_set(m, "tangent_space_normal", False)
+    up = g.lerp(g.const((0.0, 0.0, 1.0)), g.node(unreal.MaterialExpressionVertexNormalWS), g.const(BLADE_NORMAL))
+    mel.connect_material_property(up, "", unreal.MaterialProperty.MP_NORMAL)
     mel.connect_material_property(foliage_wind(g, h, pir), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
@@ -564,6 +634,489 @@ def tree_models():
     return folder, spec
 
 
+_SCANS_TRIED = []
+
+
+def scanned_spec():
+    """Data/Foliage/scanned.json; the scans copied in first (Tools/release/install_scans.ps1) when this copy
+    hasn't got them and the PC has (they're never in git: Fab Standard License)."""
+    p = os.path.join(project(), "Data", "Foliage", "scanned.json")
+    if not os.path.exists(p):
+        return None
+    spec = json.load(open(p))
+    if not eal.does_directory_exist(spec["root"]) and os.name == "nt" and not _SCANS_TRIED:
+        _SCANS_TRIED.append(1)
+        script = os.path.join(project(), "Tools", "release", "install_scans.ps1")
+        try:
+            r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script],
+                               capture_output=True, text=True, timeout=3600)
+            last = (r.stdout.strip().splitlines() or [""])[-1]
+            log("scans: " + last)
+            if "PASS" in last:
+                unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(
+                    [spec["root"]] + list(spec.get("alsoRoots", [])), True)
+        except Exception as e:  # noqa: BLE001
+            warn("scans not copied in: %s (the game's own trees and plants stay)" % e)
+    return spec
+
+
+def scanned_skeletons(root, find, skip, roots=None):
+    """The scans under `root` (and any other `roots`) whose names hold every word in `find` and none in
+    `skip`, by name: the whole skeletal plants (the first SCAN_VARIANTS of them) and the static meshes."""
+    reg = unreal.AssetRegistryHelpers.get_asset_registry()
+    statics, skels = [], []
+    for r in [root] + list(roots or []):
+        if not eal.does_directory_exist(r):
+            continue
+        for ad in reg.get_assets_by_path(r, recursive=True):
+            cls = str(ad.asset_class_path.asset_name) if hasattr(ad, "asset_class_path") else str(ad.asset_class)
+            nm = str(ad.asset_name).lower()
+            if not all(w in nm for w in find) or any(w in nm for w in skip):
+                continue
+            path = str(ad.package_name) + "." + str(ad.asset_name)
+            if "/instances/" in str(ad.package_name).lower():
+                continue  # a Megaplants tree's loose branch and twig parts, never a whole plant
+            if cls == "SkeletalMesh":
+                skels.append(path)
+            elif cls == "StaticMesh" and not nm.endswith("_static"):
+                statics.append(path)
+    return sorted(skels)[:SCAN_VARIANTS], sorted(statics)
+
+
+def scanned_meshes(root, find, skip, roots=None):
+    """scanned_skeletons as static meshes. A Megaplants tree is a skeletal mesh (its wind is its skeleton);
+    each is copied once into a Nanite static mesh (static_copy) for the instanced trees. Where a kind has
+    whole skeletal plants, their loose static parts (twigs, leaf cards) are never taken for the plant."""
+    skels, statics = scanned_skeletons(root, find, skip, roots)
+    if skels:
+        return sorted(static_copy(p) for p in skels if static_copy(p))
+    return statics
+
+
+# The scans' own working copies, in the git-ignored scan folder (Fab and Epic assets: never in git, never in /Game/Map).
+SCAN_COPIES = "/Game/Megaplant_Library/_DIStatic"
+_STATIC_COPIES = {}
+_SCAN_PARTS = {}
+_SCAN_MATS = {}
+
+
+def scan_material(m):
+    """A scan's material on our own copy of its master, usable by instanced Nanite meshes. The master
+    (MA_Foliage_Trees) is the Procedural Vegetation Editor plugin's, in the engine's own folder: never changed there."""
+    if m is None:
+        return None
+    path = m.get_path_name()
+    if path.startswith(SCAN_COPIES):
+        return m
+    if path in _SCAN_MATS:
+        return _SCAN_MATS[path]
+    dest = SCAN_COPIES + "/Materials/" + m.get_name()
+    if eal.does_asset_exist(dest):
+        out = unreal.load_asset(dest)
+    elif isinstance(m, unreal.MaterialInstanceConstant):
+        parent = scan_material(m.get_editor_property("parent"))
+        if parent is None:
+            raise RuntimeError("%s has no parent material: is the ProceduralVegetationEditor plugin on?" % path)
+        out = eal.duplicate_asset(path, dest)
+        mel.set_material_instance_parent(out, parent)
+        eal.save_loaded_asset(out)
+    else:
+        out = eal.duplicate_asset(path, dest)
+        try_set(out, "used_with_nanite", True)
+        try_set(out, "used_with_instanced_static_meshes", True)
+        mel.recompile_material(out)
+        eal.save_loaded_asset(out)
+    if out.get_base_material().get_name() == "WorldGridMaterial":
+        raise RuntimeError("%s draws as the engine's grid: its master material is missing" % path)
+    _SCAN_MATS[path] = out
+    return out
+
+
+def scan_part(path, save=True):
+    """A Nanite static mesh of a skeletal mesh's own triangles (a tree's trunk, or one branch), in SCAN_COPIES."""
+    if path in _SCAN_PARTS:
+        return _SCAN_PARTS[path]
+    name = path.split(".")[-1]
+    dest = SCAN_COPIES + "/" + name + "_Static"
+    if eal.does_asset_exist(dest):
+        sm = unreal.load_asset(dest)
+    else:
+        src = unreal.load_asset(path)
+        if src is None:
+            raise RuntimeError("no mesh " + path)
+        if isinstance(src, unreal.StaticMesh):
+            sm = src
+        else:
+            dm = unreal.DynamicMesh()
+            unreal.GeometryScript_AssetUtils.copy_mesh_from_skeletal_mesh(
+                src, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD())
+            mats = [scan_material(m.get_editor_property("material_interface"))
+                    for m in src.get_editor_property("materials")]
+            opts = unreal.GeometryScriptCreateNewStaticMeshAssetOptions()
+            try_set(opts, "enable_collision", False)
+            try_set(opts, "enable_nanite", True)
+            nanite = opts.get_editor_property("nanite_settings")
+            try_set(nanite, "enabled", True)
+            try_set(nanite, "shape_preservation", unreal.NaniteShapePreservation.VOXELIZE)
+            try_set(opts, "nanite_settings", nanite)
+            sm, _ = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(dm, dest, opts)
+            if not sm:
+                raise RuntimeError("no static mesh made for " + path)
+            slots = len(sm.get_editor_property("static_materials"))
+            for i, m in enumerate(mats):
+                if i < slots:
+                    sm.set_material(i, m)
+                else:
+                    sm.add_material(m)
+            if save:
+                eal.save_loaded_asset(sm)
+    if save:   # (a whole plant's trunk isn't a part: it becomes the plant)
+        _SCAN_PARTS[path] = sm
+    return sm
+
+
+def scan_branches(skel):
+    """A Megaplant's branches: its parts' mesh paths, and {part index: [transform]}. They are its Nanite Assembly
+    (the mesh itself is the bare trunk), which Python can only read as the settings' exported text."""
+    text = skel.get_editor_property("nanite_settings").export_text()
+    at = text.find("Nodes=")
+    parts = re.findall(r'MeshObjectPath="([^"]+)"', text[:at])
+    nodes = {}
+
+    def numbers(seg, key, names, default):
+        m = re.search(key + r"=\(([^)]*)\)", seg)
+        if not m:
+            return list(default)
+        kv = dict(x.split("=") for x in m.group(1).split(","))
+        return [float(kv.get(k, d)) for k, d in zip(names, default)]
+
+    for seg in re.split(r"\(PartIndex=", text[at:])[1:]:
+        if "BoneRelative" in seg:
+            raise RuntimeError("a branch placed relative to a bone (not handled)")
+        rot = numbers(seg, "Rotation", "XYZW", (0, 0, 0, 1))
+        pos = numbers(seg, "Translation", "XYZ", (0, 0, 0))
+        size = numbers(seg, "Scale3D", "XYZ", (1, 1, 1))
+        nodes.setdefault(int(re.match(r"\d+", seg).group()), []).append(
+            unreal.Transform(unreal.Vector(*pos), unreal.Quat(*rot).rotator(), unreal.Vector(*size)))
+    return parts, nodes
+
+
+def static_copy(skel_path):
+    """A Megaplant (a skeletal trunk with its branches as a Nanite Assembly) as one Nanite static mesh the
+    instanced trees can draw, made once in SCAN_COPIES; None, with a warning, if it can't be made (the game's
+    own model stays: never a bare trunk). Needs r.Nanite.Foliage=1 and the NaniteAssemblyEditorUtils and
+    ProceduralVegetationEditor plugins."""
+    if skel_path in _STATIC_COPIES:
+        return _STATIC_COPIES[skel_path]
+    name = skel_path.split(".")[-1]
+    dest = SCAN_COPIES + "/" + name + "_Static"
+    out = mesh = None
+    try:
+        if not eal.does_asset_exist(dest):
+            if not unreal.SystemLibrary.get_console_variable_int_value("r.Nanite.Foliage"):
+                raise RuntimeError("r.Nanite.Foliage is off (Config/DefaultEngine.ini): its branches wouldn't be built")
+            t0 = time.time()
+            parts, nodes = scan_branches(unreal.load_asset(skel_path))
+            branch = {i: scan_part(parts[i]) for i in nodes}
+            mesh = scan_part(skel_path, save=False)
+            if nodes:
+                b = unreal.NaniteAssemblyStaticMeshBuilder.begin_edit_static_mesh_assembly_build(mesh)
+                for i, at in nodes.items():
+                    if not b.add_assembly_parts(branch[i], at):
+                        raise RuntimeError("branch %s refused" % parts[i])
+                if not b.finish_assembly_build():
+                    raise RuntimeError("the assembly wasn't built")
+            eal.save_loaded_asset(mesh)
+            log("  %s: a Nanite static mesh of %d branches of %d kinds, %.0f s" % (
+                name, sum(len(v) for v in nodes.values()), len(nodes), time.time() - t0))
+        out = dest + "." + name + "_Static"
+    except Exception as e:  # noqa: BLE001
+        warn("couldn't copy %s to a static mesh: %s (Geometry Scripting offers: %s; the assembly builder: %s)" % (
+            skel_path, e, ", ".join(n for n in dir(getattr(unreal, "GeometryScript_NewAssetUtils", None)) if "mesh" in n.lower()),
+            "yes" if hasattr(unreal, "NaniteAssemblyStaticMeshBuilder") else "missing"))
+        if mesh is not None:
+            eal.delete_asset(dest)   # (the bare trunk, never saved)
+    _STATIC_COPIES[skel_path] = out
+    return out
+
+
+def prepare_scans():
+    """Every scan's static copy, made before a level is open: a big conifer takes minutes and gigabytes, so
+    memory is emptied after each (a new blank level collects garbage there and then). The editor still grows to
+    some 35 GB by the last (14 Dec, Si-Beast), so on a busy PC make them in a run of their own: DI_SCANS=only.
+    Quick once they exist."""
+    spec = scanned_spec()
+    if not spec:
+        return
+    for section, root_key in (("trees", "root"), ("plants", "plantsRoot")):
+        for e in spec.get(section, {}).values():
+            sk = [w.lower() for w in spec.get("skip", []) if w.lower() not in [x.lower() for x in e.get("allow", [])]]
+            for path in scanned_skeletons(spec[root_key], [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []))[0]:
+                name = path.split(".")[-1]
+                if path in _STATIC_COPIES or eal.does_asset_exist(SCAN_COPIES + "/" + name + "_Static"):
+                    continue
+                static_copy(path)
+                _SCAN_PARTS.clear()
+                _SCAN_MATS.clear()
+                unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+
+
+GRASS_COPIES = SCAN_COPIES + "/Grass"
+_GRASS_MATS = {}
+
+
+def grass_textures(path):
+    """The pictures Fab puts beside a Megascans plant ({BaseColor, Opacity, Normal, Roughness, Translucency, AO:
+    path}), or {} when the colour and the cut-out aren't both there."""
+    folder = path.split(".")[0].rsplit("/", 1)[0]
+    out = {}
+    for a in eal.list_assets(folder, False):
+        a = a.split(".")[0]
+        out[a.rsplit("_", 1)[-1]] = a
+    return out if "BaseColor" in out and "Opacity" in out else {}
+
+
+def grass_sample(g, path):
+    """A texture sample with the sampler type its texture needs (the wrong one doesn't compile)."""
+    t = unreal.load_asset(path)
+    c = t.get_editor_property("compression_settings")
+    srgb = bool(t.get_editor_property("srgb"))
+    C, S = unreal.TextureCompressionSettings, unreal.MaterialSamplerType
+    if c == C.TC_NORMALMAP:
+        kind = "NORMAL"
+    elif c == C.TC_MASKS:
+        kind = "MASKS"
+    elif c == C.TC_GRAYSCALE:
+        kind = "GRAYSCALE" if srgb else "LINEAR_GRAYSCALE"
+    elif c == C.TC_ALPHA:
+        kind = "ALPHA"
+    else:
+        kind = "COLOR" if srgb else "LINEAR_COLOR"
+    if t.get_editor_property("virtual_texture_streaming"):
+        kind = "VIRTUAL_" + kind
+    return g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=getattr(S, "SAMPLERTYPE_" + kind))
+
+
+def grass_material(path):
+    """A material for a Megascans grass, which comes from Fab with its pictures but none (14 Dec): its colour cut
+    out by its opacity, taking the ground's colour at the roots and with distance, the wind, the wet and the
+    leaves' energy cap as the game's own plants do (foliage_material). Made in the git-ignored scan folder."""
+    folder = path.split(".")[0].rsplit("/", 1)[0]
+    if folder in _GRASS_MATS:
+        return _GRASS_MATS[folder]
+    tex = grass_textures(path)
+    m = fresh("M_" + folder.rsplit("/", 1)[-1], GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
+    g = Graph(m)
+    foliage_flags(m)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("opacity_mask_clip_value", 0.33)
+    P = unreal.MaterialProperty
+    pir = g.node(unreal.MaterialExpressionPerInstanceRandom)
+    # How far up the plant (m): its own height, as a scan's UVs are its picture's (our plants keep it in UV y).
+    local = g.node(unreal.MaterialExpressionTransformPosition)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
+    h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
+    base = g.mask(grass_sample(g, tex["BaseColor"]), r=True, g=True, b=True)
+    base = g.mul(base, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
+    s = ground_colour(m)
+    root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
+    d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
+    far = g.op(unreal.MaterialExpressionSaturate, d)
+    base = g.lerp(base, s, g.lerp(g.lerp(g.const(0.6), g.const(0.15), root), g.const(GROUND_FAR), far))
+    base = wet_darken(g, base, "Wetness")
+    most = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST))
+    base = g.op(unreal.MaterialExpressionMin, base, most)
+    through = base
+    if "Translucency" in tex:
+        t = g.mask(grass_sample(g, tex["Translucency"]), r=True, g=True, b=True)
+        through = g.lerp(g.op(unreal.MaterialExpressionMin, t, most), base, far)
+    mel.connect_material_property(base, "", P.MP_BASE_COLOR)
+    mel.connect_material_property(g.mul(through, g.const(LEAF_THROUGH)), "", P.MP_SUBSURFACE_COLOR)
+    mel.connect_material_property(g.mask(grass_sample(g, tex["Opacity"]), r=True), "", P.MP_OPACITY_MASK)
+    if "AO" in tex:
+        mel.connect_material_property(g.mask(grass_sample(g, tex["AO"]), r=True), "", P.MP_AMBIENT_OCCLUSION)
+    dry = g.mask(grass_sample(g, tex["Roughness"]), r=True) if "Roughness" in tex else g.const(0.9)
+    dry = g.op(unreal.MaterialExpressionMax, dry, g.const(0.6))
+    mel.connect_material_property(g.lerp(dry, g.k(dry, 0.82), wp(g, "Wetness")), "", P.MP_ROUGHNESS)
+    mel.connect_material_property(g.const(0.1), "", P.MP_SPECULAR)
+    try_set(m, "tangent_space_normal", False)
+    if "Normal" in tex:
+        own = g.node(unreal.MaterialExpressionTransform)
+        own.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT)
+        own.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        g.link(g.mask(grass_sample(g, tex["Normal"]), r=True, g=True, b=True), own)
+    else:
+        own = g.node(unreal.MaterialExpressionVertexNormalWS)
+    mel.connect_material_property(g.lerp(g.const((0.0, 0.0, 1.0)), own, g.const(BLADE_NORMAL)), "", P.MP_NORMAL)
+    mel.connect_material_property(foliage_wind(g, h, pir), "", P.MP_WORLD_POSITION_OFFSET)
+    try_set(m, "max_world_position_offset_displacement", 30.0)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _GRASS_MATS[folder] = m
+    return m
+
+
+def grass_copy(path):
+    """Our own Nanite copy of a scanned grass, wearing grass_material."""
+    name = path.split(".")[-1]
+    dest = GRASS_COPIES + "/" + name
+    mat = grass_material(path)
+    mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
+    if mesh is None:
+        raise RuntimeError("couldn't copy the grass " + path)
+    plant_nanite(mesh, material=mat)
+    for i in range(len(mesh.get_editor_property("static_materials"))):
+        mesh.set_material(i, mat)
+    eal.save_loaded_asset(mesh)
+    e = mesh.get_bounds().box_extent
+    log("  grass %s: %.0f x %.0f x %.0f cm, %d triangles" % (name, 2 * e.x, 2 * e.y, 2 * e.z, mesh.get_num_triangles(0)))
+    return mesh
+
+
+def drawable(path):
+    """Whether a scan has a real material in every slot. Megascans' grasses come from Fab without one (Torque Shed
+    gives them its own): they'd draw as the engine's grid, so the game's own plant stays (14 Dec)."""
+    mesh = unreal.load_asset(path)
+    slots = [m.get_editor_property("material_interface") for m in mesh.get_editor_property("static_materials")] if mesh else []
+    for m in slots or [None]:
+        base = m.get_base_material() if m is not None else None
+        if base is None or base.get_name() in ("WorldGridMaterial", "DefaultMaterial"):
+            warn("scan %s has no material of its own: the game's own model stays" % path.split(".")[-1])
+            return False
+    return True
+
+
+ROCK_COPIES = SCAN_COPIES + "/Rocks"
+
+
+def rock_copy(path):
+    """Our own copy of a scanned rock (in the git-ignored scan folder), its material a copy that instances can
+    use. The mossy Megascans come from Fab with their fuzz texture (T_*_F) beside them but not connected, so
+    the copy's material is given it (the parameter FuzzTexture of M_MS_Base_Fuzz)."""
+    name = path.split(".")[-1]
+    dest = ROCK_COPIES + "/" + name
+    folder = path.split(".")[0].rsplit("/StaticMeshes/", 1)[0] + "/Textures"
+    src = unreal.load_asset(path)
+    mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
+    if mesh is None:
+        raise RuntimeError("couldn't copy the rock " + path)
+    fuzz = [a.split(".")[0] for a in eal.list_assets(folder, False)] if eal.does_directory_exist(folder) else []
+    fuzz = sorted(a for a in fuzz if a.lower().endswith("_f"))
+    said = "plain"
+    for i, slot in enumerate(src.get_editor_property("static_materials")):
+        m = scan_material(slot.get_editor_property("material_interface"))
+        names = [str(n) for n in mel.get_texture_parameter_names(m)] if m else []
+        if fuzz and "FuzzTexture" in names:
+            mel.set_material_instance_texture_parameter_value(m, "FuzzTexture", unreal.load_asset(fuzz[0]))
+            mel.update_material_instance(m)
+            eal.save_loaded_asset(m)
+            got = mel.get_material_instance_texture_parameter_value(m, "FuzzTexture")
+            said = "fuzz " + (got.get_name() if got else "NOT SET")
+        mesh.set_material(i, m)
+    nanite = mesh.get_editor_property("nanite_settings")
+    if not nanite.get_editor_property("enabled"):
+        nanite.set_editor_property("enabled", True)
+        mesh.set_editor_property("nanite_settings", nanite)
+    eal.save_loaded_asset(mesh)
+    e = mesh.get_bounds().box_extent
+    log("  rock %s: %.0f x %.0f x %.0f cm, %s" % (name, 2 * e.x, 2 * e.y, 2 * e.z, said))
+    return dest + "." + name
+
+
+def is_rock(path):
+    """Whether a scan stands up as a rock. Some Megascans "rocks" are patches of stony ground, a tenth as tall as
+    they're wide: set down as a single stone they'd be a slab, or sunk out of sight on a slope."""
+    e = unreal.load_asset(path).get_bounds().box_extent
+    if e.z >= 0.2 * max(e.x, e.y):
+        return True
+    log("  scan %s is a patch of ground (%.0f x %.0f x %.0f cm), not a rock: left out" % (
+        path.split(".")[-1], 2 * e.x, 2 * e.y, 2 * e.z))
+    return False
+
+
+def rock_fit(scan, own, scale):
+    """A scanned rock's scale to fill the place of ours: by overall size (the mean of all three ways)."""
+    a, b = scan.get_bounds().box_extent, own.get_bounds().box_extent
+    return float(scale) * ((b.x * b.y * b.z) / max(a.x * a.y * a.z, 1e-3)) ** (1.0 / 3.0)
+
+
+def foot(mesh):
+    """cm, a mesh's lowest point from its own origin."""
+    b = mesh.get_bounds()
+    return float(b.origin.z) - float(b.box_extent.z)
+
+
+def mesh_height(mesh):
+    """cm, the mesh's own bounding box height (before any instance scale)."""
+    try:
+        b = mesh.get_bounds()
+        return float(b.box_extent.z) * 2.0
+    except Exception:  # noqa: BLE001
+        bb = mesh.get_bounding_box()
+        return float(bb.max.z - bb.min.z)
+
+
+def scanned_set(models, meshes, frame, kind_of, section, root_key):
+    """Per game model (name list `models`), (scan mesh or None, fit): the scan standing as tall as the model it
+    replaces in game (the model's own height times the glb frame's scale)."""
+    spec = scanned_spec()
+    if not spec:
+        return [(None, 1.0)] * len(models)
+    root = spec[root_key]
+    skip = [w.lower() for w in spec.get("skip", [])]
+    found, out, used = {}, [], {}
+    for nm in models:
+        kind, idx = kind_of(nm)
+        e = spec.get(section, {}).get(kind)
+        if e is None:
+            out.append((None, 1.0))
+            continue
+        if kind not in found:
+            sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
+            # "find": every word in the asset's name; "any": each word on its own (a list of Megascans ids).
+            finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
+            hits = []
+            for f in finds:
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits
+                         and not p.startswith((ROCK_COPIES, GRASS_COPIES))
+                         and ((section == "plants" and grass_textures(p)) or drawable(p))]
+            hits = sorted(set(hits))   # (a folder under two of the roots is found twice)
+            found[kind] = [rock_copy(p) for p in hits if is_rock(p)] if section == "rocks" else hits
+        var = found[kind]
+        if not var:
+            out.append((None, 1.0))
+            continue
+        pick = var[idx % len(var)]
+        if section == "plants" and grass_textures(pick):
+            try:
+                scan = grass_copy(pick)
+            except Exception as e:  # noqa: BLE001
+                warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
+                out.append((None, 1.0))
+                continue
+        else:
+            scan = unreal.load_asset(pick)
+        own = meshes.get(nm)
+        sh = mesh_height(scan) if scan else 0.0
+        oh = mesh_height(own) * float(frame[2]) if own else 0.0
+        fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
+        if section == "rocks" and scan and own:
+            fit = rock_fit(scan, own, frame[2])
+            e = scan.get_bounds().box_extent
+            log("    %s -> %s: x%.2f, %.0f x %.0f x %.0f cm" % (nm, scan.get_name(), fit, 2 * e.x * fit, 2 * e.y * fit, 2 * e.z * fit))
+        out.append((scan, fit))
+        used[kind] = len(var)
+    for kind in sorted(set(kind_of(nm)[0] for nm in models)):
+        if kind in used:
+            log("  scanned %s: %d variants under %s" % (kind, used[kind], root))
+        elif spec.get(section, {}).get(kind) is not None:
+            log("  scanned %s: none found under %s (the game's own stays)" % (kind, root))
+    return out
+
+
 def place_trees(frame, again):
     folder, spec = tree_models()
     files = []
@@ -594,11 +1147,27 @@ def place_trees(frame, again):
         e.set_editor_property("far", meshes.get(m["name"].replace("SM_Tree_", "SM_TreeFar_")))
         e.set_editor_property("bare", meshes.get(m["name"] + "_bare"))
         models.append(e)
+    # The photo-scanned set (Data/Foliage/scanned.json), entry for entry; one with no scan keeps the game's own.
+    def tree_kind(nm):
+        parts = nm.split("_")   # SM_Tree_<kind>_<i>
+        return parts[2], int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
+    names = [m["name"] for m in spec["models"]]
+    scans = scanned_set(names, meshes, frame, tree_kind, "trees", "root")
+    scanned = []
+    for nm, (scan, fit) in zip(names, scans):
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", nm)
+        if scan is not None:
+            e.set_editor_property("near", scan)
+            e.set_editor_property("fit", float(fit))
+        scanned.append(e)
+    log("trees: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     a.set_actor_label("Trees")
     a.set_folder_path("Foliage")
     try_set(a, "is_spatially_loaded", False)
     a.set_editor_property("models", models)
+    try_set(a, "scanned_models", scanned)
     a.set_editor_property("frame_yaw", float(frame[0]))
     a.set_editor_property("frame_mirror", float(frame[1]))
     a.set_editor_property("frame_scale", float(frame[2]))
@@ -611,7 +1180,7 @@ def place_trees(frame, again):
     return frame
 
 
-def place_plants(frame, rvt, rvt_kind, again):
+def place_plants(frame, baked, again):
     spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Foliage", "foliage.json")
     spec = json.load(open(spec_path))
     files = [(s["name"], os.path.join(project(), s["mesh"])) for s in spec["species"]]
@@ -625,7 +1194,8 @@ def place_plants(frame, rvt, rvt_kind, again):
     for s in spec["species"]:
         gb = round(float(s.get("ground_blend", 1.0)), 2)
         if gb not in mats:
-            mats[gb] = foliage_material(rvt, rvt_kind, gb, "M_Foliage" if gb == 1.0 else "M_Foliage_Blend%02d" % round(gb * 100))
+            name = "M_BakedFoliage" if baked else "M_Foliage"
+            mats[gb] = foliage_material(gb, name if gb == 1.0 else "%s_Blend%02d" % (name, round(gb * 100)), baked)
         mesh = meshes.get(s["name"])
         if mesh is not None:
             plant_nanite(mesh, material=mats[gb])
@@ -634,6 +1204,14 @@ def place_plants(frame, rvt, rvt_kind, again):
         e.set_editor_property("mesh", mesh)
         e.set_editor_property("material", mats[gb])
         species.append(e)
+    # The photo-scanned plants (Data/Foliage/scanned.json "plants"), species by species.
+    pnames = [s["name"] for s in spec["species"]]
+    pscans = scanned_set(pnames, meshes, frame or (0.0, 1.0, 1.0), lambda nm: (nm, pnames.index(nm)), "plants", "plantsRoot")
+    for e, (scan, fit) in zip(species, pscans):
+        if scan is not None:
+            try_set(e, "scanned", scan)
+            try_set(e, "fit", float(fit))
+    log("ground plants: %d of %d species have a scanned stand-in" % (sum(1 for sc, _ in pscans if sc is not None), len(pnames)))
     cls = unreal.load_class(None, "/Script/DeadIron.DIFoliageCover")
     if cls is None:
         warn("no ADIFoliageCover class: compile the C++ first, then run this again")
@@ -650,6 +1228,75 @@ def place_plants(frame, rvt, rvt_kind, again):
     return frame
 
 
+def place_rocks(again):
+    """The estate's rocks (Tools/map/make_rocks.py: Data/Maps/Estate/Rocks): a second ADIFoliage drawing them
+    the same way as the trees, from our own rocks (the HouseBuilder set, Tools/env/ue_import_env.py) or the
+    person's Megascans boulders (Data/Foliage/scanned.json "rocks") by the same Settings switch."""
+    spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Rocks", "rocks.json")
+    if not os.path.exists(spec_path):
+        warn("no %s: python Tools/map/make_rocks.py" % spec_path)
+        return
+    spec = json.load(open(spec_path))
+    meshes = {}
+    for m in spec["models"]:
+        if not eal.does_asset_exist(m["mesh"]):
+            warn("no %s: run Tools/env/ue_import_env.py landscape.rock first; no rocks drawn" % m["mesh"])
+            return
+        meshes[m["name"]] = unreal.load_asset(m["mesh"])
+    first = spec["models"][0]
+    glb = os.path.join(project(), "Data", "Env", "FredDibnah", "Models", "landscape", first["name"][3:] + ".glb")
+    frame = find_frame(meshes[first["name"]], glb)
+    cls = unreal.load_class(None, "/Script/DeadIron.DIFoliage")
+    if cls is None:
+        warn("no ADIFoliage class: compile the C++ first")
+        return
+    models = []
+    for m in spec["models"]:
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", m["name"])
+        e.set_editor_property("near", meshes[m["name"]])
+        e.set_editor_property("far", meshes[m["name"]])
+        models.append(e)
+    names = [m["name"] for m in spec["models"]]
+    kind_of_name = {m["name"]: m["species"] for m in spec["models"]}
+    seen = {}
+
+    def rock_kind(nm):
+        k = kind_of_name[nm]
+        seen[k] = seen.get(k, -1) + 1
+        return k, seen[k]
+    scans = scanned_set(names, meshes, frame, rock_kind, "rocks", "rocksRoot")
+    scanned = []
+    for nm, (scan, fit) in zip(names, scans):
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", nm)
+        if scan is not None:
+            e.set_editor_property("near", scan)
+            e.set_editor_property("far", scan)
+            e.set_editor_property("fit", float(fit))
+            lift = foot(meshes[nm]) * float(frame[2]) / fit - foot(scan)
+            e.set_editor_property("lift", lift)
+            log("    %s: foot %.0f cm, ours %.0f cm: raised %.0f cm" % (scan.get_name(), foot(scan), foot(meshes[nm]), lift))
+        scanned.append(e)
+    log("rocks: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("Rocks")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("trees_dir", "Rocks")
+    try_set(a, "is_trees", False)
+    try_set(a, "collider_fits_height", True)
+    a.set_editor_property("models", models)
+    try_set(a, "scanned_models", scanned)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder")
+    if cyl:
+        a.set_editor_property("trunk_collider", cyl)
+    log("rocks: %d models, %s rocks (placed at Play)" % (len(models), spec.get("counts", {}).get("total")))
+
+
 def clear_old():
     n = 0
     for a in actors.get_all_level_actors():
@@ -661,25 +1308,28 @@ def clear_old():
         log("removed %d old foliage actors" % n)
 
 
-def place(frame=None, rvt=None, rvt_kind=None):
+def place(frame=None, baked=False):
     """Into the level open now: imports the meshes (those not yet imported, or all with DI_FOLIAGE_REIMPORT=1),
     makes the materials and adds the Trees and GroundPlants actors (removing old ones). `frame` is the
-    importer's (yaw, mirror, scale) as the level builder found it (worked out here when None); `rvt` the
-    estate's ground virtual texture, for the plants' colour at their roots. Returns the frame used."""
+    importer's (yaw, mirror, scale) as the level builder found it (worked out here when None);
+    `baked`: for a baked map's level (the plants keep their own colours there). Returns the frame used."""
     again = os.environ.get("DI_FOLIAGE_REIMPORT", "") == "1"
     clear_old()
     weather_mpc()
-    if rvt is None and eal.does_asset_exist("/Game/Map/RVT_EstateGround"):
-        rvt = unreal.load_asset("/Game/Map/RVT_EstateGround")
-        rvt_kind = rvt.get_editor_property("material_type") if rvt else None
     if os.environ.get("DI_TREES", "on").lower() != "off":
         frame = place_trees(frame, again) or frame
-    frame = place_plants(frame, rvt, rvt_kind, again) or frame
+    frame = place_plants(frame, baked, again) or frame
+    if not baked and os.environ.get("DI_ROCKS", "on").lower() != "off":
+        place_rocks(again)
     return frame
 
 
 def main():
     """On its own: the estate level as it is, its foliage replaced, saved."""
+    prepare_scans()
+    if os.environ.get("DI_SCANS", "").lower() == "only":
+        log("scans copied (DI_SCANS=only): now run the builders")
+        return
     if not eal.does_asset_exist(MAP):
         raise RuntimeError("no %s: build the estate first (Tools/map/ue_build_estate.py)" % MAP)
     unreal.EditorLoadingAndSavingUtils.load_map(MAP)

@@ -101,9 +101,10 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Suspension.Sideways = Su.Num("sideways");
 	Suspension.Lift = Su.Num("lift");
 	Suspension.MaxLength = Su.Num("maxLength") + Suspension.Lift;
+	Suspension.Hang = Su.Num("hang", 0) > 0 ? Su.Num("hang", 0) + Suspension.Lift : 0;
 	Suspension.MinLength = Su.Num("minLength") + Suspension.Lift;
-	Suspension.Front = {Obj(Su, "front").Num("stiffness"), Obj(Su, "front").Num("damping")};
-	Suspension.Rear = {Obj(Su, "rear").Num("stiffness"), Obj(Su, "rear").Num("damping")};
+	Suspension.Front = {Obj(Su, "front").Num("stiffness"), Obj(Su, "front").Num("damping"), Obj(Su, "front").Num("second", 0), Obj(Su, "front").Num("secondFrom", 0)};
+	Suspension.Rear = {Obj(Su, "rear").Num("stiffness"), Obj(Su, "rear").Num("damping"), Obj(Su, "rear").Num("second", 0), Obj(Su, "rear").Num("secondFrom", 0)};
 	Suspension.BumpStiffness = Su.Num("bumpStiffness");
 	Suspension.BumpDamping = Su.Num("bumpDamping");
 
@@ -153,6 +154,17 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Engine.Glow = {!Engine.Petrol && !Trailer && Gl.Bool("on", true), Gl.Num("coldFire", 2.2), Gl.Num("coldMiss", 0.5)};
 	const Json& IgK = Obj(Ig, "carb");
 	Engine.Ignition.Carb = {IgK.Num("refill", 0.3), IgK.Num("gumFill", 0.25), IgK.Num("gumMiss", 0.55), IgK.Num("gumClears", 1800)};
+	{
+		const Json& Pu = Obj(Ig, "pump");
+		auto& P = Engine.Ignition.Pump;
+		P.On = Pu.Bool("on", true);
+		P.Shot = Pu.Num("shot", P.Shot), P.Hold = Pu.Num("hold", P.Hold), P.Draw = Pu.Num("draw", P.Draw), P.ChokeDraw = Pu.Num("chokeDraw", P.ChokeDraw);
+		P.Burn = Pu.Num("burn", P.Burn), P.FloodBurn = Pu.Num("floodBurn", P.FloodBurn), P.CrankRef = Pu.Num("crankRef", P.CrankRef), P.Evap = Pu.Num("evap", P.Evap);
+		P.NeedCold = Pu.Num("needCold", P.NeedCold), P.NeedWarm = Pu.Num("needWarm", P.NeedWarm), P.Lean = Pu.Num("lean", P.Lean), P.Flood = Pu.Num("flood", P.Flood);
+		const Json& Ct = Obj(E, "coldThrottle");
+		auto& C = Engine.ColdThrottle;
+		C.Help = Ct.Num("help", C.Help), C.Upto = Ct.Num("upto", C.Upto), C.RoughAbove = Ct.Num("roughAbove", C.RoughAbove), C.Rough = Ct.Num("rough", C.Rough);
+	}
 
 	const Json& El = Obj(J, "electrics");
 	Electrics.RestVolts0 = Obj(El, "restVolts").At(0);
@@ -221,6 +233,8 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Cooling.Thermostat1 = Obj(K, "thermostat").At(1);
 	Cooling.LevelPower = K.Num("levelPower", 1);
 	Cooling.BoilAt = K.Num("boilAt");
+	// (Her pressure cap: her water boils at BoilAt open to the air, but she only loses it once it lifts her cap.)
+	Cooling.VentAt = K.Num("ventAt", Cooling.BoilAt);
 	Cooling.BoilOff = K.Num("boilOff");
 	Cooling.Derate0 = Obj(K, "derate").At(0);
 	Cooling.Derate1 = Obj(K, "derate").At(1, 1);
@@ -254,6 +268,9 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 		for (const Json& X : G->A) Gearbox.Gears.push_back(X.N);
 	Gearbox.LowRange = Gb.Num("lowRange", 1);
 	Gearbox.Axle = Gb.Num("axle", 1);
+	Gearbox.ShiftTime = Gb.Num("shiftTime", 0);
+	Gearbox.Synchro = Gb.Bool("synchro", true);
+	Gearbox.NoSynchroWait = Gb.Num("noSynchroWait", 0.45);
 	DiffLockFront = Obj(J, "diffLock").Bool("front");
 
 	const Json& Br = Obj(J, "brakes");
@@ -375,6 +392,8 @@ bool SimWorld::FromJson(const Json& J, std::string* Error)
 	Mud.DragSoft = M.Num("dragSoft");
 	Mud.DragSink = M.Num("dragSink");
 	Mud.DragSpeed = M.Num("dragSpeed");
+	Mud.GiveFrom = M.Num("giveFrom", 0);
+	Mud.GiveFull = M.Num("giveFull", 0);
 	Mud.ChurnSoft = M.Num("churnSoft");
 	Mud.ChurnSink = M.Num("churnSink");
 	// Deep mud (Docs/Ground.md "Deep mud"; only where the dig map keeps it).

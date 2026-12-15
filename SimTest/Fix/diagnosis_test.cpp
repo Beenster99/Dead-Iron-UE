@@ -68,8 +68,11 @@ void TableChecks()
 {
 	SIMTEST_SECTION("Every modelled fault has a diagnosis in the help");
 	int Missing = 0;
+	// (A tracked kind's track faults stay in the sim, but no kind in the game has tracks since the Thane went,
+	// 14 Dec 2026: their rows and help went with her.)
+	static const std::set<std::string> Tracks = {"thrownTrack", "brokenTrack", "slackTrack", "wornSprocket", "seizedRoadWheel"};
 	for (const FaultDef& F : Faults())
-		if (F.bModelled && !DiagnosisOf(F.Id))
+		if (F.bModelled && !Tracks.count(F.Id) && !DiagnosisOf(F.Id))
 		{
 			std::printf("  no diagnosis for %s\n", F.Id);
 			Missing++;

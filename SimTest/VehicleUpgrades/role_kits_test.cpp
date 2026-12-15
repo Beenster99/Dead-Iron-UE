@@ -11,8 +11,7 @@
 //    headlamps;
 //  - the parts store and the workshop fit-out take their room on the floor (cargo keeps clear), carry
 //    their kit, and the fit-out carries a field press.
-// The Thane takes the blade and spade too; her tracks are not ported yet (Truck.cpp), so the driving
-// proofs here use the Drover.
+// The driving proofs here use the Drover.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -36,7 +35,7 @@ using namespace DeadIronVehicleUpgrades;
 
 namespace
 {
-const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
+const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "boxtrailer"};
 const char* PartC[] = {"dozerBlade", "recoverySpade", "canvasTilt", "hardBody", "spotlightRing", "searchlight", "rollCage", "partsStore", "workshopFitOut",
 	"teaStove", "longRangeWireless"};
 
@@ -190,7 +189,7 @@ int main()
 			P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json");
 			return Fits(*B.Find(Id), K, P, std::string(K) != "boxtrailer");
 		};
-		for (const char* K : {"thane", "colossus", "drover"})
+		for (const char* K : {"colossus", "drover"})
 		{
 			SIMTEST_CHECK(bool(Takes("dozerBlade", K)), (std::string("the ") + K + " takes the dozer blade").c_str());
 			SIMTEST_CHECK(bool(Takes("recoverySpade", K)), (std::string("the ") + K + " takes the recovery spade").c_str());
@@ -203,7 +202,7 @@ int main()
 		SIMTEST_CHECK(bool(Takes("rollCage", "scout")) && !Takes("rollCage", "ranger"), "the roll cage is the Scout's own");
 		SIMTEST_CHECK(bool(Takes("workshopFitOut", "boxtrailer")) && !Takes("workshopFitOut", "ranger"), "the workshop fit-out is the box trailer's own");
 		// (The 0.13.0 playtest: a searchlight and amber beacons for every truck, each on its own switch.)
-		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"})
+		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus"})
 		{
 			SIMTEST_CHECK(bool(Takes("searchlight", K)) && bool(Takes("amberBeacons", K)), (std::string("the ") + K + " takes the searchlight and the amber beacons").c_str());
 			Json V;
@@ -238,7 +237,7 @@ int main()
 		Bt.LoadFile("Data/Vehicles/boxtrailer/points.json");
 		SIMTEST_CHECK(B.Find("workshopFitOut")->Mass <= Bt.AllowanceKg, "the fit-out is within the box trailer's allowance");
 		// Her vehicle.json puts the switches in her cab, the fit-out's press on her floor.
-		for (const char* K : {"thane", "colossus", "drover"})
+		for (const char* K : {"colossus", "drover"})
 		{
 			Json V;
 			Json::ParseFile(std::string("Data/Vehicles/") + K + "/vehicle.json", V);

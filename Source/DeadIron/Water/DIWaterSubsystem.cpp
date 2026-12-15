@@ -5,6 +5,7 @@
 #include "Map/DIEstate.h"
 #include "Sim/Map/EstateGround.h"
 #include "Sim/Weather/EstateWeather.h"
+#include "Water/DIWaterBodies.h"
 #include "Water/DIWaterRipples.h"
 #include "Water/DIWaterSound.h"
 #include "Water/DIWaterSpray.h"
@@ -44,9 +45,11 @@ void UDIWaterSubsystem::Deinitialize()
 void UDIWaterSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	if (InWorld.GetNetMode() == NM_DedicatedServer) return;
 	FActorSpawnParameters Params;
 	Params.ObjectFlags |= RF_Transient;
+	// The Water plugin's bodies follow the sim's spate on every machine (Docs/Water.md).
+	InWorld.SpawnActor<ADIWaterBodies>(ADIWaterBodies::StaticClass(), FTransform::Identity, Params);
+	if (InWorld.GetNetMode() == NM_DedicatedServer) return;
 	InWorld.SpawnActor<ADIWaterRipples>(ADIWaterRipples::StaticClass(), FTransform::Identity, Params);
 	InWorld.SpawnActor<ADIWaterSpray>(ADIWaterSpray::StaticClass(), FTransform::Identity, Params);
 	InWorld.SpawnActor<ADIWaterSound>(ADIWaterSound::StaticClass(), FTransform::Identity, Params);

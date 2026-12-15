@@ -63,4 +63,15 @@ She runs, but the drive between her engine and her wheels is wrong: she slips, l
 2. Dip the gearbox at its level plug: if it is low, top it up, but the damage is done.
 3. Order a new gearbox from the parts book and swap it with the engine crane or the hoist. Until then, hold the lever in gear downhill.
 
+## Bent range linkage
+
+**What she does:** The range lever or the front drive lever stops short and won't go in: no low range, no front drive, though high range drives as it should.
+
+**What it is:** The linkage from her range and front drive levers down to the transfer box is bent (a knock from underneath, a rock off the track).
+
+**Find it and fix it**
+1. Stopped, running, clutch down: move the range lever to low, then the front drive lever in. Each stops short of its notch and she won't take it.
+2. Under her, look along the rods from the levers to the transfer box on the back of her gearbox: one is kinked.
+3. Order a new gearbox from the parts book (her transfer box and its linkage come on it) and swap it with the engine crane or the hoist. Until then, keep her out of deep mud: she has only her rear wheels, in high range.
+
 See also [[diagnose]] and [[diagnose-running-gear]].

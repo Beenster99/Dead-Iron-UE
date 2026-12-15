@@ -23,6 +23,17 @@ How sooty a kind is (`Sootiness`, 0..1) comes from the year her engine was built
 `kinds`, older is blacker; 1955 is fully old, 1992 fully new) and her mass (2 t small, 18 t big), with a trim
 per kind. Now: Scout and Wayfarer 0.0, Surveyor 0.4, Ranger and Carrier 0.5, Drover 0.9, Colossus 0.93, Thane 1.0.
 
+### A misfire coughs (10 Dec 2026)
+
+A rough-running engine (air in the fuel, a cold stumble, a dead plug or injector) drops beats from its
+voice. The same dropped beat now shows at the stack: `UDIEngineAudio::Feed` rolls the misses for both of
+its voices and reports `MissedNow()`, `UDIFixComponent::ExhaustFeed` passes it as `ExhaustIn::Missed`
+(with `Rough`), and `UDIExhaustComponent::Feed` calls `Plume::Cough`. The smoke stops for a short gap,
+then the next firing kicks out a few thicker, bigger, faster puffs, part way to the grey of unburnt fuel.
+No two coughs come closer than `cough.every`, so a very rough engine chuffs rather than pours. The puffs
+go through the same arrays to NS_DIExhaust, so no editor change is needed. Numbers: `cough` in
+Data/Exhaust/exhaust.json.
+
 ## How it is drawn
 
 `UDIExhaustComponent` (made by each truck's `UDIFixComponent`, which feeds it each frame through
@@ -43,7 +54,9 @@ per kind. Now: Scout and Wayfarer 0.0, Surveyor 0.4, Ranger and Carrier 0.5, Dro
    dark on a cold start and under load; nearly clear at a warm idle (the opacity comes from `Look`).
    Without the Niagara system (not built or not cooked) the old instanced sprites (`M_DIExhaustSmoke`) stand
    in, never the engine's checker-board.
-2. **The plume's body**: the older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
+2. **The plume's body**, only where the Niagara system isn't there (or `di.ExhaustFog 1`): the volumetric fog is
+   worked out in cells 16 to 32 pixels across at 4K, too coarse for a cloud a few steps off, and it
+   takes on any squares in the fog's lighting (Docs/Lighting.md). The older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
    for steam). These are the engine's own volumetric fog, so the sun lights the smoke through, shadows fall
    through it, the sky light and the weather's height fog mix with it, and standing in the smoke looks right.
    Each volume's radial extinction comes from the puffs' thickness and spread, its albedo from their colour,
@@ -101,8 +114,8 @@ old `DIStackSmoke` (grey spheres) is gone. `/Game/Fix/M_StackSmoke` is no longer
 - **On the PC**, in the editor or **the packaged game** (`Tools/exhaust_test.ps1 -Editor ...` or `-Game <exe>`,
   estate by default, after `ue_build_exhaust.py`): a Ranger is stood in front of the player; `exhaust:material`
   needs her puffs drawn with `M_DIExhaustSmoke`, compiled (never the checker-board); `exhaust:niagara` needs
-  them drawn by `NS_DIExhaust`; then a camera by her stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs,
-  lit fog volumes and the right colour (haze and steam for hot), with a screenshot each
+  them drawn by `NS_DIExhaust`; then a camera by her stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs
+  (lit fog volumes too without `NS_DIExhaust`) and the right colour (haze and steam for hot), with a screenshot each
   (`Saved/Screenshots/exhaust_<look>.png`); then a close camera 2.5 m off her side, level with the pipe:
   `exhaust:idle` (warm idle, opacity 0.3 at most: nearly clear), `exhaust:revving` and `exhaust:driving` (a
   wind past her as she moves) each need at least 10 puffs and opacity 0.15 or more; `exhaust:perf` (VSync off, uncapped) needs 58 fps or better (as the mud's check: a frame held to a 60 Hz screen reads 59.x) with black smoke at

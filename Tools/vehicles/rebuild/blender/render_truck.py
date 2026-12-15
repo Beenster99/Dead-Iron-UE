@@ -72,26 +72,30 @@ def place(kind, old, upgrades, hide):
         f = p.get("file")
         if not f or p.get("instances"):
             continue
-        path = os.path.join(base, f)
-        if not os.path.exists(path):
-            continue
-        before = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=path)
-        new = [o for o in bpy.data.objects if o not in before]
-        surf = {s["tag"]: s for s in p.get("surfaces", [])}
-        for o in new:
-            if o.parent is None:
-                o.location = D(p["pivot"])
-            if o.type != "MESH":
+        # (A part's own moving meshes, as stowed: a crane's column and boom, legs, at their pivots.)
+        pieces = [(f, p["pivot"], p.get("surfaces", []))] + [(m["file"], m["pivot"], m.get("surfaces", p.get("surfaces", [])))
+                                                             for m in p.get("moving", []) if isinstance(m, dict) and m.get("file")]
+        for (f, piv, surfs) in pieces:
+            path = os.path.join(base, f)
+            if not os.path.exists(path):
                 continue
-            for i, slot in enumerate(o.material_slots):
-                tag = (slot.material.name if slot.material else "paint").split(".")[0]
-                s = surf.get(tag, {"color": [0.5, 0.5, 0.5], "metallic": 0, "roughness": 0.6})
-                key = (p["id"], tag)
-                if key not in mats:
-                    mats[key] = material(tag + "_" + p["id"], s.get("color", [0.5] * 3), s.get("metallic", 0), s.get("roughness", 0.6))
-                slot.material = mats[key]
-            objs.append(o)
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=path)
+            new = [o for o in bpy.data.objects if o not in before]
+            surf = {s["tag"]: s for s in surfs}
+            for o in new:
+                if o.parent is None:
+                    o.location = D(piv)
+                if o.type != "MESH":
+                    continue
+                for i, slot in enumerate(o.material_slots):
+                    tag = (slot.material.name if slot.material else "paint").split(".")[0]
+                    s = surf.get(tag, {"color": [0.5, 0.5, 0.5], "metallic": 0, "roughness": 0.6})
+                    key = (p["id"], tag)
+                    if key not in mats:
+                        mats[key] = material(tag + "_" + p["id"], s.get("color", [0.5] * 3), s.get("metallic", 0), s.get("roughness", 0.6))
+                    slot.material = mats[key]
+                objs.append(o)
     bpy.context.view_layer.update()
     return objs
 

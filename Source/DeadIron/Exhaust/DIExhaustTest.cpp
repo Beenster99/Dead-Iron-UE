@@ -200,7 +200,8 @@ void ADIExhaustTest::Judge(const FCase& C)
 		return;
 	}
 	if (MostPuffs < 10) return Fail(Step, FString::Printf(TEXT("only %d puffs"), MostPuffs));
-	if (MostFog < 1) return Fail(Step, TEXT("no fog volumes lit in (no Local Fog Volume component, or the plume too thin)"));
+	// (The fog volumes are only the stand-in's: di.ExhaustFog.)
+	if (MostFog < 1 && !E->DrawnByNiagara()) return Fail(Step, TEXT("no fog volumes lit in (no Local Fog Volume component, or the plume too thin)"));
 	if (C.Name == TEXT("black") && (Y > 0.08 || L.Opacity < 0.5)) return Fail(Step, FString::Printf(TEXT("not black enough (luma %.3f, opacity %.2f)"), Y, L.Opacity));
 	if (C.Name == TEXT("grey") && (Y < 0.25 || FMath::Abs(L.Colour.B - L.Colour.R) > 0.06)) return Fail(Step, FString::Printf(TEXT("not a pale grey (luma %.3f)"), Y));
 	if (C.Name == TEXT("blue") && L.Colour.B < L.Colour.R * 1.3) return Fail(Step, TEXT("not bluish"));

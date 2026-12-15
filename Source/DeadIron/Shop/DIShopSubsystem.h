@@ -38,6 +38,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Sim/Contracts/Economy.h"
+#include "Sim/Loop/Scarcity.h"
 #include "Sim/Shop/Catalogue.h"
 #include "Sim/Shop/Supplies.h"
 #include "Sim/Shop/Trade.h"
@@ -57,6 +58,9 @@ struct FDIShopLine
 	UPROPERTY() FString Place;   // a part for several places (a road wheel): which ("": its first)
 	UPROPERTY() int32 Count = 1;
 	UPROPERTY() uint8 Grade = 0; // DeadIronShop::EGrade: 0 new, 1 reconditioned, 2 used (parts only)
+	// (Game loop L3, Docs/RestoreOrBreak.md) A big part none of which is in new today, made or found to order:
+	// paid now, on the van after its kind's wait (DeadIronShop::Item::OrderDays shop days).
+	UPROPERTY() bool bToOrder = false;
 };
 
 UCLASS()
@@ -68,6 +72,8 @@ public:
 	static UDIShopSubsystem* Get(const UObject* WorldContext);
 	// The catalogue, read once from Data/ (empty, and an error logged, if it doesn't hold together).
 	static const DeadIronShop::Catalogue& Catalogue();
+	// (Game loop L3) Which parts are scarce: Data/Loop/scarcity.json, with Data/Vehicles/kinds.json over it, read once.
+	static const DeadIronLoop::ScarcityTuning& ScarcityRules();
 	// One of an item as the van would bring it, new, for the placeholder check (Props/DIPropCheck: every
 	// thing the shop sells must arrive as its real model, never an engine box). The caller destroys it.
 	// Null for what is never made as a thing (the shelf's tins) or what couldn't be made.
@@ -76,6 +82,9 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Tick(float DeltaTime) override;
+	// Every machine: hide the kinds the team hasn't discovered from the parts book (Docs/Discovery.md).
+	// Twice a second from Tick; the discovery check calls it to look straight away.
+	void KeepBookToKnown();
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
@@ -95,9 +104,16 @@ public:
 	// bByRadio (stage S5: the CB's "Parts order" page, Shop/DIShopRadio): charged the same, but the van
 	// brings it to the delivery spot after TradeRules().RadioWait seconds of the contract book's clock.
 	bool HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FString& Say, bool bByRadio = false);
+	// (Game loop L3) Every machine: whether a part can be ordered in now that the makers have none (a big part,
+	// new, none in today), and when it would come (whole shop days, and in seconds of the contract book).
+	bool CanOrderIn(const DeadIronShop::Item& I) const;
+	double OrderInSeconds(const DeadIronShop::Item& I) const;
 	// Host: what has been ordered by radio and is not here yet; and the van's round: lays everything due
 	// by Now (the contract book's clock; Tick passes its own) on the delivery spot. How many it brought.
 	int32 OnOrder() const { return Due.Num(); }
+	// (Game loop L3) Host: one of an item put on the van, already paid for (Paid, given back if it can't be made),
+	// in a grade as on Day, to reach the delivery spot at At on the contract book's clock (a part found on the CB).
+	void HostAddDue(const DeadIronShop::Item& I, const FString& Place, DeadIronShop::EGrade G, int32 Paid, int32 OnDay, double At);
 	int32 HostDeliverDue(double Now);
 	// Host: sends back what was delivered and still lies unused by the delivery spot, for all that was
 	// paid for it. The pounds that came back (0: nothing to send, Say says so).
@@ -185,7 +201,7 @@ public:
 
 private:
 	TArray<TWeakObjectPtr<AActor>> BookList, SpotList;
-	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0;
+	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0, KnownClock = 0.0;
 	TArray<FGoods> Goods;
 	int32 OrderCount = 0, NextSlot = 0;
 	TArray<TWeakObjectPtr<AActor>> RackList, StockList;
@@ -204,7 +220,9 @@ private:
 	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
 	bool IsHost() const;
 	// Lays one of an item at a place (a part in that finish); null if it couldn't be made.
-	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish = FDIPartFinish());
+	// Grade (game loop L0, a part's tag): 0 new, 1 reconditioned (both go on a truck as renewed), 2 used (as off another
+	// truck); -1 not known (goods back from a save): new if its finish is a new part's.
+	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish = FDIPartFinish(), int32 Grade = 0);
 	// What the team has bought today, by "sku|grade", and which day that is.
 	// Ordered by radio, on its way.
 	struct FDue

@@ -37,6 +37,8 @@ struct RecoveryWorld::Truck
 	bool WithKit = false;
 	// (V5) The truck towing her now, whose engine drives a tug-driven winch (null: none).
 	const TruckState* Drive = nullptr;
+	// (The car transporter's hand winch) Someone at its handle this tick (RecoveryWorld::SetHand).
+	bool HandOn = false;
 	// (V5) Her rear winch's slot (-1: none); on that slot, her own (Main) and its numbers (Own: her
 	// RecoverySpec's RearWinch as its winch, no tow points, no kit).
 	int Rear = -1, Main = -1;
@@ -145,7 +147,7 @@ public:
 		const Truck& Tk = *World.Trucks[size_t(Slot)];
 		const WinchSpec& W = Tk.Spec->Winch;
 		const WinchState& w = Tk.W;
-		if (!W.Has || W.Electric || W.Tug || W.PonySpeed > 0 || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
+		if (!W.Has || W.Electric || W.Tug || W.PonySpeed > 0 || W.Hand() || w.Lever <= 0 || !t.Engine.Running || w.Hook != EHook::Anchored) return 0;
 		return (w.Tension * W.Speed * RpmPerRad) / (W.SpeedRpm * W.Efficiency);
 	}
 
@@ -166,7 +168,7 @@ public:
 		V3 Force, HookForce;
 		Step(t, w, W, dt, Hp, FVel, Force, Tow ? &TowAt : nullptr, Tow ? &TowVel : nullptr, HookForce);
 		// An electric winch draws her battery while its drum turns (more the harder it pulls).
-		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W, Tk.Drive, Tk.Main < 0) > 0)
+		if (W.Electric && w.Lever != 0 && w.Hook != EHook::Home && Speed(t, W, Tk.Drive, Tk.Main < 0, Tk.HandOn) > 0)
 			t.Systems.Charge = std::fmax(0.0, t.Systems.Charge - W.Drain * dt * (0.25 + 0.75 * std::fmin(1.0, w.Tension / std::fmax(1.0, W.Pull))));
 		if (Force.LengthSq() > 0) Out.push_back({Force, Hp});
 		// What the hook's end pulls on: another truck (told for her own step), or this one.
@@ -188,8 +190,10 @@ public:
 
 public:
 	// How fast the drum winds now (m/s): nothing with the engine stopped (winchSpeed).
-	static double Speed(const TruckState& t, const WinchSpec& W, const TruckState* Drive, bool bFront = true)
+	static double Speed(const TruckState& t, const WinchSpec& W, const TruckState* Drive, bool bFront = true, bool bHandOn = false)
 	{
+		// (A hand winch: turned by whoever stands at its handle, nothing else.)
+		if (W.Hand()) return bHandOn ? W.HandSpeed : 0;
 		// (D5: her front winch's own faults, Sim/Fix/MachineRules.h: a sheared pin or a worn PTO selector, a
 		// burnt solenoid on an electric one. Her rear winch and a trailer's have their own gear.)
 		if (bFront && !W.Tug && W.PonySpeed <= 0 && !DeadIronFix::Machine::WinchDriven(t, W.Electric)) return 0;
@@ -210,7 +214,7 @@ private:
 		w.Tension = 0;
 		w.Slipping = false;
 		const bool bFront = World.Trucks[size_t(Slot)]->Main < 0;
-		const double Sp = Speed(t, W, World.Trucks[size_t(Slot)]->Drive, bFront);
+		const double Sp = Speed(t, W, World.Trucks[size_t(Slot)]->Drive, bFront, World.Trucks[size_t(Slot)]->HandOn);
 		// (D5) A worn safety clutch or a frayed cable gives at a share of her rating.
 		const double Pull = W.Pull * (bFront ? DeadIronFix::Machine::WinchHold(t) : 1.0);
 		if (w.Hook == EHook::Home || !w.HasPos)
@@ -340,11 +344,16 @@ void RecoveryWorld::SetDrive(int Slot, const TruckState* Tug)
 	if (Has(Slot)) Trucks[size_t(Slot)]->Drive = Tug;
 }
 
+void RecoveryWorld::SetHand(int Slot, bool bOn)
+{
+	if (Has(Slot)) Trucks[size_t(Slot)]->HandOn = bOn;
+}
+
 double RecoveryWorld::DrumSpeed(int Slot) const
 {
 	if (!Has(Slot)) return 0;
 	const Truck& T = *Trucks[size_t(Slot)];
-	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch, T.Drive, T.Main < 0) : 0;
+	return T.Spec && T.Spec->Winch.Has && T.S ? Winch_::Speed(*T.S, T.Spec->Winch, T.Drive, T.Main < 0, T.HandOn) : 0;
 }
 
 double RecoveryWorld::DrumPull(int Slot) const

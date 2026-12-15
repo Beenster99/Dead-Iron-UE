@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "simtest.h"
+#include "dead_iron_springs.h"
 #include "Ground/DigMap.h"
 #include "Recovery/Recovery.h"
 #include "Vehicle/GridTerrain.h"
@@ -114,6 +115,9 @@ struct Kinds
 		auto R = std::make_unique<RecoverySpec>();
 		const std::string Path = "Data/Sim/Vehicles/" + Kind + ".json";
 		if (!VehicleSpec::LoadFile(Path, *S, &Err) || !RecoverySpec::LoadFile(Path, *R, &Err)) return false;
+		// (Dead Iron changed gear in an instant: its traces are matched with the gear-change pause off, Docs/Clutch.md.)
+		S->Gearbox.ShiftTime = 0;
+		DeadIronSprings(*S);
 		Sims[Kind] = std::make_unique<TruckSim>(*S, *World);
 		Specs[Kind] = std::move(S);
 		Rec[Kind] = std::move(R);
@@ -346,15 +350,16 @@ void Rules(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const Jso
 	const int b = W.AddTruck(&B, &Sim, &Rec, true);
 	SIMTEST_CHECK(W.Kit.size() == 14, "each Ranger carries 4 planks, a shovel, a strap and a rope");
 	{
-		// In the game no truck starts with planks, a shovel or a kinetic rope (kit.json notGiven; the person, 2026-12-01 and 12-02).
+		// In the game no truck starts with planks, a shovel, a kinetic rope or a tree strap (kit.json notGiven; the person,
+		// 2026-12-01, 12-02 and 12-15: every recovery piece is bought and loaded for each job).
 		KitTuning Game = Kit;
 		Game.DropNotGiven = true;
 		RecoveryWorld G(Game, Ground);
 		TruckState C = Sim.NewTruck("truck-3", 0, 40, 0, Ground);
 		G.AddTruck(&C, &Sim, &Rec, true);
 		bool bNone = true;
-		for (const KitPiece& P : G.Kit) bNone = bNone && P.Kind != EKit::Plank && P.Kind != EKit::Shovel && P.Kind != EKit::Rope;
-		SIMTEST_CHECK(bNone && G.Kit.size() == 1, "in the game a Ranger starts with no planks, no shovel and no kinetic rope (her strap only)");
+		for (const KitPiece& P : G.Kit) bNone = bNone && P.Kind != EKit::Plank && P.Kind != EKit::Shovel && P.Kind != EKit::Rope && P.Kind != EKit::Strap;
+		SIMTEST_CHECK(bNone && G.Kit.empty(), "in the game a Ranger starts with no planks, no shovel, no kinetic rope and no tree strap");
 	}
 	// The hook: taken, too far from what it is put on, then on; never on her own tow hook.
 	SIMTEST_CHECK(W.TakeHook(a, "p1"), "the hook is taken off her bumper");
@@ -438,6 +443,8 @@ int main(int argc, char** argv)
 	std::string Err;
 	SimWorld World;
 	SIMTEST_CHECK(SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", World, &Err), ("the world's numbers load " + Err).c_str());
+	// (Dead Iron's traces: its ground always gave, firm or soft; the game's give, MudContact::Give, is SimTest/Coast's.)
+	World.Mud.GiveFrom = World.Mud.GiveFull = 0;
 	KitTuning Kit;
 	SIMTEST_CHECK(KitTuning::LoadFile("Data/Sim/Recovery/kit.json", Kit, &Err), ("the kit's numbers load " + Err).c_str());
 	GridTerrain Ground;

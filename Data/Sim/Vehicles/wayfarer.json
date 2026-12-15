@@ -27,7 +27,7 @@
  "trailer": null,
  "wheel": {
   "radius": 0.4,
-  "width": 0.21,
+  "width": 0.25,
   "inertia": 2.4
  },
  "suspension": {
@@ -37,11 +37,15 @@
   "lift": 0,
   "front": {
    "stiffness": 48000,
-   "damping": 3100
+   "damping": 3100,
+    "second": 0,
+    "secondFrom": 0
   },
   "rear": {
    "stiffness": 46000,
-   "damping": 2900
+   "damping": 2900,
+    "second": 0,
+    "secondFrom": 0
   },
   "bumpStiffness": 230000,
   "bumpDamping": 5500
@@ -279,8 +283,8 @@
   "frictionToCoolant": 0.33,
   "idleHeat": 2500,
   "design": {
-   "ambient": 30,
-   "temp": 100,
+   "ambient": 40,
+   "temp": 96,
    "refKw": 110
   },
   "air": {
@@ -301,8 +305,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -311,7 +316,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,
@@ -347,6 +352,8 @@
   "brakeOut": 0.25
  },
  "gearbox": {
+  "shiftTime": 0.8,
+  "synchro": true,
   "gears": [
    -6.1,
    0,
@@ -656,8 +663,8 @@
   ],
   "rear": [
    0,
-   0.52,
-   2.64
+   0.47,
+   2.8
   ],
   "left": [
    -0.9,

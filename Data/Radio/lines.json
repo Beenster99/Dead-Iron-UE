@@ -106,6 +106,16 @@
       "I've a petrol Scout here that drinks like a fish. I want her on diesel. I'll leave her by the track for you.",
       "Can you put a diesel in my Scout? She's parked up by the track, keys in her.",
       "My Scout wants converting to diesel. She runs fine as she is, so bring her in and do the job."
+    ],
+    "lowLoader": [
+      "It's stuck fast. The wheels won't turn at all, so towing's no use. It wants lifting onto a deck and carrying in.",
+      "Brakes have seized solid on it and it'll not roll an inch. Have you a low loader?",
+      "It's a dead weight, nothing turns. Can you winch it onto a deck and bring it to the yard?"
+    ],
+    "liftAndRight": [
+      "It's over on its side in the ditch and there's not a tree or a post to winch from. It wants a crane.",
+      "Rolled it into the cut below the track. Pulling would only drag it along the bottom. Can you lift it?",
+      "It's lying on its side in soft ground. A winch would dig it in. I need it lifted and set back on its wheels."
     ]
   },
   "setting": {

@@ -34,8 +34,8 @@ public:
 	// "Open the manual" button: the page from UDIManualsSubsystem::FaultPage / JobPage). False if that player
 	// has no hands yet, there is no such book, or a menu is up. The panel that asked is closed first.
 	static bool OpenAt(APlayerController* PC, FName Kind, int32 Page);
-	// Whether a kind's book is on the shelf for this game (the Economy setting's manualsNeedSurvey:
-	// UDIContractSubsystem::ManualOpen).
+	// Whether a kind's book is on the shelf for this game: once the team has discovered that kind
+	// (UDIContractSubsystem::Known, Docs/Discovery.md).
 	bool Readable(const FString& Kind) const;
 	// The book last opened, while it is up (the test turns its pages).
 	TSharedPtr<class SDIManualReader> Reader() const { return LastReader.Pin(); }

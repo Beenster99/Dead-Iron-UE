@@ -20,10 +20,11 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
   g at the tread, less for wet slurry) it is slung off. Firm ground rubs the packing out (`WearOff`, 0.08 a metre
   rolled), and fast spinning clears it in about 4 s. The sim has no tread-clog grip term, so packing changes
   nothing in the tyre's grip.
-- **A spinning tyre throws a stream**: clods (6 to 11 cm), globs (2.5 to 6 cm) and fine spray (6 to 16 mm), torn
+- **A spinning tyre throws a stream**: clods (3.5 to 10 cm, only out of real mud), globs (1 to 6 cm) and fine spray
+  (2 to 15 mm), all smaller off a wet field's turf (its softness under 0.9), where fist-sized lumps looked wrong, torn
   straight up from the bog as well, each leaving with the tread's own velocity, hub's plus w x r, back and up.
-- **A bow wave off a tyre ploughing on**: rolling (over 1 m/s) sunk in the bog past 8% of its radius, or through
-  a puddle, each tyre shoves mud up off its shoulders just ahead of its foot, globs and spray, as many as it is
+- **A bow wave off a tyre ploughing on**: rolling (over 1 m/s) sunk past 8% of its radius in the bog (really sunk,
+  or very soft ground; firm wet grass throws none), or through a puddle, each tyre shoves mud up off its shoulders just ahead of its foot, globs and spray, as many as it is
   sunk (or wading) and as fast as it rolls (`UDIMudSubsystem`, its `Bows`; row 4.y of its wheel in the feed).
   They go up as high as her doors and slower than she goes, so she runs on into them; most go outside, and half
   of those are the wave's crest, heaped out past the tyre and curling back in as they fall. That is what reaches
@@ -50,6 +51,55 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
   knocks it off as a fleck or now and then a glob, as often as there is mud to knock. Otherwise it bounces back
   off the face as fine spray. The GPU hands every strike back to the game (Niagara's Export data interface), and
   the host counts her washed from those very strikes. At 80% clean her whole coat comes off, wheels too.
+
+### The person's five rules (14 Dec 2026)
+
+1. **Faster wheels throw more.** What a tread picks up rolling through soft ground is in proportion to how far it
+   rolls, and once the turn pulls well over the mud's hold it is all slung off within a turn or so
+   (`FMudFlingConfig::MostLetGoSpin`; until then the let-go was capped at 6 a second, so a fast wheel threw no more
+   than a middling one). Twice the speed, about twice the mud; a crawl throws none (its tread packs instead).
+   SimTest/Mud "Rule 1".
+2. **The ground says how much.** Bog most, a soft field less, a dry track (packed earth, `WaySoil` 0.2-0.34) under a
+   fifth of a bog's, hard standing none. **Fords** wash the tread (`WashDepth`) and now the tyre's walls and rim too:
+   every part of the wheel that dips under the water line on its way round, as deep in from its round as the water
+   stands at its foot, in about 1.5 s turning (20 s standing): `MudFordWash`, the wheel tile's rows 1-2. Her body is
+   washed band by band by the wetness system, as before.
+3. **Where it collects**: tread, walls and rims by how deep the tyre sinks, the panels behind the wheels by the rays,
+   and now **her back**: the air she drags along. A bluff body at speed has a dead-air wake about two of her heights
+   long; at its root, against her back, the air turns and runs at her (about a third again of her speed in the
+   ground's frame); alongside her a quarter of her speed, under her two fifths. Spray and small globs fly through
+   that air (drag on their speed relative to it), so the spray her rear wheels leave hanging behind her is carried
+   onto her tailboard (niagara_mud.hlsl FLING_UPDATE; her velocity is row 4's z and w of her truck in the feed).
+4. **It sticks to what it strikes**: her, her wheels, another truck with a coat (the eight nearest the eye), and now
+   **walls, posts, buildings, fences, a parked trailer without a coat**: see "Where it sticks" below. Never a person
+   (the person: "we do not expect mud to land on avatars").
+5. **It has velocity: streaks, not blobs.** Its velocity relative to the face (a truck's own speed taken off) splits
+   into the part into the face, which flattens it (a wider blob the harder it hits), and the part along it, which
+   slides it on: a thin tail from where it struck thickening to its blob where it stopped, its flecks thrown on ahead
+   (as the person's mud/side_track.png). Slide 0.35 cm per (m/s)² along the face, from 1.2 m/s, at most 60 cm; a
+   clod half as far, a glob 0.8. `Sim/Mud/MudStuck.cpp MudStreak` and niagara_mud.hlsl's "Its streak" are the same
+   sums (SimTest checks the HLSL's text). On the trucks' coats only (a wheel's own coat turns: its splats stay blots).
+
+**Where it lets go, in a bog** (14 Dec 2026): never below the ground's face. The rays strike the land as surveyed, not
+dug where she sinks, and her tyres stand 30-45 cm down in a bog, so bits let go lower fell through to the far ground
+3.5 m under it: about 70% of the flying mud's time was spent there, unseen. Each wheel's true sink goes to the GPU (row
+4.x, whole part), which lets go only where the tread has come up clear. As all of it is now seen, fewer are drawn the
+deeper she stands (`GlobsLostToSink`, `SpecksLostToSink` in DIMudSubsystem.cpp), so the mud in the air over the ground
+is within 5% of what it was.
+
+### Where it sticks (walls, posts, buildings)
+
+What strikes neither a truck nor a wheel is handed back from the GPU (Export, scrub -10 - kind - size; every clod and
+glob on an upright face and a third of the spray, a quarter of the clods and globs on a floor; the export holds 1024
+a frame). `FDIMudStuck` (Mud/DIMudStuck) traces a few cm along its way to find what it met (at most 400 a second),
+leaves be the ground (`DIEstateGround`, Landscape), trucks and pawns, and hands it to `FMudStuck` (plain C++): a
+strike within 6 cm of a splat on the same thing thickens that one, else a new splat, at most 768 (the oldest go
+first). Splats dry pale over about 15 minutes in the open (slower at night), and rain washes off those open to the
+sky (a trace up 40 m) in about 8 minutes of heavy rain; under a roof they stay. Each is a deferred decal
+(`/Game/Mud/M_MudStuck`, DBuffer colour, normal and roughness; `Tools/mud/stuck.hlsl`) whose box runs along its
+streak (local Z = along, so the decal's U), its state in the decal's colour (R thick, G wet, B seed, A length over
+width). A moving thing (a shed door) carries its decals. Logged in the "DI MUD:" line ("stuck on walls and posts").
+Local to each machine, as the coat is.
 
 **Co-op**: every machine flings the same mud from the same replicated wheels, and her replicated dirt bands
 limit how thick her coat may get at each height and wash it where they drop, so players see about the same mud.
@@ -108,6 +158,11 @@ uv (`Tools/mud/mud_nodes.py`, through `Tools/wet/wet_nodes.py`); a wheel reads i
 only the coat: ragged by grain, crisp edged, the tread's grooves filled to a level. (Until 2026-12 it also drew
 mud from her dirt bands, flicks and wheel mud: that painted mud on a truck that had never been near any, and went.)
 
+Her coat box is built round her own shown parts only (`UDIMudSubsystem::CoatPart`): not her wheels, nor ropes, straps,
+cables or hoses drawn on her (spline pieces), nor instanced spares parked far off. A box that moves more than 5 cm starts
+her coat again, logged as "coat box changed" (0.13.0: the off-screen wash test lost her coat that way; the count that
+says when to build the box again now counts the same parts as the box).
+
 Custom primitive data on her parts: 10-13 `WetPlane`, 25-32 her coat box axes, 33 her tile, 34 her box's height;
 on a wheel 25-28 its axle and along, 29-32 its turning line and radius, 33 its coat row, 34 its half width
 (`PlaceParts`, `PlaceWheels`). `Tools/ci/cpd_lint.py` checks every index.
@@ -146,5 +201,6 @@ most, up to 3 retraces past other bits).
 - `-DIPropCheck` in the packaged game: four bog tyres spun before the eye; fails under 60 fps with the mud costing
   over 1.5 ms.
 
-Build order on the PC: compile; `Tools/ue_build_mud.py` (ends `[DeadIron] mud assets PASS`) before
+Build order on the PC: compile; `Tools/ue_build_mud.py` (ends `[DeadIron] mud assets PASS`; it now also makes
+`M_MudStuck`) before
 `ue_build_workshop.py` and `ue_build_vehicle_materials.py`.

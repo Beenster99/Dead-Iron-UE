@@ -76,6 +76,13 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L)
 		{"Drive and change up and down: a crunch going in. Lift off downhill: she pops out of gear.",
 			"Dip the gearbox at its level plug: if it is low, top it up, but the damage is done.",
 			"Order a new gearbox from the parts book and swap it with the engine crane or the hoist. Until then, hold the lever in gear downhill."}});
+	// (V3 M7, Docs/V3.md: the research pilot's.)
+	L.push_back({"bentTransferLinkage", "Bent range linkage", "diagnose-clutch-gearbox", 79,
+		"The range lever or the front drive lever stops short and won't go in: no low range, no front drive, though high range drives as it should.",
+		"The linkage from her range and front drive levers down to the transfer box is bent (a knock from underneath, a rock off the track).",
+		{"Stopped, running, clutch down: move the range lever to low, then the front drive lever in. Each stops short of its notch and she won't take it.",
+			"Under her, look along the rods from the levers to the transfer box on the back of her gearbox: one is kinked.",
+			"Order a new gearbox from the parts book (her transfer box and its linkage come on it) and swap it with the engine crane or the hoist. Until then, keep her out of deep mud: she has only her rear wheels, in high range."}});
 	// ---- axles and propeller shafts ----
 	L.push_back({"wornJoint", "Worn universal joint", "diagnose-axles", 85,
 		"A clunk underneath each time you go on or off the throttle, and a vibration at speed.",
@@ -83,6 +90,12 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L)
 		{"Under her, in neutral with the handbrake off: take hold of the propeller shaft by the joint and twist it back and forth: a worn joint has play and clunks.",
 			"Order a new universal joint from the parts book.",
 			"Undo the joint's flange bolts with the torque wrench, take the old joint off and fit the new one."}});
+	L.push_back({"bentPropShaft", "Bent propeller shaft", "diagnose-axles", 78,
+		"A vibration through her that rises with her road speed, not the revs, and no clunk on and off the throttle.",
+		"A propeller shaft is bent out of true, so it whirls as it turns.",
+		{"Jack her rear wheels clear, start her and put her in first: watch the rear propeller shaft turn. A bent one wobbles along its length; a true one is a blur.",
+			"Twist the shaft by hand at its joints: no play (a clunk would be a worn joint, not this).",
+			"Order a new propeller shaft from the parts book. Undo its flange bolts at each end with the torque wrench and fit the new one."}});
 	L.push_back({"rumblingBearing", "Worn wheel bearing", "diagnose-axles", 86,
 		"A rumble that rises with her road speed, not the revs; one hub is hot after a run.",
 		"One wheel's bearing is worn out.",
@@ -138,6 +151,19 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L)
 		{"Press the pedal in the cab: it sinks softly and comes up harder if you pump it.",
 			"The reservoir is full and no hose is wet, so it's air, not a leak.",
 			"Bleed her: brake fluid in hand at the master cylinder, hold Left mouse to pump fluid through until it comes without bubbles. Keep the reservoir topped up."}});
+	// (V3 M7b: the Surveyor III's air-assisted brakes.)
+	L.push_back({"weakAirCompressor", "Tired brake air compressor", "diagnose-brakes", 76,
+		"After a start the AIR gauge creeps up far slower than it should, and till it gets there the pedal is heavy and she stops weakly.",
+		"Her brake air compressor (on the side of her engine, driven by it) is worn: it pumps a fraction of the air it should.",
+		{"Start her with the gauge low and hold a fast idle on the hand throttle: a sound compressor has the gauge at 120 and the governor cutting out inside two minutes. A tired one is still creeping up.",
+			"Stop her with the gauge up and leave her two minutes: it holds (no leak), so it's the pump, not the line.",
+			"Order a new air compressor from the parts book. Bonnet open: undo its bolts with the torque wrench, lift it off the side of her engine and fit the new one."}});
+	L.push_back({"leakingBrakeAirLine", "Leaking brake air line", "diagnose-brakes", 77,
+		"A hiss from under her cab; the AIR gauge is slow to build and falls fast once she stops, and her brakes are weak.",
+		"Her brake air line is cracked at a union, so the air leaks out as fast as the compressor puts it in.",
+		{"Stop her with the gauge up and leave her two minutes, foot off the brake: the gauge falls.",
+			"Run her and put the listening rod on the air line under her cab, and on the reservoir: it hisses at the cracked union.",
+			"Order a new brake air line from the parts book, undo its unions with the spanner and fit the new one."}});
 	// ---- steering and suspension ----
 	L.push_back({"wornTrackRodEnd", "Worn track rod end", "diagnose-steering", 95,
 		"Free play in the steering: she wanders on the road and knocks over bumps.",

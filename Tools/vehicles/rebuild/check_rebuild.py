@@ -402,7 +402,7 @@ def main():
     kinds = a.kind or rebuilt_kinds()
     for k in kinds:
         if k not in KINDS + TRAILERS:
-            bad.append("%s: not one of the nine trucks or the box trailer" % k)
+            bad.append("%s: not a kind in Data/Vehicles/kinds.json" % k)
     known = [(k, not a.no_floating) for k in kinds if k in KINDS + TRAILERS]
     if a.jobs > 1 and len(known) > 1:
         import multiprocessing

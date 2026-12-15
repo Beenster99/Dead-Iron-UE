@@ -1592,6 +1592,27 @@
     "tags"
    ],
    "why": "The person, 9 Dec 2026 (0.13.0 playtest): \"add searchlight and amber flashing lights as vehicle mods\". Tools/vehicles/roof_kit.py puts the searchlight (now every roofed truck's, turned where its driver looks) and the amber beacons on her roof as upgrade places. The Scout's old fixed lamp is replaced by the turning one: a post, a yoke and a lamp, on its own switch."
+  },
+  {
+   "part": "towbar",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 9 Dec 2026: \"I was thinking of the scout and kin tail using this trailer, please add towbars to both vehicles\" (the Carradale car transporter, Docs/CarTrailer.md). A new bolted part, towbar: a 50 mm ball on a drop plate at her rear crossmember, its centre her rear tow point."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "about",
+    "beams",
+    "bolts",
+    "pivot",
+    "pivotUE",
+    "pointLabel",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026: \"the rear worklamps on the scout should be mounted on the roof facing rearwards not half way through the spare wheel\". The two square lamps now stand on foot plates bolted to the roof's back edge (behind the rear hoop, inboard of the amber beacons), facing back and tipped 30 degrees down; its pivot, fixings and beams moved with them."
   }
  ],
  "addSurfaces": [

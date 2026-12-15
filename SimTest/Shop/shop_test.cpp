@@ -152,7 +152,7 @@ int main()
 		SIMTEST_CHECK(C.Find("scout/carburettor") && !C.Find("scout/carburettor")->bAddon && (!SPump || SPump->bAddon), "the Scout has a carburettor; an injection pump only for her conversion");
 		// Oil changes and coolant flushes (Docs/Fix.md): a sump plug for every engine, in her engine's group, no
 		// bonnet wanted; the drain tub and the waste drum on the kit aisle.
-		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "colossus", "scout", "wayfarer", "thane"})
+		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "colossus", "scout", "wayfarer"})
 		{
 			const Item* Sp = C.Find(std::string(K) + "/sumpPlug");
 			SIMTEST_CHECK(Sp && Sp->bSold && Sp->Name == "Sump plug" && Sp->Group == "engine" && !Sp->bBonnet && Sp->Price >= 1, (std::string(K) + "'s sump plug is sold, in her engine's group").c_str());
@@ -164,8 +164,8 @@ int main()
 		const Item* Alternator = C.Find("drover/charging");
 		SIMTEST_CHECK(Dynamo && Dynamo->Name == "Dynamo" && Alternator && Alternator->Name == "Alternator" && Alternator->Kg == 7, "a dynamo on one kind, an alternator on another");
 		SIMTEST_CHECK(C.Find("ranger/fuelPump") && C.Find("ranger/fuelFilter") && C.Find("ranger/fuelFilter")->Price == 7, "her lift pump and her fuel filter (seven pounds)");
-		const Item* Track = C.Find("thane/trackPlate");
-		SIMTEST_CHECK(Track && !Track->bSold, "a tank's track plate is shown, not sold yet");
+		const Item* Filler = C.Find("use/filler");
+		SIMTEST_CHECK(Filler && !Filler->bSold, "body filler is shown, not sold yet");
 		SIMTEST_CHECK(Heavy && C.Price(*Heavy, EGrade::Recon) < Heavy->Price && C.Price(*Heavy, EGrade::Used) < C.Price(*Heavy, EGrade::Recon), "reconditioned costs less than new, used less again");
 	}
 
@@ -173,6 +173,16 @@ int main()
 	{
 		SIMTEST_CHECK(C.Find("kit/spanner") && C.Find("kit/plank") && C.Find("kit/booster"), "tools, recovery kit and equipment are on the Kit aisle");
 		SIMTEST_CHECK(!C.Find("kit/jerry"), "a jerry can is sold full, as diesel");
+		// The engine crane (the person, 10 Dec: "add it to the kit section"): on the Kit aisle, sold, stood
+		// by the shed's order sheet offer "crane", at the order sheet's own price.
+		{
+			const Item* Crane = C.Find("kit/engineCrane");
+			SIMTEST_CHECK(Crane && Crane->Aisle == EAisle::Kit && Crane->bSold && Crane->Stands == "crane" && Crane->Group == "equipment", "the engine crane is sold on the Kit aisle, under Equipment");
+			DeadIronSim::Json Con;
+			const bool bRead = DeadIronSim::Json::ParseFile("Data/Contracts/prices.json", Con);
+			const DeadIronSim::Json* Kinds = bRead ? Con.Get("kinds") : nullptr;
+			SIMTEST_CHECK(Crane && Kinds && int(Kinds->Num("crane", -1)) == Crane->ListPrice, "the crane costs the same on the Kit aisle as on the shed's order sheet");
+		}
 		const Item* Diesel = C.Find("use/diesel");
 		SIMTEST_CHECK(Diesel && Diesel->KitId == "jerry" && Diesel->Amount == 20, "diesel comes as a 20 litre jerry can");
 		int Paints = 0, Coats = 0;
@@ -249,9 +259,9 @@ int main()
 		Line L{"upgrade/helperSprings", 1, EGrade::New, ""};
 		SIMTEST_CHECK(C.CanOrder({L}, 139) == ERefusal::CantAfford && C.CanOrder({L}, 140) == ERefusal::None && C.PlaceOf(L) == "upg_helperSprings", "ordered from the purse like a part");
 		// V6: sold from a contract tier (upgrades.json `tier`).
-		const Item* A = C.Find("upgrade/aFrame");
+		const Item* A = C.Find("upgrade/twinBoom");
 		SIMTEST_CHECK(H && H->Tier == 1 && TierWhy(*H, 1).empty(), "helper springs are on sale from the start");
-		SIMTEST_CHECK(A && A->Tier == 5 && !TierWhy(*A, 4).empty() && TierWhy(*A, 5).empty(), "the A-frame only once tier 5 is open, and the book says why");
+		SIMTEST_CHECK(A && A->Tier == 5 && !TierWhy(*A, 4).empty() && TierWhy(*A, 5).empty(), "the twin wrecker booms only once tier 5 is open, and the book says why");
 		bool bTierLine = false;
 		if (A)
 			for (const std::string& D : C.Details(*A)) bTierLine = bTierLine || D.find("tier 5") != std::string::npos;
@@ -325,7 +335,7 @@ int main()
 		SIMTEST_CHECK(C.Total(B) == 2 * 34 + 3 * 5, "two doors and three cans of diesel add up");
 		SIMTEST_CHECK(C.CanOrder(B, 83) == ERefusal::None && C.CanOrder(B, 82) == ERefusal::CantAfford, "to the pound: 83 buys it, 82 doesn't");
 		SIMTEST_CHECK(C.RefundFor(B[0]) + C.RefundFor(B[1]) == C.Total(B), "put back, all of it comes back");
-		B.push_back({"thane/trackPlate", 1, EGrade::New});
+		B.push_back({"use/filler", 1, EGrade::New});
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::NotSold, "what isn't sold yet can't be ordered");
 		B.back() = {"ranger/nothing", 1, EGrade::New};
 		SIMTEST_CHECK(C.CanOrder(B, 100000) == ERefusal::NoSuchItem, "nor what isn't in the book");
@@ -349,7 +359,7 @@ int main()
 			Sold += (I.Aisle == EAisle::Consumables && I.bSold && !I.bShelf) ? 1 : 0;
 			OnShelf += I.bShelf ? 1 : 0;
 		}
-		SIMTEST_CHECK(Sold >= 26, "diesel, water, engine oil, gear oil, brake fluid, charged batteries, steel plate, the special machines' fifteen spares and the four oil seals (Docs/OilLeaks.md) are sold: each comes as a thing to carry");
+		SIMTEST_CHECK(Sold >= 23, "diesel, water, engine oil, gear oil, brake fluid, charged batteries, steel plate, the special machines' twelve spares and the four oil seals (Docs/OilLeaks.md) are sold: each comes as a thing to carry");
 		const Item* Head = C.Find("use/head_gasket_set");
 		SIMTEST_CHECK(Head && Head->bSold && Head->KitId == "headGasketSet", "a head gasket set comes as the kit's own boxed set");
 		SIMTEST_CHECK(OnShelf == 21, "primer, sixteen colours and four top coats go on the shelf");
@@ -485,8 +495,8 @@ int main()
 		const Item* Door = C.Find("ranger/doorL");
 		const Item* Starter = C.Find("ranger/starter");
 		const Item* Plank = C.Find("kit/plank");
-		const Item* Track = C.Find("thane/trackPlate");
-		SIMTEST_CHECK(Door && Starter && Plank && Track, "a door, a starter, a plank and a track plate");
+		const Item* Track = C.Find("use/filler");
+		SIMTEST_CHECK(Door && Starter && Plank && Track, "a door, a starter, a plank and a tin of filler");
 		SIMTEST_CHECK(C.Price(*Door, EGrade::Recon) < C.Price(*Door) && C.Price(*Door, EGrade::Used) < C.Price(*Door, EGrade::Recon), "used is cheaper than reconditioned, and that than new");
 		SIMTEST_CHECK(Stock(*Plank, EGrade::New, 3, T) == Plenty && Stock(*Plank, EGrade::Used, 3, T) == 0, "kit comes new only");
 		SIMTEST_CHECK(Stock(*Track, EGrade::New, 3, T) == 0, "what isn't sold is never in stock");
@@ -772,6 +782,35 @@ int main()
 				}
 			}
 		SIMTEST_CHECK(Sheds >= 2, "the yard's and the estate's sheds both have the book by the board");
+	}
+
+	SIMTEST_SECTION("The book shows only what you have discovered (Docs/Discovery.md)");
+	{
+		Catalogue D = C;
+		std::vector<std::string> Hide;
+		for (const auto& K : C.Kinds())
+			if (K.first != "scout") Hide.push_back(K.first);
+		D.Hide(Hide);
+		const std::vector<std::pair<std::string, std::string>> Shown = D.ShownKinds();
+		SIMTEST_CHECK(Shown.size() == 1 && Shown.front().first == "scout" && D.Kinds().size() == C.Kinds().size(), "a new game's book shows the Scout alone, and still knows every kind");
+		const std::vector<Chapter> Book = D.Contents(30);
+		bool bScoutOnly = true;
+		for (const Chapter& Ch : Book) bScoutOnly = bScoutOnly && (Ch.Kind.empty() || Ch.Kind == "scout");
+		SIMTEST_CHECK(bScoutOnly && Book.size() == 4 && Book.front().Kind == "scout" && Book.front().Page == 2, "its contents: the Scout's chapter on page 2, then the upgrades, the kit and the consumables");
+		Filter All;
+		bool bNoHidden = true;
+		for (const Item* I : D.List(All)) bNoHidden = bNoHidden && (I->Aisle != EAisle::Parts || I->Kind == "scout");
+		Filter Look;
+		Look.Search = "ranger";
+		bool bLookHidden = false;
+		for (const Item* I : D.List(Look)) bLookHidden = bLookHidden || (I->Aisle == EAisle::Parts && I->Kind == "ranger");
+		SIMTEST_CHECK(bNoHidden && !bLookHidden, "no part of an undiscovered kind is listed, browsed or looked up");
+		SIMTEST_CHECK(D.Find("ranger/doorL") && D.ForPlace("ranger", "doorL"), "its parts are still found by number (a wreck's value, a part already in the yard)");
+		Hide.erase(std::remove(Hide.begin(), Hide.end(), std::string("ranger")), Hide.end());
+		D.Hide(Hide);
+		SIMTEST_CHECK(D.ShownKinds().size() == 2 && D.Contents(30).front().Kind == "ranger", "a Ranger surveyed: its chapter goes in, in the book's own order (the Ranger first)");
+		D.Hide({});
+		SIMTEST_CHECK(D.Contents(30).size() == C.Contents(30).size(), "nothing hidden: the whole book");
 	}
 
 	return SimTest::Finish("shop_test");

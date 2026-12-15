@@ -1,5 +1,13 @@
 # Workshop sounds
 
+Every sound here is generated with ElevenLabs sound effects (paid plan, commercial use). On 10 December 2026 the last
+files that were computed or cut from Dead Iron's recordings (jack_stroke, jack_creak, jack_lower, torque_beep,
+telephone_ring, metal_drop, sprocket_clack, coupling_clunk, winch_squeal, cable_ping) were made again with ElevenLabs
+under the same names and loudness (Tools/sound/make_elevenlabs.py), and sc_door_thump_* and sc_ping_0 were added. Their
+old makers are deleted. The notes below say what each file is for; where they say "synthesised" or "made from Dead
+Iron's", that was the earlier version.
+
+
 The sandblaster and spray gun, copied unchanged from Torque Shed UE (Beenster99/torque-shed-ue,
 Data/Audio/TS/synth: that project's own synthesised sounds).
 
@@ -96,3 +104,5 @@ improving. hoist sound improvement."): generated with ElevenLabs sound effects (
 | impact_run_0.wav (loop), impact_burst_0/1.wav, impact_free_0.wav, air_couple_0.wav | the air impact wrench hammering, short bursts on a nut, running free, and its hose's coupler going on: generated with ElevenLabs sound effects (paid plan, commercial use), 9 Dec 2026, levelled by Tools/bench/make_air_sounds.py |
 | sc_switch_*.wav | a cab switch flicked (master, lamps, wipers, cab light, starter button, heater...): generated with ElevenLabs sound effects (paid plan, commercial use), 9 Dec 2026, Tools/fix/make_cab_sounds.py, three takes, trimmed to the click and levelled |
 | glass_smash_*, plastic_crack_*, can_split_*, loose_splash_* | loose things breaking and going into water (Docs/Physics.md "Breakage", "Floating"): a lamp's glass smashing, a battery's case cracking, a jerry can's seam splitting and glugging out, a plank, can or heavy thing dropped in a river: generated with ElevenLabs sound effects (paid plan, commercial use), 9 Dec 2026, levelled by Tools/physics/make_loose_sounds.py |
+| weld_strike_0.wav, weld_arc_0.wav (loop), weld_stop_0.wav, sand_0.wav (loop) | the MIG welder's arc striking, its frying crackle, the arc breaking, and the air sander running on filler (0.16.0: "the welder has no sound"). STAND-INS, synthesised by Tools/sound/make_standins.py (14 Dec 2026) while the ElevenLabs credits were used up, at the person's word; listed in Tools/sound/standin_sounds.sha256. Their ElevenLabs prompts are in Tools/sound/make_elevenlabs.py, to replace them when credits return |
+| fill_spread_0.wav (loop) | body filler spread with a plastic spreader: cut from the soundscape's ElevenLabs takes of 2 Dec 2026 (paid plan, commercial use; project files soundscape/samples-1/clips/tool_filler_spread_t1..3), crossfaded into a loop and levelled |

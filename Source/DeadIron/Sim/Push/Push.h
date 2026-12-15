@@ -8,7 +8,7 @@
 //   - Her handbrake must be off. Nothing else is checked: in gear with the engine stopped she is hard
 //     to push, as a real one is (the truck sim's driveline decides), and a driver can brake her.
 //   - A small vehicle (SmallKg or less, as she stands: her parts off and her load on) wants one person,
-//     a bigger one two, and none at all past MostKg (the Thane). Fewer than she wants: nobody's shove
+//     a bigger one two, and none at all past MostKg. Fewer than she wants: nobody's shove
 //     moves her (each pushes, the prompt says she wants another pair of hands).
 //   - Each shoves along the way they face, level, at their hands, with a share of her weight that her
 //     tyres roll easily over firm ground: the shed's floor and the flat yard outside it alike (the person,
@@ -60,7 +60,7 @@ struct Pusher
 
 constexpr double G = 9.81;
 constexpr double SmallKg = 3000.0;   // the Scout (1600) and the Wayfarer (1950) take one; the Ranger (7000) two
-constexpr double MostKg = 25000.0;   // the Colossus (20000) still goes with two; the Thane (55000) never
+constexpr double MostKg = 25000.0;   // the Colossus (20000) still goes with two; nothing heavier
 constexpr double Share = 0.05;       // of her weight, the whole team's shove on a shed's floor
 constexpr double Pace = 1.3;         // m/s along their push: no shove left at a brisk walk
 constexpr double Dig = 4.0;          // on soft ground the shove grows by this times her ground's softness (0..1)

@@ -23,7 +23,7 @@
   {
    "id": "gears",
    "title": "Her clutch, gears or drive are wrong",
-   "say": "She slips, lurches off and stalls, jumps out of gear, or the engine pulls and the wheels don't.",
+   "say": "She slips, lurches off and stalls, jumps out of gear, low range or the front drive won't go in, or the engine pulls and the wheels don't.",
    "order": 320,
    "needs": [
     "engine",
@@ -33,7 +33,7 @@
   {
    "id": "noise-under",
    "title": "A noise from underneath",
-   "say": "A squeal, whine, rumble or clunk from under her as she runs or drives.",
+   "say": "A squeal, whine, rumble or clunk from under her, or a vibration that grows with her speed, as she runs or drives.",
    "order": 330,
    "needs": [
     "engine",
@@ -47,6 +47,15 @@
    "order": 340,
    "needs": [
     "slot:brakes"
+   ]
+  },
+  {
+   "id": "air",
+   "title": "Her air gauge is wrong",
+   "say": "The AIR gauge on her dash builds slowly after a start, or falls once she stops, and her brakes are heavy and weak till it's up.",
+   "order": 345,
+   "needs": [
+    "airbrakes"
    ]
   },
   {
@@ -236,6 +245,31 @@
    ]
   },
   {
+   "id": "range-select",
+   "ask": "Stopped and running, clutch down: move the range lever to low, then the front drive lever in. Does each go into its notch?",
+   "short": "Low range goes in?",
+   "why": "The two levers work her transfer box, on the back of her gearbox, through rods underneath; a lever that stops short of its notch is a bent rod, not a worn box.",
+   "tool": "",
+   "where": "gearbox",
+   "order": 325,
+   "needs": [
+    "engine",
+    "wheels",
+    "slot:gearbox"
+   ],
+   "answers": [
+    {
+     "id": "engages",
+     "say": "Both go in",
+     "ok": true
+    },
+    {
+     "id": "stops-short",
+     "say": "A lever stops short"
+    }
+   ]
+  },
+  {
    "id": "rear-jacked",
    "ask": "Jack her rear wheels clear, start her and put her in first. Do the rear wheels turn?", "short": "Rear wheels turn?",
    "why": "The propeller shaft drives the axle's differential, and a half shaft each side takes it to the wheel; a snapped one turns nothing, and on an open diff neither wheel gets drive.",
@@ -344,6 +378,31 @@
     {
      "id": "clunks",
      "say": "Slack that clunks"
+    }
+   ]
+  },
+  {
+   "id": "shaft-spin",
+   "ask": "Jack her rear wheels clear, start her and put her in first: watch the rear propeller shaft turn. Does it run true?",
+   "short": "Prop shaft runs true?",
+   "why": "A true shaft is a steady blur as it turns; one bent out of true wobbles along its length, and shakes her harder the faster she goes.",
+   "tool": "jack",
+   "where": "shaft1",
+   "order": 337,
+   "needs": [
+    "engine",
+    "slot:joints"
+   ],
+   "answers": [
+    {
+     "id": "true",
+     "say": "It runs true",
+     "ok": true
+    },
+    {
+     "id": "wobbles",
+     "say": "It wobbles along its length",
+     "short": "It wobbles"
     }
    ]
   },
@@ -506,6 +565,85 @@
     {
      "id": "oily",
      "say": "Wet with oil"
+    }
+   ]
+  },
+  {
+   "id": "air-build",
+   "ask": "With the AIR gauge low (stood a night), start her and hold a fast idle on the hand throttle, stood still. Does the gauge reach about 120, the governor cutting out, inside two minutes?",
+   "short": "Air up in two minutes?",
+   "why": "Her engine drives the brake air compressor; a sound one fills the reservoir to the governor's cut-out well inside two minutes. A tired pump, or a line leaking as fast as it fills, is slow or never gets there.",
+   "tool": "",
+   "where": "airTank",
+   "order": 349,
+   "needs": [
+    "engine",
+    "airbrakes"
+   ],
+   "answers": [
+    {
+     "id": "builds",
+     "say": "Up to 120 inside two minutes",
+     "short": "Inside two minutes",
+     "ok": true
+    },
+    {
+     "id": "slow",
+     "say": "It gets there, but slowly",
+     "short": "Slowly"
+    },
+    {
+     "id": "never",
+     "say": "It stops short and never gets there",
+     "short": "Never"
+    }
+   ]
+  },
+  {
+   "id": "air-hold",
+   "ask": "With the AIR gauge up, stop her engine and leave her two minutes, foot off the brake. Does the gauge hold?",
+   "short": "Air holds, stopped?",
+   "why": "With the engine stopped nothing fills the reservoir, so a gauge that falls is air getting out: a leak in the line or at a union.",
+   "tool": "",
+   "where": "airTank",
+   "order": 350,
+   "needs": [
+    "engine",
+    "airbrakes"
+   ],
+   "answers": [
+    {
+     "id": "holds",
+     "say": "It holds",
+     "ok": true
+    },
+    {
+     "id": "falls",
+     "say": "It falls"
+    }
+   ]
+  },
+  {
+   "id": "air-listen",
+   "ask": "Running, the AIR gauge up: put the listening rod on the brake air line and the reservoir under her cab. Any hiss?",
+   "short": "Air line hisses?",
+   "why": "Air escaping at a cracked union hisses where it leaks, loudest with the reservoir full.",
+   "tool": "listeningRod",
+   "where": "airLine",
+   "order": 351,
+   "needs": [
+    "engine",
+    "airbrakes"
+   ],
+   "answers": [
+    {
+     "id": "quiet",
+     "say": "Quiet",
+     "ok": true
+    },
+    {
+     "id": "hisses",
+     "say": "It hisses"
     }
    ]
   },
@@ -753,6 +891,19 @@
    "comesAndGoes": false
   },
   {
+   "fault": "bentTransferLinkage",
+   "symptoms": [
+    "gears"
+   ],
+   "part": "Rods from her range and front drive levers work the transfer box on the back of her gearbox: low range for crawling, and the drive to her front axle.",
+   "expect": {
+    "range-select": [
+     "stops-short"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
    "fault": "brokenHalfShaft",
    "symptoms": [
     "gears"
@@ -821,6 +972,22 @@
    "expect": {
     "shaft-twist": [
      "clunks"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
+   "fault": "bentPropShaft",
+   "symptoms": [
+    "noise-under"
+   ],
+   "part": "A propeller shaft takes the drive from her transfer box to each axle; it must run true at the speed of her wheels times the axle's gearing.",
+   "expect": {
+    "shaft-spin": [
+     "wobbles"
+    ],
+    "shaft-twist": [
+     "tight"
     ]
    },
    "comesAndGoes": false
@@ -913,6 +1080,40 @@
    "expect": {
     "pedal-feel": [
      "spongy"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
+   "fault": "weakAirCompressor",
+   "symptoms": [
+    "air"
+   ],
+   "part": "Her brake air compressor, driven off her engine, pumps the reservoir up for the air that helps her brake pedal.",
+   "expect": {
+    "air-build": [
+     "slow",
+     "never"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
+   "fault": "leakingBrakeAirLine",
+   "symptoms": [
+    "air"
+   ],
+   "part": "The brake air line takes the compressor's air to the reservoir under her cab and on to the brake booster by the master cylinder.",
+   "expect": {
+    "air-build": [
+     "slow",
+     "never"
+    ],
+    "air-hold": [
+     "falls"
+    ],
+    "air-listen": [
+     "hisses"
     ]
    },
    "comesAndGoes": false

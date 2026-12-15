@@ -91,6 +91,15 @@ void AddGearFaults(std::vector<FaultDef>& L)
 		"A universal joint on a propeller shaft is worn: a clunk underneath each time the drive takes up, and a vibration at speed.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault(R() < 0.7 ? "joint1" : "joint0", "worn", Up(0.8, 1, R)); },
 		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("joint0", "worn"), T.FaultIn("joint1", "worn")); }});
+	// (V3 M7, Docs/V3.md: the research pilot's, dealt only by name, so bEstate false.)
+	L.push_back({"bentPropShaft", ESystem::Drivetrain, "joints", 2,
+		"Her rear propeller shaft (the long one, most often hit) is bent out of true: a vibration through her that rises with road speed (not the revs), and the shaft whirls as it turns. A new propeller shaft.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("shaft1", "bent", Up(0.8, 1, R)); },
+		[](const T_& T, const F_&, const S_&) { return MostOver(T, "shaft", 2, "bent"); }});
+	L.push_back({"bentTransferLinkage", ESystem::Drivetrain, "gearbox", 2,
+		"The linkage from her range and front drive levers to the transfer box is bent: the levers stop short, so low range and the front drive never go in. A new gearbox and transfer box (the linkage comes on it).", false, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("gearbox", "linkage", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("gearbox") ? 0.0 : T.FaultIn("gearbox", "linkage"); }});
 	L.push_back({"rumblingBearing", ESystem::Drivetrain, "hubs", 2,
 		"A wheel bearing is worn: a rumble that rises with road speed (not the revs), the hub hot after a run, and the wheel rocks on its hub.", true, true,
 		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault(HubPlace(AnyWheel(S, R)).c_str(), "worn", Up(0.8, 1, R)); },
@@ -141,6 +150,15 @@ void AddGearFaults(std::vector<FaultDef>& L)
 		"Air in her brake pipes: the pedal is soft and spongy and she stops weakly, though no fluid is lost. Bleed her brakes.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("masterCylinder", "air", Up(0.75, 1, R)); },
 		[](const T_& T, const F_&, const S_&) { return T.FaultIn("masterCylinder", "air") > 0.2 ? T.FaultIn("masterCylinder", "air") : 0.0; }});
+	// (V3 M7b, Docs/V3.md: the Surveyor III's air-assisted brakes; only kinds with the air kit's places.)
+	L.push_back({"weakAirCompressor", ESystem::Brakes, "airCompressor", 2,
+		"Her brake air compressor is tired (worn rings and valves): the air gauge creeps up slowly after a start and the brakes stay heavy and weak till it gets there. A new air compressor.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("airCompressor", "worn", Up(0.8, 1, R)); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("airCompressor") ? 0.0 : T.FaultIn("airCompressor", "worn"); }});
+	L.push_back({"leakingBrakeAirLine", ESystem::Brakes, "airLine", 2,
+		"Her brake air line is cracked at a union: a hiss under her cab, the air gauge slow to build running and falling fast once she stops, the brakes weak. A new air line.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("airLine", "leak", Up(0.75, 1, R)); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("airLine") ? 0.0 : T.FaultIn("airLine", "leak"); }});
 	// ---- steering and suspension ----
 	L.push_back({"wornTrackRodEnd", ESystem::Steering, "trackRodEnds", 2,
 		"A track rod end's ball joint is worn: free play in the steering, she wanders on the road and knocks over bumps.", true, true,

@@ -21,8 +21,11 @@ grey, lit-up dusk. Now:
 | Sun, above the air | 120,000 lux (about 100,000 on the ground at a summer noon after Unreal's atmosphere) | `Data/Sky/sky_looks.json` `physical.sun_lux` |
 | Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
 | Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
-| Camera at night, out under the sky | EV100 -3 to 4.5 (moonlight up to a headlamp-lit track) | `physical.night_ev_open` |
-| Camera at night, under a roof | EV100 1 to 9 (the shed under its lamps) | `physical.night_ev_roof` |
+| Camera at night, out under the sky | EV100 -3 to 3.5 (moonlight up to a headlamp-lit track; was 4.5 until 0.16.0) | `physical.night_ev_open` |
+| White balance at night | 4,300 K (6,500 by day): the eye takes the 3,200 K headlamps and 4,300 K shed lamps for near white; at 6,500 the grass went mustard and lit rain mist brown (0.16.0) | `physical.night_white_k` (`di.NightWhite` live) |
+| Night with lamps by you | the camera's night floor rises to EV100 0.5 while a lit lamp (1,000 cd or more) is within 30 m, and local exposure's highlight contrast is 0.5 at night: a headlamp-lit foreground no longer burns white (0.16.0) | `physical.night_lamp_ev_floor`, `night_local_highlight_contrast`, `lamp_near_m`, `lamp_near_cd` (`di.NightEvLo`, `di.NightHighlight` live) |
+| Exposure meter | averages the histogram's 10th to 80th percent (Unreal's 90 let a lamp or a torch-lit hand darken the scene) | `physical.meter_low_percent`, `meter_high_percent` |
+| Camera under a roof | at night EV100 1 to 9 (the shed under its lamps); by day the lowest is the same EV100 1, so a corner lit only by the roof lamps shows (it was 2 stops under the open sky's lowest, EV100 11.2 under the real sun: near black, 0.17.0), and local exposure's highlight contrast is the night's 0.5 so the doorway holds | `physical.night_ev_roof` |
 | Exposure compensation | by the scene's EV100: -2 stops at EV -4, 0 from EV 8 up (a moonlit field stays dark to the eye) | `physical.exposure_curve` |
 | Star dome glows at night | their old nits times 0.045 for the darker camera; by day they rise with the sun | `physical.night_sky_scale` |
 
@@ -57,6 +60,15 @@ handedness for every fitting at once if Unreal's horizontal angle turns out to r
 `make_ies.py` writes to that (before, every profile was turned 180 degrees: the dipped beam's pool fell at the
 bonnet). Seen on Si-Beast after the fix (8 Dec): an even pool ahead to the far bank, a crisp flat cut-off, the lit band higher on the left.
 
+Glass, rain and smoke take the lamps' light from MegaLights' coarse volume round the camera (the translucency
+lighting volume). Its frame to frame history is off (`r.MegaLights.TranslucencyVolume.Temporal=0`,
+`Config/DefaultEngine.ini`): it trails behind a moving lamp, and a truck drove her glass on into her own headlamps'
+trail, every pane solid white at speed. Vehicle glass is out of Lumen's
+front layer (cost) and reflects the sky, not Lumen's translucency probes (`r.Lumen.TranslucencyReflections.RadianceCache=0`):
+they stand in a coarse grid in the world, and patches of a moving windscreen flashed white as it passed from one to the
+next. `-DIRainDrive` with `-DIRainDriveWatch` pictures the windscreen four times a second to see it. The fog's own cells are each lit by themselves
+(`r.MegaLights.Volume.DownsampleMode=0`): at half resolution lamplit fog broke into dark squares as she moved.
+
 Lit lenses and bulbs are drawn in nits (`lensNits`): a headlamp's lens 30,000, a tail lamp 1,500 and a brake
 lamp 7,000 behind red glass (`Vehicle/DITruckLamps.h`; `Tools/vehicle_look/bare.hlsl` draws `Colour x Lit`),
 the shed's pendant bulbs 80,000, the battens' tubes 12,000 (`Shed/DIShedLights`), the cab lamp 4,000, the work
@@ -82,7 +94,8 @@ the sun or a glint on wet paint glares in proportion to how far over the scene i
   are Unreal's convolution pre-filter: pixels over `boost_from` (after exposure) spread up to `boost_times` more,
   so lamps glare and lit surfaces don't.
 - Settings, Post-processing: "Light glare" (off: Unreal's plain bloom) and "Lens flares" (the ghost rings). The
-  Bloom slider scales both. Without the kernel imported the log says so once and the bloom is Unreal's own;
+  Bloom slider scales both, squared below 1 (0.5 spreads a quarter: the eye reads glare by its log, so a
+  straight half barely showed). Without the kernel imported the log says so once and the bloom is Unreal's own;
   `worklight_test` fails "glare" then, or if a lit work light's lens is under 5,000 nits.
 - Cheaper options not taken: Unreal's plain bloom (a round glow, no spikes or streak), or a camera-facing star
   sprite on each lamp (per light, misses the sun and glints, and pops at edges). The convolution costs about
@@ -143,3 +156,34 @@ The glow that stayed after that was stale bounce: the level loads in its own day
 applied, and Lumen refreshes far cards' radiosity only now and then (UpdateFactor 64), so far woods kept the
 day's bounce. `ADISky::TickLumenFresh` clears Lumen's surface cache once (`r.LumenScene.SurfaceCache.Reset`)
 a few frames after the first applied light and whenever the day's light jumps (clock moved, save loaded).
+
+## Shadow cache
+
+The sun's virtual shadow map keeps pages from frame to frame; anything Unreal thinks may move has its pages drawn
+again every frame. The shed profile (14 Dec 2026, workfx check views at 2560x1440 on Si-Beast) found 6.4 ms a frame
+of shadow drawing that way, from two things that never really moved:
+
+- The estate's ground tiles: `M_EstateGround` has a World Position Offset (the rut patch's hole,
+  `MF_GroundPatchHole`, and the burns' spate, `FloodRise`), zero nearly always. `Map/DIShadowCache` turns the
+  tiles' offset evaluation off while `MPC_Ground.PatchBox.w < 0` and `MPC_Weather.FloodRise` is 0, and on again
+  within a quarter of a second when either is wanted. The ground looks the same; only its shadow stays cached.
+- The trucks' parts (tyre squash in the rubber; the condition look's dented copies): `Rigid` in the shadow cache,
+  so their shadow is drawn again when they move or are remade. Parked wheels no longer creep round
+  (`ADITruck` Draw ignores spin under 1e-3 rad/s).
+
+Result (copy C, quiet GPU): shadows 6.4 -> 2.3-2.7 ms; the empty shed views ~53 -> ~64 fps. `di.ShadowCache 0` is
+the old way, for comparing. Hidden canvas tilts also stop simulating (`di.ClothSleep`, Cloth/DICloth), which took
+the game thread's 8 ms wait for cloth away.
+
+Still redrawn every frame: the player's own body (skinned). Note `r.Shadow.Virtual.UseReceiverMaskDirectional`
+(on by default) marks the dynamic half of every sun page uncached each frame, so the VSM "dynamic invalidated"
+page count can't show this kind of saving; judge by the ShadowDepths pass time.
+
+### Reflections on worn paint
+
+The rest of the shed's cost on some launches was the workfx check's Ranger: dealt a sound, shiny look (its condition
+is seeded from its name; `-DIConditionSeed=99` is the soundest, 858 rusty), its paint filled the view with surfaces
+between roughness 0.3 and 0.4, each traced with hit lighting: Lumen reflections 5.1 ms against 1.8 for a rusty one.
+`r.Lumen.Reflections.MaxRoughnessToTrace=0.3` (DefaultEngine.ini, the person's choice, 14 Dec 2026) brings the shiny
+Ranger to 1.6 ms and all six views to 61-69 fps. 0.25 and 0.2 save nothing more. Not yet looked at: wet weather and
+night (wet surfaces are smoother than 0.3, so they still trace).

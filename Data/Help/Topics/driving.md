@@ -4,8 +4,8 @@ title: Driving a truck
 section: Driving
 order: 1
 keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button, Mouse Wheel Up, Mouse Wheel Down
-keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back, door, open door, shut door, close door, cab light, interior light, inop, sticker, dash, gauges, toggle, knob, inside light, wipers, windscreen wipers, wiper, rain, windscreen, screen
-covers: Docs/VehicleSim.md, Docs/TruckPhysics.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md, Docs/CabLightsWipers.md, Docs/CabInteriors.md
+keywords: clutch, gear change, grind, crunch, stall, bump start, double declutch, synchromesh, lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back, door, open door, shut door, close door, cab light, interior light, inop, sticker, dash, gauges, toggle, knob, inside light, wipers, windscreen wipers, wiper, rain, windscreen, screen
+covers: Docs/VehicleSim.md, Docs/Clutch.md, Docs/TruckPhysics.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md, Docs/CabLightsWipers.md, Docs/CabInteriors.md
 ---
 Walk to her driver's door (her left, beside the cab) and press **F** to get into the seat. **F** again gets out.
 
@@ -13,7 +13,7 @@ Walk to her driver's door (her left, beside the cab) and press **F** to get into
 
 You sit in the driving seat and see through the driver's own eyes, as in Dead Iron. The mouse (or the right stick) turns your head round the cab; the view turns and tips with her. **V** (the controller's **View**) puts the camera behind her and back again, and the game remembers which you like: it is also **Settings > Controller > Driving view**.
 
-From behind her, the **mouse wheel** (the controller's **D-pad up / down**) moves the camera nearer or further off. Turn the camera round her and leave it, and after about three seconds it swings gently back behind her; keep moving the mouse or the stick to hold the view where it is. (In the cab the D-pad up is still the range.)
+From behind her, the **mouse wheel** (the controller's **D-pad up / down**) moves the camera nearer or further off. Turn the camera round her with the mouse or the right stick and it stays where you leave it, keeping its place round her as she turns; it does not swing back behind her. (In the cab the D-pad up is still the range.)
 
 Her switches and levers work by hand, with the mouse, as in Dead Iron. Put the dot on one and its name shows at the top of the screen, with what to do:
 
@@ -68,3 +68,14 @@ If she clicks, groans or cranks without firing, see [[wont-start]].
 A controller: the triggers are the pedals, the left stick steers, **RB** / **LB** (tapped) change gear, **B** is the handbrake, **Y** gets out, and with **LB** held **A** is the starter, **B** the master switch and **Y** the stop. All its buttons are in [[controller]].
 
 > In soft ground use low range (R), four-wheel drive (T) and the diff lock (K), and keep the revs steady. Spinning wheels dig ruts that remember ([[ground]]).
+
+## Changing gear and the clutch
+
+A gear change takes a moment, as on a real truck: the clutch goes down, your foot comes off, the revs fall, the gear goes through and the clutch comes back up. A light truck like the Scout changes in under a second. The big lorries take up to two seconds, and their gearboxes have no synchromesh, so on a steep hill a slow change can cost you your speed. Change down before the hill, not on it.
+
+**Settings > Controller > Clutch** sets who works the clutch:
+
+- **Automatic** (the default): the game works the clutch for you.
+- **Clutch button**: hold **Q** (the left stick's button on a controller) to press the clutch, change gear, then let go. Without the clutch down, a gear grinds and won't go in.
+- **Full pedal**: **Q** pushes the pedal down and eases it back up, or use a trigger or pedal you have bound to it. Let it up too fast and the engine stalls. Hold it at the bite to creep. Rolling with a dead engine, let the clutch up in gear to bump-start it. With revs matched, a heavy truck's gear goes in clean without the clutch (double-declutching).
+

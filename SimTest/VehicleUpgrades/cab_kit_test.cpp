@@ -27,7 +27,7 @@ using DeadIronSim::V3;
 
 namespace
 {
-const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
+const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "boxtrailer"};
 const char* V4[] = {"spotLamps", "floodLamps", "roofLampBar", "workLamps", "compressor", "airHorns", "tyrePressureKit"};
 
 V3 Vec(const Json* J) { return J && J->IsArray() ? V3(J->At(0), J->At(1), J->At(2)) : V3(); }
@@ -244,7 +244,7 @@ int main()
 			P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json");
 			DeadIronWorkshop::Register R;
 			R.LoadFile(std::string("Data/Vehicles/") + K + "/vehicle.json");
-			const bool bEngine = R.Find("engine") != nullptr || std::string(K) == "thane";
+			const bool bEngine = R.Find("engine") != nullptr;
 			std::string Line = std::string("  ") + K + ":";
 			for (const char* Id : V4)
 			{

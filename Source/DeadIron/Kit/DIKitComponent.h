@@ -129,6 +129,10 @@ public:
 	void SetPrompt(const FString& S);
 	// What is drawn in their hand (the tests look at it).
 	const UStaticMeshComponent* InHandMesh() const { return Shown; }
+	// What the tool in hand is drawn as when it isn't itself (None: itself): the filler's tub becomes the sander
+	// while its panel is sanded (Workshop/DIWorkshopHands). A model of its own, /Game/Tools/SM_<Look>.
+	FName ShownAs() const { return ShownAsKind; }
+	void SetShownAs(FName Look);
 	// The torch drawn in the left hand (null or hidden: none).
 	const UStaticMeshComponent* LeftHandMesh() const { return LeftShown; }
 	// The tool seen from your own eyes moved from its usual place (Sim/Avatar/ToolGrip ToolView): turned
@@ -185,6 +189,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Shown;
 	FName ShownKind;
+	FName ShownAsKind, ShownAsFor;
 	// The torch in the left hand: before the eyes low and left for its owner, at the left hip for the others.
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> LeftShown;

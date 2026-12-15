@@ -4,14 +4,14 @@ title: The CB radio, the paper map and the compass
 section: The estate
 order: 5
 keys: M
-keywords: parts order, order parts, parts van, cb, radio, call, call-in, caller, call back, clue, wedge, bearing, cross bearing, direction, distance, landmark, map, paper map, compass, heading, pencil, mark, find, where, lost, chance, encounter, come upon, stopped to help, director
+keywords: parts order, order parts, parts van, cb, radio, call, call-in, caller, call back, clue, wedge, bearing, cross bearing, direction, distance, landmark, map, paper map, compass, heading, pencil, mark, grid, grid reference, coordinates, measure, ruler, distance on map, find, where, lost, chance, encounter, come upon, stopped to help, director
 covers: Docs/Director.md
 ---
 Work comes to the team three ways: cards on the shed's **noticeboard** ([[contracts]]), **call-ins on the CB**, and trouble you **come upon** out on the estate. Every game puts it somewhere new.
 
 ## The paper map and the compass
 
-Press **M** (on a controller, **D-pad down** on foot; in a truck use **M**, as D-pad down moves the camera) for the paper map. It is the estate as an Ordnance Survey sheet would show it: contours every 10 m, plantations green, wet ground blue, tracks black, the road red, burns blue, and a grid of kilometre squares. The red arrow is you, the way you face; red dots are the rest of the team.
+Press **M** (on a controller, **D-pad down** on foot; in a truck use **M**, as D-pad down moves the camera) for the paper map. It is the estate as an Ordnance Survey sheet would show it: contours every 10 m, plantations green, wet ground blue, tracks black, the road red, burns blue, and the Ordnance Survey's National Grid of kilometre squares (100 m squares when you zoom in). The red arrow is you, the way you face; red dots are the rest of the team.
 
 | On the map | What it does |
 |---|---|
@@ -19,8 +19,12 @@ Press **M** (on a controller, **D-pad down** on foot; in a truck use **M**, as D
 | Drag | Move the map |
 | Click | A pencil cross for the whole team; click it again to rub it out |
 | **Where am I**, **Whole estate** | Back to you, or the whole sheet |
+| **Measure** | Clicks put down a ruler instead of pencil crosses: each leg shows its length and bearing, the line its total. Right click takes the last point off |
+| **Measure from me**, **Clear ruler** | Start a ruler where you stand, or rub it out |
 | **Show** on a job | The map goes to its place or its latest wedge |
 | **M**, **Esc** or **B** | Put the map away |
+
+**Grid references** read as on an OS map: the square's letters, then the figures along the bottom (eastings), then up the side (northings). The estate is square NR, so the yard is **NR 770 338**: 770 along, 338 up, to 100 m. Under the map is the reference of the place under the pointer, and the right-hand side shows where you are standing. The ruler is yours alone; the rest of the team don't see it.
 
 The compass is at the top of the right-hand side: the way you face in degrees and in words. 0 is north, 90 east, 180 south, 270 west, as on the map.
 

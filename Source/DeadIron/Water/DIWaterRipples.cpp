@@ -10,6 +10,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Water/DIWaterBodies.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Water/DIWaterSubsystem.h"
@@ -128,8 +129,21 @@ void ADIWaterRipples::FindWaterMeshes()
 			}
 		}
 	}
-	bMeshesDone = Meshes > 0;
-	UE_LOG(LogDIRipples, Log, TEXT("ripples: %d water meshes share %d dynamic materials"), Meshes, Mids.Num());
+	// The Water plugin's sea, lochs and rivers: each body's own dynamic material takes the ripples too.
+	int32 Bodies = 0;
+	if (ADIWaterBodies* WB = ADIWaterBodies::Find(this))
+	{
+		for (UMaterialInstanceDynamic* Mid : WB->WaterMids())
+		{
+			if (!Mid || Mids.Contains(Mid)) continue;
+			Mid->SetTextureParameterValue(TEXT("Ripples"), Texture);
+			Mid->SetScalarParameterValue(TEXT("RippleOn"), 0.f);
+			Mids.Add(Mid);
+		}
+		Bodies = WB->BodyCount();
+	}
+	bMeshesDone = Meshes > 0 || Bodies > 0;
+	UE_LOG(LogDIRipples, Log, TEXT("ripples: %d water meshes and %d Water plugin bodies share %d dynamic materials"), Meshes, Bodies, Mids.Num());
 }
 
 bool ADIWaterRipples::ChooseFocus(FVector& Out) const
@@ -312,4 +326,5 @@ void ADIWaterRipples::SetWaterShown(bool bShown)
 	if (!bMeshesDone) FindWaterMeshes();
 	for (const TWeakObjectPtr<UStaticMeshComponent>& C : WaterComps)
 		if (C.IsValid()) C->SetVisibility(bShown);
+	if (ADIWaterBodies* WB = ADIWaterBodies::Find(this)) WB->SetShown(bShown);
 }

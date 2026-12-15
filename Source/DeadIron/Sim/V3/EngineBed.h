@@ -53,6 +53,8 @@ void Weights(const Bed& B, double Rpm, std::vector<double>& Out);
 // (M5) How much of the loops is heard this far (s) into a catch: none at first, all by its end (the catch's
 // own recording fades out as they come up). 1 with no catch.
 double CatchShare(const Bed& B, double Elapsed);
+// The same for a catch Seconds long (the recorded engines pick one of several, Sim/TruckSound/RecordedEngine).
+double CatchShareOver(double Seconds, double Elapsed);
 // The rate a loop plays at for these revs (Rpm / its own), clamped to Lo..Hi.
 double RateOf(const BedLoop& L, double Rpm, double Lo = 0.25, double Hi = 1.6);
 

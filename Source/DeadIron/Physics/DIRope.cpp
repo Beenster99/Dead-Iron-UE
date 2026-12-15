@@ -341,11 +341,12 @@ void UDIRopeComponent::LayStraight()
 			// into a bed): out of trucks until it is clear, or Chaos pushes the two apart and the truck moves off
 			// with every bead held in her (the Carrier, its deck winch hook taken: 0.13.0 playtest, "physics issue
 			// when i picked up winch from Lomond carrier").
-			if (InTruck(Bd))
-			{
-				Bd->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Ignore);
-				Clearing.Add(i);
-			}
+			// (0.15.1 playtest: a winch hook carried round her, its line drawn through her, threw a truck into the
+			// air, "sometimes ... throws a vehicle in the air". So a rope never meets a truck at all: it passes through
+			// her bodywork rather than shove her. What it pulls is the recovery sim's cable tension. Park test
+			// park:<kind>:winch. Still counted, for the log, when laid inside one.)
+			Bd->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Ignore);
+			if (InTruck(Bd)) Clearing.Add(i);
 		}
 		// The fastened ends are moved there (kinematic); the rest is Chaos's.
 		Bd->SetSimulatePhysics(!bEnd);
@@ -356,7 +357,7 @@ void UDIRopeComponent::LayStraight()
 	{
 		if (!bSaidInside)
 		{
-			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck; kept out of trucks until each is clear"), Clearing.Num(), *RopeKind.ToString(), N);
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck (ropes pass through trucks)"), Clearing.Num(), *RopeKind.ToString(), N);
 		}
 		else
 		{
@@ -364,6 +365,8 @@ void UDIRopeComponent::LayStraight()
 		}
 		bSaidInside = true;
 	}
+	// (Nothing to let back in: a rope never meets trucks now.)
+	Clearing.Reset();
 }
 
 bool UDIRopeComponent::InTruck(const USphereComponent* B, float MarginCm) const
@@ -404,7 +407,6 @@ void UDIRopeComponent::CheckClearing(float Dt)
 		// (Clear by a hand's breadth before she meets it again: let back in while still grazing her, a bead drawn
 		// back against her gave her a knock, the Carrier 11 cm in one hook-held run of four.)
 		if (B && InTruck(B, 5.f)) continue;
-		if (B) B->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
 		Clearing.RemoveAtSwap(k);
 	}
 }

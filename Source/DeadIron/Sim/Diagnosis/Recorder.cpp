@@ -58,6 +58,11 @@ const char* TestOnHer(const std::string& Check)
 		{"stall-test", "At her wheel, running: handbrake and brake hard on, top gear, throttle right down a few seconds."},
 		{"overrun", "Drive her in third or higher, then lift right off the throttle."},
 		{"rear-jacked", "Jack her rear wheels clear, then at her wheel, running, first gear a moment."},
+		{"range-select", "At her wheel, stood still and running: move the range lever to low, or the front drive lever in, a moment."},
+		{"air-build", "At her wheel, the AIR gauge low: start her and hold a fast idle on the hand throttle for two minutes, stood still."},
+		{"air-hold", "The AIR gauge up: stop her engine and leave her two minutes, stood still, foot off the brake."},
+		{"air-listen", "Running: the listening rod on her brake air line, reservoir or air compressor a moment."},
+		{"shaft-spin", "Jack her rear wheels clear, then at her wheel, running, first gear a moment: the rear propeller shaft is watched turning."},
 		{"clutch-listen", "Running: the listening rod on her clutch housing or gearbox a moment."},
 		{"gearbox-level", "The torque wrench on her gearbox's level plug a moment."},
 		{"axle-level", "The torque wrench on her axle's filler plug a moment."},
@@ -105,6 +110,7 @@ const char* TestOnHer(const std::string& Check)
 		{"fuel-filter-look", "Take her fuel filter off and look at its element in your hand."},
 		{"sump-look", "Take her sump off and look at the oil pump's pickup screen in it, in your hand."},
 		{"pump-weep", "The torch on her water pump a moment."},
+		{"union-crack", "Bonnet up: the torque wrench on an injector's pipe union a moment, cracking it."},
 		{"fins-look", "The torch on her radiator a moment."},
 	};
 	for (const auto& W : Ways)
@@ -226,9 +232,11 @@ const std::vector<AimTest>& AimTests()
 		{"multimeter", {"glow*"}, "check:glow-test"},
 		{"torch", {"earthStrap"}, "check:earth-look"},
 		{"torch", {"waterPump"}, "check:pump-weep"},
+		{"spanner", {"injectors", "injector*"}, "check:union-crack"},
 		{"torch", {"radiator"}, "check:fins-look"},
 		{"", {"earthStrap"}, "check:earth-look"},
 		{"listeningRod", {"clutch", "releaseBearing", "gearbox"}, "check:clutch-listen"},
+		{"listeningRod", {"airLine", "airTank", "airCompressor"}, "check:air-listen"},
 		{"spanner", {"gearbox"}, "check:gearbox-level"},
 		{"spanner", {"axle*"}, "check:axle-level"},
 		{"", {"shaft*", "joint*"}, "check:shaft-twist"},
@@ -409,7 +417,7 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 	else if (T.Throttle < 0.05) bThrottleWasDown = false;
 	// Each test: whether it's being done now, how long it must be held, its check.
 	const bool bStall = bRun && T.Handbrake && T.Brake > 0.8 && T.Gear >= Top && T.Throttle > 0.8;
-	const struct { bool bOn; double For; const char* Check; } Tests[8] = {
+	const struct { bool bOn; double For; const char* Check; } Tests[NDriveTests] = {
 		{bRun && T.Gear == 1 && !T.Handbrake && T.Throttle > 0.1 && Off == 0, 2.0, "drive"},
 		{bRun && T.Handbrake && T.Brake > 0.5 && T.Gear >= 1 && !bStall, 2.0, "in-gear"},
 		{bStall, 2.0, "stall-test"},
@@ -418,8 +426,13 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 		{bPulled, 0.0, "handbrake-hold"},
 		{bStill && T.Brake > 0.9, 1.0, "pedal-feel"},
 		{SteerTurns >= 2, 0.0, "wheel-play"},
+		// (V3 M7) The range or front drive lever moved, stood still and running.
+		{bRun && bStill && (T.Range == 0 || T.FourWD), 1.0, "range-select"},
+		// (V3 M7b) The air gauge watched building at a fast idle, and holding with her stopped.
+		{T.AirKit && bRun && bStill && T.HandThrottle > 0.2, 120.0, "air-build"},
+		{T.AirKit && !bRun && bStill && T.Run.Air > 2.0, 120.0, "air-hold"},
 	};
-	for (int i = 0; i < 8; i++)
+	for (int i = 0; i < NDriveTests; i++)
 	{
 		if (!Tests[i].bOn)
 		{
@@ -432,6 +445,8 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 		Done[i] = true;
 		if (i == 7) SteerTurns = 0;
 		Observe(Tests[i].Check, Now, Out);
+		// (V3 M7) Her rear wheels turning jacked clear: the rear propeller shaft is watched at the same time.
+		if (i == 4) Observe("shaft-spin", Now, Out);
 	}
 }
 } // namespace DeadIronDiagnosis

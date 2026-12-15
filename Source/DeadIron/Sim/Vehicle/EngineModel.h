@@ -84,6 +84,37 @@ bool GlowOpen(const VehicleSpec& T, const TruckState& t);
 void StepSystems(const VehicleSpec& T, const SimWorld& W, TruckState& t, double Dt, double ShaftPower, double StarterCurrent, const double* StarterVolts);
 // One step of the engine's own doings (engine.ts stepEngine): starter, catching, misfires, the governor, stalling, overheating.
 EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& W, TruckState& t, double Dt, double ExtraDrag);
-// The automatic clutch: how much torque it can carry this step (N m). SlipRpm: engine against gearbox.
+// The clutch (the automatic one, or the player's pedal, Shift.inl): how much torque it can carry this step (N m).
+// SlipRpm: engine against gearbox.
 double StepClutch(const VehicleSpec& T, TruckState& t, double SlipRpm, double Dt);
+
+// ---- gear changes and the player's clutch (engine plan E4/E6, Shift.inl, Docs/Clutch.md) ----
+// One step of her gear change: the gearbox (Shift.InMesh) follows her lever (Gear) the way her driving mode makes it.
+void StepShift(const VehicleSpec& T, TruckState& t, double Dt);
+// The throttle the engine sees while an automatic change lifts her foot.
+double ShiftThrottle(const TruckState& t, double Throttle);
+// The speed her gearbox's input would turn at in Gear, from her driven wheels (rpm, signed).
+double GearInputRpm(const VehicleSpec& T, const TruckState& t, int Gear);
+// (E6) With the player's clutch in and a gear in mesh, her revs dragged too low to keep firing: she stalls.
+bool LuggedDead(const VehicleSpec& T, const TruckState& t, double Rpm);
+// The player's clutch pedal (0 up .. 1 down) as how far in the plate is (1 in .. 0 out).
+double PedalEngage(double Pedal);
+
+// ---- starting by feel (engine plan E5, Starting.inl, Docs/Starting.md) ----
+enum class EMixture
+{
+	Lean,
+	Right,
+	Flooded
+};
+// The neat fuel a petrol engine needs standing in her to catch now (Systems.Wet's scale: 1 is a warm engine's).
+double MixtureNeed(const VehicleSpec& T, const TruckState& t);
+// Too thin, right or flooded (always Right for a diesel, or a kind with pumping off).
+EMixture MixtureOf(const VehicleSpec& T, const TruckState& t);
+// One step of the fuel standing in her: pumps of the pedal, cranking drawing and burning it off, standing.
+void StepMixture(const VehicleSpec& T, TruckState& t, double Dt);
+// A diesel cranked cold with her pedal partly down: the share of the turning speed she then needs (1 none).
+double ColdThrottleFire(const VehicleSpec& T, const TruckState& t);
+// ... and too much pedal cold: how rough she runs (0 none).
+double ColdThrottleRough(const VehicleSpec& T, const TruckState& t);
 } // namespace DeadIronSim

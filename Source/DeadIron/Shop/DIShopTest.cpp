@@ -238,7 +238,7 @@ void ADIShopTest::TickHost()
 		Page->RemoveLine(0);
 		Page->RemoveLine(0);
 		if (Page->Basket().Num() != 0) { Fail(TEXT("page"), TEXT("the slip didn't empty")); return; }
-		if (!Page->Pick(TEXT("thane/trackPlate")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("a track plate, not sold yet, went on the slip")); return; }
+		if (!Page->Pick(TEXT("use/filler")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("body filler, not sold yet, went on the slip")); return; }
 		// A used bumper on the slip at the used price; kit only comes new.
 		const int32 UsedBumper = C.Price(*C.Find("ranger/bumper"), DeadIronShop::EGrade::Used);
 		if (!Page->Pick(TEXT("ranger/bumper"))) { Fail(TEXT("page"), TEXT("no Ranger bumper to pick")); return; }
@@ -296,7 +296,7 @@ void ADIShopTest::TickHost()
 		PurseBefore = Money->Purse();
 		FString Say;
 		// Refused, with nothing charged: what isn't sold yet, and what the purse can't pay.
-		if (Shop->HostOrder({Line(TEXT("thane/trackPlate"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("a track plate, not sold yet, was ordered")); return; }
+		if (Shop->HostOrder({Line(TEXT("use/filler"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("body filler, not sold yet, was ordered")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/engine"), 30)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("thirty engines were ordered on this purse")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/wheel"), 1, TEXT("doorL"))}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("a wheel was ordered for a door's place")); return; }
 		Pass(TEXT("refused unsold, unaffordable, wrong place"));
@@ -638,12 +638,12 @@ void ADIShopTest::TickHost()
 					if (One.Value == TEXT("wreck")) { WreckOffer = Pounds; SoldWreck = One.Key; }
 				}
 				if (!SoldWreck || NewOffer <= WreckOffer) { Fail(TEXT("truck-sale"), TEXT("a new Ranger is not worth more than a wreck:") + Lines); return; }
-				const int32 PurseBefore = Purse ? Purse->Purse() : 0;
+				const int32 PurseAtSale = Purse ? Purse->Purse() : 0;
 				FString Sold;
 				const int32 Paid = YardShed->HostSellTruck(SoldWreck, Buyer, true, Sold);
-				if (Paid != WreckOffer || !Purse || Purse->Purse() != PurseBefore + Paid || (IsValid(SoldWreck) && !SoldWreck->IsActorBeingDestroyed()))
+				if (Paid != WreckOffer || !Purse || Purse->Purse() != PurseAtSale + Paid || (IsValid(SoldWreck) && !SoldWreck->IsActorBeingDestroyed()))
 				{
-					Fail(TEXT("truck-sale"), FString::Printf(TEXT("the wreck sold for %d of %d offered, the purse went up %d: '%s'"), Paid, WreckOffer, Purse ? Purse->Purse() - PurseBefore : -1, *Sold));
+					Fail(TEXT("truck-sale"), FString::Printf(TEXT("the wreck sold for %d of %d offered, the purse went up %d: '%s'"), Paid, WreckOffer, Purse ? Purse->Purse() - PurseAtSale : -1, *Sold));
 					return;
 				}
 				Pass(TEXT("truck-sale: offers") + Lines + TEXT(" ") + Sold);

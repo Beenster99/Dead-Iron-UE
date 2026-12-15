@@ -74,6 +74,32 @@ struct DeckSpec
 	bool HasControl = false;
 	V3 Control;
 	V3 ControlAt() const { return HasControl ? Control : V3(RampX + RampWidth / 2 + 0.2, 1.0, HingeZ - 0.25); }
+	// (The Carradale car transporter, Docs/CarTrailer.md) A tilt bed on a pivot (`tiltPivot`, z): let down, the
+	// whole bed turns about it as one straight plate, its tail down toward the foot and its front up; without
+	// one (the Carrier's tilt bed kit) it hinges at the headboard and stays level ahead of it.
+	bool HasTiltPivot = false;
+	double TiltPivotZ = 0;
+	// Where her bed's front edge is (z; not given: the headboard's stop): her bed's solid plate runs from it to
+	// her tail.
+	bool HasBedFront = false;
+	double BedFrontZ = 0;
+	double BedFront() const { return HasBedFront ? BedFrontZ : Stop; }
+	// How far her tilt bed turns let down (degrees; 0: no tilt pivot), and at `Open` (0..1) of the way.
+	double TiltDeg(double Open = 1) const;
+	// (Drawn) her ramps are short skids that slide out of her bed's tail (`skids`), not fold up behind it; her
+	// bed and her control are modelled in her own mesh (`bedModelled`, `controlModelled`: the tilt bed's plate
+	// and the yellow control box aren't drawn over them).
+	bool Skids = false;
+	bool BedModelled = false;
+	bool ControlModelled = false;
+	// (Worked) a truck driven up onto her bed under her own power and stood there (her handbrake on or her
+	// engine stopped, still, square and wholly on the bed) is taken onto the rails where she stands (`driveOn`).
+	bool DriveOn = false;
+	double DriveOnSpeed = 0.3; // m/s: stood still enough
+	// (Worked) her lashing rings (`lashRings`: how many); a carried truck with a ratchet strap over each of
+	// `strapsToLash` of her wheels (all of them, if she has fewer) is lashed down whatever the deck leans.
+	int LashRings = 0;
+	int StrapsToLash = 4;
 
 	double FootZ() const;
 	// The rails' height at design z along her (m above her ground line), with her ramps `Open` (0 folded
@@ -114,6 +140,10 @@ struct CarriedState
 	bool DrivingOff = false;
 	bool RollingBack = false; // nothing held her as the lorry drove away: rolling back along the rails
 	double LeanFor = 0;       // s the lorry has leant past what holds her (she tips off after LeanTips)
+	// (A deck with lashing rings) her wheels with a ratchet strap over them to a ring, a bit each (her wheel's
+	// index in her spec): DeckStrap.
+	unsigned Straps = 0;
+	int StrapCount() const;
 };
 
 // One truck as the decks see her.
@@ -149,6 +179,13 @@ struct DeckEvent
 // Her ramps let down or folded up by hand (Want), or why not: not with a truck on her ramps (one home on
 // the flat deck is fine). Returns "" when done.
 std::string DeckToggleRamps(std::vector<DeckMember>& M, size_t Lorry);
+// A ratchet strap put over (On) or taken off carried truck `Truck`'s wheel `Wheel`, to her lorry's nearest
+// lashing ring. Returns "" when done, or why not ("She isn't on a deck.", "Her deck has no lashing rings.",
+// "That wheel is strapped already.").
+std::string DeckStrap(std::vector<DeckMember>& M, size_t Truck, int Wheel, bool On);
+// Whether truck i, carried, has enough of her wheels strapped to be lashed down on her lorry's deck.
+bool DeckStrappedDown(const std::vector<DeckMember>& M, size_t I);
+
 // Why the rails won't take truck T onto lorry L's deck ("too heavy for her deck (9.8 t; she takes 8 t)"),
 // or "".
 std::string DeckWhyNot(const DeckMember& L, const DeckMember& T);

@@ -35,16 +35,21 @@
  },
  "suspension": {
   "sideways": 0.25,
-  "maxLength": 0.45,
+  "maxLength": 0.5,
+  "hang": 0.45,
   "minLength": 0.1,
   "lift": 0,
   "front": {
-   "stiffness": 205000,
-   "damping": 11500
+   "stiffness": 123000,
+   "damping": 7500,
+    "second": 123000,
+    "secondFrom": 0.09
   },
   "rear": {
-   "stiffness": 150000,
-   "damping": 7600
+   "stiffness": 79000,
+   "damping": 4400,
+    "second": 118000,
+    "secondFrom": 0.07
   },
   "bumpStiffness": 900000,
   "bumpDamping": 20000
@@ -282,8 +287,8 @@
   "frictionToCoolant": 0.33,
   "idleHeat": 2500,
   "design": {
-   "ambient": 30,
-   "temp": 100,
+   "ambient": 40,
+   "temp": 96,
    "refKw": 110
   },
   "air": {
@@ -304,8 +309,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -314,7 +320,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,
@@ -350,6 +356,8 @@
   "brakeOut": 0.25
  },
  "gearbox": {
+  "shiftTime": 1.6,
+  "synchro": false,
   "gears": [
    -6.8,
    0,
@@ -612,7 +620,10 @@
   "fanBelt": "fanBelt heavy",
   "hoseTop": "hose heavy",
   "hoseBottom": "hose heavy",
-  "injectors": "injector diesel"
+  "injectors": "injector diesel",
+  "airCompressor": "airCompressor heavy",
+  "airTank": "airTank heavy",
+  "airLine": "airLine heavy"
  },
  "ctis": {
   "inflate": 0.035,

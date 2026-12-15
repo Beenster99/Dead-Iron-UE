@@ -31,6 +31,13 @@
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckCab.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+// What drew that drop? 1: each water effect in its own colour (falling rain green, splashes and pings magenta,
+// run-off cyan; what the game draws itself stays white). For the rain drive's pictures (DIRainDrive).
+static TAutoConsoleVariable<int32> CVarRainTag(TEXT("di.Rain.Tag"), 0, TEXT("1: each rain effect in its own colour, to see which drew a drop"));
 
 namespace DIWeatherFxImpl
 {
@@ -300,6 +307,38 @@ void ADIWeatherFx::Wake(UNiagaraComponent* C, bool bNeeded, double& Quiet, float
 	else if (!bOn && C->IsActive()) C->Deactivate();
 }
 
+void ADIWeatherFx::FindTruck(float Dt)
+{
+	// The nearest truck within 25 m, looked for twice a second, and the box her body fills (her own frame).
+	if ((TruckIn -= Dt) > 0.0) return;
+	TruckIn = 0.5;
+	ADITruck* Best = nullptr;
+	double Near2 = FMath::Square(2500.0);
+	if (const UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		for (ADITruck* T : Trucks->AllTrucks())
+		{
+			if (!IsValid(T)) continue;
+			const double D2 = FVector::DistSquared(T->GetActorLocation(), Eye);
+			if (D2 < Near2) { Near2 = D2; Best = T; }
+		}
+	if (Best && Best != NearTruck.Get())
+	{
+		FBox B(ForceInit);
+		TArray<UStaticMeshComponent*> Meshes;
+		Best->GetComponents(Meshes);
+		for (const UStaticMeshComponent* M : Meshes)
+			if (M && M->IsVisible() && M->GetStaticMesh())
+				B += M->GetStaticMesh()->GetBoundingBox().TransformBy(M->GetComponentTransform().GetRelativeTransform(Best->GetActorTransform()));
+		if (!B.IsValid) Best = nullptr;
+		else
+		{
+			NearHalf = B.GetExtent().ComponentMin(FVector(200.0, 800.0, 300.0));
+			NearMid = FVector(B.GetCenter().X, B.GetCenter().Y, FMath::Lerp(B.Min.Z, B.Max.Z, 0.25));   // (about her wings' height)
+		}
+	}
+	NearTruck = Best;
+}
+
 void ADIWeatherFx::CommonNiagara(UNiagaraComponent* C)
 {
 	if (!C || !C->IsActive()) return;
@@ -309,6 +348,7 @@ void ADIWeatherFx::CommonNiagara(UNiagaraComponent* C)
 	const FVector Lead = (FVector(EyeVel.X, EyeVel.Y, 0.0) * 0.6).GetClampedToMaxSize(1500.0);
 	C->SetWorldLocation(Eye);
 	C->SetVariablePosition(TEXT("User.Eye"), Eye);
+	C->SetVariableFloat(TEXT("User.Px"), PxAngle);
 	C->SetVariableVec3(TEXT("User.Lead"), Lead);
 	C->SetVariableVec3(TEXT("User.EyeVel"), EyeVel);
 	C->SetVariableVec3(TEXT("User.CoverEye"), FVector(DWX::WrapTo(Eye.X, Span), DWX::WrapTo(Eye.Y, Span), Eye.Z));
@@ -321,8 +361,37 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	const double Snowy = FMath::Clamp(Look.Snow, 0.0, 1.0), Rainy = 1.0 - Snowy;
 	const double NearN = NearLayer.Count, FarN = FarLayer.Count;
 	const FVector4 WindV(Wind.X, Wind.Y, Gust, 0.0);
+	const bool bTag = CVarRainTag.GetValueOnGameThread() != 0;
 	const FLinearColor RainTint = DWX::Rain, SnowTint = DWX::SnowTint;
 	Shown = 0;
+
+	// The nearest truck, for the drops pinging off her and to keep the rain out of her cab.
+	const ADITruck* T = NearTruck.Get();
+	FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector;
+	FVector4 X(1.0, 0.0, 0.0, 0.0), Glass(0.0, 0.0, 0.0, 0.0);
+	double CabBack = 1e6;   // (none: nothing is inside)
+	double CabRoof = -1e6;  // (none: no roof past her windscreen's head)
+	FVector CabNose = FVector::ZeroVector, CabUp(0.0, 0.0, 1.0);   // (her own axes, for her cab)
+	if (T)
+	{
+		const FVector Nose = -T->GetActorRightVector().GetSafeNormal2D();   // (her nose is her -Y: Vehicle/DITruckFrame)
+		At = T->GetActorTransform().TransformPosition(NearMid) - Eye;
+		Vel = T->ShownSnap().Vel;   // (cm/s; the sim moves her, so GetVelocity is always nought)
+		X = FVector4(Nose.X, Nose.Y, NearHalf.Y, NearHalf.X);
+		FVector Foot, Head, Back;
+		if (const UDITruckCab* Cab = T->FindComponentByClass<UDITruckCab>(); Cab && Cab->Inside(Foot, Head, Back))
+		{
+			// (In her own frame: she leans on a slope, and her cab with her.)
+			const FVector Mid = At + Eye;
+			CabNose = -T->GetActorRightVector();
+			CabUp = T->GetActorUpVector();
+			Glass = FVector4(FVector::DotProduct(Foot - Mid, CabNose), FVector::DotProduct(Foot - Mid, CabUp),
+				FVector::DotProduct(Head - Mid, CabNose), FVector::DotProduct(Head - Mid, CabUp));
+			CabBack = FVector::DotProduct(Back - Mid, CabNose);
+			FVector Roof;
+			if (Cab->RoofFront(Roof)) CabRoof = FVector::DotProduct(Roof - Mid, CabNose);
+		}
+	}
 
 	// The rain: as many drops in the air as the look wants (spawned at count / lifetime).
 	const double RainNear = NearN * Look.Near * Q * Rainy, RainFar = FarN * Look.Far * Q * Rainy;
@@ -332,10 +401,17 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		const double Life = 2.5;
 		CommonNiagara(RainNs);
 		RainNs->SetVariableVec4(TEXT("User.Wind"), WindV);
+		RainNs->SetVariableVec3(TEXT("User.TruckAt"), At);
+		RainNs->SetVariableVec4(TEXT("User.TruckX"), X);
+		RainNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
+		RainNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
+		RainNs->SetVariableFloat(TEXT("User.CabRoof"), (float)CabRoof);
+		RainNs->SetVariableVec3(TEXT("User.CabNose"), CabNose);
+		RainNs->SetVariableVec3(TEXT("User.CabUp"), CabUp);
 		RainNs->SetVariableVec4(TEXT("User.Gust"), FVector4(Gust, WindDirX, WindDirY, CurtainPhase));
-		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, Look.WidthPerCm, Look.Stretch, 150.0));
+		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, 0.0, Look.Stretch, 80.0));
 		RainNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(Look.Alpha, Look.FarAlpha, 0.0, 0.0));
-		RainNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		RainNs->SetVariableVec4(TEXT("User.Tint"), bTag ? FVector4(0.0, 3.0, 0.0, 1.0) : FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		RainNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Max(Look.Fall, 300.0));
 		RainNs->SetVariableFloat(TEXT("User.Life"), (float)Life);
 		RainNs->SetVariableFloat(TEXT("User.NearRate"), (float)(RainNear / Life));
@@ -367,10 +443,20 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	if (SplashNs && SplashNs->IsActive())
 	{
 		CommonNiagara(SplashNs);
-		SplashNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		SplashNs->SetVariableVec4(TEXT("User.Tint"), bTag ? FVector4(3.0, 0.0, 3.0, 1.0) : FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		SplashNs->SetVariableVec4(TEXT("User.Splash"), FVector4(1.0, 0.7, 0.0, 0.0));
-		SplashNs->SetVariableFloat(TEXT("User.SplashRate"), (float)(Splashes * 4.0));
-		SplashNs->SetVariableFloat(TEXT("User.RingRate"), (float)(Splashes * 0.6));
+		SplashNs->SetVariableFloat(TEXT("User.SplashRate"), (float)(Splashes * 6.0));   // (six droplets a splash)
+		SplashNs->SetVariableFloat(TEXT("User.RingRate"), (float)Splashes);
+		// The drops pinging off the nearest truck: as many again on her alone, four droplets each.
+		SplashNs->SetVariableVec3(TEXT("User.TruckAt"), At);
+		SplashNs->SetVariableVec4(TEXT("User.TruckX"), X);
+		SplashNs->SetVariableVec3(TEXT("User.TruckVel"), Vel);
+		SplashNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
+		SplashNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
+		SplashNs->SetVariableFloat(TEXT("User.CabRoof"), (float)CabRoof);
+		SplashNs->SetVariableVec3(TEXT("User.CabNose"), CabNose);
+		SplashNs->SetVariableVec3(TEXT("User.CabUp"), CabUp);
+		SplashNs->SetVariableFloat(TEXT("User.PingRate"), T ? (float)(Splashes * 2.0 * 4.0) : 0.0f);
 	}
 	// The mist: banks low over the ground, as many as the look's mist wants.
 	const double Banks = 260.0 * Look.Mist * Q;
@@ -391,8 +477,15 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	if (RunoffNs && RunoffNs->IsActive())
 	{
 		CommonNiagara(RunoffNs);
-		RunoffNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		RunoffNs->SetVariableVec4(TEXT("User.Tint"), bTag ? FVector4(0.0, 3.0, 3.0, 1.0) : FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		RunoffNs->SetVariableVec4(TEXT("User.Runoff"), FVector4(Pour, FMath::Lerp(0.25, 0.7, FMath::Min(Pour, 1.0)), 0.0, 0.0));
+		RunoffNs->SetVariableVec3(TEXT("User.TruckAt"), At);
+		RunoffNs->SetVariableVec4(TEXT("User.TruckX"), X);
+		RunoffNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
+		RunoffNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
+		RunoffNs->SetVariableFloat(TEXT("User.CabRoof"), (float)CabRoof);
+		RunoffNs->SetVariableVec3(TEXT("User.CabNose"), CabNose);
+		RunoffNs->SetVariableVec3(TEXT("User.CabUp"), CabUp);
 		RunoffNs->SetVariableFloat(TEXT("User.RunoffRate"), (float)(Pour * 2400.0));
 	}
 }
@@ -506,6 +599,16 @@ void ADIWeatherFx::Tick(float DeltaSeconds)
 	}
 	bHaveEye = true;
 	LastEye = Eye;
+	// One drawn pixel's width at 1 cm: the view's angle over the pixels really drawn across it (the upscaler's).
+	{
+		int32 Vx = 0, Vy = 0;
+		PC->GetViewportSize(Vx, Vy);
+		static const IConsoleVariable* Pct = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+		const float Share = Pct && Pct->GetFloat() > 1.0f ? FMath::Clamp(Pct->GetFloat() / 100.0f, 0.33f, 1.0f) : 1.0f;
+		const float Fov = FMath::Clamp(PC->PlayerCameraManager->GetFOVAngle(), 5.0f, 150.0f);
+		PxAngle = 2.0f * FMath::Tan(FMath::DegreesToRadians(Fov * 0.5f)) / (FMath::Max(Vx, 640) * Share);
+	}
+	FindTruck(Dt);
 
 	// Under a roof (the shed, a bridge, a cab): looked for a few times a second, straight up from the eye
 	// (the sky's exposure and the rain's sound read it). The rain itself goes by the cover picture.
@@ -658,36 +761,15 @@ void ADIWeatherFx::TickSplashes(float Dt)
 		Splash(FVector(At.X, At.Y, Stop), 1.0f);
 	}
 	SplashDebt = FMath::Min(SplashDebt, 4.0);
-	// In heavy rain a fine spray lifts off what it hammers: soft drifting puffs low over the ground (the
-	// mist banks are NS_DIMist's).
-	if (Look.Mist <= 0.0) return;
-	SprayDebt += Dt * Look.Mist * 60.0 * DWX::Quality;
-	while (SprayDebt >= 1.0 && Bits.Num() < PuffPool)
-	{
-		SprayDebt -= 1.0;
-		const double R = 1200.0 * FMath::Sqrt(FMath::FRand()) + 200.0;
-		const double A = FMath::FRand() * UE_DOUBLE_TWO_PI;
-		const FVector At = Eye + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 0.0);
-		const float Stop = Grid.StopZ(At.X, At.Y);
-		if (Stop == DeadIronSim::FCoverGrid::Open) continue;
-		FBit B;
-		B.Pos = FVector(At.X, At.Y, Stop + FMath::FRandRange(5.0f, 25.0f));
-		B.Vel = FVector(FMath::FRandRange(-30.0f, 30.0f), FMath::FRandRange(-30.0f, 30.0f), FMath::FRandRange(5.0f, 20.0f));
-		B.Gravity = 0.0f;
-		B.Life = FMath::FRandRange(1.0f, 2.0f);
-		B.Size0 = FMath::FRandRange(40.0f, 80.0f);
-		B.Size1 = B.Size0 * 1.8f;
-		B.Alpha = 0.05f;
-		B.Soft = 1.0f;
-		B.Seed = FMath::FRand();
-		Bits.Add(B);
-	}
-	SprayDebt = FMath::Min(SprayDebt, 4.0);
+	// (Until 0.16.0 heavy rain lifted puffs of spray here too, soft round sprites half a metre to a metre and a half
+	// across: in her headlamps each was a glowing white ball. The low mist in heavy rain is NS_DIMist's.)
 }
 
 void ADIWeatherFx::TickDrips(float Dt)
 {
-	if (!Puffs) return;
+	// (NS_DIRunoff draws them, and keeps them out of her cab. Drawn here as well until 14 Dec 2026, twice over, they fell
+	// inside it: an edge is the cover picture's, to 50 cm, so a truck's could be over her driver's knees.)
+	if (!Puffs || RunoffNs) return;
 	// The roofs' and sills' edges near you, from the cover picture: water running off the shed roof and
 	// its gutters in sheets, dripping off a truck's sills, mirrors and bumpers.
 	if ((EavesIn -= Dt) <= 0.0)
@@ -793,22 +875,22 @@ void ADIWeatherFx::DrawBits()
 		float Size = FMath::Lerp(B.Size0, B.Size1, F);
 		// A droplet smaller than about a pixel is drawn a pixel wide and fainter, so it doesn't flicker.
 		float Fade = 1.0f;
-		const float Least = (float)FVector::Dist(Eye, B.Pos) * 0.0012f;
+		const float Least = (float)FVector::Dist(Eye, B.Pos) * PxAngle * 1.5f;
 		if (Size < Least)
 		{
-			Fade = FMath::Square(Size / Least);
+			Fade = FMath::Max(Size / Least, 0.1f);
 			Size = Least;
 		}
 		FVector Along;
 		float Length = Size;
 		if (B.bStreak)
 		{
-			// A drip: a streak along its fall, as long as it moves in about a 30th of a second.
+			// A drip: a streak along its fall, as long as it moves in about a 60th of a second.
 			const FVector V = B.Vel - EyeVel;
 			Along = V - ToEye * FVector::DotProduct(V, ToEye);
 			const float Moving = (float)Along.Size();
 			Along = Moving > 1.0f ? Along / Moving : FVector::UpVector;
-			Length = FMath::Clamp(Moving * 0.033f, Size * 2.0f, 60.0f);
+			Length = FMath::Clamp(Moving * 0.0167f, Size * 2.0f, 15.0f);
 		}
 		else
 		{

@@ -910,6 +910,13 @@
    "res": 128,
    "src": "ebecead1b59b82c4"
   },
+  "towbar": {
+   "area_m2": 0.4924,
+   "cover": 0.213,
+   "glb": "c174d1443c59ab42",
+   "res": 512,
+   "src": "29fe53ee61683889"
+  },
   "trackRodEnd0": {
    "area_m2": 0.0303,
    "cover": 0.118,
@@ -1331,11 +1338,11 @@
    "src": "0fe3855f09090182"
   },
   "upg_workLamps": {
-   "area_m2": 0.2627,
-   "cover": 0.172,
-   "glb": "18c1fd577bcbc744",
+   "area_m2": 0.4122,
+   "cover": 0.25,
+   "glb": "efdc7342635bf6a0",
    "res": 512,
-   "src": "5e210c92a1a141de"
+   "src": "efdc7342635bf6a0"
   },
   "waterPump": {
    "area_m2": 0.0657,

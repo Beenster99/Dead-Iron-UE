@@ -32,6 +32,7 @@
    "on": "springs",
    "edits": [
     {"path": "suspension.rear.stiffness", "mul": 1.35},
+    {"path": "suspension.rear.second", "mul": 1.35},
     {"path": "suspension.rear.damping", "mul": 1.25}
    ],
    "home": []
@@ -461,6 +462,8 @@
    "edits": [
     {"path": "suspension.front.stiffness", "mul": 1.45},
     {"path": "suspension.rear.stiffness", "mul": 1.45},
+    {"path": "suspension.front.second", "mul": 1.45},
+    {"path": "suspension.rear.second", "mul": 1.45},
     {"path": "suspension.front.damping", "mul": 1.3},
     {"path": "suspension.rear.damping", "mul": 1.3}
    ],
@@ -502,25 +505,6 @@
     {"path": "engine.exhaustBrake", "add": 0.45}
    ],
    "home": []
-  },
-  {
-   "id": "wideTracks",
-   "label": "Wide tracks",
-   "family": "running",
-   "about": "Steel extensions bolted to the outer end of every one of her track plates, widening each track by a quarter of a metre. Her weight is spread over more ground, so she sinks less and drags less in bog and soft snow; she grips a little harder sideways, so she turns a little more heavily. For the Thane.",
-   "point": "tracks",
-   "offset": [0, 0, 0],
-   "size": [0.25, 0.12, 0.15],
-   "mass": 1100,
-   "price": 1800,
-   "tier": 4,
-   "fixing": "bolts",
-   "edits": [
-    {"path": "track.width", "mul": 1.4},
-    {"path": "track.spread", "mul": 1.25},
-    {"path": "track.sideMu", "mul": 1.08}
-   ],
-   "home": ["thane"]
   },
   {
    "id": "winchUprated",
@@ -813,7 +797,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer's lamps can't light the road ahead of her tug"
    },
@@ -860,7 +845,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer's lamps can't light the road ahead of her tug"
    },
@@ -924,7 +910,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer's lamps can't light the road ahead of her tug"
    },
@@ -1024,7 +1011,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer has no horn button"
    },
@@ -1071,10 +1059,9 @@
     "kinds": [
      "carrier",
      "surveyor",
-     "drover",
-     "thane"
+     "drover"
     ],
-    "why": "she has her own tyre pressure control, or no tyres"
+    "why": "she has her own tyre pressure control"
    },
    "home": []
   },
@@ -1093,7 +1080,7 @@
    "edits": [],
    "gauges": [{"dial": "tilt"}],
    "notOn": {
-   "kinds": ["boxtrailer",
+   "kinds": ["boxtrailer", "cartrailer",
    "sixty"],
    "why": "she has no cab to watch it from"},
    "home": []
@@ -1168,7 +1155,7 @@
    "path": "radio.bearing",
    "set": 0.35}],
    "notOn": {
-   "kinds": ["boxtrailer"],
+   "kinds": ["boxtrailer", "cartrailer"],
    "why": "a trailer has no set to take a bearing with"},
    "home": []
   },
@@ -1208,7 +1195,7 @@
    "rope": 1},
    "edits": [],
    "notOn": {
-   "kinds": ["boxtrailer"],
+   "kinds": ["boxtrailer", "cartrailer"],
    "why": "she has no roof to bolt it to"},
    "home": []
   },
@@ -1292,7 +1279,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer has no dash for their switch"
    },
@@ -1442,7 +1430,7 @@
    "id": "lashingPoints",
    "label": "Lashing points",
    "family": "role",
-   "about": "Rated rings along both edges of her deck, with ratchet straps. A truck home on her deck is strapped down and stays on however far the lorry leans; without them only her own handbrake holds her, and not past a gentle lean.",
+   "about": "Rated rings along both edges of her deck, with ratchet straps. A truck home on her deck is strapped down and stays on however far the lorry leans; without them only her own handbrake holds her, and not past a gentle lean. Standard on the Carrier: it comes with them; a new set replaces a worn one.",
    "point": "bed",
    "offset": [
     0,
@@ -1465,6 +1453,9 @@
     }
    ],
    "home": [
+    "carrier"
+   ],
+   "standard": [
     "carrier"
    ]
   },
@@ -1577,24 +1568,6 @@
    "home": ["drover"]
   },
   {
-   "id": "aFrame",
-   "label": "A-frame",
-   "family": "role",
-   "about": "A tall steel A-frame over her back with a heavy hook block, which tilts its hook out from two to nearly three metres behind her. It does not turn. Twelve tonnes: she lifts the end of almost anything.",
-   "point": "rear",
-   "needs": "engine",
-   "slot": "crane",
-   "offset": [0, 0.045, 0.13],
-   "size": [0.8, 0.31, 0.3],
-   "mass": 1100,
-   "price": 4800,
-   "tier": 5,
-   "fixing": "bolts",
-   "edits": [],
-   "crane": {"post": 2.6, "reach": [1.8, 2.7], "stages": 1, "slew": 0, "momentKgm": 30000, "maxKg": 12000, "noLegs": 1.0, "rigs": true, "aFrame": true, "boom": [0.3, 0.3], "column": 0.3, "base": 0.8},
-   "home": ["thane"]
-  },
-  {
    "id": "stabiliserLegs",
    "label": "Stabiliser legs",
    "family": "role",
@@ -1648,7 +1621,7 @@
    "id": "dozerBlade",
    "label": "Dozer blade",
    "family": "role",
-   "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Colossus and the Drover.",
    "point": "nose",
    "size": [
     2.3,
@@ -1694,7 +1667,7 @@
    "id": "recoverySpade",
    "label": "Recovery spade",
    "family": "role",
-   "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Colossus and the Drover.",
    "point": "tail",
    "size": [
     1.6,
@@ -1916,7 +1889,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer has no driver to aim it"
    },

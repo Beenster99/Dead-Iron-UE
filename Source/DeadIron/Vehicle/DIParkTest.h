@@ -14,6 +14,9 @@
 //   park:<kind>:open   resting again, a player stood a metre from the first part of hers that swings open
 //                      (a door, a locker lid), and it opened (9 Dec: a battery locker door dropping open beside
 //                      a player threw a Ranger 4 m up)
+//   park:<kind>:winch  resting again, her winch hook taken and carried once right round her in 8 s (the line
+//                      across her bonnet, cab and body), then dropped (0.15.1 playtest: handling the winches
+//                      "sometimes ... throws a vehicle in the air"); she must also move under 10 cm
 //                      Each: her root's height within 3 cm of before, and under 8 cm/s up or down, for 3 s.
 // Every second a "park test:" line: her speed, turn, drift, pitch, roll, resting, and each wheel's contact,
 // load, spin, slip, brush, sink and the ground's softness, so a runaway can be read from the log.
@@ -53,6 +56,14 @@ private:
 	int32 KickStep = 0;
 	double KickAt = -1, BaseZ = 0, WorstRise = 0, WorstVz = 0, WorstSpeed = 0, PausedFor = 0;
 	bool bKickBusy = false;
+	// (The winch kick: which winch, where she stood, how far out and from which angle the hook is carried round.)
+	static constexpr int32 LastKick = 3;
+	static constexpr double WinchWalk = 8.0;
+	int32 WinchWhich = -1;
+	FVector WinchFrom = FVector::ZeroVector;
+	double WinchRound = 0, WinchStart = 0;
+	bool bWinchDropped = false;
+	double WinchSaid = -1;
 	void TickKick(ADITruck* T, double In, float DeltaSeconds);
 	TWeakObjectPtr<ADITruck> Truck;
 

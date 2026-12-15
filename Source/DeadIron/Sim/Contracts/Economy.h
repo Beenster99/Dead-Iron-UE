@@ -4,8 +4,10 @@
 // The benchmark (the person approved it, 9 Dec 2026, "Dead Iron UE: game economy analysis"): a pound in the
 // game is a pound in 1980 Britain, and an hour of play is about one working day. Every lever of every level
 // is one number in Data/Contracts/economy.json, so a level is tuned without touching code. A level changes
-// money only, with one exception the person asked for (9 Dec 2026): on the hardest level a truck's workshop
-// manual is on the shed's shelf only once that kind of truck has been surveyed (`manualsNeedSurvey`).
+// money only, with one exception: the book shows only what you have discovered (`booksNeedDiscovery`; the
+// person, 8 Dec 2026, new vehicles plan stage N0b, "it helps to make discovery worth it"). A kind of vehicle
+// is in the parts book, its manual on the shelf and its chart on the fault board only once the team owns
+// one, has surveyed a wreck of one, or has had one in a shed bay. Docs/Discovery.md.
 #pragma once
 
 #include <string>
@@ -37,7 +39,7 @@ struct EconomyLevel
 	double LateFloor = 0.5;  // what a job pays at the very end of its lateness
 	int Rent = 0;            // the yard's rent, taken every RentHours of play (0: none)
 	double RentHours = 7.0;  // a week: seven working days, an hour of play each
-	bool bManualsNeedSurvey = false;
+	bool bBooksNeedDiscovery = false;
 };
 
 struct Economy
@@ -59,8 +61,8 @@ Tuning OnLevel(Tuning T, const EconomyLevel& L);
 // ("" if none: a game from before the setting, which plays on the default).
 std::string EconomyAward(const std::string& Id);
 std::string EconomyOf(const Book& B);
-// The Award ids for the start's Scout, and for a kind of truck the team has surveyed (or owns: its
-// papers came with it), which opens its manual on the hardest level.
+// The Award ids for the start's Scout, and for a kind of truck the team has discovered (surveyed, owned or
+// had in a bay), which puts it in the parts book, on the manual shelf and on the fault board.
 inline const char* StartTruckId() { return "startScout"; }
 std::string SurveyedAward(const std::string& Kind);
 } // namespace DeadIronContracts

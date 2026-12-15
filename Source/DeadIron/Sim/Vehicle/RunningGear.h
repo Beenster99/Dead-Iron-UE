@@ -14,6 +14,8 @@
 //   clutch              the plate: "worn" (slips under load), "stuck" (rusted to the flywheel: never frees)
 //   releaseBearing      "worn": a rumbling squeal while the clutch is out with her running
 //   gearbox (exists)    "low" (gear oil missing, 0 full .. 1 dry), "synchro" (crunches, jumps out of gear)
+//   gearbox: "linkage"  (V3 M7) the transfer box's range linkage bent: no low range, no front drive
+//   shaft<n> (exists)   (V3 M7) "bent": out of true, it whirls (shakes with road speed) and drags
 //   joint<n>            the universal joint at the axle end of shaft<n>: "worn" (a clunk as the drive takes up)
 //   hub<i>              wheel i's bearing: "worn" (a rumble with road speed, a hot hub, a little drag)
 //   axle<k> (exists)    "low": gear oil missing from that axle's case
@@ -107,6 +109,20 @@ double ReleaseNoise(const TruckState& t);
 bool WheelDriven(const TruckState& t, int Wheel);
 // (Truck.cpp) A worn hub bearing's drag on its wheel, N m.
 double BearingDrag(const VehicleSpec& T, const TruckState& t, int Wheel);
+// (V3 M7, Docs/V3.md) Her transfer box's range linkage bent ("linkage" on her gearbox, which carries the
+// transfer box in this model): the range and front drive levers stop short, so low range and the front drive
+// never go in. RangeIn and FrontDriveIn are what she actually has as her levers ask (Truck.cpp).
+bool LinkageBent(const TruckState& t);
+int RangeIn(const TruckState& t);
+bool FrontDriveIn(const TruckState& t);
+// (V3 M7) A propeller shaft bent out of true ("bent" on shaft0 / shaft1): it whirls, shaking her harder the
+// faster she goes, and drags. ShaftPlace(0) is her front shaft, 1 her rear. ShaftShake is how hard, 0..1, at
+// her wheels' speed (rad/s): for the sounds and the feel. ShaftDrag (Truck.cpp): its drag on a wheel it
+// drives, N m.
+std::string ShaftPlace(int Shaft);
+double ShaftBent(const TruckState& t, int Shaft);
+double ShaftShake(const TruckState& t, double WheelOmega);
+double ShaftDrag(const VehicleSpec& T, const TruckState& t, int Wheel);
 
 // ---- brakes ----
 // (Truck.cpp) The foot brake's bite at wheel i as a share of a sound one's (shoes worn or oily, air, fluid).
@@ -115,6 +131,25 @@ double BrakeShare(const TruckState& t, int Wheel);
 double SeizedShoeDrag(const VehicleSpec& T, const TruckState& t, int Wheel);
 // How the pedal feels, 0 firm .. 1 to the floor (air makes it spongy, no fluid lets it go down).
 double PedalTravel(const TruckState& t);
+
+// ---- (V3 M7b) air-assisted brakes ----
+// An air-over-hydraulic kit: an engine-driven compressor (`airCompressor`: "worn", a tired one that pumps little),
+// the reservoir (`airTank`) and the air line (`airLine`: "leak", it hisses and the tank won't hold). Her kind has
+// it when her truck sim takes the airTank slot (the Surveyor), and it works only on brakes plumbed for air
+// (TruckState::AirKit: the Surveyor III) with all three on her; every other truck brakes exactly as before. With it, the
+// pedal's push is helped by the air: full help above AssistBar, only the hydraulics' own share with none.
+bool HasAirBrakes(const VehicleSpec& T, const TruckState& t);
+// The reservoir's pressure (bar; 0 for none) and the gauge's reading (lb/sq in, as the gauge on her dash).
+double AirBar(const TruckState& t);
+double AirGaugePsi(const VehicleSpec& T, const TruckState& t);
+// The governor's cut-out and cut-in (bar), the help's full pressure and the low air warning's.
+double AirCutOut();
+double AirCutIn();
+double AirLowWarn();
+// (Truck.cpp through BrakeShare) The share of the foot brake's bite the air leaves her (1 with no kit).
+double AirAssist(const VehicleSpec& T, const TruckState& t);
+// The air hissing out of her line, 0 .. 1 (for the sounds and the listening rod).
+double AirHiss(const VehicleSpec& T, const TruckState& t);
 
 // ---- steering and suspension ----
 // The free play at her steering wheel, a share of full lock.

@@ -26,6 +26,9 @@ struct FGroundSnow
 	static constexpr double Step = 120.0;
 	double Depth[Bands] = {0, 0, 0, 0, 0};
 	double Slush = 0.0, Ice = 0.0, Severity = 1.0;
+	// Frost in the ground at the same heights (0..1, Sim/Weather/Snow.h): frozen ground carries a wheel over
+	// soft ground (FEstateGround::Softness).
+	double Frost[Bands] = {0, 0, 0, 0, 0};
 	// The wind that drifts it (towards: x east, z south, as MPC_Weather WindX, WindY) and how hard, 0 still .. 1 a
 	// gale (DIWeather sets them with the depths).
 	double WindX = 0.71, WindZ = -0.71, Wind = 0.0;
@@ -34,6 +37,27 @@ struct FGroundSnow
 		for (double D : Depth)
 			if (D > 0.001) return true;
 		return Ice > 0.01;
+	}
+	bool AnyFrost() const
+	{
+		for (double F : Frost)
+			if (F > 0.001) return true;
+		return false;
+	}
+	// The frost (0..1) at a height, between the bands.
+	double FrostAt(double HeightM) const
+	{
+		const double F = HeightM / Step;
+		if (F <= 0.0) return Frost[0];
+		if (F >= Bands - 1) return Frost[Bands - 1];
+		const int I = (int)F;
+		return Frost[I] + (Frost[I + 1] - Frost[I]) * (F - I);
+	}
+	// How much firmer frozen ground is: soft ground's softness times this (1 thawed .. 1 - Hold frozen hard).
+	static double FrostFirm(double Frost, double Hold = 0.85)
+	{
+		const double F = Frost < 0.0 ? 0.0 : Frost > 1.0 ? 1.0 : Frost;
+		return 1.0 - Hold * F * F * (3.0 - 2.0 * F);
 	}
 	// The depth (m) at a height (m above OD), between the bands.
 	double At(double HeightM) const

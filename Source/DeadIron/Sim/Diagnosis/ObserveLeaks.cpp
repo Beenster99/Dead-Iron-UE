@@ -52,12 +52,12 @@ const DeadIronLeak::KindOil* OilOf(const std::string& Kind)
 	return It == All.end() ? nullptr : &It->second;
 }
 
-// Litres an hour from each of her six leaks (and her whole engine's own, a Thane's), standing and then
+// Litres an hour from each of her six leaks (and her whole engine's own, a Sixty's), standing and then
 // after a minute's running: the most of each.
 struct Rates
 {
 	std::array<double, OL::Count> Each{};
-	double Whole = 0;   // a whole engine's single leak (Thane, Sixty)
+	double Whole = 0;   // a whole engine's single leak (the Sixty)
 };
 void Take(const Bench& B, Rates& R)
 {

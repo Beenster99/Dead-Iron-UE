@@ -15,6 +15,9 @@
 #include "Shed/DIBoardPages.h"
 #include "Shed/DINoticeboardHands.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
+#include "Shop/SDIShopBook.h"
+#include "Sim/Shop/Catalogue.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Vehicle/DITruck.h"
 #include "Fix/DIFixComponent.h"
@@ -124,6 +127,25 @@ void ADIContractTest::TickHost(float)
 				return Fail(TEXT("contract:start"), TEXT("no start Scout stood in the yard as the team's own"));
 			if (!Con->ManualOpen(TEXT("scout"))) return Fail(TEXT("contract:start"), TEXT("the start Scout's manual isn't on the shelf"));
 			Pass(FString::Printf(TEXT("contract:start %s, %d in the purse and a Scout"), UTF8_TO_TCHAR(L.Name.c_str()), Con->Purse()));
+			// The book shows only what you have discovered (new vehicles plan N0b, Docs/Discovery.md): a new
+			// game's parts book, shelf and board hold the Scout alone; a survey of another kind adds it, and
+			// everyone is told.
+			if (L.bBooksNeedDiscovery)
+			{
+				if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this)) Shop->KeepBookToKnown();
+				const std::vector<std::pair<std::string, std::string>> Shown = UDIShopSubsystem::Catalogue().ShownKinds();
+				if (Con->Known(TEXT("ranger")) || Shown.size() != 1 || Shown.front().first != "scout")
+					return Fail(TEXT("contract:discovery-start"), FString::Printf(TEXT("a new game's book shows %d kinds (want the Scout alone), the Ranger %s"), int32(Shown.size()), Con->Known(TEXT("ranger")) ? TEXT("known") : TEXT("not known")));
+				for (const DeadIronShop::Chapter& Ch : UDIShopSubsystem::Catalogue().Contents(SDIShopBook::LinesPerPage))
+					if (!Ch.Kind.empty() && Ch.Kind != "scout") return Fail(TEXT("contract:discovery-start"), FString::Printf(TEXT("the contents have a chapter for the %s"), UTF8_TO_TCHAR(Ch.Kind.c_str())));
+				Pass(TEXT("contract:discovery-start the Scout alone"));
+				if (!Con->HostMarkSurveyed(TEXT("ranger")) || !Con->Known(TEXT("ranger")) || Con->HostMarkSurveyed(TEXT("ranger")))
+					return Fail(TEXT("contract:discovery-survey"), TEXT("a survey of a Ranger didn't add it once (and once only)"));
+				const ADIContractState* St = ADIContractState::Find(this);
+				if (!St || !St->LastLine.Contains(TEXT("Ranger"))) return Fail(TEXT("contract:discovery-survey"), FString::Printf(TEXT("no line about the Ranger on the host: '%s'"), St ? *St->LastLine : TEXT("")));
+				Pass(TEXT("contract:discovery-survey"));
+			}
+			else Pass(TEXT("contract:discovery-start skipped: this level shows every vehicle"));
 		}
 		FString Why;
 		if (Con->PriceOf(TEXT("ranger"), true) <= Con->Purse()) return Fail(TEXT("contract:cant-afford"), FString::Printf(TEXT("a Ranger costs %d, under the start money"), Con->PriceOf(TEXT("ranger"), true)));
@@ -300,6 +322,22 @@ void ADIContractTest::TickGuest()
 		const UDINoticeboardHands* H = Me->FindComponentByClass<UDINoticeboardHands>();
 		if (!H || !H->LastSaid().Contains(TEXT("Taken"))) return Fail(TEXT("contract:guest-told"), TEXT("the guest wasn't told its card was taken"));
 		Pass(TEXT("contract:guest-told"));
+		// What the team discovered is the guest's too (Docs/Discovery.md): the Scout and the surveyed Ranger in
+		// its own book, on its own shelf and board; a Colossus nobody has found, not.
+		if (Con->Level().bBooksNeedDiscovery)
+		{
+			if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this)) Shop->KeepBookToKnown();
+			bool bRanger = false, bColossus = false;
+			for (const std::pair<std::string, std::string>& K : UDIShopSubsystem::Catalogue().ShownKinds())
+			{
+				bRanger |= K.first == "ranger";
+				bColossus |= K.first == "colossus";
+			}
+			if (!Con->Known(TEXT("scout")) || !Con->Known(TEXT("ranger")) || Con->Known(TEXT("colossus")) || !bRanger || bColossus)
+				return Fail(TEXT("contract:guest-discovery"), FString::Printf(TEXT("the guest knows the Scout %d, the Ranger %d (book %d), the Colossus %d (book %d)"),
+					int32(Con->Known(TEXT("scout"))), int32(Con->Known(TEXT("ranger"))), int32(bRanger), int32(Con->Known(TEXT("colossus"))), int32(bColossus)));
+			Pass(TEXT("contract:guest-discovery"));
+		}
 		Pass(TEXT("contract:guest-done"));
 		StageAge = 0.0;
 		Stage = 99;

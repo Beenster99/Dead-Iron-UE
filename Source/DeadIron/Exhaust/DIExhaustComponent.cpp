@@ -347,6 +347,7 @@ void UDIExhaustComponent::LookForRoof(const FVector& At, float Dt)
 
 void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 {
+	MouthAt = F.Stack;
 	using namespace DIExhaustDetail;
 	if (!Stack || !Steam || Dt <= 0.f) return;
 	// (In the editor its shaders may still be compiling when she arrives: look again now and then.)
@@ -380,6 +381,8 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	const double Ceil = RoofZ > -1e8 ? RoofZ / 100.0 : DeadIronExhaust::Plume::NoCeiling;
 	Stack->SetCeiling(Ceil);
 	Steam->SetCeiling(Ceil);
+	// A misfire coughs: a gap in her smoke, then a thicker, paler puff (Sim/Exhaust Plume::Cough).
+	if (In.Missed && In.Running && !In.Cranking) Stack->Cough(L);
 	Stack->Step(Dt, ToM(F.Stack), V, DeadIronExhaust::P3(F.Out.X, F.Out.Y, F.Out.Z), Look, Wm, Scale);
 	const DeadIronExhaust::ExhaustLook SteamL = SteamLook(L, F.bRadiator ? Look.Steam : 0.0);
 	Steam->Step(Dt, ToM(F.Radiator), V, DeadIronExhaust::P3(0, 0, 1), SteamL, Wm, Scale);
@@ -509,12 +512,17 @@ void UDIExhaustComponent::ShowNiagara(const FDIExhaustFeed& F, const FVector& Wi
 	Fx->SetVariableInt(TEXT("User.HazeCount"), 2 * FxHaze.Num());
 }
 
+// The plume's body as fog volumes as well as NS_DIExhaust's puffs. Off: the volumetric fog is worked out in cells
+// 16 to 32 pixels across at 4K, too coarse for a cloud a few steps off, and it takes on any squares in the fog's
+// lighting (r.MegaLights.Volume.DownsampleMode, DefaultEngine.ini). Without the Niagara system the fog volumes are still drawn.
+static TAutoConsoleVariable<int32> CVarExhaustFog(TEXT("di.ExhaustFog"), 0, TEXT("1: the exhaust's plume as fog volumes too, over its Niagara puffs"));
+
 void UDIExhaustComponent::ShowFog(const FVector& Eye, float Dist)
 {
 	FogShown = 0;
 	if (Fog.Num() < StackFog + SteamFog) return;
 	std::vector<DeadIronExhaust::FogBlob> Blobs;
-	if (Dist < DIExhaustDetail::FogNear)
+	if (Dist < DIExhaustDetail::FogNear && (!Fx || CVarExhaustFog.GetValueOnGameThread() != 0))
 	{
 		Blobs = Stack->Gather(StackFog);
 		const std::vector<DeadIronExhaust::FogBlob> S = Steam->Gather(SteamFog, 0.2);

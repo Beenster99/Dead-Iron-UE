@@ -197,6 +197,9 @@ public:
 	// (V5) The truck towing her now (null: none), whose engine drives her winch if it is tug-driven (a
 	// trailer's: WinchSpec::Tug). Set before each tick; the state must outlive the tick.
 	void SetDrive(int Slot, const TruckState* Tug);
+	// (The car transporter) Whether someone stands at her hand winch's handle this tick: a hand winch
+	// (WinchSpec::Hand) winds only then. Set before each tick.
+	void SetHand(int Slot, bool bOn);
 
 	// ---- the tick ----
 	void BeginTick(double Dt, IDig* Dig);
