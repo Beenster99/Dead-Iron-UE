@@ -33,6 +33,8 @@
 #include "Sim/VehicleUpgrades/TruckCrane.h"
 #include "DITruckCrane.generated.h"
 
+struct FDIUpgradeRig;
+
 class ADILoosePart;
 class ADITruck;
 class UStaticMeshComponent;
