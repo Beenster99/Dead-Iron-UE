@@ -370,6 +370,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	FVector At = FVector::ZeroVector, Vel = FVector::ZeroVector;
 	FVector4 X(1.0, 0.0, 0.0, 0.0), Glass(0.0, 0.0, 0.0, 0.0);
 	double CabBack = 1e6;   // (none: nothing is inside)
+	double CabRoof = -1e6;  // (none: no roof past her windscreen's head)
 	if (T)
 	{
 		const FVector Nose = -T->GetActorRightVector().GetSafeNormal2D();   // (her nose is her -Y: Vehicle/DITruckFrame)
@@ -382,6 +383,8 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 			const FVector Mid = At + Eye;
 			Glass = FVector4(FVector::DotProduct(Foot - Mid, Nose), Foot.Z - Mid.Z, FVector::DotProduct(Head - Mid, Nose), Head.Z - Mid.Z);
 			CabBack = FVector::DotProduct(Back - Mid, Nose);
+			FVector Roof;
+			if (Cab->RoofFront(Roof)) CabRoof = FVector::DotProduct(Roof - Mid, Nose);
 		}
 	}
 
@@ -397,6 +400,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		RainNs->SetVariableVec4(TEXT("User.TruckX"), X);
 		RainNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
 		RainNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
+		RainNs->SetVariableFloat(TEXT("User.CabRoof"), (float)CabRoof);
 		RainNs->SetVariableVec4(TEXT("User.Gust"), FVector4(Gust, WindDirX, WindDirY, CurtainPhase));
 		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, 0.0, Look.Stretch, 80.0));
 		RainNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(Look.Alpha, Look.FarAlpha, 0.0, 0.0));
@@ -442,6 +446,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		SplashNs->SetVariableVec3(TEXT("User.TruckVel"), Vel);
 		SplashNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
 		SplashNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
+		SplashNs->SetVariableFloat(TEXT("User.CabRoof"), (float)CabRoof);
 		SplashNs->SetVariableFloat(TEXT("User.PingRate"), T ? (float)(Splashes * 2.0 * 4.0) : 0.0f);
 	}
 	// The mist: banks low over the ground, as many as the look's mist wants.
@@ -469,6 +474,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		RunoffNs->SetVariableVec4(TEXT("User.TruckX"), X);
 		RunoffNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
 		RunoffNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
+		RunoffNs->SetVariableFloat(TEXT("User.CabRoof"), (float)CabRoof);
 		RunoffNs->SetVariableFloat(TEXT("User.RunoffRate"), (float)(Pour * 2400.0));
 	}
 }

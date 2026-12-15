@@ -48,6 +48,9 @@ public:
 	// the foot and the head of her windscreen in the middle and behind her hindmost seat, in the world. False with
 	// no windscreen in.
 	bool Inside(FVector& Foot, FVector& Head, FVector& Back) const;
+	// The front of her roof's top, in the world, while her roof is on (her rain roof's: a cab-forward truck's roof
+	// reaches past her windscreen's head, and the rain must not fall inside it there either). False with no roof.
+	bool RoofFront(FVector& Front) const;
 	bool HasLamp() const { return Lamp != nullptr; }
 
 	static constexpr float LightLumens = 10.f;       // (an old cab's dome lamp: what a 5 W festoon bulb gets out past its housing and an old lens)

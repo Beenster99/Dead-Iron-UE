@@ -25,7 +25,8 @@
 //   TruckAt   the nearest truck's middle from the camera, TruckX  x, y her nose's way (unit), z half her length,
 //             w half her width (0: none near), TruckVel her velocity: where the drops that ping off her land
 //   CabGlass  her windscreen, from TruckAt: x, y its foot (how far along her nose's way, how high), z, w its head;
-//             CabBack how far along is behind her hindmost seat (1e6: no cab)
+//             CabBack how far along is behind her hindmost seat (1e6: no cab), CabRoof how far along her roof's
+//             top reaches forward (-1e6: no roof)
 //   Alpha     x near, y far opacity               Tint   colour (rgb)
 //   Flake     x a flake's size, y how hard the air swirls them
 //   Mist      x opacity, y swirl, z size          Splash x how hard it hits (droplet speed), y droplet opacity
@@ -66,7 +67,11 @@ bool inCab = false;
     bool sat = eyeAlong > U_CabBack && eyeAlong < U_CabGlass.x && eyeAcross < U_TruckX.w && -U_TruckAt.z < U_CabGlass.w + 15.0;
     // (The scene's depth is a frame old, and she has moved on since: at speed her scuttle's inside read as outside.)
     float moved = sat ? min(length(U_EyeVel) * Engine.DeltaTime * 1.5, 120.0) : 0.0;
-    inCab = along > U_CabBack && along < glassAt + 6.0 + moved && up < U_CabGlass.w + (sat ? 80.0 : 6.0) && across < U_TruckX.w;
+    // Over her glass's head, as far forward as her roof (a cab-forward truck's reaches past her glass, and the cover
+    // picture's 50 cm cells round its front edge let the rain fall inside it, seen through its rust).
+    float front = glassAt + 6.0 + moved;
+    if (up > U_CabGlass.w) front = max(front, U_CabRoof + 6.0 + moved);
+    inCab = along > U_CabBack && along < front && up < U_CabGlass.w + (sat ? 80.0 : 6.0) && across < U_TruckX.w;
 }
 //== RAIN_SPAWN
 // A drop somewhere in the box round the camera (all of it at once, so rain that starts fills the air at

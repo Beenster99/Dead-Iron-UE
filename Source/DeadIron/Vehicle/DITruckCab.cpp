@@ -265,6 +265,18 @@ bool UDITruckCab::Inside(FVector& Foot, FVector& Head, FVector& Back) const
 	return true;
 }
 
+bool UDITruckCab::RoofFront(FVector& Front) const
+{
+	const ADITruck* T = Truck();
+	if (!T || !RainRoof || RainRoof->GetCollisionEnabled() == ECollisionEnabled::NoCollision) return false;
+	const FTransform At = T->GetActorTransform();
+	const FBox B = FBox(-RainRoof->GetUnscaledBoxExtent(), RainRoof->GetUnscaledBoxExtent())
+		.TransformBy(RainRoof->GetComponentTransform().GetRelativeTransform(At));
+	// (Her nose is her -Y.)
+	Front = At.TransformPosition(FVector(B.GetCenter().X, B.Min.Y, B.Max.Z));
+	return true;
+}
+
 void UDITruckCab::ShowWipers(ADITruck* T, bool bRun, float Dt)
 {
 	if (Defs.Num() == 0) return;
