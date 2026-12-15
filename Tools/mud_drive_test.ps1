@@ -18,8 +18,8 @@ param(
 	[int]$TimeoutMin = 5,
 	[int]$DriveFor = 18,
 	[string]$Kind = "ranger",   # any truck kind (Data/Vehicles/kinds.json)
-	[switch]$RealGround,
-	[switch]$Fast,             # high gears, foot down, straight on for 40 s (her mud at speed)       # the estate's own ground as it is (no bog): what a player drives through
+	[switch]$RealGround,       # the estate's own ground as it is (no bog): what a player drives through
+	[switch]$Fast,             # high gears, foot down, straight on for 40 s (her mud at speed)
 	[switch]$Hidden          # drawn off screen (no window): the pictures are still taken
 )
 
