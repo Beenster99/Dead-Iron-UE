@@ -138,6 +138,7 @@ di_sim_test(economy_test economy_test.cpp
   ${DI_SIM}/Contracts/Contracts.cpp
   ${DI_SIM}/Contracts/Economy.cpp
   ${DI_SIM}/Upgrades/Upgrades.cpp
+  ${DI_SIM}/Shop/Catalogue.cpp ${DI_SIM}/Loop/Scarcity.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
 
 # V6: the build sheet reads every upgrade in words, and a truck's state (sound, worn, idle for want of another).

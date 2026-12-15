@@ -198,9 +198,9 @@ NEW_SPECIES = {   # name: builder (made here; the rest are torque-shed's, in Dat
 LAYERS = [
     # name,     spacing, reach, min_draw (the far mats: drawn only beyond, where the fine ones end)
     ("mat", 1.45, 48.0, 0.0),
-    ("farmat", 3.0, 140.0, 30.0),
+    ("farmat", 3.0, 300.0, 30.0),
     ("clump", 0.62, 58.0, 0.0),
-    ("farclump", 2.1, 140.0, 0.0),
+    ("farclump", 2.1, 300.0, 0.0),
     ("rush", 1.4, 95.0, 0.0),
     ("heather", 0.85, 75.0, 0.0),
     ("twig", 1.3, 34.0, 0.0),
@@ -213,8 +213,8 @@ SPECIES = {
     # name: (mesh folder, cull m, cull spread, shadow, scale lo, hi, sink m, align, ground blend)
     "carpet_green": (TS_FOLIAGE, 36, 1.4, False, 0.9, 1.15, 0.02, True, 0.7),
     "carpet_moor": (TS_FOLIAGE, 36, 1.4, False, 0.9, 1.15, 0.02, True, 0.7),
-    "carpet_far_green": (TS_FOLIAGE, 130, 1.0, False, 0.9, 1.15, 0.02, True, 0.7),
-    "carpet_far_moor": (TS_FOLIAGE, 130, 1.0, False, 0.9, 1.15, 0.02, True, 0.7),
+    "carpet_far_green": (TS_FOLIAGE, 175, 1.7, False, 0.9, 1.15, 0.02, True, 0.7),
+    "carpet_far_moor": (TS_FOLIAGE, 175, 1.7, False, 0.9, 1.15, 0.02, True, 0.7),
     "tuft_a": (TS_FOLIAGE, 40, 1.6, False, 0.75, 1.3, 0.03, False, 1.0),
     "tuft_b": (TS_FOLIAGE, 40, 1.6, False, 0.75, 1.3, 0.03, False, 1.0),
     "tussock_a": (TS_FOLIAGE, 55, 1.6, True, 0.75, 1.3, 0.03, False, 1.0),
@@ -222,8 +222,8 @@ SPECIES = {
     "matgrass": (TS_FOLIAGE, 40, 1.6, False, 0.75, 1.3, 0.03, False, 1.0),
     "cottongrass_a": ("Data/Maps/Estate/Foliage/Meshes", 45, 1.5, False, 0.8, 1.2, 0.03, False, 0.6),
     "cottongrass_b": ("Data/Maps/Estate/Foliage/Meshes", 45, 1.5, False, 0.8, 1.2, 0.03, False, 0.6),
-    "far_a": (TS_FOLIAGE, 150, 1.0, False, 0.8, 1.3, 0.03, False, 1.0),
-    "far_b": (TS_FOLIAGE, 150, 1.0, False, 0.8, 1.3, 0.03, False, 1.0),
+    "far_a": (TS_FOLIAGE, 175, 1.7, False, 0.8, 1.3, 0.03, False, 1.0),
+    "far_b": (TS_FOLIAGE, 175, 1.7, False, 0.8, 1.3, 0.03, False, 1.0),
     "rush_a": (TS_FOLIAGE, 80, 1.3, True, 0.75, 1.25, 0.05, False, 1.0),
     "rush_b": (TS_FOLIAGE, 80, 1.3, True, 0.75, 1.25, 0.05, False, 1.0),
     "heather_a": (TS_FOLIAGE, 70, 1.4, False, 0.75, 1.3, 0.04, False, 0.15),

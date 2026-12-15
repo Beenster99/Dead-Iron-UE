@@ -17,6 +17,7 @@
 #pragma once
 
 #include <atomic>
+#include <vector>
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
@@ -138,6 +139,7 @@ private:
 	DeadIronSim::FAmbNoise Dice;
 	float LastWind = 0.3f, LastBirds = 0.f;
 	double NextLook = 0.0, NextLog = 0.0, NextTrees = 0.0;
+	std::vector<size_t> NearTrees;   // (the trees found round you, kept between looks)
 	float NextBird = 6.f, NextOwl = 15.f;
 	bool bRoofed = false, bInCab = false;
 	int32 CallCount = 0;

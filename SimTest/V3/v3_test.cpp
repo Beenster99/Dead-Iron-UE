@@ -43,7 +43,9 @@ int main()
 		SIMTEST_CHECK(B.size() == 3, "the three bad ones are named");
 	}
 
-	SIMTEST_SECTION("Its line on the shed's board, right after its base kind");
+	SIMTEST_SECTION("The Surveyor III is the only Surveyor (15 Dec 2026): one board line, the Surveyor's, carrying v3");
+	SIMTEST_CHECK(V && V->bOnly, "v3 is marked only: it replaced the Surveyor");
+	SIMTEST_CHECK(DeadIronV3::OnlyFor(All, "surveyor") == V && DeadIronV3::OnlyFor(All, "ranger") == nullptr, "every Surveyor carries it, no other kind does");
 	{
 		Json Index;
 		SIMTEST_CHECK(Json::ParseFile("Data/Vehicles/index.json", Index, &Err), "Data/Vehicles/index.json reads");
@@ -56,16 +58,42 @@ int main()
 		const size_t Before = O.size();
 		DeadIronShed::AddVariants(O, All);
 		DeadIronShed::AddVariants(O, All);
-		SIMTEST_CHECK(O.size() == Before + All.size(), "one line per variant, never twice");
+		SIMTEST_CHECK(O.size() == Before, "no line of its own, never twice");
+		int Surveyors = 0;
+		for (const DeadIronShed::Offer& L : O)
+		{
+			SIMTEST_CHECK(L.Kind != "surveyor3", "no surveyor3 line");
+			if (L.Stands() != "surveyor") continue;
+			++Surveyors;
+			SIMTEST_CHECK(L.Kind == "surveyor" && L.Variant == "v3" && !L.bTrailer && !L.bCrane, "the Surveyor's line carries v3");
+			SIMTEST_CHECK(L.Name == "Carrick Surveyor III" && !L.About.empty(), "under the Surveyor III's name");
+		}
+		SIMTEST_CHECK(Surveyors == 1, "one Surveyor on the board");
+	}
+
+	SIMTEST_SECTION("A plain variant gets its own line, right after its base kind");
+	{
+		Json J, Index;
+		SIMTEST_CHECK(Json::Parse(R"({"variants":{"t":{"kind":"ranger","offer":"ranger3","name":"Tarbert Ranger III: a test"}}})", J, &Err), "parses");
+		const std::vector<DeadIronV3::Variant> Plain = DeadIronV3::ReadVariants(J);
+		SIMTEST_CHECK(Plain.size() == 1 && !Plain[0].bOnly, "read, not only");
+		SIMTEST_CHECK(Json::ParseFile("Data/Vehicles/index.json", Index, &Err), "Data/Vehicles/index.json reads");
+		auto Ported = [](const std::string& K) { return std::filesystem::exists("Data/Sim/Vehicles/" + K + ".json"); };
+		auto Trailer = [](const std::string&) { return false; };
+		std::vector<DeadIronShed::Offer> O = DeadIronShed::ReadOffers(Index, Ported, Trailer);
+		const size_t Before = O.size();
+		DeadIronShed::AddVariants(O, Plain);
+		DeadIronShed::AddVariants(O, Plain);
+		SIMTEST_CHECK(O.size() == Before + 1, "one line, never twice");
 		size_t At = O.size();
 		for (size_t I = 0; I < O.size(); ++I)
-			if (O[I].Kind == "surveyor3") At = I;
-		SIMTEST_CHECK(At < O.size() && At > 0 && O[At - 1].Kind == "surveyor", "surveyor3 sits right after the Surveyor");
+			if (O[I].Kind == "ranger3") At = I;
+		SIMTEST_CHECK(At < O.size() && At > 0 && O[At - 1].Kind == "ranger", "ranger3 sits right after the Ranger");
 		if (At < O.size())
 		{
-			SIMTEST_CHECK(O[At].Stands() == "surveyor" && O[At].Variant == "v3" && !O[At].bTrailer && !O[At].bCrane, "it stands as a Surveyor carrying v3");
-			SIMTEST_CHECK(O[At].Name == "Carrick Surveyor III" && !O[At].About.empty(), "its own name on the board");
-			SIMTEST_CHECK(O[At - 1].Stands() == "surveyor" && O[At - 1].Variant.empty(), "the Surveyor's own line is untouched");
+			SIMTEST_CHECK(O[At].Stands() == "ranger" && O[At].Variant == "t", "it stands as a Ranger carrying t");
+			SIMTEST_CHECK(O[At].Name == "Tarbert Ranger III", "its own name on the board");
+			SIMTEST_CHECK(O[At - 1].Variant.empty(), "the Ranger's own line is untouched");
 		}
 	}
 
