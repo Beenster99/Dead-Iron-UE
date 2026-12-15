@@ -15,7 +15,7 @@ overlapped and added (time-domain pitch-synchronous overlap-add): the engine's o
 recording's own rhythm or revving left. The starter's turning is the family's crank loops (made earlier from their
 starts, Data/Sounds/Engines/<set>_crank_*.wav), played only while the model cranks.
 
-SIMULATED sets (Engine Simulator, the EngineSoundSimulator v0.1.0 release pack the person approved, 15 Dec): per truck its
+SIMULATED sets (Engine Simulator, the EngineSoundSimulator pack 0.1.1 the person approved, 15 Dec 20:44): per truck its
 steady loops (coast, part and full throttle, ten revs each from idle to the governed top), its idle, its three cranks (good,
 weak, flat battery) and its catch. Not its long starts, sweeps, rev blip or effects (the game makes those happen live, or
 has its own). Thane left the game; the Gunner's render is the Ranger's block until the sim gets its V8.

@@ -959,13 +959,13 @@
     {
      "name": "idle",
      "layer": "idle",
-     "rpm": 614.5,
-     "seconds": 3.992,
+     "rpm": 625.9,
+     "seconds": 4.069,
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 176049,
-      "seamCorrelation": 0.841
+      "length": 179439,
+      "seamCorrelation": 0.312
      }
     },
     {
@@ -976,8 +976,8 @@
      "file": "crank.wav",
      "loop": {
       "start": 0,
-      "length": 175938,
-      "seamCorrelation": 0.779
+      "length": 175945,
+      "seamCorrelation": 0.781
      },
      "battery": "good"
     },
@@ -989,8 +989,8 @@
      "file": "crank_flat.wav",
      "loop": {
       "start": 0,
-      "length": 151214,
-      "seamCorrelation": 0.812
+      "length": 151202,
+      "seamCorrelation": 0.81
      },
      "battery": "flat"
     },
@@ -1002,19 +1002,19 @@
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 173813,
-      "seamCorrelation": 0.783
+      "length": 173808,
+      "seamCorrelation": 0.795
      },
      "battery": "weak"
     },
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 485.4,
-     "seconds": 3.62,
+     "rpm": 490.8,
+     "seconds": 3.52,
      "file": "catch.wav",
      "events": {
-      "catch": 0.448
+      "catch": 0.892
      }
     },
     {
@@ -1025,8 +1025,8 @@
      "file": "coast_00620rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179248,
-      "seamCorrelation": 0.98
+      "length": 179245,
+      "seamCorrelation": 0.987
      }
     },
     {
@@ -1037,20 +1037,20 @@
      "file": "coast_00970rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174582,
-      "seamCorrelation": 0.99
+      "length": 174583,
+      "seamCorrelation": 0.992
      }
     },
     {
      "name": "coast_01320rpm",
      "layer": "coast",
      "rpm": 1320,
-     "seconds": 4.0,
+     "seconds": 4,
      "file": "coast_01320rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176399,
-      "seamCorrelation": 0.995
+      "length": 176400,
+      "seamCorrelation": 0.994
      }
     },
     {
@@ -1062,7 +1062,7 @@
      "loop": {
       "start": 0,
       "length": 177456,
-      "seamCorrelation": 0.997
+      "seamCorrelation": 0.998
      }
     },
     {
@@ -1073,8 +1073,8 @@
      "file": "coast_02020rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175528,
-      "seamCorrelation": 0.995
+      "length": 175526,
+      "seamCorrelation": 0.994
      }
     },
     {
@@ -1086,7 +1086,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.995
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -1109,7 +1109,7 @@
      "file": "coast_03070rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175826,
+      "length": 175825,
       "seamCorrelation": 0.998
      }
     },
@@ -1133,7 +1133,7 @@
      "file": "coast_03550rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175903,
+      "length": 175904,
       "seamCorrelation": 0.997
      }
     },
@@ -1141,11 +1141,11 @@
      "name": "full_00620rpm",
      "layer": "full",
      "rpm": 620,
-     "seconds": 4.065,
+     "seconds": 4.064,
      "file": "full_00620rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179246,
+      "length": 179244,
       "seamCorrelation": 0.986
      }
     },
@@ -1170,7 +1170,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.992
      }
     },
     {
@@ -1181,8 +1181,8 @@
      "file": "full_01670rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177457,
-      "seamCorrelation": 0.997
+      "length": 177456,
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -1206,7 +1206,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.997
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -1217,7 +1217,7 @@
      "file": "full_02720rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177049,
+      "length": 177048,
       "seamCorrelation": 0.997
      }
     },
@@ -1254,19 +1254,19 @@
      "loop": {
       "start": 0,
       "length": 175903,
-      "seamCorrelation": 0.998
+      "seamCorrelation": 0.997
      }
     },
     {
      "name": "part_00620rpm",
      "layer": "part",
      "rpm": 620,
-     "seconds": 4.064,
+     "seconds": 4.065,
      "file": "part_00620rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179244,
-      "seamCorrelation": 0.989
+      "length": 179247,
+      "seamCorrelation": 0.986
      }
     },
     {
@@ -1278,7 +1278,7 @@
      "loop": {
       "start": 0,
       "length": 174581,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.992
      }
     },
     {
@@ -1290,7 +1290,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.991
+      "seamCorrelation": 0.992
      }
     },
     {
@@ -1314,7 +1314,7 @@
      "loop": {
       "start": 0,
       "length": 175527,
-      "seamCorrelation": 0.996
+      "seamCorrelation": 0.997
      }
     },
     {
@@ -1337,7 +1337,7 @@
      "file": "part_02720rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177049,
+      "length": 177048,
       "seamCorrelation": 0.997
      }
     },
@@ -1349,7 +1349,7 @@
      "file": "part_03070rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175825,
+      "length": 175826,
       "seamCorrelation": 0.998
      }
     },
@@ -1374,7 +1374,7 @@
      "loop": {
       "start": 0,
       "length": 175903,
-      "seamCorrelation": 0.997
+      "seamCorrelation": 0.998
      }
     }
    ],
@@ -1391,13 +1391,13 @@
     {
      "name": "idle",
      "layer": "idle",
-     "rpm": 595.5,
-     "seconds": 4.081,
+     "rpm": 588.6,
+     "seconds": 4.007,
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 179957,
-      "seamCorrelation": 0.31
+      "length": 176690,
+      "seamCorrelation": 0.286
      }
     },
     {
@@ -1409,7 +1409,7 @@
      "loop": {
       "start": 0,
       "length": 183829,
-      "seamCorrelation": 0.971
+      "seamCorrelation": 0.97
      },
      "battery": "good"
     },
@@ -1421,8 +1421,8 @@
      "file": "crank_flat.wav",
      "loop": {
       "start": 0,
-      "length": 165796,
-      "seamCorrelation": 0.949
+      "length": 165802,
+      "seamCorrelation": 0.952
      },
      "battery": "flat"
     },
@@ -1434,7 +1434,7 @@
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 165379,
+      "length": 165377,
       "seamCorrelation": 0.962
      },
      "battery": "weak"
@@ -1442,11 +1442,11 @@
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 389.0,
-     "seconds": 4.312,
+     "rpm": 383.6,
+     "seconds": 4.496,
      "file": "catch.wav",
      "events": {
-      "catch": 0.852
+      "catch": 1.684
      }
     },
     {
@@ -1458,7 +1458,7 @@
      "loop": {
       "start": 0,
       "length": 179550,
-      "seamCorrelation": 0.973
+      "seamCorrelation": 0.978
      }
     },
     {
@@ -1469,7 +1469,7 @@
      "file": "coast_00810rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176398,
+      "length": 176399,
       "seamCorrelation": 0.991
      }
     },
@@ -1481,8 +1481,8 @@
      "file": "coast_01060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174736,
-      "seamCorrelation": 0.986
+      "length": 174735,
+      "seamCorrelation": 0.991
      }
     },
     {
@@ -1494,18 +1494,18 @@
      "loop": {
       "start": 0,
       "length": 177747,
-      "seamCorrelation": 0.995
+      "seamCorrelation": 0.997
      }
     },
     {
      "name": "coast_01560rpm",
      "layer": "coast",
      "rpm": 1560,
-     "seconds": 4.0,
+     "seconds": 4,
      "file": "coast_01560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176399,
+      "length": 176400,
       "seamCorrelation": 0.998
      }
     },
@@ -1517,8 +1517,8 @@
      "file": "coast_01810rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175426,
-      "seamCorrelation": 0.996
+      "length": 175425,
+      "seamCorrelation": 0.997
      }
     },
     {
@@ -1529,7 +1529,7 @@
      "file": "coast_02060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177255,
+      "length": 177256,
       "seamCorrelation": 0.996
      }
     },
@@ -1578,7 +1578,7 @@
      "loop": {
       "start": 0,
       "length": 179550,
-      "seamCorrelation": 0.981
+      "seamCorrelation": 0.976
      }
     },
     {
@@ -1590,7 +1590,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -1601,8 +1601,8 @@
      "file": "full_01060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174736,
-      "seamCorrelation": 0.986
+      "length": 174735,
+      "seamCorrelation": 0.98
      }
     },
     {
@@ -1614,7 +1614,7 @@
      "loop": {
       "start": 0,
       "length": 177746,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.994
      }
     },
     {
@@ -1649,7 +1649,7 @@
      "file": "full_02060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177256,
+      "length": 177257,
       "seamCorrelation": 0.997
      }
     },
@@ -1697,20 +1697,20 @@
      "file": "part_00560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179550,
-      "seamCorrelation": 0.97
+      "length": 179551,
+      "seamCorrelation": 0.976
      }
     },
     {
      "name": "part_00810rpm",
      "layer": "part",
      "rpm": 810,
-     "seconds": 4.0,
+     "seconds": 4,
      "file": "part_00810rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176399,
-      "seamCorrelation": 0.995
+      "length": 176400,
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -1722,7 +1722,7 @@
      "loop": {
       "start": 0,
       "length": 174736,
-      "seamCorrelation": 0.986
+      "seamCorrelation": 0.988
      }
     },
     {
@@ -1733,8 +1733,8 @@
      "file": "part_01310rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177746,
-      "seamCorrelation": 0.992
+      "length": 177747,
+      "seamCorrelation": 0.993
      }
     },
     {
@@ -1769,7 +1769,7 @@
      "file": "part_02060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177257,
+      "length": 177256,
       "seamCorrelation": 0.998
      }
     },
@@ -1782,7 +1782,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.998
+      "seamCorrelation": 0.999
      }
     },
     {
@@ -1823,13 +1823,13 @@
     {
      "name": "idle",
      "layer": "idle",
-     "rpm": 599.7,
+     "rpm": 599.8,
      "seconds": 4.002,
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 176498,
-      "seamCorrelation": 0.765
+      "length": 176506,
+      "seamCorrelation": 0.783
      }
     },
     {
@@ -1841,7 +1841,7 @@
      "loop": {
       "start": 0,
       "length": 172518,
-      "seamCorrelation": 0.655
+      "seamCorrelation": 0.659
      },
      "battery": "good"
     },
@@ -1853,8 +1853,8 @@
      "file": "crank_flat.wav",
      "loop": {
       "start": 0,
-      "length": 175620,
-      "seamCorrelation": 0.603
+      "length": 175615,
+      "seamCorrelation": 0.599
      },
      "battery": "flat"
     },
@@ -1866,31 +1866,31 @@
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 163272,
-      "seamCorrelation": 0.72
+      "length": 163273,
+      "seamCorrelation": 0.721
      },
      "battery": "weak"
     },
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 491.0,
+     "rpm": 490.5,
      "seconds": 3.376,
      "file": "catch.wav",
      "events": {
-      "catch": 0.232
+      "catch": 0.268
      }
     },
     {
      "name": "coast_00600rpm",
      "layer": "coast",
      "rpm": 600,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "coast_00600rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
-      "seamCorrelation": 0.703
+      "length": 176401,
+      "seamCorrelation": 0.709
      }
     },
     {
@@ -1902,7 +1902,7 @@
      "loop": {
       "start": 0,
       "length": 176401,
-      "seamCorrelation": 0.935
+      "seamCorrelation": 0.936
      }
     },
     {
@@ -1937,8 +1937,8 @@
      "file": "coast_01800rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176398,
-      "seamCorrelation": 0.946
+      "length": 176397,
+      "seamCorrelation": 0.945
      }
     },
     {
@@ -2010,7 +2010,7 @@
      "loop": {
       "start": 0,
       "length": 176398,
-      "seamCorrelation": 0.952
+      "seamCorrelation": 0.954
      }
     },
     {
@@ -2029,11 +2029,11 @@
      "name": "full_01200rpm",
      "layer": "full",
      "rpm": 1200,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "full_01200rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
+      "length": 176399,
       "seamCorrelation": 0.978
      }
     },
@@ -2053,11 +2053,11 @@
      "name": "full_01800rpm",
      "layer": "full",
      "rpm": 1800,
-     "seconds": 4.0,
+     "seconds": 4,
      "file": "full_01800rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176401,
+      "length": 176400,
       "seamCorrelation": 0.981
      }
     },
@@ -2070,7 +2070,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.984
+      "seamCorrelation": 0.985
      }
     },
     {
@@ -2082,18 +2082,18 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.992
+      "seamCorrelation": 0.993
      }
     },
     {
      "name": "full_02700rpm",
      "layer": "full",
      "rpm": 2700,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "full_02700rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
+      "length": 176401,
       "seamCorrelation": 0.988
      }
     },
@@ -2106,19 +2106,19 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.994
      }
     },
     {
      "name": "full_03200rpm",
      "layer": "full",
      "rpm": 3200,
-     "seconds": 4.013,
+     "seconds": 4.012,
      "file": "full_03200rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176952,
-      "seamCorrelation": 0.982
+      "length": 176951,
+      "seamCorrelation": 0.983
      }
     },
     {
@@ -2129,8 +2129,8 @@
      "file": "part_00600rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176398,
-      "seamCorrelation": 0.915
+      "length": 176399,
+      "seamCorrelation": 0.912
      }
     },
     {
@@ -2141,8 +2141,8 @@
      "file": "part_00900rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176401,
-      "seamCorrelation": 0.94
+      "length": 176399,
+      "seamCorrelation": 0.937
      }
     },
     {
@@ -2166,18 +2166,18 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.97
+      "seamCorrelation": 0.969
      }
     },
     {
      "name": "part_01800rpm",
      "layer": "part",
      "rpm": 1800,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "part_01800rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
+      "length": 176402,
       "seamCorrelation": 0.973
      }
     },
@@ -2190,7 +2190,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.983
+      "seamCorrelation": 0.985
      }
     },
     {
@@ -2202,7 +2202,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.994
+      "seamCorrelation": 0.993
      }
     },
     {
@@ -2233,12 +2233,12 @@
      "name": "part_03200rpm",
      "layer": "part",
      "rpm": 3200,
-     "seconds": 4.013,
+     "seconds": 4.012,
      "file": "part_03200rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176952,
-      "seamCorrelation": 0.965
+      "length": 176950,
+      "seamCorrelation": 0.964
      }
     }
    ],
@@ -2260,20 +2260,20 @@
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 179625,
-      "seamCorrelation": 0.745
+      "length": 179638,
+      "seamCorrelation": 0.752
      }
     },
     {
      "name": "crank",
      "layer": "crank",
      "rpm": 230.2,
-     "seconds": 4.171,
+     "seconds": 4.17,
      "file": "crank.wav",
      "loop": {
       "start": 0,
-      "length": 183929,
-      "seamCorrelation": 0.366
+      "length": 183918,
+      "seamCorrelation": 0.367
      },
      "battery": "good"
     },
@@ -2286,7 +2286,7 @@
      "loop": {
       "start": 0,
       "length": 217590,
-      "seamCorrelation": 0.719
+      "seamCorrelation": 0.718
      },
      "battery": "flat"
     },
@@ -2298,15 +2298,15 @@
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 162621,
-      "seamCorrelation": 0.255
+      "length": 162659,
+      "seamCorrelation": 0.266
      },
      "battery": "weak"
     },
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 487.9,
+     "rpm": 489.6,
      "seconds": 3.392,
      "file": "catch.wav",
      "events": {
@@ -2334,7 +2334,7 @@
      "loop": {
       "start": 0,
       "length": 176402,
-      "seamCorrelation": 0.934
+      "seamCorrelation": 0.935
      }
     },
     {
@@ -2369,8 +2369,8 @@
      "file": "coast_01560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176401,
-      "seamCorrelation": 0.945
+      "length": 176398,
+      "seamCorrelation": 0.942
      }
     },
     {
@@ -2382,7 +2382,7 @@
      "loop": {
       "start": 0,
       "length": 175426,
-      "seamCorrelation": 0.957
+      "seamCorrelation": 0.958
      }
     },
     {
@@ -2393,20 +2393,20 @@
      "file": "coast_02060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177258,
-      "seamCorrelation": 0.948
+      "length": 177257,
+      "seamCorrelation": 0.947
      }
     },
     {
      "name": "coast_02310rpm",
      "layer": "coast",
      "rpm": 2310,
-     "seconds": 4.0,
+     "seconds": 4,
      "file": "coast_02310rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176401,
-      "seamCorrelation": 0.954
+      "length": 176400,
+      "seamCorrelation": 0.953
      }
     },
     {
@@ -2418,7 +2418,7 @@
      "loop": {
       "start": 0,
       "length": 175713,
-      "seamCorrelation": 0.944
+      "seamCorrelation": 0.943
      }
     },
     {
@@ -2430,7 +2430,7 @@
      "loop": {
       "start": 0,
       "length": 176399,
-      "seamCorrelation": 0.918
+      "seamCorrelation": 0.919
      }
     },
     {
@@ -2442,7 +2442,7 @@
      "loop": {
       "start": 0,
       "length": 179549,
-      "seamCorrelation": 0.594
+      "seamCorrelation": 0.59
      }
     },
     {
@@ -2453,8 +2453,8 @@
      "file": "full_00810rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176397,
-      "seamCorrelation": 0.752
+      "length": 176402,
+      "seamCorrelation": 0.757
      }
     },
     {
@@ -2465,8 +2465,8 @@
      "file": "full_01060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174740,
-      "seamCorrelation": 0.89
+      "length": 174734,
+      "seamCorrelation": 0.893
      }
     },
     {
@@ -2490,7 +2490,7 @@
      "loop": {
       "start": 0,
       "length": 176397,
-      "seamCorrelation": 0.899
+      "seamCorrelation": 0.898
      }
     },
     {
@@ -2502,7 +2502,7 @@
      "loop": {
       "start": 0,
       "length": 175426,
-      "seamCorrelation": 0.873
+      "seamCorrelation": 0.872
      }
     },
     {
@@ -2526,7 +2526,7 @@
      "loop": {
       "start": 0,
       "length": 176397,
-      "seamCorrelation": 0.907
+      "seamCorrelation": 0.911
      }
     },
     {
@@ -2538,7 +2538,7 @@
      "loop": {
       "start": 0,
       "length": 175715,
-      "seamCorrelation": 0.902
+      "seamCorrelation": 0.903
      }
     },
     {
@@ -2562,7 +2562,7 @@
      "loop": {
       "start": 0,
       "length": 179549,
-      "seamCorrelation": 0.652
+      "seamCorrelation": 0.644
      }
     },
     {
@@ -2574,7 +2574,7 @@
      "loop": {
       "start": 0,
       "length": 176397,
-      "seamCorrelation": 0.74
+      "seamCorrelation": 0.754
      }
     },
     {
@@ -2585,8 +2585,8 @@
      "file": "part_01060rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174732,
-      "seamCorrelation": 0.918
+      "length": 174734,
+      "seamCorrelation": 0.917
      }
     },
     {
@@ -2598,7 +2598,7 @@
      "loop": {
       "start": 0,
       "length": 177745,
-      "seamCorrelation": 0.865
+      "seamCorrelation": 0.863
      }
     },
     {
@@ -2610,7 +2610,7 @@
      "loop": {
       "start": 0,
       "length": 176397,
-      "seamCorrelation": 0.896
+      "seamCorrelation": 0.897
      }
     },
     {
@@ -2622,7 +2622,7 @@
      "loop": {
       "start": 0,
       "length": 175426,
-      "seamCorrelation": 0.85
+      "seamCorrelation": 0.842
      }
     },
     {
@@ -2646,7 +2646,7 @@
      "loop": {
       "start": 0,
       "length": 176397,
-      "seamCorrelation": 0.909
+      "seamCorrelation": 0.91
      }
     },
     {
@@ -2658,7 +2658,7 @@
      "loop": {
       "start": 0,
       "length": 175716,
-      "seamCorrelation": 0.839
+      "seamCorrelation": 0.835
      }
     },
     {
@@ -2670,7 +2670,7 @@
      "loop": {
       "start": 0,
       "length": 176403,
-      "seamCorrelation": 0.928
+      "seamCorrelation": 0.927
      }
     }
    ],
@@ -2692,20 +2692,20 @@
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 179630,
-      "seamCorrelation": 0.942
+      "length": 179622,
+      "seamCorrelation": 0.932
      }
     },
     {
      "name": "crank",
      "layer": "crank",
      "rpm": 228.6,
-     "seconds": 4.197,
+     "seconds": 4.198,
      "file": "crank.wav",
      "loop": {
       "start": 0,
-      "length": 185107,
-      "seamCorrelation": 0.821
+      "length": 185112,
+      "seamCorrelation": 0.831
      },
      "battery": "good"
     },
@@ -2713,32 +2713,32 @@
      "name": "crank_flat",
      "layer": "crank_flat",
      "rpm": 53.8,
-     "seconds": 4.721,
+     "seconds": 4.722,
      "file": "crank_flat.wav",
      "loop": {
       "start": 0,
-      "length": 208218,
-      "seamCorrelation": 0.883
+      "length": 208226,
+      "seamCorrelation": 0.9
      },
      "battery": "flat"
     },
     {
      "name": "crank_weak",
      "layer": "crank_weak",
-     "rpm": 170.2,
+     "rpm": 170.1,
      "seconds": 4.224,
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 186295,
-      "seamCorrelation": 0.782
+      "length": 186267,
+      "seamCorrelation": 0.787
      },
      "battery": "weak"
     },
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 488.4,
+     "rpm": 488.2,
      "seconds": 3.396,
      "file": "catch.wav",
      "events": {
@@ -2754,7 +2754,7 @@
      "loop": {
       "start": 0,
       "length": 179548,
-      "seamCorrelation": 0.917
+      "seamCorrelation": 0.918
      }
     },
     {
@@ -2766,7 +2766,7 @@
      "loop": {
       "start": 0,
       "length": 174079,
-      "seamCorrelation": 0.981
+      "seamCorrelation": 0.982
      }
     },
     {
@@ -2802,7 +2802,7 @@
      "loop": {
       "start": 0,
       "length": 175103,
-      "seamCorrelation": 0.984
+      "seamCorrelation": 0.985
      }
     },
     {
@@ -2826,7 +2826,7 @@
      "loop": {
       "start": 0,
       "length": 177402,
-      "seamCorrelation": 0.985
+      "seamCorrelation": 0.984
      }
     },
     {
@@ -2850,7 +2850,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.994
      }
     },
     {
@@ -2873,8 +2873,8 @@
      "file": "full_00560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179549,
-      "seamCorrelation": 0.976
+      "length": 179551,
+      "seamCorrelation": 0.978
      }
     },
     {
@@ -2885,31 +2885,31 @@
      "file": "full_00760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174079,
-      "seamCorrelation": 0.983
+      "length": 174080,
+      "seamCorrelation": 0.986
      }
     },
     {
      "name": "full_00960rpm",
      "layer": "full",
      "rpm": 960,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "full_00960rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
-      "seamCorrelation": 0.993
+      "length": 176399,
+      "seamCorrelation": 0.992
      }
     },
     {
      "name": "full_01160rpm",
      "layer": "full",
      "rpm": 1160,
-     "seconds": 4.035,
+     "seconds": 4.034,
      "file": "full_01160rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177922,
+      "length": 177921,
       "seamCorrelation": 0.992
      }
     },
@@ -2922,7 +2922,7 @@
      "loop": {
       "start": 0,
       "length": 175103,
-      "seamCorrelation": 0.988
+      "seamCorrelation": 0.989
      }
     },
     {
@@ -2934,7 +2934,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.979
+      "seamCorrelation": 0.976
      }
     },
     {
@@ -2946,7 +2946,7 @@
      "loop": {
       "start": 0,
       "length": 177402,
-      "seamCorrelation": 0.985
+      "seamCorrelation": 0.984
      }
     },
     {
@@ -2982,7 +2982,7 @@
      "loop": {
       "start": 0,
       "length": 177147,
-      "seamCorrelation": 0.995
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -2994,7 +2994,7 @@
      "loop": {
       "start": 0,
       "length": 179550,
-      "seamCorrelation": 0.959
+      "seamCorrelation": 0.96
      }
     },
     {
@@ -3005,20 +3005,20 @@
      "file": "part_00760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174080,
-      "seamCorrelation": 0.972
+      "length": 174078,
+      "seamCorrelation": 0.973
      }
     },
     {
      "name": "part_00960rpm",
      "layer": "part",
      "rpm": 960,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "part_00960rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
-      "seamCorrelation": 0.99
+      "length": 176399,
+      "seamCorrelation": 0.988
      }
     },
     {
@@ -3030,7 +3030,7 @@
      "loop": {
       "start": 0,
       "length": 177921,
-      "seamCorrelation": 0.989
+      "seamCorrelation": 0.988
      }
     },
     {
@@ -3041,8 +3041,8 @@
      "file": "part_01360rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175103,
-      "seamCorrelation": 0.983
+      "length": 175102,
+      "seamCorrelation": 0.984
      }
     },
     {
@@ -3054,7 +3054,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.963
+      "seamCorrelation": 0.96
      }
     },
     {
@@ -3065,8 +3065,8 @@
      "file": "part_01760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177402,
-      "seamCorrelation": 0.976
+      "length": 177403,
+      "seamCorrelation": 0.978
      }
     },
     {
@@ -3101,8 +3101,8 @@
      "file": "part_02360rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177148,
-      "seamCorrelation": 0.992
+      "length": 177147,
+      "seamCorrelation": 0.993
      }
     }
    ],
@@ -3119,13 +3119,13 @@
     {
      "name": "idle",
      "layer": "idle",
-     "rpm": 559.7,
+     "rpm": 559.8,
      "seconds": 4.073,
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 179630,
-      "seamCorrelation": 0.731
+      "length": 179627,
+      "seamCorrelation": 0.757
      }
     },
     {
@@ -3136,8 +3136,8 @@
      "file": "crank.wav",
      "loop": {
       "start": 0,
-      "length": 181733,
-      "seamCorrelation": 0.628
+      "length": 181722,
+      "seamCorrelation": 0.624
      },
      "battery": "good"
     },
@@ -3149,8 +3149,8 @@
      "file": "crank_flat.wav",
      "loop": {
       "start": 0,
-      "length": 234181,
-      "seamCorrelation": 0.442
+      "length": 234182,
+      "seamCorrelation": 0.447
      },
      "battery": "flat"
     },
@@ -3158,19 +3158,19 @@
      "name": "crank_weak",
      "layer": "crank_weak",
      "rpm": 169.8,
-     "seconds": 4.225,
+     "seconds": 4.224,
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 186309,
-      "seamCorrelation": 0.313
+      "length": 186263,
+      "seamCorrelation": 0.323
      },
      "battery": "weak"
     },
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 498.9,
+     "rpm": 499.1,
      "seconds": 3.376,
      "file": "catch.wav",
      "events": {
@@ -3197,8 +3197,8 @@
      "file": "coast_00760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174079,
-      "seamCorrelation": 0.974
+      "length": 174078,
+      "seamCorrelation": 0.975
      }
     },
     {
@@ -3210,7 +3210,7 @@
      "loop": {
       "start": 0,
       "length": 176401,
-      "seamCorrelation": 0.963
+      "seamCorrelation": 0.962
      }
     },
     {
@@ -3246,7 +3246,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.979
+      "seamCorrelation": 0.98
      }
     },
     {
@@ -3257,7 +3257,7 @@
      "file": "coast_01760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177402,
+      "length": 177403,
       "seamCorrelation": 0.977
      }
     },
@@ -3282,7 +3282,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.975
+      "seamCorrelation": 0.976
      }
     },
     {
@@ -3294,7 +3294,7 @@
      "loop": {
       "start": 0,
       "length": 177147,
-      "seamCorrelation": 0.973
+      "seamCorrelation": 0.975
      }
     },
     {
@@ -3305,8 +3305,8 @@
      "file": "full_00560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179549,
-      "seamCorrelation": 0.763
+      "length": 179552,
+      "seamCorrelation": 0.767
      }
     },
     {
@@ -3317,7 +3317,7 @@
      "file": "full_00760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174082,
+      "length": 174080,
       "seamCorrelation": 0.941
      }
     },
@@ -3341,7 +3341,7 @@
      "file": "full_01160rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177921,
+      "length": 177920,
       "seamCorrelation": 0.923
      }
     },
@@ -3366,7 +3366,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.977
+      "seamCorrelation": 0.976
      }
     },
     {
@@ -3377,7 +3377,7 @@
      "file": "full_01760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177404,
+      "length": 177403,
       "seamCorrelation": 0.94
      }
     },
@@ -3425,8 +3425,8 @@
      "file": "part_00560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179548,
-      "seamCorrelation": 0.695
+      "length": 179549,
+      "seamCorrelation": 0.678
      }
     },
     {
@@ -3437,8 +3437,8 @@
      "file": "part_00760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174080,
-      "seamCorrelation": 0.938
+      "length": 174081,
+      "seamCorrelation": 0.941
      }
     },
     {
@@ -3450,7 +3450,7 @@
      "loop": {
       "start": 0,
       "length": 176401,
-      "seamCorrelation": 0.887
+      "seamCorrelation": 0.888
      }
     },
     {
@@ -3461,8 +3461,8 @@
      "file": "part_01160rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177920,
-      "seamCorrelation": 0.924
+      "length": 177921,
+      "seamCorrelation": 0.923
      }
     },
     {
@@ -3474,7 +3474,7 @@
      "loop": {
       "start": 0,
       "length": 175103,
-      "seamCorrelation": 0.934
+      "seamCorrelation": 0.938
      }
     },
     {
@@ -3486,7 +3486,7 @@
      "loop": {
       "start": 0,
       "length": 176399,
-      "seamCorrelation": 0.973
+      "seamCorrelation": 0.974
      }
     },
     {
@@ -3497,8 +3497,8 @@
      "file": "part_01760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177405,
-      "seamCorrelation": 0.924
+      "length": 177404,
+      "seamCorrelation": 0.925
      }
     },
     {
@@ -3522,7 +3522,7 @@
      "loop": {
       "start": 0,
       "length": 176401,
-      "seamCorrelation": 0.982
+      "seamCorrelation": 0.981
      }
     },
     {
@@ -3552,12 +3552,12 @@
      "name": "idle",
      "layer": "idle",
      "rpm": 559.8,
-     "seconds": 4.002,
+     "seconds": 4.074,
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 176482,
-      "seamCorrelation": 0.794
+      "length": 179644,
+      "seamCorrelation": 0.799
      }
     },
     {
@@ -3582,7 +3582,7 @@
      "loop": {
       "start": 0,
       "length": 164234,
-      "seamCorrelation": 0.749
+      "seamCorrelation": 0.766
      },
      "battery": "flat"
     },
@@ -3594,15 +3594,15 @@
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 210081,
-      "seamCorrelation": 0.317
+      "length": 210091,
+      "seamCorrelation": 0.3
      },
      "battery": "weak"
     },
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 526.9,
+     "rpm": 525.7,
      "seconds": 3.332,
      "file": "catch.wav",
      "events": {
@@ -3617,8 +3617,8 @@
      "file": "coast_00560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179552,
-      "seamCorrelation": 0.752
+      "length": 179549,
+      "seamCorrelation": 0.744
      }
     },
     {
@@ -3630,7 +3630,7 @@
      "loop": {
       "start": 0,
       "length": 174079,
-      "seamCorrelation": 0.965
+      "seamCorrelation": 0.966
      }
     },
     {
@@ -3642,7 +3642,7 @@
      "loop": {
       "start": 0,
       "length": 176402,
-      "seamCorrelation": 0.98
+      "seamCorrelation": 0.979
      }
     },
     {
@@ -3665,7 +3665,7 @@
      "file": "coast_01360rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175102,
+      "length": 175103,
       "seamCorrelation": 0.97
      }
     },
@@ -3690,7 +3690,7 @@
      "loop": {
       "start": 0,
       "length": 177401,
-      "seamCorrelation": 0.966
+      "seamCorrelation": 0.967
      }
     },
     {
@@ -3701,7 +3701,7 @@
      "file": "coast_01960rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175501,
+      "length": 175500,
       "seamCorrelation": 0.97
      }
     },
@@ -3714,7 +3714,7 @@
      "loop": {
       "start": 0,
       "length": 176399,
-      "seamCorrelation": 0.957
+      "seamCorrelation": 0.956
      }
     },
     {
@@ -3725,8 +3725,8 @@
      "file": "coast_02360rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177147,
-      "seamCorrelation": 0.972
+      "length": 177148,
+      "seamCorrelation": 0.973
      }
     },
     {
@@ -3738,7 +3738,7 @@
      "loop": {
       "start": 0,
       "length": 179546,
-      "seamCorrelation": 0.819
+      "seamCorrelation": 0.806
      }
     },
     {
@@ -3749,20 +3749,20 @@
      "file": "full_00760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 174079,
-      "seamCorrelation": 0.754
+      "length": 174081,
+      "seamCorrelation": 0.761
      }
     },
     {
      "name": "full_00960rpm",
      "layer": "full",
      "rpm": 960,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "full_00960rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
-      "seamCorrelation": 0.872
+      "length": 176397,
+      "seamCorrelation": 0.873
      }
     },
     {
@@ -3774,7 +3774,7 @@
      "loop": {
       "start": 0,
       "length": 177921,
-      "seamCorrelation": 0.917
+      "seamCorrelation": 0.918
      }
     },
     {
@@ -3793,11 +3793,11 @@
      "name": "full_01560rpm",
      "layer": "full",
      "rpm": 1560,
-     "seconds": 4,
+     "seconds": 4.0,
      "file": "full_01560rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176400,
+      "length": 176401,
       "seamCorrelation": 0.971
      }
     },
@@ -3809,8 +3809,8 @@
      "file": "full_01760rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177406,
-      "seamCorrelation": 0.978
+      "length": 177405,
+      "seamCorrelation": 0.977
      }
     },
     {
@@ -3821,8 +3821,8 @@
      "file": "full_01960rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175500,
-      "seamCorrelation": 0.986
+      "length": 175499,
+      "seamCorrelation": 0.985
      }
     },
     {
@@ -3834,7 +3834,7 @@
      "loop": {
       "start": 0,
       "length": 176399,
-      "seamCorrelation": 0.982
+      "seamCorrelation": 0.98
      }
     },
     {
@@ -3846,7 +3846,7 @@
      "loop": {
       "start": 0,
       "length": 177148,
-      "seamCorrelation": 0.99
+      "seamCorrelation": 0.991
      }
     },
     {
@@ -3858,7 +3858,7 @@
      "loop": {
       "start": 0,
       "length": 179546,
-      "seamCorrelation": 0.802
+      "seamCorrelation": 0.796
      }
     },
     {
@@ -3870,7 +3870,7 @@
      "loop": {
       "start": 0,
       "length": 174080,
-      "seamCorrelation": 0.743
+      "seamCorrelation": 0.736
      }
     },
     {
@@ -3881,8 +3881,8 @@
      "file": "part_00960rpm.wav",
      "loop": {
       "start": 0,
-      "length": 176397,
-      "seamCorrelation": 0.849
+      "length": 176398,
+      "seamCorrelation": 0.85
      }
     },
     {
@@ -3894,7 +3894,7 @@
      "loop": {
       "start": 0,
       "length": 177918,
-      "seamCorrelation": 0.89
+      "seamCorrelation": 0.894
      }
     },
     {
@@ -3905,8 +3905,8 @@
      "file": "part_01360rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175104,
-      "seamCorrelation": 0.899
+      "length": 175102,
+      "seamCorrelation": 0.9
      }
     },
     {
@@ -3918,7 +3918,7 @@
      "loop": {
       "start": 0,
       "length": 176401,
-      "seamCorrelation": 0.946
+      "seamCorrelation": 0.947
      }
     },
     {
@@ -3965,8 +3965,8 @@
      "file": "part_02360rpm.wav",
      "loop": {
       "start": 0,
-      "length": 177149,
-      "seamCorrelation": 0.99
+      "length": 177147,
+      "seamCorrelation": 0.991
      }
     }
    ],
@@ -3983,13 +3983,13 @@
     {
      "name": "idle",
      "layer": "idle",
-     "rpm": 500.1,
-     "seconds": 3.961,
+     "rpm": 499.5,
+     "seconds": 4.203,
      "file": "idle.wav",
      "loop": {
       "start": 0,
-      "length": 174681,
-      "seamCorrelation": 0.705
+      "length": 185342,
+      "seamCorrelation": 0.582
      }
     },
     {
@@ -4000,8 +4000,8 @@
      "file": "crank.wav",
      "loop": {
       "start": 0,
-      "length": 182955,
-      "seamCorrelation": 0.908
+      "length": 182954,
+      "seamCorrelation": 0.909
      },
      "battery": "good"
     },
@@ -4013,8 +4013,8 @@
      "file": "crank_flat.wav",
      "loop": {
       "start": 0,
-      "length": 189571,
-      "seamCorrelation": 0.671
+      "length": 189585,
+      "seamCorrelation": 0.667
      },
      "battery": "flat"
     },
@@ -4026,7 +4026,7 @@
      "file": "crank_weak.wav",
      "loop": {
       "start": 0,
-      "length": 165964,
+      "length": 165963,
       "seamCorrelation": 0.944
      },
      "battery": "weak"
@@ -4034,7 +4034,7 @@
     {
      "name": "catch",
      "layer": "catch",
-     "rpm": 515.7,
+     "rpm": 515.2,
      "seconds": 3.324,
      "file": "catch.wav",
      "events": {
@@ -4049,8 +4049,8 @@
      "file": "coast_00500rpm.wav",
      "loop": {
       "start": 0,
-      "length": 179927,
-      "seamCorrelation": 0.948
+      "length": 179928,
+      "seamCorrelation": 0.949
      }
     },
     {
@@ -4062,7 +4062,7 @@
      "loop": {
       "start": 0,
       "length": 173880,
-      "seamCorrelation": 0.983
+      "seamCorrelation": 0.984
      }
     },
     {
@@ -4086,7 +4086,7 @@
      "loop": {
       "start": 0,
       "length": 178004,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.994
      }
     },
     {
@@ -4122,7 +4122,7 @@
      "loop": {
       "start": 0,
       "length": 177438,
-      "seamCorrelation": 0.995
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -4158,7 +4158,7 @@
      "loop": {
       "start": 0,
       "length": 175598,
-      "seamCorrelation": 0.996
+      "seamCorrelation": 0.997
      }
     },
     {
@@ -4194,7 +4194,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.997
+      "seamCorrelation": 0.998
      }
     },
     {
@@ -4230,7 +4230,7 @@
      "loop": {
       "start": 0,
       "length": 176400,
-      "seamCorrelation": 0.995
+      "seamCorrelation": 0.997
      }
     },
     {
@@ -4242,7 +4242,7 @@
      "loop": {
       "start": 0,
       "length": 177438,
-      "seamCorrelation": 0.997
+      "seamCorrelation": 0.996
      }
     },
     {
@@ -4253,7 +4253,7 @@
      "file": "full_01900rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175471,
+      "length": 175472,
       "seamCorrelation": 0.996
      }
     },
@@ -4277,7 +4277,7 @@
      "file": "full_02200rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175599,
+      "length": 175598,
       "seamCorrelation": 0.996
      }
     },
@@ -4290,7 +4290,7 @@
      "loop": {
       "start": 0,
       "length": 179928,
-      "seamCorrelation": 0.982
+      "seamCorrelation": 0.983
      }
     },
     {
@@ -4302,7 +4302,7 @@
      "loop": {
       "start": 0,
       "length": 173880,
-      "seamCorrelation": 0.991
+      "seamCorrelation": 0.992
      }
     },
     {
@@ -4326,7 +4326,7 @@
      "loop": {
       "start": 0,
       "length": 178004,
-      "seamCorrelation": 0.994
+      "seamCorrelation": 0.993
      }
     },
     {
@@ -4338,7 +4338,7 @@
      "loop": {
       "start": 0,
       "length": 175043,
-      "seamCorrelation": 0.993
+      "seamCorrelation": 0.992
      }
     },
     {
@@ -4373,8 +4373,8 @@
      "file": "part_01900rpm.wav",
      "loop": {
       "start": 0,
-      "length": 175472,
-      "seamCorrelation": 0.994
+      "length": 175471,
+      "seamCorrelation": 0.992
      }
     },
     {
