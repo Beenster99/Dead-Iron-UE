@@ -65,8 +65,10 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 			}
 			return;
 		}
-		// (Pumped up until the wheel hangs, 12 cm.)
-		const bool bJacked = !Jk || Jk->JackLift(0) < 0.f || Jk->JackLift(0) >= 0.12f;
+		// (Pumped up until the wheel hangs clear of the floor, or 35 cm: the 12 cm first tried left the
+		// Scout's tyre on the ground, its springs stretching, and the nut never fell under it.)
+		const bool bHangs = T->SimState() && !T->SimState()->Wheels.empty() && !T->SimState()->Wheels[0].Contact;
+		const bool bJacked = !Jk || Jk->JackLift(0) < 0.f || Jk->JackLift(0) >= 0.35f || (bHangs && Jk->JackLift(0) >= 0.05f);
 		if (Jk && !bJacked) Jk->HostPumpJack(0, 1.f, DeltaSeconds);
 		const bool bReady = KickStep == 0 ? (In > 3.0 && !T->bResting) : (T->bResting && bJacked);
 		if (!bReady)
@@ -156,14 +158,18 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 					if (Pl.Wheel == 0 && !Pl.Bolts.empty()) { Wheel = &Pl; break; }
 			// (A tracked machine has no wheel nuts to undo.)
 			if (!Wheel) { Pass(Name + TEXT(" (no wheel with nuts in her register: tracks)")); KickAt = -1; bKickBusy = false; KickStep++; return; }
-			const FString Why = !Wheel ? FString(TEXT("no wheel with nuts in her register")) : Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
+			// (Every nut of the wheel, as the person did: more of them fall under it.)
+			FString Why = Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
+			for (int32 b = 1; Why.IsEmpty() && b < int32(Wheel->Bolts.size()); b++)
+				Td->HostTurnBolt(FName(TEXT("Wheel0")), b, true, DeadIronWorkshop::ToolFor(*Wheel));
 			if (!Why.IsEmpty())
 			{
 				Fail(Name, TEXT("the nut wouldn't come undone: ") + Why);
 				Next();
 				return;
 			}
-			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: Wheel0 nut 0 undone (her Z %.1f, %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: Wheel0 nuts undone (her Z %.1f, %s, jack up %.0f cm, wheel 0 %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"),
+				Td->JackLift(0) * 100.f : -1.f, T->SimState() && !T->SimState()->Wheels.empty() && T->SimState()->Wheels[0].Contact ? TEXT("on the ground") : TEXT("hanging"));
 		}
 		KickAt = In;
 		return;
