@@ -1256,12 +1256,26 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 				FVector At, Along;
 				if (!T->JackPlaceAt(i, At, Along)) continue;
 				double Ahead = 0;
-				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				// A jack already set wins over the bare points beside it, and pointing at the jack itself counts:
+				// in 0.17.0 one set under a back axle end showed only "set the jack there" for the axle's middle,
+				// with no way to let it down or take it away (the person, 2026-12-15).
+				bool bSet = false;
+				if (T->HasJack(i))
+				{
+					bSet = true;
+					if (const UStaticMeshComponent* M = T->JackMeshAt(i))
+					{
+						double AheadM = 0;
+						const double OffM = OffLine(M->Bounds.Origin, Aim.Eye, Aim.Dir, AheadM);
+						if (OffM < Off) { Off = OffM; Ahead = AheadM; }
+					}
+				}
 				// (The nearer of two points on the line you look along: from her side, her near sill and her far
 				// one are in line, and with her rocked on the jack the far one could come out a few cm nearer the
 				// line: b26's stand:holds let down nothing, the far sill offered instead.)
-				const double Score = Off + 0.1 * Ahead;
-				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < BestOff && Score < BestScore)
+				const double Score = Off + 0.1 * Ahead - (bSet ? 60.0 : 0.0);
+				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < (bSet ? BestOff + 40.0 : BestOff) && Score < BestScore)
 				{
 					BestScore = Score;
 					Best = T;
