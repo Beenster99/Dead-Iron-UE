@@ -52,6 +52,7 @@ private:
 	FVector CarFoot = FVector::ZeroVector, CarDir = FVector::ForwardVector, CarFrom = FVector::ZeroVector;
 	double CarZ0 = 0, CarBestRise = 0;
 	bool bCarStopping = false;
+	int32 CarLogged = -1;
 	FQuat CarBedLevel = FQuat::Identity;   // (its bed part's rotation in the trailer, level)
 	// A truck made healthy (its condition as found may not start); false until its fix component is there.
 	bool Heal(ADITruck* T);

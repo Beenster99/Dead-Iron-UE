@@ -85,11 +85,11 @@
    "src": "d3f39cdbbe313b21"
   },
   "bumper": {
-   "area_m2": 3.0761,
-   "cover": 0.159,
-   "glb": "27a2b451f511a732",
-   "res": 2048,
-   "src": "45900678dc8f492e"
+   "area_m2": 2.7042,
+   "cover": 0.241,
+   "glb": "98b73d8fc6144f13",
+   "res": 1024,
+   "src": "08f8719bb396649d"
   },
   "cab": {
    "area_m2": 29.1668,
@@ -141,32 +141,46 @@
    "src": "6b4f9a6ae640cc9d"
   },
   "crane_boom": {
-   "area_m2": 4.9235,
-   "cover": 0.241,
-   "glb": "e958a31d3ccb34ba",
+   "area_m2": 4.8665,
+   "cover": 0.249,
+   "glb": "418f31b9d863b1f5",
    "res": 2048,
-   "src": "71cf5d17256b852c"
+   "src": "648dd0209ce2c62d"
   },
   "crane_column": {
-   "area_m2": 5.6988,
-   "cover": 0.279,
-   "glb": "c7e656fa35ecdf60",
+   "area_m2": 6.4973,
+   "cover": 0.326,
+   "glb": "6f030a48bd31f696",
    "res": 2048,
-   "src": "613d77214d5316e8"
+   "src": "3a89f066e7a7983f"
   },
   "crane_head": {
-   "area_m2": 0.9123,
-   "cover": 0.427,
-   "glb": "95dd425359e6f87a",
+   "area_m2": 0.8381,
+   "cover": 0.364,
+   "glb": "8696aacbcf0ad670",
    "res": 512,
-   "src": "5c7889c78df5fbec"
+   "src": "411410eaf4c339fc"
+  },
+  "crane_ram": {
+   "area_m2": 0.5894,
+   "cover": 0.49,
+   "glb": "ce7502e237811551",
+   "res": 512,
+   "src": "75ee75dd4cfdcd46"
+  },
+  "crane_rod": {
+   "area_m2": 0.3091,
+   "cover": 0.261,
+   "glb": "529dba8d75e64cca",
+   "res": 512,
+   "src": "c6ed40cb6c840f6c"
   },
   "crane_stage1": {
-   "area_m2": 1.8232,
-   "cover": 0.358,
-   "glb": "45f3aef243e3c4ec",
-   "res": 1024,
-   "src": "b117963a6f559332"
+   "area_m2": 2.9639,
+   "cover": 0.148,
+   "glb": "cd350d4f4da31e51",
+   "res": 2048,
+   "src": "d1a60aa51ff97c1f"
   },
   "cylinderHead": {
    "area_m2": 1.3851,
@@ -230,6 +244,62 @@
    "glb": "ec891bd3862a85bc",
    "res": 2048,
    "src": "2f48a4da07d7488c"
+  },
+  "drover_footFL": {
+   "area_m2": 0.9312,
+   "cover": 0.396,
+   "glb": "cca8b5c1ceab8aad",
+   "res": 512,
+   "src": "2939a8815b5ef8e9"
+  },
+  "drover_footFR": {
+   "area_m2": 0.9312,
+   "cover": 0.396,
+   "glb": "7b65c58b8135f20c",
+   "res": 512,
+   "src": "1befa471a7a24774"
+  },
+  "drover_footRL": {
+   "area_m2": 0.9312,
+   "cover": 0.408,
+   "glb": "a07146e859b383d8",
+   "res": 512,
+   "src": "6a50b28ac50345ba"
+  },
+  "drover_footRR": {
+   "area_m2": 0.9312,
+   "cover": 0.408,
+   "glb": "cf372e1d2129e018",
+   "res": 512,
+   "src": "4860c93af75743b8"
+  },
+  "drover_legFL": {
+   "area_m2": 1.3962,
+   "cover": 0.471,
+   "glb": "cae3470b4cd98111",
+   "res": 512,
+   "src": "bec19fca095a9894"
+  },
+  "drover_legFR": {
+   "area_m2": 1.3962,
+   "cover": 0.48,
+   "glb": "d8807609c6b0fb8a",
+   "res": 512,
+   "src": "c42ed3fa8238be3b"
+  },
+  "drover_legRL": {
+   "area_m2": 1.3962,
+   "cover": 0.485,
+   "glb": "3ff04d8725f91267",
+   "res": 512,
+   "src": "5698c1273d0e2885"
+  },
+  "drover_legRR": {
+   "area_m2": 1.3962,
+   "cover": 0.484,
+   "glb": "70d0c30a8bf3755d",
+   "res": 512,
+   "src": "b1cc961a9dca34c2"
   },
   "drum0": {
    "area_m2": 1.6246,
@@ -302,18 +372,18 @@
    "src": "89d3e1221a5aeeec"
   },
   "fixed": {
-   "area_m2": 95.9966,
-   "cover": 0.3,
-   "glb": "ae436eea07f99fd5",
-   "res": 2048,
-   "src": "e2e2b3b5529cf136"
+   "area_m2": 103.3885,
+   "cover": 0.472,
+   "glb": "7f548060dbe51daa",
+   "res": 4096,
+   "src": "dd34aa4c19025440"
   },
   "fixtures": {
-   "area_m2": 6.919,
-   "cover": 0.349,
-   "glb": "bcfd4d6edbe63b85",
+   "area_m2": 6.5172,
+   "cover": 0.327,
+   "glb": "f3def960fb1e3ccd",
    "res": 2048,
-   "src": "ed49cf9a100973e5"
+   "src": "b3b0053fb23f8fcb"
   },
   "flapL": {
    "area_m2": 1.2261,
@@ -700,19 +770,61 @@
    "res": 64,
    "src": "75fdb07b2d306022"
   },
+  "lockerDoorL0": {
+   "area_m2": 1.8364,
+   "cover": 0.378,
+   "glb": "41ed4561b0015d3a",
+   "res": 1024,
+   "src": "ac4e514fb9c02b21"
+  },
+  "lockerDoorL1": {
+   "area_m2": 1.8747,
+   "cover": 0.385,
+   "glb": "028a8a0d63915b8a",
+   "res": 1024,
+   "src": "cd2b88614b8984a6"
+  },
+  "lockerDoorL2": {
+   "area_m2": 1.8364,
+   "cover": 0.376,
+   "glb": "8164e03b11ca000e",
+   "res": 1024,
+   "src": "b92d5cda8ba2f69a"
+  },
+  "lockerDoorR0": {
+   "area_m2": 1.8364,
+   "cover": 0.378,
+   "glb": "1231427e52e5df7e",
+   "res": 1024,
+   "src": "2595a2028f8796b6"
+  },
+  "lockerDoorR1": {
+   "area_m2": 1.8747,
+   "cover": 0.384,
+   "glb": "a91c41db22d7e622",
+   "res": 1024,
+   "src": "d2f55904b7bee7d3"
+  },
+  "lockerDoorR2": {
+   "area_m2": 1.8364,
+   "cover": 0.377,
+   "glb": "a52c435bb0a3d532",
+   "res": 1024,
+   "src": "5ef0a865c43e2a11"
+  },
   "lockersL": {
-   "area_m2": 19.2414,
-   "cover": 0.331,
-   "glb": "507adfe6ae628453",
+   "area_m2": 17.8342,
+   "cover": 0.473,
+   "glb": "d8cec058e245a063",
    "res": 2048,
-   "src": "51a3ab5c30cbb273"
+   "src": "775bf557a207985c"
   },
   "lockersR": {
-   "area_m2": 19.2414,
-   "cover": 0.338,
-   "glb": "e6f0039ecfb90cc2",
+   "area_m2": 17.8342,
+   "cover": 0.473,
+   "glb": "33a1a281117d6c80",
    "res": 2048,
-   "src": "ba9d00932c1ed2e6"
+   "src": "0cfff38665c5ac99"
   },
   "masterCylinder": {
    "area_m2": 0.0653,
@@ -876,11 +988,11 @@
    "src": "75fad22d0a26e3db"
   },
   "shell": {
-   "area_m2": 18.5574,
-   "cover": 0.187,
-   "glb": "539a8e3f5d366a16",
+   "area_m2": 17.2526,
+   "cover": 0.291,
+   "glb": "9522427e94bbec9b",
    "res": 2048,
-   "src": "234a3667e0b192aa"
+   "src": "cc99ff887c1e48ac"
   },
   "shoes0": {
    "area_m2": 0.3313,
@@ -930,6 +1042,13 @@
    "glb": "cd86db51af25264e",
    "res": 512,
    "src": "f4630458d8aa4b63"
+  },
+  "spareWheel": {
+   "area_m2": 9.3143,
+   "cover": 0.483,
+   "glb": "d837eed791756017",
+   "res": 2048,
+   "src": "10807c3b193755fd"
   },
   "spring0": {
    "area_m2": 0.9866,
@@ -1135,11 +1254,11 @@
    "src": "70bbd87b2d9b4e20"
   },
   "upg_floodLamps": {
-   "area_m2": 0.3416,
-   "cover": 0.196,
-   "glb": "dc4029eb6b7afd1a",
+   "area_m2": 0.2136,
+   "cover": 0.207,
+   "glb": "a14cee9e7f42825f",
    "res": 512,
-   "src": "4966a237efda8d87"
+   "src": "b540e37d2d8461f0"
   },
   "upg_frontLocker": {
    "area_m2": 0.0558,
@@ -1247,11 +1366,11 @@
    "src": "72c7f1bba4a70c0c"
   },
   "upg_oilCooler": {
-   "area_m2": 0.719,
-   "cover": 0.299,
-   "glb": "b2cd2a2cf834a3fd",
-   "res": 512,
-   "src": "be864506ff17545e"
+   "area_m2": 0.7665,
+   "cover": 0.175,
+   "glb": "bae345ae25d40fd5",
+   "res": 1024,
+   "src": "eb463ff741b7e5a8"
   },
   "upg_oilTempGauge": {
    "area_m2": 0.0289,
@@ -1436,11 +1555,11 @@
    "src": "516165564efe6626"
   },
   "upg_spotLamps": {
-   "area_m2": 0.4308,
-   "cover": 0.357,
-   "glb": "fddd22c066f8672e",
+   "area_m2": 0.486,
+   "cover": 0.403,
+   "glb": "afdd08f474b2712c",
    "res": 512,
-   "src": "4ed23a575987d7cd"
+   "src": "d6baa1ac7bcfddc5"
   },
   "upg_stabiliserLegs": {
    "area_m2": 1.3797,

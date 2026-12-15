@@ -402,6 +402,26 @@ carrying `own` (its numbers: no upgrade row, nothing to buy), `stow` 180 (rests 
 and remote beside it (`CraneOn` gives the upgrade's first). Its rope along the boom is left off: the hoist
 draws its falls from the head. Run upgrades.py before it (export order), so the upgrades still clear it.
 
+**The Drover's fit-out** (the person's Wetherby feedback, 15 Dec 2026). Tools/vehicles/rebuild/drover_fit.py holds
+the numbers and writes the data (`--check` in no CI yet: run it after editing); `blender/drover.py --fitout`
+builds the meshes (blender/drover_fitout.py), then finish_vehicle.py, bake_wear.py and check_rebuild.py. All of
+it is data-driven, so any kind can carry the same blocks (the Surveyor III is next):
+
+- `crane.luff` {`pin`, `min`, `max`, `rate`, `rest`, `ramBase`, `ramBoom`}: the boom luffs about its foot pin
+  (`ADITruckCrane::LuffTurn`), `min`..`max` degrees from as drawn, no lower than as drawn within `rest` degrees
+  of its stow slew. Movers `ram` (pivot `ramBase`) and `rod` (pivot at the ram's pin on the boom) turn to meet.
+  The hook's reach (`St.X`) and the falls' drop follow from the boom's run and luff, so `Rated` rises as it goes
+  up. Keys `CraneRaise` / `CraneLower` (Page Up / Page Down; LB + D-pad right / left), the remote in hand.
+- `crane.remote` {`at`, `yaw`}: where its remote stands in its holder (`RemoteRest`).
+- `legs.own` {`label`, `share`} with `out`, `lift` and `controls` [{`side`, `up`, `down`}] on a `legs` block of a
+  part's own (the Drover's on `fixed`, movers `legFL`/`footFL`...): legs that are not an upgrade, used when no
+  legs upgrade is fitted, worked by the UP / DOWN buttons (`UDIHoistHands::LocalLegs`, `ServerLegs`), not the
+  remote. DOWN runs them out, down and lifts her `lift` m on them (`LegForces` holds the feet at `Heads` + lift).
+- Locker doors: hinged parts (`drawn` "door": a "lid" counts as a bonnet and stops a tilt cab tipping; top hinge), and `lockers` [{`door`, `x`, `z`, `y`, `word`}] in
+  Data/Sim/Vehicles/<kind>.json: each bay is a load space (`FDILoadSpace::Of`) while its door is open; shut,
+  what is in it stays (`Holds`).
+- `spareWheel`: a road wheel part with the road wheels' `swap` (`wheel_drover`), so it goes on any hub.
+
 | Row | Point | On | Reach (m) | Stages | Slew (each way) | Moment (kg m) | Most (kg) | Share, no legs | Rigs a truck |
 |---|---|---|---|---|---|---|---|---|---|
 | loadingCrane | bed front | any with room: Ranger, Carrier, Colossus | 1.6 to 3.6 | 2 | 130 | 2200 | 900 | 0.5 | no |

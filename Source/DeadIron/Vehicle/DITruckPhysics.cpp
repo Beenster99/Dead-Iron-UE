@@ -259,7 +259,22 @@ bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DITruckWheel), false);
 	for (const AActor* A : Ignore) Params.AddIgnoredActor(A);
 	FHitResult Hit;
-	if (!W->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Types, FCollisionShape::MakeSphere(float(Radius * 100.0)), Params)) return false;
+	// (Small loose things, a fallen wheel nut, a spanner, a can: not something a wheel stands on. Her tyre's
+	// hull meets them through Chaos and shoves them aside. 15 Dec: undoing a wheel nut with her on the jack,
+	// the falling nut passed under the hanging wheel and her spring took it for the ground: she jumped. A
+	// small thing jittering under a tyre made a parked Scout bob.)
+	// (By size, a cached field: this runs on the physics thread, where a body's mass can't be read safely.)
+	constexpr float SmallestCm = 30.f;
+	bool bHit = false;
+	for (int32 Tries = 0; Tries < 4; Tries++)
+	{
+		bHit = W->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Types, FCollisionShape::MakeSphere(float(Radius * 100.0)), Params);
+		const UPrimitiveComponent* C = bHit ? Hit.GetComponent() : nullptr;
+		if (!C || C->Bounds.SphereRadius >= SmallestCm || C->GetCollisionObjectType() == DITruckPhysics::TruckChannel) break;
+		Params.AddIgnoredComponent(C);
+		bHit = false;
+	}
+	if (!bHit) return false;
 	// (Already inside it as she stands: not something to stand on now; Chaos pushes her bodies apart.)
 	if (Hit.bStartPenetrating) return false;
 	// (A face steeper than 60 degrees to her "down" is a side, not a top: another truck's flank or a deck's

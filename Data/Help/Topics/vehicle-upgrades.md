@@ -3,8 +3,8 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, aim the searchlight, beacons, amber beacons, flashing lights, rotating beacon, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
-keys: Up, Down, Left, Right, Wheel, Left mouse, RT, LT, LB, F2, View
+keywords: crane, loading crane, boom up, boom down, luff, Drover crane, crane holder, legs buttons, side lockers, locker doors, spare wheel, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, aim the searchlight, beacons, amber beacons, flashing lights, rotating beacon, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
+keys: Up, Down, Left, Right, Page Up, Page Down, Wheel, Left mouse, RT, LT, LB, F2, View
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -217,6 +217,30 @@ and down onto the ground when you take the crane's controls from their rest with
 come up when you put them back. With them down her crane lifts about twice as much at any reach, and
 she hardly leans under a load out to her side. Without them she leans, and the crane lifts only half.
 A **counterweight** low on the Drover's nose holds her down against her boom: it lifts a quarter more.
+
+### The Drover's own crane, legs and lockers
+
+The Drover comes with its crane. Its controls stand in a yellow holder on the bed's left side, by the
+turret: take them out with empty hands and look at the holder to put them back (**Left mouse**).
+
+- **Page Up** / **Page Down**, held: the boom up and down on its ram (hold **LB** with **D-pad right** /
+  **D-pad left**). Up, the hook comes in closer and the crane lifts more; down, it reaches further.
+  Over its rest, folded forward, the boom won't go lower than it lies.
+- **Up** / **Down** arrows still run the boom's stage out and in, and **Left** / **Right** turn it.
+
+It has four stabiliser legs of its own, two each side, worked by the yellow control box on each side of
+the bed behind the cab, not by the crane's controls. With empty hands, look at a button and left click:
+
+- the red **DOWN** button: the legs run out, their feet go down onto the ground and then lift the truck
+  a little on them, for a heavy lift (only with the truck stood still);
+- the green **UP** button: the truck comes down onto its wheels and the legs come in.
+
+The six side lockers each have their own door, hinged at the top: left click one to open it, put things
+in it at the orange square (as on the deck), and left click it again to shut it. What is inside stays
+there with the door shut.
+
+The spare wheel stands behind the cab on its carrier. Undo its five nuts and it comes off as a road wheel
+does: it fits any of the Drover's hubs, and a road wheel fits the carrier.
 
 The Carrier's hauling kits are in: [[carrier-deck]]. The Sixty's: [[low-trailer]].
 

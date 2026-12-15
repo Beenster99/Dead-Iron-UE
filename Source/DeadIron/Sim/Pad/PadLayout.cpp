@@ -103,6 +103,9 @@ const std::vector<FBinding>& Layout()
 		{"TeleportNext", Seat, B::Right, true, false, false, "Into the next free seat"},
 		{"ColourPrev", Foot, B::Left, true, false, true, "Spray gun in hand: previous colour"},
 		{"ColourNext", Foot, B::Right, true, false, true, "Spray gun in hand: next colour"},
+		// (15 Dec 2026, not Dead Iron's: a truck crane's boom up and down, on the spray gun's colour buttons.)
+		{"CraneRaise", Foot, B::Right, true, true, true, "A truck crane's controls in hand: boom up (held)"},
+		{"CraneLower", Foot, B::Left, true, true, true, "A truck crane's controls in hand: boom down (held)"},
 		// (Not Dead Iron's: the build sheets, the person's Tab screen, 30 Nov 2026, on LB + View, free in both places.)
 		{"Trucks", Both, B::View, true, false, true, "Your trucks: each one's upgrades and their wear"},
 		{"Recover", Both, B::View, false, true, false, "Stuck: View and Menu held together for two seconds, back to the yard"},
@@ -155,6 +158,9 @@ bool Clashes(const FBinding& P, const FBinding& Q)
 	// The D-pad zooms the view from behind her and works the range and the winch in the cab: never both at once.
 	if ((Is(P, "Range") && Is(Q, "CamCloser")) || (Is(P, "CamCloser") && Is(Q, "Range"))) return false;
 	if ((Is(P, "WinchOut") && Is(Q, "CamFurther")) || (Is(P, "CamFurther") && Is(Q, "WinchOut"))) return false;
+	// The spray gun and a truck crane's controls are never in a hand together.
+	if ((Is(P, "ColourNext") && Is(Q, "CraneRaise")) || (Is(P, "CraneRaise") && Is(Q, "ColourNext"))) return false;
+	if ((Is(P, "ColourPrev") && Is(Q, "CraneLower")) || (Is(P, "CraneLower") && Is(Q, "ColourPrev"))) return false;
 	// Recover is View and Menu together, so it shares View with the cameras on purpose.
 	if (Is(P, "Recover") || Is(Q, "Recover")) return false;
 	return true;

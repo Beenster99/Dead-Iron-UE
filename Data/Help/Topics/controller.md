@@ -45,6 +45,8 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **LB + D-pad up** | Backpack open / closed (D-pad left / right picks, A takes it) |
 | **LB + D-pad left** | Spray gun in hand: previous colour |
 | **LB + D-pad right** | Spray gun in hand: next colour |
+| **LB + D-pad right** | A truck crane's controls in hand: boom up (held) |
+| **LB + D-pad left** | A truck crane's controls in hand: boom down (held) |
 | **Menu** | The menu |
 | **LB + A** | Put down what you carry, where the square shows |
 | **D-pad right** | What you carry put down further off; a tool's setting up |
@@ -84,7 +86,7 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 
 In the seat **D-pad down** is not the map: with the camera outside, **D-pad up** / **D-pad down** bring it nearer and further off. Open the map with **M** on the keyboard, or give it a seat button in **Settings > Controller > Key bindings**.
 
-Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turned round her, it comes gently back behind her a few seconds after you stop turning it; keep the stick moving to hold the view.
+Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turn it round her and it stays where you leave it, turning with her as she drives.
 
 ## Kept for what is still to come
 

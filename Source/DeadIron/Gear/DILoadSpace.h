@@ -40,7 +40,8 @@ struct FDILoadSpace
 	FString Word;                  // "the floor behind her seats", "her roof", "her roof rack"
 
 	// Every space on her now (none while she lies over, her roof off, or the trailer's doors shut).
-	static void Of(ADITruck* T, TArray<FDILoadSpace>& Out);
+	// (Her locker bays: each while its door is open; with bShutToo, shut ones too, for what is already in them.)
+	static void Of(ADITruck* T, TArray<FDILoadSpace>& Out, bool bShutToo = false);
 	// Every space on the trucks within Within cm of Where.
 	static void Near(const UObject* Ctx, const FVector& Where, float Within, TArray<FDILoadSpace>& Out);
 	// Her space (floor or roof); false if she has none now.

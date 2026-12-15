@@ -391,6 +391,8 @@ bool SimWorld::FromJson(const Json& J, std::string* Error)
 	Mud.DragSoft = M.Num("dragSoft");
 	Mud.DragSink = M.Num("dragSink");
 	Mud.DragSpeed = M.Num("dragSpeed");
+	Mud.GiveFrom = M.Num("giveFrom", 0);
+	Mud.GiveFull = M.Num("giveFull", 0);
 	Mud.ChurnSoft = M.Num("churnSoft");
 	Mud.ChurnSink = M.Num("churnSink");
 	// Deep mud (Docs/Ground.md "Deep mud"; only where the dig map keeps it).

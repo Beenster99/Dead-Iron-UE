@@ -166,7 +166,9 @@ int main()
 		const Json* Own = CB ? CB->Get("own") : nullptr;
 		const Json* Moving = Fx ? Fx->Get("moving") : nullptr;
 		SIMTEST_CHECK(CB && Own, (std::string(Folder) + "drover: her own crane on her fixtures").c_str());
-		SIMTEST_CHECK(Moving && Moving->A.size() == 4, "her crane's column, boom, stage and head move");
+		// (15 Dec 2026: and its luffing ram, cylinder and rod, with crane.luff.)
+		SIMTEST_CHECK(Moving && Moving->A.size() == 6, "her crane's column, boom, stage, head, ram and rod move");
+		SIMTEST_CHECK(CB && CB->Get("luff") && CB->Get("remote"), "her crane luffs (crane.luff) and its remote has a holder (crane.remote)");
 		if (!CB || !Own) continue;
 		Upgrade Row;
 		Row.Id = "own";

@@ -75,10 +75,11 @@ bool PickWheel(const DeadIronSim::CabSeat& Seat, const V3& From, const V3& Dir, 
 // The person (30 Nov 2026): "Third person is behind the vehicle and we need to add a zoom in and zoom out on
 // this view (up and down on the Dpad). When we turn the third person camera around it should return to
 // centre gently after a few seconds (unless the view is held by the user)."
+// The person (15 Dec 2026), replacing the return to centre: "when in 3rd person and driving the right joystick
+// should move the camera around (as it does now) but it should stay in the place where it is left and not
+// return to centre". So the look keeps its angle round her: it turns with her, and never eases back.
 struct ChaseTuning
 {
-	double Wait = 3.0;        // s with no look before the camera starts back behind her
-	double Rate = 1.2;        // how quickly it comes round then (the share left falls as e^-Rate t)
 	double Near = 0.5;        // the arm's length can be this share of her own...
 	double Far = 2.2;         // ...to this
 	double Step = 1.15;       // a notch of the mouse wheel changes it by this factor
@@ -89,6 +90,7 @@ struct ChaseTuning
 double ChaseZoom(double Zoom, double Notches, const ChaseTuning& T);
 // The zoom after Dt s with the D-pad held (Dir +1 further, -1 nearer).
 double ChaseZoomHeld(double Zoom, int Dir, double Dt, const ChaseTuning& T);
-// An angle of the view (degrees) eased toward Want once nothing has turned it for Idle s; left alone before.
-double SettleAngle(double Now, double Want, double Idle, double Dt, const ChaseTuning& T);
+// The view's yaw (degrees) once she has turned from WasYaw to NowYaw: it keeps its angle round her, the
+// short way (so a look left at her side stays at her side however she turns).
+double TurnWith(double LookYaw, double WasYaw, double NowYaw);
 } // namespace DeadIronDash

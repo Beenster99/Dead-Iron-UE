@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Gear/DILoadSpace.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -18,6 +19,7 @@
 #include "Sim/Workshop/PartsRegister.h"
 #include "Vehicle/DITruck.h"
 #include "VehicleUpgrades/DIFieldPress.h"
+#include "VehicleUpgrades/DITruckCrane.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
@@ -66,7 +68,7 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	Age += DeltaSeconds;
 	if (Step >= 1000) return;
-	if (Age > 600.0) { Fail(TEXT("time"), FString::Printf(TEXT("stuck at step %d after 10 minutes"), Step)); return; }
+	if (Age > 720.0) { Fail(TEXT("time"), FString::Printf(TEXT("stuck at step %d after 12 minutes"), Step)); return; }
 	UWorld* W = GetWorld();
 	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
 	APawn* Me = PC ? PC->GetPawn() : nullptr;
@@ -289,10 +291,93 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 		if (!K || !K->Dug) { Fail(TEXT("spade"), TEXT("the spade let down, its teeth aren't in")); return; }
 		Pass(TEXT("spade"));
 		T->TestControls().bSpade = false;
+		// (The Drover's own crane, legs and lockers next: steps 100 on, then back to the Wayfarer.)
+		Step = 100;
+		StepAt = Age;
+		return;
+	}
+	case 100:
+	{
+		// (The person's Wetherby feedback, 15 Dec 2026) Its crane's boom luffs: up, the hook comes in and it
+		// lifts more there.
+		ADITruckCrane* C = Up->CraneOn(T);
+		if (!C || !C->Luffs() || C->RatedNow() <= 0.f) { if (In > 10.0) Fail(TEXT("drover-luff"), TEXT("no luffing crane of its own on the Drover")); return; }
+		if (Reach0 <= 0.0)
+		{
+			C->HostTestSet(3.5f, 180.f, 1.f);
+			Reach0 = C->ReachM();
+			StepAt = Age;
+			return;
+		}
+		if (In < 0.5) return;
+		Rated0 = C->RatedNow();
+		C->HostTestLuff(40.f);
+		Next();
+		return;
+	}
+	case 101:
+	{
+		ADITruckCrane* C = Up->CraneOn(T);
+		if (!C) { Fail(TEXT("drover-luff"), TEXT("the crane went")); return; }
+		if (In < 0.5) return;
+		const double Reach1 = C->ReachM(), Rated1 = C->RatedNow();
+		if (Reach1 > Reach0 - 0.3 || Rated1 <= Rated0)
+		{
+			Fail(TEXT("drover-luff"), FString::Printf(TEXT("boom up 40 deg: hook %.2f -> %.2f m out, it lifts %.0f -> %.0f kg"), Reach0, Reach1, Rated0, Rated1));
+			return;
+		}
+		Pass(FString::Printf(TEXT("drover-luff: up 40 deg, hook %.2f -> %.2f m out, lifts %.0f -> %.0f kg"), Reach0, Reach1, Rated0, Rated1));
+		C->HostTestLuff(0.f);
+		// Its own legs: the DOWN button (no remote), out, down and the truck lifted on them.
+		if (!C->HasOwnLegs() || C->LegButtonCount() < 2) { Fail(TEXT("drover-legs"), TEXT("the Drover has no legs of its own with a control box each side")); return; }
+		Z0 = T->GetActorLocation().Z;
+		const FString Why = C->HostLegsButton(true);
+		if (!Why.IsEmpty()) { Fail(TEXT("drover-legs"), TEXT("its legs' DOWN button: ") + Why); return; }
+		Next();
+		return;
+	}
+	case 102:
+	{
+		ADITruckCrane* C = Up->CraneOn(T);
+		if (!C) { Fail(TEXT("drover-legs"), TEXT("the crane went")); return; }
+		if (!C->LegsDown() || C->LiftShare() < 0.99f) { if (In > 30.0) Fail(TEXT("drover-legs"), FString::Printf(TEXT("30 s after DOWN: legs %.2f out, lift %.2f"), C->LegsOut(), C->LiftShare())); return; }
+		if (In < 2.0) return;
+		const double Rose = T->GetActorLocation().Z - Z0;
+		if (Rose < 4.0) { Fail(TEXT("drover-legs"), FString::Printf(TEXT("legs down and lifted, but the truck rose only %.1f cm"), Rose)); return; }
+		Pass(FString::Printf(TEXT("drover-legs: down, the truck lifted %.1f cm on them"), Rose));
+		C->HostLegsButton(false);
+		Next();
+		return;
+	}
+	case 103:
+	{
+		ADITruckCrane* C = Up->CraneOn(T);
+		if (!C) { Fail(TEXT("drover-legs-up"), TEXT("the crane went")); return; }
+		if (C->LegsOut() > 0.001f) { if (In > 30.0) Fail(TEXT("drover-legs-up"), FString::Printf(TEXT("30 s after UP: legs %.2f out"), C->LegsOut())); return; }
+		Pass(TEXT("drover-legs-up"));
+		// A side locker: shut, no space in it; open, a space.
+		TArray<FDILoadSpace> Sp;
+		FDILoadSpace::Of(T, Sp);
+		Spaces0 = Sp.Num();
+		const FString Why = Tear ? Tear->HostSetOpen(TEXT("lockerDoorL0"), true) : FString(TEXT("no teardown"));
+		if (!Why.IsEmpty()) { Fail(TEXT("drover-locker"), TEXT("its left back locker door wouldn't open: ") + Why); return; }
+		Next();
+		return;
+	}
+	case 104:
+	{
+		if (In < 0.5) return;
+		TArray<FDILoadSpace> Sp;
+		FDILoadSpace::Of(T, Sp);
+		const bool bIn = Sp.ContainsByPredicate([](const FDILoadSpace& S) { return S.Word == TEXT("the left back locker"); });
+		if (Sp.Num() != Spaces0 + 1 || !bIn) { Fail(TEXT("drover-locker"), FString::Printf(TEXT("its left back locker open: %d spaces on it (was %d)"), Sp.Num(), Spaces0)); return; }
+		Pass(TEXT("drover-locker"));
+		if (Tear) Tear->HostSetOpen(TEXT("lockerDoorL0"), false);
 		FString Said;
 		Wayfarer = UDIShedSubsystem::HostOrder(this, TEXT("wayfarer"), Me, &Said);
 		if (!Wayfarer.IsValid()) { Fail(TEXT("stove"), TEXT("no Wayfarer stood: ") + Said); return; }
-		Next();
+		Step = 11;
+		StepAt = Age;
 		return;
 	}
 	case 11:

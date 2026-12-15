@@ -10,6 +10,9 @@
 #include "Kit/DIKitComponent.h"
 #include "UI/DIPrompts.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "EngineUtils.h"
+#include "Vehicle/DITruck.h"
+#include "VehicleUpgrades/DITruckCrane.h"
 
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot, or the action's
 // controller button by Dead Iron's LB rules (Docs/Controller.md).
@@ -75,9 +78,15 @@ void UDIHoistHands::Local(float Dt)
 	ADIOverheadHoist* H = R ? R->Hoist() : nullptr;
 	if (!PC || !P || !H)
 	{
-		if (SentTravel || SentLift || SentTurn)
+		if (SentTravel || SentLift || SentTurn || SentLuff)
 		{
-			SentTravel = SentLift = SentTurn = 0;
+			SentTravel = SentLift = SentTurn = SentLuff = 0;
+		}
+		// (Empty hands: a truck's own legs' buttons.)
+		if (PC && P && !R)
+		{
+			LocalLegs(PC, P, UDIKitComponent::Of(P));
+			if (SaidAge < 3.0 && !Said.IsEmpty()) FDIPrompts::Said(Said);
 		}
 		return;
 	}
@@ -125,6 +134,20 @@ void UDIHoistHands::Local(float Dt)
 		SentTurn = Turn;
 		SendAge = 0.0;
 	}
+	// (A truck crane whose boom luffs: its boom up / down, held.)
+	ADITruckCrane* Luffer = Cast<ADITruckCrane>(H);
+	if (Luffer && !Luffer->Luffs()) Luffer = nullptr;
+	if (Luffer)
+	{
+		const int8 Luff = int8((DI_DOWN(CraneRaise) ? 1 : 0) - (DI_DOWN(CraneLower) ? 1 : 0));
+		LuffSendAge += Dt;
+		if (Luff != SentLuff || (Luff && LuffSendAge >= Resend))
+		{
+			ServerLuff(Luffer, Luff);
+			SentLuff = Luff;
+			LuffSendAge = 0.0;
+		}
+	}
 
 	// Its cradle, if you look at it near enough: left mouse hangs it back (the person, 2026-11-29: "I
 	// should be able to put it back in its housing with a left click").
@@ -162,6 +185,8 @@ void UDIHoistHands::Local(float Dt)
 		Lines.Add(FString::Printf(TEXT("Crane controls   %s / %s: hook up / down   %s / %s: turn it left / right   %s / %s: boom out / in"), *FDIPrompts::Key(EDIKey::HoistUp),
 			*FDIPrompts::Key(EDIKey::HoistDown), *FDIPrompts::Key(EDIKey::HoistLeft), *FDIPrompts::Key(EDIKey::HoistRight), *FDIPrompts::Key(EDIKey::CraneOut),
 			*FDIPrompts::Key(EDIKey::CraneIn)));
+		if (Luffer)
+			Lines.Add(FString::Printf(TEXT("%s / %s: boom up / down (%+.0f deg)"), *FDIPrompts::Key(EDIKey::CraneRaise), *FDIPrompts::Key(EDIKey::CraneLower), Luffer->LuffDeg()));
 		// (What it lifts falls off with reach: said at the reach the hook is at.)
 		const float Reach = H->TrolleyX() / 100.f;
 		Load = FString::Printf(TEXT("At %.1f m it lifts %.0f kg%s"), Reach, H->RatingKg(), Kg > 1.f ? *FString::Printf(TEXT("; on the hook: %.0f kg"), Kg) : TEXT(""));
@@ -202,8 +227,13 @@ void UDIHoistHands::Local(float Dt)
 	}
 	else if (!O.Text.IsEmpty()) Lines.Add(FString::Printf(TEXT("The hook: %s"), *O.Text));
 	if (bAtCradle)
-		Lines.Add(bCrane ? FString::Printf(TEXT("%s: put the crane's controls back in their rest (her legs come up)"), *FDIPrompts::Key(EDIKey::Work))
-						 : FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
+	{
+		// (A truck's own legs stay as their buttons left them: they don't come up with the controls.)
+		const ADITruckCrane* Own = Cast<ADITruckCrane>(H);
+		if (!bCrane) Lines.Add(FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
+		else if (Own && Own->HasOwnLegs()) Lines.Add(FString::Printf(TEXT("%s: put the crane's controls back in their holder"), *FDIPrompts::Key(EDIKey::Work)));
+		else Lines.Add(FString::Printf(TEXT("%s: put the crane's controls back in their rest (its legs come up)"), *FDIPrompts::Key(EDIKey::Work)));
+	}
 	// (The wheel works the hook, so the remote goes down at a fixed reach.)
 	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s: put the remote down at the square"), *FDIPrompts::Key(EDIKey::Work)));
 	// (Left mouse works the hook here, so only the drop key puts the remote down: one meaning a button.)
@@ -254,6 +284,86 @@ void UDIHoistHands::ServerStow_Implementation(ADIHoistRemote* Remote)
 	Kit->HostReleaseCarried();
 	Remote->HostStow();
 	ClientSay(H && H->IsCrane() ? TEXT("The crane's controls are back in their rest") : TEXT("The remote's back in its cradle"));
+}
+
+void UDIHoistHands::LocalLegs(APlayerController* PC, APawn* P, UDIKitComponent* Kit)
+{
+	// A truck's own legs (VehicleUpgrades/DITruckCrane: the Drover's): their control boxes either side of her,
+	// a green UP button over a red DOWN one. With empty hands, looking at one, the left click presses it.
+	if (!Kit || !Kit->HandsEmpty() || Kit->PanelOpen() || PC->bShowMouseCursor || !GetWorld()) return;
+	FVector Eye;
+	FRotator View;
+	PC->GetPlayerViewPoint(Eye, View);
+	const FVector Look = View.Vector();
+	ADITruckCrane* Best = nullptr;
+	bool bBestDown = false;
+	float BestDot = 0.97f, BestDist = 0.f;
+	for (TActorIterator<ADITruckCrane> It(GetWorld()); It; ++It)
+	{
+		ADITruckCrane* C = *It;
+		if (!C->Truck() || FVector::DistSquared(C->Truck()->GetActorLocation(), Eye) > FMath::Square(1200.f)) continue;
+		for (int32 I = 0; I < C->LegButtonCount(); ++I)
+			for (const bool bDown : {false, true})
+			{
+				FVector At;
+				if (!C->LegButton(I, bDown, At)) continue;
+				const FVector To = At - Eye;
+				const float Dot = float(FVector::DotProduct(To.GetSafeNormal(), Look));
+				if (To.Size() > ButtonReach || Dot <= BestDot) continue;
+				Best = C;
+				bBestDown = bDown;
+				BestDot = Dot;
+				BestDist = float(To.Size());
+			}
+	}
+	if (!Best) return;
+	const FString Use = FDIPrompts::Key(EDIKey::Work);
+	const float Out = Best->LegsOut();
+	const bool bWanted = Best->OwnLegsWanted();
+	FString Line;
+	if (bWanted == bBestDown)
+	{
+		// (Already going that way, or there: the button does nothing.)
+		if (bBestDown && Out < 0.999f) Line = FString::Printf(TEXT("Legs going DOWN (%.0f %%)"), Out * 100.f);
+		else if (bBestDown) Line = Best->LiftShare() < 0.999f ? FString::Printf(TEXT("Legs down, lifting the truck (%.0f %%)"), Best->LiftShare() * 100.f)
+															 : TEXT("Legs down, the truck lifted on them: ready for a heavy lift");
+		else if (Out > 0.001f) Line = Best->LiftShare() > 0.001f ? TEXT("Letting the truck down onto its wheels") : FString::Printf(TEXT("Legs coming UP (%.0f %%)"), (1.f - Out) * 100.f);
+		else Line = TEXT("Legs up and stowed");
+	}
+	else
+		Line = bBestDown ? FString::Printf(TEXT("%s: red DOWN button, legs out, down and the truck lifted on them (stand clear)"), *Use)
+						 : FString::Printf(TEXT("%s: green UP button, the truck let down and its legs stowed"), *Use);
+	Kit->ClaimAim(FMath::Max(1.f, BestDist - 10.f), TEXT("legs"));
+	Kit->SetPrompt(Line);
+	if (DI_PRESSED(Work))
+	{
+		Kit->TakeWorkPress(TEXT("legs"));
+		if (bWanted != bBestDown) ServerLegs(Best, bBestDown);
+	}
+}
+
+void UDIHoistHands::ServerLuff_Implementation(ADITruckCrane* Crane, int8 Dir)
+{
+	// Only whoever holds its controls luffs it.
+	const ADIHoistRemote* R = RemoteInHand();
+	if (!Crane || !R || R->Hoist() != Crane) return;
+	Crane->HostLuff(Dir);
+}
+
+void UDIHoistHands::ServerLegs_Implementation(ADITruckCrane* Crane, bool bDown)
+{
+	const APawn* P = Pawn();
+	if (!Crane || !P) return;
+	// (At the box: near one of its buttons.)
+	bool bNear = false;
+	for (int32 I = 0; I < Crane->LegButtonCount() && !bNear; ++I)
+	{
+		FVector At;
+		if (Crane->LegButton(I, bDown, At)) bNear = FVector::Dist(At, P->GetActorLocation()) < ButtonReach * 2.f;
+	}
+	if (!bNear) return;
+	const FString Why = Crane->HostLegsButton(bDown);
+	if (!Why.IsEmpty()) ClientSay(Why);
 }
 
 void UDIHoistHands::ClientSay_Implementation(const FString& S)

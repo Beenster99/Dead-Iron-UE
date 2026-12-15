@@ -107,6 +107,8 @@ private:
 	int32 JackPlace = -1;
 	class UDITeardownComponent* Teardown() const;
 	bool StandAndLook(APawn* Me, const FVector& Look, const FVector& From);
+	// The look on the jack set at JackPlace (its model's middle, a little up), from where they stand.
+	void LookAtJack(APawn* Me, const class UDITeardownComponent* TD) const;
 	bool OnScreen(const class UPrimitiveComponent* C) const;
 	FString TyreClash(const class UStaticMeshComponent* Jack) const;
 };
