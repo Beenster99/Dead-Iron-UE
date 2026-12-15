@@ -288,6 +288,42 @@ int main(int Argc, char** Argv)
 
 		if (!RenderDir.empty())
 			for (EVoiceSource Src : {EVoiceSource::Recorded, EVoiceSource::Simulated})
+			{
+				// Six trucks of the kind one after another (the person, 15 Dec: variations per engine type): each a cold
+				// start, its idle, two blips of the throttle, a short pull and back to idle, with a second's gap.
+				std::vector<float> All;
+				for (uint32_t Seed = 101; Seed <= 106; ++Seed)
+				{
+					EngineVoice V;
+					V.Setup(Lib, Kind, Seed, Src);
+					Script S{V, {}, {}};
+					S.In.CoolantC = 15;
+					S.Run(0.2);
+					S.In.Cranking = true, S.In.CrankRpm = 160, S.In.Rpm = 160;
+					S.Run(1.0);
+					S.In.Cranking = false, S.In.Running = true;
+					S.Ramp(K->IdleRpm * 1.1, 0.3);
+					S.Ramp(K->IdleRpm, 1.0);
+					S.Run(1.0);
+					for (int B = 0; B < 2; ++B)
+					{
+						S.In.Throttle = 1, S.In.Load = 0.1;
+						S.Ramp(K->IdleRpm + 0.45 * (K->MaxRpm - K->IdleRpm), 0.5);
+						S.In.Throttle = 0, S.In.Load = 0;
+						S.Ramp(K->IdleRpm, 0.9);
+					}
+					S.In.Throttle = 0.8, S.In.Load = 0.9;
+					S.Ramp(K->MaxRpm * 0.6, 1.6);
+					S.In.Throttle = 0, S.In.Load = 0.1;
+					S.Ramp(K->IdleRpm, 1.0);
+					S.Run(0.5);
+					All.insert(All.end(), S.Out.begin(), S.Out.end());
+					All.insert(All.end(), size_t(Rate), 0.f);
+				}
+				WriteWav(RenderDir + "/" + Kind + (Src == EVoiceSource::Recorded ? "_recorded_6.wav" : "_simulated_6.wav"), All);
+			}
+		if (!RenderDir.empty())
+			for (EVoiceSource Src : {EVoiceSource::Recorded, EVoiceSource::Simulated})
 				WriteWav(RenderDir + "/" + Kind + (Src == EVoiceSource::Recorded ? "_recorded.wav" : "_simulated.wav"),
 					Drive(Lib, *K, Kind, 3, Src));
 	}

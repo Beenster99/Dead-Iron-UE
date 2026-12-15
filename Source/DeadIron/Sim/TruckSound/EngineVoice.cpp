@@ -269,7 +269,7 @@ struct EngineVoice::Impl
 	double Pitch = 1;           // the take's tone and the loops' rate, a hair either way
 	double CylGain[16];         // each cylinder's own strength (an engine is never quite even)
 	double CylLate[16];         // and its timing, a little early or late (of a firing)
-	Biquad Colour[2];           // its exhaust's own colour (each source its own filter state)
+	Biquad Colour[2], Boom[2], Rasp[2];   // its exhaust's own colour, boom and rasp (each source its own filter state)
 	double SubHz = 48, Sub = 0.5;
 	double TickLevel = 0;       // its tappets
 
@@ -284,7 +284,7 @@ struct EngineVoice::Impl
 	};
 	Firing Firings[24];
 	double FireClock = 0;
-	int Cyl = 0;
+	int Cyl = 0, Missed = 0;
 	size_t Mark = 0;
 	struct Thump
 	{
@@ -375,7 +375,9 @@ struct EngineVoice::Impl
 			{
 				FireClock -= Due;
 				Cyl = (Cyl + 1) % std::max(K.Cylinders, 1);
-				if (Roll.Next() >= MissChance())
+				const bool bMiss = Phase != EPhase::Die && Missed < 1 ? Roll.Next() < MissChance() : (Phase == EPhase::Die && Roll.Next() < MissChance());
+				Missed = bMiss ? Missed + 1 : 0;   // (never two misses running while she runs: a stumble, not a gap)
+				if (!bMiss)
 				{
 					const double Pull = std::max(Load, Throttle);
 					double G = Level(Rpm) * (0.5 + 0.5 * Pull) * Roll.Range(0.9, 1.1);
@@ -543,8 +545,8 @@ struct EngineVoice::Impl
 		{
 			Step(Dt);
 			double R = 0, S = 0;
-			if (Sets[0] && SourceMix < 0.999) R = Colour[0].Run(RecordedSample(*Sets[0], Dt)) * RecordedGain;
-			if (Sets[1] && SourceMix > 0.001) S = Colour[1].Run(SimSample(*Sets[1], Dt));
+			if (Sets[0] && SourceMix < 0.999) R = Rasp[0].Run(Boom[0].Run(Colour[0].Run(RecordedSample(*Sets[0], Dt)))) * RecordedGain;
+			if (Sets[1] && SourceMix > 0.001) S = Rasp[1].Run(Boom[1].Run(Colour[1].Run(SimSample(*Sets[1], Dt))));
 			if (!Sets[1]) SourceMix = 0;
 			if (!Sets[0]) SourceMix = 1;
 			double X = R * std::cos(SourceMix * Pi / 2) + S * std::sin(SourceMix * Pi / 2);
@@ -576,14 +578,24 @@ bool EngineVoice::Setup(const VoiceLibrary& Lib, const std::string& Kind, uint32
 	// colour, her bass's note, her tappets.
 	I.Life = Rng(uint64_t(Seed) * 2654435761ull + 7);
 	I.Roll = Rng(uint64_t(Seed) ^ 0xA5A5F00Dull);
-	I.Pitch = I.Life.Range(0.96, 1.04);
+	// (the person, 15 Dec 20:21: "5-10 sound variations per vehicle (engine type) so that they don't always sound the
+	// same": wide enough that two trucks of a kind are heard as two engines)
+	I.Pitch = I.Life.Range(0.93, 1.07);
+	const double Lumpy = I.Life.Range(0.4, 2.4);   // how uneven her cylinders are (a sweet one to a lumpy old one)
 	for (int C = 0; C < 16; ++C)
 	{
-		I.CylGain[C] = std::pow(10, I.Life.Range(-1.2, 1.2) / 20);
+		I.CylGain[C] = std::pow(10, I.Life.Range(-Lumpy, Lumpy) / 20);
 		I.CylLate[C] = I.Life.Range(-0.015, 0.015);
 	}
-	const double ColHz = I.Life.Range(180, 700), ColDb = I.Life.Range(-4, 4);
-	for (Biquad& B : I.Colour) B.Peak(ColHz, 0.9, ColDb, 48000);
+	const double ColHz = I.Life.Range(250, 900), ColDb = I.Life.Range(-5, 5);
+	const double BoomHz = I.Life.Range(70, 220), BoomDb = I.Life.Range(-3, 6);
+	const double RaspHz = I.Life.Range(1800, 4500), RaspDb = I.Life.Range(-6, 5);
+	for (int J = 0; J < 2; ++J)
+	{
+		I.Colour[J].Peak(ColHz, 0.9, ColDb, 48000);
+		I.Boom[J].Peak(BoomHz, 1.2, BoomDb, 48000);
+		I.Rasp[J].Peak(RaspHz, 0.7, RaspDb, 48000);
+	}
 	I.SubHz = K->SubHz * I.Life.Range(0.9, 1.1);
 	I.Sub = K->Sub;
 	I.TickLevel = I.Life.Next() < 0.5 ? I.Life.Range(0.004, 0.02) : 0;
