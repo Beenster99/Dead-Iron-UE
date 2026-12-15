@@ -205,7 +205,7 @@ void ADIDashTest::Tick(float DeltaSeconds)
 	{
 		if (!T) return Fail(TEXT("dash:panel"), TEXT("the truck went"));
 		if (StepAge < 1.5) return;
-		if (!PanelSays({TEXT("GEAR N"), TEXT("RATIO HIGH"), TEXT("DRIVE 2WD"), TEXT("DIFF OPEN"), TEXT("HANDBRAKE ON")}, Why)) return Fail(TEXT("dash:panel"), Why);
+		if (!PanelSays({TEXT("SPEED 0 MPH"), TEXT("GEAR N"), TEXT("RATIO HIGH"), TEXT("DRIVE 2WD"), TEXT("DIFF OPEN"), TEXT("HANDBRAKE ON")}, Why)) return Fail(TEXT("dash:panel"), Why);
 		if (!PanelCentred(Why)) return Fail(TEXT("dash:panel"), Why);
 		Pass(TEXT("dash:panel centred: N, HIGH, 2WD, OPEN, ON"));
 		FDITruckControls& C = T->TestControls();

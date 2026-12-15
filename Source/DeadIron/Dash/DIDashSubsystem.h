@@ -63,6 +63,8 @@ public:
 	int32 UpgradeGaugeCount(const ADITruck* Truck) const;
 	float UpgradeGaugeShare(const ADITruck* Truck, int32 Dial) const;
 	FBox2D LastPanel() const { return PanelBox; }
+	// What her speedometer reads (mph): her back axle's turning, as its cable from the transfer box gives it.
+	static double SpeedoOf(const ADITruck* Truck);
 
 private:
 	struct FRig
@@ -118,7 +120,7 @@ private:
 	void FitGauges(ADITruck* Truck, FRig& Rig, const TArray<FName>& Parts);
 	void UpdateGauges(ADITruck* Truck, FRig& Rig, float Dt, bool bMaster);
 	UProceduralMeshComponent* AddNeedle(ADITruck* Truck, USceneComponent* Pivot, const FString& Name, double Radius, double Length, UMaterialInterface* Look);
-	// What her gauges read now (oil bar, water C, volts, fuel 0..1, revs) and her lamps (bits 1, 2, 4).
+	// What her gauges read now (oil bar, water C, volts, fuel 0..1, revs, mph) and her lamps (bits 1, 2, 4).
 	void Readings(const ADITruck* Truck, float Out[DeadIronDash::DialCount], uint8& Lamps, bool& bMaster) const;
 
 	// The HUD's panel, for the player driving on this machine.

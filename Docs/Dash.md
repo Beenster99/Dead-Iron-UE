@@ -37,6 +37,30 @@ and its own needles 1.5 mm in front of the faces.
   The prompts' band is kept above it (`FDIPrompts::ReserveBottom`). The old bottom-left HUD dials
   (`UDIFixComponent::DrawDials`) are gone; its start hint stays.
 
+## The speedometer
+
+The person (15 Dec 2026): "Can we please add a speedometer to all vehicles (inside the cab and on the HUD too)".
+Dead Iron had none, so the port places it.
+
+- `Sim/Dash/Dash.h`: `EDial::Speed` (the sixth main dial, `DialCount` 6; works.json's five are `WorksDials`),
+  painted in tile 10 (`SpeedTile`, `TileOf`): SPEED / MPH, a figure every 10 mph, a mark every 5, no bands.
+  Its top is `speedMax` in `Data/Dash/dash.json` (60 for the lorries, 80 for the Scout, Wayfarer and Gunner).
+- Where: the rev counter's size, on the same face of the dash, at `speedo.x` (her design x) and `speedo.up` (up
+  the dash's face from the rev counter's middle), per kind in dash.json. Straight in front of the driver, read
+  through the top of the wheel; the Wayfarer's rev counter already sits there, so its speedometer is just outboard
+  of it. The places were found by casting from the driver's eye (cabs.json) at nine points round each candidate
+  face against her real model (fixtures, wheel, levers) and keeping ones all nine see clearly, with the dash
+  close behind (the Colossus' recessed dash, like its other dials, sees seven of nine).
+- The trucks' models have bezels for the other five dials, not for this one, so `Quads` adds its own: a
+  satin black lip 2 mm proud of the face lapping its black rim and a drum back 6 mm past the dash's face
+  (`bBezel` quads, the solid `BezelTile` 11). `DIDashSubsystem::Fit` gives each its own normal.
+- What it reads: `SpeedoMph`, as a real speedometer off its cable from the transfer box: the back axle's
+  turning (the mean of the back wheels' spin, `FDITruckSnap::Spin`, times the tyre's radius; the front axle is
+  left out). Wheels spinning in mud read high, locked wheels sliding read nothing, backwards reads the same,
+  and it needs no electrics (it reads with the master off; the panel lamps light it like the others).
+- The HUD: the speedometer after the rev counter over the cells, and a `SPEED  23 MPH` cell first.
+  `-DIDashTest`'s `dash:panel` step wants `SPEED 0 MPH` on a standing Ranger.
+
 ## The mouse in the cab, and the view from behind
 
 The person (30 Nov 2026): "Lclick for start, ignition, off, lights and hold for all knobs, gear knob, high
@@ -95,7 +119,7 @@ the first export baked them, upright or wherever they stood, into her one `fixtu
 
 ## Checks
 
-- `SimTest/Dash` (`dash_test`, every pull request): the readings and needles, the painted faces (round,
+- `SimTest/Dash` (`dash_test`, every pull request): the readings and needles (the speedometer's off the back axle), the painted faces (round,
   banded, marked, named), every kind's faces out of her dash and clear of the still needles, facing her
   driver, not over each other, and seen from the seat with nothing of her real model between (the Thane's
   from Dead Iron's eye, under her hatch), the panel's words, the mouse's levers and wheel, her eye behind her wheel on every kind, the view
