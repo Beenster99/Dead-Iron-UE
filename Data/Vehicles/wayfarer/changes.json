@@ -1478,6 +1478,144 @@
     "added"
    ],
    "why": "The person, 9 Dec 2026: \"I was thinking of the scout and kin tail using this trailer, please add towbars to both vehicles\" (the Carradale car transporter, Docs/CarTrailer.md). A new bolted part, towbar: a 50 mm ball on a drop plate at her rear crossmember, its centre her rear tow point."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "wheelWidth",
+    "sim"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The tyres need to be wider\": tread 21 to 25 cm (vehicle.json wheelWidth, the sim's wheel.width), the wheels still on the same hubs."
+  },
+  {
+   "part": "doorRL",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The rear passenger doors should work and I should be able to sit in the back seats\": the rear doors, drawn into the body sides before, are hinged doors of their own; F at one sits the player in that back seat (cabs.json rearDoorZ)."
+  },
+  {
+   "part": "doorRR",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The rear passenger doors should work and I should be able to sit in the back seats\": the rear doors, drawn into the body sides before, are hinged doors of their own; F at one sits the player in that back seat (cabs.json rearDoorZ)."
+  },
+  {
+   "part": "tailWindow",
+   "fields": [
+    "hinge"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the top of the tail gate (with glass in) should also work\": the tail window lifts on a hinge along its top."
+  },
+  {
+   "part": "mirrorL",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bolts",
+    "boltOut",
+    "on",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The wing mirrors need to be fitted to the sill next to the driver and passenger\": off the wings, on the scuttle's side by the door's window sill, two bolts through a foot plate."
+  },
+  {
+   "part": "mirrorR",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bolts",
+    "boltOut",
+    "on",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The wing mirrors need to be fitted to the sill next to the driver and passenger\": off the wings, on the scuttle's side by the door's window sill, two bolts through a foot plate."
+  },
+  {
+   "part": "tankGauze",
+   "fields": [
+    "pivot",
+    "pivotUE",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"The tank gauge should be mounted somewhere internal - like on the rear part of the chassis near the petrol tank - not sticking into the rear wheel arch\": behind the tank's back end, its bracket to the tank (engine_parts.py GAUZE_AT)."
+  },
+  {
+   "part": "fuelLine",
+   "fields": [
+    "bolts",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): the fuel line follows the tank gauze to its new place behind the tank."
+  },
+  {
+   "part": "glow0",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "glow1",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "glow2",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "glow3",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "glow4",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "glow5",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "glow6",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "glow7",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
   }
  ],
  "addSurfaces": [
@@ -1515,6 +1653,11 @@
    "part": "fixed",
    "tag": "knob_red",
    "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
+  },
+  {
+   "part": "screenFrame",
+   "tag": "glass",
+   "why": "The person, 15 Dec 2026: \"the Side windows need to be completed with a triangle - there is currently a gap there\". A fixed quarter light (glass in a steel frame) fills the triangle between the screen's side post and the door's window frame."
   }
  ],
  "floating": [

@@ -64,6 +64,24 @@ spacer or stay to what is nearest: `blender/wayfarer_brackets.json`, written by
 `Tools/vehicles/rebuild/find_brackets.py wayfarer <parts>` and drawn by `stays()`. The winch bar is modelled
 anew lying on the load floor (Dead Iron's sat 90 cm under it, below the ground).
 
+## Kintail feedback (15 Dec 2026)
+
+The person's list after 0.17.0, all in `blender/wayfarer.py` unless named:
+
+- Rear doors `doorRL` / `doorRR` are parts of their own on hinges (`build_rear_door`), cut round the rear arch;
+  the back seats are boarded at them (Docs/Passengers.md). The tail window lifts on a top hinge.
+- Nothing crosses the rear arch (the seam strip, rubber and swage stop at its top or at the door).
+- Tail lamps sit on a lamp plate bolted to a rear corner panel (`TAIL_X`, `LAMP_X`); the tailgate is narrower.
+- The filler stands 6 cm out on a neck with a flange and stay (`filler_neck`); works.json `filler` moved with it.
+- A quarter-light triangle fills the gap between the screen post and the door window (`quarter_light`).
+- Mirrors on the scuttle's side by the sill (`MIRROR_C`), rectangular; tyres 25 cm wide (`TYRE_W`).
+- Glow plugs lowered under the shut bonnet (Tools/vehicles/bonnet_clearance.py now checks plugs too).
+- Side carriers lowered onto the body below the windows (`Tools/vehicles/rebuild/wayfarer_bars.py`), towing
+  rings hung from their lugs behind the bumper face (`wayfarer_rings.py`; the bumper's own eyes in
+  `detail_bumper`): `fixed` and `fixtures` can't be made again, so both edit those meshes in place.
+- Tank gauze behind the tank on the chassis (Tools/vehicles/blender/engine_parts.py `GAUZE_AT`,
+  `--only tankGauze,fuelLine`).
+
 ## Not yet
 
 The upgrade tyres (road, all-terrain, mud, chains, twin rears) are still the old meshes, refined.

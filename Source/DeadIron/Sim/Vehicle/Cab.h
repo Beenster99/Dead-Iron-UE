@@ -53,6 +53,10 @@ struct CabSeat
 	// "rearSeats": the Scout and the Wayfarer carry the whole crew; the person, 3 Dec 2026: "We need to be
 	// able to all ride in the Scout and the Kintail and have two players in all other trucks").
 	std::vector<V3> Riders;
+	// Her back doors' middle along her (design z; cabs.json "rearDoorZ"), 0 for a kind with none: the Wayfarer's
+	// two back doors open on hinges and F beside one takes the back seat on that side (the person, 15 Dec 2026:
+	// "The rear passenger doors should work and I should be able to sit in the back seats").
+	double RearDoorZ = 0.0;
 	CabWheel Wheel;   // (the player's hands hold it: Sim/Avatar/CabHands)
 	std::vector<CabControl> Controls;
 	const CabControl* Find(const std::string& Id) const;

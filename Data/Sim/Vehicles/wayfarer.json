@@ -27,7 +27,7 @@
  "trailer": null,
  "wheel": {
   "radius": 0.4,
-  "width": 0.21,
+  "width": 0.25,
   "inertia": 2.4
  },
  "suspension": {

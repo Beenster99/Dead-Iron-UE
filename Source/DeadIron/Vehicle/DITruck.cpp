@@ -1845,9 +1845,44 @@ FVector ADITruck::RiderEyeWorld(int32 I) const
 bool ADITruck::NearPassengerDoor(const FVector& At) const
 {
 	if (!SimPtr || IsTrailer() || RiderSeats() == 0) return false;
-	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
-	const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(-Door.x, 0.0, Door.z)));
+	const FVector DoorAt = PassengerDoorPoint();
 	return FVector::Dist2D(DoorAt, At) < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0;
+}
+
+FVector ADITruck::PassengerDoorPoint() const
+{
+	if (!SimPtr) return GetActorLocation();
+	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
+	return GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(-Door.x, 0.0, Door.z)));
+}
+
+V3 ADITruck::RearDoorDesign(int32 I) const
+{
+	const DeadIronSim::CabSeat* S = Seat();
+	if (!SimPtr || !S || I < 1 || I >= int32(S->Riders.size()) || S->RearDoorZ == 0.0) return DoorDesign();
+	// Her driver's door's distance out, on the seat's side, level with the middle of her back doors.
+	const V3 D = DoorDesign();
+	return V3(S->Riders[size_t(I)].x < 0.0 ? D.x : -D.x, D.y, S->RearDoorZ);
+}
+
+int32 ADITruck::NearRearDoor(const FVector& At, double& OutDist) const
+{
+	OutDist = TNumericLimits<double>::Max();
+	const DeadIronSim::CabSeat* S = IsTrailer() ? nullptr : Seat();
+	if (!SimPtr || !S || S->RearDoorZ == 0.0) return -1;
+	int32 Best = -1;
+	for (int32 I = 1; I < int32(S->Riders.size()); ++I)
+	{
+		const V3 Door = RearDoorDesign(I) - SimPtr->Kit().Com;
+		const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Door.x, 0.0, Door.z)));
+		const double D = FVector::Dist2D(DoorAt, At);
+		if (D < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0 && D < OutDist)
+		{
+			OutDist = D;
+			Best = I;
+		}
+	}
+	return Best;
 }
 
 bool ADITruck::HostRide(APawn* Walker, int32 I)
@@ -1880,11 +1915,14 @@ void ADITruck::HostUnride(APawn* Walker, bool bOut)
 	FVector At = FVector::ZeroVector;
 	if (bOut)
 	{
-		// Out at the door on her side the seat is (a back seat's by its front one's), on the ground.
+		// Out at the door on her side the seat is (a back seat's by its front one's, or at its own back door
+		// on a kind that has them: the Wayfarer's), on the ground.
 		const DeadIronSim::CabSeat* S = Seat();
 		const bool bLeft = S && I < int32(S->Riders.size()) && S->Riders[size_t(I)].x < 0.0;
 		V3 Door = State && SimPtr ? SimPtr->DesignToWorld(*State, DoorDesign()) : DITruckFrame::FromUnreal(GetActorLocation());
-		if (!bLeft && State && SimPtr)
+		if (S && I >= 1 && S->RearDoorZ != 0.0 && State && SimPtr)
+			Door = SimPtr->DesignToWorld(*State, RearDoorDesign(I));
+		else if (!bLeft && State && SimPtr)
 		{
 			const V3 D = DoorDesign();
 			Door = SimPtr->DesignToWorld(*State, V3(-D.x, D.y, D.z));
