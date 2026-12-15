@@ -169,7 +169,7 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 				return;
 			}
 			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: Wheel0 nuts undone (her Z %.1f, %s, jack up %.0f cm, wheel 0 %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"),
-				Td->JackLift(0) * 100.f : -1.f, T->SimState() && !T->SimState()->Wheels.empty() && T->SimState()->Wheels[0].Contact ? TEXT("on the ground") : TEXT("hanging"));
+				Td->JackLift(0) * 100.f, T->SimState() && !T->SimState()->Wheels.empty() && T->SimState()->Wheels[0].Contact ? TEXT("on the ground") : TEXT("hanging"));
 		}
 		KickAt = In;
 		return;
