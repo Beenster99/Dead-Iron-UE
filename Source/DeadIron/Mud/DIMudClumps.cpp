@@ -285,15 +285,19 @@ void FDIMudClumps::TreadFit(const ADITruck* Truck, int32& Lumps, int32& Off) con
 		const UInstancedStaticMeshComponent* C = L->Treads[I].Get();
 		if (!C || !C->IsVisible()) continue;
 		const FDIDrawnWheel& W = Wh[I];
-		const FVector Fwd = W.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
-		const FVector Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
+		// Measure in the ring's own frame (origin = mesh centre, X = axle), in
+		// world units, so a wheel mesh set off its hub doesn't count as "off"
+		// but a ring squashed by the wheel's scale still does.
+		const FTransform CT = C->GetComponentTransform();
+		const FVector Origin = CT.GetLocation();
+		const FVector Axle = CT.GetUnitAxis(EAxis::X);
 		const double R = L->TreadSize.IsValidIndex(I) && L->TreadSize[I].X > 0.0 ? L->TreadSize[I].X : W.Radius * 100.0;
 		const double Half = 0.5 * (L->TreadSize.IsValidIndex(I) && L->TreadSize[I].Y > 0.0 ? L->TreadSize[I].Y : W.Width * 100.0);
 		for (int32 K = 0; K < C->GetInstanceCount(); ++K)
 		{
 			FTransform T;
 			if (!C->GetInstanceTransform(K, T, true)) continue;
-			const FVector D = T.GetLocation() - W.Hub;
+			const FVector D = T.GetLocation() - Origin;
 			const double Along = FVector::DotProduct(D, Axle);
 			const double Round = (D - Axle * Along).Size();
 			++Lumps;
