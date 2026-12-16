@@ -69,8 +69,20 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 	if (!Truck || !Ready()) return;
 	const FTransform R = RootFrame(Truck);
 	const double HeightM = Truck->DesignFrame().InverseTransformPosition(At).Z / 100.0;
-	Model.Add(uint64(Truck->GetUniqueID()), WheelNo, ToV3(R.InverseTransformPosition(At)), ToV3(R.InverseTransformVectorNoScale(Normal.GetSafeNormal(1e-3, -FVector::UpVector))),
-		SizeCm, HeightM);
+	const FVector N = Normal.GetSafeNormal(1e-3, -FVector::UpVector);
+	Model.Add(uint64(Truck->GetUniqueID()), WheelNo, ToV3(R.InverseTransformPosition(At)), ToV3(R.InverseTransformVectorNoScale(N)), SizeCm, HeightM);
+	// (A strike stands for a spray of clods, not one: they land round it on the same face too, so the arch lines with
+	// mud rather than holding a few lumps you can count (the person, 16 Dec 2026: "VERY muddy in the wheel arches";
+	// round 32: 50-100 lumps a truck). A few more round it in the face's plane, a hand's width off, a little smaller.)
+	const FVector T1 = FVector::CrossProduct(N, FMath::Abs(N.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
+	const FVector T2 = FVector::CrossProduct(N, T1);
+	for (int32 K = 0; K < 3; ++K)
+	{
+		const double A = FMath::FRand() * 2.0 * PI, D = FMath::FRandRange(10.0, 18.0);
+		const FVector P = At + (T1 * FMath::Cos(A) + T2 * FMath::Sin(A)) * D;
+		Model.Add(uint64(Truck->GetUniqueID()), WheelNo, ToV3(R.InverseTransformPosition(P)), ToV3(R.InverseTransformVectorNoScale(N)), SizeCm * 0.8,
+			Truck->DesignFrame().InverseTransformPosition(P).Z / 100.0);
+	}
 	LumpsOf(Truck).bDirty = true;
 	++Strikes;
 }
@@ -208,8 +220,12 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			// (Only a tyre's own: a mesh much off her spec's size is something else, keep the spec.)
 			if (Rad > 0.7 * Size.X && Rad < 1.4 * Size.X)
 			{
-				Size = FVector2D(Rad, FMath::Clamp(2.0 * Half[Ax], 0.5 * Size.Y, 1.6 * Size.Y));
-				Centre = MT.TransformPosition(Local.Origin);
+				// (Round across from the mesh's middle, but along the axle at her hub and as wide as her spec's tyre:
+				// a wheel mesh's bounds take in its drum and hub inboard of the tyre, and rounds 31-32 laid a string of
+				// beads past the tyre's inner shoulder.)
+				const FVector Mid = MT.TransformPosition(Local.Origin);
+				Size = FVector2D(Rad, Size.Y);
+				Centre = Mid + Axle * FVector::DotProduct(Wheel.Hub - Mid, Axle);
 			}
 		}
 		L.TreadSize[I] = Size;
