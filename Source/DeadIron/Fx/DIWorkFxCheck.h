@@ -10,8 +10,8 @@
 //     workfx:oilwet         the oil can sprayed on a rusty Ranger wing laid on the ground (Leak/DIOilSpots, as
 //                           Kit/DIOilSquirt does) wets it as real oil does: measured off the screen (sRGB undone,
 //                           fixed exposure) under a lamp placed where the eye sees its reflection, the spot (aimed at the rustiest
-//                           patch in view) has a median at most OilDarkWant of the dry rust's, and its brightest glint at least
-//                           OilGlossWant times the dry rust's (the person, 16 Dec 2026: "oil is hard to see
+//                           patch in view) has a median at most OilDarkWant of the dry rust's, and the glint the lamp adds at least
+//                           OilGlossWant times what it adds on dry rust (the person, 16 Dec 2026: "oil is hard to see
 //                           against rust"). Saved/Screenshots/workfx_oilwet_dry.png and _wet.png.
 // Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why"; "DI TEST PASS workfx" at the end. Then it quits.
 #pragma once
@@ -92,6 +92,7 @@ private:
 	TArray<FColor> Got;
 	FIntPoint GotSize = FIntPoint::ZeroValue;
 	bool bGot = false;
+	TArray<double> Unlit;     // the last lamp-off picture's disc
 	FIntPoint SpotPx = FIntPoint::ZeroValue;   // where on the screen the oil goes and is measured
 	static double Mean(const TArray<float>& T);
 };

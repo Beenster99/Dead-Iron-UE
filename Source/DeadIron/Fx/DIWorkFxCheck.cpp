@@ -349,7 +349,7 @@ void ADIWorkFxCheck::Judge(const FCase& C)
 		// (The look judged first, whatever the frame rate: the frame rate is judged after it.)
 		if (bWingFailed || DryMean <= 0 || WetMean < 0) return Fail(Step, TEXT("couldn't lay the rusty wing or measure it (see the lines above)"));
 		const double Dark = WetMean / DryMean, Gloss = WetPeak / FMath::Max(DryPeak, 1e-6);
-		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: dry rust median %.4f peak %.4f; oiled median %.4f peak %.4f (%.2f as bright, glint x%.2f)"), DryMean, DryPeak, WetMean, WetPeak, Dark, Gloss);
+		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: dry rust median %.4f, lamp's glint %.4f; oiled median %.4f, glint %.4f (%.2f as bright, glint x%.2f)"), DryMean, DryPeak, WetMean, WetPeak, Dark, Gloss);
 		if (Dark > OilDarkWant) return Fail(Step, FString::Printf(TEXT("oiled rust is %.2f as bright as dry (at most %.2f wanted): it doesn't read as wet"), Dark, OilDarkWant));
 		if (Gloss < OilGlossWant) return Fail(Step, FString::Printf(TEXT("the lamp's glint on the oil is only x%.2f the dry rust's (x%.1f wanted): no sheen"), Gloss, OilGlossWant));
 		Pass(FString::Printf(TEXT("workfx:oilwet:look (oiled rust %.2f as bright as dry, glint x%.1f; workfx_oilwet_dry.png, _wet.png)"), Dark, Gloss));
@@ -415,7 +415,7 @@ bool ADIWorkFxCheck::LayWing()
 		Glint->RegisterComponent();
 	}
 	Glint->SetIntensityUnits(ELightUnits::Lumens);
-	Glint->SetIntensity(1200.f);
+	Glint->SetIntensity(20000.f);   // (a strong shop lamp close by)
 	// (A shop lamp's size, not a point: its reflection in a glossy film is a patch, not a pinpoint the rust's
 	// relief can scatter off the spot: 16 Dec, one run's glint missed it.)
 	Glint->SetSourceRadius(10.f);
@@ -538,26 +538,38 @@ bool ADIWorkFxCheck::Measure(const TArray<FColor>& Raw, FIntPoint Size, double& 
 			}
 		}
 	}
-	// Brightness round the spot: the median (the wet rust's darkness; a glint is a few pixels) and the 98th
-	// centile (the glint), in a disc round it. The dry ones from the dry picture, there.
+	// Brightness round the spot, in a disc round it: lamp off, the median (the wet rust's darkness); lamp on,
+	// the 98th centile of the light the lamp adds (its glint). The dry ones from the dry picture, there.
 	// (About 1 cm across on the wing, whatever the view's width: well inside the spot.)
 	const int32 R = FMath::Max(20, Size.X / 40);
-	auto Stats = [&](const TArray<FColor>& Img, double& Med, double& Peak)
+	// The disc's pixels in a fixed order: the lamp-off picture's kept, so the lamp-on one is judged by what the
+	// lamp ADDS (the sun outdoors at 11:00 is a thousand times the lamp: 16 Dec, it swamped the glint).
+	TArray<double> Lum;
+	for (int32 Y = -R; Y <= R; ++Y)
+		for (int32 X = -R; X <= R; ++X)
+		{
+			if (X * X + Y * Y > R * R) continue;
+			const int32 Px = FMath::Clamp(SpotPx.X + X, 0, Size.X - 1), Py = FMath::Clamp(SpotPx.Y + Y, 0, Size.Y - 1);
+			const FLinearColor C = FLinearColor::FromSRGBColor(Raw[Py * Size.X + Px]);
+			Lum.Add(0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B);
+		}
+	const bool bLit = FCString::Strstr(Shot, TEXT("_lit")) != nullptr;
+	if (!bLit)
 	{
-		TArray<double> Lum;
-		for (int32 Y = -R; Y <= R; ++Y)
-			for (int32 X = -R; X <= R; ++X)
-			{
-				if (X * X + Y * Y > R * R) continue;
-				const int32 Px = FMath::Clamp(SpotPx.X + X, 0, Size.X - 1), Py = FMath::Clamp(SpotPx.Y + Y, 0, Size.Y - 1);
-				const FLinearColor C = FLinearColor::FromSRGBColor(Img[Py * Size.X + Px]);
-				Lum.Add(0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B);
-			}
-		Lum.Sort();
-		Med = Lum[Lum.Num() / 2];
-		Peak = Lum[FMath::Min(Lum.Num() - 1, int32(Lum.Num() * 0.98))];
-	};
-	Stats(Raw, OutMean, OutPeak);
+		Unlit = Lum;
+		TArray<double> Sorted = Lum;
+		Sorted.Sort();
+		OutMean = Sorted[Sorted.Num() / 2];
+		OutPeak = Sorted[FMath::Min(Sorted.Num() - 1, int32(Sorted.Num() * 0.98))];
+	}
+	else
+	{
+		TArray<double> Added;
+		for (int32 I = 0; I < Lum.Num(); ++I) Added.Add(FMath::Max(0.0, Lum[I] - (Unlit.IsValidIndex(I) ? Unlit[I] : 0.0)));
+		Added.Sort();
+		OutMean = Added[Added.Num() / 2];
+		OutPeak = FMath::Max(Added[FMath::Min(Added.Num() - 1, int32(Added.Num() * 0.98))], 1e-4);
+	}
 	// (A picture of what was measured: 256 px round the spot as the screen showed it.)
 	TArray<FColor> Pic;
 	Pic.Reserve(256 * 256);
