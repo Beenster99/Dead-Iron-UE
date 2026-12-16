@@ -51,7 +51,7 @@ temperature, size (soft shadows), reach, its ray-traced shadow and its light in 
 | `led_flood`, `led_bar` | the tripod light's two heads, the under-light | 1,200 / 780 cd | 30 W LED flood and opal LED bar data sheets |
 | `dome_pendant` | the shed's six roof lamps (12,500 lm each) | 7,400 cd | aluminium high-bay reflector |
 | `fluorescent_batten`, `area_flood` | better-lamps tubes, yard floodlights | 1,700 / 24,100 cd | open twin batten, asymmetric area flood |
-| `bulkhead`, `cab_festoon`, `torch` | the pit lamps, the cab lamp, the hand torch | 112 / 32 / 4,500 cd | opal bulkhead, festoon, ANSI FL1 torch |
+| `bulkhead`, `cab_festoon`, `torch` | the pit lamps, the cab lamp, the hand torch | 112 / 32 / 1,100 cd | opal bulkhead, festoon, ANSI FL1 wide-beam torch (26 degree beam since 0.16.0: the 10 degree spot was too narrow) |
 
 A profile's 0 degree vertical angle is the light's own direction (Unreal's `IESLightProfile.ush`). A dipped
 beam is stored turned 8 degrees down (`aimDown`) so its cut-off isn't on the axis; the game turns the light
