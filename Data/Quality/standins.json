@@ -23,6 +23,7 @@
     "Upgrades/DIRollerDoor.cpp":        {"kind": "fallback", "owner": "", "why": "boxes only if the slat and drum aren't imported"},
     "Workshop/DIEngineCrane.cpp":       {"kind": "fallback", "owner": "", "why": "Placeholder() only if the crane isn't imported"},
     "Washer/DIPressureWasher.cpp":      {"kind": "fallback", "owner": "", "why": "a rod only if the lance isn't imported"},
+    "Cargo/DIStrapLook.cpp":            {"kind": "fallback", "owner": "", "why": "a ratchet strap's webbing is the cube flattened, in the plain material, only if SM_Rope_Webbing or its canvas material isn't in the build (logged): a strap is never left undrawn (0.18.0 playtest)"},
     "Physics/DIRope.cpp":               {"kind": "fallback", "owner": "", "why": "a rope's pieces are the cylinder only if its model in /Game/Physics/Ropes isn't imported (logged)"}
   }
 }
