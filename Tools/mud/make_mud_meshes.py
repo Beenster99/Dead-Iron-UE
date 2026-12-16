@@ -193,14 +193,32 @@ def main():
     # tyre starts to resemble a slick tyre"). A hoop round the X axis, 100 cm across and 100 cm wide, its shoulders
     # rolled in and its face slumped in broad, low swells; open inside (hidden in the tyre). Drawn at the mud's level:
     # under the lugs' tops only the grooves show it, over them a slick of mud.
-    round_n, across_n = 128, 14
+    # (Rough, crumbly field mud, not a smooth mousse: the person, 16 Dec 2026, "too smooth a surface ... less like
+    # chocolate mousse", their picture a tractor tread packed with crumbly mud. Crumbs and clods over the swells.)
+    round_n, across_n = 320, 30
+
+    def hash3(i, j, k):
+        return (math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453) % 1.0
+
+    def vnoise(x, y, z):
+        i, j, k = math.floor(x), math.floor(y), math.floor(z)
+        fx, fy, fz = x - i, y - j, z - k
+        fx, fy, fz = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy), fz * fz * (3 - 2 * fz)
+        def l(a, b, t):
+            return a + (b - a) * t
+        return l(l(l(hash3(i, j, k), hash3(i + 1, j, k), fx), l(hash3(i, j + 1, k), hash3(i + 1, j + 1, k), fx), fy),
+                 l(l(hash3(i, j, k + 1), hash3(i + 1, j, k + 1), fx), l(hash3(i, j + 1, k + 1), hash3(i + 1, j + 1, k + 1), fx), fy), fz)
+
     v, f = [], []
     for a in range(round_n):
         t = 2.0 * math.pi * a / round_n
         for b in range(across_n + 1):
             x = -50.0 + 100.0 * b / across_n
             swell = 0.010 * math.sin(3.0 * t + 0.04 * x) + 0.006 * math.sin(7.0 * t - 0.09 * x + 1.3) + 0.004 * math.sin(13.0 * t + 0.2 * x + 0.4)
-            r = 50.0 * (1.0 + swell) - 0.11 * max(0.0, abs(x) - 36.0) ** 2
+            p = (x, 50.0 * math.sin(t), 50.0 * math.cos(t))
+            # (clods 6-10 cm, crumbs 2-3 cm, in the hoop's own cm: about two thirds of that on a tyre)
+            rough = 0.9 * (vnoise(p[0] * 0.12, p[1] * 0.12, p[2] * 0.12) - 0.5) + 0.45 * (vnoise(p[0] * 0.4 + 7, p[1] * 0.4, p[2] * 0.4) - 0.5) + 0.25 * (vnoise(p[0] * 1.1, p[1] * 1.1 + 3, p[2] * 1.1) - 0.5)
+            r = 50.0 * (1.0 + swell) + 1.6 * rough - 0.11 * max(0.0, abs(x) - 40.0) ** 2
             v.append((x, r * math.sin(t), r * math.cos(t)))
     for a in range(round_n):
         a2 = (a + 1) % round_n

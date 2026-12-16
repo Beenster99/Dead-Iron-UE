@@ -33,4 +33,26 @@ float3 col = lerp(wetCol, dryCol, dry);
 col = lerp(col, float3(0.05, 0.04, 0.026), step(0.97, grit) * 0.5); // (grit; round 35's pale straw specks read as spotted stone)
 col = lerp(col, col * 0.6, step(grit, 0.05));                      // (stones)
 float rough = lerp(lerp(0.5, 0.7, n), 0.92, dry); // (wet patches glint: wet mud, not stone)
+// What a field's mud carries (the person, 16 Dec 2026: "less like chocolate mousse - more grass, stones and dirt into
+// the mud", and their picture: a tractor's tread packed with crumbly grey-brown field mud). Fine dirt crumbs lighter
+// and duller than the wet clay round them, small stones, and bits of grass and straw pressed in.
+float3 c3 = floor(P * 0.55 + R * 11.0);
+float hs = frac(sin(dot(c3, float3(17.13, 61.7, 23.9))) * 24634.63);
+float3 inCell = frac(P * 0.55 + R * 11.0) - 0.5;
+// (dirt crumbs: a third of the cells, in lumpy patches)
+float crumb = step(0.62, hs) * step(0.42, n);
+col = lerp(col, float3(0.085, 0.066, 0.045) * lerp(0.8, 1.15, frac(hs * 7.1)), crumb * 0.75);
+rough = lerp(rough, 0.95, crumb);
+// (stones: one cell in twelve holds one, 4-9 mm, grey and a little glossy)
+float stoneR = lerp(0.18, 0.34, frac(hs * 13.7));
+float stone = step(0.92, frac(hs * 3.3)) * (1.0 - smoothstep(stoneR - 0.04, stoneR, length(inCell)));
+col = lerp(col, float3(0.11, 0.105, 0.095) * lerp(0.7, 1.2, frac(hs * 5.9)), stone);
+rough = lerp(rough, 0.45, stone);
+// (grass and straw: thin bent blades across a cell, pale yellow-green to straw)
+float3 bd = normalize(float3(frac(hs * 3.1) - 0.5, frac(hs * 5.3) - 0.5, frac(hs * 9.7) - 0.5) + 0.001);
+float along = dot(inCell, bd);
+float across = length(inCell - bd * along);
+float blade = step(0.88, frac(hs * 21.1)) * (1.0 - smoothstep(0.035, 0.06, across)) * step(abs(along), 0.45);
+col = lerp(col, lerp(float3(0.07, 0.075, 0.025), float3(0.16, 0.13, 0.06), frac(hs * 2.7)), blade);
+rough = lerp(rough, 0.6, blade);
 return float4(col, rough);

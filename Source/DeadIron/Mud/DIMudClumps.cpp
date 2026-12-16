@@ -78,7 +78,18 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 		Truck->GetComponents<UStaticMeshComponent>(CabMeshes);
 		for (const UStaticMeshComponent* C : CabMeshes)
 		{
-			if (C && C->IsVisible() && C->ComponentHasTag(FName(TEXT("DIMudCab"))) && C->Bounds.GetBox().ExpandBy(5.0).IsInside(At)) return;
+			// (Inside the fixture's own box, not its bounds in the world: a cab's fixtures' world box, turned with
+			// her, took in her front arches, and round 40's arches built no mud under them.)
+			if (!C || !C->IsVisible() || !C->GetStaticMesh() || !C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
+			const FTransform CT = C->GetComponentTransform();
+			const FVector Sc = CT.GetScale3D().GetAbs().ComponentMax(FVector(1e-3));
+			const FBox LB = C->GetStaticMesh()->GetBoundingBox();
+			const FVector Off = (CT.InverseTransformPosition(At) - LB.GetCenter()) * Sc, Half = LB.GetExtent() * Sc;
+			if (FMath::Abs(Off.X) < Half.X + 2.0 && FMath::Abs(Off.Y) < Half.Y + 2.0 && FMath::Abs(Off.Z) < Half.Z + 2.0)
+			{
+				++CabSkipped;
+				return;
+			}
 		}
 	}
 	const FTransform R = RootFrame(Truck);
@@ -111,6 +122,7 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 	}
 	LumpsOf(Truck).bDirty = true;
 	++Strikes;
+	if (Truck->Wheels().IsValidIndex(WheelNo - 1) && FVector::DotProduct(At - Truck->Wheels()[WheelNo - 1].Hub, FVector::UpVector) > 10.0) ++RoofStrikes;
 }
 
 void FDIMudClumps::WashTruck(const ADITruck* Truck, double LoM, double HiM, double Keep)
@@ -140,6 +152,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 	const uint64 Id = uint64(T->GetUniqueID());
 	const FTransform RF = RootFrame(T);
 	const TArray<FDIDrawnWheel>& Wh = T->Wheels();
+	OffParts = 0; // (as last drawn)
 	// (Her parts a pat can lie on: drawn, not a wheel, not her cab's, not our own mud.)
 	TInlineComponentArray<UStaticMeshComponent*> Parts;
 	{
@@ -187,7 +200,11 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				for (int32 Ax = 0; Ax < 3; ++Ax)
 					if (FMath::Abs(NL[Ax]) < 0.7) Room = FMath::Min(Room, Half[Ax] - FMath::Abs(Off[Ax]));
 			}
-			if (Room < 0.0 && BestVol > 1e29) continue; // (on no part: drawn nowhere)
+			if (BestVol > 1e29) // (on no part: drawn nowhere)
+			{
+				++OffParts;
+				continue;
+			}
 			Wide = FMath::Min(Wide, 2.0 * FMath::Max(1.5, Room) + 3.0);
 		}
 		double ThickCm = FMath::Clamp(0.9 * Vol / (Wide * Wide), 0.6, 0.6 * Wide);
@@ -317,10 +334,10 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// when wet". (Si-Beast round 37b: tiles of the lump meshes still read as a string of pebbles, one per gap.)
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
 	// (Its face, not its rounded shoulders: rounds 31-33's mud past the shoulders stood out as a string of beads.)
-	const double Rcm = TS.X, Wcm = TS.Y * 0.7; // (round 39: at 0.85 the Gunner's stood out past its inner wall)
+	const double Rcm = TS.X, Wcm = TS.Y * 0.95; // (the whole tread: the person, 16 Dec 2026, "should go to the extent of the tread itself")
 	const double Depth = FMath::Clamp(0.1 * Rcm, 2.0, 7.0); // (its lugs' depth)
 	// (Wet, past full, more over the lugs: a lug's depth and more of mud, smooth, no tread left to see.)
-	const double Level = Depth * 1.03 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
+	const double Level = Depth * 0.97 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
 	TArray<FTransform> Each;
 	int32 Shown = 0;
 	if (Level > 0.3 && Band.IsValid())
@@ -428,7 +445,7 @@ FString FDIMudClumps::Describe() const
 		B = FMath::Max(B, K.SizeCm);
 	}
 	for (const auto& It : Count) ByWheel += FString::Printf(TEXT(" w%d %d (biggest %.0f cm)"), It.Key, It.Value, Biggest.FindRef(It.Key));
-	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d grown on),%s; %d treads packed with a band of mud%s"), ArchLumps(), Strikes, Model.Grown(),
+	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d above the hubs, %d kept out of cabs; %d pats on no part) (%d grown on),%s; %d treads packed with a band of mud%s"), ArchLumps(), Strikes, RoofStrikes, CabSkipped, OffParts, Model.Grown(),
 		ByWheel.IsEmpty() ? TEXT(" none by wheel") : *ByWheel, TreadLumps(), Ready() ? (Band.IsValid() ? TEXT("") : TEXT(", NO SM_MudBand")) : TEXT(", NO SM_MudGlob meshes"));
 }
 
