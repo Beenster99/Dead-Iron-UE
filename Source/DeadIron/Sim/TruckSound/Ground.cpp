@@ -71,6 +71,7 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 		Length.assign(N, 0);
 		Contact.assign(N, true);
 		Air.assign(N, 0);
+		AirDrop.assign(N, 0);
 		Share.assign(N, 0);
 		for (size_t i = 0; i < N; i++)
 		{
@@ -100,6 +101,8 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 		const double Comp = (Length[i] - Len) / Step;
 		Work += std::fabs(Comp);
 		if (!W.bContact) Air[i] += Dt;
+		// (The fastest its hub came down while it was off the ground, and as it touched.)
+		if (!W.bContact || !Contact[i]) AirDrop[i] = std::max(AirDrop[i], W.Drop);
 		const double Aired = Air[i];
 		const double Sh = Share[i];
 		const bool bOnStop = Len <= T.MinLength + K::HitStop;
@@ -108,7 +111,8 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 		{
 			if (W.bContact && !Contact[i] && Aired >= K::HitAir)
 			{
-				const double V = std::max(Comp, 9.81 * std::min(Aired, 0.8) * 0.5);
+				const double Fell = 9.81 * std::min(Aired, 0.8) * 0.5;
+				const double V = std::max(Comp, T.bHubSpeed ? std::min(AirDrop[i], 2.0 * Fell) : Fell);
 				if (V > K::HitFrom && May(EBlow::Landing)) Out.Blows.push_back({EBlow::Landing, Loud(V) * (bOnStop ? 1.25 : 1), int(i)});
 			}
 			else if (W.bContact && Comp > K::HitFrom && bOnStop)
@@ -143,7 +147,7 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 			OnR += W.bContact ? W.Load : 0;
 			StandR += Sh;
 		}
-		if (W.bContact) Air[i] = 0;
+		if (W.bContact) Air[i] = 0, AirDrop[i] = 0;
 		Length[i] = Len;
 		Contact[i] = W.bContact;
 		Share[i] = Sh + (W.Load - Sh) * std::min(1.0, Dt / 1.2);

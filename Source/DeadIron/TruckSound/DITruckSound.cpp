@@ -491,6 +491,13 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		W.Load = bHost ? St->Wheels[i].Load : (W.bContact ? 50000.0 * FMath::Max(0.0, In.MaxLength - W.Length) : 0.0);
 		In.Wheels.push_back(W);
 	}
+	// How fast each hub came down since the last frame: a wheel lands as hard as it came down, so a wheel
+	// hanging at the ground (her up on her own legs) touching again is no bang.
+	In.bHubSpeed = Dt > 0.f && Drawn.Num() == In.Wheels.Num() && LastHubZ.Num() == Drawn.Num();
+	for (int32 i = 0; i < In.Wheels.Num() && In.bHubSpeed; i++)
+		In.Wheels[i].Drop = FMath::Clamp((LastHubZ[i] - Drawn[i].Hub.Z) / 100.0 / Dt, -20.0, 20.0);
+	LastHubZ.SetNum(Drawn.Num());
+	for (int32 i = 0; i < Drawn.Num(); i++) LastHubZ[i] = Drawn[i].Hub.Z;
 	In.Speed = Snap.Speed;
 	In.Side = FVector::DotProduct(FVector(Snap.Vel), T->GetActorRightVector()) / 100.0;
 	In.Torque = St ? St->Engine.Torque : 0.0;
