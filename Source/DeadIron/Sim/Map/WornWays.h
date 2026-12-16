@@ -100,7 +100,9 @@ private:
 	double Profile(const FWay& W, const FSeg& S, double Along, double Across, double X, double Z, int Wet, double ArcSum = 0) const;
 	// A pass's line across its way at S (m from the way's middle) and the way it leans (d line / d s).
 	double PassLine(const FWay& W, int V, double S, double* Slope = nullptr) const;
-	// How deep a pass pressed along at S (its own depth, varying).
+	// How much deeper the traffic sank at S: 1 on firm ground, to 2.4 on the way's soft stretches.
+	static double SoftPatch(const FWay& W, double S);
+	// How deep a pass pressed along at S (its own depth, varying, and the soft stretches').
 	double PassDepth(const FWay& W, int V, double S) const;
 	// The turns' pressing at (x, z): their prints' sum (as FPass depths) and the mud they pushed up beside them.
 	void ArcPress(double X, double Z, double& Sum, double& Lip) const;
