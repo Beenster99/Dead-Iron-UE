@@ -15,6 +15,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "Ground/WornGround.h"
+
 namespace DeadIronSim
 {
 struct FWetTracksConfig
@@ -72,22 +74,38 @@ public:
 	// The raw texel (Amount, Laid) for the upload.
 	float AmountAt(int Tx, int Ty) const { return Amount[Ty * Cfg.Size + Tx]; }
 	float LaidAt(int Tx, int Ty) const { return Laid[Ty * Cfg.Size + Tx]; }
-	// Tread marks (Docs/Ground.md): the way (unit x, z) the last tyre rolled over a texel; 0, 0 if none has.
-	// Laid by every tyre in contact, wet or dry; the ground's material draws its lugs where the rut is pressed.
-	float HeadXAt(int Tx, int Ty) const { return Heading[2 * (size_t(Ty) * Cfg.Size + Tx)]; }
-	float HeadZAt(int Tx, int Ty) const { return Heading[2 * (size_t(Ty) * Cfg.Size + Tx) + 1]; }
+	// Tread marks (Docs/Ground.md "Worn ways"): up to two tyre prints a texel, as codes (PrintCode), the top
+	// (latest) in slot 0; 0 for none. A live tyre (laid by every tyre in contact, wet or dry, drawn where the rut
+	// is pressed) covers the whole texel; the ways' old prints (WornGround.h PrintsAt, laid in every cell as it
+	// comes into the window) carry their own edges, so two crossing tracks both show.
+	float PrintAt(int Tx, int Ty, int Slot) const { return Prints[2 * (size_t(Ty) * Cfg.Size + Tx) + size_t(Slot)]; }
 	void Head(double X, double Z, double Half, double Hx, double Hz);
+	// The ways' old prints. Null for none. Not owned.
+	void SetWorn(const IWornGround* InWorn);
+
+	// A print's code, exact in a 32-bit float (the ground's material decodes it, Tools/ue_build_ground.py
+	// RUT_COMMON): 1 + ((((Dir * 8 + Pattern) * 64 + Off) * 64 + Half) * 4 + Deep), Dir the heading in 5 degree
+	// steps (0..71, from +x towards +z), Off the print's middle from the texel's middle along the heading's left
+	// in 2 cm steps (+31), Half its half width in cm (0: a live tyre's, the whole texel), Deep 0..3.
+	static float PrintCode(double Hx, double Hz, double OffM, double HalfM, int Pattern, int Deep);
+	struct FPrintBits
+	{
+		int Dir = 0, Pattern = 0, Off = 31, Half = 0, Deep = 0;
+	};
+	static bool DecodePrint(float Code, FPrintBits& Out);
 
 private:
 	bool Inside(int I, int J) const { return I >= Oi && I < Oi + Cfg.Size && J >= Oj && J < Oj + Cfg.Size; }
 	int Tex(int I) const { const int M = I % Cfg.Size; return M < 0 ? M + Cfg.Size : M; }
 	void Wipe(int I0, int J0, int I1, int J1);
 	void Dirty(int Tx, int Ty);
+	void Fill(int I, int J, size_t K);
+	const IWornGround* Worn = nullptr;
 
 	FWetTracksConfig Cfg;
 	int Oi = 0, Oj = 0;
 	bool bPlaced = false;
-	std::vector<float> Amount, Laid, Heading;
+	std::vector<float> Amount, Laid, Prints;
 	int Dx0 = 1, Dy0 = 1, Dx1 = 0, Dy1 = 0;
 };
 } // namespace DeadIronSim

@@ -848,11 +848,31 @@ if (sz > 0.0)
                 fanHub = U_Origin + f0.xyz;
                 float3 fd = hitAt - fanHub;
                 float fl = max(1.0, length(fd));
-                arch = fl < 1.9 * fr && fl > 1.08 * fr && fd.z > 0.1 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
+                // (Over the tyre itself, not her chassis inboard of it: within its half width and a hand of its walls
+                // along the axle. 0.18.0: 300 lumps built up on the Gunner's rails and bed floor behind her tyres, out
+                // of sight; the person saw no arch mud.)
+                float4 f1 = float4(0.0, 0.0, 0.0, 0.0);
+                float4 f2 = float4(0.0, 0.0, 0.0, 0.0);
+                Wheels.Get(fw * 7 + 1, f1);
+                Wheels.Get(fw * 7 + 2, f2);
+                float3 fax = normalize(cross(normalize(f2.xyz + float3(0.0, 0.0, 0.0001)), normalize(f1.xyz + float3(0.0, 0.0, 0.0001))) + float3(0.0, 0.0001, 0.0));
+                bool overTyre = abs(dot(fd, fax)) < max(f2.w * 0.5, 5.0) + 5.0; // (round 42: at + 12 cm, and round 44 at + 8, pats built on her arches' outer edges and sills, seen from the side; round 43, at + 3, few reached her rear arches' roofs)
+                // (Above the hub, any face looking down or back at the wheel: the arch's roof (the person, 16 Dec 2026:
+                // "driving a truck through a bog would get VERY muddy in the wheel arches, flaps and tyre treads").)
+                bool faces = dot(n, -fd / fl) > 0.55;
+                bool roof = fd.z > 0.1 * fr && (n.z < -0.35 || faces);
+                // (The roof only, not her lips and mudflaps below the hub: rounds 38-41's caked pats on her flaps stood
+                // off their edges, as their faces' edges can't be known here, while the coat's own streaks on the flaps
+                // read as one caked layer.)
+                arch = overTyre && fl < 1.9 * fr && fl > 1.08 * fr && roof && frac(st.w * 5.17) < (kind <= 1 ? 0.9 : 0.35);
                 fan = !arch && dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
             }
+            // (The arch's: told from the wheel's hub as this frame has it, not as a place in the world. The game hears it a
+            // few frames late, by when she has moved on, and round 37b's lumps hung in the air 30 cm behind her mudflaps
+            // (the person: "some of it hangs in the air behind the flaps"). Position: the hub; velocity: where it struck
+            // from the hub, whole cm, with the face's normal x 0.45 in their fractions.)
             if (arch)
-                Export.ExportParticleData(true, hitAt, -90.0 - (float)kind - min(0.95, sz * 5.0), n * 100.0, told);
+                Export.ExportParticleData(true, fanHub, -90.0 - (float)kind - min(0.95, sz * 5.0), round(hitAt - fanHub) + n * 0.45, told);
             else if (fan)
                 Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);
             else if (what == 1 && herDecal)
@@ -1034,6 +1054,10 @@ if (t0.x > 0.5 && t0.w < 0.0)
         // Thrown out of the grooves (spinning fast) or worn off on firm ground: the tread's load fell.
         c.x = lerp(c.x, target, rt.y);
     }
+    // (Its tread rolling through the mud now, carrying it fresh: wet through, as its walls are, not drying to a pale
+    // crust while it still turns in the bog. The person, 0.18.0: "why is the mud on the tread such a different colour
+    // from the tyre wall - they should be the same. Dark & wet".)
+    if (s >= 24 && s < 40 && c.x > 0.03 && loose > 0.05) c.y = max(c.y, 0.92);
     c.y *= t0.z;
     if (t0.y > 0.5) c = float4(0.0, 0.0, 0.0, 0.0);
 }

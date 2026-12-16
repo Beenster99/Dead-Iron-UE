@@ -55,6 +55,15 @@ public:
 	UDIWinchShake(const FObjectInitializer& ObjectInitializer);
 };
 
+// (V3 M8) A bent propeller shaft's buzz up through her floor: quick, mostly up and down.
+UCLASS()
+class UDIShaftShake : public UCameraShakeBase
+{
+	GENERATED_BODY()
+public:
+	UDIShaftShake(const FObjectInitializer& ObjectInitializer);
+};
+
 UCLASS()
 class UDIHandheldShake : public UCameraShakeBase
 {
@@ -82,7 +91,7 @@ public:
 	// (Tools and tests) What was added last frame: the roll (deg) and the field of view (deg), and each
 	// continuous shake's scale.
 	float LastRoll = 0.f, LastFov = 0.f;
-	float EngineScale = 0.f, RoadScale = 0.f, WinchScale = 0.f, HandheldScale = 0.f;
+	float EngineScale = 0.f, RoadScale = 0.f, WinchScale = 0.f, HandheldScale = 0.f, ShaftScale = 0.f;
 
 private:
 	UPROPERTY(Transient)
@@ -93,6 +102,8 @@ private:
 	TObjectPtr<UCameraShakeBase> Winch;
 	UPROPERTY(Transient)
 	TObjectPtr<UCameraShakeBase> Handheld;
+	UPROPERTY(Transient)
+	TObjectPtr<UCameraShakeBase> Shaft;
 	TWeakObjectPtr<ADITruck> Bound;   // the truck whose events jolt the view
 	FDelegateHandle BoundHandle;
 	float PendingJolt = 0.f;

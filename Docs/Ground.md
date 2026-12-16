@@ -335,8 +335,9 @@ already used for traffic. Not just two tracks but a number of them which have cr
 gulleys - this makes driving across them a bit more bumpy (unless its really wet)."
 
 - **What**: `Sim/Map/WornWays` builds, from a map's `features.json` ways (line, width, kind, y), a fixed function
-  of the place: four wheel lines a side (1.36 m to 2.1 m track widths) wandering on their own and merged softly
-  into two broad troughs with their own grooves (two-way roads also get fainter passing lanes), a grass crown and
+  of the place: ten vehicles' passes per way (round 2, 16 Dec), each from a class (car/Land Rover, van, lorry
+  twins, tractor, estate truck, timber lorry) with its own track width, tyre width, depth, tread pattern, line
+  and wander, so the troughs are many overlapping grooves rather than one truck's pair, with a grass crown and
   low berms on tracks, a camber on roads; deeper on soft stretches (`WaySoil`), scoured into gulleys on slopes
   (grade from the way's `y`), runnels cut slantwise across steep ways, potholes mostly in the wheel lines, and a
   fine roughness. It fades out at the edges, in the yard, onto bridge decks and in fords. Seeds are hashes of
@@ -356,7 +357,26 @@ gulleys - this makes driving across them a bit more bumpy (unless its really wet
 - **Feel** (`SimTest/Map/worn_ways_test`): a Ranger in 3rd on a worn track shakes ~3x a smooth one (vertical
   acceleration RMS), about 20% less when really wet; on a soaked way (softness 0.5) the pressed wheel lines carry
   her where a smooth soaked way bogs her (stay in the lines in the wet).
-- **Cost**: ~0.4 us a point on a way, nothing off them (bucketed segments). Not yet measured in the game.
+- **Tread** (rounds 2 and 3, 16 Dec): the person wanted ~10 vehicles with different lines and easily seen tread,
+  then sent photos (`/mnt/project-files/refs/tyre-tracks-reference*.png`): deep staggered tractor chevrons, tracks
+  over tracks, running along the road, curving and crossing only where roads join. `IWornGround::PrintsAt` gives
+  the prints over a point (heading, the print's middle line from the point, half width, pattern, lug depth, rank:
+  the later laid drawn on top). `FWetTracks` keeps two a 25 cm cell, the top first, as whole-number codes in a
+  32-bit float texture (`PrintCode`/`DecodePrint`; `PF_A32B32G32R32F`, B and A); a live tyre's code has half width
+  0 (covers its cell, drawn only where the rut is pressed) and `Wipe` puts the old prints back. `MF_GroundRuts`
+  (`Tools/ue_build_ground.py` RUT_COMMON) decodes them, cuts the tread off sharp at each tyre's sides and draws
+  six patterns (0 blocks, 1 tractor chevrons 26 cm apart, 2 straight bars, 3 road ribs, 4 a car's fine blocks,
+  5 military chevrons), the lugs pressed into the Nanite displacement 0.8 to 4.5 cm (car to tractor) times 0.25-1.9
+  along the way (value noise, ~2.5 m and ~0.8 m: the person wanted it to vary to show the road's unevenness) and
+  more in a deep trough, at most 9 cm, with sloped walls, crumbs (7 cm noise) and the mud between lugs squeezed up a
+  little; a car's and a van's fine treads mostly a scuffed band (a dot grid read machine-stamped); beyond ~8 m (camera distance: the displacement has no screen steps) only their average pressing, as
+  Nanite can't hold finer relief (fins, ripples and square pits on the first pictures). A print a crowded cell had
+  no room for is read from the nearer neighbouring cells too, with their
+  own slope in the normal (three taps in the depth node). Needs the ground/estate builders rerun on the PC.
+- **Joins**: where a way's end meets another way, each of its passes (most of them) turns onto it, either way
+  along it unless it ends there too, round its own curve (radius 4.5-12 m) and a fading lead out; off the
+  ways (a corner's verge) those prints make troughs of their own. ~960 turns on the estate.
+- **Cost**: ~0.5 us a point on a way, nothing off them (bucketed segments). Not yet measured in the game.
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 

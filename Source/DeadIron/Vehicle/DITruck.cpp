@@ -46,6 +46,7 @@
 #include "Misc/Paths.h"
 #include "DeadIron.h"
 #include "Sim/Vehicle/SimJson.h"
+#include "Sim/Vehicle/RunningGear.h"
 #include "Net/UnrealNetwork.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -1321,7 +1322,9 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		{
 			// The rubber's shader reads these (custom primitive data 0-9, Tools/ue_build_vehicle_materials.py).
 			const double Defl = TyreFlat + TyreSag;
-			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0, DeadIronLook::SectionOf(Radius, HalfWidth * 2.0));
+			// (The pressure from the drawn Flat, the sim's own drop for it: the snapshot carries no pressure.)
+			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0, DeadIronLook::SectionOf(Radius, HalfWidth * 2.0),
+				DeadIronLook::PressureOf(TyreFlat, SimPtr->Spec().Tyre.FlatDrop));
 			const FVector Axle = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(1, 0, 0).Rotated(Turn))).GetSafeNormal();
 			UStaticMeshComponent* Wm = WheelMeshes[i];
 			Wm->SetCustomPrimitiveDataVector4(0, FVector4(Down.X, Down.Y, Down.Z, Radius * 100.0));
@@ -2341,6 +2344,17 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 					(*Luff)->TryGetNumberField(TEXT("max"), R.LuffMax);
 					(*Luff)->TryGetNumberField(TEXT("rate"), R.LuffRate);
 					(*Luff)->TryGetNumberField(TEXT("rest"), R.LuffRest);
+					const TArray<TSharedPtr<FJsonValue>>* More = nullptr;
+					if ((*Luff)->TryGetArrayField(TEXT("more"), More))
+						for (const TSharedPtr<FJsonValue>& Pr : *More)
+						{
+							const TArray<TSharedPtr<FJsonValue>>* Two = nullptr;
+							const TArray<TSharedPtr<FJsonValue>>* B0 = nullptr;
+							const TArray<TSharedPtr<FJsonValue>>* B1 = nullptr;
+							if (!Pr->TryGetArray(Two) || Two->Num() != 2 || !(*Two)[0]->TryGetArray(B0) || !(*Two)[1]->TryGetArray(B1)) continue;
+							R.MoreBases.Add(GltfOf(*B0));
+							R.MoreBooms.Add(GltfOf(*B1));
+						}
 				}
 			}
 			const TSharedPtr<FJsonObject>* Rem = nullptr;
@@ -2991,6 +3005,8 @@ void ADITruck::CameraFeelFrame(float Dt)
 		const auto& E = SimPtr->Spec().Engine;
 		FeelEngine = float(DeadIronCamera::EngineShake(Snap.Rpm, E.IdleRpm, E.MaxRpm, E.Cylinders, E.Petrol, Snap.bRunning, Snap.bCranking));
 	}
+	// (V3 M8) A bent propeller shaft's vibration up through her floor, by her rear wheels' spin (where her sim runs).
+	FeelShaft = State && State->Wheels.size() > 2 ? float(DeadIronSim::RunningGear::ShaftShake(*State, State->Wheels[2].Omega)) : 0.f;
 
 	if (bCabView && Arm && Camera)
 	{

@@ -605,7 +605,8 @@ void UDIWetSubsystem::Tracks(float Dt)
 	{
 		WetTracks = MakeUnique<FWetTracks>();
 		const int32 N = WetTracks->Size();
-		TrackTex = UTexture2D::CreateTransient(N, N, PF_FloatRGBA, TEXT("WetTracks"));
+		// (32-bit floats: B and A carry two tread prints' codes each, exact only in 32 bits, FWetTracks::PrintCode.)
+		TrackTex = UTexture2D::CreateTransient(N, N, PF_A32B32G32R32F, TEXT("WetTracks"));
 		TrackTex->AddressX = TA_Wrap;
 		TrackTex->AddressY = TA_Wrap;
 		TrackTex->Filter = TF_Bilinear;
@@ -627,6 +628,12 @@ void UDIWetSubsystem::Tracks(float Dt)
 			Ground->SetWetTexture(TrackTex);
 			bTexRegistered = true;
 		}
+	if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this))
+		if (Ground->Map().Worn() != WornSet)
+		{
+			WornSet = Ground->Map().Worn();
+			WetTracks->SetWorn(WornSet);
+		}
 	WetTracks->Follow(SimX(Eye), SimZ(Eye));
 	const double Now = ClockHour(), Dry = DryRate();
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
@@ -646,20 +653,20 @@ void UDIWetSubsystem::Tracks(float Dt)
 	int32 X0, Y0, X1, Y1;
 	if (!WetTracks->TakeDirty(X0, Y0, X1, Y1)) return;
 	const int32 W = X1 - X0 + 1, H = Y1 - Y0 + 1;
-	FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(W * H * 4 * sizeof(FFloat16)));
+	float* Texels = static_cast<float*>(FMemory::Malloc(W * H * 4 * sizeof(float)));
 	for (int32 Y = 0; Y < H; ++Y)
 		for (int32 X = 0; X < W; ++X)
 		{
-			// PF_FloatRGBA: R how dark, G when (the game clock), B and A the way the last tyre rolled
-			// (tread marks, Docs/Ground.md).
-			FFloat16* P = Half + 4 * (Y * W + X);
-			P[0] = FFloat16(WetTracks->AmountAt(X0 + X, Y0 + Y));
-			P[1] = FFloat16(WetTracks->LaidAt(X0 + X, Y0 + Y));
-			P[2] = FFloat16(WetTracks->HeadXAt(X0 + X, Y0 + Y));
-			P[3] = FFloat16(WetTracks->HeadZAt(X0 + X, Y0 + Y));
+			// PF_A32B32G32R32F: R how dark, G when (the game clock), B and A the tread prints over the texel, the
+			// top first (codes, FWetTracks::PrintCode; Docs/Ground.md "Worn ways").
+			float* P = Texels + 4 * (Y * W + X);
+			P[0] = WetTracks->AmountAt(X0 + X, Y0 + Y);
+			P[1] = WetTracks->LaidAt(X0 + X, Y0 + Y);
+			P[2] = WetTracks->PrintAt(X0 + X, Y0 + Y, 0);
+			P[3] = WetTracks->PrintAt(X0 + X, Y0 + Y, 1);
 		}
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(X0, Y0, 0, 0, W, H);
-	TrackTex->UpdateTextureRegions(0, 1, Region, W * 4 * sizeof(FFloat16), 4 * sizeof(FFloat16), reinterpret_cast<uint8*>(Half),
+	TrackTex->UpdateTextureRegions(0, 1, Region, W * 4 * sizeof(float), 4 * sizeof(float), reinterpret_cast<uint8*>(Texels),
 		[](uint8* Data, const FUpdateTextureRegion2D* Regions) {
 			FMemory::Free(Data);
 			delete Regions;

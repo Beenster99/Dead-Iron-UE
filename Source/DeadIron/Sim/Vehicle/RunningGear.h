@@ -150,6 +150,11 @@ double AirLowWarn();
 double AirAssist(const VehicleSpec& T, const TruckState& t);
 // The air hissing out of her line, 0 .. 1 (for the sounds and the listening rod).
 double AirHiss(const VehicleSpec& T, const TruckState& t);
+// (V3 M8) The compressor's pumping for its sound, 0 .. 1: full while it fills the tank, a little while the governor has
+// it unloaded (it still turns with her engine), none with her engine stopped or it off her.
+double AirPump(const VehicleSpec& T, const TruckState& t);
+// (V3 M8) The cab's low-air buzzer: her tank under the warning pressure with her master switch on.
+bool AirLowBuzzer(const VehicleSpec& T, const TruckState& t, bool bMaster);
 
 // ---- steering and suspension ----
 // The free play at her steering wheel, a share of full lock.

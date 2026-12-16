@@ -48,21 +48,32 @@ struct FTyreSquash
 // height is the sidewall's, from the tyre's size (SectionOf) unless given.
 constexpr double RatedDeflection = 0.13;  // share of the section height at road pressure under her share of her weight
 constexpr double Casing = 0.12;           // share of its stiffness at road pressure that the casing gives with no air
-constexpr double RimDeflection = 0.85;    // share of the section height: no further than its rim
-constexpr double MostDeflection = 0.3;    // share of the radius, all told (the shader's limit)
+// (16 Dec 2026, the person: a let-down tyre "does not bow out or deform like a deflated tyre it just sinks into
+// the ground". The look had been held to 30% of the radius as well, which on the small trucks is less than the
+// sim's own 15 cm drop, so the tread was drawn into the ground. The only limit is now the rim, and the sim's drop
+// is always drawn in full.)
+constexpr double RimDeflection = 0.9;     // share of the section height: no further than its rim (the shader's limit too)
 // The sidewalls' bulge, each side, as a share of the tyre's width against the deflection's share of the
 // section height (x): Width * (BulgeLinear * x + BulgeSquare * x^2), fitted to a truck tyre's section width
-// growing 3-4% at its design deflection and its walls standing out about a seventh of its width flat on the rim.
+// growing a few % at its design deflection and, flat on the rim, each wall folded outward like an arc whose chord
+// has shortened by the deflection (sagitta sqrt(3 c (L - c) / 8) on top of its own curve). Then the softer the air,
+// the slacker the wall and the further it balloons for the same give (the person, 16 Dec 2026: "the tyre wall should
+// bulge out more on the half down state"): times 1 + Slack * (1 - pressure share). Half down the Scout's walls stand
+// out about 3 cm, flat about 5.
 constexpr double BulgeLinear = 0.122;
-constexpr double BulgeSquare = 0.050;
-constexpr double MostBulge = 0.2;         // share of the width
+constexpr double BulgeSquare = 0.080;
+constexpr double Slack = 1.6;
+constexpr double MostBulge = 0.22;         // share of the width
 
 // A tyre's sidewall (section) height from its radius and width (m): a period cross-ply's is about as tall as
 // it is wide, and never more than 45% of its overall radius (the rim is the rest).
 double SectionOf(double Radius, double Width);
 FTyreSquash Squash(const FTyreIn& In);
-// The sidewalls' bulge for a deflection (m) on a tyre this wide (m), of this section height (m).
-double BulgeOf(double Deflection, double Width, double Section);
+// The sidewalls' bulge for a deflection (m) on a tyre this wide (m), of this section height (m), at this share of
+// its road pressure.
+double BulgeOf(double Deflection, double Width, double Section, double Pressure = 1);
+// The pressure share a drawn Flat stands for (the sim's drop is FlatDrop * (1 - pressure)).
+double PressureOf(double Flat, double FlatDrop);
 
 // For the snapshot: metres to whole millimetres in a byte, and back.
 uint8_t ToMm(double Metres);

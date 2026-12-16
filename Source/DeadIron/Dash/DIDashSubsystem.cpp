@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Dash/DICabPanTest.h"
 #include "Dash/DIDashTest.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixTypes.h"
@@ -83,6 +84,7 @@ void UDIDashSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIDashSubsystem::DrawPanel);
 	// The hands-off check (-DIDashTest).
 	ADIDashTest::StartIfAsked(&InWorld);
+	ADICabPanTest::StartIfAsked(&InWorld);   // (-DICabPanTest=<kind>: her engine's left and right in the cab)
 }
 
 void UDIDashSubsystem::Deinitialize()

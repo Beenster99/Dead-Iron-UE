@@ -86,6 +86,8 @@ void Spans(int32 Face, const V3& Lo, const V3& Hi, double& SA, double& SB)
 }
 } // namespace
 
+bool UDIMudSubsystem::bProfileNoReadBack = false;
+
 UDIMudSubsystem* UDIMudSubsystem::Get(const UObject* WorldContext)
 {
 	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
@@ -444,6 +446,27 @@ double UDIMudSubsystem::WheelCover(const ADITruck* Truck, int32 I, int32 Part, d
 	return N ? double(In) / N : 0.0;
 }
 
+double UDIMudSubsystem::WheelWet(const ADITruck* Truck, int32 I, int32 Part, double Over)
+{
+	FTruckMud* M = Find(Truck);
+	if (!M) return -1.0;
+	M->WatchClock = Clock;
+	if (M->WheelRead.Px.Num() != TileSize * TileSize * 4 || I < 0 || I >= 8) return -1.0;
+	const int32 Y0 = I * 64 + (Part == 0 ? 24 : (Part == 3 ? 40 : 0));
+	const int32 H = Part == 0 ? 16 : (Part == 2 ? 14 : 24);
+	int32 N = 0;
+	double Sum = 0.0;
+	for (int32 Y = Y0; Y < Y0 + H; ++Y)
+		for (int32 X = 0; X < TileSize; ++X)
+		{
+			const int32 At = (Y * TileSize + X) * 4;
+			if (M->WheelRead.Px[At] < Over * 255.0) continue;
+			++N;
+			Sum += M->WheelRead.Px[At + 1] / 255.0;
+		}
+	return N ? Sum / N : -1.0;
+}
+
 // ---- Each frame --------------------------------------------------------------------------------------
 
 void UDIMudSubsystem::Begin()
@@ -692,8 +715,9 @@ void UDIMudSubsystem::TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVecto
 	{
 		const int64 Id = WheelId(Truck, I);
 		Load[I] = float(FMath::FloorToDouble(FMath::Clamp(MudFling.Packed(Id), 0.0, 1.0) * 999.0) + FMath::Min(0.999, FMath::Clamp(MudFling.Loose(Id), 0.0, 1.0)));
-		// (Its grooves' packing as lumps of mud sat in them, riding on the wheel: FDIMudClumps.)
-		if (Drawn) Drawn->Clumps().Tread(const_cast<ADITruck*>(Truck), I, Truck->Wheels()[I], MudFling.Packed(Id));
+		// (Its grooves fill as layers of mud from their floor up to its lugs' tops, then, wet, over them (Caked, the
+		// second unit), riding on the wheel: FDIMudClumps.)
+		if (Drawn) Drawn->Clumps().Tread(const_cast<ADITruck*>(Truck), I, Truck->Wheels()[I], MudFling.Packed(Id) + MudFling.Caked(Id));
 	}
 	// (Its walls and its rim's dish are mudded only by what strikes them: its bits, and the bog pushed onto them as it
 	// rolls, the Fling's smears.) 1, 2: in a ford, each slot washed as deep as the water stands at its foot, all the
@@ -773,7 +797,23 @@ void UDIMudSubsystem::PlaceWheels(ADITruck* Truck, FTruckMud& M)
 		}
 		const bool bOut = FVector::DotProduct(AxleW, W.Hub - Middle) > 0;
 		Best->SetCustomPrimitiveDataVector4(CpdCoatX, FVector4(AxleL.X, AxleL.Y, AxleL.Z, Along));
-		Best->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(RefL.X, RefL.Y, RefL.Z, W.Radius * 100.0 / S));
+		// (Its radius as modelled, in its mesh's own units, when that is near her spec's: the tread's band and its
+		// lugs' depth are read against it (Tools/mud/coat.hlsl, mud_look.hlsl). At the spec's radius the lugs stood
+		// proud of it and their tops read as never mudded.)
+		double RadL = W.Radius * 100.0 / S;
+		{
+			const FBoxSphereBounds Lb = Best->CalcBounds(FTransform::Identity);
+			const FVector E = Lb.BoxExtent;
+			const FVector A = AxleL.GetAbs();
+			const int32 Ax = A.X >= FMath::Max(A.Y, A.Z) ? 0 : (A.Y >= A.Z ? 1 : 2);
+			double Most = 0.0;
+			for (int32 K = 0; K < 3; ++K)
+			{
+				if (K != Ax) Most = FMath::Max(Most, E[K]);
+			}
+			if (Most > 0.8 * RadL && Most < 1.3 * RadL) RadL = Most;
+		}
+		Best->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(RefL.X, RefL.Y, RefL.Z, RadL));
 		Best->SetCustomPrimitiveDataFloat(CpdTile, float(17 + 8 * (M.Tile - 1) + I));
 		Best->SetCustomPrimitiveDataFloat(CpdHeight, float((bOut ? 0.5 : -0.5) * W.Width * 100.0 / S));
 		M.WheelMesh[I] = Best;
@@ -1128,7 +1168,7 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			if (T.Globs + T.Specks) Recent.Add(TPair<double, int32>(Clock, T.Globs + T.Specks));
 		}
 		// Her coat read back while something asks about it (the washer, the checks).
-		if (Clock - M.WatchClock < 3.0 || Clock - M.ScrubClock < 2.0 || M.Read.bPending) ReadBack(M);
+		if (M.Read.bPending || (!bProfileNoReadBack && (Clock - M.WatchClock < 3.0 || Clock - M.ScrubClock < 2.0))) ReadBack(M);
 		if (M.Tile > 0 && M.bHasBox)
 		{
 			PlaceWheels(Truck, M);
@@ -1157,6 +1197,11 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 				const float Code = -H.Scrub - 90.f;
 				const int32 Kind = FMath::Clamp(FMath::FloorToInt(Code + 0.001f), 0, 2);
 				const double SizeCm = FMath::Clamp(double(Code - Kind) / 5.0, 0.001, 0.2) * 100.0;
+				// (Told from the wheel's hub as the GPU had it, a few frames back (niagara_mud.hlsl): H.At that hub, H.Vel
+				// where it struck from it, whole cm, its face's normal x 0.45 in their fractions. Laid from her hub now,
+				// so it lands on the face it struck and not in the air where that face was: round 37b.)
+				const FVector Off(FMath::RoundToDouble(H.Vel.X), FMath::RoundToDouble(H.Vel.Y), FMath::RoundToDouble(H.Vel.Z));
+				const FVector Face = ((FVector(H.Vel) - Off) / 0.45).GetSafeNormal(1e-3, -FVector::UpVector);
 				for (const auto& It : Trucks)
 				{
 					ADITruck* Her = It.Key.Get();
@@ -1166,12 +1211,13 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 					double BestD = 1e30;
 					for (int32 W = 0; W < Ws.Num(); ++W)
 					{
-						const double R = FMath::Max(0.2, double(Ws[W].Radius)) * 100.0 * 1.9;
-						const double D = FVector::DistSquared(Ws[W].Hub, H.At);
+						// (Her hub then to her hub now: how far she went in those frames, well under a radius.)
+						const double R = FMath::Max(0.2, double(Ws[W].Radius)) * 100.0;
+						const double D = FVector::DistSquared(Ws[W].Hub, FVector(H.At));
 						if (D < R * R && D < BestD) BestD = D, Best = W;
 					}
 					if (Best < 0) continue;
-					Drawn->Clumps().StrikeArch(Her, Best + 1, H.At, H.Vel, SizeCm);
+					Drawn->Clumps().StrikeArch(Her, Best + 1, Ws[Best].Hub + Off, Face, SizeCm);
 					break;
 				}
 				++MudStrikes[1];

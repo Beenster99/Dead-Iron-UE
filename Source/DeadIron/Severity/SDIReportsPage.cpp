@@ -1,4 +1,5 @@
 #include "Severity/SDIReportsPage.h"
+#include "Shed/DIBoardPages.h"
 #include "UI/Front/DIStyle.h"
 
 #include "GameFramework/Pawn.h"
@@ -86,6 +87,7 @@ void SDIReportsPage::Rebuild()
 				SNew(SButton)
 				.IsEnabled(C->ReportOpen())
 				.ToolTipText(FText::FromString(Tip))
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ButtonColorAndOpacity(C->Reported() == Sent && Sent > 0 ? DIReportsPageDetail::Picked : DIReportsPageDetail::Paper)
 				.OnClicked_Lambda([WeakT, WeakP, Sent]() {
 					if (UDISeverityHands* H = UDISeverityHands::Of(WeakP.Get()))

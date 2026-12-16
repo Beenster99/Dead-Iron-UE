@@ -15,6 +15,7 @@
 #include "Lights/Power.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "RHI.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Sim/Mud/MudBody.h"
 #include "Sim/Wet/BodyWet.h"
@@ -85,6 +86,8 @@ void ADIWashTest::Quit()
 {
 	if (bDone) return;
 	bDone = true;
+	ADIPressureWasher::ProfileOff = 0;
+	if (!CostFailed.IsEmpty()) { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:cost: %s"), TestTag, *CostFailed); }
 	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 }
@@ -237,6 +240,91 @@ bool ADIWashTest::SweepStep(float Dt)
 		H->ServerSpray(float(FMath::Min(SinceSent, 0.5)));
 		SinceSent = 0.0;
 	}
+	return true;
+}
+
+bool ADIWashTest::Profile(float Dt)
+{
+	constexpr int32 Phases = 5, Rounds = 3;
+	if (ProfVisit >= Phases * Rounds) return true;
+	ADIPressureWasher* W = Washer.Get();
+	UDIWasherHands* H = Hands();
+	if (!W || !H) return true;
+	const int32 Phase = ProfVisit % Phases, Round = ProfVisit / Phases;
+	// The jet held on one place on her side (where step 7's sweep left it), the player still: only the washing changes.
+	if (ProfVisit == 0 && ProfAge == 0.0) ProfAim = W->AimHit().bHit ? W->AimHit().At : W->Nozzle() + W->JetDir() * 150.0;
+	static const uint8 Off[Phases] = {0, 0, 1, 2, 4};
+	static const TCHAR* Names[Phases] = {TEXT("the jet off"), TEXT("all of it"), TEXT("without its Niagara water (NS_DIWasher)"),
+		TEXT("without the scrubbing drops (NS_DIMudFling's)"), TEXT("without her coat read back")};
+	ADIPressureWasher::ProfileOff = Off[Phase];
+	// (Her coat is read back for 2 to 3 s after the jet last asked about it or scrubbed her: with the jet off, and
+	// without the read-back, none is started, so neither phase carries the one before it.)
+	UDIMudSubsystem::bProfileNoReadBack = Phase == 0 || (Off[Phase] & 4);
+	LookAt(ProfAim);
+	ProfAge += Dt;
+	ProfSent += Dt;
+	if (Phase > 0 && ProfSent >= UDIWashSubsystem::Tune().SendEvery)
+	{
+		H->ServerSpray(float(FMath::Min(ProfSent, 0.5)));
+		ProfSent = 0.0;
+	}
+	// (Each visit settled 1 s, measured 2 s.)
+	if (ProfAge > 1.0)
+	{
+		ProfMs[Round][Phase] += Dt * 1000.0;
+		ProfGpu[Round][Phase] += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
+		ProfN[Round][Phase] += 1;
+	}
+	if (ProfAge < 3.0) return false;
+	ProfAge = 0.0;
+	++ProfVisit;
+	auto Line = [](const double* Ms, const double* Gpu) {
+		FString Parts;
+		for (int32 I = 2; I < Phases; ++I)
+			Parts += FString::Printf(TEXT("; %s %.2f ms (gpu %.2f)"), Names[I], Ms[I], Gpu[I]);
+		return FString::Printf(TEXT("%s %.2f ms a frame (gpu %.2f); %s %.2f ms (gpu %.2f)%s"), Names[0], Ms[0], Gpu[0], Names[1], Ms[1], Gpu[1], *Parts);
+	};
+	if (ProfVisit % Phases == 0)
+	{
+		// A round done: its own numbers, so drift between rounds shows.
+		double Ms[Phases], Gpu[Phases];
+		for (int32 I = 0; I < Phases; ++I)
+		{
+			Ms[I] = ProfN[Round][I] > 0 ? ProfMs[Round][I] / ProfN[Round][I] : 0.0;
+			Gpu[I] = ProfN[Round][I] > 0 ? ProfGpu[Round][I] / ProfN[Round][I] : 0.0;
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: cost round %d of %d: %s; shares: Niagara water %.2f, scrubbing drops %.2f, coat read-back %.2f ms"),
+			Round + 1, Rounds, *Line(Ms, Gpu), Ms[1] - Ms[2], Ms[1] - Ms[3], Ms[1] - Ms[4]);
+	}
+	if (ProfVisit < Phases * Rounds) return false;
+	ADIPressureWasher::ProfileOff = 0;
+	UDIMudSubsystem::bProfileNoReadBack = false;
+	// Every round's frames together, phase by phase.
+	double Ms[Phases], Gpu[Phases];
+	for (int32 I = 0; I < Phases; ++I)
+	{
+		double SM = 0.0, SG = 0.0;
+		int32 SN = 0;
+		for (int32 R = 0; R < Rounds; ++R) { SM += ProfMs[R][I]; SG += ProfGpu[R][I]; SN += ProfN[R][I]; }
+		Ms[I] = SN > 0 ? SM / SN : 0.0;
+		Gpu[I] = SN > 0 ? SG / SN : 0.0;
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: cost (%d rounds): %s"), Rounds, *Line(Ms, Gpu));
+	// The parts' shares: what each one's absence saves.
+	const double Cost = Ms[1] - Ms[0], GpuCost = Gpu[1] - Gpu[0];
+	const FString Shares = FString::Printf(TEXT("Niagara water %.2f, scrubbing drops %.2f, coat read-back %.2f ms"), Ms[1] - Ms[2], Ms[1] - Ms[3], Ms[1] - Ms[4]);
+	// (Washing a truck may cost at most 3.5 ms a frame over the shed's own, at the player's view: 0.17.0 dropped a lot more.)
+	// (Too dear, the rest of the check still runs, the washing judged apart, and the failure is told at its end:
+	// a FAILED line now would have wash_test.ps1's fail-fast end it a minute on, mid-wash.)
+	if (FMath::Max(Cost, GpuCost) > 3.5)
+	{
+		bAll = false;
+		CostFailed = FString::Printf(TEXT("washing costs %.2f ms a frame (gpu %.2f; 3.5 allowed): %s"), Cost, GpuCost, *Shares);
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] wash check: too dear: %s (failed at the end)"), *CostFailed);
+	}
+	else
+		Pass(FString::Printf(TEXT("cost (washing costs %.2f ms a frame, gpu %.2f: %s)"), Cost, GpuCost, *Shares));
+	StepAge = 0.0;
 	return true;
 }
 
@@ -634,7 +722,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
 		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
 		if (Mud->JetDropsShown() <= 0 || !Mud->DrawnByNiagara()) return Fail(TEXT("jet"), TEXT("no jet drawn (its drops are NS_DIMudFling's: Tools/ue_build_mud.py)"));
-		if (!W->JetDrawn()) return Fail(TEXT("jet"), TEXT("its water isn't drawn (NS_DIWasherJet: Tools/ue_build_weather.py)"));
+		if (!W->JetDrawn()) return Fail(TEXT("jet"), TEXT("its water isn't drawn (the authored NS_DIWasher under /Game/Authored/Niagara/Workshop: Docs/WorkshopFx.md)"));
 		if (!bSawHer)
 		{
 			if (StepAge < 12.0) return;
@@ -655,6 +743,8 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	}
 	case 8:   // both her sides swept: at 80% the rest comes off
 	{
+		// (First, what washing costs a frame, part by part.)
+		if (!Profile(DeltaSeconds)) return;
 		WashedFor += DeltaSeconds;
 		// (How fast it draws in the shed meanwhile: its haze, the lamps, the jet and the mud all going.)
 		SweepFrames += 1;

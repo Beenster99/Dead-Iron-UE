@@ -171,6 +171,7 @@ void SDIContractsPage::Rebuild()
 		OnOffer->AddSlot()
 		[
 			PageNote(V.Id, SNew(SButton)
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ButtonColorAndOpacity(PaperOf(V))
 				.ContentPadding(FMargin(14.f, 18.f, 14.f, 10.f))
 				.OnClicked(this, &SDIContractsPage::Take, V.Id)

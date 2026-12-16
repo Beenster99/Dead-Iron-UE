@@ -108,7 +108,7 @@ int main()
 	std::vector<const Upgrade*> Role;
 	for (const Upgrade& U : B.List)
 		if (U.Family == "role" && (U.bCrane || U.bLegs || U.CraneMoment > 0)) Role.push_back(&U);
-	SIMTEST_CHECK(Role.size() >= 9, "nine cranes, booms, legs and counterweights in the list");
+	SIMTEST_CHECK(Role.size() >= 8, "eight cranes, booms, legs and counterweights in the list (the Surveyor jib gone, 16 Dec 2026)");
 	for (const Upgrade* U : Role)
 	{
 		if (U->bCrane)
@@ -190,6 +190,42 @@ int main()
 		std::printf("  Drover's own crane at 3 m: %.0f kg\n", Rated(Rig, 3.0, false));
 		SIMTEST_CHECK(Refuse(Rig, 560, 3.0, false).empty(), "the Drover's own crane lifts an engine at 3 m");
 		SIMTEST_CHECK(!Refuse(Rig, 6000, Row.Crane.ReachMax, false).empty(), "and not six tonnes at full reach (the long boom's work)");
+	}
+
+	// The Surveyor III's A-frame gantry is its own crane (16 Dec 2026, the person: "allow the gantry to pivot about
+	// the hinge and go up and down"): Tools/vehicles/surveyor3_parts.py writes it on its fixed part, the frame
+	// (boom) with its two back stays and winch rope as ram/rod pairs (crane.luff.more) that follow it as it tilts.
+	{
+		Json V;
+		SIMTEST_CHECK(Json::ParseFile("Data/Vehicles/surveyor/vehicle.json", V), "the Surveyor's vehicle.json reads");
+		const Json* Fx = PlaceOf(V, "fixed");
+		const Json* CB = Fx ? Fx->Get("crane") : nullptr;
+		const Json* Own = CB ? CB->Get("own") : nullptr;
+		const Json* Luff = CB ? CB->Get("luff") : nullptr;
+		const Json* More = Luff ? Luff->Get("more") : nullptr;
+		const Json* Moving = Fx ? Fx->Get("moving") : nullptr;
+		SIMTEST_CHECK(CB && Own && Luff, "surveyor: its A-frame gantry is its own crane, and tilts (crane.luff)");
+		SIMTEST_CHECK(More && More->A.size() == 2, "its right-hand stay and its winch rope follow it (two more pairs)");
+		SIMTEST_CHECK(Moving && Moving->A.size() == 7, "its frame, its two stays and its rope (a cylinder and a rod each) move");
+		if (CB && Own && Luff)
+		{
+			SIMTEST_CHECK(std::fabs(Own->Num("slew")) < 1e-6, "it does not turn: it tilts on its foot hinges");
+			SIMTEST_CHECK(Luff->Num("min") < -10 && Luff->Num("max") > 10, "it tilts down out over the tail and up toward upright");
+			Upgrade Row;
+			Row.Id = "own";
+			Row.bCrane = true;
+			const Json* R = CB->Get("reach");
+			Row.Crane.ReachMin = R && R->A.size() == 2 ? R->A[0].N : 0.0;
+			Row.Crane.ReachMax = R && R->A.size() == 2 ? R->A[1].N : 0.0;
+			Row.Crane.MomentKgm = Own->Num("momentKgm");
+			Row.Crane.MaxKg = Own->Num("maxKg");
+			Row.Crane.NoLegs = Own->Num("noLegs", 1.0);
+			CraneRig Rig;
+			Rig.Crane = &Row;
+			Rig.Effect = 1.0;
+			std::printf("  Surveyor's gantry at its head: %.0f kg\n", Rated(Rig, Row.Crane.ReachMin, false));
+			SIMTEST_CHECK(Refuse(Rig, 560, Row.Crane.ReachMin, false).empty(), "the Surveyor's gantry lifts an engine at its head");
+		}
 	}
 
 	// The proof: a Ranger with a loading crane lifts her own engine (560 kg) at three metres with her

@@ -54,18 +54,25 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
     the air's (in proportion to its pressure) plus the casing's own (12% of it at road pressure, there with no
     air). It is set so that at road pressure under her own share of her weight a tyre gives 13% of its section
     height (the tyre makers' design point), twice the load gives twice as much, let down to 30% it gives about
-    2.9 times as much, and it never goes further than onto its rim (85% of the section height, and never more
-    than 30% of the radius). The section height is `SectionOf`: 0.9 of the width, at most 45% of the radius.
-    The bulge each side is the width times (0.122 x + 0.05 x^2), x the deflection's share of the section
-    height: 3-4% wider at the design point, walls out about a seventh of the width flat on the rim.
+    2.9 times as much, and it never goes further than onto its rim (90% of the section height). The sim's own
+    drop is always drawn in full (16 Dec 2026: an old 30%-of-radius limit drew the small trucks' flat tyres
+    3 cm into the ground). The section height is `SectionOf`: 0.9 of the width, at most 45% of the radius.
+    The bulge each side is the width times (0.122 x + 0.08 x^2) times (1 + 1.6 (1 - pressure share)), x the
+    deflection's share of the section height, at most 22% of the width: a few % wider at the design point, and
+    the softer the air the slacker the wall balloons (16 Dec 2026, the person: more bulge half down). Half down
+    the Scout's walls stand out about 3 cm, flat about 5.7. `ADITruck` reads the pressure back from the drawn
+    Flat (`PressureOf`).
   - The host puts Flat and Sag in her replicated snapshot, as whole millimetres a byte each per wheel, so every
     player draws the same squash (a client interpolates them like the springs).
   - `ADITruck` lowers each drawn hub by Sag and hands the tyre's shader, through the wheel mesh's **custom
     primitive data**, her down and the wheel's axle (world, unit), the radius, half the width, the deflection
     (Flat + Sag) and the bulge. Her `Wheels()` feet are now where the squashed tread meets the ground.
-  - The rubber material's World Position Offset (`Tools/vehicle_look/tyre_squash.hlsl`) flattens the bottom of
-    the tread onto the ground plane by a smooth minimum (strictly increasing, so nothing folds and no two faces
-    meet in the depth buffer) and pushes the lower sidewalls out. Any other rubber (a hose, a pedal, a loose
+  - The rubber material's World Position Offset (`Tools/vehicle_look/tyre_squash.hlsl`) gives the tyre the way a
+    real one gives (16 Dec 2026, the person: a let-down tyre "just sinks into the ground"): the tread band is
+    pushed up towards the hub along each spoke, keeping its lugs and thickness, so its face lies on the ground
+    over the patch; the sidewall between band and bead is shortened by as much and folds outward, most at mid
+    wall; only near the rim does the band itself crush. The bead (inner 55% of the radius) and everything above
+    the hub stay put. Every spoke's map is increasing, so nothing folds and no two faces meet in the depth buffer. Any other rubber (a hose, a pedal, a loose
     wheel) has no data set, so it doesn't move. It costs a few dozen instructions on the tyre's vertices only,
     and nothing per pixel.
 
@@ -73,12 +80,15 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
   The custom primitive data, per wheel mesh: 0-3 `TyreDown` (xyz her down, w radius cm), 4-7 `TyreAxle` (xyz the
   axle, w half width cm), 8 `TyreDefl` (cm), 9 `TyreBulge` (cm).
 
-| Case (Ranger, 0.61 m tyre) | Flat | Sag | Bulge | Contact patch |
+| Case | Flat | Sag | Bulge | Contact patch |
 |---|---|---|---|---|
-| Road pressure, at rest | 0 | 13 mm | 4 mm | about 30 cm |
-| Road pressure, heavy (2.2 x her share) | 0 | 30 mm | 9 mm | about 35 cm |
-| Let down for mud (40%) | 90 mm | 20 mm | 35 mm | about 60 cm |
-| Flat on the rim | 150 mm | 31 mm | 57 mm | about 74 cm |
+| Ranger (0.61 m), road pressure, at rest | 0 | 36 mm | 6 mm | about 40 cm |
+| Ranger, road pressure, heavy (2.2 x its share) | 0 | 79 mm | 15 mm | about 55 cm |
+| Ranger, let down for mud (40%) | 90 mm | 0 | 33 mm | about 56 cm |
+| Ranger, flat on the rim | 150 mm | 97 mm | 79 mm | about 79 cm |
+| Scout (0.4 m), road pressure, at rest | 0 | 23 mm | 5 mm | about 24 cm |
+| Scout, half down | 75 mm | 0 | 30 mm | about 39 cm |
+| Scout, flat on the rim | 150 mm | 12 mm | 57 mm | about 51 cm |
 
 - **The paint's surface.** `M_DIVehiclePaint` (the workshop's, `Tools/ue_build_workshop.py`) now also bends its
   normal (world space, from a third run of its custom node): pressed steel's long ripple (about 30 cm waves, a
@@ -102,9 +112,9 @@ swizzles and the intrinsics the shim has) and runs them:
 
 - the squash rules: round when unloaded, the sim's FlatDrop when flat, more squash with less air and more load,
   the limits, millimetres in a byte;
-- the tyre shader on the Ranger's real tyre (`Data/Vehicles/ranger/parts/wheel0.glb`) in four cases, rolled to
-  different angles: the tread reaches the ground within a millimetre and never goes through it, the top half
-  doesn't move, the bulge is what was asked, **no face turns over** (no folds, nothing to fight in depth), and
+- the tyre shader on the Ranger's and the Scout's real tyres (`Data/Vehicles/<kind>/parts/wheel0.glb`) in five
+  cases, rolled to different angles: the tread reaches the ground within a millimetre and never goes through it,
+  the top half and the bead don't move, the bulge is what was asked (flat: all 15 cm drawn, walls out by cm), **no face turns over** (no folds, nothing to fight in depth), and
   the contact patch is about the tyre's chord on the ground; with nothing set, nothing moves;
 - the bare shader, every kind, over 400 points, normals and pixel sizes: all outputs finite and in range, the
   bent normal a unit facing out, roughness that varies over the part, and a lens that glows only when lit.

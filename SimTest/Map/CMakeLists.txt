@@ -59,6 +59,7 @@ di_sim_test(bake_progress_test bake_progress_test.cpp
 # crown, gulleys and potholes on every estate way, none in the yard, on decks or in fords, the same everywhere, and
 # a truck rides them bumpier than a smooth way, less so really wet.
 di_sim_test(worn_ways_test worn_ways_test.cpp
+  ${DI_SIM}/Wet/WetTracks.cpp
   ${DI_SIM}/Map/EstateGround.cpp
   ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Ground/DigMap.cpp

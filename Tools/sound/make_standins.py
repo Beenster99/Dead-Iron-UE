@@ -172,7 +172,8 @@ def sand():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, fn in (("weld_arc_0", weld_arc), ("weld_strike_0", weld_strike), ("weld_stop_0", weld_stop), ("sand_0", sand)):
+    makers = [("weld_arc_0", weld_arc), ("weld_strike_0", weld_strike), ("weld_stop_0", weld_stop), ("sand_0", sand)]
+    for name, fn in makers:
         write(name, fn())
         print("make_standins: Data/Sounds/Workshop/%s.wav" % name)
 

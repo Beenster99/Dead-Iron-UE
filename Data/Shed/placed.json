@@ -1233,6 +1233,26 @@
      "collide": "none",
      "cull": 0,
      "group": "yard",
+     "label": "scrap skip",
+     "loc": [
+      2600.0,
+      450.0,
+      5.2
+     ],
+     "marker": "DIScrapSkip",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIScrapSkip"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
@@ -4247,6 +4267,26 @@
      "collide": "none",
      "cull": 0,
      "group": "yard",
+     "label": "scrap skip",
+     "loc": [
+      2600.0,
+      450.0,
+      5.2
+     ],
+     "marker": "DIScrapSkip",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIScrapSkip"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
      "label": "shop delivery",
      "loc": [
       -200.0,
@@ -7254,6 +7294,26 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "scrap skip",
+     "loc": [
+      2600.0,
+      450.0,
+      5.2
+     ],
+     "marker": "DIScrapSkip",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIScrapSkip"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "none",

@@ -86,7 +86,7 @@ const std::vector<FBinding>& Layout()
 		{"Map", Foot, B::Down, false, false, true, "The paper map and the CB radio"},
 		// Not Dead Iron's (it had no second work, hook, foot winch or backpack): on buttons it left free
 		// (the owner, 30 Nov 2026: everything reachable with a controller).
-		{"AltWork", Foot, B::Y, true, true, true, "Second work: let the jack down, do a bolt back up (held)"},
+		{"AltWork", Foot, B::Y, true, true, true, "Second work: let the jack down, do a bolt back up (held), scrap a part"},
 		{"Hook", Foot, B::RB, true, false, true, "Take, hook on or hand over the winch hook; hook a part on the crane"},
 		{"WinchIn", Foot, B::RT, false, true, true, "At the winch's control box: wind in (held)"},
 		{"WinchOut", Foot, B::LT, false, true, true, "At the winch's control box: pay out (held)"},

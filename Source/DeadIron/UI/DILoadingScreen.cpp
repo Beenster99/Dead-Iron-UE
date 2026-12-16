@@ -47,13 +47,18 @@ constexpr double WorldCap = 60.0;     // the cells around the player streamed an
 constexpr double ShadersCap = 600.0;  // the PSOs compiled
 constexpr double StallCap = 45.0;     // no PSO finished in this long: stuck, not slow
 constexpr double TexturesCap = 15.0;  // textures up to the mips the view wants
-constexpr double SettleCap = 8.0;     // the frame rate steady (Lumen, distance fields, shadows built)
+// The frame rate steady: Lumen, distance fields, shadows built, AND the game's own start-up work done (0.18.0,
+// 16 Dec: the estate's far recovery jobs spawn their wrecks and cut their rust holes over the first 30-60
+// frames, 1-2 s a frame; the old 8 s limit handed the person a title menu at 4 fps). Waited for, not timed out.
+constexpr double SettleCap = 120.0;
 constexpr double TotalCap = 720.0;
 constexpr double MinShown = 1.0;      // never just a flicker
 constexpr double FadeSeconds = 0.35;
 // Settled: this many frames in a row faster than 50 fps, all else ready for a second.
-constexpr int32 SettleFrames = 30;
+constexpr int32 SettleFrames = 90;    // ~1.5 s of smooth frames in a row
 constexpr float SettleMs = 20.f;
+constexpr int32 MinFrames = 30;       // frames drawn before any wait can pass (the first ones run BeginPlay)
+constexpr double PsosQuietFor = 2.0;  // no PSO waiting for this long (they come back as things spawn)
 
 const FLinearColor Back(0.035f, 0.032f, 0.028f, 1.f);
 const FLinearColor Ink(0.92f, 0.90f, 0.84f);
@@ -274,6 +279,8 @@ void UDILoadingScreen::Begin(const FText& What)
 	MostPsos = 0;
 	MostTextures = 0;
 	Shown = 0.f;
+	FramesSeen = 0;
+	PsosSeenAt = Now;
 	LastPsos = MAX_uint32;
 	PsosFellAt = Now;
 	// The menus' fonts, plate and card scans and click sounds, read now rather than on the first hover.
@@ -389,6 +396,12 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 	LastPsos = Psos;
 	// Stuck, not slow: the count hasn't come down at all for StallCap (some never reach nothing).
 	const bool bPsosStuck = Psos > 0 && Now - PsosFellAt > StallCap;
+	++FramesSeen;
+	if (Psos > 0) PsosSeenAt = Now;
+	// (The counts read nothing before the world's first frames have spawned its things, so nothing passes
+	// before MinFrames, and the shaders only once none has been waiting for PsosQuietFor.)
+	const bool bWarm = FramesSeen >= MinFrames;
+	const bool bPsosDone = bWarm && ((Psos == 0 && Now - PsosSeenAt >= PsosQuietFor) || bPsosStuck);
 	MostTextures = FMath::Max(MostTextures, Textures);
 
 	// The first wait not yet done (one held past its limit counts as done).
@@ -396,8 +409,8 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 	auto Done = [&](EStage S, bool bReady, double Cap) { return bReady || (Stage == S && InStage > Cap) || Stage > S; };
 	EStage Want = EStage::Settle;
 	if (!Done(EStage::Player, bPlayer, PlayerCap)) Want = EStage::Player;
-	else if (!Done(EStage::World, bWorld, WorldCap)) Want = EStage::World;
-	else if (!Done(EStage::Shaders, Psos == 0 || bPsosStuck, ShadersCap)) Want = EStage::Shaders;
+	else if (!Done(EStage::World, bWorld && bWarm, WorldCap)) Want = EStage::World;
+	else if (!Done(EStage::Shaders, bPsosDone, ShadersCap)) Want = EStage::Shaders;
 	else if (!Done(EStage::Textures, Textures == 0, TexturesCap)) Want = EStage::Textures;
 	// (Past a stage it isn't gone back to, so a limit holds; new work shows in the bar's detail.)
 	if (Want > Stage)
@@ -415,9 +428,9 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 	{
 		if (AllReadySince < 0.0) AllReadySince = Now;
 		GoodFrames = Ms < SettleMs ? GoodFrames + 1 : 0;
-		const bool bSettled = GoodFrames >= SettleFrames && Now - AllReadySince >= 1.0 && Psos == 0;
+		const bool bSettled = GoodFrames >= SettleFrames && Now - AllReadySince >= 1.0 && bPsosDone;
 		// (The settle limit never hands over with shaders still compiling: they'd stutter the menus.)
-		const bool bShadersDone = Psos == 0 || bPsosStuck;
+		const bool bShadersDone = bPsosDone;
 		if ((bSettled || (Now - StageSince > SettleCap && bShadersDone) || Now - Began > TotalCap) && Now - Began >= MinShown)
 		{
 			if (!bSettled) { UE_LOG(LogDeadIron, Log, TEXT("Loading: handed over before the frame rate settled (%.1f ms)"), Ms); }
@@ -457,8 +470,9 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 		Frac = MostTextures ? 1.f - float(Textures) / float(MostTextures) : 1.f;
 		break;
 	default:
-		StatusText = FText::FromString(Psos > 0 ? TEXT("Step 5 of 5: finishing the last shaders") : TEXT("Step 5 of 5: settling the light"));
-		DetailText = Psos > 0 ? FText::FromString(FString::Printf(TEXT("%u shaders left"), Psos)) : FText::GetEmpty();
+		StatusText = FText::FromString(Psos > 0 ? TEXT("Step 5 of 5: finishing the last shaders") : TEXT("Step 5 of 5: setting out the estate"));
+		DetailText = Psos > 0 ? FText::FromString(FString::Printf(TEXT("%u shaders left"), Psos))
+							  : FText::FromString(FString::Printf(TEXT("waiting for a smooth frame rate (%.0f fps now)"), Ms > 0.f ? 1000.f / Ms : 0.f));
 		Frac = FMath::Min(1.f, float(GoodFrames) / float(SettleFrames));
 		break;
 	}

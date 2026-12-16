@@ -109,6 +109,8 @@ public:
 	FString HostUnstrap(APawn* Who, AActor* Thing);
 	// Every machine: the Chaos joint holding it (tests), or null.
 	UPhysicsConstraintComponent* StrapJoint(const AActor* Thing) const;
+	// Its look (every machine), or null before it is first drawn.
+	const UDIStrapLook* StrapLook(const AActor* Thing) const;
 	// Every machine: the thing a strap would be done up on or undone from (a load on her, its root body).
 	static UPrimitiveComponent* BodyOf(const AActor* Thing);
 

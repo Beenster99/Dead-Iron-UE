@@ -22,6 +22,7 @@ model. A find vehicle is a whole new kind.
 | The check | `Tools/vehicles/kit/check_kinds.py` (CI: `vehicle_kit.yml`) | Fails if a kind is missing from a place its class needs, a skip has no reason, or a find-only kind is sent by a job type, has no rarity or is the start vehicle. `--table` prints every kind against every place |
 | The start | `Tools/vehicles/kit/new_vehicle.py <kind> --like <donor> --name "Name: what it is"` | Lists a new kind in every place as a copy of the donor's (stand-ins), find-only at stage "N0 template", and re-spaces the books on the shed's manual shelf |
 | The workbook | `Tools/vehicles/kit/make_workbook.py` → `reference/new-vehicles/workbook-template.xlsx` | The Surveyor III workbook's sheets and columns, empty, plus Body and cab, Driving and Kit places. N1 drafts one per vehicle (`--kind`) for the person to correct |
+| The fuel | `Tools/vehicles/kit/set_fuel.py <kind> --fuel petrol --like scout --cylinders 8 [--engine numbers.json]` | Gives a kit-made kind the other fuel's engine: its tuning (fuel, cylinders, engine numbers, the fuel's slots), the parts book's slots, the other fuel's parts off and the donor's carburettor or injection pump where the old one sat; then reruns plugs.py, the Blender engine_parts.py (`.bpy/bin/python`), engine_parts.py, baked_parts.py and the lock. Bake the changed parts' wear after (`bake_wear.py <kind> --only ...`) |
 | Find only | `Sim/Shed/Orders.cpp` `ReadOffers` / `FindOnly` | The order sheet leaves out any kind `kinds.json` marks `findOnly` (SimTest `shed_test`) |
 
 The CI job makes a dummy kind from the Scout in a scratch copy of the repository and runs the kit check,
@@ -34,7 +35,8 @@ started from it passes every check the existing ones do.
    Everything is a stand-in (the donor's). `kinds.json` lists which (`standIns`). Commit; CI must pass.
 2. **N1.** `make_workbook.py --kind lr101 --out reference/new-vehicles/lr101.xlsx`; fill it from sources;
    the person corrects it. A page of reference pictures goes with it.
-3. **N2.** Engine: Data/Fix/works.json, drains, filler necks, oil leaks, engine_parts.json, Pipes.cpp,
+3. **N2.** Engine (the Gunner, 14 Dec: `set_fuel.py gunner --fuel petrol --like scout --cylinders 8`, a V8's
+   numbers from its workbook; the block itself stays the donor's until N3 models it): Data/Fix/works.json, drains, filler necks, oil leaks, engine_parts.json, Pipes.cpp,
    the fault model and chart (Tools/diagnosis/engine_chart.py), sound layered over the start sounds. Tell
    the V3 thread before touching EngineFaults.inl, EngineParts or DIEngineAudio.
 4. **N3.** Body and cab in Blender (`Tools/vehicles/rebuild/blender/lr101.py`, kit_vehicle.py), interior,

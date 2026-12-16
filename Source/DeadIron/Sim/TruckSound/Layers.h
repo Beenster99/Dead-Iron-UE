@@ -62,6 +62,13 @@ struct FLayerFeed
 	// a worn wheel bearing's rumble, a dry gearbox's whine, a dry axle's whine, a worn release bearing's
 	// squeal, worn shoes grinding on their drums. Extra layers over the rest; nothing else changes.
 	double FaultRumble = 0, FaultGearWhine = 0, FaultAxleWhine = 0, FaultRelease = 0, FaultGrind = 0;
+	// (V3 M8, Docs/V3.md) The Surveyor III's air brakes (zero on every other truck: they add nothing): a leaking line's
+	// hiss 0..1 (RunningGear::AirHiss), the compressor's pumping 0..1 (AirPump: full while it fills the tank, a
+	// little while the governor has it unloaded) at her revs, and the cab's low-air buzzer.
+	double AirLeak = 0, AirPump = 0;
+	// (V3 M8) A bent propeller shaft's thrum, 0..1 (RunningGear::ShaftShake), once a turn of the shaft.
+	double FaultShaft = 0;
+	bool bAirBuzzer = false;
 };
 
 // The soundscape's recordings of her continuous layers (the person, 7 Dec 2026: recorded sound first, computed only
@@ -75,6 +82,11 @@ struct FRecordedLayers
 	std::vector<float> GearWhine, BrakeSqueal, Horn, Rumble, GearWhineFault, AxleWhine, Release, Grind, OilRun, Trickle, Pour;
 	std::vector<float> Fan, Rattle, Spurt;
 	std::vector<std::vector<float>> Click, Clunk, Stall, Tick;
+	// (V3 M8) The air brakes' (Data/Sounds/V3, beside Truck): the leak, the compressor, the buzzer; the governor's
+	// blow-off and the brake valve's release puff.
+	std::vector<float> AirLeak, AirPump, AirBuzzer;
+	std::vector<float> ShaftThrum;   // (V3 M8, Data/Sounds/Truck) a bent shaft's drone
+	std::vector<std::vector<float>> AirBlow, AirRelease;
 	double Rate = 48000.0;
 	bool Any() const;
 };
@@ -85,6 +97,10 @@ enum class EShot : uint8_t
 {
 	Click, Clunk, Lever, Stall, WinchSlip, Crunch, Hook, Crack, Dig, Tick,
 	Ratchet, Clink, Squeal, Tink, Squirt, Wheeze, Probe, Scrub, Spray, Prime, Take, SpitAir, SpitFroth, SpitFuel,
+	PumpWhoosh,   // a stroke of the foot pump: the puff of air down its hose (16 Dec 2026: a whoosh, not the squeak)
+	TyreHiss,     // a tyre's air escaping past its valve as it is let down; Mag: how hard (from its pressure)
+	AirBlow,      // (V3 M8) the air governor cutting out: the dryer's sharp purge under her
+	AirRelease,   // (V3 M8) the brake valve exhausting as the pedal comes up; Mag: how hard it was on
 };
 
 class FTruckLayers
@@ -149,9 +165,14 @@ private:
 	// The running gear's fault layers.
 	FBiquad RumbleLp, GrindBp, ReleaseBp;
 	double RumbleG = 0, GearWhPh = 0, GearWhG = 0, AxleWhPh = 0, AxleWhG = 0, ReleasePh = 0, ReleaseG = 0, GrindG = 0;
+	// The air brakes' loops (V3 M8).
+	FBiquad AirLeakBp;
+	double AirLeakG = 0, AirPumpG = 0, AirBuzzG = 0;
+	double ShaftPh = 0, ShaftG = 0;
+	FBiquad ShaftLp;
 	// The recordings, and where each is in its loop.
 	const FRecordedLayers* Rec = nullptr;
-	double RecPos[14] = {};
+	double RecPos[18] = {};
 	// The recorded one-offs sounding: which take, where in it, how loud.
 	struct FTake
 	{

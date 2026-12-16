@@ -18,6 +18,9 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerState.h"
+#include "GameFramework/Character.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -165,11 +168,59 @@ AActor* ADIGameMode::ChoosePlayerStart_Implementation(AController* Player)
 	if (Starts.IsEmpty()) return Super::ChoosePlayerStart_Implementation(Player);
 	Starts.Sort([](const APlayerStart& A, const APlayerStart& B) { return A.GetName() < B.GetName(); });
 	for (APlayerStart* Start : Starts)
-	{
-		bool bFree = true;
-		for (TActorIterator<APawn> P(World); P && bFree; ++P)
-			if (P->GetController() != Player && FVector::DistSquared(P->GetActorLocation(), Start->GetActorLocation()) < FMath::Square(100.f)) bFree = false;
-		if (bFree) return Start;
-	}
+		if (StartFree(Start, Player)) return Start;
+	// (All taken: one of them; SpawnDefaultPawnAtTransform puts the body beside it.)
 	return Starts[FMath::RandRange(0, Starts.Num() - 1)];
+}
+
+bool ADIGameMode::StartFree(const AActor* Start, const AController* For) const
+{
+	UWorld* World = GetWorld();
+	if (!World || !Start) return false;
+	for (TActorIterator<APawn> P(World); P; ++P)
+		if (P->GetController() != For && FVector::DistSquared(P->GetActorLocation(), Start->GetActorLocation()) < FMath::Square(100.f)) return false;
+	// (And nothing else on it: the engine's own test, with the body's own capsule.)
+	UClass* PawnClass = const_cast<ADIGameMode*>(this)->GetDefaultPawnClassForController(const_cast<AController*>(For));
+	const APawn* Body = PawnClass ? PawnClass->GetDefaultObject<APawn>() : nullptr;
+	return !Body || !World->EncroachingBlockingGeometry(Body, Start->GetActorLocation(), Start->GetActorRotation());
+}
+
+APawn* ADIGameMode::SpawnDefaultPawnAtTransform_Implementation(AController* NewPlayer, const FTransform& SpawnTransform)
+{
+	UWorld* World = GetWorld();
+	UClass* PawnClass = GetDefaultPawnClassForController(NewPlayer);
+	if (!World || !PawnClass) return nullptr;
+	FActorSpawnParameters SP;
+	SP.Instigator = GetInstigator();
+	SP.ObjectFlags |= RF_Transient;   // (as the engine's own: never saved into the map)
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+	if (APawn* P = World->SpawnActor<APawn>(PawnClass, SpawnTransform, SP)) return P;
+	// Blocked: on the ground beside it, in rings round it, the nearest place that fits.
+	const FVector At = SpawnTransform.GetLocation();
+	const APawn* Body = PawnClass->GetDefaultObject<APawn>();
+	for (const float Ring : {120.f, 220.f, 340.f})
+		for (int32 K = 0; K < 8; ++K)
+		{
+			const FVector Try = At + FRotator(0.f, 45.f * K + (Ring > 200.f ? 22.5f : 0.f), 0.f).Vector() * Ring;
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DISpawnBeside), false);
+			FVector Stand = Try;
+			if (World->LineTraceSingleByChannel(Hit, Try + FVector(0, 0, 150.0), Try - FVector(0, 0, 400.0), ECC_Visibility, Q))
+			{
+				const ACharacter* C = Cast<ACharacter>(Body);
+				const float HalfH = C && C->GetCapsuleComponent() ? C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+				Stand = Hit.ImpactPoint + FVector(0, 0, HalfH + 2.0);
+			}
+			if (Body && World->EncroachingBlockingGeometry(Body, Stand, SpawnTransform.Rotator())) continue;
+			FTransform X = SpawnTransform;
+			X.SetLocation(Stand);
+			if (APawn* P = World->SpawnActor<APawn>(PawnClass, X, SP))
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("spawn: %s's start was blocked: the body put %.0f cm beside it"), NewPlayer && NewPlayer->PlayerState ? *NewPlayer->PlayerState->GetPlayerName() : TEXT("a player"), Ring);
+				return P;
+			}
+		}
+	UE_LOG(LogDeadIron, Warning, TEXT("spawn: nowhere free near %s for %s: put there anyway"), *At.ToString(), NewPlayer && NewPlayer->PlayerState ? *NewPlayer->PlayerState->GetPlayerName() : TEXT("a player"));
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	return World->SpawnActor<APawn>(PawnClass, SpawnTransform, SP);
 }

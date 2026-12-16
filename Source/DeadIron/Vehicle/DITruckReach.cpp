@@ -8,6 +8,11 @@
 #include "Sim/Vehicle/BodyReach.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Cargo/DICargoSubsystem.h"
+#include "Engine/World.h"
+#include "Workshop/DIPartShapes.h"
+
+const FName UDITruckReach::FloorTag(TEXT("DIFloorTop"));
 
 UDITruckReach::UDITruckReach()
 {
@@ -64,13 +69,30 @@ bool UDITruckReach::Build(const FVector& BodyLoM, const FVector& BodyHiM)
 			Boxes.Add({C, Box, P.Key});
 		}
 	}
-	const DeadIronSim::BodyCut Cut = DeadIronSim::CutBodyAtBay(V3(BodyLoM.X, BodyLoM.Y, BodyLoM.Z), V3(BodyHiM.X, BodyHiM.Y, BodyHiM.Z), Parts);
+	DeadIronSim::BodyCut Cut = DeadIronSim::CutBodyAtBay(V3(BodyLoM.X, BodyLoM.Y, BodyLoM.Z), V3(BodyHiM.X, BodyHiM.Y, BodyHiM.Z), Parts);
 	bCut = Cut.bCut;
+	// Her open bed or deck stood on (Sim/Vehicle/BodyReach CutBodyAtFloor): the body box stops at its front and
+	// a box under it holds it up. (Not on a tilt bed: its plate turns on its pivot and carries its own box.)
+	DeadIronSim::ReachBox UnderFloor;
+	bool bUnder = false, bWhole = false;
+	bool bTilts = false;
+	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : T->PartMeshes())
+		if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind, P.Key); Pl && Pl->bBed) bTilts = true;
+	UDICargoSubsystem* Cargo = GetWorld() ? GetWorld()->GetSubsystem<UDICargoSubsystem>() : nullptr;
+	if (const FDICargoFloor* F = Cargo && !bTilts ? Cargo->FloorOf(T->Kind) : nullptr)
+		bUnder = DeadIronSim::CutBodyAtFloor(Cut, F->F.X, F->F.Z0, F->F.Z1, F->F.Y, Parts, UnderFloor, bWhole) && !bWhole;
 	// (Her design frame about her centre of mass is her actor's frame: ToUnreal(P - Com).)
-	const FVector Lo = DITruckFrame::ToUnreal(Cut.Lo - Com), Hi = DITruckFrame::ToUnreal(Cut.Hi - Com);
-	FBox Box(Lo.ComponentMin(Hi), Lo.ComponentMax(Hi));
-	Body = NewBox(T, T->GetRootComponent(), TEXT("Reach_Body"), Box);
-	UE_LOG(LogDeadIron, Log, TEXT("%s: %d part boxes for people on foot, her body box %s"), *T->GetName(), Boxes.Num(), bCut ? TEXT("cut back behind her engine") : TEXT("whole"));
+	auto ToBox = [&](const V3& A, const V3& B) {
+		const FVector Lo = DITruckFrame::ToUnreal(A - Com), Hi = DITruckFrame::ToUnreal(B - Com);
+		return FBox(Lo.ComponentMin(Hi), Lo.ComponentMax(Hi));
+	};
+	Body = NewBox(T, T->GetRootComponent(), TEXT("Reach_Body"), ToBox(Cut.Lo, Cut.Hi));
+	if (bUnder) Under = NewBox(T, T->GetRootComponent(), TEXT("Reach_UnderFloor"), ToBox(UnderFloor.Lo, UnderFloor.Hi));
+	// (Its top her floor: pulled up onto higher than a ledge, Game/DICharacter FindClimb, FClimb::MostOntoFloor.)
+	if (Under) Under->ComponentTags.Add(FloorTag);
+	if (bWhole && Body) Body->ComponentTags.Add(FloorTag);
+	UE_LOG(LogDeadIron, Log, TEXT("%s: %d part boxes for people on foot, her body box %s%s"), *T->GetName(), Boxes.Num(), bCut ? TEXT("cut back behind her engine") : TEXT("whole"),
+		bWhole ? TEXT(", down to her load floor") : (bUnder ? TEXT(", stopping at her load floor (a box under it)") : TEXT("")));
 	return true;
 }
 

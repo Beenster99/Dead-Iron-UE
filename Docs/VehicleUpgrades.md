@@ -431,7 +431,6 @@ it is data-driven, so any kind can carry the same blocks (the Surveyor III is ne
 | loadingCrane | bed front | any with room: Ranger, Carrier, Colossus | 1.6 to 3.6 | 2 | 130 | 2200 | 900 | 0.5 | no |
 | partsDavit | rear bracket | any | 0.9 to 1.3 | 1 | 100 | 300 | 250 | 1.0 | no |
 | heavyCrane | bed front | Carrier, Colossus | 1.9 to 6.0 | 3 | 140 | 9000 | 3000 | 0.45 | no |
-| surveyorJib | rear bracket | Surveyor | 1.7 to 4.5 | 2 | 140 | 3600 | 1200 | 0.5 | no |
 | longBoom | rear bracket | Drover, Colossus | 1.6 to 4.0 | 2 | 30 | 14000 | 6000 | 0.6 | yes |
 | twinBoom | rear bracket | Drover | 1.5 to 3.25 | 2 | 35 | 24000 | 10000 | 0.6 | yes |
 

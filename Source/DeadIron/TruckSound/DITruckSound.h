@@ -136,12 +136,14 @@ private:
 	TObjectPtr<UAudioComponent> EngineComp;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> GroundComp;
+	bool bInCab = false;   // the local player in her cab: her pipes and running gear unpanned (DISoundReach::SetInCab)
 	TWeakObjectPtr<UDIEngineAudio> RecordedV;
 
 	bool bBuilt = false, bHadControls = false;
 	DeadIronSim::FChassisTracker Tracker;
 	DeadIronSim::FFeel Feel;
 	FVector LastAt = FVector::ZeroVector;
+	TArray<double> LastHubZ;  // each wheel's hub height last frame, cm (its Drop)
 	int32 Surface = 0;
 	float SurfaceIn = 0.f, PourFor = 0.f, MissFor = 0.f;
 	int8 LastGear = 0;

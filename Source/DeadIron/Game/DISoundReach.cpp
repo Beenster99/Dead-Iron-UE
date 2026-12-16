@@ -59,6 +59,26 @@ void Apply(UAudioComponent* A, DeadIronSim::EReach R)
 	A->AttenuationSettings = Of(R);
 }
 
+void SetInCab(UAudioComponent* A, DeadIronSim::EReach R, bool bInCab)
+{
+	USoundAttenuation* Base = A ? Of(R) : nullptr;
+	if (!Base) return;
+	FSoundAttenuationSettings S = Base->Attenuation;
+	if (bInCab)
+	{
+		// Wholly unpanned within 15 m (a whole truck from any seat), easing back to placed by 20 m: a mono voice then
+		// plays alike in both speakers.
+		S.NonSpatializedRadiusStart = 2000.f;
+		S.NonSpatializedRadiusEnd = 1500.f;
+	}
+	A->AdjustAttenuation(S);
+	if (!bInCab)
+	{
+		A->bOverrideAttenuation = false;
+		A->AttenuationSettings = Base;
+	}
+}
+
 void PlayAt(const UObject* Context, USoundBase* Sound, const FVector& At, DeadIronSim::EReach R, float Volume, float Pitch)
 {
 	if (!Context || !Sound) return;

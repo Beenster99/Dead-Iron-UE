@@ -29,12 +29,13 @@ namespace DeadIronSim
 struct FMudClumpsConfig
 {
 	int MostAWheel = 260;        // lumps in any one wheel's arch (past it, the smallest goes)
-	double JoinCm = 4.0;         // a strike this close to a lump's skin (+ the lump's own radius) adds to it
+	double JoinCm = 5.0;         // a strike this close to a lump's skin (+ the lump's own radius) adds to it
 	double LeastCm = 3.0;        // a new lump at least this across
-	double MostCm = 16.0;        // a lump grows no bigger than this across
+	double MostCm = 30.0;        // a lump grows no bigger than this across (16 Dec: 16 cm, a bog left her arches looking barely mudded)
 	double Stick = 0.8;          // the share of a strike's own mud that stays (the rest falls back off)
-	double Carried = 30.0;       // the globs one told strike stands for (the fling tells only a sample of its hits; Si-Beast
-	                             // round 20: one glob's own mud a strike, no lump grew past 3 cm in a bog drive)
+	double Carried = 120.0;       // the globs one told strike stands for (the fling tells only a sample of its hits; Si-Beast
+	                             // round 20: one glob's own mud a strike, no lump grew past 3 cm in a bog drive; 16 Dec, the person: a bog makes
+	                             // the arches, flaps and treads "VERY muddy": 30 was too few; round 31 at 60 and 6 cm, no arch lump grew past 11 cm)
 	double GoneCm = 1.0;         // washed smaller than this across, it's gone
 };
 

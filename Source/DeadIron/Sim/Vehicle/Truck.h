@@ -65,6 +65,10 @@ enum ETruckEvent : uint32_t
 	EvCrunch = 1u << 11,
 	// (E5, Starting.inl) A flooded petrol engine catching at last: rough, with a puff of black smoke.
 	EvRichCatch = 1u << 12,
+	// (V3 M8, RunningGear StepAir) The Surveyor III's air governor cutting out (the dryer's purge), and its brake
+	// valve exhausting as the pedal comes up after a firm push.
+	EvAirBlow = 1u << 13,
+	EvAirRelease = 1u << 14,
 };
 
 // (E4, Shift.inl) A gear change in progress. The lever (TruckState::Gear) is where the player put it; InMesh is
@@ -195,6 +199,7 @@ struct RunGearState
 	double Air = 0;
 	bool AirUnloaded = false;
 	double LastBrake = 0;
+	double BrakePeak = 0;   // (V3 M8) how far the pedal went down since it was last up, for its release puff
 };
 
 // A part in one of her slots that is not simply her own as she came (Dead Iron FittedPart).
@@ -351,6 +356,8 @@ struct TruckKit
 		double Stiffness = 0, Damping = 0;
 		// Her leaf pack's second stage (SpringSpec::Second): in below this spring length, Second N/m more. 0: none.
 		double SecondAt = 0, Second = 0;
+		// Her anti-roll bar across this axle (SpringSpec::AntiRoll), to the mount beside it (index ^ 1). 0: none.
+		double AntiRoll = 0, AntiRollDamping = 0;
 	};
 	double R = 0, Wheelbase = 0;
 	V3 Com;

@@ -386,14 +386,6 @@
    "why": "Round 2 (the person, 2 Dec 2026: \"Nothing should 'hang in the air'\"; 17:49: \"more details in everything\"): it hung in the air on Dead Iron's truck, so it now stands on the truck by a spacer, a stay or a box-section arm bolted at each end (find_brackets.py), its shape refined (kit_refine) or rebuilt from the shared kit (kit_upgrades: the lamps, air horns and bull bar)."
   },
   {
-   "part": "upg_surveyorJib",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "Round 2 (the person, 2 Dec 2026: \"Nothing should 'hang in the air'\"; 17:49: \"more details in everything\"): it hung in the air on Dead Iron's truck, so it now stands on the truck by a spacer, a stay or a box-section arm bolted at each end (find_brackets.py), its shape refined (kit_refine) or rebuilt from the shared kit (kit_upgrades: the lamps, air horns and bull bar)."
-  },
-  {
    "part": "upg_plankMounts",
    "fields": [
     "bounds",
@@ -602,63 +594,63 @@
    "fields": [
     "added"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "spareWheel",
    "fields": [
     "added"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "wheel0",
    "fields": [
     "swap"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "wheel1",
    "fields": [
     "swap"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "wheel2",
    "fields": [
     "swap"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "wheel3",
    "fields": [
     "swap"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "wheel4",
    "fields": [
     "swap"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "wheel5",
    "fields": [
     "swap"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places."
   },
   {
    "part": "_truck",
    "fields": [
     "upgradeAllowanceKg"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel stood in a bolted carrier on the right of her bed; it and the six road wheels go in one another's places. What she may carry in upgrades is counted afresh."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: \"Can we mount a fully realistic spare wheel to it somewhere\". A whole road wheel lying flat in a bolted carrier on the locker body's roof (clear of the A-frame gantry as it tilts); it and the six road wheels go in one another's places. What she may carry in upgrades is counted afresh."
   },
   {
    "part": "lockerDoorL",
@@ -791,16 +783,21 @@
    "why": "The person, 15 Dec 2026, for the Surveyor III: \"The front winch needs the cable reel to be mounted in front of the grill not clipped through it\". The bumper goes 0.35 m out on lengthened frame horns, with its fairlead, tow eyes and the front upgrades; the winch sits between it and the grille."
   },
   {
+   "part": "fixed",
+   "fields": [
+    "moving",
+    "crane",
+    "tags",
+    "surfaces"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: 16 Dec 2026: \"the original design for the rear mounted crane was good ... allow the gantry to pivot about the hinge and go up and down\". Dead Iron's A-frame gantry tilts on its foot hinges (its own crane on fixed, luffing; its stays and rope move with it)."
+  },
+  {
    "part": "upg_surveyorJib",
    "fields": [
-    "bounds",
-    "outline",
-    "surfaces",
-    "tags",
-    "crane",
-    "moving"
+    "gone"
    ],
-   "why": "The person, 15 Dec 2026, for the Surveyor III: \"There needs to be an UP and DOWN for the crane\". Her jib (standard on the III) remade: a boxed post on a slewing ring, a box boom pinned at its top with two stages and a sheave head, and a luffing ram."
+   "why": "The person, 15 Dec 2026, for the Surveyor III: 16 Dec 2026: \"REMOVE THE HYDRAULIC JIB\". The hydraulic jib upgrade is gone from the game (its A-frame gantry is its crane)."
   },
   {
    "part": "bumper",

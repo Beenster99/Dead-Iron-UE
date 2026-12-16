@@ -160,9 +160,16 @@ struct FMudLook
 		// (slick). Packed mud is flat and smooth (pressed in), not lumpy.
 		if (groove >= 0.0)
 		{
-			float level = saturate(ct * 1.5);
-			float top = 1.0 - groove + (grain - 0.5) * 0.12;
-			covC = ct > 0.0 ? 1.0 - smoothstep(level - 0.06, level + 0.02, top) : 0.0;
+			// (Its level reaches over the lugs' tops well before the coat is thickest: rolling through the bog smears
+			// them as it packs the grooves. At ct x 1.5 the tops stayed bare to the end, a fully loaded tread read as
+			// pale dusty lugs over dark grooves, the mud that was there taken for empty gaps: Si-Beast rounds 26-27,
+			// and the person's 0.18.0 "why is the mud on the tread such a different colour from the tyre wall".)
+			// (Then, the person, 16 Dec 2026: "imagine the gaps between the tread slowly filling with layers of mud to the
+			// point where the tyre starts to resemble a slick tyre with no discernable grip". So the fill's level is its
+			// packing, from the grooves' floor up; full, the lugs are buried in one smooth band (mode 1's flat face).)
+			float level = saturate(ct * 1.25);
+			float top = 1.0 - groove + (grain - 0.5) * 0.08;
+			covC = ct > 0.0 ? 1.0 - smoothstep(level * 1.06 - 0.04, level * 1.06 + 0.02, top) : 0.0;
 			thickC = covC * (0.5 + 0.5 * level);
 			height = covC * 0.05;
 		}
@@ -243,8 +250,12 @@ if (Mode < 0.5)
 	float wet = wet0 > 0.0 ? smoothstep(0.3, 0.7, wet0 * 1.5 - 0.3 + (m0.y - 0.35) * 0.7 + (blotch - 0.5) * 0.9) : 0.0;
 	// (Fresh, wet mud keeps a little of its wet where it is thinnest: not a sudden change.)
 	wet = max(wet, saturate(wet0 * 2.0 - 1.0));
+	// (In a tyre's tread the packed mud is as wet as the mud on its walls: dark and wet, not lighter for being thick
+	// and pressed (the person, 0.18.0).)
+	if (M.groove >= 0.0) wet = max(wet, saturate(wet0 * 1.6));
 	float tone = M.N(P * 0.012 + float3(9.1, 9.1, 9.1)) * 0.55 + M.N(P * 0.16 + float3(1.7, 1.7, 1.7)) * 0.25 + M.N(P * 0.9 + float3(6.4, 6.4, 6.4)) * 0.2;
-	return float4(m0.x, wet, m0.y, tone);
+	// (Its tone, 0..1, + 2 on a wheel: Tools/mud/mud_tint.hlsl darkens a tyre's wet mud further.)
+	return float4(m0.x, wet, m0.y, tone + (Whl > 0.5 ? 2.0 : 0.0));
 }
 // Mode 1: the surface's normal, flattened under mud and bent by its relief (heights' slope across it).
 float3 nb = normalize(Bent);

@@ -303,6 +303,7 @@ void UDITruckSound::OnUnregister()
 	if (EngineComp) EngineComp->DestroyComponent();
 	if (GroundComp) GroundComp->DestroyComponent();
 	EngineComp = GroundComp = nullptr;
+	bInCab = false;
 	Super::OnUnregister();
 }
 
@@ -327,6 +328,9 @@ void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 	case EShot::Tink: Name = TEXT("tink"); break;
 	case EShot::Squirt: Name = TEXT("squirt"); break;
 	case EShot::Wheeze: Name = TEXT("wheeze"); break;
+	case EShot::PumpWhoosh: Name = TEXT("pump_whoosh"); break;
+	// (EShot::TyreHiss has no bank: the let-down hiss is a looping voice of its own, UDIFixHands::UpdateHiss, and this
+	// computed breath is only its stand-in before the recording is imported.)
 	case EShot::Probe: Name = TEXT("probe"); break;
 	case EShot::Scrub: Name = TEXT("scrub"); break;
 	case EShot::Spray: Name = TEXT("spray"); break;
@@ -353,6 +357,9 @@ void UDITruckSound::OnTruckEvents(int32 Events)
 	// (Docs/RunningGear.md) A worn universal joint taking up, and a worn synchro letting her jump out of gear.
 	if (Events & EvDriveClunk) Shot(EShot::Clunk, 0.7f);
 	if (Events & EvJumpOut) Shot(EShot::Clunk, 1.0f);
+	// (V3 M8, Docs/V3.md) The Surveyor III's air governor blowing off, and its brake valve's puff as the pedal comes up.
+	if (Events & EvAirBlow) Shot(EShot::AirBlow);
+	if (Events & EvAirRelease) Shot(EShot::AirRelease);
 }
 
 void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAudio* Recorded, float Dt)
@@ -447,6 +454,12 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		L.FaultAxleWhine = Dry(Axle);
 		L.FaultRelease = RG::ReleaseNoise(*St);
 		L.FaultGrind = FMath::Abs(Snap.Speed) > 0.5 ? Shoes * FMath::Clamp(double(C.Brake), 0.0, 1.0) : 0.0;
+		// (V3 M8) The Surveyor III's air brakes: zero on every other truck.
+		L.AirLeak = RG::AirHiss(Sp, *St);
+		L.AirPump = RG::AirPump(Sp, *St);
+		L.bAirBuzzer = RG::AirLowBuzzer(Sp, *St, C.bMaster);
+		// (V3 M8) A bent propeller shaft's drone, by her rear wheels' spin.
+		L.FaultShaft = St->Wheels.size() > 2 ? RG::ShaftShake(*St, St->Wheels[2].Omega) : 0.0;
 	}
 	EngineV->Feed(Rpm, bRunning ? Seen.Rack : 0.f, Boost * TurboShare, Fire, L, Dt);
 	{
@@ -491,6 +504,13 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		W.Load = bHost ? St->Wheels[i].Load : (W.bContact ? 50000.0 * FMath::Max(0.0, In.MaxLength - W.Length) : 0.0);
 		In.Wheels.push_back(W);
 	}
+	// How fast each hub came down since the last frame: a wheel lands as hard as it came down, so a wheel
+	// hanging at the ground (her up on her own legs) touching again is no bang.
+	In.bHubSpeed = Dt > 0.f && Drawn.Num() == int32(In.Wheels.size()) && LastHubZ.Num() == Drawn.Num();
+	for (int32 i = 0; i < int32(In.Wheels.size()) && In.bHubSpeed; i++)
+		In.Wheels[i].Drop = FMath::Clamp((LastHubZ[i] - Drawn[i].Hub.Z) / 100.0 / Dt, -20.0, 20.0);
+	LastHubZ.SetNum(Drawn.Num());
+	for (int32 i = 0; i < Drawn.Num(); i++) LastHubZ[i] = Drawn[i].Hub.Z;
 	In.Speed = Snap.Speed;
 	In.Side = FVector::DotProduct(FVector(Snap.Vel), T->GetActorRightVector()) / 100.0;
 	In.Torque = St ? St->Engine.Torque : 0.0;
@@ -516,4 +536,11 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	Feel = Tracker.Update(In, Dt);
 	const float Inside = T->IsLocallyControlled() && T->InCabView() ? 1.f : 0.f;
 	GroundV->Feed(Feel, Inside);
+	// (0.18.0) To you in her cab, her pipes and her running gear all round you, not panned from her middle.
+	if ((Inside > 0.5f) != bInCab)
+	{
+		bInCab = Inside > 0.5f;
+		if (EngineComp) DISoundReach::SetInCab(EngineComp, DeadIronSim::EReach::Engine, bInCab);
+		if (GroundComp) DISoundReach::SetInCab(GroundComp, DeadIronSim::EReach::Ground, bInCab);
+	}
 }

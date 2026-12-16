@@ -31,7 +31,7 @@
   {
    "kind": "surveyor",
    "name": "Carrick Surveyor",
-   "pages": 186,
+   "pages": 190,
    "trailer": false,
    "cloth": "#3b2a44"
   },
@@ -52,7 +52,7 @@
   {
    "kind": "gunner",
    "name": "Morvern Gunner",
-   "pages": 184,
+   "pages": 200,
    "trailer": false,
    "cloth": "#24344a"
   },

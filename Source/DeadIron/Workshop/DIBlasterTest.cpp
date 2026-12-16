@@ -228,6 +228,9 @@ void ADIBlasterTest::Drive()
 	{
 	case 0:   // settle; the wing in front of us
 	{
+		// (0.18.0: the guest's start was blocked and it never had a body; the test waited silently 8 minutes.)
+		if ((!P || !H) && StepAge > 45.0)
+			return Fail(TEXT("blaster"), P ? TEXT("this player's character has no workshop hands") : TEXT("this player has no character 45 s in (its spawn failed: see LogSpawn on the host)"));
 		if (StepAge < (Mode == EMode::Guest ? 12.0 : 6.0) || !P || !H) return;
 		float Best = 600.f;
 		for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)

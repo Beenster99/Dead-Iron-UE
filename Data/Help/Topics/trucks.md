@@ -11,7 +11,7 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 | Truck | What it is |
 |---|---|
 | **Ranger** | Ex-army 4x4 cargo truck. The first truck. |
-| **Carrick Surveyor III** | Six-wheeler with the Ranger's front: air-assisted brakes, a hydraulic jib behind the cab (UP and DOWN), side lockers that open and hold things, a real spare wheel and a front winch. It replaced the old Surveyor |
+| **Carrick Surveyor III** | Six-wheeler with the Ranger's front: air-assisted brakes, an A-frame gantry on the back of its bed that tilts up and down, side lockers that open and hold things, a real spare wheel and a front winch. It replaced the old Surveyor |
 | **Lomond Carrier** | Six-wheeled lorry with a deck, ramps and lashing rings ([[carrier-deck]]) |
 | **Wetherby Drover** | Forward-control wrecker with a luffing crane, its own stabiliser legs and working lockers; its cab tips forward |
 | **Lochaber Scout** | Short-wheelbase utility 4x4 |

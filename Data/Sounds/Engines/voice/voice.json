@@ -29,7 +29,11 @@
    "max_rpm": 3200,
    "pitch": 1.0,
    "sub": 0.5,
-   "sub_hz": 48
+   "sub_hz": 48,
+   "body_hz": 210,
+   "body_db": 8,
+   "rev_db": 5,
+   "rev_pitch": 0.35
   },
   "ranger": {
    "recorded": "diesel6",
@@ -79,7 +83,9 @@
    "max_rpm": 2200,
    "pitch": 0.9,
    "sub": 0.65,
-   "sub_hz": 38
+   "sub_hz": 38,
+   "body_hz": 170,
+   "body_db": 8
   }
  },
  "sets": {

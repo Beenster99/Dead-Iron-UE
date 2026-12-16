@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Scrap/DIScrapHands.h"
 
 #include "Loop/DITruckLoop.h"
 #include "DeadIron.h"
@@ -852,19 +853,24 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bAltHel
 							   : FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s"), *Held->Label(), Held->Mass(), *Carry.Note);
 		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
 			Why.IsEmpty() ? TEXT("") : *FString::Printf(TEXT("   %s"), *Why));
+		// (Right mouse: into the yard's scrap skip, from wherever you are: Scrap/UDIScrapHands.)
+		Prompt += ScrapWords(Held);
 		return;
 	}
 	if (ADILoosePart* L = Aim.Loose.Get())
 	{
-		if (L->Hook())
+		FString OnLorry;
+		if (UDIScrapHands::OnLorry(L, &OnLorry))
+			Prompt = OnLorry;
+		else if (L->Hook())
 			Prompt = FString::Printf(TEXT("The %s, on the hook"), *L->Label());
 		else if (L->Holder())
 			Prompt = FString::Printf(TEXT("The %s: someone has it"), *L->Label());
 		else if (L->Mass() > DeadIronWorkshop::Tuning().HandMost)
-			Prompt = FString::Printf(TEXT("The %s (%.0f kg): too heavy to lift, a crane's job"), *L->Label(), L->Mass());
+			Prompt = FString::Printf(TEXT("The %s (%.0f kg): too heavy to lift, a crane's job"), *L->Label(), L->Mass()) + ScrapWords(L);
 		else
 		{
-			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *L->Label(), L->Mass());
+			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *L->Label(), L->Mass()) + ScrapWords(L);
 			if (bUse)
 			{
 				bWorkUsed = true;
@@ -2276,6 +2282,8 @@ void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FNa
 void UDIWorkshopHands::ServerPickUp_Implementation(ADILoosePart* L)
 {
 	if (Held || Crane || !L || L->Holder() || L->Hook() || !HostNearTo(L->GetActorLocation())) return;
+	// (Riding in Mr Hughes's skip on his lorry: it's his now.)
+	if (UDIScrapHands::OnLorry(L)) return;
 	if (L->Mass() > DeadIronWorkshop::Tuning().HandMost)
 	{
 		ClientSay(TEXT("Too heavy to lift: a crane's job"));
@@ -2318,6 +2326,14 @@ void UDIWorkshopHands::ServerPutDown_Implementation(FVector_NetQuantize10 At, fl
 	L->HostPutDown(FTransform(FRotator(0.0, Yaw, 0.0), At));
 	HostSound(ESound::Drop, At);
 	Held = nullptr;
+}
+
+FString UDIWorkshopHands::ScrapWords(ADILoosePart* L)
+{
+	UDIScrapHands* S = UDIScrapHands::Of(GetOwner());
+	if (!S || !L) return FString();
+	const FString W = S->ScrapLine(L, DI_PRESSED(AltWork));
+	return W.IsEmpty() ? W : TEXT("   ") + W;
 }
 
 ADILoosePart* UDIWorkshopHands::HostHandOver()

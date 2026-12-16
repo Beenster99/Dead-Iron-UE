@@ -270,7 +270,7 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 			// (Lift blocks leave her mounts where they were: she stands higher on them.)
 			const double Length = Su.MaxLength - Su.Lift - Load / Spring.Stiffness;
 			for (int Side : {-1, 1})
-				K.Mounts.push_back({V3(Side * A->HalfTrack, K.R + Length, A->Z) - K.Com, Front, Spring.Stiffness, Spring.Damping, Length - Spring.SecondFrom, Spring.Second});
+				K.Mounts.push_back({V3(Side * A->HalfTrack, K.R + Length, A->Z) - K.Com, Front, Spring.Stiffness, Spring.Damping, Length - Spring.SecondFrom, Spring.Second, Spring.AntiRoll, Spring.AntiRollDamping});
 		}
 	}
 
@@ -541,6 +541,10 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// (What the mud module was told of each wheel and found: MudContact.h.)
 	std::array<MudContact::FWheel, MaxWheels> Ins;
 	std::array<MudContact::FContact, MaxWheels> Mcs;
+	// (Each spring's length as the step began, less what its wheel has sunk, for her anti-roll bars: each wheel's bar
+	// reads the one beside it as it was, left and right alike, not one already moved this step and one not.)
+	std::array<double, MaxWheels> Was{};
+	for (int i = 0; i < N; i++) Was[size_t(i)] = t.Wheels[size_t(i)].Length - t.Wheels[size_t(i)].Sink;
 	for (int i = 0; i < N; i++)
 	{
 		WheelState& w = t.Wheels[size_t(i)];
@@ -558,8 +562,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			// (Its tread wears as it rolls on the ground and spins: Sim/Bench/Tyres.h.)
 			else if (w.Contact && (std::fabs(w.Omega) > 0.5 || std::fabs(w.Slip) > 0.5))
 			{
-				const double Was = t.FaultIn(Slot, "tread");
-				if (Was < 1) t.SetFault(Slot, "tread", std::fmin(1.0, Was + DeadIronBench::Tyres::Wear(std::fabs(w.Omega) * R * dt, std::fabs(w.Slip) * dt)));
+				const double TreadWas = t.FaultIn(Slot, "tread");
+				if (TreadWas < 1) t.SetFault(Slot, "tread", std::fmin(1.0, TreadWas + DeadIronBench::Tyres::Wear(std::fabs(w.Omega) * R * dt, std::fabs(w.Slip) * dt)));
 			}
 		}
 		const double Tread = !Off && *Slot ? t.FaultIn(Slot, "tread") : 0.0;
@@ -657,6 +661,19 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		double Load = m.Stiffness * RunningGear::SpringShare(t, i) * (Su.MaxLength - w.Length) + m.Damping * RunningGear::DamperShare(t, i) * Closing;
 		// Her leaf pack's second stage, closed past where she rests empty: a load's weight on it too.
 		if (m.Second > 0 && w.Length < m.SecondAt) Load += m.Second * RunningGear::SpringShare(t, i) * (m.SecondAt - w.Length);
+		// Her anti-roll bar: the wheel beside it on the axle (the mounts go in pairs, left then right) longer than this
+		// one, the bar twists and pushes this one down harder (the other's wheel, hanging, at full droop, the bar
+		// still lifts it). Leaning, not pitching or bouncing. (Less what each wheel has sunk into the ground: a wheel
+		// spinning down into its own hole in the mud isn't lifted out of it by the bar, leaving all the drive to it
+		// through her open differential and none to the wheel beside it. Taken as it is, the bar stalled every big
+		// truck flat out in deep mud in its first metre, 16 Dec.)
+		if ((m.AntiRoll > 0 || m.AntiRollDamping > 0) && (i ^ 1) < N)
+		{
+			const auto& m2 = K.Mounts[size_t(i ^ 1)];
+			const double Other = Was[size_t(i ^ 1)] + w.Sink;
+			const double OtherClosing = -B.PointVelocity(m2.P.Rotated(B.Rot) + B.Pos).Dot(Up);
+			Load += m.AntiRoll * (Other - w.Length) + m.AntiRollDamping * (Closing - OtherClosing);
+		}
 		// Past the bump stop: the tyre and the rubber, much stiffer.
 		if (Len < Su.MinLength) Load += Su.BumpStiffness * (Su.MinLength - Len) + Su.BumpDamping * std::fmax(0.0, Closing);
 		Load = std::fmax(0.0, Load);

@@ -15,3 +15,6 @@ di_sim_test(leak_test leak_test.cpp ${DI_LEAK})
 
 # Oil you can trace (Docs/OilLeaks.md): her six oil leaks and their runs down her pieces.
 di_sim_test(oil_leak_test oil_leak_test.cpp ${DI_LEAK} ${DI_SIM}/Leak/OilRuns.cpp)
+
+# Oil you spray (Docs/OilLeaks.md "Oil you spray"): the oil can's spots on a part and their wet, dark, glossy look.
+di_sim_test(oil_spot_test oil_spot_test.cpp ${DI_SIM}/Leak/OilSpots.cpp)
