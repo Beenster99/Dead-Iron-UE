@@ -298,7 +298,11 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			// (Down the arch's sides as far as its own lips, a little above the hub: the person's band runs down both
 			// sides to there. Below it is the mudflap, and nothing on it.)
 			const double Top = Round > 1.0 ? FVector::DotProduct(InPlane / Round, Up) : 0.0;
-			if (Room > 0.8 && Round > 1.0 && Top < 0.12)
+			// (And only on faces that look in at the wheel: none behind the arch or on the back of its flap, the
+			// person, 16 Dec 2026: "no mud behind the wheel arch or flap. This sort of shape is the same for all of the
+			// wheel arches".)
+			const bool bFacesWheel = Round > 1.0 && FVector::DotProduct(N, -InPlane / Round) > 0.2;
+			if (Room > 0.8 && Round > 1.0 && (Top < 0.12 || !bFacesWheel))
 			{
 				++OffSweep;
 				continue;
