@@ -32,7 +32,8 @@
    "sub_hz": 48,
    "body_hz": 210,
    "body_db": 8,
-   "rev_db": 5
+   "rev_db": 5,
+   "rev_pitch": 0.35
   },
   "ranger": {
    "recorded": "diesel6",

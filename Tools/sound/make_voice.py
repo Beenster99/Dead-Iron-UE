@@ -65,7 +65,7 @@ KINDS = {
     "gunner":   dict(recorded="lr101v8",  simulated="gunner",   pitch=1.0,  sub=0.45, sub_hz=52, cylinders=8),
     # (0.18.0: "the kintail ... very quiet" revving) the 8-cylinder take is hollow at 120-400 Hz (8 dB under the 6's):
     # its body put back (recorded only), and more rise up the revs on both sources.
-    "wayfarer": dict(recorded="diesel8",  simulated="wayfarer", pitch=1.0,  sub=0.5,  sub_hz=48, body_hz=210, body_db=8, rev_db=5),
+    "wayfarer": dict(recorded="diesel8",  simulated="wayfarer", pitch=1.0,  sub=0.5,  sub_hz=48, body_hz=210, body_db=8, rev_db=5, rev_pitch=0.35),
     "ranger":   dict(recorded="diesel6",  simulated="ranger",   pitch=1.0,  sub=0.5,  sub_hz=46),
     "carrier":  dict(recorded="diesel6",  simulated="carrier",  pitch=0.97, sub=0.55, sub_hz=44),
     "surveyor": dict(recorded="diesel6",  simulated="surveyor", pitch=0.97, sub=0.55, sub_hz=44),
@@ -166,7 +166,7 @@ def main():
         kinds[k] = {"recorded": spec["recorded"], "simulated": "sim_" + eid if "sim_" + eid in sets else "",
                     "cylinders": spec.get("cylinders", V["cylinders"]), "idle_rpm": V["idleRpm"], "max_rpm": V["maxRpm"],
                     "pitch": spec["pitch"], "sub": spec["sub"], "sub_hz": spec["sub_hz"],
-                    **{key: spec[key] for key in ("body_hz", "body_db", "gain_db", "rev_db") if key in spec}}
+                    **{key: spec[key] for key in ("body_hz", "body_db", "gain_db", "rev_db", "rev_pitch") if key in spec}}
     plan = {"_about": "The engine voice (Tools/sound/make_voice.py, Sim/TruckSound/EngineVoice): each kind's recorded family "
                       "(the person's own idle takes, fired firing by firing at the model's revs) and its Engine Simulator "
                       "render (steady loops by revs and load). Made live from the engine model: nothing here plays by itself.",

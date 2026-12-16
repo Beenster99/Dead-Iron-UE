@@ -241,6 +241,7 @@ bool VoiceLibrary::Load(const std::string& Dir, std::string* Error)
 			V.BodyDb = K.Num("body_db", 0);
 			V.GainDb = K.Num("gain_db", 0);
 			V.RevDb = K.Num("rev_db", 0);
+			V.RevPitch = K.Num("rev_pitch", 0);
 			P->Kinds[KindName] = V;
 		}
 	if (const Json* Ss = J.Get("sets"))
@@ -277,6 +278,7 @@ struct EngineVoice::Impl
 	double CylLate[16];         // and its timing, a little early or late (of a firing)
 	Biquad Colour[2], Boom[2], Rasp[2];   // its exhaust's own colour, boom and rasp (each source its own filter state)
 	Biquad Body;                          // the kind's recorded take's body (voice.json body_hz, body_db)
+	int BodyTick = 64;
 	double KindGain = 1;                  // the kind's gain_db
 	double RevG = 1;                      // its rev_db now (eased with the revs)
 	double SubHz = 48, Sub = 0.5;
@@ -354,12 +356,15 @@ struct EngineVoice::Impl
 				// take's own rhythm never shows through a quicker one: the firing heard is the revs').
 				const double C = S.Marks[Mark];
 				const double Want = Rpm > 1 ? S.Take.Rate * 120.0 / (Rpm * K.Cylinders) : S.Period;
-				const double Half = std::min(S.Period, Want * Pitch * K.Pitch);
+				// (0.18.0: "the kintail recorded sounds seems to just grow in amplitude but has no pitch increase during the rev
+				// phase") Its tone rises with the revs too, by rev_pitch (0 keeps the take's tone: the firing alone rises).
+				const double Up = K.RevPitch > 0 ? std::clamp(std::pow(std::max(Rpm, 1.0) / K.IdleRpm, K.RevPitch), 1.0, 1.9) : 1.0;
+				const double Half = std::min(S.Period, Want * Pitch * K.Pitch * Up);
 				F.Win0 = C - Half;
 				F.Pos = F.Win0;
 				F.End = C + Half;
 				F.Len = 2 * Half;
-				F.Step = Pitch * K.Pitch * double(S.Take.Rate) / OutRate;
+				F.Step = Pitch * K.Pitch * Up * double(S.Take.Rate) / OutRate;
 				F.Gain = Gain * CylGain[Cyl % 16] * S.MarkGain[Mark];
 				F.Live = true;
 				break;
@@ -567,7 +572,17 @@ struct EngineVoice::Impl
 			if (Sets[0] && SourceMix < 0.999)
 			{
 				double Rec = RecordedSample(*Sets[0], Dt);
-				if (K.BodyDb != 0) Rec = Body.Run(Rec);
+				if (K.BodyDb != 0)
+				{
+					// Its body's note goes up with the revs as a real engine's does (a fixed one is heard as a held tone).
+					if (++BodyTick >= 64)
+					{
+						BodyTick = 0;
+						const double Up = std::clamp(std::pow(std::max(Rpm, 1.0) / K.IdleRpm, 0.6), 1.0, 2.6);
+						Body.Peak(K.BodyHz * Up, 0.8, K.BodyDb, OutRate);
+					}
+					Rec = Body.Run(Rec);
+				}
 				R = Rasp[0].Run(Boom[0].Run(Colour[0].Run(Rec))) * RecordedGain;
 			}
 			if (Sets[1] && SourceMix > 0.001) S = Rasp[1].Run(Boom[1].Run(Colour[1].Run(SimSample(*Sets[1], Dt))));
