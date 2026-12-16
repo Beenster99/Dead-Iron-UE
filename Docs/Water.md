@@ -85,10 +85,16 @@ What the trucks and people feel doesn't change: `FEstateWater` stays the water c
   sea level, a lake per loch, a river per run with linear spline points and per-point width, depth and current
   in the spline metadata; nothing carves (there is no landscape). Actors `DIWater_*`, folder `Water/Bodies`,
   tag `DIWaterBody`, always loaded. Each body is told its zone (`join_zone`): left to itself the plugin can
-  pick the zone the rebuild has just deleted, and then nothing is drawn. A river is drawn at least 20.48 m
-  wide (`RIVER_DRAWN_M`) so its edges end under the banks; at the channel's 8.6 m they stand in the open bed
-  as a brown wall. (Until 14 Dec the meshes were 20.48 m by accident: the plugin's default, never rebuilt
-  after our widths were set.) Materials: instances of the plugin's own under `/Game/Water/Plugin`
+  pick the zone the rebuild has just deleted, and then nothing is drawn. Each river point is drawn as wide
+  as `water_bodies.drawn_width` says (make_terrain, `"drawn"` in water_bodies.json): the narrowest width from
+  the channel's own to 20.48 m (`DRAWN_MOST`) whose edges, both sides, stand on ground 3 cm over the water
+  and stay over it 0.5 m on out, so they end under the banks (at the channel's 8.6 m they stood in the open
+  bed as a brown wall), each point as wide as its neighbours need; 20.48 m where no width does, and for a
+  water_bodies.json without `"drawn"` (`RIVER_DRAWN_M`). (16 Dec: drawn 20.48 m everywhere, the river spread
+  over any low ground within 10 m of its line: by the ford track, 90 m up Saddell Water from the ford, as a
+  pale flat patch with straight edges where the track runs 0.4 m under the water beside it. Now a median of
+  11.1 m; 21 of 1186 points still 20.48. Until 14 Dec the meshes were 20.48 m by accident: the plugin's
+  default, never rebuilt after our widths were set.) Materials: instances of the plugin's own under `/Game/Water/Plugin`
   (`MI_DIWater_Sea`, `_Loch`, `_River`, and for each body `_ToSea`, `_ToLoch`, `_Far` for its transition
   and far static mesh materials) with the peat or sea absorption and scattering set by name (never "Foam
   Scattering"); the log lists every parameter each plugin material has. (14 Dec, Si-Beast probe: the

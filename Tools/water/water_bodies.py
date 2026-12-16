@@ -10,7 +10,8 @@ Everything here is in the sim's frame (metres; x east, z south, y up). The build
 
     ocean   {"level": m, "loops": [[[x, z], ...], ...]}       the sea's outline(s) in the field, closed loops
     lakes   [{"level": m, "loop": [[x, z], ...]}]             one closed loop per loch, 1 m outside its water
-    rivers  [{"name", "points": [[x, z, y], ...], "width": [m], "depth": [m], "velocity": [m/s], "joins": str}]
+    rivers  [{"name", "points": [[x, z, y], ...], "width": [m], "drawn": [m], "depth": [m],
+             "velocity": [m/s], "joins": str}]                 drawn: the width the plugin draws (drawn_width)
 
 The rivers' points are the burn's own line at its water line, thinned while the surface stays within
 VERT_TOL of the line the trucks wade in (FEstateWater interpolates the same line linearly, so the drawn
@@ -160,13 +161,50 @@ def lake(cells, i0, j0, cell, x0, z0, level):
     return {"level": float(level), "loop": [[round(float(x), 2), round(float(z), 2)] for x, z in L]}
 
 
-def river(name, P, water, width, depth, speed, joins):
-    """One river run: P (n, 2) its line, water (n,) its surface, per-point width/depth/speed."""
+DRAWN_MOST = 20.48  # m: a river is drawn at most this wide (the plugin's default, what every river had to 16 Dec)
+DRAWN_DRY = 0.03    # m: a drawn edge stands on ground at least this far over the water ...
+DRAWN_HOLD = 0.5    # m: ... and stays over it this far further out
+
+
+def drawn_width(P, nrm, water, half, height, most=DRAWN_MOST, step=0.25):
+    """(n,) the width each river point is drawn at: the narrowest from 2 half to `most` whose edges, both
+    sides, stand on dry ground (DRAWN_DRY over the water, held DRAWN_HOLD m on out), so the surface ends under
+    the banks; `most` where no width does. height(x, z) the ground, vectorised.
+    (16 Dec: drawn 20.48 m everywhere, the river spread out over any low ground within 10 m of its line, the
+    ford track beside Saddell Water 0.4 m under it, and stood there as a pale flat patch with straight edges.)"""
+    offs = np.arange(half, most / 2 + 1e-6, step)
+    hold = int(round(DRAWN_HOLD / step))
+    dry = np.ones((len(P), len(offs)), bool)
+    for sg in (-1.0, 1.0):
+        for j, o in enumerate(offs):
+            q = P + sg * o * nrm
+            dry[:, j] &= height(q[:, 0], q[:, 1]) >= water + DRAWN_DRY
+    ok = dry.copy()
+    for k in range(1, hold + 1):
+        ok[:, :-k] &= dry[:, k:]
+        ok[:, -k:] = False
+    out = np.full(len(P), float(most))
+    has = ok.any(axis=1)
+    out[has] = 2.0 * offs[np.argmax(ok[has], axis=1)]
+    # (Linear between points along the spline: each point is drawn as wide as its neighbours need.)
+    pad = np.pad(out, 1, mode="edge")
+    return np.maximum(np.maximum(pad[:-2], pad[1:-1]), pad[2:])
+
+
+def river(name, P, water, width, depth, speed, joins, drawn=None):
+    """One river run: P (n, 2) its line, water (n,) its surface, per-point width/depth/speed, and the width
+    each point is drawn at (drawn_width), None for DRAWN_MOST."""
     Q = np.column_stack([P, water])
     k = thin(Q)
+    drawn = np.full(len(P), DRAWN_MOST) if drawn is None else np.asarray(drawn, np.float64)
+    # (A kept point is drawn as wide as any point thinned out beside it needed.)
+    kk = list(k)
+    drawn = {i: float(drawn[(kk[n - 1] if n else i):(kk[n + 1] if n + 1 < len(kk) else i) + 1].max())
+             for n, i in enumerate(kk)}
     return {"name": name, "joins": joins,
             "points": [[round(float(Q[i, 0]), 3), round(float(Q[i, 1]), 3), round(float(Q[i, 2]), 4)] for i in k],
             "width": [round(float(width[i]), 3) for i in k],
+            "drawn": [round(float(drawn[i]), 3) for i in k],
             "depth": [round(float(depth[i]), 3) for i in k],
             "velocity": [round(float(speed[i]), 3) for i in k],
             "full": len(P)}

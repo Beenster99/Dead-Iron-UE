@@ -41,8 +41,11 @@ FOLDER = "Water/Bodies"
 TAG = "DIWaterBody"
 FAR_HALF_CM = 25000.0 * 100        # the far sea's reach (make_terrain FAR_HALF), cm
 LOCAL_TESSELLATION_CM = 600.0 * 100  # the water's mesh is tessellated this far round the camera, cm
-RIVER_DRAWN_M = 20.48               # a river is drawn at least this wide: its edges must end under the banks.
-                                    # At the channel's own 8.6 m they stood in the open bed as a brown wall
+RIVER_DRAWN_M = 20.48               # a river is drawn this wide where water_bodies.json has no "drawn" widths.
+                                    # Its edges must end under the banks: at the channel's own 8.6 m they stood
+                                    # in the open bed as a brown wall. make_terrain now works out per point the
+                                    # narrowest width whose edges stand on dry ground (water_bodies.drawn_width):
+                                    # at 20.48 everywhere the river spread over the low track by the ford (16 Dec)
 INFO_RESOLUTION = 2048              # the water info texture: ~29 cm a texel over the local square
 
 # The water's colour (Docs/Water.md "The water's look"): per metre, handed over per centimetre.
@@ -203,7 +206,8 @@ def curve(values, scale):
 def set_metadata(actor, comp, rv):
     # 5.8: the metadata is an Instanced property Python can't reach; our module sets it
     # (ADIWaterBodies::SetRiverCurves, Source/DeadIron/Water/DIWaterBodies.h).
-    width = [max(float(v), RIVER_DRAWN_M) for v in rv["width"]]
+    drawn = rv.get("drawn") or [RIVER_DRAWN_M] * len(rv["width"])
+    width = [max(float(v), float(d)) for v, d in zip(rv["width"], drawn)]
     setter = getattr(getattr(unreal, "DIWaterBodies", None), "set_river_curves", None)
     if setter is not None:
         if setter(actor, [v * 100.0 for v in width], [float(v) * 100.0 for v in rv["depth"]],
