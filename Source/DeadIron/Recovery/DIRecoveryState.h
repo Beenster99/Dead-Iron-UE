@@ -156,7 +156,7 @@ public:
 	// A rigged strap on an anchor (its snap), or null.
 	const FDIStrapSnap* StrapOn(int32 Anchor) const;
 	// A player's hand winch out of their pack, or null; the one slung round an anchor, or null.
-	const FDIPullerSnap* PullerOf(const APawn* Owner) const;
+	const FDIPullerSnap* PullerOf(const APawn* Who) const;
 	const FDIPullerSnap* PullerOn(int32 Anchor) const;
 	// Where a hand winch is drawn now (Unreal's): its body's hook end at the tree, and the wire's end (its hook) and
 	// the lever's grip; false when it isn't out.
