@@ -24,5 +24,15 @@ public:
 	virtual double Change(double X, double Z, int Wet) const = 0;
 	/** Whether any worn way lies on the rectangle x0..x1, z0..z1 (m). Cheap: lets readers skip ground no way crosses. */
 	virtual bool AnyIn(double X0, double Z0, double X1, double Z1) const = 0;
-};
+	/**
+	 * The tread printed at (x, z) by the pass whose tyre pressed it deepest: the way it rolled (unit x, z) and its
+	 * pattern (TreadPatterns). False where no tyre's print is (between the wheel lines, off the ways).
+	 */
+	virtual bool TreadAt(double X, double Z, double& Hx, double& Hz, int& Pattern) const { (void)X, (void)Z, (void)Hx, (void)Hz, (void)Pattern; return false; }
+	/**
+	 * Tread patterns the ground's material draws (Tools/ue_build_ground.py, RUT_COMMON): 0 blocks (a general truck
+	 * tyre: the live tyres' own), 1 tractor chevrons, 2 straight bars, 3 road ribs, 4 a car's fine blocks, 5 a
+	 * military cross-country tyre's diagonal bars.
+	 */
+	static constexpr int TreadPatterns = 6;};
 } // namespace DeadIronSim

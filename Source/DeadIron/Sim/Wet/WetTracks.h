@@ -15,6 +15,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "Ground/WornGround.h"
+
 namespace DeadIronSim
 {
 struct FWetTracksConfig
@@ -77,12 +79,18 @@ public:
 	float HeadXAt(int Tx, int Ty) const { return Heading[2 * (size_t(Ty) * Cfg.Size + Tx)]; }
 	float HeadZAt(int Tx, int Ty) const { return Heading[2 * (size_t(Ty) * Cfg.Size + Tx) + 1]; }
 	void Head(double X, double Z, double Half, double Hx, double Hz);
+	// The ways' old tread prints (WornGround.h TreadAt), laid in every cell as it comes into the window, as
+	// heading x (10 + pattern): a live tyre's unit heading then prints over them. Null for none. Not owned.
+	void SetWorn(const IWornGround* InWorn);
+	static constexpr float WornTreadBase = 10.0f;
 
 private:
 	bool Inside(int I, int J) const { return I >= Oi && I < Oi + Cfg.Size && J >= Oj && J < Oj + Cfg.Size; }
 	int Tex(int I) const { const int M = I % Cfg.Size; return M < 0 ? M + Cfg.Size : M; }
 	void Wipe(int I0, int J0, int I1, int J1);
 	void Dirty(int Tx, int Ty);
+	void Fill(int I, int J, size_t K);
+	const IWornGround* Worn = nullptr;
 
 	FWetTracksConfig Cfg;
 	int Oi = 0, Oj = 0;
