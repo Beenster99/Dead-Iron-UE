@@ -83,13 +83,15 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 			// (Only mud lying on a face that looks up in there, on her cab's floor or dash: one looking down at the
 			// wheel is the underside of her cab's floor, her arch's roof, and its mud hangs below it. Round 41 kept
 			// 833 strikes out of the Gunner's cab and let 94 build, and nothing built up under her front arches.)
-			if (Normal.Z < 0.3) break;
+			// (One looking down, only well inside a fixture's box (3 cm in from its faces): round 42, with none kept
+			// out, the Ranger's cab check failed, +0.7% mud in her cab.)
+			const double M = Normal.Z >= 0.3 ? 2.0 : -3.0;
 			if (!C || !C->IsVisible() || !C->GetStaticMesh() || !C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
 			const FTransform CT = C->GetComponentTransform();
 			const FVector Sc = CT.GetScale3D().GetAbs().ComponentMax(FVector(1e-3));
 			const FBox LB = C->GetStaticMesh()->GetBoundingBox();
 			const FVector Off = (CT.InverseTransformPosition(At) - LB.GetCenter()) * Sc, Half = LB.GetExtent() * Sc;
-			if (FMath::Abs(Off.X) < Half.X + 2.0 && FMath::Abs(Off.Y) < Half.Y + 2.0 && FMath::Abs(Off.Z) < Half.Z + 2.0)
+			if (FMath::Abs(Off.X) < Half.X + M && FMath::Abs(Off.Y) < Half.Y + M && FMath::Abs(Off.Z) < Half.Z + M)
 			{
 				++CabSkipped;
 				return;
@@ -325,6 +327,11 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 		L.TreadSize[I] = Size;
 		// (Its own scale, not the wheel's: her parts are scaled meshes, and a ring of lumps under a non-uniformly scaled
 		// wheel turning round sheared into a flat band across the wheel's face (0.18.0, the person's picture).)
+		// (On her hub, set a little outward: her wheels' meshes measure well past her spec's tyre (round 42: 88 cm
+		// round against 61), so the fit above leaves them be, and at her hub the band showed past the tyres' inner
+		// walls.)
+		if (Centre.Equals(Wheel.Hub))
+			Centre += (FVector::DotProduct(Wheel.Hub - Truck->GetActorLocation(), Axle) >= 0.0 ? Axle : -Axle) * (0.06 * Size.Y);
 		C->SetUsingAbsoluteScale(true);
 		C->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Axle, FVector::UpVector).ToQuat(), Centre));
 		C->RegisterComponent();
@@ -340,10 +347,10 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// when wet". (Si-Beast round 37b: tiles of the lump meshes still read as a string of pebbles, one per gap.)
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
 	// (Its face, not its rounded shoulders: rounds 31-33's mud past the shoulders stood out as a string of beads.)
-	const double Rcm = TS.X, Wcm = TS.Y * 0.95; // (the whole tread: the person, 16 Dec 2026, "should go to the extent of the tread itself")
-	const double Depth = FMath::Clamp(0.1 * Rcm, 2.0, 7.0); // (its lugs' depth)
+	const double Rcm = TS.X, Wcm = TS.Y * 0.88; // (the whole tread: the person, 16 Dec 2026, "should go to the extent of the tread itself"; set out from her hub below)
+	const double Depth = FMath::Clamp(0.06 * Rcm, 2.0, 5.0); // (its lugs' depth: round 42, at 0.1 of its radius the band stood over the lugs' tops)
 	// (Wet, past full, more over the lugs: a lug's depth and more of mud, smooth, no tread left to see.)
-	const double Level = Depth * 0.97 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
+	const double Level = Depth * 0.8 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
 	TArray<FTransform> Each;
 	int32 Shown = 0;
 	if (Level > 0.3 && Band.IsValid())

@@ -218,7 +218,7 @@ def main():
             p = (x, 50.0 * math.sin(t), 50.0 * math.cos(t))
             # (clods 6-10 cm, crumbs 2-3 cm, in the hoop's own cm: about two thirds of that on a tyre)
             rough = 0.9 * (vnoise(p[0] * 0.12, p[1] * 0.12, p[2] * 0.12) - 0.5) + 0.45 * (vnoise(p[0] * 0.4 + 7, p[1] * 0.4, p[2] * 0.4) - 0.5) + 0.25 * (vnoise(p[0] * 1.1, p[1] * 1.1 + 3, p[2] * 1.1) - 0.5)
-            r = 50.0 * (1.0 + swell) + 1.6 * rough - 0.11 * max(0.0, abs(x) - 40.0) ** 2
+            r = 50.0 * (1.0 + swell) + 1.1 * rough - 0.11 * max(0.0, abs(x) - 40.0) ** 2
             v.append((x, r * math.sin(t), r * math.cos(t)))
     for a in range(round_n):
         a2 = (a + 1) % round_n
