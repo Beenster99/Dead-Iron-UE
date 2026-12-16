@@ -110,7 +110,7 @@ FVector ADIScrapTest::SkipPoint(double X, double Y, double Z) const
 
 ADILoosePart* ADIScrapTest::SpawnPart(FName Part, float Kg, const FVector& At, FString& Why)
 {
-	UStaticMesh* Mesh = ADITruck::PartMeshOf(TEXT("Ranger"), Part);
+	UStaticMesh* Mesh = ADITruck::PartMeshOf(TEXT("Ranger"), Part.ToString());
 	if (!Mesh)
 	{
 		Why = FString::Printf(TEXT("no Ranger %s mesh under /Game/Vehicles/Ranger (Tools/vehicles/ue_import_vehicles.py)"), *Part.ToString());

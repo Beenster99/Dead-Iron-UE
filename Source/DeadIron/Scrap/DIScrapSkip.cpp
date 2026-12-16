@@ -5,6 +5,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -311,10 +312,10 @@ void ADIScrapSkip::Place(float Dt)
 	const bool bShow = State.bLorry;
 	for (UStaticMeshComponent* C : {Lorry.Get(), Arms.Get()})
 		if (C) C->SetVisibility(bShow);
-	for (auto* C : Legs) C->SetVisibility(bShow);
-	for (auto* C : Wheels) C->SetVisibility(bShow);
-	for (auto* C : Barrels) C->SetVisibility(bShow);
-	for (auto* C : Rods) C->SetVisibility(bShow);
+	for (UStaticMeshComponent* C : Legs) C->SetVisibility(bShow);
+	for (UStaticMeshComponent* C : Wheels) C->SetVisibility(bShow);
+	for (UStaticMeshComponent* C : Barrels) C->SetVisibility(bShow);
+	for (UStaticMeshComponent* C : Rods) C->SetVisibility(bShow);
 	if (Lorry) Lorry->SetCollisionEnabled(bShow ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	const bool bAway = State.Skip == DeadIronScrap::ESkipAt::Away;
 	Body->SetVisibility(!bAway, false);
