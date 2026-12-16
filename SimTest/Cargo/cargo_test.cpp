@@ -213,5 +213,19 @@ int main()
 		SIMTEST_CHECK(W.Y > Bed.Y && W.Y < Bed.Y + 0.3, "a little above her floor");
 		SIMTEST_CHECK(Weigh(Bed, {}).Kg == 0, "empty: nothing");
 	}
+	SIMTEST_SECTION("Ratchet straps hook on the floor");
+	{
+		// (0.19.0 playtest: a Scout's strap ran up to its cab roof. "You strap them to the floor!")
+		const StrapEnds E = StrapAnchors(&Bed, -0.1, 0.1, Bed.Y + 0.4);
+		SIMTEST_NEAR(E.Y, Bed.Y, 1e-9, "both ends at her floor's height, not up a side or on the roof");
+		SIMTEST_NEAR(E.X0, -0.1 - StrapReach, 1e-9, "a hand's width out from the load on the near side");
+		SIMTEST_NEAR(E.X1, 0.1 + StrapReach, 1e-9, "and on the far side");
+		const StrapEnds W = StrapAnchors(&Bed, -Bed.X + 0.05, Bed.X - 0.05, Bed.Y);
+		SIMTEST_CHECK(W.X0 >= -Bed.X - 1e-9 && W.X1 <= Bed.X + 1e-9 && W.X0 < -Bed.X + 0.05 && W.X1 > Bed.X - 0.05, "a bed-wide load: hooked at her floor's edges, outside it");
+		const StrapEnds O = StrapAnchors(&Bed, -Bed.X - 0.2, 0.0, Bed.Y);
+		SIMTEST_CHECK(O.X0 < -Bed.X - 0.2 && O.Y == Bed.Y, "a load over her side: just beyond its edge, at floor height");
+		const StrapEnds G = StrapAnchors(nullptr, -0.2, 0.2, 0.3);
+		SIMTEST_NEAR(G.Y, 0.3, 1e-9, "no floor: at the load's foot");
+	}
 	return SimTest::Finish("cargo_test");
 }

@@ -104,4 +104,17 @@ struct Weight
 	double X = 0, Y = 0, Z = 0;
 };
 Weight Weigh(const Floor& F, const std::vector<Laid>& On);
+
+// Where a ratchet strap over a load is hooked (design frame, m): on her FLOOR, either side of the load across her, a
+// hand's width (StrapReach) out from it, never past her floor's edges (unless the load itself hangs over one: then
+// just beyond the load's edge), at her floor's height. Never up on a side, a seat or her roof (0.19.0 playtest, the
+// person: "you dont strap things to the ceiling, you strap them to the floor!"). Floor null: on the ground under
+// the load (LoadBottom), a hand's width out.
+constexpr double StrapReach = 0.15;
+struct StrapEnds
+{
+	double X0 = 0, X1 = 0;   // across her, the near (lower x) end and the far one
+	double Y = 0;            // their height: her floor's top
+};
+StrapEnds StrapAnchors(const Floor* F, double LoadX0, double LoadX1, double LoadBottom);
 } // namespace DeadIronCargo

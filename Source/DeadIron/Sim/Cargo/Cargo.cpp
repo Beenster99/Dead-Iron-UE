@@ -314,4 +314,23 @@ Weight Weigh(const Floor& F, const std::vector<Laid>& On)
 	}
 	return W;
 }
+
+StrapEnds StrapAnchors(const Floor* F, double LoadX0, double LoadX1, double LoadBottom)
+{
+	StrapEnds E;
+	E.X0 = LoadX0 - StrapReach;
+	E.X1 = LoadX1 + StrapReach;
+	E.Y = LoadBottom;
+	if (F)
+	{
+		E.Y = F->Y;
+		const double Edge = std::max(0.0, F->X - 0.02);
+		E.X0 = std::max(E.X0, -Edge);
+		E.X1 = std::min(E.X1, Edge);
+		// (A load hanging over her side: hooked just beyond its own edge, still on the floor's height.)
+		E.X0 = std::min(E.X0, LoadX0 - 0.03);
+		E.X1 = std::max(E.X1, LoadX1 + 0.03);
+	}
+	return E;
+}
 } // namespace DeadIronCargo
