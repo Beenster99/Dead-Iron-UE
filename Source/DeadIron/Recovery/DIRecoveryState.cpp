@@ -83,10 +83,10 @@ const FDIStrapSnap* ADIRecoveryState::StrapOn(int32 Anchor) const
 	return nullptr;
 }
 
-const FDIPullerSnap* ADIRecoveryState::PullerOf(const APawn* Owner) const
+const FDIPullerSnap* ADIRecoveryState::PullerOf(const APawn* Who) const
 {
 	for (const FDIPullerSnap& W : Pullers)
-		if (Owner && W.Owner == Owner) return &W;
+		if (Who && W.Owner == Who) return &W;
 	return nullptr;
 }
 
