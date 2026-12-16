@@ -70,7 +70,8 @@ private:
 	FTSTicker::FDelegateHandle TickHandle;
 	FDelegateHandle PreLoadHandle, PostLoadHandle;
 
-	TSharedPtr<SWidget> Widget;
+	TSharedPtr<SWidget> Widget;        // the SWeakWidget on the viewport
+	TSharedPtr<SWidget> SplashWidget;  // the splash itself (the SWeakWidget doesn't keep it alive)
 	FText Title, StatusText, DetailText;
 	bool bUp = false;
 	double Began = 0.0;         // this wait's start (FPlatformTime::Seconds)
