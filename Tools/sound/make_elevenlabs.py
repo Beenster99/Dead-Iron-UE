@@ -13,8 +13,6 @@ Each entry: its name, where its files go, the prompt, how long a take is, how ma
   slice   takes holding several separate hits, sliced at their onsets into COUNT files
   loop    a seamless loop (the best-matching seam, crossfaded)
   engine  a loop from the steadiest stretch of firing (Docs/Sound.md: a healthy engine idles solid)
-  grains  a steady sound cut into COUNT 0.48 s pieces from the take's steadiest stretch, each faded in and out over
-          0.12 s, so pieces laid over each other every 0.3 s make one steady sound (the foot pump's let-down hiss)
 Levels: a file that replaces an old one is set to the old one's loudness (Tools/sound/elevenlabs_levels.json, measured
 from the old files before they were replaced: the game's mix holds); a new file to LEVEL dBFS (its loudest 50 ms for a
 one-off, its whole length for a loop). Every file under Data/Sounds and Data/UI/Sounds is listed in
@@ -48,9 +46,9 @@ def files(folder, stem, n, sep="_", width=2):
 S = {}
 
 
-def add(name, out, text, dur, mode="one", takes=1, keep=None, rate=44100, level=None, influence=0.6, peak=None, lowpass=0):
+def add(name, out, text, dur, mode="one", takes=1, keep=None, rate=44100, level=None, influence=0.6, peak=None, steady=False):
     S[name] = dict(out=out if isinstance(out, list) else [out], text=text, dur=dur, mode=mode, takes=takes, keep=keep, rate=rate,
-                   level=level, influence=influence, peak=peak, lowpass=lowpass)
+                   level=level, influence=influence, peak=peak, steady=steady)
 
 
 # ---- her engine (Fix/DIEngineAudio): steady loops, measured for their revs after.
@@ -196,13 +194,12 @@ add("ping", WS + "/sc_ping_0.wav", "Two quick short high electronic call tones, 
 add("pump_whoosh", files(WS, "sc_pump_whoosh", 4, width=1), "Separate short soft whooshes of air, each one stroke of a "
     "foot-operated tyre pump pushing a puff of air down its rubber hose into a tyre, a breathy airy rush with no squeak "
     "and no creak, one at a time with pauses%s" % DRY, 8, "slice", 2, keep=0.8, level=-14.5)
-# (16 Dec 2026, the person: "add a hiss as the air escapes", "this hiss gets less intense as the air pressure reduces")
-for _s, _how in (("hard", "a hard bright hiss of high-pressure air jetting out of a truck tyre's valve"),
-                 ("mid", "a steady softer hiss of air escaping from a half-deflated tyre's valve"),
-                 ("soft", "a weak dull breathy sigh of the last air leaving a nearly flat tyre's valve")):
-    # (Played over each other every 0.3 s by the foot pump, so cut as soft-edged grains: mode "grains", levels the stand-ins'.)
-    add("tyre_hiss_" + _s, files(WS, "sc_tyre_hiss_" + _s, 2, width=1), "Continuous %s, steady, no clicks%s" % (_how, DRY), 5,
-        "grains", 1, level={"hard": -20.0, "mid": -24.5, "soft": -29.0}[_s], lowpass={"hard": 0, "mid": 5000, "soft": 3200}[_s])
+# (16 Dec 2026, the person: "add a hiss as the air escapes", "this hiss gets less intense as the air pressure reduces",
+# "the sounds should not have oscillation") one steady seamless loop; the foot pump plays it as one voice at the valve
+# and turns its level, note and brightness down with the pressure (UDIFixHands::UpdateHiss). (Of the takes tried, this
+# prompt's held steadiest: its loudness wavers less than random noise's; the harder jet's swelled a little.)
+add("tyre_hiss_loop", WS + "/sc_tyre_hiss_loop.wav", "Continuous a steady softer hiss of air escaping from a "
+    "half-deflated tyre's valve, steady, no clicks%s" % DRY, 5, "loop", 1, level=-20, steady=True)
 add("radio_hiss", "Data/Sounds/Radio/radio_hiss.wav", "The soft steady static hiss of an old 1970s transistor radio tuned "
     "between stations, no music, no voices", 6, "loop", 1, rate=48000, level=-20)
 
@@ -223,7 +220,7 @@ def fetch_one(raw, name, take):
     if os.path.exists(out) and os.path.getsize(out) > 1000:
         return name, take, 0, "kept"
     body = json.dumps({"text": e["text"], "duration_seconds": max(0.5, min(22.0, e["dur"])),
-                       "prompt_influence": e["influence"], **({"loop": True} if e["mode"] in ("loop", "engine", "grains") else {})})
+                       "prompt_influence": e["influence"], **({"loop": True} if e["mode"] in ("loop", "engine") else {})})
     for attempt in range(6):
         r = subprocess.run(["curl", "-s", "-D", "-", "-o", out, "-w", "\n%{http_code}", "-X", "POST",
                             "https://api.elevenlabs.io/v1/sound-generation", "-H", "Content-Type: application/json", "-d", body],
@@ -309,6 +306,15 @@ def cut(a, at, keep, rate, nxt=None):
     s[-f:] *= np.linspace(1, 0, f)
     s[:int(0.002 * rate)] *= np.linspace(0, 1, int(0.002 * rate))
     return s
+
+
+def flatten(a, rate, win=0.15):
+    """The take held at one level: divided by its loudness smoothed over WIN s (a Hann window)."""
+    n = int(win * rate)
+    w = np.hanning(n)
+    w /= w.sum()
+    env = np.sqrt(np.convolve(a ** 2, w, mode="same")) + 1e-6
+    return a / env * np.sqrt(np.mean(a[n:-n] ** 2))
 
 
 def seam_loop(x, rate, xf=0.06):
@@ -418,25 +424,11 @@ def make(raw, names, levels):
             # the take with most of its sound in the kept length
             pieces = [max(pieces, key=lambda p: loudest(p, rate))]
         elif e["mode"] == "loop":
+            if e.get("steady"):
+                # (A sound that must hold dead level: its slow swell and fade, anything under about 7 Hz, divided out.)
+                takes = [flatten(a, rate) for a in takes]
             y, c = seam_loop(takes[0][int(0.3 * rate):-int(0.3 * rate)] if len(takes[0]) > rate else takes[0], rate)
             pieces = [y]
-        elif e["mode"] == "grains":
-            a = takes[0]
-            if e.get("lowpass"):
-                # (A softer jet is a duller one: the take darkened, so the hiss falls in note as well as level.)
-                f = np.fft.rfftfreq(len(a), 1.0 / rate)
-                a = np.fft.irfft(np.fft.rfft(a) / (1.0 + (f / e["lowpass"]) ** 4), len(a))
-            n, edge = int(0.48 * rate), int(0.12 * rate)
-            fade = np.sin(0.5 * np.pi * np.arange(edge) / edge) ** 2
-            # The steadiest stretches (loudness each 0.48 s nearest the take's middle level), skipping its ends.
-            starts = list(range(int(0.4 * rate), len(a) - n - int(0.4 * rate), n))
-            mid = np.median([whole(a[i:i + n]) for i in starts])
-            starts.sort(key=lambda i: abs(whole(a[i:i + n]) - mid))
-            for i in starts[:len(outs)]:
-                g = a[i:i + n].copy()
-                g[:edge] *= fade
-                g[-edge:] *= fade[::-1]
-                pieces.append(g)
         elif e["mode"] == "engine":
             # (The takes ENGINE says were steady, checked by ear-free measures: loudness and brightness each half second
             # within a dB and a few per cent, and the firing rate from the envelope's period.)
@@ -447,7 +439,7 @@ def make(raw, names, levels):
         for k, path in enumerate(outs):
             p = pieces[k % len(pieces)]
             rel = path
-            how = "one" if e["mode"] in ("one", "slice") else "loop"   # (grains: their whole length, as a loop)
+            how = "one" if e["mode"] in ("one", "slice") else "loop"
             db = levels.get(rel, {}).get(how) if rel in levels else None
             if db is None:
                 db = e["level"] if e["level"] is not None else -20

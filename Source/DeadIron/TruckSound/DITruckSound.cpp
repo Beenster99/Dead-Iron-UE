@@ -329,8 +329,8 @@ void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 	case EShot::Squirt: Name = TEXT("squirt"); break;
 	case EShot::Wheeze: Name = TEXT("wheeze"); break;
 	case EShot::PumpWhoosh: Name = TEXT("pump_whoosh"); break;
-	// (The let-down hiss: Mag is how hard the air is pushed out, UDIFixHands; a bank for each, as the jet's note changes too.)
-	case EShot::TyreHiss: Name = Mag >= 0.85f ? TEXT("tyre_hiss_hard") : (Mag >= 0.55f ? TEXT("tyre_hiss_mid") : TEXT("tyre_hiss_soft")); break;
+	// (EShot::TyreHiss has no bank: the let-down hiss is a looping voice of its own, UDIFixHands::UpdateHiss, and this
+	// computed breath is only its stand-in before the recording is imported.)
 	case EShot::Probe: Name = TEXT("probe"); break;
 	case EShot::Scrub: Name = TEXT("scrub"); break;
 	case EShot::Spray: Name = TEXT("spray"); break;

@@ -72,11 +72,13 @@ from 0 to a quarter over her road pressure with a green mark at road pressure an
 (`AltWork`) to hold the chuck's release and let it down (`Deflate`, `pump.letDownPerSecond`, all the way to
 flat), each sent to the host every tenth of a second (`ServerInflate`, `ServerDeflate`). Each stroke of the pump is a
 whoosh of air down its hose (`EShot::PumpWhoosh`, `sc_pump_whoosh_0..3`; 16 Dec 2026, the person: "an air
-whoosh noise rather than the squeak"). Letting down hisses (`EShot::TyreHiss`, banks `tyre_hiss_hard/mid/soft`):
-its strength goes as the square root of the pressure left, so a hard bright jet dies to a dull weak sigh as the
-tyre goes flat (the person: "this hiss gets less intense as the air pressure reduces"). Both are ElevenLabs takes
-(`make_elevenlabs.py` `pump_whoosh`, `tyre_hiss_*`; the hiss cut as soft-edged grains that overlap every 0.3 s,
-the softer banks darkened). Pressures are a share
+whoosh noise rather than the squeak"). Letting down hisses: one steady looping voice at the valve
+(`UDIFixHands::UpdateHiss`, `sc_tyre_hiss_loop`), its level, note and brightness following the square root of
+the pressure left, so a hard bright jet dies smoothly to a dull weak sigh as the tyre goes flat (the person:
+"this hiss gets less intense as the air pressure reduces"; an earlier build laid short pieces over each other,
+which "cycled": "the sounds should not have oscillation"). Both are ElevenLabs takes (`make_elevenlabs.py`
+`pump_whoosh`, `tyre_hiss_loop`, the loop held level with `steady=True`). Before the loop is imported the hiss is
+the computed `EShot::TyreHiss`. Pressures are a share
 of road pressure in the sim; the gauge reads psi from each kind's own `tyre.roadPsi` in
 `Data/Sim/Vehicles/<kind>.json` (a Land Rover's 30 to a heavy tractor's 75). What a soft tyre does: the sim
 stands it lower on its rim, spreads its footprint (less sinking in mud), loses grip on its rim and drags
