@@ -31,7 +31,7 @@ public:
 
 	/** A bit of a wheel's mud (wheel WheelNo, 1 on) struck the inside of its arch: At, Normal (world), its size (cm). */
 	void StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At, const FVector& Normal, double SizeCm);
-	/** Wheel I's tread, its grooves Packed full (0..1): its lumps drawn to match. */
+	/** Wheel I's tread, its grooves Packed full (0..1, and 1..2 wet mud caked over its lugs): its layer drawn to match. */
 	void Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, double Packed);
 	/** Her arches' lumps from LoM to HiM up her keep Keep (a ford, her wet bands). */
 	void WashTruck(const ADITruck* Truck, double LoM, double HiM, double Keep);
@@ -66,9 +66,12 @@ private:
 	void DrawArches(FTruckLumps& L);
 
 	TStrongObjectPtr<UStaticMesh> Meshes[3]; // (held here: not collected while no lump holds it)
+	TStrongObjectPtr<UStaticMesh> Pats[3];   // the mud caked on arches and flaps (SM_MudPat0-2)
+	TStrongObjectPtr<UStaticMesh> Band;      // the mud packed round a tread (SM_MudBand)
 	TStrongObjectPtr<UMaterialInterface> LumpLook; // M_MudLump: packed earth (else the globs' own flung peat)
 	DeadIronSim::FMudClumps Model;
 	TMap<uint64, FTruckLumps> Trucks;
 	double DrawClock = 0.0;
 	int32 Strikes = 0;
+	int32 CabSkipped = 0, RoofStrikes = 0, OffParts = 0; // (for the log: strikes kept out of her cab, struck above her hubs, pats on no part)
 };

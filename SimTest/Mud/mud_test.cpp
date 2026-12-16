@@ -584,6 +584,19 @@ void Grooves()
 	FMudFling H;
 	Run(H, Wheel(1, 8.0, 20.0, 0.02), 30);
 	SIMTEST_CHECK(H.Packed(1) == 0, "hard ground never packs them");
+
+	// The person, 16 Dec 2026: "it can get real bad when wet": past full grooves wet mud builds over the lugs.
+	FMudFling C;
+	Run(C, Wheel(1, 3.0, 6.7, 0.95), 40); // 120 m of wet bog at 11 km/h
+	std::printf("       after 120 m of wet bog at 3 m/s: packed %.2f, caked over the lugs %.2f\n", C.Packed(1), C.Caked(1));
+	SIMTEST_CHECK(C.Packed(1) > 0.9 && C.Caked(1) > 0.3, "slow through a wet bog, mud builds over the lugs' tops");
+	FMudFling D;
+	Run(D, Wheel(1, 3.0, 6.7, 0.3), 40); // a soft, drier field
+	SIMTEST_CHECK(D.Caked(1) < 0.05, "drier mud only fills the grooves");
+	const double Was = C.Caked(1);
+	Run(C, Wheel(1, 14.0, 35.0, 0.27), 3); // off up a track at 50 km/h
+	std::printf("       then 3 s at 14 m/s on a track: caked %.2f\n", C.Caked(1));
+	SIMTEST_CHECK(C.Caked(1) < 0.5 * Was && C.Packed(1) > 0.8, "a fast wheel slings the cake but keeps its grooves full");
 }
 
 void Clumps()

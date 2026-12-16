@@ -164,9 +164,12 @@ struct FMudLook
 			// them as it packs the grooves. At ct x 1.5 the tops stayed bare to the end, a fully loaded tread read as
 			// pale dusty lugs over dark grooves, the mud that was there taken for empty gaps: Si-Beast rounds 26-27,
 			// and the person's 0.18.0 "why is the mud on the tread such a different colour from the tyre wall".)
-			float level = saturate(ct * 2.2);
-			float top = 1.0 - groove + (grain - 0.5) * 0.12;
-			covC = ct > 0.0 ? 1.0 - smoothstep(level * 1.12 - 0.06, level * 1.12 + 0.02, top) : 0.0;
+			// (Then, the person, 16 Dec 2026: "imagine the gaps between the tread slowly filling with layers of mud to the
+			// point where the tyre starts to resemble a slick tyre with no discernable grip". So the fill's level is its
+			// packing, from the grooves' floor up; full, the lugs are buried in one smooth band (mode 1's flat face).)
+			float level = saturate(ct * 1.25);
+			float top = 1.0 - groove + (grain - 0.5) * 0.08;
+			covC = ct > 0.0 ? 1.0 - smoothstep(level * 1.06 - 0.04, level * 1.06 + 0.02, top) : 0.0;
 			thickC = covC * (0.5 + 0.5 * level);
 			height = covC * 0.05;
 		}

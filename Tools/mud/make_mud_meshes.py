@@ -152,6 +152,84 @@ def main():
             # (Its foot pressed flat on what it sits on.)
             pts.append((q[0], q[1], max(q[2], -12.0)))
         write("clump%d.obj" % i, pts, f, "a lump of packed mud, shape %d" % i)
+    # The mud caked on her arches and flaps (Mud/DIMudClumps::DrawArches): flat pats of a layer, not lumps (the person,
+    # 16 Dec 2026: "when they make impact with a surface they become a thick layer which grows in thickness the more mud
+    # is thrown at it"; round 38's torn clumps read as stones stuck on the flap). 100 cm across, its foot flat at
+    # z -50, its face slumped up to z +50 in the middle and thinning to a ragged, rolled edge, low swells over it, so
+    # neighbouring pats run together into one coat.
+    for i in range(3):
+        rings, segs = 14, 64
+        ph = 0.9 + 1.7 * i
+        v, f = [(0.0, 0.0, -50.0 + 100.0 * (0.8 + 0.08 * math.sin(ph)))], []
+        for a in range(rings):
+            u = (a + 1) / rings
+            for b in range(segs):
+                t = 2.0 * math.pi * b / segs
+                edge = 1.0 + 0.06 * math.sin(2.0 * t + ph) + 0.03 * math.sin(5.0 * t + 2.0 * ph) + 0.015 * math.sin(11.0 * t + ph)  # (round 39: deeper scallops read as flowers)
+                rr = 50.0 * edge * u
+                # (A crust: level across most of it, falling away only in its outer quarter, rough with crumbs.
+                # Round 46's dome read as a row of bread rolls.)
+                h = min(1.0, (1.0 - u) / 0.28) ** 0.6
+                sw = 0.8 + 0.12 * math.sin(3.0 * t + 5.0 * u + ph) + 0.06 * math.sin(8.0 * t - 7.0 * u) + 0.10 * math.sin(17.0 * t + 23.0 * u + 2.0 * ph) * math.sin(11.0 * t - 19.0 * u)
+                v.append((rr * math.cos(t), rr * math.sin(t), -50.0 + 100.0 * h * sw if a < rings - 1 else -50.0))
+        for b in range(segs):
+            b2 = (b + 1) % segs
+            f.append((0, 1 + b, 1 + b2))
+        for a in range(rings - 1):
+            for b in range(segs):
+                b2 = (b + 1) % segs
+                i0, i1 = 1 + a * segs + b, 1 + a * segs + b2
+                j0, j1 = i0 + segs, i1 + segs
+                f.append((i0, j0, j1))
+                f.append((i0, j1, i1))
+        # (its foot: a flat fan under the rim, looking down)
+        foot = len(v)
+        v.append((0.0, 0.0, -50.0))
+        rim = 1 + (rings - 1) * segs
+        for b in range(segs):
+            b2 = (b + 1) % segs
+            f.append((foot, rim + b2, rim + b))
+        write("pat%d.obj" % i, v, f, "a pat of mud caked on a face, shape %d" % i)
+    # The mud packed round a tyre's tread (Mud/DIMudClumps::Tread): one smooth band, not lumps (the person, 16 Dec 2026:
+    # "the tyre tread gaps would fill with mud not globs ... slowly filling with layers of mud to the point where the
+    # tyre starts to resemble a slick tyre"). A hoop round the X axis, 100 cm across and 100 cm wide, its shoulders
+    # rolled in and its face slumped in broad, low swells; open inside (hidden in the tyre). Drawn at the mud's level:
+    # under the lugs' tops only the grooves show it, over them a slick of mud.
+    # (Rough, crumbly field mud, not a smooth mousse: the person, 16 Dec 2026, "too smooth a surface ... less like
+    # chocolate mousse", their picture a tractor tread packed with crumbly mud. Crumbs and clods over the swells.)
+    round_n, across_n = 320, 30
+
+    def hash3(i, j, k):
+        return (math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453) % 1.0
+
+    def vnoise(x, y, z):
+        i, j, k = math.floor(x), math.floor(y), math.floor(z)
+        fx, fy, fz = x - i, y - j, z - k
+        fx, fy, fz = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy), fz * fz * (3 - 2 * fz)
+        def l(a, b, t):
+            return a + (b - a) * t
+        return l(l(l(hash3(i, j, k), hash3(i + 1, j, k), fx), l(hash3(i, j + 1, k), hash3(i + 1, j + 1, k), fx), fy),
+                 l(l(hash3(i, j, k + 1), hash3(i + 1, j, k + 1), fx), l(hash3(i, j + 1, k + 1), hash3(i + 1, j + 1, k + 1), fx), fy), fz)
+
+    v, f = [], []
+    for a in range(round_n):
+        t = 2.0 * math.pi * a / round_n
+        for b in range(across_n + 1):
+            x = -50.0 + 100.0 * b / across_n
+            swell = 0.010 * math.sin(3.0 * t + 0.04 * x) + 0.006 * math.sin(7.0 * t - 0.09 * x + 1.3) + 0.004 * math.sin(13.0 * t + 0.2 * x + 0.4)
+            p = (x, 50.0 * math.sin(t), 50.0 * math.cos(t))
+            # (clods 6-10 cm, crumbs 2-3 cm, in the hoop's own cm: about two thirds of that on a tyre)
+            rough = 0.9 * (vnoise(p[0] * 0.12, p[1] * 0.12, p[2] * 0.12) - 0.5) + 0.45 * (vnoise(p[0] * 0.4 + 7, p[1] * 0.4, p[2] * 0.4) - 0.5) + 0.25 * (vnoise(p[0] * 1.1, p[1] * 1.1 + 3, p[2] * 1.1) - 0.5)
+            r = 50.0 * (1.0 + swell) + 1.1 * rough - 0.11 * max(0.0, abs(x) - 40.0) ** 2
+            v.append((x, r * math.sin(t), r * math.cos(t)))
+    for a in range(round_n):
+        a2 = (a + 1) % round_n
+        for b in range(across_n):
+            i0, i1 = a * (across_n + 1) + b, a2 * (across_n + 1) + b
+            # (outward: round from +Z toward +Y, across toward +X)
+            f.append((i0, i0 + 1, i1))
+            f.append((i0 + 1, i1 + 1, i1))
+    write("band.obj", v, f, "the mud packed round a tyre's tread")
     old = os.path.join(OUT, "glob.obj")
     if os.path.exists(old):
         os.remove(old)

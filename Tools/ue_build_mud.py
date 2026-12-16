@@ -10,6 +10,8 @@ ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe
   /Game/Mud/M_MudFlung      their material: wet peat and clay, glossy, each glob its own shade (Tools/mud/flung.hlsl)
   /Game/Mud/M_MudLump       the lumps that gather in treads and arches: packed earth (Tools/mud/lump.hlsl)
   /Game/Mud/SM_MudClump0-2  their shapes: squeezed, torn lumps (Data/Mud/clump*.obj)
+  /Game/Mud/SM_MudPat0-2    the mud caked on her arches and flaps, flat pats (Data/Mud/pat*.obj)
+  /Game/Mud/SM_MudBand      the mud packed round a tyre's tread, one hoop (Data/Mud/band.obj)
   /Game/Mud/SM_WashDrop     the pressure washer's water drop (the fleck's shape) and M_WashDrop, clear water, glossy
   /Game/Mud/NS_DIMudFling   the Niagara GPU system that throws the mud off the tyres (clods, globs, spray),
                             flies it, strikes the scene's distance fields with it, splats it on the trucks and
@@ -211,6 +213,23 @@ for i in range(3):
         log("mud: SM_MudClump%d %d triangles" % (i, cm.get_num_triangles(0) if hasattr(cm, "get_num_triangles") else -1))
     else:
         ok = False
+# The mud caked on her arches and flaps: flat pats of a layer that run together (Data/Mud/pat*.obj).
+for i in range(3):
+    pm = import_mesh("pat%d.obj" % i, "SM_MudPat%d" % i)
+    if pm:
+        pm.set_material(0, lm)
+        assets.save_loaded_asset(pm)
+        log("mud: SM_MudPat%d built" % i)
+    else:
+        ok = False
+# The mud packed round a tyre's tread: one smooth hoop (Data/Mud/band.obj), drawn at the mud's level (DIMudClumps::Tread).
+bm = import_mesh("band.obj", "SM_MudBand")
+if bm:
+    bm.set_material(0, lm)
+    assets.save_loaded_asset(bm)
+    log("mud: SM_MudBand built")
+else:
+    ok = False
 
 # ---- The washer's water (its drops are NS_DIMudFling's: Mud/UDIMudSubsystem::JetWater) ----
 drop = import_mesh("fleck.obj", "SM_WashDrop")
