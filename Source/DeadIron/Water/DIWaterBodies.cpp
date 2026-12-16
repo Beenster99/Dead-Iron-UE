@@ -4,8 +4,6 @@
 #include "Engine/Texture.h"
 #include "EngineUtils.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialExpressionGetMaterialAttributes.h"
-#include "Materials/MaterialExpressionSetMaterialAttributes.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "WaterBodyActor.h"
 #include "WaterBodyComponent.h"
@@ -134,38 +132,6 @@ bool ADIWaterBodies::SetRiverCurves(AWaterBody* River, const TArray<float>& Widt
 	Fill(M->WaterVelocityScalar, VelocityCmS);
 	if (UWaterSplineComponent* S = River->GetWaterSpline()) S->K2_SynchronizeAndBroadcastDataChange();
 	return true;
-}
-
-TArray<UMaterialExpression*> ADIWaterBodies::SplitMaterialOutput(UMaterial* Material)
-{
-	TArray<UMaterialExpression*> Out;
-#if WITH_EDITOR
-	if (!Material || !Material->bUseMaterialAttributes) return Out;
-	FExpressionInput* Final = Material->GetExpressionInputForProperty(MP_MaterialAttributes);
-	if (!Final || !Final->Expression) return Out;
-	auto Add = [Material](UMaterialExpression* E)
-	{
-		Material->GetExpressionCollection().AddExpression(E);
-		E->Material = Material;
-		E->UpdateMaterialExpressionGuid(true, true);
-	};
-	Material->Modify();
-	UMaterialExpressionGetMaterialAttributes* Split = NewObject<UMaterialExpressionGetMaterialAttributes>(Material, NAME_None, RF_Transactional);
-	UMaterialExpressionSetMaterialAttributes* Join = NewObject<UMaterialExpressionSetMaterialAttributes>(Material, NAME_None, RF_Transactional);
-	Add(Split);
-	Add(Join);
-	for (const EMaterialProperty P : {MP_Normal, MP_BaseColor, MP_Opacity, MP_Roughness})
-	{
-		Split->CreateOrGetOutputAttribute(P);
-		Join->CreateOrGetInputAttribute(P);
-	}
-	Split->MaterialAttributes.Connect(Final->OutputIndex, Final->Expression);
-	Join->ConnectInputAttribute(MP_MaterialAttributes, Split, 0);
-	Final->Connect(0, Join);
-	Out.Add(Split);
-	Out.Add(Join);
-#endif
-	return Out;
 }
 
 bool ADIWaterBodies::RiverShowsRipples(const FVector& At, const UTexture* Texture, FString& OutWhy) const

@@ -258,8 +258,15 @@ void ADIWaterRipples::Upload()
 		Mid->SetScalarParameterValue(TEXT("RippleX0"), (float)(PackedX0 * 100.0));
 		Mid->SetScalarParameterValue(TEXT("RippleY0"), (float)(PackedZ0 * 100.0));
 		Mid->SetScalarParameterValue(TEXT("RippleSize"), Size);
-		Mid->SetScalarParameterValue(TEXT("RippleOn"), 1.f);
+		Mid->SetScalarParameterValue(TEXT("RippleOn"), bDrawn ? 1.f : 0.f);
 	}
+}
+
+void ADIWaterRipples::SetRipplesDrawn(bool bShow)
+{
+	bDrawn = bShow;
+	if (bOn)
+		for (UMaterialInstanceDynamic* Mid : Mids) Mid->SetScalarParameterValue(TEXT("RippleOn"), bDrawn ? 1.f : 0.f);
 }
 
 void ADIWaterRipples::Tick(float DeltaSeconds)

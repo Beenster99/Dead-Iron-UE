@@ -11,6 +11,9 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIEstate.h"
 #include "Misc/CommandLine.h"
@@ -166,6 +169,14 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Age += DeltaSeconds;
+	if (bHeld && FPlatformTime::Seconds() - PicStartAt > 5.0)
+	{
+		// (The world held still for the ripple pictures never stays so: whatever stopped them, it runs on.)
+		UE_LOG(LogDeadIron, Warning, TEXT("water test: the world held still at picture step %d for 5 s: let go"), PicStep);
+		UGameplayStatics::SetGlobalTimeDilation(this, PicDilation);
+		bHeld = false;
+		if (PicStep < PicDone) PicWhy = FString::Printf(TEXT("the pictures stopped at step %d"), PicStep), PicStep = PicDone;
+	}
 	const double In = Age - StageAt;
 	auto Next = [&](int32 S) { Stage = S, StageAt = Age; };
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
@@ -329,6 +340,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			if (!bRiverShows && Ripples->IsOn() && FMath::Abs(Past) < 300.0)
 				if (const ADIWaterBodies* WB = ADIWaterBodies::Find(this))
 					bRiverShows = WB->RiverShowsRipples(FordAt, Ripples->RippleTexture(), RiverWhy);
+			if (PicStep > 0 || (Ripples->IsOn() && FMath::Abs(Past) < 250.0)) RipplePictures(Ripples);   // (once begun, on to the end: held still, the ripples may let go of her)
 			for (const FDIDrawnWheel& W : T->Wheels()) FordSlip = FMath::Max(FordSlip, (double)FMath::Abs(W.Slip));
 		}
 		for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) MostBurn = FMath::Max(MostBurn, It->BurnLevel());
@@ -378,8 +390,10 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			if (Past < 600.0) return Fail(TEXT("water:drive"), FString::Printf(TEXT("she only got %.1f m past the ford in 90 s"), Past / 100.0));
 			if (MaxEnergy < 1e-3 || BestBow < 0.015f)
 				return Fail(TEXT("water:ripples"), FString::Printf(TEXT("energy %.5f, bow %.3f m (want 0.001 and 0.015 m)"), MaxEnergy, BestBow));
+			Ripples->SetRipplesDrawn(true);
 			if (!bRiverShows) return Fail(TEXT("water:ripples"), FString::Printf(TEXT("the drawn river doesn't show them: %s"), *RiverWhy));
-			Pass(FString::Printf(TEXT("water:ripples energy %.4f bow %.3f m, drawn on %s"), MaxEnergy, BestBow, *RiverWhy));
+			if (!bPicSeen) return Fail(TEXT("water:ripples"), FString::Printf(TEXT("they aren't seen in the picture: %s"), *PicWhy));
+			Pass(FString::Printf(TEXT("water:ripples energy %.4f bow %.3f m, drawn on %s; seen: %s"), MaxEnergy, BestBow, *RiverWhy, *PicWhy));
 			{
 				int32 MostDrops = -1;
 				for (TActorIterator<ADIWaterSpray> It(GetWorld()); It; ++It) MostDrops = FMath::Max(MostDrops, It->MostFlying());
@@ -704,4 +718,136 @@ bool ADIWaterTest::Surface(const TArray<FColor>& Bed, const TArray<FColor>& Wet,
 			if (N > 100) OutRepeat = FMath::Max(OutRepeat, C / N / Var);
 		}
 	return true;
+}
+
+// The ripples in the picture (16 Dec): three captures of the player's view mid-ford, with the world held still
+// (its time dilation all but 0: the rain, the water's waves, the spray and her), several frames apart so the
+// anti-aliasing has settled: ripples drawn, left out, drawn again. Each capture waits for its screenshot; a
+// step that gets none in 3 s (real time) gives up (the reason stays in PicWhy). (The first try, the world
+// running, saw 65% of the pixels round her change by themselves between two frames in the heavy rain.)
+void ADIWaterTest::RipplePictures(ADIWaterRipples* Ripples)
+{
+	if (PicStep >= PicDone) return;
+	auto Resume = [&]() { UGameplayStatics::SetGlobalTimeDilation(this, PicDilation); bHeld = false; };
+	if (PicStep != PicSaid)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("water test: ripple pictures: step %d (%.2f s)"), PicStep, PicStep ? FPlatformTime::Seconds() - PicStartAt : 0.0);
+		PicSaid = PicStep;
+	}
+	if (PicStep > 0 && FPlatformTime::Seconds() - PicStartAt > 3.0)
+	{
+		PicWhy = FString::Printf(TEXT("no screenshot came back at step %d"), PicStep);
+		Ripples->SetRipplesDrawn(true);
+		Resume();
+		bAsked = bGot = false;
+		PicStep = PicDone;
+		return;
+	}
+	auto Take = [&](TArray<FColor>& Into) {
+		if (!bGot) return false;
+		Into = MoveTemp(Got);
+		PicSize = GotSize;
+		Got.Reset();
+		bAsked = bGot = false;
+		return true;
+	};
+	switch (PicStep)
+	{
+	case 0:
+		PicStartAt = FPlatformTime::Seconds();
+		PicDilation = UGameplayStatics::GetGlobalTimeDilation(this);
+		UGameplayStatics::SetGlobalTimeDilation(this, 0.0001f);
+		bHeld = true;
+		PicWait = PicSettle;
+		PicStep = 10;
+		return;
+	case 10:
+		if (--PicWait > 0) return;
+		Capture();
+		PicStep = 1;
+		return;
+	case 1:
+		if (!Take(PicOn)) return;
+		Ripples->SetRipplesDrawn(false);
+		PicWait = PicSettle;   // (a dynamic material's new value reaches the screen a frame or two later)
+		PicStep = 2;
+		return;
+	case 2:
+		if (--PicWait > 0) return;
+		Capture();
+		PicStep = 3;
+		return;
+	case 3:
+		if (!Take(PicOff)) return;
+		Ripples->SetRipplesDrawn(true);
+		PicWait = PicSettle;
+		PicStep = 4;
+		return;
+	case 4:
+		if (--PicWait > 0) return;
+		Capture();
+		PicStep = 5;
+		return;
+	case 5:
+		if (!Take(PicOn2)) return;
+		Resume();
+		PicStep = PicDone;
+		bPicSeen = RipplesSeen(PicWhy);
+		UE_LOG(LogDeadIron, Display, TEXT("water test: ripples in the picture: %s"), *PicWhy);
+		for (const TPair<const TCHAR*, const TArray<FColor>*>& E : {TPair<const TCHAR*, const TArray<FColor>*>(TEXT("on"), &PicOn), TPair<const TCHAR*, const TArray<FColor>*>(TEXT("off"), &PicOff)})
+		{
+			TArray64<uint8> Png;
+			FImageUtils::PNGCompressImageArray(PicSize.X, PicSize.Y, TArrayView64<const FColor>(E.Value->GetData(), E.Value->Num()), Png);
+			FFileHelper::SaveArrayToFile(Png, *(FPaths::ScreenShotDir() / FString::Printf(TEXT("water_ford_ripples_%s.png"), E.Key)));
+		}
+		return;
+	default:
+		return;
+	}
+}
+
+// Brightness differences over the water round her (a window on her, half the view wide): the share of pixels
+// the ripples change by more than 6 of 255 and the mean change, against those between the two pictures with
+// them on (what changes by itself with the world held still: the anti-aliasing, what the off picture left in
+// its history).
+bool ADIWaterTest::RipplesSeen(FString& OutWhy) const
+{
+	const int32 Wd = PicSize.X, Ht = PicSize.Y;
+	if (Wd <= 0 || PicOn.Num() != Wd * Ht || PicOff.Num() != PicOn.Num() || PicOn2.Num() != PicOn.Num())
+	{
+		OutWhy = TEXT("the three pictures don't match in size");
+		return false;
+	}
+	FVector2D Mid(Wd * 0.5, Ht * 0.6);
+	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		FVector2D S;
+		int32 Vx = 0, Vy = 0;
+		PC->GetViewportSize(Vx, Vy);
+		if (Truck.IsValid() && Vx > 0 && Vy > 0 && PC->ProjectWorldLocationToScreen(Truck->GetActorLocation(), S))
+			Mid = FVector2D(S.X * Wd / Vx, S.Y * Ht / Vy);
+	}
+	const int32 X0 = FMath::Clamp(FMath::RoundToInt32(Mid.X - Wd * 0.25), 0, Wd / 2), Y0 = FMath::Clamp(FMath::RoundToInt32(Mid.Y - Ht * 0.2), 0, Ht * 3 / 5);
+	const int32 X1 = FMath::Min(Wd, X0 + Wd / 2), Y1 = FMath::Min(Ht, Y0 + Ht * 2 / 5);
+	auto Lum = [](const FColor& C) { return 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B; };
+	int32 N = 0, NOff = 0, NSelf = 0;
+	double SOff = 0, SSelf = 0;
+	for (int32 Y = Y0; Y < Y1; Y += 2)
+		for (int32 X = X0; X < X1; X += 2)
+		{
+			const int32 K = Y * Wd + X;
+			const double A = Lum(PicOn[K]), D = FMath::Abs(A - Lum(PicOff[K])), E = FMath::Abs(A - Lum(PicOn2[K]));
+			NOff += D > 6.0, NSelf += E > 6.0, SOff += D, SSelf += E, ++N;
+		}
+	if (N < 1000)
+	{
+		OutWhy = FString::Printf(TEXT("only %d pixels to compare"), N);
+		return false;
+	}
+	const double FOff = double(NOff) / N, FSelf = double(NSelf) / N;
+	OutWhy = FString::Printf(TEXT("%.1f%% of the pixels round her change with the ripples (mean %.2f of 255), %.1f%% by themselves between frames (mean %.2f); window %d,%d to %d,%d of %d x %d"),
+		FOff * 100.0, SOff / N, FSelf * 100.0, SSelf / N, X0, Y0, X1, Y1, Wd, Ht);
+	// (By how much as well as how many: held still, the anti-aliasing alone still moves a tenth of the pixels by
+	// more than 6 between two pictures, by 2.5 of 255 on average; the ripples, mid-ford in heavy rain, 9.7.)
+	return FOff >= 0.03 && FOff >= FSelf + 0.05 && SOff >= 2.5 * SSelf;
 }

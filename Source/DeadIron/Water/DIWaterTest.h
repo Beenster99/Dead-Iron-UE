@@ -16,6 +16,7 @@
 #include "DIWaterTest.generated.h"
 
 class ADITruck;
+class ADIWaterRipples;
 
 UCLASS(NotPlaceable, Transient)
 class ADIWaterTest : public AActor
@@ -63,6 +64,23 @@ private:
 	float BestBow = 0.f, MostBurn = 0.f;
 	bool bRiverShows = false;   // the drawn river had the ripples on, over her, while she was in the ford
 	FString RiverWhy = TEXT("she was never in the ford with the ripples on");
+	// (16 Dec) The picture check: the view mid-ford with the ripples drawn, without them, and with them again
+	// (Saved/Screenshots/water_ford_ripples_on.png, _off.png). The ripples must change the picture well past what
+	// two frames apart change by themselves (the rain, her moving): a parameter set on a material that never
+	// reaches the screen changes nothing.
+	void RipplePictures(ADIWaterRipples* Ripples);
+	bool RipplesSeen(FString& OutWhy) const;
+	int32 PicStep = 0, PicWait = 0;
+	double PicStartAt = 0;   // FPlatformTime::Seconds: the world is held still meanwhile (PicDilation was its own)
+	float PicDilation = 1.0f;
+	bool bHeld = false;
+	static constexpr int32 PicDone = 20;   // the pictures' last step (taken, or given up)
+	int32 PicSaid = -1;
+	static constexpr int32 PicSettle = 12;   // frames between a change and its capture (the anti-aliasing settles)
+	TArray<FColor> PicOn, PicOff, PicOn2;
+	FIntPoint PicSize = FIntPoint::ZeroValue;
+	FString PicWhy = TEXT("no pictures taken mid-ford");
+	bool bPicSeen = false;
 	double FordSpeed = 0.0, FordSlip = 0.0;   // her best speed (m/s) and wheel slip within 10 m of the ford's middle
 	double MaxEnergy = 0.0, NextSay = 0.0;
 	TArray<float> FrameTimes;   // s, mid-ford and watching it, in heavy rain

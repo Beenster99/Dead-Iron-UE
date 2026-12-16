@@ -49,6 +49,9 @@ public:
 	/** For the tests: the estate's water meshes shown or hidden (to see the bed under them). */
 	void SetWaterShown(bool bShown);
 	int32 WaterMeshCount() const { return WaterComps.Num(); }
+	/** For the water test's picture check: the ripples left out of every water material (the field still runs),
+	 *  so the same view can be seen with and without them. */
+	void SetRipplesDrawn(bool bShow);
 
 private:
 	void FindWaterMeshes();
@@ -70,7 +73,7 @@ private:
 	std::vector<float> Packed;   // filled by the task, read by Upload (and HeightAt) once it is done
 	double PackedX0 = 0, PackedZ0 = 0;   // the field's corner when it was packed (sim m)
 	UE::Tasks::FTask Running;
-	bool bRunning = false, bHavePacked = false, bOn = false, bMeshesDone = false;
+	bool bRunning = false, bHavePacked = false, bOn = false, bMeshesDone = false, bDrawn = true;
 	double Energy = 0.0;
 	double RainCarry = 0.0;
 	double NextMeshLook = 0.0;
