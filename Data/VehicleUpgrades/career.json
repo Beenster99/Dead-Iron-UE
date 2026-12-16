@@ -22,14 +22,12 @@
    "partsDavit",
    "loadingCrane",
    "heavyCrane",
-   "surveyorJib",
    "longBoom",
    "twinBoom"
   ],
   "bigCrane": [
    "loadingCrane",
    "heavyCrane",
-   "surveyorJib",
    "longBoom",
    "twinBoom"
   ],

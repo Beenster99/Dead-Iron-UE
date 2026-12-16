@@ -4,7 +4,7 @@
   "v3": {
    "kind": "surveyor",
    "offer": "surveyor3",
-   "name": "Carrick Surveyor III: six-wheeled ex-army recovery truck with a hydraulic jib, research-led mechanics and sound",
+   "name": "Carrick Surveyor III: six-wheeled ex-army recovery truck with an A-frame gantry, research-led mechanics and sound",
    "mech": true,
    "audio": true,
    "only": true
