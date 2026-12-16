@@ -14,6 +14,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
 #include "Game/DICharacter.h"
 #include "Game/DISaveGames.h"
 #include "Kit/DIKitComponent.h"
@@ -634,7 +635,12 @@ bool UDIWreckSubsystem::HostSurvey(APawn* By, ADITruck* Truck, FName Part, FStri
 	// the shelf and its chart on the board, and everyone is told if it is new. Docs/Discovery.md.)
 	if (HostSurveyed(Truck))
 		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostMarkSurveyed(Truck->Kind);
-	Said = Un(DeadIronSurvey::PartLine(L, G, St) + " " + DeadIronSurvey::SummaryLine(HostSummary(Truck)));
+	const DeadIronSurvey::Summary Sum = HostSummary(Truck);
+	Said = Un(DeadIronSurvey::PartLine(L, G, St) + " " + DeadIronSurvey::SummaryLine(Sum));
+	// (V3 M9, Docs/V3.md) Surveyed enough to read its story (the Surveyor III's wreck stories): "long dry storage".
+	if (Sum.bAdvice)
+		if (const UDIFixComponent* FC = Truck->FindComponentByClass<UDIFixComponent>(); FC && !FC->WreckStory.IsEmpty())
+			Said += TEXT(" By the look of it: ") + FC->WreckStory.Left(1).ToLower() + FC->WreckStory.Mid(1) + TEXT(".");
 	// (Game loop L3, Docs/RestoreOrBreak.md) Once enough is surveyed: restore it, break it for parts, or sell it as found.
 	if (const UDIStoresSubsystem* Stores = UDIStoresSubsystem::Get(this))
 		if (const FString Verdict = Stores->HostVerdictWords(Truck); !Verdict.IsEmpty()) Said += TEXT(" ") + Verdict;

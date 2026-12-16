@@ -3,6 +3,7 @@
 #include "simtest.h"
 
 #include "Fix/Faults.h"
+#include "Front/TruckSave.h"
 #include "Fix/FixSpec.h"
 #include "Fix/Service.h"
 #include "V3/Arrival.h"
@@ -532,6 +533,85 @@ int main()
 		for (const std::string& Gf : DeadIronV3::PickArrival(A, M, true, {}, Fits, R))
 			if (const FaultDef* D = FaultById(Gf)) D->Deal(G.T, G.F, G.Fix, G.Rand());
 		SIMTEST_CHECK(G.StartsAndRuns(), "a runner pilot dealt its extra faults still starts and runs");
+	}
+
+	SIMTEST_SECTION("M9: a found wreck's story (Data/V3/wrecks.json) and her saves");
+	{
+		Json WJ;
+		SIMTEST_CHECK(Json::ParseFile("Data/V3/wrecks.json", WJ, &Err), "Data/V3/wrecks.json reads");
+		std::vector<std::string> WErr;
+		const DeadIronV3::WreckStories W = DeadIronV3::ReadWreckStories(WJ, R, &WErr);
+		for (const std::string& E : WErr) std::printf("       %s\n", E.c_str());
+		SIMTEST_CHECK(WErr.empty(), "every story it names is a research wreck, every lie a wreck's lie");
+		// (Sim/Wreck's lies, Wreck.h Lie: every one of them has stories.)
+		for (const char* Lie : {"barn", "trees", "buried", "sections", "fire", "flood"})
+			CHECKS(DeadIronV3::PickWreck(W, R, Lie, 0.5) != nullptr, std::string("a wreck lying '") + Lie + "' has a story");
+		SIMTEST_CHECK(DeadIronV3::PickWreck(W, R, "", 0.5) == nullptr && DeadIronV3::PickWreck(W, R, "ditch", 0.5) == nullptr, "no lie, no story");
+		// Each lie's stories all come up, by their weights, from the deal's luck.
+		for (const auto& [Lie, List] : W.ByLie)
+		{
+			std::set<std::string> Seen;
+			for (int k = 0; k < 400; k++) Seen.insert(DeadIronV3::PickWreck(W, R, Lie, (k + 0.5) / 400.0)->Id);
+			CHECKS(Seen.size() == List.size(), Lie + ": every one of its stories comes up");
+		}
+		std::mt19937 Rng(9);
+		auto Rn = [&]() { return std::uniform_real_distribution<double>(0, 1)(Rng); };
+		auto Fits = [&](const std::string& Gf) { const FaultDef* D = FaultById(Gf); return D && D->bModelled && FaultApplies(*D, G.Spec); };
+		// Every story used: it deals all of its fixed list that is built, its pool's count of others, each once.
+		std::set<std::string> Used;
+		for (const auto& [Lie, List] : W.ByLie)
+			for (const auto& P : List) Used.insert(P.first);
+		std::string Lines;
+		for (const std::string& Id : Used)
+		{
+			const DeadIronV3::Wreck& St = R.Wrecks.at(Id);
+			std::vector<std::string> NotBuilt;
+			const std::vector<std::string> Fixed = M.GameOf(St.Fixed, &NotBuilt);
+			bool bAll = true, bOnce = true, bSome = true;
+			for (int k = 0; k < 20; k++)
+			{
+				const std::vector<std::string> P = DeadIronV3::WreckFaults(W, St, M, {}, Fits, Rn);
+				for (const std::string& Gf : Fixed) bAll &= !Fits(Gf) || std::find(P.begin(), P.end(), Gf) != P.end();
+				bOnce &= std::set<std::string>(P.begin(), P.end()).size() == P.size();
+				bSome &= !P.empty();
+				if (k == 0)
+				{
+					Lines += "  " + Id + " " + St.Name + ":";
+					for (const std::string& Gf : P) Lines += " " + Gf;
+					Lines += "\n";
+				}
+			}
+			CHECKS(bAll && bOnce && bSome, Id + " (" + St.Name + ") deals every built fault of its fixed list and some of its pool, each once");
+			// A fault she was already found with is not dealt again.
+			const std::vector<std::string> Again = DeadIronV3::WreckFaults(W, St, M, Fixed, Fits, Rn);
+			bool bNone = true;
+			for (const std::string& Gf : Fixed) bNone &= std::find(Again.begin(), Again.end(), Gf) == Again.end();
+			CHECKS(bNone, Id + ": not one she already has");
+		}
+		std::printf("%s", Lines.c_str());
+
+		// The flooded valley's wreck, played on the pilot: water in her fuel, a bad earth, a blocked pick-up and a
+		// seized brake shoe. All of it (and her brakes' air) comes back from a save as it was.
+		const DeadIronV3::Wreck& Flood = R.Wrecks.at("W03");
+		G.New({});
+		for (const std::string& Gf : DeadIronV3::WreckFaults(W, Flood, M, {}, Fits, Rn))
+			if (const FaultDef* D = FaultById(Gf)) D->Deal(G.T, G.F, G.Fix, G.Rand());
+		G.T.Run.Air = 3.2;
+		const std::vector<std::string> Had = FaultsOf(G.T, G.F, G.Fix);
+		CHECKS(std::find(Had.begin(), Had.end(), "seizedShoe") != Had.end() && std::find(Had.begin(), Had.end(), "waterInFilter") != Had.end(),
+			"the flooded wreck has its seized shoe and water in its fuel");
+		const bool bRanBefore = [&]() { TruckState T0 = G.T; FixState F0 = G.F; const bool b = G.StartsAndRuns(); G.T = T0; G.F = F0; return b; }();
+		const std::string SimText = DeadIronSave::SaveTruck(G.T), FixText = DeadIronSave::SaveFix(G.F);
+		G.New({});
+		G.T.Variant.clear();
+		SIMTEST_CHECK(DeadIronSave::LoadTruck(SimText, G.T) && DeadIronSave::LoadFix(FixText, G.F), "her save reads back");
+		std::vector<std::string> Back = FaultsOf(G.T, G.F, G.Fix);
+		std::vector<std::string> HadS = Had;
+		std::sort(Back.begin(), Back.end());
+		std::sort(HadS.begin(), HadS.end());
+		CHECKS(Back == HadS, "after a save and load she has the same faults");
+		SIMTEST_CHECK(std::abs(G.T.Run.Air - 3.2) < 1e-9 && G.T.Variant == "v3", "and her brakes' air and her variant");
+		SIMTEST_CHECK(G.StartsAndRuns() == bRanBefore, "and starts (or doesn't) as she did");
 	}
 	return SimTest::Finish("v3_mech_test");
 }

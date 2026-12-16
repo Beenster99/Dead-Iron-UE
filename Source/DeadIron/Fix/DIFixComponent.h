@@ -61,6 +61,12 @@ public:
 
 	// Host, before she is fitted out: how she is found ("" for one of the yard's three at random).
 	FString Condition;
+	// (V3 M9) Host, before she is dealt: a rumoured wreck's lie ("barn", "flood" ... Sim/Wreck) and its deal's luck.
+	// The pilot, its mech switch on, then gets a wreck story's faults (Sim/V3/Arrival PickWreck) instead of the
+	// arrival's random extras; WreckStory is that story's history ("Long dry storage"), for the survey.
+	FString WreckLie;
+	uint32 WreckLuck = 0;
+	FString WreckStory;
 
 	ADITruck* Truck() const;
 	const FDIFixView& View() const { return Seen; }
