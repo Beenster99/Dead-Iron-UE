@@ -120,6 +120,14 @@ private:
 	EDIServicePoint ProbedAt = EDIServicePoint::None;
 	FName ProbedWith;
 	float SprayFor = 0.f, StrokeFor = 0.f, LetClock = 0.f, HissFor = 0.f;
+	// The tyre's air hissing out while the pump's release is held: one steady looping voice at the valve, its level,
+	// note and brightness following the pressure left (16 Dec 2026, the person: overlapping one-shots "cycled"; "the
+	// sounds should not have oscillation"). Wanted this frame, how much air is left (share), where.
+	UPROPERTY(Transient) TObjectPtr<class UAudioComponent> HissVoice;
+	bool bHissWanted = false, bHissFading = false;
+	float HissLeft = 0.f, HissLevel = 0.f;
+	FVector HissAt = FVector::ZeroVector;
+	void UpdateHiss(float Dt);
 	// The foot pump's gauge on a tyre's valve, drawn round the reticle: this frame's (bGauge), her road
 	// pressure and the tyre's (psi, the drawn needle easing to the reading as it comes in), and which way
 	// it is going (+1 pumping, -1 letting down).
