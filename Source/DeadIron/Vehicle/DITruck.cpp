@@ -2341,6 +2341,17 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 					(*Luff)->TryGetNumberField(TEXT("max"), R.LuffMax);
 					(*Luff)->TryGetNumberField(TEXT("rate"), R.LuffRate);
 					(*Luff)->TryGetNumberField(TEXT("rest"), R.LuffRest);
+					const TArray<TSharedPtr<FJsonValue>>* More = nullptr;
+					if ((*Luff)->TryGetArrayField(TEXT("more"), More))
+						for (const TSharedPtr<FJsonValue>& Pr : *More)
+						{
+							const TArray<TSharedPtr<FJsonValue>>* Two = nullptr;
+							const TArray<TSharedPtr<FJsonValue>>* B0 = nullptr;
+							const TArray<TSharedPtr<FJsonValue>>* B1 = nullptr;
+							if (!Pr->TryGetArray(Two) || Two->Num() != 2 || !(*Two)[0]->TryGetArray(B0) || !(*Two)[1]->TryGetArray(B1)) continue;
+							R.MoreBases.Add(GltfOf(*B0));
+							R.MoreBooms.Add(GltfOf(*B1));
+						}
 				}
 			}
 			const TSharedPtr<FJsonObject>* Rem = nullptr;

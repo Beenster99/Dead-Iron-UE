@@ -170,8 +170,9 @@ void ADITruckCrane::Mount()
 			const FString N = M.Name.ToString();
 			if (N.StartsWith(TEXT("stage"))) Mv.Stage = FCString::Atoi(*N.Mid(5));
 			else if (N == TEXT("head")) Mv.Stage = -1;
-			Mv.bRam = N == TEXT("ram");
-			Mv.bRod = N == TEXT("rod");
+			Mv.bRam = N.StartsWith(TEXT("ram"));
+			Mv.bRod = N.StartsWith(TEXT("rod"));
+			if (Mv.bRam || Mv.bRod) Mv.Pair = N.Len() > 3 ? FMath::Max(0, FCString::Atoi(*N.Mid(3)) - 1) : 0;
 			Mv.bLuffs = N == TEXT("boom") || Mv.Stage != 0 || Mv.bRod;
 			C->SetRelativeTransform(Mv.Rest);
 			C->RegisterComponent();
@@ -186,6 +187,13 @@ void ADITruckCrane::Mount()
 		PinA = InHere(R->LuffPin);
 		RamBaseA = InHere(R->RamBase);
 		RamBoomA = InHere(R->RamBoom);
+		RamBasesA = {RamBaseA};
+		RamBoomsA = {RamBoomA};
+		for (int32 i = 0; i < R->MoreBases.Num(); ++i)
+		{
+			RamBasesA.Add(InHere(R->MoreBases[i]));
+			RamBoomsA.Add(InHere(R->MoreBooms[i]));
+		}
 		Falls0 = FVector((bModelOut ? Crane.ReachMax : Crane.ReachMin) * 100.0, 0.0, -DrawnDrop * 100.0);
 		RunMin = bModelOut ? Crane.ReachMin - Crane.ReachMax : 0.0;
 		RunMax = bModelOut ? 0.0 : Crane.ReachMax - Crane.ReachMin;
@@ -575,13 +583,21 @@ void ADITruckCrane::PlaceMovers()
 		// ram turned about its base pin to its pin on the boom where that has gone, its rod with it.
 		Run = BoomRun;
 		const FTransform L = LuffTurn(Luff);
-		const FVector Pin1 = L.TransformPosition(RamBoomA);
-		const FQuat Qr = FQuat::FindBetweenNormals((RamBoomA - RamBaseA).GetSafeNormal(), (Pin1 - RamBaseA).GetSafeNormal());
+		// (Each pair's cylinder turns about its base pin to meet its pin on the boom, its rod with it.)
+		TArray<FVector> Pins;
+		TArray<FQuat> Turns;
+		for (int32 i = 0; i < RamBasesA.Num(); ++i)
+		{
+			Pins.Add(L.TransformPosition(RamBoomsA[i]));
+			Turns.Add(FQuat::FindBetweenNormals((RamBoomsA[i] - RamBasesA[i]).GetSafeNormal(), (Pins[i] - RamBasesA[i]).GetSafeNormal()));
+		}
 		for (FMover& M : Movers)
 		{
 			if (!M.C) continue;
-			if (M.bRam) M.C->SetRelativeTransform(M.Rest * FTransform(-RamBaseA) * FTransform(Qr) * FTransform(RamBaseA));
-			else if (M.bRod) M.C->SetRelativeTransform(M.Rest * FTransform(-RamBoomA) * FTransform(Qr) * FTransform(Pin1));
+			const int32 k = FMath::Clamp(M.Pair, 0, FMath::Max(0, RamBasesA.Num() - 1));
+			if ((M.bRam || M.bRod) && !RamBasesA.IsValidIndex(k)) continue;
+			if (M.bRam) M.C->SetRelativeTransform(M.Rest * FTransform(-RamBasesA[k]) * FTransform(Turns[k]) * FTransform(RamBasesA[k]));
+			else if (M.bRod) M.C->SetRelativeTransform(M.Rest * FTransform(-RamBoomsA[k]) * FTransform(Turns[k]) * FTransform(Pins[k]));
 			else if (M.bLuffs)
 			{
 				const int32 K = M.Stage < 0 ? N : M.Stage;
