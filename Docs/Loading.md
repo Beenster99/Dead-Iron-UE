@@ -31,8 +31,11 @@ title shut. Everything below then happened in play, all at once:
      never stutter). Its limits are only safety nets: 600 s, or 45 s with the count not coming down at all
      (stuck, not slow). The bundled cache compiles in its fast batch mode while the splash is up,
   4. the textures the view wants (15 s),
-  5. the light settled: 30 frames in a row faster than 50 fps, all of the above ready for a second, no
-     PSO left (8 s, but never with shaders still compiling).
+  5. the estate set out and the light settled: 90 frames in a row faster than 50 fps, all of the above ready
+     for a second, no PSO waiting for 2 s (120 s, never with shaders still compiling). In 0.18.0 the limit
+     was 8 s and the counts were read in the first frame, before anything had spawned, so every wait passed
+     at once and the person got the title menu at 4 fps while the estate's far recovery wrecks were still
+     being made (1-2 s a frame). Now no wait passes before 30 frames have been drawn.
   Then it fades out in 0.35 s and gives the controls back: to the title's menu if it's up, else to play.
   Never more than 720 s in all, and never less than a second.
 - **What it shows** (15 Dec 2026, a plain screen for now; a designed one can come later): DEAD IRON, the

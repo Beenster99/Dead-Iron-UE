@@ -82,6 +82,8 @@ private:
 	uint32 MostPsos = 0;        // the most PSOs seen waiting this time (for the bar)
 	uint32 LastPsos = MAX_uint32; // last tick's count, and when it last came down (a stuck count is let go)
 	double PsosFellAt = 0.0;
+	int32 FramesSeen = 0;       // frames drawn under the splash this time
+	double PsosSeenAt = 0.0;    // when a PSO was last seen waiting
 	int32 MostTextures = 0;
 	float Shown = 0.f;          // the bar never goes backwards
 
