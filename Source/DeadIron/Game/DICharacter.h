@@ -22,6 +22,7 @@
 class ADITruck;
 class UCameraComponent;
 class UDIAvatarComponent;
+class UDIHandCompass;
 class UDIWadeComponent;
 class UDITruckRighting;
 class UInputAction;
@@ -108,6 +109,9 @@ private:
 	// Righting a rolled truck near you (Vehicle/DITruckRighting).
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDITruckRighting> Righting;
+	// The compass held up in his left hand while the Compass key (K) is held, on foot or sat in a truck (Compass/DIHandCompass).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDIHandCompass> HandCompass;
 	float WaterPace = 1.f;
 	float PushPace = 1.f;
 	UPROPERTY(Transient)

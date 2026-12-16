@@ -61,6 +61,9 @@ public:
 	// Ping (Ping/DIPing.h): the host marks a spot for everyone.
 	UFUNCTION(Server, Reliable)
 	void ServerPing(FVector_NetQuantize At);
+	// The hand compass (Compass/DIHandCompass): the Compass key (K) held or let go, for the others to see it in his hand.
+	UFUNCTION(Server, Reliable)
+	void ServerCompass(bool bUp);
 
 private:
 	// The ground's ruts to and from the host (Ground/GroundSyncComponent.h).
@@ -76,6 +79,7 @@ private:
 	bool bTitle = false;
 	bool bHelp = false;
 	bool bPanel = false;
+	bool bCompassSent = false;   // what the host was last told of the Compass key
 	enum class EHelpReturn : uint8 { None, Title, Pause } HelpReturn = EHelpReturn::None;
 	TSharedPtr<SDIHelpScreen> HelpScreen;
 	void PutUp(TSharedRef<SWidget> Widget, bool bIsTitle);

@@ -45,6 +45,9 @@ enum class EDIKey : uint8
 	// On foot (15 Dec 2026, added last so saved bindings keep their places): a truck crane's boom up and down,
 	// its controls in hand (the person: "an UP and DOWN for the crane", the Drover's luffing boom).
 	CraneRaise, CraneLower,
+	// Both (16 Dec 2026, added last so saved bindings keep their places): hold to bring the compass up in the left hand
+	// (Compass/DIHandCompass; the person: "hold the K key and an actual compass is brought up in hand").
+	Compass,
 	Count
 };
 

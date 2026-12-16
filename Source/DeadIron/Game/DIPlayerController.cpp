@@ -4,6 +4,7 @@
 #include "Vehicle/DITruck.h"
 
 #include "EngineUtils.h"
+#include "Compass/DIHandCompass.h"
 #include "Fix/DIFixComponent.h"
 #include "Game/DIAutoTest.h"
 #include "Sim/Fix/Diagnosis.h"
@@ -90,6 +91,18 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 			if (ADIPing::LookedAt(this, At)) ServerPing(At);
 		}
 	}
+	// The hand compass (Compass/DIHandCompass): up in the left hand while its key (K) is held, on foot or driving; down
+	// with a menu or the help up. Shown at once here; the host is told, for the others to see it.
+	{
+		const bool bDriving = Cast<ADITruck>(GetPawn()) != nullptr;
+		const bool bCompass = !Menu.IsValid() && (FDIKeys::Down(this, EDIKey::Compass) || FDIKeys::PadDown(this, EDIKey::Compass, bDriving));
+		if (UDIHandCompass* C = UDIHandCompass::Of(UDIHandCompass::WalkerOf(this))) C->SetHeldHere(bCompass);
+		if (bCompass != bCompassSent)
+		{
+			bCompassSent = bCompass;
+			ServerCompass(bCompass);
+		}
+	}
 	// The sound settings onto every sound loaded, twice a second (DISettings.h).
 	SoundVolumesIn -= DeltaTime;
 	if (SoundVolumesIn <= 0.f)
@@ -106,6 +119,11 @@ void ADIPlayerController::ServerPing_Implementation(FVector_NetQuantize At)
 	if (Now - LastPingAt < 0.5) return;
 	LastPingAt = Now;
 	ADIPing::HostPing(this, At);
+}
+
+void ADIPlayerController::ServerCompass_Implementation(bool bUp)
+{
+	if (UDIHandCompass* C = UDIHandCompass::Of(UDIHandCompass::WalkerOf(this))) C->HostSetUp(bUp);
 }
 
 void ADIPlayerController::ApplyView()
