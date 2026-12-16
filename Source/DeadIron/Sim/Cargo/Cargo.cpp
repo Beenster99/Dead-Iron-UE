@@ -315,21 +315,21 @@ Weight Weigh(const Floor& F, const std::vector<Laid>& On)
 	return W;
 }
 
-StrapEnds StrapAnchors(const Floor* F, double LoadX0, double LoadX1, double LoadBottom)
+StrapEnds StrapAnchors(const StrapSurface* S, double LoadX0, double LoadX1, double LoadBottom, double Reach, double Inset, double Over)
 {
 	StrapEnds E;
-	E.X0 = LoadX0 - StrapReach;
-	E.X1 = LoadX1 + StrapReach;
+	E.X0 = LoadX0 - Reach;
+	E.X1 = LoadX1 + Reach;
 	E.Y = LoadBottom;
-	if (F)
+	if (S)
 	{
-		E.Y = F->Y;
-		const double Edge = std::max(0.0, F->X - 0.02);
-		E.X0 = std::max(E.X0, -Edge);
-		E.X1 = std::min(E.X1, Edge);
-		// (A load hanging over her side: hooked just beyond its own edge, still on the floor's height.)
-		E.X0 = std::min(E.X0, LoadX0 - 0.03);
-		E.X1 = std::max(E.X1, LoadX1 + 0.03);
+		// (Never above where the load stands: a surface measured higher than its foot isn't the one it is on.)
+		E.Y = std::min(S->Top, LoadBottom);
+		E.X0 = std::max(E.X0, S->Lo + Inset);
+		E.X1 = std::min(E.X1, S->Hi - Inset);
+		// (A load hanging over an edge: hooked just beyond its own edge, still at the surface's height.)
+		E.X0 = std::min(E.X0, LoadX0 - Over);
+		E.X1 = std::max(E.X1, LoadX1 + Over);
 	}
 	return E;
 }

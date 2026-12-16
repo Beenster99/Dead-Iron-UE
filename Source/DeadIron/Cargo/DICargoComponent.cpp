@@ -575,22 +575,34 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 	const double Y = Box.GetCenter().Y;
 	const double Hi = Box.Max.Z + 0.6;
 	const double X0 = Box.Min.X, X1 = Box.Max.X;
-	// Hooked on her FLOOR either side of it, a hand's width out, never past her floor's edges: never up a side, on a
-	// seat or on her roof (Sim/Cargo StrapAnchors. 0.19.0 playtest, the Scout's straps ran up to its cab roof: "you
-	// dont strap things to the ceiling, you strap them to the floor!"). Without her floor's measure: at the load's foot.
+	// Hooked on the space it stands on, either side of it, a hand's width out, never past that space's edges: a load on
+	// her floor to her floor, one on her roof or roof rack to its edges where the bars are; never up a side, on a seat
+	// or on her roof over a floor load (Sim/Cargo StrapAnchors. 0.19.0 playtest, the Scout's straps ran up to its cab
+	// roof: "you strap them to the floor!" ... "sometimes we may lash things to the roof bars"). Her frame, cm.
 	double Rail0, Rail1, Z0, Z1;
 	{
-		const FDICargoFloor* F = Floor();
-		const bool bFloor = F && T->Sim();
-		const DeadIronSim::V3 Com = bFloor ? T->Sim()->Kit().Com : DeadIronSim::V3(0, 0, 0);
-		// (Her actor frame, cm, to her design frame, m, and back: ToUnreal is x across, z along, y up.)
-		const DeadIronCargo::StrapEnds E = DeadIronCargo::StrapAnchors(bFloor ? &F->F : nullptr, X0 / 100.0 + Com.x, X1 / 100.0 + Com.x,
-																	   Box.Min.Z / 100.0 + Com.y);
-		Rail0 = (E.X0 - Com.x) * 100.0;
-		Rail1 = (E.X1 - Com.x) * 100.0;
-		Z0 = Z1 = (E.Y - Com.y) * 100.0 + 0.5;
-		// (Never above the load's own foot: a floor measure that lies higher than where the load stands is wrong.)
-		Z0 = Z1 = FMath::Min(Z0, Box.Min.Z + 2.0);
+		DeadIronCargo::StrapSurface Under;
+		bool bUnder = false, bSpace = false;
+		FDILoadSpace Space;
+		if (FDILoadSpace::At(this, FDILoadSpace::FootOf(Thing), Space) && Space.Truck.Get() == T)
+		{
+			Under = {FMath::Min(Space.Rect.X0, Space.Rect.X1), FMath::Max(Space.Rect.X0, Space.Rect.X1), Space.Rect.Z};
+			bUnder = bSpace = true;
+		}
+		else if (const FDICargoFloor* F = Floor(); F && T->Sim())
+		{
+			// (Her load floor's measure: design frame, m, to her frame, cm: ToUnreal is x across, y up.)
+			const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
+			Under = {(-F->F.X - Com.x) * 100.0, (F->F.X - Com.x) * 100.0, (F->F.Y - Com.y) * 100.0};
+			bUnder = true;
+		}
+		const DeadIronCargo::StrapEnds E = DeadIronCargo::StrapAnchors(bUnder ? &Under : nullptr, X0, X1, Box.Min.Z, DeadIronCargo::StrapReach * 100.0, 2.0, 3.0);
+		Rail0 = E.X0;
+		Rail1 = E.X1;
+		Z0 = Z1 = E.Y + 0.5;
+		if (!Now.bSaid)
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cargo: strap over %s hooked on %s"), *GetNameSafe(Thing),
+				   bUnder ? (bSpace ? *Space.Word : TEXT("her load floor")) : TEXT("nothing measured (its foot)"));
 	}
 	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, Z0)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
 							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, Z1))};

@@ -72,9 +72,11 @@ strap with its zinc ratchet buckle and J hooks; `ratchetBuckle`: the buckle alon
   ropes.json `ratchetStrap`, 20 kN): in a roll or a crash it snaps and is gone.
 - Drawn as the webbing over the load (from her floor beside it, over its top, down the far side) with the
   buckle on the near side (`Cargo/DIStrapLook`, the webbing rope model and the buckle model).
-- Its ends are always hooked on her floor, a hand's width (15 cm) out from the load each side and never past her
-  floor's edges (`Sim/Cargo` `StrapAnchors`; SimTest cargo_test, and the PC cargo test fails an end hooked more
-  than 8 cm above the load's foot). Never on a side, a seat or the roof (0.19.0 playtest).
+- Its ends are hooked on the space the load stands on (`Gear/DILoadSpace` At its foot): her floor for a floor load,
+  her roof or roof rack's edges (the bars) for a roof load; a hand's width (15 cm) out from the load each side,
+  never past that space's edges, never above the load's foot (`Sim/Cargo` `StrapAnchors`; SimTest cargo_test, and
+  the PC cargo test fails an end hooked more than 8 cm above the load's foot). Never up a side, on a seat, or on
+  the roof over a floor load (0.19.0 playtest).
 - The straps are replicated on her cargo component (`Straps()`): every machine joins and draws them.
 - A strapped load taken some other way (hooked, carried) loses its strap: the strap is put down on her.
 
