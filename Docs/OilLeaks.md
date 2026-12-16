@@ -99,15 +99,16 @@ ones (plug, filter, cover); a new one never.
 |-----------------|-----------------|----------------------------------------------------------------|--------------------------------------------------|
 | rag             | `rag`           | a red shop rag, folded and oily                                | hand tool: Left mouse on a piece wipes it        |
 | degreaser       | `degreaser`     | an orange aerosol can                                          | hand tool: hold Left mouse on her engine 2 s     |
-| copper washer   | `copperWasher`  | a small printed box                                            | supply: in pack or hands as the sump plug goes in |
-| rocker gasket   | `rockerGasket`  | a cork gasket rolled in a card tube, red caps                  | supply: as the rocker cover goes on              |
-| sump gasket     | `sumpGasket`    | a fibre gasket rolled in a card tube, blue caps                | supply: as the sump goes on                      |
+| copper washer   | `copperWasher`  | a small printed box                                            | endless: always fitted as the sump plug goes in  |
+| rocker gasket   | `rockerGasket`  | a cork gasket rolled in a card tube, red caps                  | endless: always fitted as the rocker cover goes on |
+| sump gasket     | `sumpGasket`    | a fibre gasket rolled in a card tube, blue caps                | endless: always fitted as the sump goes on       |
 | head gasket set | `headGasketSet` | a flat box with a strap handle (a steel gasket doesn't roll)   | supply: as the head goes on                      |
 
 The rag and degreaser are `Leak/DIOilHands` (added to every player by the leak subsystem; claim "oil").
 The seals are used by `Workshop/DITeardownComponent::HostFit`: as a piece goes back on, `OilLeaks::Refitted`
 does up a loose plug or filter, and mends its leak if the fitter (its holder, else the nearest player) has
-the seal kit (`SealKitFor`) in pack or hands, which `UDIKitComponent::HostUsePacked` then uses up. Each
+the seal kit (`SealKitFor`) in pack or hands, which `UDIKitComponent::HostUsePacked` then uses up. Copper washers and the
+rocker and sump gaskets are endless (`SealKitEndless`; the person, 16 Dec 2026): always fitted, never used up, not sold. Each
 model's hold passes `grip_test`; each is sold (Data/Shop/shop.json consumables, prices.json kit) and
 checked by `Tools/ci/check_models.py`.
 

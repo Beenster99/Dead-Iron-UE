@@ -171,11 +171,13 @@ void ADICargoTest::Tick(float DeltaSeconds)
 	case 4:   // strap: the second door strapped down
 	{
 		UDIKitComponent* K = UDIKitComponent::Of(Me);
-		if (!K || !K->HostAddPacked(UDICargoComponent::StrapKind)) return Fail(TEXT("strap"), TEXT("a ratchet strap won't go in the player's pack"));
+		if (!K) return Fail(TEXT("strap"), TEXT("no kit on the player"));
+		K->HostSetTool(UDICargoComponent::StrapKind);
+		if (K->InHand() != UDICargoComponent::StrapKind) return Fail(TEXT("strap"), TEXT("the ratchet strap won't come to hand (every player carries one)"));
 		Me->SetActorLocation(Strapped->GetActorLocation() + FVector(0, 0, 100.0) - T->GetActorForwardVector() * 50.0, false, nullptr, ETeleportType::TeleportPhysics);
 		const FString Why = C->HostStrap(Me, Strapped.Get());
 		if (!Why.IsEmpty()) return Fail(TEXT("strap"), Why);
-		if (K->HasPackedOrCarried(UDICargoComponent::StrapKind)) return Fail(TEXT("strap"), TEXT("the strap is still in the pack"));
+		if (K->InHand() != UDICargoComponent::StrapKind) return Fail(TEXT("strap"), TEXT("strapping used the strap up: straps are endless"));
 		if (!C->IsStrapped(Strapped.Get()) || !C->StrapJoint(Strapped.Get())) return Fail(TEXT("strap"), TEXT("no Chaos joint holds the strapped door"));
 		// Stood back off her (not on her bed among the loads), and the camera on the strap.
 		Me->SetActorLocation(T->GetActorLocation() + T->GetActorForwardVector() * 600.0 + FVector(0, 0, 100.0), false, nullptr, ETeleportType::TeleportPhysics);
@@ -241,7 +243,7 @@ void ADICargoTest::Tick(float DeltaSeconds)
 		UDIKitComponent* K = UDIKitComponent::Of(Me);
 		const FString Why = C->HostUnstrap(Me, Strapped.Get());
 		if (!Why.IsEmpty()) return Fail(TEXT("unstrap"), Why);
-		if (!K || !K->HasPackedOrCarried(UDICargoComponent::StrapKind)) return Fail(TEXT("unstrap"), TEXT("the strap isn't back in the pack"));
+		if (!K) return Fail(TEXT("unstrap"), TEXT("no kit on the player"));
 		Next();
 		return;
 	}

@@ -257,9 +257,9 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			if (Fps < 60.0) Fail(TEXT("repair:fps"), FString::Printf(TEXT("%.1f fps tapping out dents (worst frame %.1f ms)"), Fps, FrameWorst * 1000.0));
 			else Pass(FString::Printf(TEXT("repair:fps %.1f tapping out dents, worst frame %.1f ms"), Fps, FrameWorst * 1000.0));
 			if (bDone) return;
-			// Her track rod bent, the ram in hand.
+			// Her track rod bent, the jack in hand.
 			if (UDIRepairTruck* R = UDIRepairTruck::Of(T)) R->HostSetRod(0.7f);
-			Kit->HostSetTool(TEXT("ram"));
+			Kit->HostSetTool(TEXT("jack"));
 			Go(EStep::Rod);
 			return;
 		}
@@ -367,25 +367,21 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			Go(EStep::WinchSet);
 			return;
 		}
-		if (!HintSays(TEXT("pump the ram")))
+		if (!HintSays(TEXT("jack the")))
 		{
 			if (StepAge > 4.0 && !bTapped)
 			{
 				const UDIRepairHands* H = Me->FindComponentByClass<UDIRepairHands>();
-				return Fail(TEXT("repair:rod"), FString::Printf(TEXT("the ram in hand under her front axle, no prompt to pump it (the hands: %s; the rod at %s; eye at %s)"),
+				return Fail(TEXT("repair:rod"), FString::Printf(TEXT("the jack in hand under her front axle, no prompt to jack it (the hands: %s; the rod at %s; eye at %s)"),
 					H ? (H->LookWhy().IsEmpty() ? TEXT("met nothing along the look") : *H->LookWhy()) : TEXT("none on the player"), *Rod.ToCompactString(),
 					*Me->GetPawnViewLocation().ToCompactString()));
 			}
 			return;
 		}
 		bTapped = true;   // (the prompt seen: from here a moment without it is only a moment)
-		Beat -= Dt;
-		if (Beat <= 0.0 && StepAge > 1.0)
-		{
-			Beat = 0.4;
-			Tap(EDIKey::Work);
-		}
-		if (StepAge > 40.0) Fail(TEXT("repair:rod"), FString::Printf(TEXT("still %.0f%% bent after 40 s of pumping"), 100.f * R->TrackRod()));
+		// Left mouse held: the jack pushes it straight.
+		if (StepAge > 1.0 && !Held.Contains(EDIKey::Work)) Key(EDIKey::Work, true);
+		if (StepAge > 40.0) Fail(TEXT("repair:rod"), FString::Printf(TEXT("still %.0f%% bent after 40 s of jacking"), 100.f * R->TrackRod()));
 		return;
 	}
 	case EStep::WinchSet:

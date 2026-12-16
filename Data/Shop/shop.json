@@ -87,17 +87,6 @@
    "laterWhy": "Nothing in the shed fills from a drum yet."
   },
   {
-   "id": "water",
-   "name": "Water",
-   "pack": "Big 10 litre bottle",
-   "unit": "litre",
-   "amount": 10,
-   "kg": 11.5,
-   "price": 2,
-   "kit": "water",
-   "for": "The radiator"
-  },
-  {
    "id": "engineOil",
    "name": "Engine oil",
    "pack": "5 litre can",
@@ -162,18 +151,6 @@
    "price": 28,
    "kit": "batteries",
    "for": "Flat batteries"
-  },
-  {
-   "id": "primer",
-   "name": "Primer, grey",
-   "pack": "2.5 litre tin",
-   "unit": "litre",
-   "amount": 2.5,
-   "kg": 3.6,
-   "price": 5,
-   "tool": "primerGun",
-   "for": "The primer gun",
-   "shelf": true
   },
   {
    "id": "paint0",
@@ -445,39 +422,6 @@
    "price": 4,
    "kit": "plate",
    "for": "Welding over a rust hole: it is cut to fit the hole you point it at"
-  },
-  {
-   "id": "copper_washer",
-   "name": "Copper washer",
-   "pack": "Small box, one washer",
-   "unit": "washer",
-   "amount": 1,
-   "kg": 0.02,
-   "price": 1,
-   "kit": "copperWasher",
-   "for": "A weeping sump plug: in your kit as the plug goes back in"
-  },
-  {
-   "id": "rocker_gasket",
-   "name": "Rocker cover gasket",
-   "pack": "Envelope",
-   "unit": "gasket",
-   "amount": 1,
-   "kg": 0.15,
-   "price": 6,
-   "kit": "rockerGasket",
-   "for": "Oil down her head from the rocker cover: in your kit as the cover goes back on"
-  },
-  {
-   "id": "sump_gasket",
-   "name": "Sump gasket",
-   "pack": "Envelope",
-   "unit": "gasket",
-   "amount": 1,
-   "kg": 0.2,
-   "price": 8,
-   "kit": "sumpGasket",
-   "for": "Oil round the sump's top edge: in your kit as the sump goes back on"
   },
   {
    "id": "head_gasket_set",

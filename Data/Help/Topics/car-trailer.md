@@ -27,7 +27,7 @@ steadily: a Scout pulls it up a 1 in 10 in low range.
    to the ground.
 3. Drive the truck slowly up the skids onto the bed, in low range, and stop with its front wheels near the
    front. Put its handbrake on (or stop its engine): the bed takes it.
-4. With a **ratchet strap** in your hands (the Shed Shop sells them), look at each wheel and click: the strap
+4. With a **ratchet strap** in your hands (every player carries one, and it never runs out), look at each wheel and click: the strap
    goes over the tyre to the bed's lashing rings. Four straps hold it down whatever the lean.
 5. Pump the bed back level at the lever. It's ready to tow.
 

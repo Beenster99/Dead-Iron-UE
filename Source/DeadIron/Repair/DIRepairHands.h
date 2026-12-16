@@ -7,8 +7,6 @@
 //     time with the ring (about three a second) taps harder, and harder again for each in time in a row.
 //     A deep dent thuds; the ring rises as it comes out, and a bright ding says it's out. A panel nearly
 //     there finishes itself. The paint knocked off round a dent stays off (prime and spray it after).
-//   Portable ram in hand ("ram"): at a bent part on a truck, a small bent loose part, or her bent track
-//     rod (under her front axle): each click of Left mouse is a pump; it stops dead at straight.
 //   Jack in hand: at a bent part on a truck or her bent track rod, Left mouse held pushes it straight
 //     (the workshop's jack hands do the rest: wheels and sills).
 //   The bench press: carrying a bent loose part, E lays it in the press; then Left mouse at the press

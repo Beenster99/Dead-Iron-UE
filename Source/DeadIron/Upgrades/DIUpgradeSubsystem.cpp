@@ -118,7 +118,8 @@ bool UDIUpgradeSubsystem::IsHost() const
 void UDIUpgradeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	Catalogue();
+	// A new shed has its standard upgrades (the water butt's tap) from the start.
+	Mine.GrantStandard(Catalogue());
 	static bool bOnce = false;
 	if (bOnce) return;
 	bOnce = true;

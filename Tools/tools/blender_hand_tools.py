@@ -883,55 +883,6 @@ def build_hammer(M):
 
 
 # ---------------------------------------------------------------------------------------------
-# Portable ram: a body shop's hydraulic ram kit ("porta-power"): a hand pump with its lever and
-# reservoir, a short armoured hose, and a 10-tonne ram with a serrated saddle and a flat base. For
-# pushing a bent part straight out on a job.
-
-def build_ram(M):
-    parts = []
-    # The pump: a reservoir along +x, a cast pump block at its front end, the lever over it.
-    res = K.lathe("reservoir", [(0, -0.12), (0.024, -0.12), (0.027, -0.116), (0.027, 0.07), (0.024, 0.074), (0, 0.074)], 64, M["orange"], axis="X")
-    cap = K.lathe("fillcap", [(0, -0.128), (0.012, -0.128), (0.013, -0.124), (0.013, -0.1205), (0, -0.1205)], 32, M["black"], axis="X",
-                  rfunc=lambda t, h, r: r * (1 - 0.06 * (0.5 + 0.5 * math.cos(18 * t))))
-    block = K.box("pumpblock", (0.05, 0.05, 0.062), at=(0.098, 0, 0.004), mat=M["castiron"], bev=0.004, segs=3)
-    plunger = K.cyl("plunger", 0.0075, 0.05, 32, M["chrome"], at=(0.098, 0, 0.055))
-    parts += [res, cap, block, plunger]
-    for s in (1, -1):
-        parts.append(K.box("clevis", (0.022, 0.005, 0.03), at=(0.112, s * 0.012, 0.045), mat=M["castiron"], bev=0.0015))
-    parts.append(K.cyl("pivot", 0.004, 0.034, 16, M["steel"], axis="Y", at=(0.118, 0, 0.052)))
-    lever = K.cyl("lever", 0.0085, 0.27, 32, M["chrome"], axis="X", at=(-0.02, 0, 0.068), chamfer=0.001)
-    K.place(lever, rot=(0, -6, 0))
-    grip = K.lathe("lgrip", [(0, -0.165), (0.0105, -0.165), (0.0118, -0.16), (0.0118, -0.07), (0.0105, -0.066), (0, -0.066)], 48, M["redplastic"], axis="X",
-                   rfunc=lambda t, h, r: r * (1 - 0.05 * (0.5 + 0.5 * math.cos(h * 800.0))))
-    K.place(grip, rot=(0, -6, 0))
-    K.place(grip, loc=(0, 0, 0.074))
-    release = K.lathe("release", [(0, 0), (0.007, 0), (0.007, 0.014), (0.005, 0.016), (0, 0.016)], 32, M["black"], axis="Y",
-                      rfunc=lambda t, h, r: r * (1 - 0.08 * (0.5 + 0.5 * math.cos(14 * t))))
-    K.place(release, loc=(0.09, 0.022, -0.012))
-    parts += [lever, grip, release]
-    # The hose out of the block's front, round and down to the ram lying beside the pump.
-    hose = K.pipe("hose", [(0.123, 0, -0.008), (0.16, 0, -0.012), (0.20, 0.02, -0.025), (0.215, 0.06, -0.035), (0.19, 0.10, -0.04),
-                           (0.14, 0.115, -0.042), (0.10, 0.115, -0.043)], 0.0062, M["black"], res=14)
-    parts.append(hose)
-    for (x, y, z) in ((0.126, 0, -0.008),):
-        parts.append(K.cyl("ferrule", 0.0085, 0.016, 24, M["brass"], axis="X", at=(x + 0.004, y, z)))
-    # The ram: a cylinder lying along -x beside the pump, its coupler where the hose comes in.
-    ry, rz = 0.115, -0.043
-    body = K.lathe("ram", [(0, -0.09), (0.026, -0.09), (0.029, -0.086), (0.029, 0.06), (0.026, 0.064), (0, 0.064)], 64, M["orange"], axis="X")
-    K.place(body, loc=(-0.005, ry, rz))
-    coupler = K.cyl("coupler", 0.009, 0.022, 32, M["brass"], axis="X", at=(0.075, ry, rz))
-    rod = K.cyl("rod", 0.017, 0.05, 48, M["chrome"], axis="X", at=(-0.115, ry, rz))
-    def serr(t, h, r):
-        return r * (1 - 0.04 * (0.5 + 0.5 * math.cos(40 * t))) if h < -0.01 else r
-    saddle = K.lathe("saddle", [(0, 0.0), (0.016, 0.0), (0.022, -0.006), (0.024, -0.016), (0.02, -0.02), (0, -0.02)], 64, M["blacksteel"], axis="X", rfunc=serr)
-    K.place(saddle, loc=(-0.139, ry, rz))
-    base = K.lathe("base", [(0, 0.0), (0.03, 0.0), (0.031, 0.004), (0.031, 0.01), (0.028, 0.012), (0, 0.012)], 64, M["blacksteel"], axis="X")
-    K.place(base, loc=(0.056, ry, rz))
-    parts += [body, coupler, rod, saddle, base]
-    return parts, {"name": "Portable ram", "grip": "the pump's reservoir", "lying": "on its side", "zoom": 1.5}
-
-
-# ---------------------------------------------------------------------------------------------
 # id: (builder, texture size, kg as items.json)
 
 # ---------------------------------------------------------------------------------------------
@@ -2048,7 +1999,6 @@ TOOLS = {
     "sprayGun": (build_spraygun, 1024, 0.8),
     "filler": (build_filler, 1024, 1.2),
     "hammer": (build_hammer, 1024, 0.6),
-    "ram": (build_ram, 2048, 6.0),
     "shovel": (build_shovel, 1024, 3.0),
     "plank": (build_plank, 2048, 22.0),
     "plankBroken": (build_plank_broken, 2048, 22.0),
@@ -2118,7 +2068,6 @@ HOLDS = {
     "spanner": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.019, "wide": 0.019, "round": 0.017},
     "screwdriver": {"mid": (-0.03, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0148, "wide": 0.0148, "round": 0.0148},
     "shovel": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.018, "wide": 0.018, "round": 0.018},
-    "ram": {"mid": (-0.023, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.027, "wide": 0.027, "round": 0.027},
     "jack": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0075, "wide": 0.0075, "round": 0.0075},
     "oilcan": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
     "filler": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.056, "wide": 0.056, "round": 0.056},

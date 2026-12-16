@@ -141,10 +141,6 @@
    "name": "Body hammer",
    "about": "Knocks dents back out of panels"
   },
-  "kit:ram": {
-   "name": "Portable ram",
-   "about": "Pushes bent parts and frames back into line"
-  },
   "kit:multimeter": {
    "name": "Multimeter",
    "about": "Tests batteries, wiring and charging"

@@ -15,7 +15,7 @@ To find it: clean its engine with the **degreaser** (or wipe the wet parts with 
 - The **rag** and the **engine degreaser** are hand tools: buy each once in the parts book (Kit and tools: Hand tools, [[shop]]) and they never run out.
 - **Rag**: bonnet open, rag in hand, look at a piece of its engine (block, head, rocker cover, sump, oil filter) and click **Left mouse**. Every run of oil over that piece comes clean.
 - **Degreaser**: look at its engine and hold **Left mouse** for a couple of seconds. Its whole engine comes clean.
-- **Seals**: the copper washer (a small box), the rocker cover and sump gaskets (card tubes) and the head gasket set (a flat box with a handle) come from the parts book's **Consumables** pages. Keep the right one in your pack or your hands as its part goes back on. It is fitted then and used up, and that leak is mended. A loose sump plug or oil filter only needs taking off and putting back.
+- **Seals**: copper washers and rocker cover and sump gaskets never run out: a new one goes on by itself whenever the sump plug, rocker cover or sump goes back on, and that leak is mended. The head gasket set (a flat box with a handle) comes from the parts book's **Consumables** pages: keep it in your pack or your hands as the head goes back on. It is fitted then and used up. A loose sump plug or oil filter only needs taking off and putting back.
 
 Six places leak oil on an engine that is in pieces (the Sixty has a single engine: see [[diagnose-engine]]).
 
@@ -28,7 +28,7 @@ Six places leak oil on an engine that is in pieces (the Sixty has a single engin
 **Find it and fix it**
 1. Wipe the plug with a rag. It is wet again within a minute, and the sump round it is dry.
 2. Put a tub under it. Undo the plug with the torque wrench and do it back up: a loose one is then dry.
-3. Still weeping: have a **copper washer** from the parts book in your kit when the plug goes back in (drain it first and refill after: [[oil-change]]).
+3. Still weeping: take the plug out and put it back in, and a new **copper washer** goes on with it (drain it first and refill after: [[oil-change]]).
 
 ## Oil filter weeping
 
@@ -49,8 +49,7 @@ Six places leak oil on an engine that is in pieces (the Sixty has a single engin
 
 **Find it and fix it**
 1. Degrease it, run it a minute: the rocker cover's foot is the highest part that goes wet.
-2. Have a **rocker cover gasket** from the parts book in your kit.
-3. Undo the cover's nuts with the torque wrench, lift it off and put it back on: the new gasket goes on with it.
+2. Undo the cover's nuts with the torque wrench, lift it off and put it back on: the new gasket goes on with it.
 
 ## Sump gasket
 
@@ -60,7 +59,7 @@ Six places leak oil on an engine that is in pieces (the Sixty has a single engin
 
 **Find it and fix it**
 1. Wipe the sump and the plug: the line where sump meets block goes wet first, all the way round.
-2. Drain its oil into a tub (sump plug out), and have a **sump gasket** in your kit.
+2. Drain its oil into a tub (sump plug out).
 3. Undo the sump's bolts from under it, drop it and put it back: the new gasket goes on with it. Plug back in, refill to the dipstick's mark.
 
 ## Rear crankshaft seal

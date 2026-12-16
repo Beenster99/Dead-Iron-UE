@@ -33,7 +33,6 @@ namespace DIRepairHandsDetail
 {
 const FName RepairClaim(TEXT("repair"));
 const FName HammerTool(TEXT("hammer"));
-const FName RamTool(TEXT("ram"));
 const FName JackTool(TEXT("jack"));
 std::string Std(FName N) { return DIPartIds::Std(N); }
 int32 Percent(double V) { return FMath::RoundToInt(100.0 * FMath::Clamp(V, 0.0, 1.0)); }
@@ -278,15 +277,15 @@ void UDIRepairHands::Local(float Dt)
 	const UDIWorkshopHands* WH = GetOwner()->FindComponentByClass<UDIWorkshopHands>();
 	const ADILoosePart* Held = WH ? WH->Carrying() : nullptr;
 	ToolNow = Kit ? Kit->InHand() : NAME_None;
-	const bool bHammer = ToolNow == HammerTool, bRam = ToolNow == RamTool, bJack = ToolNow == JackTool;
+	const bool bHammer = ToolNow == HammerTool, bJack = ToolNow == JackTool;
 	const bool bEmpty = !Held && Kit && Kit->HandsEmpty();
-	if (!bHammer && !bRam && !bJack && !Held && !bEmpty)
+	if (!bHammer && !bJack && !Held && !bEmpty)
 	{
 		Marks.Reset();
 		return;
 	}
-	LookAlong(bHammer, bRam || bJack, Held != nullptr || bEmpty);
-	// The jack only works on her (a loose part goes in the press or under the ram).
+	LookAlong(bHammer, bJack, Held != nullptr || bEmpty);
+	// The jack only works on her (a loose part goes in the press).
 	if (bJack && Target.Loose.IsValid()) At = EAt::None;
 	if (Held && At == EAt::Press) At = EAt::PressLay;
 	// Looking at a dent's mark is looking at the dent: one on a panel's very edge (the top of a door frame)
@@ -327,7 +326,6 @@ void UDIRepairHands::Local(float Dt)
 	if (Kit && At != EAt::None && Kit->ClaimedBy() != RepairClaim && Kit->ClaimedAim() < AimDist - 1.f) return;
 	const bool bClick = DI_PRESSED(Work), bHeld = DI_DOWN(Work), bE = DI_PRESSED(Interact);
 	if (bHammer) UseHammer(bClick, bHeld);
-	else if (bRam) UsePull(DeadIronRepair::EPull::Ram, bClick, bHeld, Dt);
 	else if (bJack) UsePull(DeadIronRepair::EPull::Jack, bClick, bHeld, Dt);
 	else UsePress(bClick, bE);
 }
@@ -363,12 +361,10 @@ void UDIRepairHands::UseHammer(bool bClick, bool bHeld)
 
 void UDIRepairHands::UsePull(DeadIronRepair::EPull How, bool bClick, bool bHeld, float Dt)
 {
-	const bool bRam = How == DeadIronRepair::EPull::Ram;
 	if (At != EAt::Bend && At != EAt::Rod)
 	{
 		JackSend = 0.f;
 		// (The jack's other work is the workshop's: say nothing over it.)
-		if (bRam) Prompt = TEXT("Portable ram: look at a bent part, or under her front axle at a bent track rod");
 		return;
 	}
 	double Bent = 0;
@@ -379,14 +375,6 @@ void UDIRepairHands::UsePull(DeadIronRepair::EPull How, bool bClick, bool bHeld,
 	}
 	else if (const FDIPartFinish* F = Target.Finish()) Bent = F->Bend;
 	const FString What = Target.Label();
-	if (bRam)
-	{
-		Prompt = FString::Printf(TEXT("Left mouse: pump the ram to push the %s straight (%d%% bent)"), *What, Percent(Bent));
-		if (!bClick) return;
-		DIRepairSound::Play(this, EDIRepairSound::Pump, HitWorld);
-		ServerPull(Target.Truck.Get(), Target.Part, Target.Loose.Get(), uint8(How), 0.f);
-		return;
-	}
 	Prompt = FString::Printf(TEXT("Left mouse (hold): jack the %s straight (%d%% bent)"), *What, Percent(Bent));
 	if (!bHeld)
 	{
@@ -615,8 +603,7 @@ void UDIRepairHands::ServerPull_Implementation(UDITeardownComponent* T, FName Pa
 {
 	const UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
 	const DeadIronRepair::EPull Pull = DeadIronRepair::EPull(How);
-	const bool bRam = Pull == DeadIronRepair::EPull::Ram;
-	if (!Kit || (bRam ? Kit->InHand() != RamTool : (Pull != DeadIronRepair::EPull::Jack || Kit->InHand() != JackTool || L))) return;
+	if (!Kit || Pull != DeadIronRepair::EPull::Jack || Kit->InHand() != JackTool || L) return;
 	const double Amount = DeadIronRepair::PullAmount(Pull, FMath::Clamp(double(Dt), 0.0, 0.3));
 	if (Amount <= 0) return;
 	FVector Where;
@@ -652,8 +639,7 @@ void UDIRepairHands::ServerPull_Implementation(UDITeardownComponent* T, FName Pa
 		Where = Mesh->Bounds.Origin;
 		Label = Tg.Label();
 	}
-	if (bRam) HostSound(uint8(EDIRepairSound::Pump), Where);
-	else if (FMath::FRand() < 0.5f) HostSound(uint8(FMath::RandBool() ? EDIRepairSound::Creak : EDIRepairSound::Stroke), Where);
+	if (FMath::FRand() < 0.5f) HostSound(uint8(FMath::RandBool() ? EDIRepairSound::Creak : EDIRepairSound::Stroke), Where);
 	if (R.bStraight)
 	{
 		HostSound(uint8(EDIRepairSound::Clunk), Where);

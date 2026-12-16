@@ -81,7 +81,7 @@ void UDIStrapHands::Local()
 	UDIKitComponent* K = UDIKitComponent::Of(Me);
 	if (!PC || !Me || !K || PC->bShowMouseCursor || K->PanelOpen()) return;
 	const ADIKitItem* InHand = K->Carrying();
-	const bool bStrapInHand = InHand && InHand->Kind() == UDICargoComponent::StrapKind;
+	const bool bStrapInHand = K->InHand() == UDICargoComponent::StrapKind;
 	const bool bEmpty = K->HandsEmpty();
 	if (!bStrapInHand && !bEmpty) return;
 	FVector Eye;
@@ -169,17 +169,10 @@ FString UDIStrapHands::HostStrapWheel(ADITruck* Truck, int32 Wheel, bool bOn)
 	if (W.IsValidIndex(Wheel) && FVector::Dist(Who->GetActorLocation(), W[Wheel].Hub) > 400.f) return TEXT("Too far away to reach that wheel");
 	if (bOn)
 	{
-		if (!K->HostUsePacked(UDICargoComponent::StrapKind)) return TEXT("You need a ratchet strap (the Shed Shop sells them)");
-		const FString Why = Haul->HostStrap(Truck, Wheel, true);
-		if (!Why.IsEmpty()) K->HostAddPacked(UDICargoComponent::StrapKind);
-		return Why;
+		if (K->InHand() != UDICargoComponent::StrapKind) return TEXT("Take your ratchet strap in hand first");
+		return Haul->HostStrap(Truck, Wheel, true);
 	}
-	const FString Why = Haul->HostStrap(Truck, Wheel, false);
-	if (!Why.IsEmpty()) return Why;
-	FString Full;
-	if (!K->HostAddPacked(UDICargoComponent::StrapKind, &Full))
-		ADIKitItem::SpawnKind(GetWorld(), UDICargoComponent::StrapKind, FTransform(Who->GetActorLocation() + Who->GetActorForwardVector() * 40.f - FVector(0, 0, Who->GetSimpleCollisionHalfHeight() - 5.f)));
-	return FString();
+	return Haul->HostStrap(Truck, Wheel, false);
 }
 
 void UDIStrapHands::ServerStrapWheel_Implementation(ADITruck* Truck, int32 Wheel, bool bOn)
