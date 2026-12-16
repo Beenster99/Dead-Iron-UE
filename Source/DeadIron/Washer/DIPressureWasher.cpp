@@ -15,6 +15,7 @@
 #include "Lights/Power.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Fx/DIAuthoredFx.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Net/UnrealNetwork.h"
 #include "NiagaraComponent.h"
@@ -39,12 +40,12 @@ const FVector NozzleOnGun(0.0, 73.6, 2.2);
 const FVector SwivelOnGun(0.0, -7.5, -15.0);   // where the hose comes into the grip's foot
 // The gun in hand: low and right of the eye.
 constexpr double HandAhead = 34.0, HandRight = 17.0, HandDown = 24.0;
-const TCHAR* JetFxPath = TEXT("/Game/Weather/NS_DIWasherJet.NS_DIWasherJet");
-// The jet's look: its water out at JetSpeed (drawn slower than a real washer's 100+ m/s, so a streak reads; the
-// scrubbing drops' own 28 m/s is theirs), the rates of its stream, spray, splash and mist (a second), the opacity
-// of each and the mist's size (cm), kept light (0.8.0: "too much spray, I couldn't see what I was doing").
-constexpr double JetSpeed = 3600.0, CoreRate = 1500.0, SprayRate = 5000.0, SplashRate = 2500.0, MistRate = 30.0;
-const FVector4 JetLook(0.55, 0.45, 0.09, 70.0);
+// The jet drawn: the authored NS_DIWasher (Docs/WorkshopFx.md). A domestic washer at ~130 bar puts water out of
+// its 25 degree fan tip at ~160 m/s; it slows in the air, so it is fed 120 m/s (the system flies each drop along
+// its own line, as the blaster's grit: no streak needs it slowed). Its fan: 12.5 degrees each side in the lance's
+// plane, about a degree thick. Rate: drops a second at full trigger (the system's detail; the scrubbing is
+// NS_DIMudFling's own 1800 a second). Reach: Data/Washer/washer.json reachCm.
+constexpr double JetSpeedCm = 12000.0, JetRate = 60000.0, JetCone = 0.018, JetFan = 0.218;
 const TCHAR* LancePath = TEXT("/Game/Shed/Props/washer_lance/SM_washer_lance.SM_washer_lance");
 
 FRotator ViewOf(const APawn* P)
@@ -591,74 +592,101 @@ void ADIPressureWasher::Spraying(float Dt)
 	if (bJet)
 		if (UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this))
 		{
-			Mud->JetWater(From, Dir, H.bHit, H.At, H.Normal, JT.SpotM + JT.FadeM * 0.25, JT.Rate, Dt);
+			if (!(ProfileOff & 2)) Mud->JetWater(From, Dir, H.bHit, H.At, H.Normal, JT.SpotM + JT.FadeM * 0.25, JT.Rate, Dt);
 			// (Her coat read back while the jet is on her: the washer's prompt and the checks read it.)
-			if (H.Truck.IsValid()) Mud->Watch(H.Truck.Get());
+			if (H.Truck.IsValid() && !(ProfileOff & 4)) Mud->Watch(H.Truck.Get());
 		}
-	DrawJet(bJet, From, H);
+	DrawJet(bJet, From, H, Dt);
 	Sounds(bJet, H);
 	bWasSpraying = bJet;
 }
 
 bool ADIPressureWasher::JetDrawn() const { return JetFx && JetFx->GetAsset() && JetFx->IsActive(); }
 
-void ADIPressureWasher::DrawJet(bool bJet, const FVector& From, const FDIWasherHit& H)
+uint8 ADIPressureWasher::ProfileOff = 0;
+
+ADIPressureWasher::FJetLook ADIPressureWasher::JetLook()
 {
-	if (!JetFx && bJet)
+	FJetLook L;
+	L.SpeedCm = JetSpeedCm;
+	L.Rate = JetRate;
+	L.Cone = JetCone;
+	L.Fan = JetFan;
+	L.ReachCm = UDIWashSubsystem::Tune().ReachCm;
+	return L;
+}
+
+FLinearColor ADIPressureWasher::WaterColour(double Mud)
+{
+	// Clear water (a little blue-grey, as the shed's light shows it), browned by the mud it knocks off.
+	const FLinearColor Clear(0.62f, 0.66f, 0.70f), Muddy(0.20f, 0.14f, 0.08f);
+	return FMath::Lerp(Clear, Muddy, float(FMath::Clamp(Mud * 1.6, 0.0, 0.85)));
+}
+
+void ADIPressureWasher::DrawJet(bool bJet, const FVector& From, const FDIWasherHit& H, float Dt)
+{
+	// (Made the first time it sprays: a shed's machine that's never used costs nothing. Missing, the error is in
+	// the log once and nothing older stands in: Docs/Authoring.md rule 3; the wash test fails on it.)
+	if (!JetFx && bJet && !bFxTried)
 	{
-		// (Made the first time it sprays: a shed's machine that's never used costs nothing.) No system, no water
-		// drawn: logged as an error and the wash test fails on it (no stand-in).
-		UNiagaraSystem* Sys = LoadObject<UNiagaraSystem>(nullptr, JetFxPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!Sys)
-		{
-			static bool bSaid = false;
-			if (!bSaid) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] washer: %s isn't built (run Tools/ue_build_weather.py): the jet's water isn't drawn"), JetFxPath); }
-			bSaid = true;
-			return;
-		}
-		JetFx = NewObject<UNiagaraComponent>(this, TEXT("WasherJet"));
-		JetFx->SetAsset(Sys);
-		JetFx->SetAutoActivate(false);
-		JetFx->SetCastShadow(false);
-		JetFx->SetUsingAbsoluteLocation(true);
-		JetFx->SetUsingAbsoluteRotation(true);
-		JetFx->SetUsingAbsoluteScale(true);
-		JetFx->SetupAttachment(GetRootComponent());
-		JetFx->RegisterComponent();
+		bFxTried = true;
+		JetFx = DIAuthoredFx::Make(this, TEXT("NS_DIWasher"), TEXT("WasherJet"));
 	}
 	if (!JetFx) return;
-	if (!bJet)
+	// The trigger eased: a squeeze and a let-go (the pump's pressure builds and drops), not a switch.
+	Firing = FMath::FInterpConstantTo(Firing, bJet ? 1.f : 0.f, Dt, bJet ? 8.f : 5.f);
+	const FJetLook L = JetLook();
+	if (bJet)
 	{
-		// (Let go: what's in the air finishes its flight.)
-		if (JetFx->IsActive()) JetFx->Deactivate();
-		return;
+		// Where it meets, or the end of its reach; the jet straight there (the lance is aimed at what the look meets).
+		LastAim = H.bHit ? H.At : From + JetDir() * L.ReachCm;
+		LastNormal = H.bHit ? H.Normal.GetSafeNormal() : -JetDir();
+		bLastHit = H.bHit;
+		// The mud where it meets (her coat, read back), a few times a second: the water off her runs brown.
+		MudAge += Dt;
+		if (MudAge > 0.25)
+		{
+			MudAge = 0.0;
+			UDIMudSubsystem* Mud = H.Truck.IsValid() ? UDIMudSubsystem::Get(this) : nullptr;
+			const double T = Mud ? Mud->ThickAt(H.Truck.Get(), H.At, H.Normal) : 0.0;
+			MudThere = FMath::Max(0.0, T);
+			// (The floor under it: the spray falls and runs there.)
+			FHitResult F;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWasherFloor), false, this);
+			if (IsValid(GunHand)) Q.AddIgnoredActor(GunHand);
+			const FVector Down = (H.bHit ? H.At : From) + FVector(0, 0, 5.0);
+			FloorZ = GetWorld()->LineTraceSingleByChannel(F, Down, Down - FVector(0, 0, 600.0), ECC_WorldStatic, Q) ? F.ImpactPoint.Z : Down.Z - 300.0;
+		}
 	}
-	if (!JetFx->IsActive()) JetFx->Activate(true);
-	// Where it meets, or the end of its reach; the jet straight there (the lance is aimed at what the look meets).
-	const double Reach = UDIWashSubsystem::Tune().ReachCm;
-	const FVector Aim = H.bHit ? H.At : From + JetDir() * Reach;
-	const FVector Dir = (FVector::DistSquared(Aim, From) > 1.0 ? Aim - From : JetDir()).GetSafeNormal();
-	FVector Eye = From, EyeVel = FVector::ZeroVector;
-	if (IsValid(GunHand))
-	{
-		FRotator R;
-		if (AController* C = GunHand->GetController()) C->GetPlayerViewPoint(Eye, R);
-		EyeVel = GunHand->GetVelocity();
-	}
-	// (Its bounds are fixed, round the component: kept at the nozzle.)
-	JetFx->SetWorldLocation(From);
-	JetFx->SetVariablePosition(TEXT("User.Eye"), Eye);
-	JetFx->SetVariableVec3(TEXT("User.EyeVel"), EyeVel);
-	JetFx->SetVariableVec4(TEXT("User.Tint"), FVector4(0.62, 0.66, 0.70, 1.0));
-	JetFx->SetVariablePosition(TEXT("User.Nozzle"), From);
-	JetFx->SetVariablePosition(TEXT("User.Aim"), Aim);
-	JetFx->SetVariableVec4(TEXT("User.Jet"), FVector4(Dir.X, Dir.Y, Dir.Z, JetSpeed));
-	JetFx->SetVariableVec4(TEXT("User.HitN"), FVector4(H.Normal.X, H.Normal.Y, H.Normal.Z, H.bHit ? 1.0 : 0.0));
-	JetFx->SetVariableVec4(TEXT("User.Look"), JetLook);
-	JetFx->SetVariableFloat(TEXT("User.CoreRate"), float(CoreRate));
-	JetFx->SetVariableFloat(TEXT("User.SprayRate"), float(SprayRate));
-	JetFx->SetVariableFloat(TEXT("User.SplashRate"), float(H.bHit ? SplashRate : 0.0));
-	JetFx->SetVariableFloat(TEXT("User.MistRate"), float(H.bHit ? MistRate : MistRate * 0.3));
+	const FVector Dir = (FVector::DistSquared(LastAim, From) > 1.0 ? LastAim - From : JetDir()).GetSafeNormal();
+	// The fan's plane: across the lance (the gun's right), square to the jet.
+	const FVector Right = GunPivot->GetComponentTransform().TransformVectorNoScale(FVector(1, 0, 0));
+	const FVector FanAxis = (Right - Dir * FVector::DotProduct(Right, Dir)).GetSafeNormal();
+	UNiagaraComponent* C = JetFx;
+	C->SetVariablePosition(TEXT("User.Nozzle"), From);
+	C->SetVariableVec3(TEXT("User.Aim"), Dir);
+	C->SetVariableFloat(TEXT("User.Firing"), Firing);
+	C->SetVariableFloat(TEXT("User.Rate"), float(L.Rate));
+	C->SetVariableFloat(TEXT("User.Speed"), float(L.SpeedCm));
+	C->SetVariableFloat(TEXT("User.Cone"), float(L.Cone));
+	C->SetVariableFloat(TEXT("User.Fan"), float(L.Fan));
+	C->SetVariableVec3(TEXT("User.FanAxis"), FanAxis.IsNearlyZero() ? FVector::UpVector : FanAxis);
+	C->SetVariableFloat(TEXT("User.Reach"), float(L.ReachCm));
+	C->SetVariableFloat(TEXT("User.Hit"), bLastHit ? 1.f : 0.f);
+	C->SetVariablePosition(TEXT("User.HitAt"), LastAim);
+	C->SetVariableVec3(TEXT("User.HitNormal"), LastNormal);
+	C->SetVariableFloat(TEXT("User.FloorZ"), float(FloorZ));
+	C->SetVariableLinearColor(TEXT("User.Colour"), WaterColour(MudThere));
+	// The bounds: the nozzle, where it meets, the spray thrown back and out off it, the mist, down to the floor.
+	FBox Box(EForceInit::ForceInit);
+	Box += From;
+	Box += LastAim;
+	Box = Box.ExpandBy(250.0);
+	Box.Min.Z = FMath::Min(Box.Min.Z, FloorZ - 20.0);
+	DIAuthoredFx::Cover(C, Box);
+	// On while spraying, and 5 s after (the mist hangs and drifts down; the last drops run off).
+	DIAuthoredFx::Wake(C, (bJet || Firing > 0.f) && !(ProfileOff & 1), FxQuiet, Dt, 5.0);
+	if ((ProfileOff & 1) && C->IsActive()) C->DeactivateImmediate();
 }
 
 void ADIPressureWasher::Sounds(bool bJet, const FDIWasherHit& H)

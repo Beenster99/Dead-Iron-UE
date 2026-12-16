@@ -82,6 +82,20 @@ TArray<FContract> Make()
 			{TEXT("MistAt"), P::ArrayVec4, TEXT("each new puff: xyz (world, cm), w its strength 0..1")},
 			{TEXT("MistVel"), P::ArrayVec4, TEXT("each new puff: xyz its velocity (cm/s), w its life (s)")},
 		}});
+	// The pressure washer (the person, 0.17.0: "far too puny - it needs be high velocity water spray, mist and
+	// bouncing off surfaces - really take advantage of niagara to get a great effect like you have with sand
+	// blasting"; Washer/ADIPressureWasher DrawJet sets these). The jets' parameters, and the fan tip's own.
+	{
+		FContract C{TEXT("NS_DIWasher"), TEXT("The pressure washer: a fast flat fan of water from the lance, atomising at its edges, smashing into spray and sheets that bounce and run off what it meets, a drifting mist"), JetParams()};
+		for (FParam& Q : C.Params)
+		{
+			if (FCString::Strcmp(Q.Name, TEXT("Colour")) == 0) Q.What = TEXT("the water's colour where it bounces off (linear): clear, browned by the mud it is knocking off there");
+			if (FCString::Strcmp(Q.Name, TEXT("Cone")) == 0) Q.What = TEXT("the fan's half thickness, radians (square to FanAxis)");
+		}
+		C.Params.Add({TEXT("Fan"), P::Float, TEXT("the fan's half angle in its plane, radians (a 25 degree tip: 0.218)")});
+		C.Params.Add({TEXT("FanAxis"), P::Vec3, TEXT("the way the fan spreads (unit, square to Aim): across the lance")});
+		Out.Add(C);
+	}
 	// (The person, 0.16.0: "the sander should change the colour of the filled parts and there should be lots of
 	// dust created"; Workshop/DIWorkshopHands TickDust sets these.)
 	Out.Add(FContract{TEXT("NS_DISandDust"), TEXT("Sanding body filler: a thick cloud of fine pale dust thrown off the pad's edge, swirling out along the panel, rising and hanging, settling on the floor"),
