@@ -1701,7 +1701,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		// anywhere they reach too. Just how far it has got.)
 		Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% %s"), Doing, *On, Done * 100.0, Want.Act == DeadIronWorkshop::EAct::Blast ? TEXT("bare") : TEXT("covered")));
 		if (Job->Ready()) Lines.Add(TEXT("E: that'll do"));
-		// (A blast, primer or paint finishes by itself at 80 %, Finish.h AutoDoneShare; a lacquer coat when the
+		// (A blast, primer or paint finishes by itself at 90 %, Finish.h AutoDoneShare; a lacquer coat when the
 		// coverage is full.)
 		const bool bAuto = Want.Act != DeadIronWorkshop::EAct::Coat ? Done >= DeadIronWorkshop::AutoDoneShare(Want.Act) : Job->Complete();
 		if (bAuto || (bE && Job->Ready())) SendJob();
@@ -2561,7 +2561,7 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 	// (Already given: the map filled up, then "that'll do" came, or the other way round.)
 	if (J.Act != DeadIronWorkshop::EAct::Coat && Maps->HostIsDone(Key, J)) return true;
 	const UObject* Ctx = L ? static_cast<const UObject*>(L) : static_cast<const UObject*>(T);
-	// A blast, primer or paint that reached its mark (80 %) counts as all of it: its score as if whole, and
+	// A blast, primer or paint that reached its mark (90 %) counts as all of it: its score as if whole, and
 	// the rest of the part shown done too (its map filled), so nothing is left in patches. The part said
 	// "that'll do" short of it is finished as a whole all the same, so its map fills too: the look never
 	// shows less than the part says it has.

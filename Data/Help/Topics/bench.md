@@ -10,12 +10,12 @@ The shed starts with none of these. Buy them from the parts book in the shed, or
 
 | Thing | What for |
 |---|---|
-| **Booster pack** | Clamp on her batteries to start her on a flat pair |
-| **Charged pair** | Fresh batteries to fit in place of hers |
+| **Booster pack** | Clamp on its batteries to start it on a flat pair |
+| **Charged pair** | Fresh batteries to fit in place of its own |
 | **Two jerry cans** | Diesel for a dry tank |
-| **Water** | Top up her radiator |
-| **Engine oil** | Top up her engine |
+| **Water** | Top up its radiator |
+| **Engine oil** | Top up its engine |
 
 ![bench] The bench's things.
 
-Pick a thing up with empty hands and **Left mouse**, carry it to her, and use it with **Left mouse** at the right place ([[fix-at-her]]). **Left mouse** anywhere else, or **G**, puts it down where the orange square shows ([[carrying]]). Cans are used up as you pour.
+Pick a thing up with empty hands and **Left mouse**, carry it to the truck, and use it with **Left mouse** at the right place ([[fix-at-her]]). **Left mouse** anywhere else, or **G**, puts it down where the orange square shows ([[carrying]]). Cans are used up as you pour.

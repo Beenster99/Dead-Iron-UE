@@ -26,7 +26,7 @@ Hold **LB** and the other buttons become a second set (as Farming Simulator does
 | **Y** | Get in (by a door) |
 | **Right stick click** | Crouch, again to stand |
 | **LB + Right stick click** | Lie down on your back (on a creeper you look at), again to get up |
-| **LB + Menu** | Push the vehicle you face (her handbrake off), again to stop |
+| **LB + Menu** | Push the vehicle you face (its handbrake off), again to stop |
 | **RB** | Next tool on the hot bar |
 | **LB** | Last tool on the hot bar (LB tapped) |
 | **D-pad up** | Help (this manual), away again |
@@ -86,7 +86,7 @@ Dead Iron had no second work button, hook key, winch on foot or backpack, so the
 
 In the seat **D-pad down** is not the map: with the camera outside, **D-pad up** / **D-pad down** bring it nearer and further off. Open the map with **M** on the keyboard, or give it a seat button in **Settings > Controller > Key bindings**.
 
-Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turn it round her and it stays where you leave it, turning with her as she drives.
+Up on the right stick looks up, on foot, in the cab and with the camera outside alike. **Invert look** in Settings flips it everywhere. With the camera outside, turn it round it and it stays where you leave it, turning with it as it drives.
 
 ## Kept for what is still to come
 

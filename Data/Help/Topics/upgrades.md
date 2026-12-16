@@ -20,13 +20,13 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 |---|---|---|
 | **Better lamps** | £180 | Eight twin fluorescent tubes spread evenly under the roof: the shed twice as bright at night (they glow and light with the light switch) |
 | **Yard floodlights** | £150 | Two LED floodlights over the open front, lighting the yard. They have their own switch, beside the shed's light switch |
-| **Wall clock** | £40 | A clock on the west wall showing the estate's time. Anyone can look at it and press **Left mouse** to put the clock on an hour, or **E** to go on a day |
+| **Wall clock** | £15 | A clock on the west wall showing the estate's time. Anyone can look at it and press **Left mouse** to put the clock on an hour, or **E** to go on a day |
 | **Workbench** | £250 | A steel bench with a beech top and three drawers: put parts and tools down on its top, and a booster pack is always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
-| **Battery charger** | £200 | A charger on the bench and a charged pair of batteries by it. Clamp its leads on a flat pair and switch it on to charge them ([[diagnose-electrics]]; needs the workbench) |
+| **Battery charger** | £120 | A charger on the bench and a charged pair of batteries by it. Clamp its leads on a flat pair and switch it on to charge them ([[diagnose-electrics]]; needs the workbench) |
 | **Heavy lift trolley jack** | £300 | Rated at 20 tonnes. The hand jack in your kit lifts 4 tonnes at a jacking point: a light truck's corner, not a heavy truck's axle middle, sill or crossmember. With this one, every jacking point in and around the shed takes up to 20 tonnes |
 | **Axle stands and engine stand** | £150 | Four axle stands and an engine stand. Without them a truck in the shed can be held up at only two places at once; with them, four |
-| **Creepers** | £60 | Two padded boards on castors to lie on and roll about under a truck ([[lying-down]]) |
+| **Creepers** | £30 | Two padded boards on castors to lie on and roll about under a truck ([[lying-down]]) |
 | **Work lights** | £160 | Two portable lights for working late: a tall folding tripod and a low one for underneath ([[work-lights]]) |
 | **Generator** | £240 | A small 2 kW petrol generator in a tube frame, with two sockets, an engine switch and an electric start, to carry out with the work lights and plug them into in the field at night ([[work-lights]]). Comes dry: it needs petrol and engine oil. Too small for the welder |
 | **Field generator** | £900 | A 6 kW petrol set on two wheels with four sockets and an electric start: big enough for the welder and the work lights out on a job ([[welding]]). Comes dry: it needs petrol and engine oil |
@@ -42,10 +42,10 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Diesel bund and hand pump** | £450 | A bunded diesel tank outside under the east eaves; a full jerry can always stands on the ground beside it. Push the bund wherever you like ([[carrying]]) |
 | **Petrol bund** | £450 | A red bunded petrol locker by the diesel, a full can of petrol always beside it |
 | **Timber stack** | £100 | Planks and blocks stacked outside against the west wall, a plank always to hand on it. Planks stack: put one down on another and it lies on top |
-| **Workshop radio** | £180 | A red portable radio on the office desk playing real internet stations (SomaFM). Look at it and press **Left mouse** to switch it on (it reads the forecast first) or off, **E** for the next station. Its volume is **Radio** in Settings, Sound. It needs the internet |
-| **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out three times as much of a dent in the shed (the hammer alone is slow) (needs the tool board; [[dent-and-bend-repair]]) |
-| **Impact wrench** | £450 | An air gun on a hose reel over the compressor: plug its hose into the compressor and bolts and wheel nuts come undone four times as fast (the torque wrench still does them up; needs the compressor) |
-| **Welder** | £700 | A welder on its cart, to weld steel plates over rust holes ([[welding]]). Plug it into a wall socket or the field generator (needs the workbench) |
+| **Workshop radio** | £60 | A red portable radio on the office desk playing real internet stations (SomaFM). Look at it and press **Left mouse** to switch it on (it reads the forecast first) or off, **E** for the next station. Its volume is **Radio** in Settings, Sound. It needs the internet |
+| **Panel beating kit** | £120 | Hammers and dollies by the bench: every tap of the body hammer takes out three times as much of a dent in the shed (the hammer alone is slow) (needs the tool board; [[dent-and-bend-repair]]) |
+| **Impact wrench** | £180 | An air gun on a hose reel over the compressor: plug its hose into the compressor and bolts and wheel nuts come undone four times as fast (the torque wrench still does them up; needs the compressor) |
+| **Welder** | £400 | A welder on its cart, to weld steel plates over rust holes ([[welding]]). Plug it into a wall socket or the field generator (needs the workbench) |
 | **Parts washer** | £350 | Lay a dirty part in its tray, switch the pump on and scrub it with the brush: the grime comes off where you brush, and at 80% the rest. A clean part shows its rust and paint, and the parts book pays more (needs the workbench) |
 | **Truck tyre changer** | £900 | Tyres wear with the miles and grip less, worst in mud (the foot pump's gauge shows the tread). Carry a wheel off a truck to it and click the turntable, then at its column: **Left mouse** on Clamp, hold it on Bead, hold it on Turn (the old tyre off), hold it on Turn again (a new tyre on, £60), hold it on Inflate, then Clamp to let it go. A worn, perished or missing tyre comes off a good wheel; a cracked rim wants a new wheel. Road, all-terrain and mud tyres go on a truck only with one in the shed (needs the compressor) |
 | **Fourth wall and doors** | £1500 | The open front closed in with two roller doors that open and close ([[roller-doors]]): bare steel in the shed takes four times as long to flash-rust |
@@ -53,7 +53,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Hardstanding** | £1800 | A strip of concrete across the whole front of the shed, 4 m deep, its edges bevelled into the yard: firm in any weather, it never ruts or bogs, and the ruts there go when it's laid |
 | **Overhead travelling hoist** | £2500 | The hoist on its bridge, which runs the length of the shed, and its remote ([[overhead-hoist]]). Until it is bought the remote's cradle is empty |
 | **Inspection pit** | £3000 | The pit in the truck bay opened up ([[shed]]). Until then it is covered in chequer plate |
-| **Base CB with a tall aerial** | £500 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
+| **Base CB with a tall aerial** | £250 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
 | **Direction-finding loop** | £800 | A loop aerial on a mast on the shed roof: call-ins' wedges and the cabs' bearings half as wide (needs the base CB) |
 | **Wall map** | £150 | Every job not yet found is plotted on your map in green, where its call-in and bearings agree |
 | **Wash-down bay** | £2500 | A pressure washer by the back wall: plug it in, take its gun and jet the mud off a truck; at 80% clean the rest comes off ([[pressure-washer]]) |

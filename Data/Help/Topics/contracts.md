@@ -41,13 +41,13 @@ The times are minutes of play. They are the same whatever the day length is set 
 
 ## Getting paid
 
-Nothing to press. The game sees when the job is done: she runs, she is on her wheels, she is where she was wanted. The pay goes into the purse and is said above the hot bar.
+Nothing to press. The game sees when the job is done: it runs, it is on its wheels, it is where it was wanted. The pay goes into the purse and is said above the hot bar.
 
 The purse shows in the parts book and on the noticeboard, and each card on the noticeboard shows its time left. The top left of the screen shows only the frame rate ([[on-screen]]).
 
 ## What the purse buys
 
-Your first truck is free. After that vehicles are bought from the parts book's **Vehicles** chapter ([[noticeboard]]), and each shows its price. A button the purse can't cover is greyed out.
+Every game starts with a Scout in the yard and a little money; other vehicles are bought from the parts book's **Vehicles** chapter ([[noticeboard]]), and each shows its price. A truck you have restored can be sold again ([[shop]]). A button the purse can't cover is greyed out.
 
 ## Tiers and reputation
 

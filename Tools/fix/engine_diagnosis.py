@@ -16,6 +16,8 @@ import argparse, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'Tools', 'help'))
+from it_not_her import it_not_her  # noqa: E402  (the help calls a vehicle "it"; the game's .inl is drawn through ItNotHer)
 
 # The topics, in the help's order (the section's other topics are 1-40).
 TOPICS = {
@@ -314,7 +316,7 @@ def topic(tid):
 def plan():
     files = {os.path.join(ROOT, 'Source', 'DeadIron', 'Sim', 'Fix', 'EngineDiagnosis.inl'): inl()}
     for tid in TOPICS:
-        files[os.path.join(ROOT, 'Data', 'Help', 'Topics', tid + '.md')] = topic(tid)
+        files[os.path.join(ROOT, 'Data', 'Help', 'Topics', tid + '.md')] = it_not_her(topic(tid))
     return files
 
 

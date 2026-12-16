@@ -32,9 +32,9 @@ Point at a bolt and **what it is** is written just above its ring, in the ring's
 Point at a bolt that's out (an **amber** ring) and hold **Right mouse**. You hear the ratchet clicking, quick while the bolt runs in and slower and heavier as it tightens. The screen shows the reading climbing as the bolt runs in and bites, the lights come on in turn, and when the reading reaches what the wrench is set to it **beeps** and the last light shows **red**. Let go then.
 
 - Set to what the bolt wants, or more, and it's done.
-- Set too low (under nine tenths of what it wants), the bolt is in but **slack**: it gets a **red** ring, and the line above the hot bar says so. Set the wrench higher, point at it and hold **Right mouse** again to pull it up: it beeps, and it's done. A slack bolt rattles, so pull them all up before she goes out.
+- Set too low (under nine tenths of what it wants), the bolt is in but **slack**: it gets a **red** ring, and the line above the hot bar says so. Set the wrench higher, point at it and hold **Right mouse** again to pull it up: it beeps, and it's done. A slack bolt rattles, so pull them all up before it goes out.
 - Undoing a bolt is the same as ever: hold **Left mouse** on a bolt with a **green** ring.
 
 Setting it higher than a bolt wants does no harm.
 
-The torque wrench also cracks the bleed screw and the injectors' pipe nuts under her bonnet ([[fix-at-her]], [[after-a-ford]]). What else comes off and in what order: [[teardown]].
+The torque wrench also cracks the bleed screw and the injectors' pipe nuts under its bonnet ([[fix-at-her]], [[after-a-ford]]). What else comes off and in what order: [[teardown]].

@@ -94,7 +94,7 @@ const std::vector<FBinding>& Layout()
 		{"Hint", Foot, B::B, true, false, false, "Ask the old mechanic"},
 		{"Lie", Foot, B::RS, true, false, true, "Lie down on your back (on a creeper you look at), again to get up"},
 		// (Not Dead Iron's: pushing a vehicle by hand, the person 30 Nov 2026, on a pair Dead Iron left free on foot.)
-		{"Push", Foot, B::Menu, true, false, true, "Push the vehicle you face (her handbrake off), again to stop"},
+		{"Push", Foot, B::Menu, true, false, true, "Push the vehicle you face (its handbrake off), again to stop"},
 		{"Spray", Foot, B::RT, false, true, true, "Pressure washer gun in hand: spray (held)"},
 		{"JetSuit", Foot, B::X, true, false, false, "Light up or shut down the jet suit"},
 		// (Dead Iron's seat-hop, not ported, kept for the seat only: on foot LB + the D-pad's left and right

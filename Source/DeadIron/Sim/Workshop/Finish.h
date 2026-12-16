@@ -142,10 +142,10 @@ std::string JobWord(double Q, double Overdone = 0);
 
 // When a pass finishes a part as a whole, by itself: the share of the part done. Blasting at 90 % (the
 // person, 0.13.0 playtest, 9 Dec 2026: "We should up the target to 90% coverage before it auto completes"; it
-// was 80 %, 1 Dec 2026), priming and painting at 80 % (the person, 1 Dec 2026: "please make the priming and
-// painting have an auto complete on 80% like the sandblasting").
+// was 80 %, 1 Dec 2026), priming and painting at 90 % too (the person's rule since the 0.13.0 playtest: all
+// three auto-complete at 90 %; they were 80 % from 1 Dec 2026, "an auto complete on 80% like the sandblasting").
 constexpr double BlastAutoDone = 0.9;
-constexpr double SprayAutoDone = 0.8;
+constexpr double SprayAutoDone = 0.9;
 inline double AutoDoneShare(EAct A) { return A == EAct::Blast ? BlastAutoDone : SprayAutoDone; }
 // A pass's score once it finishes by itself: the mark covered counts as all of it (the rest is done with it).
 // A blast at its mark leaves no rust behind; a primer or paint coat keeps what its runs and dry spray cost

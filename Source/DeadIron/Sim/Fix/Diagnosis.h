@@ -54,7 +54,7 @@ bool HasTrouble(const HerLook& Her);
 
 // The page's id and title, and its whole text as a help topic file (front matter and body).
 constexpr const char* HerFaultsId = "her-faults";
-constexpr const char* HerFaultsTitle = "What's wrong with her?";
+constexpr const char* HerFaultsTitle = "What's wrong with it?";
 std::string HerFaultsTopic(const HerLook& Her);
 
 // "wheel2" -> 3 (the parts book's numbering, 1 first); 0 if the slot isn't a wheel.

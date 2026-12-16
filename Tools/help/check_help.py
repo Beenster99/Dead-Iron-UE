@@ -9,6 +9,7 @@ Errors:
   - a key the game reads (EKeys::X anywhere under Source/) that no topic lists in its "keys:"
   - a page in Docs/ that no topic "covers:" (pages that aren't for players are listed in Data/Help/check.json)
   - a console command (FAutoConsoleCommand...) that no topic mentions
+  - "she" or "her" in a topic: vehicles are "it" (Tools/help/it_not_her.py; real people in check.json "she_ok")
   - a picture in a topic with no shot in Data/Help/shots.json to take it, or a shot without an id or map
 Warnings:
   - a shot no topic uses; a picture not taken yet (it shows as "picture to come" in the game)
@@ -114,6 +115,19 @@ def main():
         for l in t["links"]:
             if l not in ids:
                 errors.append(f"{t['file']}: links to '{l}', which isn't a topic")
+
+    # Vehicles are "it" (the person's rule for all game text): no "she" or "her" in a topic, links' ids aside.
+    # Topics about a real "she" (Shona, the despatcher) are listed in check.json's "she_ok".
+    she_ok = set(cfg.get("she_ok", []))
+    for name in sorted(os.listdir(tdir)):
+        if not name.endswith(".md") or name[:-3] in she_ok:
+            continue
+        with open(os.path.join(tdir, name), encoding="utf-8") as f:
+            text = re.sub(r"\[\[[a-z0-9-]+|^id:.*$", "", f.read(), flags=re.M)
+        for m in re.finditer(r"\b(she|her|hers|herself|she's|she'll|she'd)\b", text, flags=re.I):
+            line = text.count("\n", 0, m.start()) + 1
+            errors.append(f"{name}:{line}: '{m.group(0)}': a vehicle is \"it\" (python3 Tools/help/it_not_her.py {name}, then read it)")
+            break
 
     # Keys the game reads.
     listed = set().union(*(t["keys"] for t in topics)) if topics else set()

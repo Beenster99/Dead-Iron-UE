@@ -14,6 +14,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "help"))
+from it_not_her import it_not_her  # noqa: E402  (vehicles are "it": the charts' own words say "she")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHARTS = os.path.join(ROOT, "Data", "Diagnosis")
 TOPICS = os.path.join(ROOT, "Data", "Help", "Topics")
@@ -135,7 +138,7 @@ def page(symptoms, checks, suspects, names):
         t = section(sym, checks, suspects, names)
         if t:
             out.append(t)
-    return "\n".join(out).rstrip() + "\n"
+    return it_not_her("\n".join(out)).rstrip() + "\n"
 
 
 def main():

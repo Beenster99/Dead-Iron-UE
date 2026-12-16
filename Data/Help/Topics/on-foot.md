@@ -20,4 +20,4 @@ You are on foot most of the time: walking round a truck, carrying things from th
 
 A controller works too: the left stick walks (pushed right over, it runs), the right stick looks, **X** jumps, the right stick's click crouches, **Y** gets in. All its buttons are in [[controller]].
 
-To get into a truck, walk to her driver's door and press **F** ([[driving]]). What your hands do is in [[hot-bar]].
+To get into a truck, walk to its driver's door and press **F** ([[driving]]). What your hands do is in [[hot-bar]].

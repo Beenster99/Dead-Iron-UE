@@ -35,6 +35,7 @@ The time and the weather. On the title they are for your next **New Game**; in a
 | **Start time** / **Time of day** | Drag for any hour; Left / Right steps half an hour |
 | **Day/night cycle** | Off: the sun stays where it is |
 | **Day length** | Real time for a whole day, 10 minutes to 24 hours. The game starts on **24 hours (real time)**; Dead Iron's own is 30 minutes |
+| **Economy** | How hard the money is, for a new game (kept for that game; the host's in co-op). **Flush**: £1,000 to start, a Scout that runs, better pay and cheaper prices. **Fair** (as it was in 1980): £500 and a rough Scout with one small fault. **Hard up**: £250, a Scout that won't start, less pay, dearer parts, double-priced fuel and the yard's rent (£120 every 7 hours of play) |
 | **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
 | **Hints and prompts** | The box above the tools that says which key or button does what, shown in the controls you touched last (keyboard, Xbox or PlayStation pad). On by default; off hides it |
 
@@ -42,7 +43,7 @@ The time and the weather. On the title they are for your next **New Game**; in a
 
 Mouse and stick look speeds, **Invert look**, the steering stick's **dead zone** and **response**, and:
 
-- **Driving view**: in a truck's seat, see from the cab (the driver's own eyes, where you click her switches and levers) or from behind her. **V** switches it while driving ([[driving]]).
+- **Driving view**: in a truck's seat, see from the cab (the driver's own eyes, where you click its switches and levers) or from behind it. **V** switches it while driving ([[driving]]).
 
 - **Key bindings**: every action, its two keys and its **controller button** (Dead Iron's layout to start with; an action used both on foot and driving has a button for each). Choose a key's box (or pick it with Left / Right and press **Enter**), then press the new key or mouse button (left, right, **Middle mouse** or the wheel). **Esc** cancels, **Delete** clears it. A key two actions share in the same place (on foot, or driving) is marked. For a controller button, choose its box and press the button; hold **LB** first to make it an LB combo (LB held turns the other buttons into a second set, as in Dead Iron). **Reset to defaults** puts every key and button back.
 - **Controller check**: the pad's sticks, triggers and buttons as the game reads them.

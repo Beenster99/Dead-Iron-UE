@@ -74,6 +74,15 @@ FString& LastRead()
 	return S;
 }
 
+// The contents' sections that are opened out (the rest show only their heading and how many topics they
+// hold), kept for the session so help opens as it was left. The first time, only the section of the topic
+// it opens at is open: the contents start as an overview.
+TSet<FString>& OpenSections()
+{
+	static TSet<FString> S;
+	return S;
+}
+
 TSharedRef<SWidget> PlainButton(const TSharedRef<SWidget>& Content, TFunction<void()> OnClick)
 {
 	return SNew(SButton)
@@ -159,7 +168,7 @@ void SDIHelpScreen::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().FillHeight(1.f)
 				[
 					SNew(SHorizontalBox)
-					// Down the left: the contents, or what the search found.
+					// Down the left: the contents (sections fold open and shut on their headings), or what the search found.
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
 						SNew(SBox).WidthOverride(380.f)
@@ -197,7 +206,6 @@ void SDIHelpScreen::Construct(const FArguments& InArgs)
 
 	FString Start = InArgs._StartTopic;
 	if (Start.IsEmpty() || !Library->Lib().Find(FDIHelpLibrary::ToS(Start))) Start = FirstTopic();
-	RebuildLeft();
 	ShowTopic(Start, false);
 }
 
@@ -230,7 +238,12 @@ void SDIHelpScreen::SetQuery(const FString& InQuery)
 
 void SDIHelpScreen::ShowTopic(const FString& Id, bool bRemember)
 {
-	if (!Library->Lib().Find(FDIHelpLibrary::ToS(Id))) return;
+	const Topic* T = Library->Lib().Find(FDIHelpLibrary::ToS(Id));
+	if (!T) return;
+	// Going to a topic in another section (a link, the search, Back) opens its section out, so the
+	// contents show where you are; it can be shut again from its heading.
+	const Topic* Was = Current.IsEmpty() ? nullptr : Library->Lib().Find(FDIHelpLibrary::ToS(Current));
+	if (!Was || Was->Section != T->Section) OpenSections().Add(FDIHelpLibrary::ToF(T->Section));
 	if (bRemember && !Current.IsEmpty() && Current != Id) History.Push(Current);
 	Current = Id;
 	LastRead() = Id;
@@ -268,14 +281,41 @@ void SDIHelpScreen::RebuildLeft()
 		}
 		return;
 	}
+	// Open all / Shut all, then each section's heading: a click opens it out or folds it away.
+	Left->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()
+			[PlainButton(SNew(STextBlock).Text(LOCTEXT("OpenAll", "Open all")).Font(Font(12)).ColorAndOpacity(Link),
+				[this]() { for (const ContentsSection& S : Library->Lib().Contents()) OpenSections().Add(FDIHelpLibrary::ToF(S.Name)); RebuildLeft(); })]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[PlainButton(SNew(STextBlock).Text(LOCTEXT("ShutAll", "Shut all")).Font(Font(12)).ColorAndOpacity(Link),
+				[this]() { OpenSections().Reset(); RebuildLeft(); })]
+		];
 	for (const ContentsSection& S : L.Contents())
 	{
-		Left->AddSlot().AutoHeight().Padding(4.f, 10.f, 4.f, 2.f)
-			[SNew(STextBlock).Text(FText::FromString(FDIHelpLibrary::ToF(S.Name).ToUpper())).Font(Font(12, true)).ColorAndOpacity(Dim)];
+		const FString Name = FDIHelpLibrary::ToF(S.Name);
+		const bool bOpen = OpenSections().Contains(Name);
+		bool bHere = false;
+		for (const Topic* T : S.Topics) bHere = bHere || FDIHelpLibrary::ToF(T->Id) == Current;
+		Left->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+			[PlainButton(
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[SNew(SBox).MinDesiredWidth(14.f)[SNew(STextBlock).Text(FText::FromString(bOpen ? TEXT("-") : TEXT("+"))).Font(Font(13, true)).ColorAndOpacity(Amber)]]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[SNew(STextBlock).Text(FText::FromString(Name.ToUpper())).Font(Font(13, true)).ColorAndOpacity(bHere ? Amber : Ink)]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)
+				[SNew(STextBlock).Text(FText::AsNumber((int32)S.Topics.size())).Font(Font(12)).ColorAndOpacity(Dim)],
+				[this, Name]() {
+					if (!OpenSections().Remove(Name)) OpenSections().Add(Name);
+					RebuildLeft();
+				})];
+		if (!bOpen) continue;
 		for (const Topic* T : S.Topics)
 		{
 			const FString Id = FDIHelpLibrary::ToF(T->Id);
-			Left->AddSlot().AutoHeight()
+			Left->AddSlot().AutoHeight().Padding(22.f, 0.f, 0.f, 0.f)
 				[PlainButton(SNew(STextBlock).Text(FText::FromString(FDIHelpLibrary::ToF(T->Title))).Font(Font(15)).ColorAndOpacity(Id == Current ? Amber : Ink),
 					[this, Id]() { ShowTopic(Id); })];
 		}
