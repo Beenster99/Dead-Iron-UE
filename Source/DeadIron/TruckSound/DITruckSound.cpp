@@ -357,6 +357,9 @@ void UDITruckSound::OnTruckEvents(int32 Events)
 	// (Docs/RunningGear.md) A worn universal joint taking up, and a worn synchro letting her jump out of gear.
 	if (Events & EvDriveClunk) Shot(EShot::Clunk, 0.7f);
 	if (Events & EvJumpOut) Shot(EShot::Clunk, 1.0f);
+	// (V3 M8, Docs/V3.md) The Surveyor III's air governor blowing off, and its brake valve's puff as the pedal comes up.
+	if (Events & EvAirBlow) Shot(EShot::AirBlow);
+	if (Events & EvAirRelease) Shot(EShot::AirRelease);
 }
 
 void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAudio* Recorded, float Dt)
@@ -451,6 +454,12 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		L.FaultAxleWhine = Dry(Axle);
 		L.FaultRelease = RG::ReleaseNoise(*St);
 		L.FaultGrind = FMath::Abs(Snap.Speed) > 0.5 ? Shoes * FMath::Clamp(double(C.Brake), 0.0, 1.0) : 0.0;
+		// (V3 M8) The Surveyor III's air brakes: zero on every other truck.
+		L.AirLeak = RG::AirHiss(Sp, *St);
+		L.AirPump = RG::AirPump(Sp, *St);
+		L.bAirBuzzer = RG::AirLowBuzzer(Sp, *St, C.bMaster);
+		// (V3 M8) A bent propeller shaft's drone, by her rear wheels' spin.
+		L.FaultShaft = St->Wheels.size() > 2 ? RG::ShaftShake(*St, St->Wheels[2].Omega) : 0.0;
 	}
 	EngineV->Feed(Rpm, bRunning ? Seen.Rack : 0.f, Boost * TurboShare, Fire, L, Dt);
 	{

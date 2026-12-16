@@ -50,6 +50,8 @@ UDIRoadShake::UDIRoadShake(const FObjectInitializer& OI) : Super(OI) { bSingleIn
 // The winch hauling: a fine hum.
 UDIWinchShake::UDIWinchShake(const FObjectInitializer& OI) : Super(OI) { bSingleInstance = true; Pattern(this, 0.06f, 0.03f, 0.05f, 0.06f, 24.f); }
 // The title's camera held by hand: a slow drift.
+UDIShaftShake::UDIShaftShake(const FObjectInitializer& OI) : Super(OI) { bSingleInstance = true; Pattern(this, 0.08f, 0.02f, 0.10f, 0.30f, 22.f); }
+
 UDIHandheldShake::UDIHandheldShake(const FObjectInitializer& OI) : Super(OI) { bSingleInstance = true; Pattern(this, 0.35f, 0.45f, 0.25f, 1.5f, 0.25f); }
 // A jolt: sharp, gone in a third of a second.
 UDIJoltShake::UDIJoltShake(const FObjectInitializer& OI) : Super(OI) { Pattern(this, 0.9f, 0.3f, 0.6f, 0.9f, 14.f, 0.35f, 0.25f); }
@@ -111,10 +113,12 @@ bool UDICameraFeel::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV)
 	EngineScale = bCab ? Truck->EngineShakeLevel() * Shake : 0.f;
 	RoadScale = Truck ? Truck->RoadShakeLevel() * Shake * (bCab ? 1.f : 0.35f) : 0.f;
 	WinchScale = bCab && Truck->WinchHauling() ? Shake : 0.f;
+	ShaftScale = bCab ? Truck->ShaftShakeLevel() * Shake : 0.f;
 	HandheldScale = Cast<ADITitlePawn>(Target) ? S.HeadMotion : 0.f;
 	Keep(Engine, UDIEngineShake::StaticClass(), EngineScale);
 	Keep(Road, UDIRoadShake::StaticClass(), RoadScale);
 	Keep(Winch, UDIWinchShake::StaticClass(), WinchScale);
+	Keep(Shaft, UDIShaftShake::StaticClass(), ShaftScale);
 	Keep(Handheld, UDIHandheldShake::StaticClass(), HandheldScale);
 	if (PendingJolt > 0.f && Truck && Shake > 0.f && CameraOwner)
 		CameraOwner->StartCameraShake(UDIJoltShake::StaticClass(), PendingJolt * Shake * (bCab ? 1.f : 0.4f));

@@ -280,6 +280,15 @@ double AirCutOut() { return AirOut; }
 double AirCutIn() { return AirIn; }
 double AirLowWarn() { return AirLow; }
 double AirAssist(const VehicleSpec& T, const TruckState& t) { return AirAssistOf(t, HasAirBrakes(T, t)); }
+double AirPump(const VehicleSpec& T, const TruckState& t)
+{
+	if (!t.AirKit || !T.HasSlot("airTank") || t.IsGone("airCompressor") || t.Engine.Rpm < 50) return 0;
+	return t.Run.AirUnloaded ? 0.3 : 1.0;
+}
+bool AirLowBuzzer(const VehicleSpec& T, const TruckState& t, bool bMaster)
+{
+	return bMaster && t.AirKit && T.HasSlot("airTank") && AirBar(t) < AirLow;
+}
 double AirHiss(const VehicleSpec& T, const TruckState& t)
 {
 	if (!t.AirKit || !T.HasSlot("airTank")) return 0;
@@ -305,7 +314,12 @@ void StepAir(const VehicleSpec& T, TruckState& t, double dt)
 	}
 	double P = r.Air;
 	// The compressor, turned by her engine; the governor unloads it at cut-out until the tank falls to cut-in.
-	if (P >= AirOut) r.AirUnloaded = true;
+	if (P >= AirOut)
+	{
+		// (V3 M8) The governor cutting out: the dryer purges with a sharp blow-off under her.
+		if (!r.AirUnloaded) t.Events |= EvAirBlow;
+		r.AirUnloaded = true;
+	}
 	else if (P <= AirIn) r.AirUnloaded = false;
 	const double Rpm = std::max(0.0, t.Engine.Rpm);
 	if (!r.AirUnloaded && Rpm > 50)
@@ -313,6 +327,13 @@ void StepAir(const VehicleSpec& T, TruckState& t, double dt)
 	// Out of it: its seep, a leaking line (faster the fuller), and each push of the pedal.
 	P -= (AirSeep + LineLeak * Clamp01(In(t, "airLine", "leak"))) * (P / AirOut) * dt;
 	P -= AirPush * Pushed * Clamp01(P / AirFull);
+	// (V3 M8) The pedal coming up after a firm push: the brake valve exhausts the air it used.
+	r.BrakePeak = std::max(r.BrakePeak, t.Brake);
+	if (t.Brake < 0.05)
+	{
+		if (r.BrakePeak > 0.25 && P > 1.0) t.Events |= EvAirRelease;
+		r.BrakePeak = 0;
+	}
 	r.Air = std::max(0.0, P);
 }
 

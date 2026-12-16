@@ -572,6 +572,7 @@ int main()
 			{"dry axle", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultAxleWhine = 1; }},
 			{"release bearing", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.FaultRelease = 1; }},
 			{"worn brake shoes", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultGrind = 1; }},
+			{"bent prop shaft (V3 M8)", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultShaft = 1; }},
 			// (10 Dec 2026) her engine bay's own layers
 			{"hot engine's fan", [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 1200; }, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 1200, F.Temp = 105; }},
 			{"idle rattle", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 600, F.Rough = 0.5; }},
@@ -596,6 +597,32 @@ int main()
 		// Nothing at all on a truck at rest with nothing happening, recordings or not.
 		const double Rest = LayerPower(&Rec, [](FLayerFeed&) {}, [](FLayerFeed&) {});
 		SIMTEST_CHECK(Rest == 0.0, "at rest with nothing on, the recorded layers are silent");
+	}
+
+	SIMTEST_SECTION("(V3 M8) The Surveyor III's air brakes (Data/Sounds/V3): leak, compressor, buzzer, blow-off, release");
+	{
+		FRecordedLayers Rec;
+		std::string Why;
+		LoadRecordedLayers("Data/Sounds/Truck", Rec, &Why);
+		SIMTEST_CHECK(!Rec.AirLeak.empty() && !Rec.AirPump.empty() && !Rec.AirBuzzer.empty() && Rec.AirBlow.size() >= 3 && Rec.AirRelease.size() >= 3,
+					  "the air brakes' recordings are read: three loops, three blow-offs, three or more release puffs");
+		auto Db = [](double P) { return 10 * std::log10(std::max(P, 1e-20)); };
+		const double Fan = LayerPower(&Rec, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 1200; }, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 1200, F.Temp = 108; });
+		const double Leak = LayerPower(&Rec, [](FLayerFeed&) {}, [](FLayerFeed& F) { F.AirLeak = 1; });
+		const double Pump = LayerPower(&Rec, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 800; }, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 800, F.AirPump = 1; });
+		const double Idle = LayerPower(&Rec, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 800; }, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 800, F.AirPump = 0.3; });
+		const double Buzz = LayerPower(&Rec, [](FLayerFeed&) {}, [](FLayerFeed& F) { F.bAirBuzzer = true; });
+		std::printf("       against a hot fan's roar: leak %+.1f dB, compressor %+.1f dB (unloaded %+.1f), buzzer %+.1f dB\n", Db(Leak) - Db(Fan), Db(Pump) - Db(Fan),
+					Db(Idle) - Db(Fan), Db(Buzz) - Db(Fan));
+		SIMTEST_CHECK(Leak > 0 && Db(Leak) < Db(Fan) - 3, "a leaking line hisses, a hint under the hot fan's roar");
+		SIMTEST_CHECK(Pump > 0 && Db(Pump) < Db(Fan) - 3 && Db(Idle) < Db(Pump) - 6, "the compressor chugs under her, quieter still once the governor unloads it");
+		SIMTEST_CHECK(Db(Buzz) > Db(Leak) + 3, "the low-air buzzer is meant to be heard");
+		const double Stopped = LayerPower(&Rec, [](FLayerFeed&) {}, [](FLayerFeed& F) { F.AirPump = 1; });
+		SIMTEST_CHECK(Stopped == 0.0, "the compressor is silent with her engine stopped");
+		const double Blow = ShotEnergy(&Rec, EShot::AirBlow), Puff = ShotEnergy(&Rec, EShot::AirRelease), Click = ShotEnergy(&Rec, EShot::Click);
+		std::printf("       blow-off %+.1f dB, release puff %+.1f dB against the solenoid's click\n", Db(Blow) - Db(Click), Db(Puff) - Db(Click));
+		SIMTEST_CHECK(Blow > Puff && Puff > Click, "the governor's blow-off is the loudest, then the brake valve's puff");
+		SIMTEST_CHECK(ShotEnergy(nullptr, EShot::AirBlow) > 0 && ShotEnergy(nullptr, EShot::AirRelease) > 0, "computed stand-ins without the recordings");
 	}
 
 	SIMTEST_SECTION("Recorded ground (Data/Sounds/Ground): tyres on each surface from the soundscape's recordings");

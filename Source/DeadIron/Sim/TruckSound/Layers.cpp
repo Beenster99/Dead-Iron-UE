@@ -49,6 +49,13 @@ const double Whine = 7.1, Squeal = 2.12, Horn = 2.53, Rumble = 0.31, GearWh = 4.
 // (10 Dec 2026) Her engine bay's (loops at -20 dBFS rms) and her one-offs (takes at -20 dBFS over their loudest 50 ms):
 // the fan's note follows its computed band's centre against 670 Hz (its centre at 1,200 rpm).
 const double FanRef = 670, Fan = 1.32, Rattle = 5.71, Spurt = 1.86, Click = 0.363, Clunk = 0.221, Stall = 0.24, Tick = 0.0612;
+// (V3 M8) The air brakes': the blow-off's takes at -10 dBFS and the release puffs' at -16 over their loudest 50 ms, the
+// loops at -20 rms. The leak and the compressor sit well under her engine (a hint to listen for, the workbook's F068/F069:
+// the leak a steady hiss, the tired compressor only a long duty, no grinding); the buzzer in her cab is meant to be heard.
+// The compressor's take pumps at 7.7 Hz; played at her revs over PumpRpm.
+// A bent shaft's take drones at 35.7 Hz (the shaft's turns at about 65 km/h on the Surveyor).
+const double ShaftRef = 35.7, Shaft = 5.95;
+const double AirBlow = 0.15, AirRelease = 0.2, AirLeak = 0.12, AirPump = 0.12, AirBuzzer = 0.25, PumpRpm = 800;
 }
 double Speed(double Hz, double Ref) { return std::min(2.5, std::max(0.4, Hz / Ref)); }
 } // namespace
@@ -185,6 +192,8 @@ FTruckLayers::FTruckLayers(double InRate, uint32_t InSeed) : Rate(InRate), Seed(
 	Tune(TrickleBp, EFilter::Band, 2300, 2.5, Rate);
 	Tune(SpurtBp, EFilter::Band, 1500, 1.4, Rate);
 	Tune(OilBp, EFilter::Band, 620, 1.6, Rate);
+	Tune(AirLeakBp, EFilter::Band, 5200, 1.4, Rate);
+	Tune(ShaftLp, EFilter::Low, 120, 0.7, Rate);
 	Tune(RumbleLp, EFilter::Low, 140, 0.9, Rate);
 	Tune(GrindBp, EFilter::Band, 1100, 1.2, Rate);
 	Tune(ReleaseBp, EFilter::Band, 2900, 3.0, Rate);
@@ -304,6 +313,8 @@ void FTruckLayers::Shot(EShot Kind, double Mag)
 		case EShot::Clunk: if (PlayTake(Rec->Clunk, RecL::Clunk * std::max(0.3, Mag))) return; break;
 		case EShot::Stall: if (PlayTake(Rec->Stall, RecL::Stall)) return; break;
 		case EShot::Tick: if (PlayTake(Rec->Tick, RecL::Tick * (0.5 + Rnd() * 0.5))) return; break;
+		case EShot::AirBlow: if (PlayTake(Rec->AirBlow, RecL::AirBlow * (0.85 + 0.15 * Rnd()))) return; break;
+		case EShot::AirRelease: if (PlayTake(Rec->AirRelease, RecL::AirRelease * std::min(1.0, std::max(0.35, Mag)))) return; break;
 		default: break;
 		}
 	}
@@ -318,6 +329,8 @@ void FTruckLayers::Shot(EShot Kind, double Mag)
 		Thump(1500, L::Click * 0.4, 0.03);
 		break;
 	case EShot::Lever: Thump(1400, 0.35, 0.06); break;
+	case EShot::AirBlow: Hiss(2600, 1200, 0.3, 0.9, 1.2); break;   // (computed only without the recordings)
+	case EShot::AirRelease: Hiss(3400, 2000, 0.18 * std::min(1.0, std::max(0.35, Mag)), 0.35, 1.5); break;
 	case EShot::Stall: Thump(220, 0.9, 0.3); break;
 	case EShot::WinchSlip: Thump(1800, 0.4, 0.12); break;
 	case EShot::Crunch:   // sheet steel folding: a deep crump and the tearing rattle over it
@@ -450,7 +463,8 @@ bool FRecordedLayers::Any() const
 {
 	return !GearWhine.empty() || !BrakeSqueal.empty() || !Horn.empty() || !Rumble.empty() || !GearWhineFault.empty() || !AxleWhine.empty() ||
 		   !Release.empty() || !Grind.empty() || !OilRun.empty() || !Trickle.empty() || !Pour.empty() || !Fan.empty() || !Rattle.empty() ||
-		   !Spurt.empty() || !Click.empty() || !Clunk.empty() || !Stall.empty() || !Tick.empty();
+		   !Spurt.empty() || !Click.empty() || !Clunk.empty() || !Stall.empty() || !Tick.empty() || !AirLeak.empty() || !AirPump.empty() ||
+		   !AirBuzzer.empty() || !AirBlow.empty() || !AirRelease.empty() || !ShaftThrum.empty();
 }
 
 bool LoadRecordedLayers(const std::string& Dir, FRecordedLayers& Out, std::string* Why)
@@ -459,11 +473,13 @@ bool LoadRecordedLayers(const std::string& Dir, FRecordedLayers& Out, std::strin
 		{"gear_whine", &Out.GearWhine}, {"brake_squeal", &Out.BrakeSqueal}, {"horn", &Out.Horn}, {"bearing_rumble", &Out.Rumble},
 		{"gear_whine_fault", &Out.GearWhineFault}, {"axle_whine", &Out.AxleWhine}, {"release_squeal", &Out.Release}, {"brake_grind", &Out.Grind},
 		{"oil_run", &Out.OilRun}, {"trickle", &Out.Trickle}, {"pour", &Out.Pour}, {"fan", &Out.Fan}, {"idle_rattle", &Out.Rattle},
-		{"spurt", &Out.Spurt}};
+		{"spurt", &Out.Spurt}, {"../V3/air_leak", &Out.AirLeak}, {"../V3/air_compressor", &Out.AirPump}, {"../V3/air_buzzer", &Out.AirBuzzer},
+		{"shaft_thrum", &Out.ShaftThrum}};
 	bool bAll = true;
 	// The one-offs' takes: <name>_00.wav, _01 ... (at least one each).
 	const std::pair<const char*, std::vector<std::vector<float>>*> Sets[] = {
-		{"solenoid_click", &Out.Click}, {"solenoid_clunk", &Out.Clunk}, {"stall", &Out.Stall}, {"cool_tick", &Out.Tick}};
+		{"solenoid_click", &Out.Click}, {"solenoid_clunk", &Out.Clunk}, {"stall", &Out.Stall}, {"cool_tick", &Out.Tick},
+		{"../V3/air_blow", &Out.AirBlow}, {"../V3/air_release", &Out.AirRelease}};
 	for (const auto& T : Sets)
 	{
 		T.second->clear();
@@ -541,9 +557,18 @@ void FTruckLayers::Render(float* Out, int N)
 	const double AxleWhGT = 0.045 * F.FaultAxleWhine * std::min(1.0, Wheel / 4) * (std::fabs(F.Torque) < 60 ? 1.0 : 0.55);
 	const double ReleaseGT = 0.025 * F.FaultRelease;
 	const double GrindGT = 0.06 * F.FaultGrind;
+	const double ShaftGT = 0.06 * Clamp01(F.FaultShaft);
+	const double ShaftHz = std::max(4.0, Shaft);
 	const bool bFaultQuiet = RumbleG < 1e-5 && RumbleGT <= 0 && GearWhG < 1e-5 && GearWhGT <= 0 && AxleWhG < 1e-5 && AxleWhGT <= 0 && ReleaseG < 1e-5 &&
-							 ReleaseGT <= 0 && GrindG < 1e-5 && GrindGT <= 0;
+							 ReleaseGT <= 0 && GrindG < 1e-5 && GrindGT <= 0 && ShaftG < 1e-5 && ShaftGT <= 0;
 	const double KFault = Ease(0.08, Sr);
+	// (V3 M8) The air brakes: the leak's hiss, the compressor pumping at her revs, the buzzer.
+	const double AirLeakGT = RecL::AirLeak * Clamp01(F.AirLeak);
+	const double AirPumpGT = F.bRunning ? RecL::AirPump * Clamp01(F.AirPump) : 0;
+	const double AirBuzzGT = F.bAirBuzzer ? RecL::AirBuzzer : 0;
+	const double PumpSpeed = std::min(2.2, std::max(0.6, Rpm / RecL::PumpRpm));
+	const bool bAirQuiet = AirLeakG < 1e-5 && AirLeakGT <= 0 && AirPumpG < 1e-5 && AirPumpGT <= 0 && AirBuzzG < 1e-5 && AirBuzzGT <= 0;
+	const double KAir = Ease(0.15, Sr), KBuzz = Ease(0.01, Sr);
 	const bool bQuiet = WhineG < 1e-5 && WhineGT <= 0 && FanG < 1e-5 && FanGT <= 0 && SqG < 1e-5 && SqGT <= 0 && HornG < 1e-5 && HornGT <= 0 && RattleG < 1e-5 &&
 						RattleBase <= 0 && TrickleG < 1e-5 && TrickleWant <= 0 && SpurtG < 1e-5 && !bSpurt && OilG < 1e-5 && !F.bOilRun && PourG < 1e-5 && !F.bPouring;
 	for (int i = 0; i < N; i++)
@@ -608,7 +633,23 @@ void FTruckLayers::Render(float* Out, int N)
 			if (ReleaseG > 1e-6) Y += (Rec && !Rec->Release.empty() ? Loop(Rec->Release, 6, 1.0) * RecL::Release : ReleaseBp.Run(Wave(ReleasePh, 2700 + 120 * std::sin(Now * 9), EWave::Saw))) * ReleaseG;
 			// Worn shoes: metal grinding on the drum.
 			GrindG += (GrindGT - GrindG) * KFault;
+			// (V3 M8) A bent propeller shaft: a deep drone once a turn of the shaft, its wub as the bend comes round.
+			ShaftG += (ShaftGT - ShaftG) * KFault;
+			if (ShaftG > 1e-6) Y += (Rec && !Rec->ShaftThrum.empty() ? Loop(Rec->ShaftThrum, 17, Speed(ShaftHz, RecL::ShaftRef)) * RecL::Shaft : ShaftLp.Run(Wave(ShaftPh, ShaftHz, EWave::Triangle))) * ShaftG;
 			if (GrindG > 1e-6) Y += (Rec && !Rec->Grind.empty() ? Loop(Rec->Grind, 7, 0.8 + 0.4 * std::min(1.0, Wheel / 10)) * RecL::Grind : GrindBp.Run(White())) * GrindG * (0.6 + 0.4 * std::fabs(std::sin(Now * 2 * Pi * Wheel / 2.0)));
+		}
+		if (!bAirQuiet)
+		{
+			AirLeakG += (AirLeakGT - AirLeakG) * KAir;
+			if (AirLeakG > 1e-6)
+			{
+				if (Rec && !Rec->AirLeak.empty()) Y += Loop(Rec->AirLeak, 14, 1.0) * AirLeakG;
+				else Y += AirLeakBp.Run(White()) * AirLeakG * 0.25;
+			}
+			AirPumpG += (AirPumpGT - AirPumpG) * KAir;
+			if (AirPumpG > 1e-6 && Rec && !Rec->AirPump.empty()) Y += Loop(Rec->AirPump, 15, PumpSpeed) * AirPumpG;
+			AirBuzzG += (AirBuzzGT - AirBuzzG) * KBuzz;
+			if (AirBuzzG > 1e-6 && Rec && !Rec->AirBuzzer.empty()) Y += Loop(Rec->AirBuzzer, 16, 1.0) * AirBuzzG;
 		}
 		for (FOne& O : Ones)
 			if (O.bOn) Y += One(O);
