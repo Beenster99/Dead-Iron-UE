@@ -46,6 +46,15 @@ struct FMudFlingConfig
 	                            // wants "VERY muddy" treads after a bog; at 0.06 a 38 m drive left them 0.6 full)
 	double PackSpin = 0.1;      //   and a metre spun over it
 	double PackWear = 0.004;    // worn out a metre rolled on firm ground (about half gone in 170 m of hard track)
+	// Past full grooves, wet mud keeps building over the lugs' tops (Caked, 0..1, a lug's depth more of mud): the
+	// person, 16 Dec 2026, "it can get real bad when wet" (their picture: a tyre wrapped in a thick smooth layer of wet
+	// mud, no tread left to see). It builds only on full grooves, in wet soft ground; sticky stuff, so only a wheel
+	// turning well past the mud's hold slings it, water washes it and firm ground wears it off faster than the packing.
+	double CakeIn = 0.05;       // caked a metre of tread rolled through a wet bog over full grooves (about 20-30 m)
+	double CakeWetFrom = 0.6;   //   none drier than this (FMudThrown's Wet), all from CakeWetFull
+	double CakeWetFull = 0.85;
+	double CakeWear = 0.02;     // worn off a metre rolled on firm ground (about half gone in 35 m)
+	double CakeSling = 0.4;     // slung off a second per unit of (pull over twice the hold - 1)
 };
 
 // What a wheel's tread let go in a step, for the GPU to throw (Count): globs and flecks of spray, how wet the
@@ -104,6 +113,8 @@ public:
 	/** The loose load alone, and the grooves' packing alone (0..1). */
 	double Loose(int64_t Id) const;
 	double Packed(int64_t Id) const;
+	/** Wet mud built over its lugs' tops past full grooves (0..1, a lug's depth of it). */
+	double Caked(int64_t Id) const;
 	/** Forgets wheels not seen by Wheel() since the last call (a truck gone). */
 	void ForgetUnseen();
 
@@ -115,6 +126,7 @@ private:
 	{
 		double Load = 0;
 		double Packed = 0;
+		double Caked = 0;
 		double OwedGlobs = 0, OwedSpecks = 0;
 		bool bSeen = false;
 	};

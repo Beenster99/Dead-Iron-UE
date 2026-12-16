@@ -202,7 +202,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 		for (int32 J = 0; J <= I; ++J)
 			if (L.TreadPacked[J] == 0.0 && !L.Treads[J].IsValid()) L.TreadPacked[J] = -1.0;
 	}
-	Packed = FMath::Clamp(Packed, 0.0, 1.0);
+	Packed = FMath::Clamp(Packed, 0.0, 2.0); // (0..1 its grooves, 1..2 wet mud caked over its lugs)
 	UInstancedStaticMeshComponent* C = L.Treads[I].Get();
 	UStaticMeshComponent* Mesh = Truck->WheelMesh(I);
 	// (Her wheel's mesh made again (her model rebuilt): its lumps go with the old one and are laid afresh on the new.)
@@ -281,7 +281,9 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	TArray<FTransform> Each;
 	Each.Reserve(Round * Across);
 	int32 Shown = 0;
-	const double Level = Depth * 1.06 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0); // (its face over the grooves' floor)
+	// (Wet, past full, more over the lugs: their picture "it can get real bad when wet", a tyre wrapped in mud a lug's
+	// depth and more thick, smooth, no tread left to see.)
+	const double Level = Depth * 1.06 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
 	for (int32 A = 0; A < Round && Level > 0.3; ++A)
 		for (int32 B = 0; B < Across; ++B)
 		{

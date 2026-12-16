@@ -47,6 +47,12 @@ double FMudFling::Packed(int64_t Id) const
 	return It == Treads.end() ? 0.0 : It->second.Packed;
 }
 
+double FMudFling::Caked(int64_t Id) const
+{
+	const auto It = Treads.find(Id);
+	return It == Treads.end() ? 0.0 : It->second.Caked;
+}
+
 void FMudFling::ForgetUnseen()
 {
 	for (auto It = Treads.begin(); It != Treads.end();)
@@ -81,6 +87,7 @@ FMudThrown FMudFling::Wheel(const FMudWheelIn& W, double Dt)
 	{
 		T.Load *= std::exp(-2.0 * Dt); // deep water takes it off the tread
 		T.Packed *= std::exp(-0.7 * Dt); //   and washes the grooves out (about 3 s turning through a ford)
+		T.Caked *= std::exp(-1.5 * Dt);  //   and the cake off its lugs first
 	}
 	else if (W.bContact && Soft > 0)
 	{
@@ -88,11 +95,16 @@ FMudThrown FMudFling::Wheel(const FMudWheelIn& W, double Dt)
 		T.Load += Gain * (1 - T.Load);
 		const double Pack = (Cfg.PackIn * std::fabs(Tread) + Cfg.PackSpin * std::fabs(Slip)) * Soft * Dt;
 		T.Packed += Pack * (1 - T.Packed);
+		// (Over the lugs, only once the grooves are about full, and only wet mud.)
+		const double Full = Smooth(0.8, 0.95, T.Packed);
+		const double Cake = Cfg.CakeIn * (std::fabs(Tread) + 0.5 * std::fabs(Slip)) * Soft * Smooth(Cfg.CakeWetFrom, Cfg.CakeWetFull, Wet) * Full * Dt;
+		T.Caked += Cake * (1 - T.Caked);
 	}
 	else if (W.bContact)
 	{
 		T.Load *= std::exp(-Cfg.WearOff * std::fabs(Tread) * Dt); // firm ground rubs the packing out
 		T.Packed *= std::exp(-Cfg.PackWear * std::fabs(Tread) * Dt);
+		T.Caked *= std::exp(-Cfg.CakeWear * std::fabs(Tread) * Dt);
 	}
 
 	// Letting go: when the turn pulls harder than the mud holds.
@@ -101,6 +113,7 @@ FMudThrown FMudFling::Wheel(const FMudWheelIn& W, double Dt)
 	const double Most = std::max(Cfg.MostLetGo, Cfg.MostLetGoSpin * std::fabs(W.Spin));
 	const double Rate = std::min(Most, std::max(0.0, Cfg.LetGo * (Pull / Hold - 1)));
 	const double Gone = T.Load * (1 - std::exp(-Rate * Dt));
+	T.Caked *= std::exp(-Cfg.CakeSling * std::max(0.0, Pull / (2 * Hold) - 1) * Dt); // (packed on, it holds twice as hard)
 	T.Load -= Gone;
 	// And torn straight up from the ground under a tyre spinning in it.
 	const double Torn = W.bContact && !bWashed && Pull > 0.5 ? Cfg.Tear * std::max(0.0, std::fabs(Slip) - 0.3) * Soft * Dt : 0.0;

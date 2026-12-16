@@ -31,7 +31,7 @@ public:
 
 	/** A bit of a wheel's mud (wheel WheelNo, 1 on) struck the inside of its arch: At, Normal (world), its size (cm). */
 	void StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At, const FVector& Normal, double SizeCm);
-	/** Wheel I's tread, its grooves Packed full (0..1): its lumps drawn to match. */
+	/** Wheel I's tread, its grooves Packed full (0..1, and 1..2 wet mud caked over its lugs): its layer drawn to match. */
 	void Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, double Packed);
 	/** Her arches' lumps from LoM to HiM up her keep Keep (a ford, her wet bands). */
 	void WashTruck(const ADITruck* Truck, double LoM, double HiM, double Keep);

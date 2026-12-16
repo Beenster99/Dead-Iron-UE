@@ -715,8 +715,9 @@ void UDIMudSubsystem::TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVecto
 	{
 		const int64 Id = WheelId(Truck, I);
 		Load[I] = float(FMath::FloorToDouble(FMath::Clamp(MudFling.Packed(Id), 0.0, 1.0) * 999.0) + FMath::Min(0.999, FMath::Clamp(MudFling.Loose(Id), 0.0, 1.0)));
-		// (Its grooves fill as layers of mud from their floor up, past its lugs' tops, riding on the wheel: FDIMudClumps.)
-		if (Drawn) Drawn->Clumps().Tread(const_cast<ADITruck*>(Truck), I, Truck->Wheels()[I], MudFling.Packed(Id));
+		// (Its grooves fill as layers of mud from their floor up to its lugs' tops, then, wet, over them (Caked, the
+		// second unit), riding on the wheel: FDIMudClumps.)
+		if (Drawn) Drawn->Clumps().Tread(const_cast<ADITruck*>(Truck), I, Truck->Wheels()[I], MudFling.Packed(Id) + MudFling.Caked(Id));
 	}
 	// (Its walls and its rim's dish are mudded only by what strikes them: its bits, and the bog pushed onto them as it
 	// rolls, the Fling's smears.) 1, 2: in a ford, each slot washed as deep as the water stands at its foot, all the
