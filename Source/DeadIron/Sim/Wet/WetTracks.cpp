@@ -27,7 +27,31 @@ FWetTracks::FWetTracks(const FWetTracksConfig& C) : Cfg(C)
 {
 	Amount.assign(size_t(Cfg.Size) * Cfg.Size, 0.0f);
 	Laid.assign(size_t(Cfg.Size) * Cfg.Size, 0.0f);
-	Heading.assign(2 * size_t(Cfg.Size) * Cfg.Size, 0.0f);
+	Prints.assign(2 * size_t(Cfg.Size) * Cfg.Size, 0.0f);
+}
+
+float FWetTracks::PrintCode(double Hx, double Hz, double OffM, double HalfM, int Pattern, int Deep)
+{
+	const double Step = 3.14159265358979323846 / 36.0;
+	int Dir = int(std::lround(std::atan2(Hz, Hx) / Step)) % 72;
+	if (Dir < 0) Dir += 72;
+	const int Pat = std::clamp(Pattern, 0, 7);
+	const int Off = std::clamp(int(std::lround(OffM / 0.02)) + 31, 0, 63);
+	const int Half = HalfM <= 0 ? 0 : std::clamp(int(std::lround(HalfM * 100.0)), 1, 63);
+	const int Dp = std::clamp(Deep, 0, 3);
+	return float(1 + ((((Dir * 8 + Pat) * 64 + Off) * 64 + Half) * 4 + Dp));
+}
+
+bool FWetTracks::DecodePrint(float Code, FPrintBits& Out)
+{
+	if (!(Code >= 1.0f)) return false;
+	int64_t C = int64_t(Code) - 1;
+	Out.Deep = int(C % 4), C /= 4;
+	Out.Half = int(C % 64), C /= 64;
+	Out.Off = int(C % 64), C /= 64;
+	Out.Pattern = int(C % 8), C /= 8;
+	Out.Dir = int(C);
+	return Out.Dir < 72;
 }
 
 void FWetTracks::Dirty(int Tx, int Ty)
@@ -46,13 +70,11 @@ void FWetTracks::Dirty(int Tx, int Ty)
 
 void FWetTracks::Fill(int I, int J, size_t K)
 {
-	// The ways' old prints (WornGround.h): its heading scaled by 10 + its pattern, told apart from a live tyre's.
-	double Hx = 0, Hz = 0;
-	int Pattern = 0;
-	if (!Worn || !Worn->TreadAt((I + 0.5) * Cfg.Cell, (J + 0.5) * Cfg.Cell, Hx, Hz, Pattern)) return;
-	const double M = WornTreadBase + std::clamp(Pattern, 0, IWornGround::TreadPatterns - 1);
-	Heading[2 * K] = float(Hx * M);
-	Heading[2 * K + 1] = float(Hz * M);
+	// The ways' old prints (WornGround.h PrintsAt): the two over this cell, the latest on top.
+	if (!Worn) return;
+	IWornGround::FTreadPrint P[2];
+	const int N = Worn->PrintsAt((I + 0.5) * Cfg.Cell, (J + 0.5) * Cfg.Cell, 0.7072 * Cfg.Cell, P, 2);
+	for (int S = 0; S < N; ++S) Prints[2 * K + size_t(S)] = PrintCode(P[S].Hx, P[S].Hz, P[S].Off, std::max(0.01, P[S].Half), P[S].Pattern, P[S].Deep);
 }
 
 void FWetTracks::SetWorn(const IWornGround* InWorn)
@@ -64,7 +86,9 @@ void FWetTracks::SetWorn(const IWornGround* InWorn)
 		for (int I = Oi; I < Oi + N; ++I)
 		{
 			const size_t K = size_t(Tex(J)) * N + Tex(I);
-			if (std::fabs(Heading[2 * K]) + std::fabs(Heading[2 * K + 1]) > 0) continue;   // (a live tyre's print stays)
+			FPrintBits B;
+			if (DecodePrint(Prints[2 * K], B) && B.Half == 0) continue;   // (a live tyre's print stays)
+			Prints[2 * K] = Prints[2 * K + 1] = 0.0f;
 			Fill(I, J, K);
 		}
 	Dx0 = 0, Dy0 = 0, Dx1 = N - 1, Dy1 = N - 1;
@@ -77,11 +101,12 @@ void FWetTracks::Wipe(int I0, int J0, int I1, int J1)
 		{
 			const int Tx = Tex(I), Ty = Tex(J);
 			const size_t K = size_t(Ty) * Cfg.Size + Tx;
-			const float Hx = Heading[2 * K], Hz = Heading[2 * K + 1];
+			const float P0 = Prints[2 * K], P1 = Prints[2 * K + 1];
+			const float Am = Amount[K];
 			Amount[K] = 0.0f;
-			Heading[2 * K] = Heading[2 * K + 1] = 0.0f;
+			Prints[2 * K] = Prints[2 * K + 1] = 0.0f;
 			Fill(I, J, K);
-			if (Hx != Heading[2 * K] || Hz != Heading[2 * K + 1] || Amount[K] != 0.0f) Dirty(Tx, Ty);
+			if (P0 != Prints[2 * K] || P1 != Prints[2 * K + 1] || Am != 0.0f) Dirty(Tx, Ty);
 		}
 }
 
@@ -106,7 +131,7 @@ void FWetTracks::Follow(double X, double Z)
 	if (std::abs(Ni - Oi) >= N || std::abs(Nj - Oj) >= N)
 	{
 		std::fill(Amount.begin(), Amount.end(), 0.0f);
-		std::fill(Heading.begin(), Heading.end(), 0.0f);
+		std::fill(Prints.begin(), Prints.end(), 0.0f);
 		Oi = Ni;
 		Oj = Nj;
 		if (Worn)
@@ -217,10 +242,11 @@ void FWetTracks::Head(double X, double Z, double Half, double Hx, double Hz)
 			if (!Inside(I, J)) continue;
 			const int Tx = Tex(I), Ty = Tex(J);
 			const size_t K = size_t(Ty) * Cfg.Size + Tx;
-			// (Kept to a few bits' change, so a truck crawling along doesn't re-upload its cells every frame.)
-			if (std::fabs(Heading[2 * K] - Hx) < 0.02 && std::fabs(Heading[2 * K + 1] - Hz) < 0.02) continue;
-			Heading[2 * K] = float(Hx);
-			Heading[2 * K + 1] = float(Hz);
+			// (In 5 degree steps, so a truck crawling along doesn't re-upload its cells every frame.)
+			const float Code = PrintCode(Hx, Hz, 0.0, 0.0, 0, 1);
+			if (Prints[2 * K] == Code && Prints[2 * K + 1] == 0.0f) continue;
+			Prints[2 * K] = Code;
+			Prints[2 * K + 1] = 0.0f;
 			Dirty(Tx, Ty);
 		}
 }

@@ -8,8 +8,11 @@
 //     and that the line they chose was not all the same and that they often have different tread patterns"):
 //     cars and Land Rovers, vans, lorries on twin tyres, tractors, the estate's trucks, timber wagons, each with
 //     its own track width, tyre width, weight, line across the way and wander along it, and its tyres' tread
-//     (laid in the ground's tread marks, WornGround.h TreadAt), so the grooves cross and part and the deepest
+//     (laid in the ground's tread marks, WornGround.h PrintsAt), so the grooves cross and part and the deepest
 //     trough is where most of them ran;
+//   - where a way joins another (the person, 16 Dec: "ours should run along the road (this pic shows a joining
+//     road)"), its traffic's turns: each pass swings round the corner on its own curve, onto the other way
+//     either way along it, so the prints fan out and cross there;
 //   - a grass crown between them on a track (a low camber on a road) and a low berm outside them;
 //   - along it: deeper on soft stretches (FEstateGround::WaySoil), shallower on stony ones, its line
 //     drifting across the way; on slopes the water has scoured the wheel troughs into gulleys and cut
@@ -44,11 +47,13 @@ public:
 	void Reset();
 	bool Empty() const { return Segs.empty(); }
 	int WayCount() const { return static_cast<int>(Ways.size()); }
+	/** How many turns were worn in where ways join. */
+	int TurnCount() const { return static_cast<int>(Arcs.size()); }
 
 	// ---- IWornGround ----
 	double Change(double X, double Z, int Wet) const override;
 	bool AnyIn(double X0, double Z0, double X1, double Z1) const override;
-	bool TreadAt(double X, double Z, double& Hx, double& Hz, int& Pattern) const override;
+	int PrintsAt(double X, double Z, double Reach, FTreadPrint* Out, int Max) const override;
 
 	/** How many vehicles' passes each way was worn by. */
 	static constexpr int PassesPerWay = 10;
@@ -66,8 +71,8 @@ private:
 	struct FPass
 	{
 		double Half = 0.7, Tyre = 0.1, Depth = 0.03, Base = 0, Wander = 0.2, WanderLen = 40;
-		double Dir = 1;
-		int Pattern = 0;
+		double Dir = 1, Rank = 0;
+		int Pattern = 0, Deep = 0;
 	};
 	struct FWay
 	{
@@ -76,11 +81,14 @@ private:
 		uint32_t Seed = 0;
 		std::vector<FPass> Passes;
 	};
-	struct FTreadOut
+	// One pass's turn where its way joins another: round a circle (centre, radius, from angle A0 through Sweep,
+	// + anticlockwise in x, z) then straight on along the other way (T, for Lead m, fading out), its tyres R +- the
+	// pass's half track.
+	struct FArc
 	{
-		int Pass = -1;
-		double Hx = 0, Hz = 0;
-		int Pattern = 0;
+		double Cx = 0, Cz = 0, R = 8, A0 = 0, Sweep = 1.57, Tx = 1, Tz = 0, Lead = 8;
+		FPass P;
+		double Weight = 1;
 	};
 	struct FSeg
 	{
@@ -89,15 +97,24 @@ private:
 	};
 	// (The nearest segment to (x, z) within its way's reach, or -1; with where on it.)
 	int Nearest(double X, double Z, double& T, double& C) const;
-	double Profile(const FWay& W, const FSeg& S, double Along, double Across, double X, double Z, int Wet, FTreadOut* Tread = nullptr) const;
+	double Profile(const FWay& W, const FSeg& S, double Along, double Across, double X, double Z, int Wet, double ArcSum = 0) const;
+	// A pass's line across its way at S (m from the way's middle) and the way it leans (d line / d s).
+	double PassLine(const FWay& W, int V, double S, double* Slope = nullptr) const;
+	// How deep a pass pressed along at S (its own depth, varying).
+	double PassDepth(const FWay& W, int V, double S) const;
+	// The turns' pressing at (x, z): their prints' sum (as FPass depths) and the mud they pushed up beside them.
+	void ArcPress(double X, double Z, double& Sum, double& Lip) const;
+	void AddArcs(const std::vector<double>& Px, const std::vector<double>& Pz, int Wi, double AllowedEnd0, double AllowedEnd1);
 
 	std::vector<FWay> Ways;
 	std::vector<FSeg> Segs;
+	std::vector<FArc> Arcs;
 	// Segments filed into `Bucket` m squares (CSR: Start[k]..Start[k + 1] in Index).
 	static constexpr double Bucket = 16.0;
 	double Bx0 = 0, Bz0 = 0;
 	int Bnx = 0, Bnz = 0;
 	std::vector<uint32_t> Start;
 	std::vector<uint32_t> Index;
+	std::vector<uint32_t> ArcStart, ArcIndex;
 };
 } // namespace DeadIronSim
