@@ -109,13 +109,14 @@ attach a vehicle to a tree or something solid and hand winch the vehicle out."
   and side rails too) within its 20 m of wire (`cable`, +0.3 m), hand-tight.
 - **The wire** is a spring that only pulls (`stiffness` 60 kN/m, `damping` 6 kN s/m) between the anchor and the tow
   point, pushed on the truck as one of its `Pulls`; pulled past `strength` (50 kN, a truck rolling away on it) it parts.
-- **The lever**: a swing draws in `stroke` (5 cm), at most one every `strokeTime` (0.35 s); the game sends one every
-  `deskStroke` (0.55 s) while the button is held. A swing that would make the wire pull past `shear` (20 kN, its
-  rating `rated` 1.6 t with a margin) breaks the **shear pin**: the winch lies broken by its tree. Its owner picks it
+- **The lever**: a swing draws in `stroke` (4 cm), at most one every `strokeTime` (0.35 s); the game sends one every
+  `deskStroke` (0.55 s) while the button is held. A swing that would make the wire pull past `shear` (40 kN, its
+  rating `rated` 3.2 t with a margin) breaks the **shear pin**: the winch lies broken by its tree. Its owner picks it
   up and it is mended (a spare pin from its handle: the person wants repair forgiving). The reverse lever lets out a
   stroke at a time.
-- Nothing decides a truck comes free: the force goes into the truck model. It rights a Scout on its side and rolls a
-  Drover with its brakes off, and breaks its pin on a Ranger on its side (SimTest, below).
+- Nothing decides a truck comes free: the force goes into the truck model. It rights a Scout or a Ranger on its side and
+  rolls a Drover with its brakes off, and breaks its pin on a Drover on its side (SimTest, below). 3.2 t is the
+  person's choice (16 Dec 2026); Dead Iron's was 1.6 t.
 
 In the game (`Recovery/DIRecoveryHands` `WinchHands`, `UDIRecoverySubsystem::Host*Winch`): the tool in hand,
 **Left mouse** at a tree or post slings it; with its hook in hand, **Left mouse** at a tow point hooks it on, at the

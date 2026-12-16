@@ -517,7 +517,7 @@ void HandWinch(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const
 {
 	SIMTEST_SECTION("The hand winch (Dead Iron sim/handWinch.ts)");
 	const auto& P = Kit.Puller;
-	SIMTEST_CHECK(P.Rated == 16000 && P.Shear == 20000 && P.Cable == 20, "its numbers load: rated 1.6 t, its pin at 20 kN, 20 m of wire");
+	SIMTEST_CHECK(P.Rated == 32000 && P.Shear == 40000 && P.Cable == 20, "its numbers load: rated 3.2 t, its pin at 40 kN, 20 m of wire");
 	{
 		// On her right side, nose north, her belly toward the post 9 m west; slung round it and hooked on her uppermost rail.
 		WinchRig R(Ks, Kit, Ground, AnchorList, "scout");
@@ -534,12 +534,26 @@ void HandWinch(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const
 		SIMTEST_CHECK(Most < P.Rated * 1.4, "a person on the lever never made it pull much past its rating");
 	}
 	{
+		// 3.2 t (the person's choice, 2026-12-16; Dead Iron's 1.6 t snapped its pin on a Ranger): a Ranger too.
 		WinchRig R(Ks, Kit, Ground, AnchorList, "ranger");
 		R.Place(15, 46, 0, 3.14159265358979 / 2, 0.4);
 		R.Run(4);
 		SIMTEST_CHECK(R.Rig("left"), "it hooks on a Ranger too");
+		// Swing until she is nearly up, as a player would stop once she rolls (pulling on against her handbrake after
+		// would break the pin).
+		double Most = 0;
+		for (int i = 0; i < 200 && Upright(R.T) < 0.9 && R.K().Health > 0; i++) Most = std::max(Most, R.Swing(1));
+		R.Run(4);
+		SIMTEST_CHECK(Upright(R.T) > 0.95 && R.WheelsDown() == 4 && R.K().Health > 0, "and rights her, its pin whole");
+		SIMTEST_CHECK(Most < P.Shear, "within its pin");
+	}
+	{
+		WinchRig R(Ks, Kit, Ground, AnchorList, "drover");
+		R.Place(15, 46, 0, 3.14159265358979 / 2, 0.4);
+		R.Run(4);
+		SIMTEST_CHECK(R.Rig("left"), "it hooks on a Drover on her side");
 		const double X0 = R.T.Pos.x;
-		const double Most = R.Swing(140);
+		const double Most = R.Swing(160);
 		SIMTEST_CHECK(X0 - R.T.Pos.x < 2, "but doesn't drag her along the ground");
 		R.Run(2);
 		SIMTEST_CHECK(std::fabs(Upright(R.T)) < 0.35, "nor right her: she stays on her side");

@@ -7,7 +7,7 @@ keys: Left mouse, Right mouse, U, Y, 1, I
 keywords: hand winch, puller, wire rope puller, tirfor, come along, come-along, lever winch, ratchet, self recovery, tree, post, shear pin, right a truck, on its side, rolled, pull out, stuck, no winch
 covers: Docs/Recovery.md
 ---
-Every player carries a **hand winch**, free: a lever-worked wire rope puller for when a truck has no winch, or its winch can't reach. Sling it round a tree or post, hook its wire on the truck, and work its lever: each swing draws in 5 cm of wire. It has 20 m of wire and is rated at **1.6 t**.
+Every player carries a **hand winch**, free: a lever-worked wire rope puller for when a truck has no winch, or its winch can't reach. Sling it round a tree or post, hook its wire on the truck, and work its lever: each swing draws in 4 cm of wire. It has 20 m of wire and is rated at **3.2 t**.
 
 | Step | What to do |
 |---|---|
@@ -21,7 +21,7 @@ Every player carries a **hand winch**, free: a lever-worked wire rope puller for
 
 ## Its shear pin
 
-The lever is held by a **shear pin**. If a swing would make the wire pull much past its 1.6 t rating, the pin snaps and the winch drops off its tree. It can right a light 4x4 lying on its side or nudge a big truck that is free to roll, but it won't drag a heavy truck out of mud or right one. Use a truck's own winch for that ([[winch]]).
+The lever is held by a **shear pin**. If a swing would make the wire pull much past its 3.2 t rating, the pin snaps and the winch drops off its tree. It can right a Scout or a Ranger lying on its side, or pull a big truck that is free to roll, but it won't right a heavy truck. Stop swinging once the truck is back on its wheels: pulling on against its handbrake snaps the pin. Use a truck's own winch for that ([[winch]]).
 
 A broken winch lies where it fell. **Left mouse** at it picks it up: a spare pin from its handle, and it is ready again.
 

@@ -103,13 +103,13 @@ struct KitTuning
 	// The hand winch (Dead Iron CONFIG.kit.puller, sim/handWinch.ts): a lever-worked wire-rope puller every
 	// player carries (a tool of their own, not a truck's kit). Its body slung round a tree or post by its own short
 	// sling, its wire's hook on a truck's tow point. Each swing of the lever draws in (or lets out) Stroke m; a swing
-	// that would make the wire pull past Shear N breaks its shear pin (a little over its Rated 1.6 t). One swing at
+	// that would make the wire pull past Shear N breaks its shear pin (a little over its Rated 3.2 t). One swing at
 	// most every StrokeTime s. Cable m of wire; the hook comes no nearer the body than MinCable. The wire is a spring
 	// that only pulls (Stiffness N/m, Damping N s/m) and parts over Strength N.
 	struct Puller
 	{
-		double Mass = 24, Rated = 16000, Shear = 20000, Stroke = 0.05, StrokeTime = 0.35, Cable = 20, MinCable = 0.8;
-		double Stiffness = 60000, Damping = 6000, Strength = 50000, DeskStroke = 0.55;
+		double Mass = 27, Rated = 32000, Shear = 40000, Stroke = 0.04, StrokeTime = 0.35, Cable = 20, MinCable = 0.8;
+		double Stiffness = 90000, Damping = 9000, Strength = 100000, DeskStroke = 0.55;
 	} Puller;
 	// How many of each piece a kind carries (Dead Iron CONFIG.kit.loadout.<kind>.kit, else perTruck).
 	std::map<std::string, int> PerTruck;
