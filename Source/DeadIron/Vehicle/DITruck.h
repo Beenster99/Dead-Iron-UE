@@ -330,6 +330,8 @@ public:
 	const TArray<FDIDrawnWheel>& Wheels() const { return Drawn; }
 	// Whether a mesh of hers is one of her wheels (the flung mud's shape of her leaves them out).
 	bool IsWheelMesh(const UPrimitiveComponent* C) const;
+	/** Wheel I's own mesh (turning and steering with it), as Wheels()[I]; nullptr if none. (The mud packed in its tread rides on it.) */
+	UStaticMeshComponent* WheelMesh(int32 I) const { return WheelMeshes.IsValidIndex(I) ? WheelMeshes[I].Get() : nullptr; }
 
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }

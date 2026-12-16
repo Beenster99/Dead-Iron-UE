@@ -238,3 +238,33 @@ most, up to 3 retraces past other bits).
 Build order on the PC: compile; `Tools/ue_build_mud.py` (ends `[DeadIron] mud assets PASS`; it now also makes
 `M_MudStuck`) before
 `ue_build_workshop.py` and `ue_build_vehicle_materials.py`.
+
+## Mud that gathers: lumps in the treads and arches (15 Dec 2026, PR 648)
+
+The person (0.17.0): "loading up the tyre treads with mud and also a build up of mud on the inside of the wheel
+arches. These are not marks painted on they are physical objects of mud which gather", and the whole tyre wall brown
+when only part of it went in.
+
+- **Arch lumps** (`Sim/Mud/MudClumps`, drawn by `Mud/DIMudClumps`): the fling tells a wheel's own mud that strikes
+  within 1.9 radii of its hub on a face looking down or back at the wheel as scrub `-90 - kind - size`, velocity slot
+  the face normal x 100. Each told strike stands for `Carried` (30) globs: a new lump of about 5-6 cm, or it adds by
+  volume to a lump within its radius + 4 cm (up to 16 cm across, 260 an arch). Drawn as SM_MudGlob ISMs on her root,
+  flattened (0.45) and half sunk on the face. Washed by fords (dirt bands), the washer jet; forgotten with her.
+- **Tread lumps**: the groove load `Packed` (rows 3-4) fills slots round the tyre (`MudTreadPack`: patchy from 18%,
+  nearly all round full), one ISM per wheel attached to the wheel mesh so it turns and steers with it. The tyre's
+  radius and width come from the wheel mesh's own bounds (the spec's radius put the middle lanes inside the rubber:
+  round 21's bead necklace at the shoulder). Each lump jittered off its slot, its own size, its middle 1 cm under the
+  tread face, deeper toward the shoulders.
+- Lumps are kept out of ray tracing and distance fields, and an arch strike must be clear of the tyre (past 1.08
+  radii) and above the hub: else the fling's traces struck the lumps and grew arch lumps out in the air.
+- Both draw in `M_MudLump` (`Tools/mud/lump.hlsl`): packed earth in her coat's browns, wet glints. In M_MudFlung's
+  near-black they could not be seen (round 20); at 0.18 albedo they were cream pebbles (round 23). Shapes are
+  `SM_MudClump0-2` (Data/Mud/clump*.obj, make_mud_meshes.py): ridged folds and a flat foot; the round flight globs
+  read as river stones (round 24) and are only the stand-in.
+- **Tyre walls as deep as it sank**: the person first asked for the whole wall brown, then (15 Dec 21:31): "only the
+  part of the tyre wall which has been submerged in mud should go brown ... 4 inches into mud then ... 4 inches of
+  dirt on the tyre wall". Wheel tile row 6 carries each slot's Sink/Radius; COAT_STAGE muds the wall from the
+  shoulder in that far (ragged, +0-20%), all the way round; the coat keeps the deepest. Bits and smears striking a
+  wall mud it only inside that reach too (round 24: sunk 2-3 cm, they had mudded 10 cm and more in). The tread's squeeze-out
+  adds only a few cm at the shoulder; rim-dish spots only where it went that deep.
+- Log: `DI MUD: lumps: N in her arches from S strikes (G grown on), w# n (biggest x cm); M packed in her treads`.

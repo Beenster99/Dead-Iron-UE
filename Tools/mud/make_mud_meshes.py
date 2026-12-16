@@ -133,6 +133,25 @@ def main():
         # spreads): 0.7 as tall as wide.
         pts = [(46.0 * p[0] * r(p), 46.0 * p[1] * r(p), 32.2 * p[2] * r(p)) for p in v]
         write("glob%d.obj" % i, pts, f, "a glob of wet mud, shape %d" % i)
+    # The lumps that gather (Mud/DIMudClumps: packed in a tread, caked in an arch): squeezed and torn, not
+    # rounded by flight. Ridged folds (|sin|) and fine knobs over the broad bulges, a flattened face where it sits.
+    # (Si-Beast round 24: the flight globs read as smooth river stones stuck under her.)
+    for i, waves in enumerate(WAVES):
+        base = lumpy(waves, 2.3 + 1.3 * i)
+        fine = [(unit(d), k * 2.2, w * 0.9) for d, k, w in waves]
+
+        def r(p, base=base, fine=fine, i=i):
+            n = base(p)
+            for d, k, w in fine:
+                n -= w * abs(math.sin(k * (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) + 0.9 * i))
+            return n
+
+        pts = []
+        for p in v:
+            q = (46.0 * p[0] * r(p), 46.0 * p[1] * r(p), 30.0 * p[2] * r(p))
+            # (Its foot pressed flat on what it sits on.)
+            pts.append((q[0], q[1], max(q[2], -12.0)))
+        write("clump%d.obj" % i, pts, f, "a lump of packed mud, shape %d" % i)
     old = os.path.join(OUT, "glob.obj")
     if os.path.exists(old):
         os.remove(old)

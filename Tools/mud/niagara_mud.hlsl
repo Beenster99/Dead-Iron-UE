@@ -50,7 +50,8 @@
 //   Tiles        seven float4 a tile of the atlas (16): 0 in use, wash it all off now, wetness kept this frame,
 //                her box's height m (-1: a wheel tile, her tile + 8: 1-2 each slot in a ford (the share of its radius
 //                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread (its grooves' packing x 999, whole, + its loose load), 5 its
-//                packing's and clearing's share this frame, the coat kept); 1-2 the coat kept in each dirt band this frame (8 bands of 0.25 m);
+//                packing's and clearing's share this frame, the coat kept; 6 how deep each slot is down in the ground, the share of its
+//                radius: slots 0-3 x 999, whole, + slots 4-7 x 0.999, the fraction); 1-2 the coat kept in each dirt band this frame (8 bands of 0.25 m);
 //                3-4 how thick each band may get (her band's dirt); 5-6 each band muddied again (the jet's
 //                washing covered)
 //   SpotCount    spots in Spots; two float4 each: 0 tile, face x 4 + layer, a, b; 1 radius in a, radius in b,
@@ -830,7 +831,13 @@ if (sz > 0.0)
             // three clods and globs, one in ten of the spray, told as -60 - kind - size, its velocity slot that
             // wheel's hub from where it struck. The game draws it as a streak fanning up and back from the wheel on her side beside
             // it (FDIMudStuck::StrikeFan; the person's choice, 15 Dec 2026: "physics sets amount, rule sets shape").)
+            // (A wheel's own mud striking the inside of its arch, within 1.9 of its radii of its hub but clear of the tyre
+            // itself (past 1.08 radii) and above the hub, on a face looking down or back at the wheel: told as -90 - kind - size, its velocity slot the face's normal (x 100). The game
+            // gathers it as a lump of mud there, or adds it to one (FDIMudClumps; the person, 15 Dec 2026: "a build
+            // up of mud on the inside of the wheel arches ... physical objects of mud which gather"). Four in five
+            // clods and globs, a quarter of the spray.)
             bool fan = false;
+            bool arch = false;
             float3 fanHub = float3(0.0, 0.0, 0.0);
             if (what == 1 && st.x > -0.5 && kind <= 2)
             {
@@ -840,9 +847,13 @@ if (sz > 0.0)
                 float fr = max(f0.w, 10.0);
                 fanHub = U_Origin + f0.xyz;
                 float3 fd = hitAt - fanHub;
-                fan = dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
+                float fl = max(1.0, length(fd));
+                arch = fl < 1.9 * fr && fl > 1.08 * fr && fd.z > 0.1 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
+                fan = !arch && dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
             }
-            if (fan)
+            if (arch)
+                Export.ExportParticleData(true, hitAt, -90.0 - (float)kind - min(0.95, sz * 5.0), n * 100.0, told);
+            else if (fan)
                 Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);
             else if (what == 1 && herDecal)
                 Export.ExportParticleData(true, hitAt, -30.0 - (float)(herFace * 3 + kind) - min(0.95, sz * 5.0), v, told);
@@ -956,15 +967,28 @@ if (t0.x > 0.5 && t0.w < 0.0)
             c.y = 1.0;
         }
     }
+    // How deep it is down in the ground now, the share of its radius (row 6: slots 0-3 x 999, whole, + slots 4-7 x
+    // 0.999, the fraction). Its walls take mud only that far in from the shoulder, and a few cm more where the tread's
+    // packing squeezes out (the person, 15 Dec 2026: "only the part of the tyre wall which has been submerged in mud
+    // should go brown"). (Si-Beast round 24: sunk 2-3 cm, the bits and smears struck its walls 10 cm and more in.)
+    float4 sk = float4(0.0, 0.0, 0.0, 0.0);
+    Tiles.Get((tile - 1) * 7 + 6, sk);
+    float sink = slot < 4 ? floor(sk[slot]) / 999.0 : frac(sk[slot - 4]) / 0.999;
+    float rrAt = s < 24 ? (s + 0.5) / 24.0 : (s < 40 ? 1.0 : (s - 40 + 0.5) / 24.0);
+    float wallReach = 1.0 - max(min(1.0, sink * 1.25 + 0.03), load * 0.14);
+    float wallOk = smoothstep(wallReach - 0.03, wallReach + 0.01, rrAt);
     float h0 = 0.0;
     float h1 = 0.0;
     Hits.GetGridValue(x, y, 0, h0);
     Hits.GetGridValue(x, y, 1, h1);
     if (h0 > 0.0 && h1 > 0.05)
     {
-        c.x = max(c.x, min(c.x + h0, 1.0));
-        c.y = max(c.y, 0.95);
-        c.z = max(c.z * 0.85, h1);
+        c.x = max(c.x, min(c.x + h0 * wallOk, 1.0));
+        if (wallOk > 0.5)
+        {
+            c.y = max(c.y, 0.95);
+            c.z = max(c.z * 0.85, h1);
+        }
     }
     else if (h0 > 0.0)
     {
@@ -973,22 +997,32 @@ if (t0.x > 0.5 && t0.w < 0.0)
     }
     float hsh = frac(sin(dot(float2(x * 0.37, y), float2(12.9898, 78.233))) * 43758.5453);
     // The tread packs with its load; and as it packs the mud squeezes out over its shoulders onto its walls, a
-    // band down from the shoulder as deep as the load (a caked tyre's walls mudded down to its rim), ragged at
-    // its inner edge, and the lugs rolling through it press spots of it into its rim's dish. Built up over time
+    // few cm in from the shoulder; further in only as far as it has sunk into the mud, ragged at its inner edge,
+    // and the lugs rolling through it press spots of it into its rim's dish where it went that deep. Built up over time
     // as the tread is (rt.x), never painted on. Besides, its walls and its rim's dish are mudded by what strikes
     // them: the bits thrown and the bog pushed onto them (FLING kind 5). (With the tread alone packed, its walls
     // were 40% mudded and its rims 1-3% after 18 m of bog.)
     float pack = (s >= 24 && s < 40) ? 1.0 : 0.0;
+    float dip = 0.0;
     if (pack < 0.5)
     {
         float rr = s < 24 ? (s + 0.5) / 24.0 : (s - 40 + 0.5) / 24.0;
         float hn = frac(sin(dot(float2(floor(x / 6.0), s), float2(41.13, 17.71))) * 24634.6345);
-        float reach = 1.0 - load * lerp(0.32, 0.5, hn);
-        pack = smoothstep(reach - 0.04, reach + 0.04, rr) * lerp(0.55, 0.9, hn);
-        // (The rim's dish, inside about 0.55 of the radius: spots, where the load is heavy.)
-        if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * 0.6);
+        // (Squeezed out over its shoulders as the tread packs: a few cm in from the shoulder, ragged.)
+        float reach = 1.0 - load * lerp(0.06, 0.14, hn);
+        pack = smoothstep(reach - 0.03, reach + 0.03, rr) * lerp(0.55, 0.9, hn);
+        // (And as far in from the shoulder as it has sunk into the mud, all the way round as it turns: no further (the
+        // person, 15 Dec 2026: "only the part of the tyre wall which has been submerged in mud should go brown. So it
+        // it goes 4 inches into mud then there should be 4 inches of dirt on the tyre wall, not the whole wall").
+        // Row 6: the share of its radius down in the ground now; the coat keeps the deepest. Its edge ragged, a
+        // little past the ground's line where the bog wells up against the wall.)
+        float sinkEdge = 1.0 - min(1.0, sink * lerp(1.0, 1.2, hn) + 0.015);
+        dip = step(0.01, sink) * smoothstep(sinkEdge - 0.025, sinkEdge + 0.01, rr);
+        pack = max(pack, dip * lerp(0.75, 1.0, hn));
+        if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * dip * 0.6);
     }
-    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : load) * pack * lerp(0.45, 1.15, hsh);
+    // (A wall where it has been down in the mud reads as mud, not a faint film.)
+    float target = ((s >= 24 && s < 40) ? max(loose, grooves) : max(load, 0.75 * dip)) * pack * lerp(0.45, 1.15, hsh);
     if (target > c.x + 0.02)
     {
         c.x = lerp(c.x, target, rt.x);

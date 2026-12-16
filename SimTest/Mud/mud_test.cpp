@@ -13,6 +13,7 @@
 #include "Mud/MudBody.h"
 #include "Mud/MudFling.h"
 #include "Mud/MudStuck.h"
+#include "Mud/MudClumps.h"
 #include "../VehicleLook/hlsl_shim.h"
 
 namespace HlslShim
@@ -585,6 +586,50 @@ void Grooves()
 	SIMTEST_CHECK(H.Packed(1) == 0, "hard ground never packs them");
 }
 
+void Clumps()
+{
+	SIMTEST_SECTION("Mud that gathers (15 Dec): lumps in the arches grow, the treads fill patchily");
+	FMudClumpsConfig C;
+	C.MostAWheel = 10;
+	FMudClumps M(C);
+	// A shower of globs on the same spot under the arch: one lump, growing.
+	int First = 0;
+	for (int I = 0; I < 30; ++I)
+	{
+		const int Id = M.Add(5, 1, V3(0.3 * (I % 3), 0.2 * (I % 2), 0), V3(0, 0, -1), 2.0, 0.9);
+		if (I == 0) First = Id;
+	}
+	const FMudClump* K = M.Find(First);
+	SIMTEST_CHECK(M.Clumps().size() == 1 && K && K->SizeCm > 5.0, "strikes close together build one lump, growing");
+	SIMTEST_CHECK(K && K->SizeCm <= C.MostCm, "no bigger than the most");
+	// Spread over the arch: separate lumps, at most the most a wheel, the smallest going.
+	for (int I = 0; I < 40; ++I) M.Add(5, 1, V3(20.0 * I, 0, 0), V3(0, 0, -1), 1.0 + 0.1 * I, 0.9);
+	int On1 = 0;
+	for (const FMudClump& Q : M.Clumps()) On1 += Q.Wheel == 1 ? 1 : 0;
+	SIMTEST_CHECK(On1 == C.MostAWheel && M.Find(First), "the most a wheel kept, the big lump among them");
+	// Another wheel's arch keeps its own.
+	M.Add(5, 2, V3(0, 0, 0), V3(0, 0, -1), 2.0, 0.9);
+	SIMTEST_CHECK(M.Clumps().size() == size_t(C.MostAWheel + 1), "another wheel's arch its own");
+	// A ford up to 1 m washes them; the pressure washer's jet where it strikes.
+	M.WashTruck(5, 0.0, 1.0, 0.0);
+	SIMTEST_CHECK(M.Clumps().empty() && M.TakeRemoved().size() >= 11, "a ford over them washes them all off");
+	const int J = M.Add(5, 1, V3(0, 0, 0), V3(0, 0, -1), 6.0, 0.9);
+	M.WashNear(5, V3(50, 0, 0), 5.0, 0.0);
+	SIMTEST_CHECK(M.Find(J) != nullptr, "the jet only where it strikes");
+	M.WashNear(5, V3(1, 0, 0), 5.0, 0.0);
+	SIMTEST_CHECK(M.Find(J) == nullptr, "and there it washes it off");
+	// The tread: empty grooves no lumps; filling patchily from a fifth; full nearly all lumps.
+	int At0 = 0, At3 = 0, At10 = 0;
+	for (int I = 0; I < 200; ++I)
+	{
+		At0 += MudTreadPack(I, 0.1) > 0 ? 1 : 0;
+		At3 += MudTreadPack(I, 0.35) > 0 ? 1 : 0;
+		At10 += MudTreadPack(I, 1.0) > 0 ? 1 : 0;
+	}
+	std::printf("       tread slots with a lump: at 10%% full %d/200, 35%% %d/200, full %d/200\n", At0, At3, At10);
+	SIMTEST_CHECK(At0 == 0 && At3 > 20 && At3 < 100 && At10 > 170 && At10 < 200, "the tread fills patchily and nearly all round when full");
+}
+
 int main()
 {
 	PickUp();
@@ -602,5 +647,6 @@ int main()
 	Streak();
 	Stuck();
 	Grooves();
+	Clumps();
 	return SimTest::Finish("mud_test");
 }
