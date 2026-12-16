@@ -794,7 +794,23 @@ void UDIMudSubsystem::PlaceWheels(ADITruck* Truck, FTruckMud& M)
 		}
 		const bool bOut = FVector::DotProduct(AxleW, W.Hub - Middle) > 0;
 		Best->SetCustomPrimitiveDataVector4(CpdCoatX, FVector4(AxleL.X, AxleL.Y, AxleL.Z, Along));
-		Best->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(RefL.X, RefL.Y, RefL.Z, W.Radius * 100.0 / S));
+		// (Its radius as modelled, in its mesh's own units, when that is near her spec's: the tread's band and its
+		// lugs' depth are read against it (Tools/mud/coat.hlsl, mud_look.hlsl). At the spec's radius the lugs stood
+		// proud of it and their tops read as never mudded.)
+		double RadL = W.Radius * 100.0 / S;
+		{
+			const FBoxSphereBounds Lb = Best->CalcBounds(FTransform::Identity);
+			const FVector E = Lb.BoxExtent;
+			const FVector A = AxleL.GetAbs();
+			const int32 Ax = A.X >= FMath::Max(A.Y, A.Z) ? 0 : (A.Y >= A.Z ? 1 : 2);
+			double Most = 0.0;
+			for (int32 K = 0; K < 3; ++K)
+			{
+				if (K != Ax) Most = FMath::Max(Most, E[K]);
+			}
+			if (Most > 0.8 * RadL && Most < 1.3 * RadL) RadL = Most;
+		}
+		Best->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(RefL.X, RefL.Y, RefL.Z, RadL));
 		Best->SetCustomPrimitiveDataFloat(CpdTile, float(17 + 8 * (M.Tile - 1) + I));
 		Best->SetCustomPrimitiveDataFloat(CpdHeight, float((bOut ? 0.5 : -0.5) * W.Width * 100.0 / S));
 		M.WheelMesh[I] = Best;

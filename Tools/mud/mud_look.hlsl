@@ -160,9 +160,13 @@ struct FMudLook
 		// (slick). Packed mud is flat and smooth (pressed in), not lumpy.
 		if (groove >= 0.0)
 		{
-			float level = saturate(ct * 1.5);
+			// (Its level reaches over the lugs' tops well before the coat is thickest: rolling through the bog smears
+			// them as it packs the grooves. At ct x 1.5 the tops stayed bare to the end, a fully loaded tread read as
+			// pale dusty lugs over dark grooves, the mud that was there taken for empty gaps: Si-Beast rounds 26-27,
+			// and the person's 0.18.0 "why is the mud on the tread such a different colour from the tyre wall".)
+			float level = saturate(ct * 2.2);
 			float top = 1.0 - groove + (grain - 0.5) * 0.12;
-			covC = ct > 0.0 ? 1.0 - smoothstep(level - 0.06, level + 0.02, top) : 0.0;
+			covC = ct > 0.0 ? 1.0 - smoothstep(level * 1.12 - 0.06, level * 1.12 + 0.02, top) : 0.0;
 			thickC = covC * (0.5 + 0.5 * level);
 			height = covC * 0.05;
 		}
