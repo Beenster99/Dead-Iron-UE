@@ -12,6 +12,10 @@ every other part, and a clean engine, look exactly as before.
   OilFresh       how far down each stretch fresh oil reaches (0..1, from its top), x..w for stretches 0..3
   OilGrime       how far old grime does
   OilBand0..1    a band round a joint: its height (x, cm), half its depth (y), fresh (z), grime (w)
+  OilSpotOn      1 while oil the can sprayed is on it (Leak/DIOilSpots; any part with these nodes)
+  OilSpotA0..3   a sprayed spot: where the jet met it (xyz, cm, the part's own frame), its half width (w, cm)
+  OilSpotB0..3   the foot of its run (xyz), the film's gloss 0..1 (w)
+  OilSpotDark    how dark each spot has soaked the surface (x..w for spots 0..3)
 
 Usage, in a builder:
     import oil_nodes
@@ -79,6 +83,14 @@ def apply(m, x, y, look, metal):
     ins.append(("G", _vec(m, "OilGrime", x - 400, y + dy + 100)))
     ins.append(("Band0", _vec(m, "OilBand0", x - 400, y + dy + 200)))
     ins.append(("Band1", _vec(m, "OilBand1", x - 400, y + dy + 300)))
+    # Oil sprayed on it by the can (Leak/DIOilSpots): its own switch, so the leaks' OilOn never clears it.
+    spot = _expr(m, unreal.MaterialExpressionScalarParameter, x - 700, y, parameter_name="OilSpotOn", default_value=0.0)
+    _set(spot, "group", "Oil")
+    ins.append(("SpotOn", spot))
+    for k in range(4):
+        ins.append(("SA%d" % k, _vec(m, "OilSpotA%d" % k, x - 700, y + 100 + k * 200)))
+        ins.append(("SB%d" % k, _vec(m, "OilSpotB%d" % k, x - 700, y + 200 + k * 200)))
+    ins.append(("SDark", _vec(m, "OilSpotDark", x - 700, y + 900)))
     outs = []
     code = _section("APPLY")
     for mode in range(2):

@@ -17,7 +17,8 @@ param(
 	[string]$Map = "Estate",
 	[int]$ResX = 2560,
 	[int]$ResY = 1440,
-	[int]$TimeoutMin = 6
+	[int]$TimeoutMin = 6,
+	[string[]]$Extra = @()   # e.g. -Extra "-DIWorkFxOnly=oilwet","-DIOilWetNoSpots" (to look into one case)
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -32,11 +33,13 @@ New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 $Log = Join-Path $Logs "workfx_test.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
 
-$RunArgs = $Pre + @("/Game/Maps/$Map", "-DIWorkFxCheck", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash")
+$RunArgs = $Pre + @("/Game/Maps/$Map", "-DIWorkFxCheck", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash") + $Extra
 Write-Host "The $Map : blasting, paint, oil, welding, drips and wheel spray against a Ranger (leave the window alone)"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while (-not $P.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
+# (No fail-fast here: each effect is judged on its own and the check always runs to its end (its own 270 s
+# limit), so one effect's frame rate failing early doesn't kill the ones after it: 16 Dec, it cut off oilwet.)
+while (-not $P.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
 if (-not $P.HasExited) { Write-Warning "Killing it after $TimeoutMin min"; Stop-Process -Id $P.Id -Force }
 
 if (-not (Test-Path $Log)) { Write-Host "WORKFX TEST: NO LOG ($Log)"; exit 1 }
