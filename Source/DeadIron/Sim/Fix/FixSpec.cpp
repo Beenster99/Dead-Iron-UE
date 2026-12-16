@@ -60,7 +60,11 @@ bool ToolSpec::FromJson(const Json& J)
 		}
 		BleedFull = C->Num("bleedFull", BleedFull);
 	}
-	if (const Json* P = J.Get("pump")) PumpPerSecond = P->Num("perSecond", PumpPerSecond);
+	if (const Json* P = J.Get("pump"))
+	{
+		PumpPerSecond = P->Num("perSecond", PumpPerSecond);
+		LetDownPerSecond = P->Num("letDownPerSecond", LetDownPerSecond);
+	}
 	BoosterSlipSpeed = J.Num("boosterSlipSpeed", BoosterSlipSpeed);
 	if (const Json* D = J.Get("dash"))
 	{

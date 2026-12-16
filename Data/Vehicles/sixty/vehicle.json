@@ -1396,7 +1396,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more."
+   "about": "Steel blocks between each spring and its axles, on longer U-bolts: it stands 8 cm higher and clears rocks and ruts that would ground it. Higher, it rolls more."
   },
   {
    "id": "upg_plankMounts",
@@ -1493,7 +1493,7 @@
    "tier": 1,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+   "about": "Brackets at its tail that carry two more recovery planks, for a longer run over soft ground."
   },
   {
    "id": "upg_workLamps",
@@ -1604,7 +1604,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "about": "Two square work lamps on a bar across its chassis rear, tipped down, on its work lamps switch: the ground behind it lit for hitching, winching and recovery in the dark. A trailer's follow its tug's switch.",
    "beams": [
     {
      "switch": "work",
@@ -1743,7 +1743,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "about": "A steel locker standing at the front of its bed (or its load space) on its left. It carries two more straps and a shovel in it, ready for a recovery.",
    "slot": "bedFitting"
   },
   {
@@ -1865,7 +1865,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A third axle on air bags ahead of her bogie, with its own twin wheels, let down when she is laden. It carries a share of the load: her deck takes fifteen tonnes more, and her tail sinks less in soft ground."
+   "about": "A third axle on air bags ahead of its bogie, with its own twin wheels, let down when it is laden. It carries a share of the load: its deck takes fifteen tonnes more, and its tail sinks less in soft ground."
   },
   {
    "id": "upg_steeringDolly",
@@ -1974,7 +1974,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "Steering arms and a track rod on her last axle, worked by a ram from her turntable: her back wheels turn against her front ones, so her tail follows the truck round a bend instead of cutting the corner.",
+   "about": "Steering arms and a track rod on its last axle, worked by a ram from its turntable: its back wheels turn against its front ones, so its tail follows the truck round a bend instead of cutting the corner.",
    "slot": "steering"
   },
   {
@@ -2096,7 +2096,7 @@
    "tier": 3,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A small petrol engine of her own on her deck winch, under the front of her deck. She winches a truck up her ramps standing alone, with no truck coupled to drive it.",
+   "about": "A small petrol engine of its own on its deck winch, under the front of its deck. It winches a truck up its ramps standing alone, with no truck coupled to drive it.",
    "slot": "winchDrum"
   }
  ],

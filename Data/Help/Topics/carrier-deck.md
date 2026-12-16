@@ -50,7 +50,7 @@ Its wheels turn as it goes up and down the ramps and along the deck.
 
 ## Hauling kits
 
-From the Vehicle upgrades chapter of the parts book ([[vehicle-upgrades]]), for the Carrier:
+From the parts book (each vehicle's chapter ends with the upgrades that fit it) ([[vehicle-upgrades]]), for the Carrier:
 
 | Kit | Price | What it does |
 |---|---|---|

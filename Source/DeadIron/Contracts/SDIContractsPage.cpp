@@ -25,7 +25,7 @@ const TCHAR* PageSourceWord(uint8 S)
 	switch (DeadIronContracts::Source(S))
 	{
 	case DeadIronContracts::Source::CB: return TEXT("over the CB");
-	case DeadIronContracts::Source::Chance: return TEXT("come upon");
+	case DeadIronContracts::Source::Chance: return TEXT("called to a cab");
 	default: return TEXT("on the board");
 	}
 }
@@ -138,7 +138,8 @@ void SDIContractsPage::Rebuild()
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
 					SNew(STextBlock)
-					.Text(FText::FromString(FString::Printf(TEXT("tier %d   %s"), int32(V.Tier), *PageStr(DeadIronContracts::Pounds(V.Pay)))))
+					.Text(FText::FromString((V.Parts > 0 ? FString::Printf(TEXT("tier %d   %s + parts %s"), int32(V.Tier), *PageStr(DeadIronContracts::Pounds(V.Pay)), *PageStr(DeadIronContracts::Pounds(V.Parts)))
+								: FString::Printf(TEXT("tier %d   %s"), int32(V.Tier), *PageStr(DeadIronContracts::Pounds(V.Pay))))))
 					.Font(DIBoardPages::Font(13, true)).ColorAndOpacity(DIBoardPages::Good)
 				]
 			]

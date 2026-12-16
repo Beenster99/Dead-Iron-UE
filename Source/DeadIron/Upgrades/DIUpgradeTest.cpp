@@ -36,9 +36,8 @@ FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
 
 bool AllShown(UDIUpgradeSubsystem* Sub, const FString& Id, bool bShown)
 {
-	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them. The trucks' CB
-	// sets hang in their cabs: Director/DIDirectorSubsystem::ShowCabSets.)
-	if (Id == TEXT("work_lights") || Id == TEXT("truck_cb")) return true;
+	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them.)
+	if (Id == TEXT("work_lights")) return true;
 	TArray<AActor*> L = Sub->PropsOf(Id);
 	for (AActor* A : L)
 		if (A->IsHidden() == bShown || A->GetActorEnableCollision() != bShown) return false;
@@ -122,7 +121,7 @@ void ADIUpgradeTest::TickHost()
 		return;
 	case 1:
 	{
-		if (C.All().size() != 41) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 41"), int32(C.All().size()))); return; }
+		if (C.All().size() != 40) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 40"), int32(C.All().size()))); return; }
 		if (Sub->PropCount() == 0) { Fail(TEXT("props"), TEXT("no upgrade props in this level (run Tools/shed/ue_shed.py)")); return; }
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), false)) { Fail(TEXT("hidden"), S(U.Id) + TEXT(": its props aren't all there and hidden")); return; }

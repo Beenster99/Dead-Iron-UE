@@ -3,9 +3,8 @@
 //
 //   -DICabKitTest
 //
-// A Ranger is ordered (she has no tyre pressure control of her own). The tyre pressure kit goes on: its
-// valve is in her cab, saying it needs the compressor, and does nothing; the compressor goes on: her own
-// sim has the big trucks' tyre pressure system, and from her seat, the valve at DOWN, her tyres go down.
+// A Ranger is ordered (she has no tyre pressure control of her own). The compressor goes on: her own sim
+// has air, and still no tyre pressure valve (tyres are let down and pumped up with the foot pump now).
 // Air horns go on: her horn is the air horns. At night her spot lamps, flood lamps, roof bar and rear
 // work lamps go on and shine on her switches (every lamp counted), her batteries run down with the engine
 // off, and a picture of each set's light on the ground is saved (Saved/Screenshots/.../cabkit_night_*.png)

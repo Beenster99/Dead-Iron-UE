@@ -281,6 +281,12 @@ public:
 	UPROPERTY(VisibleAnywhere, Replicated, Category = "Truck")
 	FName Variant = NAME_None;
 	void HostSetVariant(FName InVariant);
+	// (15 Dec 2026, the person: "mapped to a specific instance of a vehicle so that the vehicle doesn't sound different
+	// each time but a similar vehicle could sound different") Her engine voice's own character for life
+	// (Sim/TruckSound/EngineVoice's Seed, Fix/DIEngineAudio): the host's hash of her name, which is what a saved game
+	// keeps her by (Vehicle/DITruckSaves), replicated so every machine hears the same truck. 0 until the host sets it.
+	UPROPERTY(VisibleAnywhere, Replicated, Category = "Truck")
+	int32 VoiceSeed = 0;
 	// Her variant's entry (its switches: mech, audio), or null.
 	const DeadIronV3::Variant* Pilot() const;
 	// Every pilot variant in Data/V3/pilot.json (read once).
@@ -324,6 +330,8 @@ public:
 	const TArray<FDIDrawnWheel>& Wheels() const { return Drawn; }
 	// Whether a mesh of hers is one of her wheels (the flung mud's shape of her leaves them out).
 	bool IsWheelMesh(const UPrimitiveComponent* C) const;
+	/** Wheel I's own mesh (turning and steering with it), as Wheels()[I]; nullptr if none. (The mud packed in its tread rides on it.) */
+	UStaticMeshComponent* WheelMesh(int32 I) const { return WheelMeshes.IsValidIndex(I) ? WheelMeshes[I].Get() : nullptr; }
 
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }

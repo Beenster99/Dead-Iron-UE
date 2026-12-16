@@ -79,6 +79,11 @@ struct ShiftState
 	// automatic change (not the player's clutch) holding her clutch out.
 	double Lift = 0;
 	bool Holding = false;
+	// An automatic change from one gear to the next has just put the new gear in: the clutch comes back up at the
+	// change's own quick pace (the gearbox is already turning with the road), not a pull-away's slow take-up.
+	// Over once the clutch locks up, the foot comes off or another change starts.
+	bool Rejoin = false;
+	double RejoinTime = 0;
 };
 
 // A jack under her frame rather than under an axle end (Dead Iron UE: the workshop's other jacking

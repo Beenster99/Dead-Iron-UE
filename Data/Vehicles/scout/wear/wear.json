@@ -1198,11 +1198,11 @@
    "src": "464ab14f69b5893e"
   },
   "upg_rollCage": {
-   "area_m2": 2.1939,
-   "cover": 0.246,
-   "glb": "9fb7e880726ffd15",
+   "area_m2": 2.8275,
+   "cover": 0.312,
+   "glb": "4426758925aee6d6",
    "res": 1024,
-   "src": "86bf8cf4431d0a2d"
+   "src": "3132e3e8fb3629ec"
   },
   "upg_roofLampBar": {
    "area_m2": 0.8325,
@@ -1294,13 +1294,6 @@
    "glb": "5518f97d4585c883",
    "res": 1024,
    "src": "15e05ff2038a8bfe"
-  },
-  "upg_tyrePressureKit": {
-   "area_m2": 0.0924,
-   "cover": 0.332,
-   "glb": "99a13879512a6dad",
-   "res": 256,
-   "src": "7e2a5b602db4ae1a"
   },
   "upg_wadeGauge": {
    "area_m2": 0.0403,

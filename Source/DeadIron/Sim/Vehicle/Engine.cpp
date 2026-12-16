@@ -64,7 +64,11 @@ void StepTurbo(const VehicleSpec& T, EngineState& e, double rpm, double burnt, d
 		e.Turbo = 0;
 		return;
 	}
-	const double target = std::sqrt(SteadyBoost(T, rpm, burnt));
+	// (Dead Iron UE, 15 Dec 2026) Her exhaust spins it by the fuel she burns as a share of what her cylinders can burn
+	// with no boost at all, not of what they could burn fully boosted. Before, with the turbo run down (a gear change,
+	// foot off) and her revs low, the smoke limit held her burnt fuel so low that the turbo ran down further at full
+	// throttle and never came back: the next gear faded away below about 1,300 rpm (Docs/Clutch.md).
+	const double target = std::sqrt(SteadyBoost(T, rpm, B.DeadIronSpool ? burnt : burnt / AirLimit(T, rpm, 0)));
 	const double s = e.Turbo;
 	e.Turbo = s + (target - s) * std::fmin(1.0, dt / (target > s ? B.Rise : B.Fall));
 }
@@ -724,7 +728,10 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 		target = std::fmax(e.Rpm, wheelRpm) > idle + C.ReleaseAboveIdle && t.Brake < C.BrakeOut ? 1 : 0;
 		if (target == 0) e.Locked = false;
 	}
-	const double rate = dt / C.TakeUpTime;
+	// (Shift.inl) Just changed from one gear to the next: the clutch comes up at the change's pace, then it is done.
+	ShiftState& sh = t.Shift;
+	if (sh.Rejoin && (e.Locked || throttle <= C.ThrottleOn)) sh.Rejoin = false;
+	const double rate = dt / (sh.Rejoin ? std::fmax(0.1, std::fmin(C.TakeUpTime, sh.RejoinTime)) : C.TakeUpTime);
 	e.Clutch += Clamp(target - e.Clutch, -rate * 4, rate);
 	// (D4, RunningGear.h) A plate rusted to the flywheel never lets go.
 	e.Clutch = std::fmax(e.Clutch, RunningGear::ClutchHeld(t));

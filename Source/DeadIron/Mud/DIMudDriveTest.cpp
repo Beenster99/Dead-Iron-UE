@@ -274,8 +274,10 @@ bool ADIMudDriveTest::LookCheck()
 	// (four runs gave tyre 51-63%, arch 11-16%, sill 0-10%, rim 1.5-5%): her tyres caked (a quarter at
 	// least), her arches spattered, her sill a little (what her front wheels throw low is a few lumps).
 	// Her rims: reported, not asked for: the bog reaches a rim's dish only sunk past ~40% of a wheel. Her cab:
-	// none, at most a stray pixel or two in a thousand.
-	const double Least[Areas] = {0.25, 0.0, 0.05, 0.02, 0.0, 0.0};
+	// none, at most a stray pixel or two in a thousand. (15 Dec 2026: the tyre's walls are mudded only as deep as it
+	// sank, the person's rule; sunk 2-3 cm on this ground its tread and a thin shoulder edge show: +21%, was +35% with
+	// the walls spattered right in. A seventh at least.)
+	const double Least[Areas] = {0.14, 0.0, 0.05, 0.02, 0.0, 0.0};
 	const double Most[Areas] = {1.0, 1.0, 1.0, 1.0, 1.0, 0.002};
 	int32 Seen[Areas] = {}, Mud[Areas] = {};
 	const TArray<FDIDrawnWheel>& Ws = T->Wheels();
@@ -653,6 +655,10 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 				FString Loads;
 				for (int32 I = 0; I < Wh.Num(); ++I) Loads += FString::Printf(TEXT("%s%.2f"), I ? TEXT(", ") : TEXT(""), Mud->TreadLoad(T, I));
 				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: the treads carry %s (0 clean, 1 caked)"), *Loads);
+				// (How deep each is down in the ground: its walls are mudded that far in from the shoulder.)
+				FString Sunk;
+				for (int32 I = 0; I < Wh.Num(); ++I) Sunk += FString::Printf(TEXT("%s%.1f cm (%.0f%%)"), I ? TEXT(", ") : TEXT(""), Wh[I].Sink * 100.f, Wh[I].Radius > 0.f ? 100.f * Wh[I].Sink / Wh[I].Radius : 0.f);
+				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her wheels down in the ground %s"), *Sunk);
 				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her wheels' coats so far:%s"), *WheelCovers(Mud, T));
 			}
 			const double Gone = FVector::Dist2D(T->GetActorLocation(), StartAt) / 100.0;
@@ -677,7 +683,31 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		// (Then lit, close on her near rear wheel and the panels behind and above it, from a little behind: her
 		// streaks at the end of the drive, as a player standing there sees them, mud_drive_close.png. 0.17.0.)
 		FVector CloseEye, CloseAt;
-		if (EndShots >= 1 && LookView(0, CloseEye, CloseAt))
+		// (Last, low behind her near rear wheel looking forward and up into its arch: the mud that gathers in the arch
+		// and packs its tread, mud_drive_arch.png; the person, 15 Dec 2026: "a build up of mud on the inside of the
+		// wheel arches".)
+		FVector ArchHub = FVector::ZeroVector;
+		double ArchR = 45.0;
+		{
+			double Rearmost = 1e30, Best = -1e30;
+			for (const FDIDrawnWheel& D : T->Wheels()) Rearmost = FMath::Min(Rearmost, FVector::DotProduct(D.Hub - Mid, A));
+			for (const FDIDrawnWheel& D : T->Wheels())
+			{
+				if (FVector::DotProduct(D.Hub - Mid, A) > Rearmost + 60.0) continue;
+				const double Out = FVector::DotProduct(D.Hub - Mid, Side);
+				if (Out > Best)
+				{
+					Best = Out;
+					ArchHub = D.Hub;
+					ArchR = FMath::Max(20.0, D.Radius * 100.0);
+				}
+			}
+		}
+		if (EndShots >= 2 && !ArchHub.IsZero())
+		{
+			Aim(ArchHub - A * (ArchR * 2.6) + Side * (ArchR * 0.9) + FVector(0, 0, -ArchR * 0.35), ArchHub + A * (ArchR * 0.1) + FVector(0, 0, ArchR * 1.15));
+		}
+		else if (EndShots >= 1 && LookView(0, CloseEye, CloseAt))
 			Aim(CloseEye - A * 90.f + FVector(0, 0, 30.f), CloseAt + A * 40.f);
 		else
 			Aim(Mid + Side * 520.f - A * 160.f + FVector(0, 0, 40.f), Mid - A * 120.f + FVector(0, 0, 20.f));
@@ -692,9 +722,14 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			++EndShots;
 			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_close.png"), false, false);
 		}
+		else if (In > 4.4 && EndShots == 2)
+		{
+			++EndShots;
+			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_arch.png"), false, false);
+		}
 		// Her coat read back from the GPU after she stopped (what the body picture shows).
 		if (Mud) Mud->ReadAge(T);
-		if (In < 4.0 || (Mud && Mud->ReadAge(T) > 0.5 && In < 8.0)) return;
+		if (In < 5.0 || (Mud && Mud->ReadAge(T) > 0.5 && In < 8.0)) return;
 		SetBog(false);
 		const double Litres = Mud ? FMath::Max(0.0, Mud->CoatVolume(T)) * 1000.0 : 0.0;
 		if (Mud)
@@ -737,6 +772,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			const ADIFlungMud* Drawn = TActorIterator<ADIFlungMud>(GetWorld()) ? *TActorIterator<ADIFlungMud>(GetWorld()) : nullptr;
 			const int32 OnWall = Drawn ? Drawn->Stuck().Count() : 0;
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Stuck().Describe() : TEXT("no flung mud"));
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Clumps().Describe() : TEXT("no flung mud"));
 			const int32 Least = FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveRealGround")) ? 3 : 50;
 			if (!Wall || OnWall < Least)
 			{

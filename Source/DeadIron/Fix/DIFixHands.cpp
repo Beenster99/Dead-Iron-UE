@@ -15,6 +15,7 @@
 #include "Lights/DILightProfiles.h"
 
 #include "CanvasItem.h"
+#include "Misc/ScopeExit.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -435,6 +436,14 @@ void UDIFixHands::Local(float Dt)
 	UDIKitComponent* K = Kit();
 	Inset.Reset();
 	InsetTitle.Reset();
+	const bool bHadGauge = bGauge;
+	bGauge = false;
+	ON_SCOPE_EXIT
+	{
+		// (The gauge's needle eases to the reading as the host's numbers come in: live, not in steps.)
+		if (!bGauge) GaugeShown = -1.f;
+		else GaugeShown = !bHadGauge || GaugeShown < 0.f ? GaugeTarget : FMath::FInterpTo(GaugeShown, GaugeTarget, Dt, 12.f);
+	};
 	if (!PC || !K) return;
 	if (PC->bShowMouseCursor || K->PanelOpen())
 	{
@@ -573,10 +582,25 @@ void UDIFixHands::Describe()
 		Line += V.bStopWet ? TEXT(" (wet with oil)   Hold left mouse: more oil on its pivot") : TEXT("   Hold left mouse: penetrating oil on its pivot");
 	else if (Tool == TEXT("pump"))
 	{
+		// The pump's chuck on her valve: its gauge reads the tyre live, at the reticle (DrawGauge), in her own psi.
 		const int32 W = UDIFixComponent::WheelOf(P);
-		Line += TEXT("   Hold left mouse: pump it up");
-		InsetTitle = TEXT("TYRE GAUGE");
-		if (V.Tyres.IsValidIndex(W)) Inset.Add(FString::Printf(TEXT("%.0f psi (right: 80)"), V.Tyres[W] * 80.f));
+		const DeadIronSim::VehicleSpec* Vs = F->KindFix() ? F->KindFix()->Spec.Truck : nullptr;
+		const float Road = Vs ? float(Vs->Tyre.PsiOf(1.0)) : 60.f;
+		if (V.Tyres.IsValidIndex(W))
+		{
+			const float Share = V.Tyres[W];
+			const bool bUp = DI_DOWN(Work), bDown = !bUp && DI_DOWN(AltWork);
+			bGauge = true;
+			GaugeRoad = Road;
+			GaugeTarget = Share * Road;
+			if (GaugeOn.Get() != F || GaugeWheel != W) GaugeShown = GaugeTarget;
+			GaugeOn = F;
+			GaugeWheel = W;
+			GaugeDir = bUp && Share < 0.999f ? 1 : (bDown && Share > 0.001f ? -1 : 0);
+			Line += Share >= 0.999f ? TEXT(" (at road pressure)") : (Share <= 0.001f ? TEXT(" (flat)") : TEXT(""));
+		}
+		Line += TEXT("   Hold left mouse: pump it up   Hold right mouse: let it down");
+		InsetTitle = TEXT("TYRE");
 		// (Its tread, as you'd see it crouched by it: Sim/Bench/Tyres.h. A worn one wants the shed's tyre changer.)
 		if (V.Treads.IsValidIndex(W))
 			Inset.Add(FString::Printf(TEXT("Tread: %hs (%.0f%% worn)%s"), DeadIronBench::Tyres::Words(V.Treads[W]), V.Treads[W] * 100.f,
@@ -830,6 +854,24 @@ void UDIFixHands::Use(float Dt)
 		ServerOilStop(F);
 		Say(DeadIronSim::EShot::Squirt, 1.f);
 	}
+	else if (Tool == TEXT("pump") && !bHeld && DI_DOWN(AltWork) && UDIFixComponent::WheelOf(P) >= 0)
+	{
+		// The chuck's release button held: the tyre's air hisses out past the valve core.
+		const int32 W = UDIFixComponent::WheelOf(P);
+		const bool bAir = V.Tyres.IsValidIndex(W) && V.Tyres[W] > 0.001f;
+		HissFor -= Dt;
+		if (bAir && HissFor <= 0.f)
+		{
+			Say(DeadIronSim::EShot::SpitAir, 0.8f);
+			HissFor = 0.3f;
+		}
+		LetClock += Dt;
+		if (LetClock >= 0.1f)
+		{
+			if (bAir) ServerDeflate(F, W, LetClock);
+			LetClock = 0.f;
+		}
+	}
 	else if (Tool == TEXT("pump") && bHeld)
 	{
 		// A stroke of the foot pump, trodden at a steady beat: air pushed through the barrel and the valve.
@@ -840,7 +882,8 @@ void UDIFixHands::Use(float Dt)
 			StrokeFor = 0.7f;
 		}
 		SendClock += Dt;
-		if (SendClock >= 0.25f)
+		// (Every tenth of a second, so the gauge at the reticle moves as you tread.)
+		if (SendClock >= 0.1f)
 		{
 			ServerInflate(F, UDIFixComponent::WheelOf(P), SendClock);
 			SendClock = 0.f;
@@ -851,7 +894,9 @@ void UDIFixHands::Use(float Dt)
 void UDIFixHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
-	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC() || Inset.Num() == 0) return;
+	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
+	if (bGauge) DrawGauge(Canvas);
+	if (Inset.Num() == 0) return;
 	UFont* Font = FDIStyle::Font(EDIFace::Label);
 	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	if (!Font || !Small) return;
@@ -877,6 +922,61 @@ void UDIFixHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 		Canvas->StrLen(Font, L, Wi, Hi);
 		Ly += Hi + 4.f;
 	}
+}
+
+void UDIFixHands::DrawGauge(UCanvas* Canvas)
+{
+	// The foot pump's pressure gauge drawn round the reticle (the person, 15 Dec 2026: "The reading on the
+	// reticle shows you in real time what the pressure is"): a dial ring from its bottom left, round over the
+	// top, to its bottom right, filled to the tyre's psi, a tick every 10 psi and a long green one at her road
+	// pressure; under it the reading, and which way it is going.
+	UFont* Big = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
+	if (!Big || !Small || GaugeRoad <= 0.f) return;
+	const float S = FMath::Max(Canvas->ClipY / 1080.f, 0.5f);
+	const FVector2D C(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f);
+	const float Rr = 34.f * S;
+	const float Top = FMath::Max(10.f, FMath::CeilToFloat(GaugeRoad * 1.25f / 10.f) * 10.f);
+	const float Psi = FMath::Max(GaugeShown, 0.f);
+	// (0 at the bottom left, 225 deg, to Top at the bottom right, -45 deg; screen y is down.)
+	auto At = [&](float Value, float Radius)
+	{
+		const float Ang = FMath::DegreesToRadians(225.f - 270.f * FMath::Clamp(Value / Top, 0.f, 1.f));
+		return C + FVector2D(FMath::Cos(Ang), -FMath::Sin(Ang)) * Radius;
+	};
+	auto Line = [&](const FVector2D& A, const FVector2D& B, const FLinearColor& Col, float Thick)
+	{
+		FCanvasLineItem L(A, B);
+		L.SetColor(Col);
+		L.LineThickness = Thick;
+		L.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(L);
+	};
+	const int32 Segs = 48;
+	const FLinearColor Dim(0.02f, 0.02f, 0.02f, 0.55f), Fill(1.f, 0.72f, 0.25f, 0.95f), Soft(0.95f, 0.35f, 0.2f, 0.95f);
+	const bool bLow = Psi < GaugeRoad * 0.5f;
+	for (int32 i = 0; i < Segs; i++)
+	{
+		const float V0 = Top * i / Segs, V1 = Top * (i + 1) / Segs;
+		Line(At(V0, Rr), At(V1, Rr), Dim, 6.f * S);
+		if (Psi > V0) Line(At(V0, Rr), At(FMath::Min(V1, Psi), Rr), bLow ? Soft : Fill, 3.f * S);
+	}
+	for (float T = 0.f; T <= Top + 0.01f; T += 10.f) Line(At(T, Rr + 4.f * S), At(T, Rr + 9.f * S), FLinearColor(0.9f, 0.88f, 0.8f, 0.8f), 1.5f * S);
+	Line(At(GaugeRoad, Rr - 6.f * S), At(GaugeRoad, Rr + 12.f * S), FLinearColor(0.35f, 0.95f, 0.4f, 0.95f), 2.5f * S);
+	// The reading, and what is happening.
+	const FString Reading = FString::Printf(TEXT("%.1f psi"), Psi);
+	float Wr = 0, Hr = 0, Ws = 0, Hs = 0;
+	Canvas->StrLen(Big, Reading, Wr, Hr);
+	const FString Under = FString::Printf(TEXT("road %.0f psi%s"), GaugeRoad, GaugeDir > 0 ? TEXT("  - pumping up") : (GaugeDir < 0 ? TEXT("  - letting down") : TEXT("")));
+	Canvas->StrLen(Small, Under, Ws, Hs);
+	const float Y = C.Y + Rr + 14.f * S;
+	FCanvasTileItem Back(FVector2D(C.X - FMath::Max(Wr, Ws) * 0.5f - 8.f, Y - 3.f), FVector2D(FMath::Max(Wr, Ws) + 16.f, Hr + Hs + 8.f), FLinearColor(0.02f, 0.02f, 0.02f, 0.6f));
+	Back.BlendMode = SE_BLEND_Translucent;
+	Canvas->DrawItem(Back);
+	Canvas->SetDrawColor(bLow ? FColor(255, 140, 100) : FColor(255, 235, 190));
+	Canvas->DrawText(Big, Reading, C.X - Wr * 0.5f, Y);
+	Canvas->SetDrawColor(FColor(200, 190, 150));
+	Canvas->DrawText(Small, Under, C.X - Ws * 0.5f, Y + Hr + 2.f);
 }
 
 // ---- host ----
@@ -1109,6 +1209,14 @@ void UDIFixHands::ServerInflate_Implementation(UDIFixComponent* F, int32 Wheel, 
 	if (!K || K->InHand() != TEXT("pump") || !HostNearTo(F, P)) return;
 	// (The compressor's air line: four times as fast near it. Upgrades/, Docs/Upgrades.md.)
 	F->HostInflate(Wheel, FMath::Clamp(Seconds, 0.f, 0.4f) * UDIUpgradeSubsystem::Boost(this, TEXT("tyrePump"), F->GetOwner()->GetActorLocation()));
+}
+
+void UDIFixHands::ServerDeflate_Implementation(UDIFixComponent* F, int32 Wheel, float Seconds)
+{
+	const UDIKitComponent* K = Kit();
+	const EDIServicePoint P = EDIServicePoint(int32(EDIServicePoint::Tyre0) + FMath::Clamp(Wheel, 0, 5));
+	if (!K || K->InHand() != TEXT("pump") || !HostNearTo(F, P)) return;
+	F->HostDeflate(Wheel, FMath::Clamp(Seconds, 0.f, 0.4f));
 }
 
 void UDIFixHands::ServerTestReport_Implementation(int32 Round, const FString& Found)

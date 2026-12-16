@@ -309,14 +309,6 @@
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 8 cm over the old one)."
   },
   {
-   "part": "upg_tyrePressureKit",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (3 cm lower)."
-  },
-  {
    "part": "upg_tiltGauge",
    "fields": [
     "bounds",
@@ -1613,6 +1605,57 @@
     "outline"
    ],
    "why": "The person, 15 Dec 2026: \"the rear worklamps on the scout should be mounted on the roof facing rearwards not half way through the spare wheel\". The two square lamps now stand on foot plates bolted to the roof's back edge (behind the rear hoop, inboard of the amber beacons), facing back and tipped 30 degrees down; its pivot, fixings and beams moved with them."
+  },
+  {
+   "part": "upg_rollCage",
+   "fields": [
+    "bolts",
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 15 Dec 2026: \"the roll cage for the scout should not have a cross brace at the back of the vehicle, this should be behind the driver and passenger\". A main hoop now stands across the cab just behind the front seats' backs (z -0.79) on two more bolted foot plates, the cross brace in it; the rear hoop is open."
+  },
+  {
+   "part": "upg_longRangeWireless",
+   "fields": [
+    "bolts"
+   ],
+   "why": "The person, 15 Dec 2026: \"the bolts for the long rand antenna on the scout should be on the antenna base - not on the actual aeriel\". Its fixings were left at the old raised roof's height (raise_cab.py, #271) when it came down with the roof; now on its base, on the roof."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bolts"
+   ],
+   "why": "The person, 15 Dec 2026: \"the bolts for the long rand antenna on the scout should be on the antenna base - not on the actual aeriel\". Its fixings were left at the old raised roof's height (raise_cab.py, #271) when it came down with the roof; now on its foot plate, on the roof."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bolts"
+   ],
+   "why": "The person, 15 Dec 2026: \"the bolts for the long rand antenna on the scout should be on the antenna base - not on the actual aeriel\". Its fixings were left at the old raised roof's height (raise_cab.py, #271) when it came down with the roof; now on their foot plates, on the roof."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bolts"
+   ],
+   "why": "The person, 15 Dec 2026: \"the bolts for the long rand antenna on the scout should be on the antenna base - not on the actual aeriel\". Its fixings were left at the old raised roof's height (raise_cab.py, #271) when it came down with the roof; now on its clamp feet, on the roof."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bolts"
+   ],
+   "why": "The person, 15 Dec 2026: \"the bolts for the long rand antenna on the scout should be on the antenna base - not on the actual aeriel\". Its fixings were left at the old raised roof's height (raise_cab.py, #271) when it came down with the roof; now on its roof plate, on the roof."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bolts"
+   ],
+   "why": "The person, 15 Dec 2026: \"the bolts for the long rand antenna on the scout should be on the antenna base - not on the actual aeriel\". Its fixings were left at the old raised roof's height (raise_cab.py, #271) when it came down with the roof; now on its clamp feet, on the roof."
   }
  ],
  "addSurfaces": [

@@ -25,7 +25,7 @@ struct FWords
 const std::map<std::string, FWords>& Table()
 {
 	static const std::map<std::string, FWords> T = {
-		{"air.on", {EHow::Flag, "an air supply on her (for air horns and the tyre pressure kit)", "", "", 1}},
+		{"air.on", {EHow::Flag, "an air supply on her (for air horns)", "", "", 1}},
 		{"blade.on", {EHow::Flag, "a dozer blade, let down from her cab", "", "", 1}},
 		{"blade.ahead", {EHow::Hide, "", "", "", 1}},
 		{"blade.drop", {EHow::Hide, "", "", "", 1}},

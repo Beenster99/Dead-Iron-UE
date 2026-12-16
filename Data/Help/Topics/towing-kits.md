@@ -7,7 +7,7 @@ keys:
 keywords: underlift, under lift, spec lift, wrecker, tow truck, suspended tow, lift its front, winch bar, tow bar, a-frame, towing a car, towing a truck, tow pack, tow bracket, drawbar, heavy drawbar, rating, too heavy for its drawbar, too heavy for its underlift, trailer brakes, air brakes, air line, ballast, ballast blocks, weight, traction, pull, drover, wayfarer, colossus
 covers: Docs/Haul.md
 ---
-Towing kits from the Vehicle upgrades chapter of the parts book ([[vehicle-upgrades]]). Bolt them on like
+Towing kits from the parts book (each vehicle's chapter ends with the upgrades that fit it) ([[vehicle-upgrades]]). Bolt them on like
 any part.
 
 ## Towing a truck by its front

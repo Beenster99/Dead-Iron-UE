@@ -3,11 +3,12 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: crane, loading crane, boom up, boom down, luff, Drover crane, Surveyor III, Surveyor jib, crane holder, legs buttons, side lockers, locker doors, spare wheel, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, aim the searchlight, beacons, amber beacons, flashing lights, rotating beacon, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
+keywords: crane, loading crane, boom up, boom down, luff, Drover crane, Surveyor III, Surveyor jib, crane holder, legs buttons, side lockers, locker doors, spare wheel, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, let tyres down, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, aim the searchlight, beacons, amber beacons, flashing lights, rotating beacon, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
 keys: Up, Down, Left, Right, Page Up, Page Down, Wheel, Left mouse, RT, LT, LB, F2, View
 covers: Docs/VehicleUpgrades.md
 ---
-A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
+A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself: each
+vehicle's chapter ends with **Upgrades to fit it**, only what that vehicle takes, shown on it. It
 changes what that truck can do for as long as it is on it, and it does nothing on the shelf. Nothing
 on sale is only for looks.
 
@@ -129,9 +130,8 @@ The game carries on behind it. **F2** again, **B** or **Esc** shuts it.
 | **Flood lamps** | £80 | Front bumper, on top | Two wide beams that light the verges and ditches close in, on its lamps switch. One set of bumper lamps at a time: spot or flood. |
 | **Roof lamp bar** | £210 | Roof, front edge | Two long-range lamps and a wide one at each end turned out. The farthest and widest light, and the hungriest on its batteries. |
 | **Rear work lamps** | £70 | Chassis rear | Light the ground behind it for hitching and winching. On its work lamps switch where its cab has one, otherwise on its lamps switch. |
-| **Onboard compressor** | £260 | Front of its bed or load space | Air for air horns and a tyre pressure kit away from the shed. Takes a little of its engine's power while it runs. |
+| **Onboard compressor** | £260 | Front of its bed or load space | Air for air horns away from the shed. Takes a little of its engine's power while it runs. |
 | **Air horns** | £75 | Roof | Twice as loud as its own horn and lower. Needs the onboard compressor and its engine running. |
-| **Tyre pressure kit** | £340 | Its cab's console (trucks without their own) | A valve by the wheel: DOWN lets its tyres down for soft ground, UP pumps them back for the road. Needs the onboard compressor; pumping up needs its engine running. |
 | **Tilt gauge** | £45 | Its cab's console | How far it leans across a slope, either way. The red ends are where most trucks go over. Needs no power. |
 | **Oil temperature gauge** | £40 | Its cab's console | Its oil's heat. It runs above its water when it works hard, and warns of trouble before its water gauge does. |
 | **Wading depth gauge** | £55 | Its cab's console | How deep the water is at its deepest wheel, 0 to 2 m, so you know how near its air intake it is in a ford. |
@@ -165,10 +165,9 @@ Lamps you add come on with its own: switch on its master and its lamps. They dra
 its headlamps, so with its engine off they flatten it sooner. Rear work lamps have a switch of their own
 in the cabs that have a work lamps switch; in the rest they come on with its lamps.
 
-Air horns and the tyre pressure kit work off the onboard compressor. Without one on it they bolt on but
-do nothing, and pointing at them says *needs an onboard compressor on it to work*. The tyre pressure
-kit's valve sits on its cab console and works like the valve the big trucks come with: hold left click
-on its lever and drag it forward for DOWN or back for UP, and leave it in the middle to hold.
+Air horns work off the onboard compressor. Without one on it they bolt on but do nothing, and pointing
+at them says *needs an onboard compressor on it to work*. Tyre pressures are not an upgrade: let its
+tyres down and pump them back up at each valve with the foot pump ([[fix-at-her]]).
 
 Sometimes there is no room for an upgrade on a truck: its own parts are in the way wherever it could
 go. The line at the bottom says *no room for it on its front bumper* or similar.

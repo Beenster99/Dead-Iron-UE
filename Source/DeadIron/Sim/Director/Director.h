@@ -5,8 +5,10 @@
 // from its pool. Here the pool is Sites.h's and the director keeps dealing as the game goes on:
 //   - Board: cards for the shed's noticeboard, a few up at once, a new one some time after one goes;
 //   - CB:    call-ins on the radio, one every while, the caller somewhere out on the estate;
-//   - Chance: something on the way, dealt out ahead of where the team is and posted only when someone
-//            comes upon it (Encounter); gone again if nobody does.
+//   - Chance: a call to a cab out on the estate (the person, 2026-12-15: "they should be a CB radio into the
+//            cab with the dispatcher giving instructions"): Despatch passes on a job near someone driving,
+//            its wedge from where their truck is. Dealt only for someone in a cab away from the yard, and
+//            rarely. (It was a truck stood by the way to be come upon, until 15 Dec 2026.)
 // Each deal says the contract type (a row of Data/Contracts/types.json), the place, the caller's truck
 // (her kind, the condition the fixing deals her, the recovery job she is) and its own luck (the stream
 // its call-in's words and skew come from). The Unreal side (Source/DeadIron/Director) stands her truck,
@@ -98,15 +100,12 @@ struct TypeRule
 
 struct DealTuning
 {
-	int Open[int(Source::Count)] = {3, 2, 2};       // at most this many of each live at once
-	double Every[int(Source::Count)] = {300, 480, 240};   // seconds of play between new ones (times 0.6..1.4)
+	int Open[int(Source::Count)] = {3, 2, 1};       // at most this many of each live at once
+	double Every[int(Source::Count)] = {300, 480, 1500};   // seconds of play between new ones (times 0.6..1.4)
 	double FirstCB = 180;           // the first call-in this long after the game starts
 	double Apart = 300;             // live deals at least this far apart
 	double PlayerClear = 250;       // board and CB deals not this near anyone
-	double ChanceNear[2] = {350, 900};   // chance deals this far from the player they are dealt for
-	double ComeUpon = 80;           // a chance deal is come upon this near
-	double ChanceGone = 1500;       // ... and goes, if nobody came, once everyone is this far
-	double ChanceLife = 600;        // ... and it has stood this long
+	double ChanceNear[2] = {400, 1200};   // a cab's call-in is this far from the cab it is called to
 	double TierFar[5] = {1800, 3000, 4500, 6500, 9000};   // the farthest from the yard, by tier
 	int Recent = 12;                // a place isn't dealt again until this many others have been
 	double CBFar = 1;               // the CB's call-ins reach this times a tier's reach (the shed's base CB)
@@ -133,12 +132,13 @@ struct Deal
 	int Site = -1;           // into the pool
 	std::string Kind, Condition, Job;
 	std::string Lie;         // a wreck's lie (LieRule), "" for any other
-	// Where the call-in's wedge is from: the yard, or the cab it was taken in out on the estate (HeardFrom).
+	// Where the call-in's wedge is from: the yard, or the cab it was taken in out on the estate (HeardFrom),
+	// or (Chance) the cab it was called to.
 	bool bHeardAway = false;
 	double FromX = 0, FromZ = 0;
 	double Dealt = 0;        // seconds of play
 	uint32_t Luck = 0;       // its own stream's seed
-	int Contract = 0;        // the contract's id once posted (a chance deal waits to be come upon)
+	int Contract = 0;        // the contract's id once posted
 	std::string Variant;     // (L1) the type's harder form dealt (TypeRule::Variants), "" for the plain job
 	std::string For;         // who asked for it ("standing:3": a run of standing work), "" the director's own
 	bool bEnded = false;
@@ -156,20 +156,17 @@ public:
 	uint32_t Seed() const { return GameSeed; }
 
 	// Host, every few seconds: deals what is due and returns the new deals (their Contract still 0), for
-	// the game to stand and (but for chance) post. Players: where everyone is. TierOpen: the board's tier.
-	std::vector<Deal> Step(double Now, const std::vector<Point>& Players, int TierOpen);
-	// Chance deals not yet posted that someone is now within ComeUpon of (their numbers).
-	std::vector<int> ComeUpon(const std::vector<Point>& Players) const;
-	// Chance deals nobody came to that should go now (their numbers; the game removes the trucks and
-	// calls Ended).
-	std::vector<int> Stale(double Now, const std::vector<Point>& Players) const;
+	// the game to stand and post. Players: where everyone is. TierOpen: the board's tier. Cabs: where
+	// those in a truck's cab away from the yard are (a cab's call-in is dealt only for one of them; null:
+	// Players).
+	std::vector<Deal> Step(double Now, const std::vector<Point>& Players, int TierOpen, const std::vector<Point>* Cabs = nullptr);
 
 	void Posted(int N, int ContractId);
 	// A call-in taken in a cab out on the estate: its wedges are given from there from now on.
 	void HeardFrom(int N, Point At);
 	// Where a deal's call-in wedges are from (the yard, or where it was taken).
 	Point FromOf(const Deal& D) const { return D.bHeardAway ? Point{D.FromX, D.FromZ} : YardAt; }
-	// Its contract is over (done, expired, lost, withdrawn), or a chance deal went unseen.
+	// Its contract is over (done, expired, lost, withdrawn), or it was never posted.
 	void Ended(int N, double Now);
 
 	const std::vector<Deal>& All() const { return Deals; }
@@ -197,7 +194,8 @@ public:
 	bool Restore(const std::string& Text);
 
 	// The deal it would make now for a source (the tests, and the hands-off run's own call-in): Type ""
-	// picks one as Step does. False if nothing fits.
+	// picks one as Step does. False if nothing fits. For a cab's call-in (Chance), Players are the cabs:
+	// one is picked, and the deal's wedges are from there (bHeardAway).
 	// Variant: "" deal one as Step does, "-" the plain job, else that variant. For: Deal::For.
 	bool DealNow(Source From, double Now, const std::vector<Point>& Players, int TierOpen, const std::string& Type, Deal& Out,
 		const std::string& Variant = std::string(), const std::string& For = std::string());
@@ -228,7 +226,7 @@ private:
 	bool Can(const std::vector<std::string>& Needs) const { return FleetCan && FleetCan(Needs); }
 	// The variant to deal for a rule ("" the plain job), from its own stream.
 	std::string PickVariant(const TypeRule& R, int TierOpen, uint32_t Luck) const;
-	bool PickSite(const TypeRule& R, Source From, const std::vector<Point>& Players, Stream& Luck, int& Out) const;
+	bool PickSite(const TypeRule& R, Source From, const std::vector<Point>& Players, Stream& Luck, int& Out, Point* ForCab = nullptr) const;
 	bool Fits(const Site& S, const TypeRule& R, Source From, const std::vector<Point>& Players) const;
 	void Prune(double Now);
 };

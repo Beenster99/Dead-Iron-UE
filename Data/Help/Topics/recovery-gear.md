@@ -7,7 +7,7 @@ keywords: recovery gear, winch upgrade, rear winch, second winch, two winches, w
 covers: Docs/VehicleUpgrades.md
 ---
 Recovery gear is a set of vehicle upgrades ([[vehicle-upgrades]]) for getting trucks out of trouble and
-keeping your own in one piece. Buy them from the parts book's Vehicle upgrades chapter ([[shop]]) and bolt
+keeping your own in one piece. Buy them from the parts book (each vehicle's chapter ends with the upgrades that fit it) ([[shop]]) and bolt
 them on like any part. Each truck takes the ones its fitting points allow.
 
 ## Winches

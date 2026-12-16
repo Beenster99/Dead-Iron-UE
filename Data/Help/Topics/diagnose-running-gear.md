@@ -16,7 +16,7 @@ It runs, but something is wrong on the move. Walk round it first: look at each c
 - Walk round it: one tyre is squashed flat.
 
 **Fix**
-1. Take the **foot pump** (7) to that tyre and hold **Left mouse** until it's up.
+1. Take the **foot pump** (7) to that tyre's valve and hold **Left mouse** until its gauge (round the dot) reaches the green mark, its road pressure.
 
 ## Perished tyre
 

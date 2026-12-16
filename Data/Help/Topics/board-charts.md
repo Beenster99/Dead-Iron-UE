@@ -1687,7 +1687,7 @@ Q: Pull its lighting plug out and look at its pins.
 
 ## Its air kit is weak
 
-The air horns are weak and the tyre pressure kit won't pump up.
+The air horns are weak and slow to blow.
 
 | Suspect | What the part does | How to fix |
 |---|---|---|

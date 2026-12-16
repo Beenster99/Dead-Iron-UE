@@ -80,6 +80,8 @@ private:
 	int32 GoodFrames = 0;       // frames in a row under the settle limit
 	double AllReadySince = -1.0;
 	uint32 MostPsos = 0;        // the most PSOs seen waiting this time (for the bar)
+	uint32 LastPsos = MAX_uint32; // last tick's count, and when it last came down (a stuck count is let go)
+	double PsosFellAt = 0.0;
 	int32 MostTextures = 0;
 	float Shown = 0.f;          // the bar never goes backwards
 

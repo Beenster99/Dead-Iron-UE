@@ -20,7 +20,7 @@ A part missing from it counts too: its engine or a heavy gearbox gone is a crane
 ## Making a report
 
 1. Find it and look it over.
-2. In the order book under the shed's noticeboard ([[noticeboard]]), open the **Reports** page. Every truck in trouble the team has found is there.
+2. In the parts book by the shed's noticeboard ([[noticeboard]]), pick **REPORTS** on its contents page. Every truck in trouble the team has found is there.
 3. Pick the class you judge it. The board then says what that class needs brought out, for everyone to see.
 
 - **Not sure yet** takes your report back. Anyone in the team can change it.

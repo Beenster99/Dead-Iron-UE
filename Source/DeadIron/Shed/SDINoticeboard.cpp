@@ -30,12 +30,15 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	UDIShedSubsystem* ShedNow = Hands.IsValid() ? UDIShedSubsystem::Get(Hands.Get()) : nullptr;
 	const bool bBook = InArgs._Book;
 	const bool bHasBook = ShedNow && ShedNow->Books().Num() > 0;
-	const bool bWantContracts = !bBook, bWantRest = bBook || !bHasBook;
+	// (15 Dec 2026: the board is contracts only in every level; the rest open from the parts book.)
+	(void)bHasBook;
+	const bool bWantContracts = !bBook, bWantRest = bBook;
 	TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
 	int32 TabCount = 0;
 	FName FirstPage;
 	auto AddTab = [this, &Tabs, &TabCount, &FirstPage](FName Id, const FText& Title) {
 		TSharedRef<SButton> B = SNew(SButton)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ButtonColorAndOpacity_Lambda([this, Id]() -> FSlateColor { return FSlateColor(Shown == Id ? DIBoardPages::Paper : FLinearColor(0.78f, 0.74f, 0.66f)); })
 			.ContentPadding(FMargin(16.f, 6.f))
 			.OnClicked(this, &SDINoticeboard::Show, Id)
@@ -56,10 +59,10 @@ void SDINoticeboard::Construct(const FArguments& InArgs)
 	}
 	// (With one page there is no row of tabs; the button still takes the focus for a pad.)
 	const FName Opening = !InArgs._Page.IsNone() ? InArgs._Page : FirstPage;
-	const FString Heading = bBook ? TEXT("THE ORDER BOOK") : TEXT("THE NOTICEBOARD");
+	const FString Heading = bBook ? TEXT("THE PARTS BOOK: SHED AND REPORTS") : TEXT("THE NOTICEBOARD");
 
 	TSharedRef<SButton> CloseButton = SNew(SButton)
-		.ButtonColorAndOpacity(DIBoardPages::Paper)
+		.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 		.HAlign(HAlign_Center)
 		.ContentPadding(FMargin(14.f, 6.f))
 		.OnClicked(this, &SDINoticeboard::Close)
@@ -128,7 +131,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 		List->AddSlot().AutoHeight().Padding(0.f, 4.f)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(DIBoardPages::Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(14.f, 8.f))
 			.OnClicked(this, &SDINoticeboard::Choose, Kind)
 			[
@@ -151,7 +154,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 			List->AddSlot().AutoHeight().Padding(28.f, 0.f, 0.f, 6.f)
 			[
 				SNew(SButton)
-				.ButtonColorAndOpacity(DIBoardPages::Paper)
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(14.f, 5.f))
 				.OnClicked(this, &SDINoticeboard::ChooseUsed, Kind)
 				[

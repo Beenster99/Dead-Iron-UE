@@ -5,6 +5,9 @@
 #include "Engine/Font.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
 #include "Game/DISettings.h"
 #include "Fonts/CompositeFont.h"
 #include "ImageUtils.h"
@@ -176,19 +179,40 @@ FSlateBrush FDIStyle::Brush(EDISurface Surface, const FLinearColor& Tint)
 	return B;
 }
 
+static void DIStyleLoadSound(int32 I)
+{
+	FLoaded& L = Loaded();
+	if (L.bSoundTried[I]) return;
+	L.bSoundTried[I] = true;
+	const EDIMenuSound Sound = EDIMenuSound(I);
+	if (!ReadWav(FDIStyle::Dir() / TEXT("Sounds") / SoundFile(Sound), L.Pcm[I]))
+	{
+		UE_LOG(LogDIStyle, Warning, TEXT("[DeadIron] style: the menu sound %s won't load"), SoundFile(Sound));
+	}
+}
+
+void FDIStyle::Warm()
+{
+	// Everything the menus read from disk on first use, read now, behind the loading screen (Docs/Loading.md):
+	// the 2K plate and card scans decoded, the click sounds read, and each face's file opened and its common
+	// letters measured at the menus' sizes. Otherwise the first page, the first hover and the first click each
+	// stalled a frame or more.
+	for (int32 I = 0; I < int32(EDISurface::Count); ++I) Texture(EDISurface(I));
+	for (int32 I = 0; I < int32(EDIMenuSound::Count); ++I) DIStyleLoadSound(I);
+	if (!FSlateApplication::IsInitialized()) return;
+	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	static const FString Letters = TEXT("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"()-+/%\u00a3&");
+	for (int32 F = 0; F < int32(EDIFace::Count); ++F)
+		for (const int32 Size : {11, 14, 16, 19, 22, 28, 40, 57})
+			Measure->Measure(Letters, Info(EDIFace(F), Size));
+}
+
 void FDIStyle::Play(UWorld* World, EDIMenuSound Sound)
 {
 	const int32 I = int32(Sound);
 	if (!World || I < 0 || I >= int32(EDIMenuSound::Count)) return;
 	FLoaded& L = Loaded();
-	if (!L.bSoundTried[I])
-	{
-		L.bSoundTried[I] = true;
-		if (!ReadWav(Dir() / TEXT("Sounds") / SoundFile(Sound), L.Pcm[I]))
-		{
-			UE_LOG(LogDIStyle, Warning, TEXT("[DeadIron] style: the menu sound %s won't load"), SoundFile(Sound));
-		}
-	}
+	DIStyleLoadSound(I);
 	if (L.Pcm[I].Num() == 0) return;
 	// (Not the same sound twice inside 40 ms: a mouse swept over the rows ticks, it doesn't buzz.)
 	const double Now = FPlatformTime::Seconds();

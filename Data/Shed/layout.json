@@ -507,20 +507,6 @@
      ]
     },
     {
-     "label": "order book",
-     "prop": "order_book",
-     "at": [
-      1157,
-      1375
-     ],
-     "yaw": 90,
-     "z": 98,
-     "collide": "box",
-     "tags": [
-      "DIOrderBook"
-     ]
-    },
-    {
      "label": "fault board",
      "prop": "fault_board",
      "at": [

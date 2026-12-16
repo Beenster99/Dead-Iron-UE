@@ -40,6 +40,8 @@ constexpr double GrindEvery = 0.45;
 // The player's pedal: the plate starts to bite at this much of its travel up from the floor, and is fully in at the top.
 constexpr double PedalBiteFrom = 0.65, PedalBiteTo = 0.3;
 constexpr double PedalFollow = 0.04;   // s: the plate follows the foot
+// (15 Dec 2026) A change up, foot down, takes this share of the truck's ShiftTime (a change down the whole of it).
+constexpr double UpPace = 0.6;
 } // namespace ShiftDetail
 
 double GearInputRpm(const VehicleSpec& T, const TruckState& t, int Gear)
@@ -121,12 +123,20 @@ void StepShift(const VehicleSpec& T, TruckState& t, double dt)
 	}
 	// (The lever moved again before the new gear went in: aim for where it is now. After, a fresh change.)
 	s.At += dt;
+	s.Rejoin = false;
 	const bool Either = s.From == 0 || Want == 0;
-	const double D = G.ShiftTime * (Either ? 0.5 : 1.0);
+	// (A change up while pulling is made briskly, as a driver does to keep the truck's way on a climb: the revs only have
+	// to fall, and on a crash box a double-declutch lets the engine slow the shafts. A change down, which needs the revs
+	// raised, takes the truck's full time.)
+	const double Pace = s.From > 0 && Want > s.From ? UpPace : 1.0;
+	const double D = G.ShiftTime * (Either ? 0.5 : 1.0) * Pace;
 	const double OutEnd = s.From == 0 ? 0.0 : 0.25 * D;
 	double InAt = Want == 0 ? OutEnd : s.From == 0 ? 0.35 * D : 0.75 * D;
-	if (!G.Synchro && s.From != 0 && Want != 0) InAt = std::fmax(InAt, OutEnd + G.NoSynchroWait * G.ShiftTime);
+	if (!G.Synchro && s.From != 0 && Want != 0) InAt = std::fmax(InAt, OutEnd + G.NoSynchroWait * G.ShiftTime * Pace);
 	const double End = Want == 0 ? InAt : InAt + 0.25 * D;
+	// (A change from one gear to the next: once the new gear is in, the clutch comes up over the change's own last
+	// part, as a driver's foot does with the truck already rolling, not over a pull-away's slow take-up; Docs/Clutch.md.)
+	const bool Between = s.From != 0 && Want != 0;
 	if (s.At < OutEnd)
 	{
 		// Clutch going down, her foot coming off.
@@ -153,6 +163,11 @@ void StepShift(const VehicleSpec& T, TruckState& t, double dt)
 			return;
 		}
 		GoIn(Want);
+		if (Between)
+		{
+			s.Rejoin = true;
+			s.RejoinTime = End - InAt;
+		}
 		if (s.At < End)
 		{
 			// Into gear; the clutch comes up (StepClutch's own take-up) as her foot goes back down.

@@ -6,7 +6,7 @@
   {"id": "crane-trouble", "title": "Her crane drops or won't lift", "say": "The boom creeps down under a load, or the crane won't lift what it should.", "order": 520, "needs": ["upgrade:loadingCrane|heavyCrane|partsDavit|surveyorJib|longBoom|twinBoom|aFrame"]},
   {"id": "coupling-clunk", "title": "A clunk at the coupling", "say": "A clunk from the trailer's coupling at every pull away and stop.", "order": 530, "needs": ["trailer"]},
   {"id": "trailer-lamps-dead", "title": "Her lamps don't light", "say": "The trailer's lamps stay dark whatever her tug's switches do.", "order": 531, "needs": ["trailer"]},
-  {"id": "air-kit-weak", "title": "Her air kit is weak", "say": "The air horns are weak and the tyre pressure kit won't pump up.", "order": 540, "needs": ["upgrade:compressor"]},
+  {"id": "air-kit-weak", "title": "Her air kit is weak", "say": "The air horns are weak and slow to blow.", "order": 540, "needs": ["upgrade:compressor"]},
   {"id": "kit-lamps-dead", "title": "Her added lamps are dark", "say": "Lamps bolted on as an upgrade stay dark, though her own lamps work.", "order": 541, "needs": ["upgrade:spotLamps|floodLamps|roofLampBar|workLamps|searchlight|spotlightRing"]}
  ],
  "checks": [

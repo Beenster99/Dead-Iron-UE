@@ -197,6 +197,7 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 	// (Always told, even when it's the default kind: the client builds her on it, OnRep_Kind.)
 	DOREPLIFETIME_CONDITION_NOTIFY(ADITruck, Kind, COND_InitialOnly, REPNOTIFY_Always);
 	DOREPLIFETIME(ADITruck, Variant);
+	DOREPLIFETIME(ADITruck, VoiceSeed);
 	DOREPLIFETIME(ADITruck, Snap);
 	DOREPLIFETIME(ADITruck, Riders);
 }
@@ -1320,7 +1321,7 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		{
 			// The rubber's shader reads these (custom primitive data 0-9, Tools/ue_build_vehicle_materials.py).
 			const double Defl = TyreFlat + TyreSag;
-			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0);
+			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0, DeadIronLook::SectionOf(Radius, HalfWidth * 2.0));
 			const FVector Axle = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(1, 0, 0).Rotated(Turn))).GetSafeNormal();
 			UStaticMeshComponent* Wm = WheelMeshes[i];
 			Wm->SetCustomPrimitiveDataVector4(0, FVector4(Down.X, Down.Y, Down.Z, Radius * 100.0));

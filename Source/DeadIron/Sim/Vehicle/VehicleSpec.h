@@ -88,7 +88,9 @@ struct VehicleSpec
 		// (Dead Iron UE, vehicle upgrades: her torque curve scaled by this; 1 as she comes. A pump tune or
 		// a turbo kit raises it. Her radiator stays sized for her own curve, so she runs hotter.)
 		double Power = 1;
-		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; } Turbo;
+		// (DeadIronSpool: Dead Iron's own spool-up, which ran the turbo down at low revs and full throttle; only the
+		// trace tests against Dead Iron set it, see StepTurbo.)
+		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; bool DeadIronSpool = false; } Turbo;
 		struct { double Torque = 0, FreeRpm = 0, FireRpm = 0, FireTime = 0; } Starter;
 		struct { double WarmTime = 1, MissCold = 0, CoolTime = 1; } FirstStart;
 		struct { double DragLess = 0, FireRise = 0, Power = 0, MissCold = 0, OilUse = 0; } Worn;
@@ -146,7 +148,7 @@ struct VehicleSpec
 		double Level = 1, Pitch = 1;
 		bool Air = false;
 	} Horn;
-	// (V4) An onboard compressor: air for air horns and a tyre pressure kit.
+	// (V4) An onboard compressor: air for air horns.
 	bool HasAir = false;
 	struct
 	{
@@ -213,6 +215,10 @@ struct VehicleSpec
 		// loss this tread suffers, its grip on tarmac and concrete as a share of Mu, and how much wider a
 		// rear wheel spreads its load (twin rears). 1, 1, 1: her own tyres, as Dead Iron's.
 		double SoftLoss = 1, HardGrip = 1, RearSpread = 1;
+		// Her tyres' road pressure (psi): what a Pressure of 1 is, as the foot pump's gauge reads it (the period
+		// truck's own tyre size: a Land Rover's 30, a 4-tonner's 55, a heavy tractor's 75).
+		double RoadPsi = 0;
+		double PsiOf(double Pressure) const { return (RoadPsi > 0 ? RoadPsi : 60.0) * Pressure; }
 	} Tyre;
 	struct
 	{

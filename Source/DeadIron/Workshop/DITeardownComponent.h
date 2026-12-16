@@ -188,8 +188,8 @@ private:
 	TArray<FName> Opened;
 	UPROPERTY(ReplicatedUsing = OnRep_Opened)
 	bool bCabUp = false;
-	// A door, bonnet or lid just swung open or shut: heard where it is, on every machine (the soundscape's
-	// cab_door_* and bonnet_*, Data/Sounds/Workshop).
+	// A door, bonnet or lid was just clicked open or shut: its creak, heard where it is, on every machine
+	// (Data/Sounds/Workshop/door_creak_*). Its slam comes when the swing reaches shut (ShowHinges).
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastSwung(FName Part, bool bOpen);
 	UPROPERTY(ReplicatedUsing = OnRep_Jacks)
@@ -237,6 +237,10 @@ private:
 	bool bShownOnce = false;
 	bool bLooksPending = false;   // a part's look waits on its mesh or wear map loading (ShowAll again)
 	TMap<FName, float> HingeShown;
+	// A door, bonnet or lid's creak on the click and slam as its swing reaches shut (Sim/Workshop/DoorSounds.h):
+	// the takes last heard, so the next is another.
+	int32 LastCreak = -1, LastSlam = -1;
+	void PlayDoorSound(FName Part, bool bSlam);
 	// The tilt cab (Register bTiltCab, the Drover's): how far over it is drawn (0 down .. 1 tipped), and where
 	// each piece riding on it sits with the cab down (relative to her), to turn it about the hinge.
 	float CabShown = 0.f;

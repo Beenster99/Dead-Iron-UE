@@ -8,7 +8,7 @@ covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
 noticeboard, the light switch and the parts book. Everything else is an upgrade you
-buy on the **Upgrades** page of the order book under the noticeboard ([[noticeboard]]).
+buy on the **SHED UPGRADES** page, opened from the parts book's contents ([[noticeboard]]).
 
 Every upgrade is the whole team's: anyone can buy one with the team's money, everyone sees it appear in
 the shed at once, and it is kept when the game is saved. Some need another first (the tool board and
@@ -56,7 +56,6 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Base CB with a tall aerial** | £250 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
 | **Direction-finding loop** | £800 | A loop aerial on a mast on the shed roof: call-ins' wedges and the cabs' bearings half as wide (needs the base CB) |
 | **Wall map** | £150 | Every job not yet found is plotted on your map in green, where its call-in and bearings agree |
-| **CB set for each truck** | £300 | A set under every truck's dash: the CB, calling back, ordering by radio and bearings from the cab (needs the base CB). Until then only the shed's set works |
 | **Wash-down bay** | £2500 | A pressure washer by the back wall: plug it in, take its gun and jet the mud off a truck; at 80% clean the rest comes off ([[pressure-washer]]) |
 
 "Always to hand": take it away and another is put there a few seconds later, free.

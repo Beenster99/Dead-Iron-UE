@@ -8,7 +8,7 @@ keys: PageDown, PageUp
 covers: Docs/Shop.md, Docs/Discovery.md
 ---
 The parts book is the shed's shop: the place to order your vehicles ([[noticeboard]]) and to spend what
-contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are bought separately, in the order book under the noticeboard ([[upgrades]]).
+contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are bought on their own page: **SHED UPGRADES** on the contents page ([[upgrades]]).
 
 ## Where it is
 
@@ -21,7 +21,7 @@ The book holds only the vehicles your team has come across. A new game's book ha
 
 ## Finding something
 
-The book opens at its **contents** page: a chapter for each vehicle, with its sections under it (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the **vehicle upgrades** ([[vehicle-upgrades]]), the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
+The book opens at its **contents** page: a chapter for each vehicle, with its sections under it (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), the last of them **Upgrades to fit it**: only the vehicle upgrades that fit that vehicle, shown on it ([[vehicle-upgrades]]). Then the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
 
 | Chapter | What is in it |
 |---|---|

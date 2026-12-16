@@ -67,6 +67,11 @@ struct Spot
 };
 std::vector<Spot> SpotsRound(double Gap = 3.0, double Row = 9.0, int Beside = 3, int Rows = 1);
 
+// Where a small machine (the engine crane) may stand: rings round the bay from Near to Far metres, a point
+// about every Step metres along each ring, nearest first (0.17.0: the crane's three spots beside the bay
+// were all taken by trucks and kit, so an order paid for nothing came). Not on the bay itself.
+std::vector<Spot> FloorSpotsNear(double Near = 3.0, double Far = 14.0, double Step = 1.0);
+
 // How many ordered vehicles may stand about at once (a full yard: the board says so until one goes).
 constexpr int MostOrdered = 6;
 } // namespace DeadIronShed

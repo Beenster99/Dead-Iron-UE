@@ -22,6 +22,29 @@ Wayfarer 0.8, Ranger 1.2, Carrier 1.5, Surveyor 1.6, Thane 1.6, Drover 1.8, Colo
 Out of neutral the change is half as long and the clutch is left where neutral leaves it (ready), so pulling away is as
 it always was. A slow change on a steep hill costs speed (the Drover loses about a quarter on a 22% slope).
 
+A change UP between gears is brisk: 0.6 of `shiftTime` (and of the no-synchro wait), as a driver changes up quickly on a
+climb to keep the truck's way; a change down takes the whole time. Once the new gear is in, the clutch comes back up
+over the change's last quarter (`Shift.Rejoin`), not over a pull-away's 0.8 s take-up, because the gearbox is already
+turning with the road.
+
+### Changing up on a hill (the person, 15 Dec 2026)
+
+"When you are accelerating up a hill and the revs are rising quickly that gives you confidence to go up a gear. The
+next gear catches and can either fade away, or it stabilises, or it rises (much slower than before)." Before this fix
+every truck had a gear that ran fast to the governor and then faded in the next one. Three causes, all fixed:
+
+1. The turbo trap (Carrier, Drover, Wayfarer). The turbo runs down while the foot is off in a change. Its spool-up
+   was driven by the fuel actually burnt, and the smoke limit (`AirLimit`) holds that to about 65% with no boost, so
+   below about 1,300 rpm the turbo ran down further at full throttle and never came back: 5th faded from 1,250 rpm.
+   `StepTurbo` now spools by the fuel burnt as a share of what the cylinders can burn unboosted. Turbo lag is kept
+   (the `rise` time). The Dead Iron trace tests set `engine.turbo.DeadIronSpool` to keep the original's maths.
+2. The change was slow: a full `shiftTime` (1.5 to 2.0 s on the heavies) plus the no-synchro wait.
+3. The clutch came back up over the 0.8 s pull-away take-up after every change.
+
+`clutch_test` "Pulling hard up a hill to the governor" climbs a 10% hill in every truck: wherever a gear went from 70%
+to 95% of its governed revs in under 5 s, the next gear up must hold its speed or climb. Where the revs crept up, a
+fade is allowed (a driver would not have chanced it).
+
 ## The player's clutch (Settings > Controller > Clutch)
 
 `DISettings::ClutchMode`: 0 Automatic, 1 Clutch button (held = right down), 2 Full pedal (the button eases it down at

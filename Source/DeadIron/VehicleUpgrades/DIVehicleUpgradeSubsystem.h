@@ -72,7 +72,7 @@ public:
 	// changed, weighed against her allowance: the pause menu's Your trucks page.
 	DeadIronVehicleUpgrades::Sheet SheetOf(const ADITruck* Truck) const;
 	// (V4) Every machine: the upgrade parts on a truck that work now ("upg_spotLamps"): on her, not worn
-	// out, and with what they need on her too (air horns and the tyre pressure kit the compressor).
+	// out, and with what they need on her too (air horns the compressor).
 	TSet<FName> WorkingParts(const ADITruck* Truck) const;
 	// Every machine: "" if the upgrade whose place is Part has a place on a truck of Kind, else why it
 	// won't go on her ("Won't go on her: too big for her rear axle"). "" for anything not an upgrade.

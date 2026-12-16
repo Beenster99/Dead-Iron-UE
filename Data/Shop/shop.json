@@ -1,5 +1,5 @@
 {
- "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the primer and spray guns use it up (blast grit is endless and never sold) (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
+ "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category, in the book's order (what can be bought first; the hand tools every player carries last). `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the primer and spray guns use it up (blast grit is endless and never sold) (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
  "groups": [
   {"id": "engine", "name": "Engine and cooling", "match": ["engine", "engineDiesel", "snorkel", "radiator", "fan", "carburettor", "sumpPlug", "rockerCover", "sump", "rearSeal", "airFilter", "intakeHose", "oilFilter", "oilPump", "reliefValve", "thermostat", "waterPump", "fanBelt", "hose*", "cylinderHead"]},
   {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*", "tankGauze", "injector"]},
@@ -16,8 +16,8 @@
  ],
  "kitGroups": [
   {
-   "id": "tool",
-   "name": "Hand tools"
+   "id": "machines",
+   "name": "Workshop machines"
   },
   {
    "id": "equipment",
@@ -26,6 +26,10 @@
   {
    "id": "kit",
    "name": "Recovery kit"
+  },
+  {
+   "id": "tool",
+   "name": "Hand tools"
   }
  ],
  "shedKit": [
@@ -33,11 +37,11 @@
    "_note": "Shed equipment that is a machine of its own, listed on the Kit aisle (Docs/Shop.md). `stands`: the shed order sheet offer it is (Sim/Shed/Orders.h); its price must match Data/Contracts/prices.json kinds (shop_test checks).",
    "id": "engineCrane",
    "name": "Engine crane",
-   "group": "equipment",
+   "group": "machines",
    "kg": 68,
    "price": 150,
    "stands": "crane",
-   "for": "A folding engine crane: pump the handle to lift an engine or gearbox out, push it about on its castors"
+   "for": "A folding engine crane (an engine hoist): pump the handle to lift an engine or gearbox out, push it about on its castors"
   }
  ],
  "supplies": {

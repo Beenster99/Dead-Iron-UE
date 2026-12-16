@@ -876,6 +876,7 @@ def body_detail(P):
 
 
 ROOF_TOP = 1.951        # the rebuilt roof's top skin (build_roof)
+ROLL_CAGE_MAIN_Z = -0.79   # the roll cage's main hoop, just behind the front seats' backs (-0.712)
 # The rear work lamps on the roof's back edge (lens centres; each faces back, tipped 30 degrees down).
 WORK_LAMP_XS = (-0.5, 0.5)
 WORK_LAMP_Y, WORK_LAMP_Z = ROOF_TOP + 0.115, -1.77
@@ -982,10 +983,12 @@ def build_upgrades():
     lo, hi = old_box("upg_bullbar")
     ku.bullbar(P, lo, hi, BUMPER_FACE, [tuple(b) for b in bolt_points("upg_bullbar")])
     out.append(P)
-    # Roll cage: round tube on four foot plates bolted to the body, its top under the new roof's bows.
+    # Roll cage: round tube on six foot plates bolted to the body, its top under the new roof's bows; the main
+    # hoop and its cross brace stand behind the front seats (their back frames at z -0.712), the rear hoop open
+    # (the person, 15 Dec 2026: no cross brace at the back, it goes behind the driver and passenger).
     P = Part("upg_rollCage", pivot("upg_rollCage"), tags("upg_rollCage") + ["raw_steel"])
     lo, hi = old_box("upg_rollCage")
-    ku.roll_cage(P, lo, hi, (0.99, 1.027), hi[1] - 0.04)
+    ku.roll_cage(P, lo, hi, (0.99, 1.027), hi[1] - 0.04, main_z=ROLL_CAGE_MAIN_Z)
     out.append(P)
     return out
 

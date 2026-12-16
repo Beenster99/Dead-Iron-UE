@@ -85,6 +85,7 @@ struct Lines
 	std::map<std::string, std::vector<std::string>> Spot;      // by spot (track, soft, edge, slope, ford)
 	std::vector<std::string> Opening;   // "Shed, shed, are you there?"
 	std::vector<std::string> Again;     // a call back's opening
+	std::vector<std::string> Relay;     // Despatch calling a cab with a job near it ("Despatch to the truck, come in.")
 };
 
 // One thing heard on the radio.
@@ -95,6 +96,7 @@ struct Call
 	std::string Title;    // a line for the list: "Won't start: north-west, about a mile"
 	Wedge W;
 	int Clue = 0;         // 0 the call-in, 1.. call backs; -1 a cab's bearing
+	bool bDespatch = false;   // Despatch passing a job on to a cab out on the estate (spoken in her voice)
 };
 
 class Radio
@@ -113,7 +115,8 @@ public:
 	std::string CallerOf(const DeadIronDirector::Deal& D) const;
 	// The call-in. Yard: where the wedge is from (the yard, or bAway: the cab it was taken in out on the
 	// estate, Director::FromOf). Y: the ground's height there. The title gives the bearing in degrees and
-	// the distance ("Bearing 315 (north-west), about a mile from the yard").
+	// the distance ("Bearing 315 (north-west), about a mile from the yard"). A cab's call-in (Source::Chance)
+	// is Despatch passing it on to the cab, in her words, with the caller's quoted.
 	Call First(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, const DeadIronDirector::Features& F, Point Yard, double YardY, bool bAway = false) const;
 	// The N-th call back (1 ..): another clue, and a narrower wedge from the same place.
 	Call Back(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, const DeadIronDirector::Features& F, Point Yard, int N, bool bAway = false) const;
