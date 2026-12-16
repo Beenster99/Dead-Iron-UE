@@ -165,10 +165,10 @@ def main():
             u = (a + 1) / rings
             for b in range(segs):
                 t = 2.0 * math.pi * b / segs
-                edge = 1.0 + 0.13 * math.sin(3.0 * t + ph) + 0.07 * math.sin(7.0 * t + 2.0 * ph) + 0.04 * math.sin(13.0 * t + ph)
+                edge = 1.0 + 0.06 * math.sin(2.0 * t + ph) + 0.03 * math.sin(5.0 * t + 2.0 * ph) + 0.015 * math.sin(11.0 * t + ph)  # (round 39: deeper scallops read as flowers)
                 rr = 50.0 * edge * u
                 h = (1.0 - u ** 2.2) ** 0.55
-                sw = 1.0 + 0.10 * math.sin(4.0 * t + 5.0 * u + ph) + 0.06 * math.sin(9.0 * t - 7.0 * u)
+                sw = 1.0 + 0.06 * math.sin(3.0 * t + 5.0 * u + ph) + 0.03 * math.sin(8.0 * t - 7.0 * u)
                 v.append((rr * math.cos(t), rr * math.sin(t), -50.0 + 100.0 * h * sw if a < rings - 1 else -50.0))
         for b in range(segs):
             b2 = (b + 1) % segs

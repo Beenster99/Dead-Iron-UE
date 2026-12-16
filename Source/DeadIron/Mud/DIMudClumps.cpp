@@ -140,6 +140,17 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 	const uint64 Id = uint64(T->GetUniqueID());
 	const FTransform RF = RootFrame(T);
 	const TArray<FDIDrawnWheel>& Wh = T->Wheels();
+	// (Her parts a pat can lie on: drawn, not a wheel, not her cab's, not our own mud.)
+	TInlineComponentArray<UStaticMeshComponent*> Parts;
+	{
+		TInlineComponentArray<UStaticMeshComponent*> All;
+		T->GetComponents<UStaticMeshComponent>(All);
+		for (UStaticMeshComponent* C : All)
+		{
+			if (!C || !C->IsVisible() || !C->GetStaticMesh() || C->IsA<UInstancedStaticMeshComponent>() || T->IsWheelMesh(C) || C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
+			Parts.Add(C);
+		}
+	}
 	for (const DeadIronSim::FMudClump& K : Model.Clumps())
 	{
 		if (K.Truck != Id) continue;
@@ -151,7 +162,34 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		// came through her thin cab floors), and never into the tyre's own sweep (the tread scrapes it there).
 		const FVector N = ToVec(K.Normal).GetSafeNormal(1e-3, -FVector::UpVector);
 		const double Vol = FMath::Cube(K.SizeCm);
-		const double Wide = FMath::Clamp(K.SizeCm * 1.8, 10.0, 40.0);
+		double Wide = FMath::Clamp(K.SizeCm * 1.8, 10.0, 40.0);
+		// (On the part it struck, inside that face's edges: round 39's pats stood half off her mudflaps' bottom and
+		// side edges, and one or two, on no part at all, hung in the air behind them. The smallest part whose own box
+		// holds it is the one; across the face, the pat reaches no further than that box's edges.)
+		{
+			const FVector AtW = RF.TransformPosition(ToVec(K.At));
+			const FVector NW = RF.TransformVectorNoScale(N);
+			double BestVol = 1e30, Room = -1.0;
+			for (const UStaticMeshComponent* C : Parts)
+			{
+				const FBox LB = C->GetStaticMesh()->GetBoundingBox();
+				const FTransform CT = C->GetComponentTransform();
+				const FVector Sc = CT.GetScale3D().GetAbs().ComponentMax(FVector(1e-3));
+				const FVector P = CT.InverseTransformPosition(AtW);
+				const FVector Half = LB.GetExtent() * Sc, Mid = LB.GetCenter();
+				const FVector Off = (P - Mid) * Sc;
+				if (FMath::Abs(Off.X) > Half.X + 3.0 || FMath::Abs(Off.Y) > Half.Y + 3.0 || FMath::Abs(Off.Z) > Half.Z + 3.0) continue;
+				const double V = (Half.X + 1.0) * (Half.Y + 1.0) * (Half.Z + 1.0);
+				if (V >= BestVol) continue;
+				BestVol = V;
+				const FVector NL = CT.InverseTransformVectorNoScale(NW);
+				Room = 1e9;
+				for (int32 Ax = 0; Ax < 3; ++Ax)
+					if (FMath::Abs(NL[Ax]) < 0.7) Room = FMath::Min(Room, Half[Ax] - FMath::Abs(Off[Ax]));
+			}
+			if (Room < 0.0 && BestVol > 1e29) continue; // (on no part: drawn nowhere)
+			Wide = FMath::Min(Wide, 2.0 * FMath::Max(1.5, Room) + 3.0);
+		}
 		double ThickCm = FMath::Clamp(0.9 * Vol / (Wide * Wide), 0.6, 0.6 * Wide);
 		FVector At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
@@ -257,6 +295,8 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 				const FVector Out = FVector::DotProduct(Mid - Truck->GetActorLocation(), Axle) >= 0.0 ? Axle : -Axle;
 				const double HalfAlong = FMath::Abs(FVector::DotProduct(MT.TransformVectorNoScale(FVector(Ax == 0 ? 1.0 : 0.0, Ax == 1 ? 1.0 : 0.0, Ax == 2 ? 1.0 : 0.0)), Axle)) * Half[Ax];
 				Centre = 2.0 * HalfAlong > Size.Y ? Mid + Out * (HalfAlong - 0.5 * Size.Y) : Mid;
+				UE_LOG(LogTemp, Log, TEXT("DI MUD: %s wheel %d tread band: mesh %.0f cm along its axle (half), its middle %.1f cm out from her hub, spec width %.0f cm, band middle %.1f cm out from her hub"),
+					*Truck->GetName(), I + 1, HalfAlong, FVector::DotProduct(Mid - Wheel.Hub, Out), Size.Y, FVector::DotProduct(Centre - Wheel.Hub, Out));
 			}
 		}
 		L.TreadSize[I] = Size;
@@ -277,7 +317,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// when wet". (Si-Beast round 37b: tiles of the lump meshes still read as a string of pebbles, one per gap.)
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
 	// (Its face, not its rounded shoulders: rounds 31-33's mud past the shoulders stood out as a string of beads.)
-	const double Rcm = TS.X, Wcm = TS.Y * 0.85;
+	const double Rcm = TS.X, Wcm = TS.Y * 0.7; // (round 39: at 0.85 the Gunner's stood out past its inner wall)
 	const double Depth = FMath::Clamp(0.1 * Rcm, 2.0, 7.0); // (its lugs' depth)
 	// (Wet, past full, more over the lugs: a lug's depth and more of mud, smooth, no tread left to see.)
 	const double Level = Depth * 1.03 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
