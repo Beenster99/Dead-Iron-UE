@@ -203,6 +203,22 @@ add("pump_whoosh", files(WS, "sc_pump_whoosh", 4, width=1), "Separate short soft
 # prompt's held steadiest: its loudness wavers less than random noise's; the harder jet's swelled a little.)
 add("tyre_hiss_loop", WS + "/sc_tyre_hiss_loop.wav", "Continuous a steady softer hiss of air escaping from a "
     "half-deflated tyre's valve, steady, no clicks%s" % DRY, 5, "loop", 1, level=-20, steady=True)
+# (16 Dec 2026, the person: the lifting bag "plugged into the exhaust if the vehicle can run or into the foot pump if
+# not"; Docs/Recovery.md "The lifting bag", Recovery/DILiftBag) the rush of exhaust or air into the bag and the rush out of
+# its valve as it lets down, each one steady loop (no grains: sounds must not oscillate) turned by the game; its rubber
+# creaking as it takes a truck's weight; the hose's cone pushed onto an exhaust or pulled off; the bag thrown down.
+add("bag_fill_loop", WS + "/sc_bag_fill_loop.wav", "Continuous steady low rushing roar of engine exhaust gas blowing "
+    "down a wide rubber hose into a big inflating rubber air bag, a deep hollow breathy whoosh, steady, no engine knock, "
+    "no clicks%s" % DRY, 6, "loop", 1, level=-20, steady=True)
+add("bag_vent_loop", WS + "/sc_bag_vent_loop.wav", "Continuous steady breathy rush of air escaping from the open valve "
+    "of a large rubber air bag as it deflates, a soft wide hiss, steady, no clicks%s" % DRY, 5, "loop", 1, level=-22, steady=True)
+add("bag_creak", WS + "/sc_bag_creak_0.wav", "One low groaning creak of a thick heavy rubber air bag straining under the "
+    "weight of a truck, a short stretching rubbery creak%s" % DRY, 8, "one", 2, keep=1.0, level=-18)   # (as separate creaks
+# the takes chattered into dozens of tiny onsets: one creak, the pitch varied per play in soundscape.json)
+add("bag_hose", files(WS, "sc_bag_hose", 3, width=1), "Separate short rubbery thumps of a rubber hose's cone pushed hard "
+    "onto a truck's steel exhaust pipe, one at a time with pauses%s" % DRY, 6, "slice", 2, keep=0.45, level=-16)
+add("bag_lay", files(WS, "sc_bag_lay", 2, width=1), "Separate dull heavy flops of a big folded rubber bag thrown down "
+    "onto muddy ground, one at a time with pauses%s" % DRY, 6, "slice", 2, keep=0.7, level=-16)
 # ---- (V3 M8, Docs/V3.md) the Surveyor III's air-assisted brakes (16 Dec 2026, the person: "Do we have any sounds for the air
 # brakes?"). Real behaviour (the workbook's audio_faults F068/F069 and how an air system sounds): the governor unloading the
 # compressor at cut-out with a sharp purge from the dryer; a short exhaust puff from the relay valve as the brake pedal is let

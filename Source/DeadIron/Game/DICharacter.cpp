@@ -12,7 +12,7 @@
 #include "Game/DISettings.h"
 #include "Pad/DIPad.h"
 #include "Vehicle/DITruck.h"
-#include "Vehicle/DITruckRighting.h"
+#include "Recovery/DILiftBagHands.h"
 #include "Sim/Vehicle/BodyReach.h"
 #include "Vehicle/DITruckReach.h"
 #include "Wade/DIWadeComponent.h"
@@ -86,7 +86,7 @@ ADICharacter::ADICharacter()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
-	Righting = CreateDefaultSubobject<UDITruckRighting>(TEXT("Righting"));
+	LiftBagHands = CreateDefaultSubobject<UDILiftBagHands>(TEXT("LiftBagHands"));
 	Avatar = CreateDefaultSubobject<UDIAvatarComponent>(TEXT("Avatar"));
 	HandCompass = CreateDefaultSubobject<UDIHandCompass>(TEXT("HandCompass"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));

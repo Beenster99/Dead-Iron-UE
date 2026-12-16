@@ -144,5 +144,20 @@
   "gain": 0.9,
   "reach": "loud",
   "pitch": 0.0
+ },
+ "bag_creak": {
+  "gain": 0.8,
+  "reach": "tool",
+  "pitch": 0.12
+ },
+ "bag_hose": {
+  "gain": 0.8,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "bag_lay": {
+  "gain": 0.9,
+  "reach": "tool",
+  "pitch": 0.06
  }
 }

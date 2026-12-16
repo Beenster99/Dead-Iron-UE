@@ -190,8 +190,29 @@ Placing jobs on any other map:
 3. On the host, call `StandJobsFrom(JobsFile, GroundY)`, or stand each truck and call
    `MakeJob(Truck, Job, Goal, Radius, Name)`.
 
+## The lifting bag
+
+A port of Dead Iron's exhaust jack (`liftBag.ts`, `CONFIG.kit.bag`), and since 16 Dec 2026 the only way to stand a
+rolled truck back up: the old Backspace auto-right (`DITruckRighting`, `EDIKey::RightTruck`) was removed at the
+person's request. Item `liftBag` (tool, free, every player; 16 kg). Help topic: `right-a-truck`.
+
+- Sim: `Sim/Recovery/LiftBag.*`, numbers in `Data/Sim/Recovery/liftbag.json` (a 2.0 m long tube, 1.8 m across
+  blown round; relief 70 kPa; 6 m hose). `BagSpot` lays it along the truck just past its middle on the roof
+  side; `StepBag` fills it (from an exhaust: cylinders x rpm, falling off toward `engineMost`; or the foot pump
+  while it is worked), vents it and finds how high it stands under the truck's body box; `BagPush` gives the
+  truck's pulls (no terrain calls, so safe on the physics thread).
+- Unreal: `Recovery/DILiftBag.*` (`ADILiftBag`, replicated, drawn from `SM_liftBagTube` scaled to its squash, hose
+  is a Chaos rope `bagHose` in `Data/Physics/ropes.json`; `UDILiftBagSubsystem` steps it on the host and hands
+  its pushes to the truck physics through `IDITruckPulls`), `Recovery/DILiftBagHands.*` (the left-click prompts:
+  lay, hose on/off at the hose end, hold to pump, roll up). `ADITruck::LayOver` lays a truck over (tests).
+- The foot pump rights the trucks under about 9.6 t (Scout, Ranger, Wayfarer, Carrier); the Surveyor, Drover and
+  Colossus need a running exhaust (their own, or another truck's within the hose's 6 m).
+- Tests: `SimTest/LiftBag` (every truck in the game laid on its side is righted from its exhaust; the light ones
+  by the pump too); in game `-DILiftBagTest` (`Tools/liftbag_test.ps1`: Backspace does nothing, lay, pump,
+  hose on the exhaust, hose off lets it down, roll up).
+
 ## Not ported (yet)
 
 A wrecker's crane hook and hung loads (`hoist.ts`, the Drover), drive-up ramps, the hand winch
-(`handWinch.ts`), the lifting bag, wheel straps on a deck (the transporter's winch-on, `deck.ts`, is ported in its first form: Docs/Haul.md), and
+(`handWinch.ts`), wheel straps on a deck (the transporter's winch-on, `deck.ts`, is ported in its first form: Docs/Haul.md), and
 pack-up from the menu. The jack is the workshop's (`Sim/Vehicle` `WheelState::Jack`).
