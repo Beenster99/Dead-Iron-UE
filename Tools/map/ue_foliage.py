@@ -164,16 +164,21 @@ def import_glbs(files, dest, again=False):
     return meshes, set(n for n, _ in tasks)
 
 
-def plant_nanite(mesh, tree=False, material=None):
+def plant_nanite(mesh, tree=False, material=None, area=True):
     """Nanite on, keeping the blades' and leaves' coverage as they simplify with distance (preserve area),
     a cap on how far simplified edges grow (so a crown's shadow stays leafy, not shards), Nanite's voxel
-    foliage where this engine has it (DI_TREE_VOXEL=on), our material on every slot, no collision."""
+    foliage where this engine has it (DI_TREE_VOXEL=on), our material on every slot, no collision.
+    area=False: plain Nanite (fence wire: preserving its area thickened 2.5 mm strands into a striped board
+    wall seen from 100 m and more, 16 Dec)."""
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     try:
         ns = mesh.get_editor_property("nanite_settings")
         ns.set_editor_property("enabled", True)
         shape = getattr(unreal, "NaniteShapePreservation", None)
-        if not (shape and try_set(ns, "shape_preservation", shape.PRESERVE_AREA)):
+        if not area:
+            if not (shape and try_set(ns, "shape_preservation", shape.NONE)):
+                try_set(ns, "preserve_area", False)
+        elif not (shape and try_set(ns, "shape_preservation", shape.PRESERVE_AREA)):
             try_set(ns, "preserve_area", True)
         if tree:
             if os.environ.get("DI_TREE_VOXEL", "off").lower() == "on" and shape and hasattr(shape, "VOXELIZE"):
@@ -976,6 +981,241 @@ def grass_copy(path):
     return mesh
 
 
+PLANT_COPIES = SCAN_COPIES + "/Plants"
+PVE_MASTER = "/ProceduralVegetationEditor/SampleAssets/Materials/MasterMaterials/MA_Foliage_Trees"
+# Every attribute the master hands on (BreakMaterialAttributes' outputs and MakeMaterialAttributes' inputs).
+ATTRS = ("BaseColor", "Metallic", "Specular", "Roughness", "Anisotropy", "EmissiveColor", "Opacity", "OpacityMask",
+         "Normal", "Tangent", "WorldPositionOffset", "SubsurfaceColor", "ClearCoat", "ClearCoatRoughness",
+         "AmbientOcclusion", "Refraction", "PixelDepthOffset", "ShadingModel", "Displacement")
+_PLANT = {}
+
+
+def plant_master():
+    """MA_DIPlant: a copy of the Procedural Vegetation Editor's foliage master (never changed in the engine's
+    folder) with its attributes taken apart and put back with the game's own plants' far look: from 25 m to 100 m
+    the colour melts into the ground's (ground_colour, GROUND_FAR of it by 100 m, the roots more), lit more and more
+    as the ground is (the normal turned up), and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH). (16 Dec) The
+    scanned bulrush, reed, bracken and heather wore the master as it is: dark upright dots over the far fields,
+    their own colour and their thin blades' own normals at 300 m, where the grass beside them had melted away."""
+    if "master" in _PLANT:
+        return _PLANT["master"]
+    dest = PLANT_COPIES + "/Materials/MA_DIPlant"
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    m = eal.duplicate_asset(PVE_MASTER, dest)
+    if m is None:
+        raise RuntimeError("couldn't copy %s: is the ProceduralVegetationEditor plugin on?" % PVE_MASTER)
+    try_set(m, "used_with_nanite", True)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    P = unreal.MaterialProperty
+    src = mel.get_material_property_input_node(m, P.MP_MATERIAL_ATTRIBUTES)
+    src_out = mel.get_material_property_input_node_output_name(m, P.MP_MATERIAL_ATTRIBUTES) if src else ""
+    if src is None or not m.get_editor_property("use_material_attributes"):
+        raise RuntimeError("%s doesn't hand on material attributes: its far look can't be added" % PVE_MASTER)
+    g = Graph(m)
+    g.y = 6000
+    brk = g.node(unreal.MaterialExpressionBreakMaterialAttributes, 2400)
+    g.link(src, brk, "", src_out)
+    mk = g.node(unreal.MaterialExpressionMakeMaterialAttributes, 3400)
+    swap = {}
+    # How far up the plant (m), as grass_material: its roots take more of the ground.
+    local = g.node(unreal.MaterialExpressionTransformPosition)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
+    h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
+    root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
+    d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
+    far = g.op(unreal.MaterialExpressionSaturate, d)
+    base = g.op(unreal.MaterialExpressionMin, brk, g.const((LEAF_MOST,) * 3), a_out="BaseColor")
+    s = ground_colour(m)
+    base = g.lerp(base, s, g.lerp(g.lerp(g.const(0.6), g.const(0.0), root), g.const(GROUND_FAR), far))
+    base = wet_darken(g, base, "Wetness")
+    swap["BaseColor"] = g.op(unreal.MaterialExpressionMin, base, g.const((LEAF_MOST,) * 3))
+    sss = g.op(unreal.MaterialExpressionMin, brk, g.const((LEAF_MOST,) * 3), a_out="SubsurfaceColor")
+    swap["SubsurfaceColor"] = g.lerp(sss, g.mul(swap["BaseColor"], g.const(LEAF_THROUGH)), far)
+    # Straight up, in the tangent space the master's normal is in, more of it with distance.
+    up = g.node(unreal.MaterialExpressionTransform)
+    up.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
+    up.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+    g.link(g.const((0.0, 0.0, 1.0)), up)
+    nrm = g.node(unreal.MaterialExpressionLinearInterpolate, 2800)
+    g.link(brk, nrm, "A", "Normal")
+    g.link(up, nrm, "B")
+    g.link(g.k(far, 1.0 - BLADE_NORMAL), nrm, "Alpha")
+    swap["Normal"] = nrm
+    # (And lit as the game's own plants are far off: no occlusion of their own, matt, little specular. Their own
+    # normals alone left them 0.24 of the field's brightness under cloud, against 0.30 for the grass round them.)
+    for a, v in (("AmbientOcclusion", 1.0), ("Roughness", 0.92), ("Specular", 0.1)):
+        e = g.node(unreal.MaterialExpressionLinearInterpolate, 2800)
+        g.link(brk, e, "A", a)
+        g.link(g.const(v), e, "B")
+        g.link(far, e, "Alpha")
+        swap[a] = e
+    for a in ATTRS:
+        if a in swap:
+            g.link(swap[a], mk, a)
+        elif not mel.connect_material_expressions(brk, a, mk, a):
+            warn("MA_DIPlant: attribute %s not handed on" % a)
+    mel.connect_material_property(mk, "", P.MP_MATERIAL_ATTRIBUTES)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _PLANT["master"] = m
+    return m
+
+
+# ---- Our own larch (Tools/map/ue_pve_larch.py shapes it in the Procedural Vegetation Editor) -----------
+
+LARCH_COPIES = SCAN_COPIES + "/Larch"
+# The needles' seasons, on the scan's own needle picture (its brightness kept, its colour replaced): a soft
+# blue-grey-green in summer, a fresh bright green as they flush in spring, gold to russet in autumn (a little
+# different per tree), then dropped a tuft at a time (a hash of where on the tree, LeafDrop of them gone) to
+# leave the bare twigs. (A larch is the one conifer that goes bare; the game's own was a vivid green.)
+LARCH_COLOUR_HLSL = """float l = dot(Base, float3(0.3, 0.59, 0.11));
+float3 c = l * float3(0.62, 0.86, 0.74) / 0.774 * Gain;
+c = lerp(c, l * float3(0.72, 1.0, 0.36) / 0.846 * Gain * 1.25, saturate(Fresh) * 0.8);
+float h = frac(sin(dot(floor(Pos / 600.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float3 gold = lerp(float3(0.85, 0.58, 0.12), float3(0.80, 0.40, 0.08), h);
+c = lerp(c, gold * (l / 0.61) * Gain * 1.3, saturate(Turn * (0.8 + 0.4 * h)));
+return c;
+"""
+LARCH_DROP_HLSL = """float3 q = floor(Local / 25.0) + floor(float3(UV, 0.0) * 4.0);
+float h = frac(sin(dot(q, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+return Mask * (h >= saturate(Drop) * 1.02 ? 1.0 : 0.0);
+"""
+_LARCH = {}
+
+
+def larch_master():
+    """MA_DILarch: a copy of the Procedural Vegetation Editor's foliage master (never changed in the engine's
+    folder) with the needles' colour and their drop taken over by the seasons (LARCH_COLOUR_HLSL, LARCH_DROP_HLSL)
+    and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH: albedo plus transmission under about 0.5)."""
+    if "master" in _LARCH:
+        return _LARCH["master"]
+    dest = LARCH_COPIES + "/Materials/MA_DILarch"
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    m = eal.duplicate_asset(PVE_MASTER, dest)
+    if m is None:
+        raise RuntimeError("couldn't copy %s: is the ProceduralVegetationEditor plugin on?" % PVE_MASTER)
+    try_set(m, "used_with_nanite", True)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_skeletal_mesh", True)
+    if m.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_MASKED:
+        warn("MA_DILarch: %s's blend mode is %s: set to masked, so the needles can drop" % (PVE_MASTER, m.get_editor_property("blend_mode")))
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    P = unreal.MaterialProperty
+    src = mel.get_material_property_input_node(m, P.MP_MATERIAL_ATTRIBUTES)
+    src_out = mel.get_material_property_input_node_output_name(m, P.MP_MATERIAL_ATTRIBUTES) if src else ""
+    if src is None or not m.get_editor_property("use_material_attributes"):
+        raise RuntimeError("%s doesn't hand on material attributes: the larch's seasons can't be added" % PVE_MASTER)
+    g = Graph(m)
+    g.y = 6000
+    brk = g.node(unreal.MaterialExpressionBreakMaterialAttributes, 2400)
+    g.link(src, brk, "", src_out)
+    mk = g.node(unreal.MaterialExpressionMakeMaterialAttributes, 3400)
+    O = unreal.CustomMaterialOutputType
+    gain = g.node(unreal.MaterialExpressionScalarParameter, parameter_name="LarchGain", default_value=1.0)
+    c = g.custom(LARCH_COLOUR_HLSL, ("Base", "Fresh", "Turn", "Pos", "Gain"), O.CMOT_FLOAT3)
+    g.link(brk, c, "Base", "BaseColor")
+    for src_, pin in ((wp(g, "LeafFresh"), "Fresh"), (wp(g, "LeafTurn"), "Turn"),
+                      (g.node(unreal.MaterialExpressionObjectPositionWS), "Pos"), (gain, "Gain")):
+        g.link(src_, c, pin)
+    base = wet_darken(g, c, "WetForest")
+    base = g.op(unreal.MaterialExpressionMin, base, g.const((LEAF_MOST,) * 3))
+    swap = {"BaseColor": base,
+            "SubsurfaceColor": g.mul(g.mul(base, g.const(LEAF_THROUGH)), wp(g, "LeafGlow"))}
+    local = g.node(unreal.MaterialExpressionTransformPosition)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
+    drop = g.custom(LARCH_DROP_HLSL, ("Mask", "Local", "UV", "Drop"), O.CMOT_FLOAT1)
+    g.link(brk, drop, "Mask", "OpacityMask")
+    g.link(local, drop, "Local")
+    g.link(g.node(unreal.MaterialExpressionTextureCoordinate), drop, "UV")
+    g.link(wp(g, "LeafDrop"), drop, "Drop")
+    swap["OpacityMask"] = drop
+    for a in ATTRS:
+        if a in swap:
+            g.link(swap[a], mk, a)
+        elif not mel.connect_material_expressions(brk, a, mk, a):
+            warn("MA_DILarch: attribute %s not handed on" % a)
+    mel.connect_material_property(mk, "", P.MP_MATERIAL_ATTRIBUTES)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _LARCH["master"] = m
+    return m
+
+
+def larch_needles(mi):
+    """The larch's needle material: a copy of a scan's needle instance (every value it draws with, its parents'
+    included) on larch_master."""
+    key = mi.get_path_name()
+    if key in _LARCH:
+        return _LARCH[key]
+    dest = LARCH_COPIES + "/Materials/" + mi.get_name().replace("Norway_Spruce", "DI_Larch")
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    out = eal.duplicate_asset(key, dest)
+    vals = [(n, mel.get_material_instance_scalar_parameter_value(mi, n)) for n in mel.get_scalar_parameter_names(mi)]
+    vecs = [(n, mel.get_material_instance_vector_parameter_value(mi, n)) for n in mel.get_vector_parameter_names(mi)]
+    texs = [(n, mel.get_material_instance_texture_parameter_value(mi, n)) for n in mel.get_texture_parameter_names(mi)]
+    mel.set_material_instance_parent(out, larch_master())
+    for n, v in vals:
+        mel.set_material_instance_scalar_parameter_value(out, n, v)
+    for n, v in vecs:
+        mel.set_material_instance_vector_parameter_value(out, n, v)
+    for n, v in texs:
+        if v is not None:
+            mel.set_material_instance_texture_parameter_value(out, n, v)
+    mel.update_material_instance(out)
+    eal.save_loaded_asset(out)
+    _LARCH[key] = out
+    return out
+
+
+def plant_copy(path):
+    """Our own copy of a scanned plant that comes with a material of its own (the Megaplants: bulrush, reed,
+    bracken, heather), each slot's instance copied onto plant_master. In the git-ignored scan folder."""
+    if path in _PLANT:
+        return _PLANT[path]
+    name = path.split(".")[-1]
+    dest = PLANT_COPIES + "/" + name
+    src = unreal.load_asset(path)
+    mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
+    if mesh is None:
+        raise RuntimeError("couldn't copy the plant " + path)
+    master = plant_master()
+    for i, slot in enumerate(src.get_editor_property("static_materials")):
+        mi = slot.get_editor_property("material_interface")
+        if not isinstance(mi, unreal.MaterialInstanceConstant):
+            continue
+        mdest = PLANT_COPIES + "/Materials/" + mi.get_name()
+        out = unreal.load_asset(mdest) if eal.does_asset_exist(mdest) else eal.duplicate_asset(mi.get_path_name(), mdest)
+        # (Every value the scan's instance draws with, its parents' included, set on the copy: an instance of an
+        # instance would otherwise lose what its own parent set when it's put straight onto the master.)
+        vals = [(n, mel.get_material_instance_scalar_parameter_value(mi, n)) for n in mel.get_scalar_parameter_names(mi)]
+        vecs = [(n, mel.get_material_instance_vector_parameter_value(mi, n)) for n in mel.get_vector_parameter_names(mi)]
+        texs = [(n, mel.get_material_instance_texture_parameter_value(mi, n)) for n in mel.get_texture_parameter_names(mi)]
+        mel.set_material_instance_parent(out, master)
+        for n, v in vals:
+            mel.set_material_instance_scalar_parameter_value(out, n, v)
+        for n, v in vecs:
+            mel.set_material_instance_vector_parameter_value(out, n, v)
+        for n, v in texs:
+            if v is not None:
+                mel.set_material_instance_texture_parameter_value(out, n, v)
+        mel.update_material_instance(out)
+        eal.save_loaded_asset(out)
+        mesh.set_material(i, out)
+    eal.save_loaded_asset(mesh)
+    log("  plant %s: on %s" % (name, master.get_name()))
+    _PLANT[path] = mesh
+    return mesh
+
+
 def drawable(path):
     """Whether a scan has a real material in every slot. Megascans' grasses come from Fab without one (Torque Shed
     gives them its own): they'd draw as the engine's grid, so the game's own plant stays (14 Dec)."""
@@ -990,14 +1230,16 @@ def drawable(path):
 
 
 ROCK_COPIES = SCAN_COPIES + "/Rocks"
+BARRIER_COPIES = SCAN_COPIES + "/Barriers"
 
 
-def rock_copy(path):
-    """Our own copy of a scanned rock (in the git-ignored scan folder), its material a copy that instances can
-    use. The mossy Megascans come from Fab with their fuzz texture (T_*_F) beside them but not connected, so
+def rock_copy(path, into=None):
+    """Our own copy of a scanned rock (in the git-ignored scan folder; `into` another folder there, for the walls
+    and posts), its material a copy that instances can use (Fab's masters lack the Nanite and instanced usage:
+    the game would draw the engine's grey default instead, 16 Dec). The mossy Megascans come from Fab with their fuzz texture (T_*_F) beside them but not connected, so
     the copy's material is given it (the parameter FuzzTexture of M_MS_Base_Fuzz)."""
     name = path.split(".")[-1]
-    dest = ROCK_COPIES + "/" + name
+    dest = (into or ROCK_COPIES) + "/" + name
     folder = path.split(".")[0].rsplit("/StaticMeshes/", 1)[0] + "/Textures"
     src = unreal.load_asset(path)
     mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
@@ -1097,6 +1339,12 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
                 warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
                 out.append((None, 1.0))
                 continue
+        elif section == "plants":
+            try:
+                scan = plant_copy(pick)
+            except Exception as e:  # noqa: BLE001
+                warn("no far look for %s (%s): it draws in its own material" % (pick.split(".")[-1], e))
+                scan = unreal.load_asset(pick)
         else:
             scan = unreal.load_asset(pick)
         own = meshes.get(nm)
@@ -1154,12 +1402,17 @@ def place_trees(frame, again):
     names = [m["name"] for m in spec["models"]]
     scans = scanned_set(names, meshes, frame, tree_kind, "trees", "root")
     scanned = []
+    kinds = (scanned_spec() or {}).get("trees", {})
     for nm, (scan, fit) in zip(names, scans):
         e = unreal.DITreeModel()
         e.set_editor_property("name", nm)
         if scan is not None:
             e.set_editor_property("near", scan)
             e.set_editor_property("fit", float(fit))
+            # "winter": "own": its material drops its own leaves (our larch): it is its own bare model, so the
+            # winter keeps the scan instead of the game's bare one.
+            if kinds.get(tree_kind(nm)[0], {}).get("winter") == "own":
+                e.set_editor_property("bare", scan)
         scanned.append(e)
     log("trees: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
@@ -1297,6 +1550,154 @@ def place_rocks(again):
     log("rocks: %d models, %s rocks (placed at Play)" % (len(models), spec.get("counts", {}).get("total")))
 
 
+def wire_material():
+    """M_DIGalvanisedWire: galvanised fence wire, dull zinc going to rust in patches along the fence (world
+    position), darker when wet."""
+    folder = "/Game/Env/Barriers"
+    m = fresh("M_DIGalvanisedWire", folder, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_nanite", True)
+    g = Graph(m)
+    wpos = g.node(unreal.MaterialExpressionWorldPosition)
+    noise = g.node(unreal.MaterialExpressionNoise, scale=0.004, levels=3, output_min=0.0, output_max=1.0)
+    g.link(wpos, noise, "Position")
+    c = g.custom("return saturate((N - 0.55) * 4.0);", ["N"], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    g.link(noise, c, "N")
+    zinc, ox = g.const((0.42, 0.43, 0.44)), g.const((0.16, 0.07, 0.03))
+    base = g.lerp(zinc, ox, c)
+    metal = g.lerp(g.const(0.9), g.const(0.1), c)
+    rough = g.lerp(g.const(0.45), g.const(0.85), c)
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def barrier_scans(spec_models, meshes, frame):
+    """{name: (scan, yaw, fit (x, y, z) in the scan's own axes, lift cm)} from Data/Foliage/scanned.json
+    "barriers" (kind: {"find" | "any", ...}), each fitted to the game model's length, height and width
+    (a stone's own proportions kept across: the width by the mean of the other two)."""
+    spec = scanned_spec()
+    out = {}
+    if not spec or "barriers" not in spec:
+        return out
+    root = spec.get("barriersRoot", spec.get("rocksRoot", spec["root"]))
+    skip = [w.lower() for w in spec.get("skip", [])]
+    found, seen = {}, {}
+    for m in spec_models:
+        kind = m["kind"]
+        e = spec["barriers"].get(kind)
+        if not e or m["name"] not in meshes:
+            continue
+        if kind not in found:
+            sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
+            finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
+            hits = []
+            for f in finds:
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits and drawable(p)]
+            # A Megascans fence comes as its parts (posts and rails, 16 Dec): a post kind takes only the upright ones,
+            # a wall only the long ones.
+            want = e.get("shape")
+            keep = []
+            for p in sorted(set(hits)):
+                x = unreal.load_asset(p).get_bounds().box_extent
+                up = x.z >= 1.5 * max(x.x, x.y)
+                if want == "upright" and not up or want == "long" and up:
+                    log("  barriers: %s: %s (%.0f x %.0f x %.0f cm) is not %s: left out" % (
+                        kind, p.split(".")[-1], 2 * x.x, 2 * x.y, 2 * x.z, want))
+                    continue
+                keep.append(rock_copy(p, BARRIER_COPIES))
+            found[kind] = keep
+            log("barriers: %s: %d scans%s" % (kind, len(found[kind]), (" (" + ", ".join(h.split(".")[-1] for h in found[kind][:4]) + ")") if found[kind] else ""))
+        var = found[kind]
+        if not var:
+            continue
+        seen[kind] = seen.get(kind, -1) + 1
+        scan = unreal.load_asset(var[seen[kind] % len(var)])
+        if scan is None:
+            continue
+        a = scan.get_bounds().box_extent
+        yaw = 0.0 if a.x >= a.y else 90.0
+        sl, sw, sh = (2 * a.x, 2 * a.y, 2 * a.z) if yaw == 0.0 else (2 * a.y, 2 * a.x, 2 * a.z)
+        fs = float(frame[2])
+        # The game model's size in cm (glb: length x, height y, width z), its visible height above its footing.
+        L, H, W = m["length"] * 100 * fs, (m["height"] + min(m["low"], 0.0)) * 100 * fs, m["width"] * 100 * fs
+        fl, fh = L / max(sl, 1.0), H / max(sh, 1.0)
+        fw = (fl * fh) ** 0.5
+        fit = (fl, fw, fh) if yaw == 0.0 else (fw, fl, fh)
+        lift = -8.0 / fh - foot(scan)   # (its foot 8 cm into the ground)
+        out[m["name"]] = (scan, yaw, fit, lift)
+    return out
+
+
+def place_barriers(baked=False):
+    """The map's walls, fences, gates and ruins (Tools/map/make_barriers.py: <pack>/Barriers/barriers.json): one
+    ADIBarriers drawing them from our own models (the environment set's, imported by Tools/env/ue_import_env.py;
+    the wire spans from Data/Env/Barriers) or the person's Megascans walls and ruins (Data/Foliage/scanned.json
+    "barriers") by the Settings switch. The model list is the kit's (the same in every map), so the baked maps'
+    level draws whatever its pack lists."""
+    spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Barriers", "barriers.json")
+    if not os.path.exists(spec_path):
+        warn("no %s: python Tools/map/make_barriers.py" % spec_path)
+        return
+    spec = json.load(open(spec_path))
+    cls = unreal.load_class(None, "/Script/DeadIron.DIBarriers")
+    if cls is None:
+        warn("no ADIBarriers class: compile the C++ first")
+        return
+    wire = wire_material()
+    wires = [(m["name"], os.path.join(project(), m["file"])) for m in spec["models"] if m["category"] == "Barriers"]
+    wmesh, _ = import_glbs(wires, "/Game/Env/Barriers", again=True)
+    for nm, mesh in wmesh.items():
+        plant_nanite(mesh, material=wire, area=False)
+    meshes, missing = {}, []
+    for m in spec["models"]:
+        if m["name"] in wmesh:
+            meshes[m["name"]] = wmesh[m["name"]]
+        elif eal.does_asset_exist(m["mesh"]):
+            meshes[m["name"]] = unreal.load_asset(m["mesh"])
+        else:
+            missing.append(m["mesh"])
+    if missing:
+        warn("%d barrier models not imported (Tools/env/ue_import_env.py boundary. landscape.), e.g. %s: those aren't drawn" % (len(missing), missing[0]))
+    first = next(m for m in spec["models"] if m["category"] != "Barriers" and m["name"] in meshes)
+    frame = find_frame(meshes[first["name"]], os.path.join(project(), first["file"]))
+    scans = barrier_scans(spec["models"], meshes, frame)
+    coll = {"all": unreal.DIBarrierCollision.ALL, "pawn": unreal.DIBarrierCollision.PAWN, "none": unreal.DIBarrierCollision.NONE}
+    models = []
+    for m in spec["models"]:
+        e = unreal.DIBarrierModel()
+        e.set_editor_property("name", m["name"])
+        if m["name"] in meshes:
+            e.set_editor_property("mesh", meshes[m["name"]])
+        e.set_editor_property("collision", coll[m["collision"]])
+        e.set_editor_property("draw_metres", float(m["draw"]))
+        e.set_editor_property("shadow", not m["kind"].startswith("wire"))
+        e.set_editor_property("traced", m["kind"] in ("dyke", "dyke_end", "ruin"))
+        if m["name"] in scans:
+            scan, yaw, fit, lift = scans[m["name"]]
+            e.set_editor_property("scanned", scan)
+            e.set_editor_property("scan_yaw", float(yaw))
+            e.set_editor_property("scan_fit", unreal.Vector(*[float(v) for v in fit]))
+            e.set_editor_property("scan_lift", float(lift))
+        models.append(e)
+    for a in actors.get_all_level_actors():
+        if a.get_class().get_name() == "DIBarriers":
+            actors.destroy_actor(a)
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("Barriers")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("models", models)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    log("barriers: %d models (%d scanned), %s pieces on the estate (placed at Play)" % (
+        len(models), len(scans), spec.get("counts", {}).get("items")))
+
+
 def clear_old():
     n = 0
     for a in actors.get_all_level_actors():
@@ -1319,8 +1720,10 @@ def place(frame=None, baked=False):
     if os.environ.get("DI_TREES", "on").lower() != "off":
         frame = place_trees(frame, again) or frame
     frame = place_plants(frame, baked, again) or frame
-    if not baked and os.environ.get("DI_ROCKS", "on").lower() != "off":
-        place_rocks(again)
+    if os.environ.get("DI_ROCKS", "on").lower() != "off":
+        place_rocks(again)   # (a baked map's pack has its own Rocks: Tools/mapbaker/bake.py runs make_rocks --pack)
+    if os.environ.get("DI_BARRIERS", "on").lower() != "off":
+        place_barriers(baked)
     return frame
 
 

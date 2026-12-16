@@ -16,8 +16,6 @@
 #include "DIWaterBodies.generated.h"
 
 class AWaterBody;
-class UMaterial;
-class UMaterialExpression;
 class UMaterialInstanceDynamic;
 
 UCLASS(NotPlaceable, Transient)
@@ -54,13 +52,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Water")
 	static bool SetRiverCurves(AWaterBody* River, const TArray<float>& WidthCm, const TArray<float>& DepthCm,
 		const TArray<float>& VelocityCmS);
-
-	/** For Tools/water/ue_build_water_bodies.py, editor only: puts a split and a join between a material-attributes
-	 *  material's graph and its output, with a pin each for Normal, Base Color, Opacity and Roughness (in that order,
-	 *  after the attributes themselves). Returns {split, join}, the join's four pins still to be wired; empty if the
-	 *  material doesn't use attributes. (Python can't grow those nodes' pins: they follow only the material editor.) */
-	UFUNCTION(BlueprintCallable, Category = "DeadIron|Water")
-	static TArray<UMaterialExpression*> SplitMaterialOutput(UMaterial* Material);
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;

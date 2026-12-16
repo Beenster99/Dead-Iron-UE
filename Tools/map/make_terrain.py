@@ -527,6 +527,15 @@ def water_meshes(meta, H, K, feats, plugin=True):
     sea_level = float(feats.get("seaLevel") or meta.get("seaLevel") or 0.5)
     out = []
     bodies = {"ocean": None, "lakes": [], "rivers": []}
+
+    def ground(x, z):
+        """The field's ground at (x, z), bilinear, vectorised (a river's drawn width: water_bodies.drawn_width)."""
+        fi = np.clip((np.asarray(x) - x0) / cell, 0, H.shape[1] - 1.001)
+        fj = np.clip((np.asarray(z) - z0) / cell, 0, H.shape[0] - 1.001)
+        i, j = np.floor(fi).astype(int), np.floor(fj).astype(int)
+        u, v = fi - i, fj - j
+        return ((H[j, i] * (1 - u) + H[j, i + 1] * u) * (1 - v) + (H[j + 1, i] * (1 - u) + H[j + 1, i + 1] * u) * v)
+
     # Where water already is (a 2 m mask): the sea, then the lochs, then each burn, biggest first.
     wet = np.zeros(H.shape, bool)
     # -- the sea in the field: 8 m blocks holding any seabed --
@@ -620,9 +629,10 @@ def water_meshes(meta, H, K, feats, plugin=True):
                 # A Water plugin river on the burn's own line and water line (Tools/water/water_bodies.py).
                 bedl = np.array(s.get("bed", list(water - 0.22)), np.float64)[run]
                 ends = "water" if inwet[run[0]] or inwet[run[-1]] else ""
+                drawn = water_bodies.drawn_width(P, nrm[run], water[run], half, ground)
                 bodies["rivers"].append(water_bodies.river(s.get("name") or "river", P, water[run],
                                                            np.full(len(run), 2 * half), np.maximum(water[run] - bedl, 0.05),
-                                                           speed[run], ends))
+                                                           speed[run], ends, drawn))
                 continue
             rows, depths = [], []
             for o in (-half, 0.0, half):

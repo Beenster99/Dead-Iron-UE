@@ -21,11 +21,11 @@ Materials: each body gets a material instance of the plugin's own material for i
 /Game/Water/Plugin, with the burns' peat colour (per metre in Docs/Water.md, handed over as the
 plugin's material takes them: plugin_colour). Rivers' sea/loch transition and far materials get it too. Every parameter each plugin material has is logged, so the on-screen pass
 can tune by name.
-The rivers' three near materials hang on our own copies of the plugin's (Copy_*), which add the ripples and
-the rain rings (RIVER_TOP); if a copy can't be made the rivers keep the plugin's own, with a warning.
+The rivers' three near materials hang on our own authored copies of the plugin's (/Game/Authored/Water), which add
+the ripples and the rain rings; if one is missing the rivers keep the plugin's own, with an error.
 
 The Water plugin (Experimental in 5.8) must be enabled (DeadIron.uproject). Nothing here writes into
-Content/Authored (Docs/Authoring.md).
+Content/Authored (it only loads the river materials there) (Docs/Authoring.md).
 """
 import json
 import os
@@ -41,8 +41,11 @@ FOLDER = "Water/Bodies"
 TAG = "DIWaterBody"
 FAR_HALF_CM = 25000.0 * 100        # the far sea's reach (make_terrain FAR_HALF), cm
 LOCAL_TESSELLATION_CM = 600.0 * 100  # the water's mesh is tessellated this far round the camera, cm
-RIVER_DRAWN_M = 20.48               # a river is drawn at least this wide: its edges must end under the banks.
-                                    # At the channel's own 8.6 m they stood in the open bed as a brown wall
+RIVER_DRAWN_M = 20.48               # a river is drawn this wide where water_bodies.json has no "drawn" widths.
+                                    # Its edges must end under the banks: at the channel's own 8.6 m they stood
+                                    # in the open bed as a brown wall. make_terrain now works out per point the
+                                    # narrowest width whose edges stand on dry ground (water_bodies.drawn_width):
+                                    # at 20.48 everywhere the river spread over the low track by the ford (16 Dec)
 INFO_RESOLUTION = 2048              # the water info texture: ~29 cm a texel over the local square
 
 # The water's colour (Docs/Water.md "The water's look"): per metre, handed over per centimetre.
@@ -203,7 +206,8 @@ def curve(values, scale):
 def set_metadata(actor, comp, rv):
     # 5.8: the metadata is an Instanced property Python can't reach; our module sets it
     # (ADIWaterBodies::SetRiverCurves, Source/DeadIron/Water/DIWaterBodies.h).
-    width = [max(float(v), RIVER_DRAWN_M) for v in rv["width"]]
+    drawn = rv.get("drawn") or [RIVER_DRAWN_M] * len(rv["width"])
+    width = [max(float(v), float(d)) for v, d in zip(rv["width"], drawn)]
     setter = getattr(getattr(unreal, "DIWaterBodies", None), "set_river_curves", None)
     if setter is not None:
         if setter(actor, [v * 100.0 for v in width], [float(v) * 100.0 for v in rv["depth"]],
@@ -264,184 +268,38 @@ def plugin_colour(absorption, scattering):
     return ab, sc
 
 
-# ---- the rivers' own copy of the plugin's material ---------------------------------------------
+# ---- the rivers' ripple material (Content/Authored/Water) ---------------------------------------
 
-# The plugin's river materials are instances of one material: Water_Material, Water_Material_Inst,
-# Water_Material_River, then the two transitions (read from 5.8's assets, 14 Dec). None of them has the ripples' parameters, so
-# the rivers draw with our copies: the material with RIVER_TOP put in front of its output, and the instances
-# copied as they are and hung on it. Made afresh each build, never in git (it's engine content).
-COPY = "Copy_"
-
-RIVER_TOP = """
-// The ripples round the action and the rain's rings, on top of the plugin's own waves. N is its normal, up
-// (or down, seen from under the water): as a slope the two add.
-float side = N.z < 0.0 ? -1.0 : 1.0;
-float2 grad = -N.xy / (side * max(abs(N.z), 0.15));
-float foam = 0.0;
-// (The rings are a few centimetres: below a pixel past ~40 m. The river's own current isn't reachable here:
-// the rings stay where they fall, gone in about a second.)
-float2 rp = WP.xy / 100.0; float rt = Time; float rrain = Rain; float2 rflow = 0;
-#RAIN_RINGS#
-grad += rg * (1.0 - saturate((Dist - 3000.0) / 3000.0));
-float2 ru = (WP.xy - float2(X0, Y0)) / max(Size, 1.0);
-if (On > 0.5 && all(ru > 0.0) && all(ru < 1.0))
-{
-    float4 s = Texture2DSampleLevel(Tex, View.MaterialTextureBilinearClampedSampler, ru, 0);
-    float edge = saturate(min(min(ru.x, 1.0 - ru.x), min(ru.y, 1.0 - ru.y)) * 25.0);
-    grad += s.yz * edge;
-    foam = saturate(s.w * edge);
+# The plugin's river materials are instances of one material (Water_Material, Water_Material_Inst,
+# Water_Material_River, then the two transitions), none with the ripples' parameters. Our own copy of that chain
+# lives in /Game/Authored/Water (Docs/Authoring.md: made by the 14 Dec builder, moved there on 16 Dec and kept by
+# hand since): M_DIWater_River is the plugin's material with the ripples, their foam and the rain rings put in
+# front of its output (the code is in the Custom node "Dead Iron: ripples and rain rings"; the rings are
+# water_material.RAIN_RINGS as it was on 14 Dec), and the instances hang on it with the plugin's own values.
+# This builder only hangs the rivers' tinted instances on them; it never writes there.
+AUTHORED = "/Game/Authored/Water/"
+RIVER_AUTHORED = {
+    "Water_Material_River": "MI_DIWater_RiverBase",
+    "Water_Material_River_To_Ocean_Transition": "MI_DIWater_RiverToSeaBase",
+    "Water_Material_River_To_Lake_Transition": "MI_DIWater_RiverToLochBase",
 }
-grad = clamp(grad, -2.0, 2.0);
-return float4(side * normalize(float3(-grad, 1.0)), foam);
-"""
-
-_copies = {}
-_copy_failed = []
-
-
-def ripple_top(m):
-    """Puts RIVER_TOP between material m's attributes and its output. Raises if any wire won't go in."""
-    import water_material
-    mel = unreal.MaterialEditingLibrary
-    split = getattr(getattr(unreal, "DIWaterBodies", None), "split_material_output", None)
-    if split is None:
-        raise RuntimeError("this editor's DeadIron module has no SplitMaterialOutput: compile it")
-    pair = list(split(m))
-    if len(pair) != 2:
-        raise RuntimeError("%s doesn't use material attributes" % m.get_name())
-    get, join = pair
-    outs = [str(n) for n in mel.get_material_expression_output_names(get)][1:5]
-    ins = [str(n) for n in mel.get_material_expression_input_names(join)][1:5]
-    if len(outs) != 4 or len(ins) != 4:
-        raise RuntimeError("the split has pins %s, the join %s" % (outs, ins))
-
-    def node(c, x, y, **props):
-        e = mel.create_material_expression(m, c, x, y)
-        for k, v in props.items():
-            e.set_editor_property(k, v)
-        return e
-
-    def link(a, out, b, pin):
-        if not mel.connect_material_expressions(a, out, b, pin):
-            raise RuntimeError("couldn't link %s.%s to %s.%s" % (a.get_name(), out, b.get_name(), pin))
-
-    def custom(code, names, kind, desc, x, y):
-        e = node(unreal.MaterialExpressionCustom, x, y, code=code, description=desc, output_type=kind)
-        cs = []
-        for n in names:
-            c = unreal.CustomInput()
-            c.set_editor_property("input_name", n)
-            cs.append(c)
-        e.set_editor_property("inputs", cs)
-        return e
-
-    kinds = unreal.CustomMaterialOutputType
-    feeds = [("N", get, outs[0]),
-             ("WP", node(unreal.MaterialExpressionWorldPosition, 1200, 3000), ""),
-             ("Time", node(unreal.MaterialExpressionTime, 1200, 3100), ""),
-             ("Dist", node(unreal.MaterialExpressionPixelDepth, 1200, 3200), "")]
-    rain = None
-    if unreal.EditorAssetLibrary.does_asset_exist("/Game/Weather/MPC_Weather"):
-        mpc = unreal.load_asset("/Game/Weather/MPC_Weather")
-        if "Rain" in [str(p.get_editor_property("parameter_name")) for p in mpc.get_editor_property("scalar_parameters")]:
-            rain = node(unreal.MaterialExpressionCollectionParameter, 1200, 3300, collection=mpc, parameter_name="Rain")
-    if rain is None:
-        warn("no MPC_Weather Rain (Tools/ue_build_weather.py): the rivers are built without rain rings")
-        rain = node(unreal.MaterialExpressionConstant, 1200, 3300, r=0.0)
-    feeds.append(("Rain", rain, ""))
-    for k, (pin, name, v) in enumerate((("X0", "RippleX0", 0.0), ("Y0", "RippleY0", 0.0), ("Size", "RippleSize", 3200.0), ("On", "RippleOn", 0.0))):
-        feeds.append((pin, node(unreal.MaterialExpressionScalarParameter, 1200, 3400 + 100 * k, parameter_name=name,
-                                default_value=v, group="Dead Iron ripples"), ""))
-    tex = node(unreal.MaterialExpressionTextureObjectParameter, 1200, 3800, parameter_name="Ripples",
-               texture=unreal.load_asset(water_material.DEFAULT_RIPPLES), group="Dead Iron ripples")
-    tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-    feeds.append(("Tex", tex, ""))
-    top = custom(RIVER_TOP.replace("#RAIN_RINGS#", water_material.RAIN_RINGS), [f[0] for f in feeds], kinds.CMOT_FLOAT4,
-                 "Dead Iron: ripples and rain rings", 1600, 3000)
-    for pin, e, out in feeds:
-        link(e, out, top, pin)
-    nrm = node(unreal.MaterialExpressionComponentMask, 1900, 3000, r=True, g=True, b=True, a=False)
-    foam = node(unreal.MaterialExpressionComponentMask, 1900, 3150, r=False, g=False, b=False, a=True)
-    link(top, "", nrm, "")
-    link(top, "", foam, "")
-    link(nrm, "", join, ins[0])
-    # The churned water: a little of the burns' creamy froth, matt, over the water's own colour.
-    for k, (code, kind) in enumerate((("return lerp(V, float3(0.78, 0.74, 0.66), F * 0.6);", kinds.CMOT_FLOAT3),
-                                      ("return saturate(V + F * 0.6);", kinds.CMOT_FLOAT1),
-                                      ("return lerp(V, 0.6, F * 0.6);", kinds.CMOT_FLOAT1))):
-        e = custom(code, ["V", "F"], kind, "Dead Iron: froth on " + outs[k + 1], 2100, 3100 + 150 * k)
-        link(get, outs[k + 1], e, "V")
-        link(foam, "", e, "F")
-        link(e, "", join, ins[k + 1])
-    errors = [str(x) for x in (mel.recompile_material(m) or [])]
-    if errors:
-        raise RuntimeError("%s doesn't compile: %s" % (m.get_name(), "; ".join(errors[:4])))
-
-
-def values_of(mat):
-    """Every scalar and vector value the material or instance draws with, by name (to prove a copy is the same)."""
-    mel = unreal.MaterialEditingLibrary
-    if not isinstance(mat, unreal.MaterialInstanceConstant):
-        return {}
-    out = {str(n): round(mel.get_material_instance_scalar_parameter_value(mat, n), 5) for n in mel.get_scalar_parameter_names(mat)}
-    for n in mel.get_vector_parameter_names(mat):
-        c = mel.get_material_instance_vector_parameter_value(mat, n)
-        out[str(n)] = tuple(round(v, 5) for v in (c.r, c.g, c.b, c.a))
-    return out
-
-
-def copy_of(mat):
-    """Our copy of a plugin material or instance, its parents copied first."""
-    path = mat.get_path_name()
-    if path.startswith(MAT_DIR):
-        return mat
-    if path in _copies:
-        return _copies[path]
-    eal, mel = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
-    instance = isinstance(mat, unreal.MaterialInstanceConstant)
-    parent = copy_of(mat.get_editor_property("parent")) if instance else None
-    to = MAT_DIR + "/" + COPY + mat.get_name()
-    c = eal.duplicate_asset(path.split(".")[0], to)
-    if c is None:
-        raise RuntimeError("couldn't copy %s to %s" % (path, to))
-    if instance:
-        want = values_of(mat)
-        mel.set_material_instance_parent(c, parent)
-        mel.update_material_instance(c)
-        got = values_of(c)
-        off = [n for n in want if got.get(n) != want[n]]
-        if off:
-            raise RuntimeError("%s lost its own values when hung on our copy: %s" % (to, ", ".join(off[:8])))
-    else:
-        ripple_top(c)
-    eal.save_loaded_asset(c)
-    _copies[path] = c
-    return c
-
-
-def clear_copies():
-    """Last build's copies go, the instances before what they hang on."""
-    eal = unreal.EditorAssetLibrary
-    _copies.clear()
-    del _copy_failed[:]
-    old = [str(p).split(".")[0] for p in eal.list_assets(MAT_DIR, recursive=False) if ("/" + COPY) in str(p)]
-    kids = {p: isinstance(unreal.load_asset(p), unreal.MaterialInstanceConstant) for p in old}
-    for p in sorted(old, key=lambda q: (not kids[q], -len(q))):
-        if not eal.delete_asset(p):
-            warn("couldn't delete last build's " + p)
+_missing = []
 
 
 def river_material(base):
-    """base, or our copy of it with the ripples and rain rings. If that can't be made the rivers keep the
-    plugin's own material: no ripples, but never a broken build (the water test says so)."""
-    if _copy_failed:
+    """The authored ripple instance standing for the plugin's river material base. If it isn't there the rivers
+    keep the plugin's own (no ripples): an error in the log, and water:ripples in the water test fails."""
+    if base.get_path_name().startswith(AUTHORED):
         return base
-    try:
-        return copy_of(base)
-    except Exception as e:  # noqa: BLE001
-        _copy_failed.append(str(e))
-        warn("the rivers are built WITHOUT ripples and rain rings (%s): %s\n%s" % (base.get_path_name(), e, traceback.format_exc()))
-        return base
+    name = RIVER_AUTHORED.get(base.get_name())
+    path = AUTHORED + name if name else None
+    if path and unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    _missing.append(path or base.get_name())
+    unreal.log_error("[DeadIron] water bodies: the rivers are built WITHOUT ripples and rain rings: %s" % (
+        ("%s isn't there (pull Content/Authored with git lfs)" % path) if path else
+        ("no authored ripple material stands for the plugin's %s" % base.get_path_name())))
+    return base
 
 
 def tinted_from(base, name, kind, absorption, scattering):
@@ -618,7 +476,7 @@ def place(bodies_path=None):
     unreal.EditorAssetLibrary.make_directory(MAT_DIR)
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     clear_old(world)
-    clear_copies()
+    del _missing[:]
     z = zone()
     sea = ocean(b.get("ocean"))
     lk = lakes(b.get("lakes", []))
@@ -626,8 +484,8 @@ def place(bodies_path=None):
     join_zone(z)
     n = 1 + (1 if sea else 0) + len(lk) + len(rs)
     if rs:
-        log("rivers: ripples and rain rings %s" % ("NOT in their material: " + "; ".join(_copy_failed) if _copy_failed
-                                                   else "in our copies: " + ", ".join(sorted(c.get_name() for c in _copies.values()))))
+        log("rivers: ripples and rain rings %s" % ("NOT in their material (missing: %s)" % ", ".join(_missing) if _missing
+                                                   else "in the authored " + ", ".join(sorted(set(RIVER_AUTHORED.values())))))
     log("PASS: zone, %s, %d lochs, %d river runs" % ("the sea" if sea else "no sea", len(lk), len(rs)))
     return n
 

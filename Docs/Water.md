@@ -85,10 +85,16 @@ What the trucks and people feel doesn't change: `FEstateWater` stays the water c
   sea level, a lake per loch, a river per run with linear spline points and per-point width, depth and current
   in the spline metadata; nothing carves (there is no landscape). Actors `DIWater_*`, folder `Water/Bodies`,
   tag `DIWaterBody`, always loaded. Each body is told its zone (`join_zone`): left to itself the plugin can
-  pick the zone the rebuild has just deleted, and then nothing is drawn. A river is drawn at least 20.48 m
-  wide (`RIVER_DRAWN_M`) so its edges end under the banks; at the channel's 8.6 m they stand in the open bed
-  as a brown wall. (Until 14 Dec the meshes were 20.48 m by accident: the plugin's default, never rebuilt
-  after our widths were set.) Materials: instances of the plugin's own under `/Game/Water/Plugin`
+  pick the zone the rebuild has just deleted, and then nothing is drawn. Each river point is drawn as wide
+  as `water_bodies.drawn_width` says (make_terrain, `"drawn"` in water_bodies.json): the narrowest width from
+  the channel's own to 20.48 m (`DRAWN_MOST`) whose edges, both sides, stand on ground 3 cm over the water
+  and stay over it 0.5 m on out, so they end under the banks (at the channel's 8.6 m they stood in the open
+  bed as a brown wall), each point as wide as its neighbours need; 20.48 m where no width does, and for a
+  water_bodies.json without `"drawn"` (`RIVER_DRAWN_M`). (16 Dec: drawn 20.48 m everywhere, the river spread
+  over any low ground within 10 m of its line: by the ford track, 90 m up Saddell Water from the ford, as a
+  pale flat patch with straight edges where the track runs 0.4 m under the water beside it. Now a median of
+  11.1 m; 21 of 1186 points still 20.48. Until 14 Dec the meshes were 20.48 m by accident: the plugin's
+  default, never rebuilt after our widths were set.) Materials: instances of the plugin's own under `/Game/Water/Plugin`
   (`MI_DIWater_Sea`, `_Loch`, `_River`, and for each body `_ToSea`, `_ToLoch`, `_Far` for its transition
   and far static mesh materials) with the peat or sea absorption and scattering set by name (never "Foam
   Scattering"); the log lists every parameter each plugin material has. (14 Dec, Si-Beast probe: the
@@ -96,10 +102,15 @@ What the trucks and people feel doesn't change: `FEstateWater` stays the water c
   `plugin_colour` hands peat over as absorption (125, 58.8, 27.8) and scattering (0.08, 0.07, 0.06); our
   per-cm values had drawn nearly clear, turquoise water. At the ford the river draws with its ocean
   transition material, which was never coloured.) The plugin's materials have no ripple parameters, so
-  each build makes our own copies for the rivers (`Copy_*`: the plugin's one material with `RIVER_TOP` in front of its
-  output, and its instances hung on it as they are): the ripples' slopes and foam and the rain rings, over the
-  plugin's own waves. The sea, the lochs and the far river meshes keep the plugin's. If a copy fails the build
-  warns and the rivers keep the plugin's material, without ripples.
+  the rivers hang on our own copy of them, kept by hand in `Content/Authored/Water` (Docs/Authoring.md; made by
+  the 14 Dec builder's `Copy_*` code, moved there on 16 Dec and that code deleted): `M_DIWater_River` (the
+  plugin's one water material with the Custom node "Dead Iron: ripples and rain rings" in front of its output:
+  the ripples' slopes and foam and the rain rings, over the plugin's own waves), `MI_DIWater_RiverInst`,
+  `MI_DIWater_RiverBase` and the transitions `MI_DIWater_RiverToSeaBase`, `MI_DIWater_RiverToLochBase` (the
+  plugin's instances' values). The builder only hangs the tinted `MI_DIWater_River*` on them (`RIVER_AUTHORED`).
+  The sea, the lochs and the far river meshes keep the plugin's. If one is missing the build logs an error and
+  the rivers keep the plugin's material, without ripples (and water:ripples fails). The rain rings in it are
+  `water_material.RAIN_RINGS` as it was on 14 Dec: a change there must be made in the authored material too.
 - `Water/DIWaterBodies` (one per world, every machine): lifts each river and loch body to the sim's surface
   when the spate has moved it 2 cm (and redraws the water zone), hands the bodies' dynamic materials to
   the ripples, hides them for the clear-water pictures, and gives `DrawnSurface` for the test.
@@ -298,7 +309,7 @@ autocorrelation at shifts of 12 to 60 pixels stays under 0.8: the old diamonds w
 `water_burn_look.png`: the same burn from 9 m upstream at a player's height, for the record. Then a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
 first, steered along the way (it bends nearly a right angle at the ford, so how far past the ford she is
 goes by whichever leg she is nearer: build 17 steered for the far side from the start and skirted it; held up 20 s, she takes low range, 4WD and the diff
-lock), saying every 5 s what she is doing; the player watches from the bank. "DI TEST PASS water:ripples" when the drawn river has the ripples in its material, on, over the ford, and a bow wave
+lock), saying every 5 s what she is doing; the player watches from the bank. "DI TEST PASS water:ripples" when the drawn river has the ripples in its material, on, over the ford, they are seen in the picture (16 Dec: three captures of the player's view mid-ford with the world held still (time dilation 0.0001, 12 frames between them for the anti-aliasing to settle), with the ripples, without them, with them again; in a window on her, at least 3% of the pixels must change by more than 6 of 255 with the ripples, 5 points more than change between the two with them, and the mean change 2.5 times theirs; running, the heavy rain alone changed 65% of the pixels between frames; `water_ford_ripples_on.png` and `_off.png`; Tools/water_test.ps1 also wants both pictures from this run), and a bow wave
 (1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
 `water_ford_wake.png`; "DI TEST PASS water:perf" when the 1% low (the slowest 1% of frames, from
 every frame within 10 m of the ford driving through plus 20 s watching it, in heavy rain, vsync and the

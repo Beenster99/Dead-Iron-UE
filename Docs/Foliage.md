@@ -79,8 +79,19 @@ a broadleaf scan with no bare model leaves winter to the game's bare one.
 
 Settings > Graphics > **Scanned trees and plants** (`di.ScannedPlants`, live) switches between the two sets;
 the game's own are the lighter backup (the person, 8 Dec: measure fps in the densest spruce before making
-scans the default). Larch, hawthorn, ash and holly have no free scan: to be shaped in the Procedural
-Vegetation Editor. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
+scans the default). Hawthorn, ash and holly have no free scan: to be shaped in the Procedural
+Vegetation Editor, as the larch now is.
+
+**Our own larch** (16 Dec): `Tools/map/ue_pve_larch.py` copies Epic's Norway spruce graph
+(`PVE_Norway_Spruce_01`) into `_DIStatic/Larch/PVE_DI_Larch` and grows it as a larch: 1 to 3 branches a whorl
+(not 2 to 5), limbs 1.3 times as long with their tips turned up (branch phototropism x2.5), sparser shoots
+(density 2, not 3) hanging twice as heavily. The spruce's shoots are copied with their needles on `MA_DILarch`
+(`ue_foliage.larch_master`, a copy of PVE's foliage master): blue-grey-green in summer, fresh green in spring,
+gold to russet in autumn (`LeafTurn`, a little different per tree), then dropped a tuft at a time (`LeafDrop`)
+to leave the bare twigs, under the leaves' energy cap. It presses PVE's own Export for each of trees A to D
+(`UDIPlantTools`: PVE's settings aren't open to Python, and its export is the editor's command, so it runs in
+the full editor: `UnrealEditor.exe DeadIron.uproject -ExecCmds="py Tools/map/ue_pve_larch.py"`). scanned.json's
+larch (`"winter": "own"`) is its own bare model, so the winter keeps it. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
 bounce turns the woods green at night.
 
 ## Performance (60 fps)
@@ -121,7 +132,56 @@ same Settings switch as the scanned trees (`Data/Foliage/scanned.json` "rocks", 
 "any"). Each is our own copy in the git-ignored scan folder (`_DIStatic/Rocks`), with the mossy ones' fuzz
 texture connected (Fab leaves it unconnected), sized to fill the place of ours; a scan that is really a patch
 of stony ground (under a fifth as tall as it's wide) is left out, so the scree keeps our own models. The
-boulders have eight slots so all eight scans are used. Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: not yet.
+boulders have eight slots so all eight scans are used. Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: the baker runs `make_rocks.py --pack`
+(16 Dec 2026) and the baked level has its own Rocks actor.
+
+## Walls, fences and ruins (16 Dec 2026)
+
+`python Tools/map/make_barriers.py` (on the estate, with OpenStreetMap at `build/map/osm/osm.json` from
+`fetch_osm.py`; `--pack <pack> --osm <osm.json> --no-ruins` in the baker) writes `<pack>/Barriers/barriers.json`
+and `obstacles_barriers.json`:
+
+- **Lines.** OpenStreetMap's `barrier=wall` (dry-stone dyke), `barrier=fence` (stock fence; deer fence when
+  tagged so or 1.6 m+), `barrier=hedge`; and what OpenStreetMap seldom maps on a hill, from the ground's
+  classes: the plantation's deer fence round the outside of every forest block that meets open hill (its rides,
+  coupes and clearings closed over and filled first), and the head dyke round the in-bye pasture. Lines break at
+  ways (a field gate swung open along the line, so the way stays clear), burn beds, crags and ground over 1.1,
+  the sea, sites, the yard's way out, bridges and fords. A share of each kind is old: dykes breached with their
+  stones tumbled out, fence posts leaning and spans down.
+- **Pieces.** Dykes: the environment set's dry-stone lengths end to end, each pitched to the fall (22 degrees
+  at most), end pieces at the run's ends. Fences: posts every 3.2 m (stock) or 4 m (deer), strainers at the ends
+  and bends, a wire span from post foot to post foot (`Data/Env/Barriers/SM_DIFenceWire_*.glb`, made by the
+  same tool: 2.5 mm galvanised line wires and a barbed top; deer: hinge-joint netting to 1.9 m). Ruins (the
+  estate only; baked maps have `make_places.py`'s): a few OpenStreetMap buildings outside any village as
+  roofless ruins (`make_places` `Places.ruin`), added to `features.json` as sites `ruin_<n>`.
+- **Trees.** Trees within 0.9 m of a dyke's or ruin's circles or 0.6 m of a post, or inside a ruin's site, are
+  taken out of the Trees chunk files (`--keep-trees` leaves them).
+- **Drawn** by `ADIBarriers` (`Source/DeadIron/Map/DIBarriers.h`; `ue_foliage.py place_barriers`, estate and
+  baked level alike): one instanced Nanite component per model per 500 m chunk, each model to its own
+  distance (wire 600-900 m, posts 1.2-1.5 km, stone 4 km), the wire without shadows, stone in Lumen's and the
+  ray tracer's scene. The wire is plain Nanite (`plant_nanite(area=False)`): with the plants' preserve-area its
+  2.5 mm strands grew as they simplified, and a deer fence 100 m off stood as a striped board wall (16 Dec). Collision only near a pawn: dykes and ruins block everything (the trucks meet their
+  circles in the sim too); posts, gates and hedges block people only, so a truck pushes a fence over.
+- **Scans.** `Data/Foliage/scanned.json` "barriers" (kinds dyke, ruin, post, strainer): the person's Megascans
+  walls, ruins and posts, fitted to each game model's length, height and width; same Settings switch.
+  Since 16 Dec: dykes the three Mossy Stone Walls, ruins the five Castle Walls and the Medieval Church Ruin
+  Wall, posts and strainers the upright part of Modular Fence Post (`shape` upright/long keeps only parts of
+  that shape: the Megascans fence comes as posts and rail sections). Each is copied into
+  `/Game/Megaplant_Library/_DIStatic/Barriers` (git-ignored) as the rocks are: Fab's masters lack the Nanite and
+  instanced usage, and the game drew the engine's grey default material on the originals.
+  `DI_BARRIERS=off` leaves the actor out.
+
+The estate today: about 2.3 km of mapped dykes, 11 km of mapped stock fence, 95 km of plantation deer fence,
+23 km of head dyke, 180 gates, 5 ruins; about 68,000 pieces.
+
+**Check** (`-DIBarriersTest` on the estate, `Source/DeadIron/Map/DIBarriersTest.h`; about 90 s, quits the game):
+the pieces read and drawn; from where the player starts, the nearest level dyke and fence post with open
+ground both sides (no slope over 1 in 7, ditch or bank over 50 cm, nor the trucks' circles in the way), the
+player walked at each for 6 s (stopped short of the line: `walk_dyke`, `walk_post`); a ranger driven at a deer
+fence in first, low range (through it: `drive_fence`) and at a dyke (stopped: `drive_dyke`). "DI TEST PASS
+barriers" when all four pass. (16 Dec: the posts' instance bodies blocked the trucks' channel, though the
+component said ignore; the ranger stopped dead 3 m short of the fence. The responses are now set in one go
+and the bodies made again.) Run it as its own game: started under the off-screen picture driver (which sets `di.TimeScale 0` and the weather) the player never moved and the ranger froze mid-drive (not followed up).
 
 ## Scanned grasses (14 Dec 2026)
 
@@ -130,3 +190,18 @@ they were never drawn. `ue_foliage.py` (`grass_material`, `grass_copy`) makes ea
 git-ignored scan folder (`_DIStatic/Grass`): colour cut out by its opacity, and the ground's colour at the
 roots, wind, wet and energy cap as our own plants have. While it wires the nodes the log says "Failed to
 compile"; only the instruction count after it matters (`must_compile`).
+
+## Scanned plants far off (16 Dec 2026)
+
+The Megaplants bulrush, reed, bracken and heather come with a material of their own (the Procedural
+Vegetation Editor's `MA_Foliage_Trees`), so they kept their own colour and their thin blades' own normals at
+any distance: dark upright dots over the far fields, where the grass beside them had melted into the ground.
+`ue_foliage.py` (`plant_master`, `plant_copy`) now copies each onto `_DIStatic/Plants`, its instances on
+`MA_DIPlant`: a copy of that master (never changed in the engine's folder) whose attributes are taken apart
+and put back with our plants' far look: from 25 m to 100 m the colour goes to the ground's (`GROUND_FAR` of it
+by 100 m, the roots more), the normal turns up (to `1 - BLADE_NORMAL`), no occlusion of their own, matt,
+little specular, and the leaves' energy cap (`LEAF_MOST`, `LEAF_THROUGH`) throughout. Under a clear sky
+(`r.VolumetricCloud 0`, the same view 1080p) the darkest 0.3% of the field went from 0.39 of its median
+brightness to 0.46 (0.64 with no rushes at all); under cloud from 0.20 to 0.24. At the ford in heavy rain,
+2560x1440, it costs nothing measurable (48.3 fps average either way). Rushes and bracken still show as
+darker clumps, as they do in a field; the bulrush is the nearest Megaplant to soft rush (none in the library).

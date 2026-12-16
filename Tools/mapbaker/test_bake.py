@@ -208,6 +208,16 @@ def whole_bake(keep=None):
         check(len([f for f in os.listdir(os.path.join(out, "Foliage")) if f.startswith("c_")]) == 16 and fol["species"],
               "a ground plant cover map, the estate's plants")
         check(any("canopy" in c for c in mp["credits"]), "credits the canopy map")
+        # (16 Dec 2026) The estate's terrain pass: rocks, walls and fences, the ground's look pictures.
+        r = json.load(open(os.path.join(out, "Rocks", "rocks.json")))
+        check(r["counts"]["total"] > 0 and os.path.exists(os.path.join(out, "Rocks", "trees.json")), "rocks (%d)" % r["counts"]["total"])
+        b = json.load(open(os.path.join(out, "Barriers", "barriers.json")))
+        check(b["format"] == 1 and b["models"] and all(0 <= it[0] < len(b["models"]) for it in b["items"]),
+              "walls and fences (%d pieces, %s m)" % (len(b["items"]), b["counts"]["metres"]))
+        check(b["counts"]["ruins"] == 0, "no ruins of its own (the places are make_places')")
+        from PIL import Image
+        sizes = [Image.open(os.path.join(out, n)).size for n in ("Weights_A.png", "Weights_B.png", "Macro.png")]
+        check(sizes[0] == sizes[1] == (2048, 2048) and sizes[2] == (1024, 1024), "the ground's weights with ecotones and its macro picture")
         places(out, p0)
         mapfiles(out, tmp)
         g = json.load(open(os.path.join(out, "estate_ground.json")))

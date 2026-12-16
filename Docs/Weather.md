@@ -263,7 +263,7 @@ Set every frame by `ADIWeather`. Builders that make the collection first keep th
   hours), `-DIClock=<hour>`, `-DITimeScale=<x>` (1 = Dead Iron's 30 minute day),
   `-DIDifficulty=settled|changeable|wet`, `-DIWeatherSeed=<n>`.
   Any machine: `-DIExposure=<stops>` (trim), `-DIRainDrops=<n>` (near drops, default 16000), `-DIEngineCloud`.
-- Console (host): `di.Weather <kind> [hours]`, `di.Clock <hour>`, `di.TimeScale <x>`, `di.Forecast`.
+- Console (host): `di.Weather <kind> [hours]`, `di.Clock <hour>`, `di.Date <day of year> [year]` (the leaves and sun follow it), `di.TimeScale <x>`, `di.Forecast`.
 
 ## Building the assets
 

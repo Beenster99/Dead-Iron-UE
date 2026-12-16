@@ -11,7 +11,7 @@ public class DeadIron : ModuleRules
 		// build), so a missing include shows up here as it would in SimTest.
 		bUseUnity = false;
 		PublicDependencyModuleNames.AddRange(new string[] {
-			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json",
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json", "ImageCore",
 			// Vehicle/DITruckPhysics: the trucks' bodies are Chaos bodies, stepped in the solver's substeps.
 			"PhysicsCore", "Chaos",
 			// Net/: sessions through the online subsystem (Null for LAN, EOS for friend codes), this
@@ -58,7 +58,9 @@ public class DeadIron : ModuleRules
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor",
 				// Cloth/DICloth: UDIClothTools stores a weight map on a cloth graph's WeightMap node (the editor's nodes).
-				"ChaosClothAssetDataflowNodes", "DataflowNodes" });
+				"ChaosClothAssetDataflowNodes", "DataflowNodes",
+				// Map/DIPlantTools: our own plants built in the Procedural Vegetation Editor (its graphs are PCG graphs).
+				"PCG", "PCGEditor", "AssetDefinition" });
 		}
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)

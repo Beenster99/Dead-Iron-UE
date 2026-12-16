@@ -81,8 +81,11 @@
     },
     "larch": {
       "find": [
+        "di",
         "larch"
-      ]
+      ],
+      "winter": "own",
+      "note": "our own, grown in the Procedural Vegetation Editor from the Norway spruce graph (Tools/map/ue_pve_larch.py); its needles turn and drop in its own material"
     },
     "ash": {
       "find": [
@@ -208,7 +211,10 @@
     },
     "stone": {
       "any": [
-        "ukopeijs", "tbiwo", "tblxe", "vebhcduva",
+        "ukopeijs",
+        "tbiwo",
+        "tblxe",
+        "vebhcduva",
         "ubqxai2da"
       ]
     },
@@ -217,6 +223,41 @@
         "ydzleai",
         "vjdragpmw"
       ]
+    }
+  },
+  "barriersRoot": "/Game/Fab/Megascans",
+  "barriers": {
+    "_about": "Megascans walls, ruins and posts for Tools/map/make_barriers.py's kinds (Tools/map/ue_foliage.py place_barriers fits each to the game model's length, height and width). 'find' words in the asset's name, or 'any' Megascans ids. 16 Dec 2026, the person's Fab adds: dykes the three Mossy Stone Walls (3D); ruins the Historic Medieval Church Ruin Wall and the five Castle Walls; posts and strainers the Modular Fence Post. Left out: the Japanese Mossy Stone Walls (Japanese stonework), the cement, concrete, brick and plaster rubble (not this country's stone), the military trench wood walls, and the non-Megascans Fab packs (Mossy_Stone_Wall, Stone_rubble_pile, Classic_reinforced_concrete_fence: their licences unchecked). The Modular Wooden Fence and Modular Fence are post-and-rail: no kind uses one yet. 'shape': upright (posts) or long (walls) keeps only the parts of that shape.",
+    "dyke": {
+      "any": [
+        "uh1rbecfa",
+        "ujyjbehqx",
+        "ukhgdfyga"
+      ],
+      "shape": "long"
+    },
+    "ruin": {
+      "any": [
+        "xjvkbco",
+        "sbjfn",
+        "sbxuw",
+        "sctv3",
+        "scuhi",
+        "sebgb"
+      ],
+      "shape": "long"
+    },
+    "post": {
+      "any": [
+        "xh0rah1iy"
+      ],
+      "shape": "upright"
+    },
+    "strainer": {
+      "any": [
+        "xh0rah1iy"
+      ],
+      "shape": "upright"
     }
   }
 }

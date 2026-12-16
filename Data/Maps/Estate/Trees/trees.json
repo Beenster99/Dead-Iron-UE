@@ -549,9 +549,10 @@
   "hazel": 832,
   "holly": 282,
   "hawthorn": 41915,
-  "total": 2301047,
+  "total": 2292344,
   "young": 79325,
-  "solid": 1816367
+  "solid": 1816367,
+  "clearedForBarriers": 8703
  },
  "credits": [
   "Trees: canopy heights from Meta and World Resources Institute, High Resolution Canopy Height Maps (2024), CC BY 4.0, https://registry.opendata.aws/dataforgood-fb-forests/",
