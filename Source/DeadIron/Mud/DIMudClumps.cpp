@@ -2,6 +2,7 @@
 #include "Mud/DIMudClumps.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
@@ -193,6 +194,10 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			if (!C->ComponentHasTag(FName(TEXT("DIMudCab")))) Parts.Add(C);
 		}
 	}
+	// (Each wheel's arch: its tyre's frame, and where the mud struck in it, the hub's plane, cm.)
+	struct FArchPt { double X, Z, Vol; };
+	struct FArchOf { FVector Hub, Axle, F, U; double Rcm = 0.0, Gap = 0.0, HalfW = 0.0; TArray<FArchPt> Pts; };
+	TMap<int32, FArchOf> Arches;
 	for (const DeadIronSim::FMudClump& K : Model.Clumps())
 	{
 		if (K.Truck != Id) continue;
@@ -337,6 +342,21 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				At = Hub + Axle * AlongAxle + Out * (0.5 * (Inner + Round));
 				Q = FRotationMatrix::MakeFromZX(-Out, Round1).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.2);
 				bSwept = true;
+				// (Not drawn as a pat of its own: it tells its arch's band where the arch's faces are and how much mud
+				// is in it. Round 51's pats, however laid, read as separate slabs, not one mass.)
+				FArchOf& A = Arches.FindOrAdd(K.Wheel);
+				if (A.Pts.IsEmpty())
+				{
+					A.Hub = Hub;
+					A.Axle = Axle;
+					A.U = (Up - Axle * FVector::DotProduct(Up, Axle)).GetSafeNormal(1e-3, FVector::UpVector);
+					A.F = FVector::CrossProduct(Axle, A.U);
+					A.Rcm = Rcm;
+					A.Gap = Gap;
+					A.HalfW = HalfW;
+				}
+				A.Pts.Add({FVector::DotProduct(InPlane, A.F), FVector::DotProduct(InPlane, A.U), 0.52 * Vol});
+				continue;
 			}
 		}
 		// (Only mud packed round a wheel is drawn: round 49's few left lying flat (against the tyre, or of no wheel)
@@ -349,6 +369,136 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		const FVector Scale(WideA / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 7.31)), WideB / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 3.17)), ThickCm / 100.0);
 		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
 	}
+	// Each arch's mud as one mass: the band the person drew on round 48's picture (16 Dec 2026, "The mud should
+	// accumulate within the blue section marked"; "no mud behind the wheel arch or flap. This sort of shape is the same
+	// for all of the wheel arches"). Seen from the side it is the arch's own square outline, its roof and both its
+	// legs down to their lips, less a curve a hand's width off the tyre: thick in the corners, thin over the top. The
+	// arch's faces are where its mud struck (the roof the middle of the strikes over the tyre, the legs the furthest
+	// fore and aft, the lips the lowest); the mud thrown in fills it from those faces in toward the curve, so a
+	// little mud lines the arch thinly and a bog's worth packs it to the curve. Across, over the tyre's own width.
+	TSet<int32> Drawn;
+	if (!Arches.IsEmpty()) LastBandFill.Reset(); // (the muddy truck's, not a clean parked one's)
+	for (TPair<int32, FArchOf>& P : Arches)
+	{
+		FArchOf& A = P.Value;
+		if (A.Pts.Num() < 6) continue;
+		auto Pct = [](TArray<double> V, double F) { V.Sort(); return V.IsEmpty() ? 0.0 : V[FMath::Clamp(int32(F * (V.Num() - 1) + 0.5), 0, V.Num() - 1)]; };
+		const double C = A.Rcm + A.Gap; // the curve the tyre keeps clear
+		TArray<double> TopZ, AllZ, Fore, Aft;
+		double Vol = 0.0;
+		for (const FArchPt& Q : A.Pts)
+		{
+			AllZ.Add(Q.Z);
+			if (FMath::Abs(Q.X) < 0.5 * A.Rcm) TopZ.Add(Q.Z);
+			if (Q.X > 0.0) Fore.Add(Q.X); else Aft.Add(Q.X);
+			Vol += Q.Vol;
+		}
+		const double Roof = FMath::Max(C + 2.0, TopZ.Num() >= 3 ? Pct(TopZ, 0.5) : Pct(AllZ, 0.8));
+		const double XF = FMath::Max(C + 2.0, Fore.Num() >= 3 ? Pct(Fore, 0.92) : C + 2.0);
+		const double XR = FMath::Min(-(C + 2.0), Aft.Num() >= 3 ? Pct(Aft, 0.08) : -(C + 2.0));
+		const double Lip = FMath::Clamp(Pct(AllZ, 0.05), 0.12 * A.Rcm, Roof - 4.0);
+		const double ThF = FMath::Atan2(XF, Lip), ThR = FMath::Atan2(XR, Lip); // (from straight up, + fore)
+		auto Edge = [&](double Th)
+		{
+			const double Sn = FMath::Sin(Th), Cs = FMath::Cos(Th);
+			double D = 1e9;
+			if (Cs > 1e-3) D = FMath::Min(D, Roof / Cs);
+			if (Sn > 1e-3) D = FMath::Min(D, XF / Sn);
+			if (Sn < -1e-3) D = FMath::Min(D, XR / Sn);
+			return D;
+		};
+		const int32 Steps = 72;
+		const double DTh = (ThF - ThR) / Steps;
+		double Full = 0.0;
+		for (int32 I = 0; I < Steps; ++I)
+		{
+			const double B = Edge(ThR + (I + 0.5) * DTh);
+			if (B > C) Full += 0.5 * (B * B - C * C) * DTh;
+		}
+		Full *= 2.0 * A.HalfW;
+		if (Full <= 1.0) continue;
+		// (How full: a lining at first, packed to the curve by a bog's worth.)
+		const double Fill = FMath::Clamp(Vol / Full, 0.1, 1.0);
+		const double Ph = FMath::Frac(A.Hub.X * 0.0137 + A.Hub.Y * 0.0291) * 6.2832;
+		TArray<FVector> Pos, Nrm;
+		TArray<FVector2D> Uv;
+		TArray<int32> Tri;
+		auto At = [&](double Th, double R, double Ax) { return A.Hub + A.Axle * Ax + (A.F * FMath::Sin(Th) + A.U * FMath::Cos(Th)) * R; };
+		auto Quad = [&](const FVector& P0, const FVector& P1, const FVector& P2, const FVector& P3, const FVector& N, const FVector2D& U0, const FVector2D& U1, const FVector2D& U2, const FVector2D& U3)
+		{
+			const int32 B0 = Pos.Num();
+			Pos.Append({P0, P1, P2, P3});
+			Nrm.Append({N, N, N, N});
+			Uv.Append({U0, U1, U2, U3});
+			// (Unreal's front faces wind clockwise seen from the front: their cross product points away from it.)
+			if (FVector::DotProduct(FVector::CrossProduct(P1 - P0, P2 - P0), N) > 0.0) Tri.Append({B0, B0 + 2, B0 + 1, B0, B0 + 3, B0 + 2});
+			else Tri.Append({B0, B0 + 1, B0 + 2, B0, B0 + 2, B0 + 3});
+		};
+		TArray<double> Ths, Ins, Outs;
+		for (int32 I = 0; I <= Steps; ++I)
+		{
+			const double Th = ThR + I * DTh;
+			const double B = Edge(Th) + 1.0; // (a cm into the arch's face, so no light shows between)
+			const double Rough = 1.2 * FMath::Sin(7.0 * Th + Ph) + 0.7 * FMath::Sin(17.0 * Th + 2.3 * Ph) + 0.4 * FMath::Sin(41.0 * Th + Ph);
+			const double In = FMath::Clamp(B - Fill * (B - C) + Rough, C, B - 1.2);
+			Ths.Add(Th);
+			Ins.Add(In);
+			Outs.Add(B);
+		}
+		const double HW = A.HalfW;
+		for (int32 I = 0; I < Steps; ++I)
+		{
+			const double T0 = Ths[I], T1 = Ths[I + 1];
+			const FVector Mid = A.F * FMath::Sin(0.5 * (T0 + T1)) + A.U * FMath::Cos(0.5 * (T0 + T1));
+			const double S0 = T0 * C / 100.0, S1 = T1 * C / 100.0; // (its uv in metres round the arch)
+			// The face toward the tyre, its rough curve.
+			const FVector I00 = At(T0, Ins[I], -HW), I01 = At(T0, Ins[I], HW), I11 = At(T1, Ins[I + 1], HW), I10 = At(T1, Ins[I + 1], -HW);
+			const FVector Tang = (At(T1, Ins[I + 1], 0.0) - At(T0, Ins[I], 0.0)).GetSafeNormal();
+			const FVector NIn = (FVector::CrossProduct(A.Axle, Tang) * (FVector::DotProduct(FVector::CrossProduct(A.Axle, Tang), Mid) > 0.0 ? -1.0 : 1.0)).GetSafeNormal();
+			Quad(I00, I01, I11, I10, NIn, FVector2D(S0, -HW / 100.0), FVector2D(S0, HW / 100.0), FVector2D(S1, HW / 100.0), FVector2D(S1, -HW / 100.0));
+			// Its two sides, across the tyre's walls.
+			for (const double Sd : {-1.0, 1.0})
+			{
+				const FVector O0 = At(T0, Outs[I], Sd * HW), O1 = At(T1, Outs[I + 1], Sd * HW), N0 = At(T0, Ins[I], Sd * HW), N1 = At(T1, Ins[I + 1], Sd * HW);
+				Quad(N0, O0, O1, N1, A.Axle * Sd, FVector2D(S0, Ins[I] / 100.0), FVector2D(S0, Outs[I] / 100.0), FVector2D(S1, Outs[I + 1] / 100.0), FVector2D(S1, Ins[I + 1] / 100.0));
+			}
+		}
+		// Its two ends, at the legs' lips.
+		for (const int32 E : {0, Steps})
+		{
+			const double Th = Ths[E];
+			const FVector N = (A.F * FMath::Cos(Th) - A.U * FMath::Sin(Th)) * (E == 0 ? -1.0 : 1.0);
+			Quad(At(Th, Ins[E], -HW), At(Th, Outs[E], -HW), At(Th, Outs[E], HW), At(Th, Ins[E], HW), N,
+				FVector2D(0, 0), FVector2D((Outs[E] - Ins[E]) / 100.0, 0), FVector2D((Outs[E] - Ins[E]) / 100.0, 2 * HW / 100.0), FVector2D(0, 2 * HW / 100.0));
+		}
+		UProceduralMeshComponent* M = L.Bands.FindRef(P.Key).Get();
+		if (!M)
+		{
+			M = NewObject<UProceduralMeshComponent>(T, MakeUniqueObjectName(T, UProceduralMeshComponent::StaticClass(), TEXT("MudArchBand")));
+			M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			M->SetCanEverAffectNavigation(false);
+			M->bReceivesDecals = false;
+			M->SetCastShadow(true);
+			M->SetMobility(EComponentMobility::Movable);
+			M->bVisibleInRayTracing = false; // (as the lumps: the flung mud's traces must not strike it)
+			M->bAffectDistanceFieldLighting = false;
+			M->bUseComplexAsSimpleCollision = false;
+			M->SetupAttachment(Root);
+			M->SetUsingAbsoluteScale(true);
+			M->RegisterComponent();
+			L.Bands.Add(P.Key, M);
+		}
+		// (In her root's frame without its scale: the band's sums are in cm, her frame.)
+		M->SetWorldTransform(RF);
+		M->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
+		if (LumpLook.IsValid()) M->SetMaterial(0, LumpLook.Get());
+		M->SetVisibility(true);
+		Drawn.Add(P.Key);
+		LastBandFill.Add(FString::Printf(TEXT("w%d %.0f%% (roof %.0f, legs %.0f/%.0f, lips %.0f, curve %.0f cm)"), P.Key, 100.0 * Fill, Roof, XF, XR, Lip, C));
+	}
+	for (auto& B : L.Bands)
+		if (!Drawn.Contains(B.Key))
+			if (UProceduralMeshComponent* M = B.Value.Get()) M->SetVisibility(false);
 	for (int32 I = 0; I < 3; ++I)
 	{
 		UInstancedStaticMeshComponent* C = L.Arch[I].Get();
@@ -501,6 +651,8 @@ void FDIMudClumps::Clear()
 	{
 		for (int32 I = 0; I < 3; ++I)
 			if (UInstancedStaticMeshComponent* C = It.Value.Arch[I].Get()) C->DestroyComponent();
+		for (auto& B : It.Value.Bands)
+			if (UProceduralMeshComponent* C = B.Value.Get()) C->DestroyComponent();
 		for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& W : It.Value.Treads)
 			if (UInstancedStaticMeshComponent* C = W.Get()) C->DestroyComponent();
 		Model.Forget(It.Key);
@@ -561,7 +713,7 @@ FString FDIMudClumps::Describe() const
 		B = FMath::Max(B, K.SizeCm);
 	}
 	for (const auto& It : Count) ByWheel += FString::Printf(TEXT(" w%d %d (biggest %.0f cm)"), It.Key, It.Value, Biggest.FindRef(It.Key));
-	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d above the hubs, %d kept out of cabs; %d pats on no part, %d down the arch's sides not drawn) (%d grown on),%s; %d treads packed with a band of mud%s"), ArchLumps(), Strikes, RoofStrikes, CabSkipped, OffParts, OffSweep, Model.Grown(),
+	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d above the hubs, %d kept out of cabs; %d pats on no part, %d not in an arch's band) (%d grown on), bands %s,%s; %d treads packed with a band of mud%s"), ArchLumps(), Strikes, RoofStrikes, CabSkipped, OffParts, OffSweep, Model.Grown(), LastBandFill.IsEmpty() ? TEXT("none") : *FString::Join(LastBandFill, TEXT("; ")),
 		ByWheel.IsEmpty() ? TEXT(" none by wheel") : *ByWheel, TreadLumps(), Ready() ? (Band.IsValid() ? TEXT("") : TEXT(", NO SM_MudBand")) : TEXT(", NO SM_MudGlob meshes"));
 }
 
