@@ -39,6 +39,8 @@ using DeadIronSim::V3;
 namespace DIRecoverySubsystemDetail
 {
 const FName Busy(TEXT("recovery"));
+// The hands busy with the hand winch's hook (Docs/Recovery.md "The hand winch").
+const FName BusyWinch(TEXT("handWinch"));
 // How near (cm) a player must stand to what their hands work (the kit's own is 400).
 constexpr float HandsNear = 450.f;
 // From her seat or within this of her fairlead, the winch's control box.
@@ -532,7 +534,11 @@ void UDIRecoverySubsystem::Sync()
 		if (const DeadIronSim::WinchState* W = RWorld->Has(i) ? RWorld->Winch(i) : nullptr)
 			if (W->Hook == EHook::Held) Holding.Add(UTF8_TO_TCHAR(W->Holder.c_str()));
 	for (const KitPiece& K : RWorld->Kit)
+	{
 		if (K.Place == EKitPlace::Held) Holding.Add(UTF8_TO_TCHAR(K.Holder.c_str()));
+		// (A hand winch out of its owner's pack goes home with them.)
+		if (K.Kind == EKit::Puller && K.Place != EKitPlace::Stowed && K.Id.rfind("puller@", 0) == 0) Holding.Add(UTF8_TO_TCHAR(K.Id.substr(7).c_str()));
+	}
 	for (const FString& H : Holding)
 	{
 		const TWeakObjectPtr<APawn>* P = Players.Find(H);
@@ -839,6 +845,32 @@ void UDIRecoverySubsystem::Publish()
 		}
 	}
 	for (auto& KV : Stow) S->Stowed.Add(KV.Value);
+	// The hand winches out of their owners' packs.
+	S->Pullers.Reset();
+	for (int32 i = 0; i < int32(RWorld->Kit.size()); i++)
+	{
+		const KitPiece& K = RWorld->Kit[size_t(i)];
+		if (K.Kind != EKit::Puller || K.Place == EKitPlace::Stowed || K.Id.rfind("puller@", 0) != 0) continue;
+		FDIPullerSnap N;
+		N.Piece = i;
+		if (const TWeakObjectPtr<APawn>* P = Players.Find(UTF8_TO_TCHAR(K.Id.substr(7).c_str()))) N.Owner = P->Get();
+		N.Place = uint8(K.Place);
+		N.Anchor = int16(K.Anchor);
+		if (K.Place == EKitPlace::Rigged && K.Ends[0].IsTruck())
+		{
+			N.OnTruck = TruckAt(K.Ends[0].Truck);
+			N.OnPoint = int8(K.Ends[0].Point);
+		}
+		N.Cable = float(K.Cable);
+		N.Load = float(K.Load);
+		N.Strokes = K.Strokes;
+		if (K.Place == EKitPlace::Laid)
+		{
+			N.LaidAt = DITruckFrame::ToUnreal(V3(K.X, RWorld->Ground().Height(K.X, K.Z), K.Z));
+			N.LaidYaw = float(K.Yaw);
+		}
+		S->Pullers.Add(N);
+	}
 	S->Jobs.Reset();
 	for (const FJob& J : JobList)
 	{
@@ -892,8 +924,10 @@ void UDIRecoverySubsystem::BindLetGo(APawn* P)
 	Bound.Add(K);
 	TWeakObjectPtr<APawn> Weak(P);
 	// Key 1 while the hook is in your hands lets it go where you stand.
+	// Key 1 with the hand winch's hook in your hands: the winch comes off its tree and goes back in your pack.
 	K->BusyLetGo.AddWeakLambda(this, [this, Weak](FName By) {
 		if (By == Busy && Weak.IsValid()) HostDropHook(Weak.Get());
+		if (By == BusyWinch && Weak.IsValid()) HostPackWinch(Weak.Get(), false);
 	});
 }
 
@@ -950,6 +984,132 @@ bool UDIRecoverySubsystem::HostTakeHook(APawn* P, ADITruck* T, FString* Why, int
 		K->SetHandsBusy(Busy);
 	}
 	return true;
+}
+
+// ---- host: the hand winch ----
+
+const FName UDIRecoverySubsystem::HandWinchItem(TEXT("handWinch"));
+
+bool UDIRecoverySubsystem::HostSlingWinch(APawn* P, int32 Anchor, FString* Why)
+{
+	Sync();
+	UDIKitComponent* K = KitOf(P);
+	if (!RWorld || !K || !AnchorList.IsValidIndex(Anchor) || K->InHand() != HandWinchItem) return false;
+	if (!Near(P, AnchorList[Anchor].At, HandsNear))
+	{
+		if (Why) *Why = TEXT("Too far to reach");
+		return false;
+	}
+	const std::string Me = Who(P);
+	Players.Add(UTF8_TO_TCHAR(Me.c_str()), P);
+	Ground.Around = DITruckFrame::FromUnreal(AnchorList[Anchor].At).y;
+	if (RWorld->SlingPuller(Me, Anchor) < 0)
+	{
+		if (Why) *Why = TEXT("Something's round it already");
+		return false;
+	}
+	// The winch is on the tree now; its hook is what is in your hand.
+	K->HostSetTool(NAME_None);
+	BindLetGo(P);
+	K->SetHandsBusy(BusyWinch);
+	RWorld->Events.push_back({DeadIronSim::ERecoveryEvent::HookOn, RWorld->Anchors[size_t(Anchor)].At, 0.6});
+	return true;
+}
+
+bool UDIRecoverySubsystem::HostHookWinch(APawn* P, ADITruck* T, int32 Point, FString* Why)
+{
+	Sync();
+	if (!RWorld || !P) return false;
+	const std::string Me = Who(P);
+	const int32 Piece = RWorld->PullerOf(Me);
+	const int32 Slot = SlotOf(T);
+	FVector At;
+	if (Piece < 0 || Slot < 0 || !TowPoint(T, Point, At)) return false;
+	const KitPiece& Kp = RWorld->Kit[size_t(Piece)];
+	if (Kp.Place != EKitPlace::Held || Kp.Holder != Me) return false;
+	if (!Near(P, At, HandsNear))
+	{
+		if (Why) *Why = TEXT("Too far to reach");
+		return false;
+	}
+	HookRef R;
+	R.Truck = Slot;
+	R.Point = Point;
+	if (!RWorld->HookPuller(Piece, Me, R))
+	{
+		const bool bFar = AnchorList.IsValidIndex(Kp.Anchor) && FVector::Dist(AnchorList[Kp.Anchor].At, At) > Kit.Puller.Cable * 100.0 + 30.0;
+		if (Why) *Why = bFar ? FString::Printf(TEXT("Too far from its tree: the wire is %.0f m"), Kit.Puller.Cable) : FString(TEXT("It won't go on there"));
+		return false;
+	}
+	if (UDIKitComponent* K = KitOf(P)) K->ClearHandsBusy(BusyWinch);
+	RWorld->Events.push_back({DeadIronSim::ERecoveryEvent::HookOn, DITruckFrame::FromUnreal(At), 0.6});
+	return true;
+}
+
+bool UDIRecoverySubsystem::HostUnhookWinch(APawn* P, FString* Why)
+{
+	Sync();
+	UDIKitComponent* K = KitOf(P);
+	if (!RWorld || !K) return false;
+	const std::string Me = Who(P);
+	const int32 Piece = RWorld->PullerOf(Me);
+	if (Piece < 0) return false;
+	const KitPiece& Kp = RWorld->Kit[size_t(Piece)];
+	FVector At;
+	if (Kp.Place != EKitPlace::Rigged || !Kp.Ends[0].IsTruck() || !TowPoint(TruckAt(Kp.Ends[0].Truck), Kp.Ends[0].Point, At)) return false;
+	if (!Near(P, At, HandsNear))
+	{
+		if (Why) *Why = TEXT("Too far to reach");
+		return false;
+	}
+	if (!K->HandsEmpty())
+	{
+		if (Why) *Why = TEXT("Your hands are full");
+		return false;
+	}
+	if (!RWorld->UnhookPuller(Piece, Me)) return false;
+	BindLetGo(P);
+	K->SetHandsBusy(BusyWinch);
+	RWorld->Events.push_back({DeadIronSim::ERecoveryEvent::HookOff, DITruckFrame::FromUnreal(At), 0.6});
+	return true;
+}
+
+bool UDIRecoverySubsystem::HostPackWinch(APawn* P, bool bInHand, FString* Why)
+{
+	Sync();
+	UDIKitComponent* K = KitOf(P);
+	if (!RWorld || !K) return false;
+	const std::string Me = Who(P);
+	const int32 Piece = RWorld->PullerOf(Me);
+	if (Piece < 0) return false;
+	const KitPiece& Kp = RWorld->Kit[size_t(Piece)];
+	const bool bBroken = Kp.Place == EKitPlace::Laid;
+	FVector At = bBroken ? DITruckFrame::ToUnreal(V3(Kp.X, RWorld->Ground().Height(Kp.X, Kp.Z), Kp.Z))
+		: (AnchorList.IsValidIndex(Kp.Anchor) ? AnchorList[Kp.Anchor].At : P->GetActorLocation());
+	// (Key 1 puts it away from wherever you stand; to take it in hand you go to it.)
+	if (bInHand && !Near(P, At, HandsNear))
+	{
+		if (Why) *Why = TEXT("Too far to reach");
+		return false;
+	}
+	if (bBroken && bInHand && !K->HandsEmpty())
+	{
+		if (Why) *Why = TEXT("Your hands are full");
+		return false;
+	}
+	if (!RWorld->PackPuller(Piece, Me)) return false;
+	K->ClearHandsBusy(BusyWinch);
+	if (bInHand) K->HostSetTool(HandWinchItem);
+	if (bBroken && Why) *Why = TEXT("A spare shear pin from its handle: it's ready again");
+	return true;
+}
+
+bool UDIRecoverySubsystem::HostHaulWinch(APawn* P, int32 Piece, int32 Dir)
+{
+	if (!RWorld || !P || Piece < 0 || Piece >= int32(RWorld->Kit.size())) return false;
+	const KitPiece& Kp = RWorld->Kit[size_t(Piece)];
+	if (Kp.Kind != EKit::Puller || Kp.Place != EKitPlace::Rigged || !AnchorList.IsValidIndex(Kp.Anchor) || !Near(P, AnchorList[Kp.Anchor].At, HandsNear)) return false;
+	return RWorld->HaulPuller(Piece, Dir >= 0 ? 1 : -1) != DeadIronSim::EPullerStroke::None;
 }
 
 bool UDIRecoverySubsystem::HostAttachHook(APawn* P, const FDIHookTarget& To, FString* Why)

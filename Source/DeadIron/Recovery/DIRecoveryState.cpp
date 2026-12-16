@@ -52,6 +52,7 @@ void ADIRecoveryState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADIRecoveryState, Straps);
 	DOREPLIFETIME(ADIRecoveryState, Stowed);
 	DOREPLIFETIME(ADIRecoveryState, Jobs);
+	DOREPLIFETIME(ADIRecoveryState, Pullers);
 }
 
 void ADIRecoveryState::EndPlay(const EEndPlayReason::Type Reason)
@@ -80,6 +81,37 @@ const FDIStrapSnap* ADIRecoveryState::StrapOn(int32 Anchor) const
 	for (const FDIStrapSnap& S : Straps)
 		if (S.Anchor == Anchor) return &S;
 	return nullptr;
+}
+
+const FDIPullerSnap* ADIRecoveryState::PullerOf(const APawn* Owner) const
+{
+	for (const FDIPullerSnap& W : Pullers)
+		if (Owner && W.Owner == Owner) return &W;
+	return nullptr;
+}
+
+const FDIPullerSnap* ADIRecoveryState::PullerOn(int32 Anchor) const
+{
+	for (const FDIPullerSnap& W : Pullers)
+		if (Anchor >= 0 && W.Anchor == Anchor && W.Place != uint8(DeadIronSim::EKitPlace::Laid)) return &W;
+	return nullptr;
+}
+
+bool ADIRecoveryState::PullerDrawnAt(const FDIPullerSnap& W, FVector& Body, FVector& Hook) const
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return false;
+	const DeadIronSim::EKitPlace Place = DeadIronSim::EKitPlace(W.Place);
+	if (Place == DeadIronSim::EKitPlace::Laid)
+	{
+		Body = Hook = W.LaidAt;
+		return true;
+	}
+	if (!R->Anchors().IsValidIndex(W.Anchor)) return false;
+	Body = R->Anchors()[W.Anchor].At;
+	if (Place == DeadIronSim::EKitPlace::Rigged && IsValid(W.OnTruck) && R->TowPoint(W.OnTruck, W.OnPoint, Hook)) return true;
+	Hook = W.Owner ? UDIRecoverySubsystem::HandOf(W.Owner) : Body + FVector(100, 0, 0);
+	return true;
 }
 
 bool ADIRecoveryState::HookDrawnAt(const FDIWinchSnap& W, FVector& Out) const
@@ -228,6 +260,7 @@ void ADIRecoveryState::Tick(float DeltaSeconds)
 	DrawWinches(DeltaSeconds);
 	DrawRopes();
 	DrawStraps();
+	DrawPullers(DeltaSeconds);
 }
 
 void ADIRecoveryState::DrawWinches(float Dt)
@@ -435,6 +468,126 @@ void ADIRecoveryState::DrawStraps()
 		}
 }
 
+UStaticMeshComponent* ADIRecoveryState::NewToolMesh(const TCHAR* Id, const FVector& StandInCm, const FLinearColor& Colour)
+{
+	// The Blender model (Tools/tools/blender_hand_tools.py, imported to /Game/Tools by ue_import_tools.py); a plain box
+	// stands in only until it is imported (Data/Quality/standins.json).
+	const FString Path = FString::Printf(TEXT("/Game/Tools/SM_%s.SM_%s"), Id, Id);
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+	if (!Mesh) return NewShape(CubeMesh, StandInCm, Colour);
+	UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
+	S->SetupAttachment(Root);
+	S->SetUsingAbsoluteLocation(true);
+	S->SetUsingAbsoluteRotation(true);
+	S->SetUsingAbsoluteScale(true);
+	S->SetStaticMesh(Mesh);
+	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	S->SetCastShadow(true);
+	S->RegisterComponent();
+	S->SetVisibility(false);
+	Made.Add(S);
+	return S;
+}
+
+void ADIRecoveryState::DrawPullers(float Dt)
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return;
+	const DeadIronSim::KitTuning& Kt = R->KitTuning();
+	for (FPullerDraw& D : PullerDraws) D.bUsed = false;
+	for (const FDIPullerSnap& W : Pullers)
+	{
+		FPullerDraw* D = PullerDraws.FindByPredicate([&W](const FPullerDraw& X) { return X.Piece == W.Piece; });
+		if (!D)
+		{
+			FPullerDraw N;
+			N.Piece = W.Piece;
+			N.Body = NewToolMesh(TEXT("handWinchBody"), FVector(60.f, 9.f, 17.f), FLinearColor(0.12f, 0.22f, 0.1f));
+			N.Lever = NewToolMesh(TEXT("handWinchLever"), FVector(3.5f, 3.5f, 80.f), FLinearColor(0.12f, 0.22f, 0.1f));
+			// (Its own short sling round the trunk, a little wider than it so it never shares the bark's face.)
+			N.Sling = NewShape(CylinderMesh, FVector(56.f, 56.f, 5.f), FLinearColor(0.1f, 0.1f, 0.1f));
+			N.Wire = NewRope(TEXT("winchWire"), float(Kt.Puller.Cable * 100.0) + 100.f);
+			N.Hook = NewHook();
+			N.Strokes = W.Strokes;
+			D = &PullerDraws.Add_GetRef(N);
+		}
+		D->bUsed = true;
+		FVector At, Hook;
+		if (!PullerDrawnAt(W, At, Hook))
+		{
+			D->Body->SetVisibility(false);
+			D->Lever->SetVisibility(false);
+			D->Sling->SetVisibility(false);
+			D->Wire->SetShown(false);
+			D->Hook->SetVisibility(false);
+			continue;
+		}
+		const bool bLaid = DeadIronSim::EKitPlace(W.Place) == DeadIronSim::EKitPlace::Laid;
+		// The lever swings to and fro a stroke at a time; let out, it is in the reverse socket.
+		if (W.Strokes != D->Strokes)
+		{
+			D->bOnRev = W.Strokes < D->Strokes;
+			D->Strokes = W.Strokes;
+		}
+		const float Want = (W.Strokes & 1) ? 0.6f : -0.6f;
+		D->Swing = FMath::FInterpTo(D->Swing, bLaid ? -1.2f : Want, Dt, 10.f);
+		if (bLaid)
+		{
+			// Broken: lying on its side where it fell, the lever beside it, the wire slack in a heap.
+			const FQuat Q = FRotator(0.0, FMath::RadiansToDegrees(FMath::Atan2(-FMath::Cos(W.LaidYaw), -FMath::Sin(W.LaidYaw))), 90.0).Quaternion();
+			D->Body->SetWorldLocationAndRotation(At + FVector(0, 0, 5), Q);
+			D->Body->SetVisibility(true);
+			D->Lever->SetWorldLocationAndRotation(At + Q.RotateVector(FVector(20, 0, 15)), Q * FRotator(-80, 0, 0).Quaternion());
+			D->Lever->SetVisibility(true);
+			D->Sling->SetVisibility(false);
+			D->Wire->SetShown(false);
+			D->Hook->SetVisibility(false);
+			continue;
+		}
+		const bool bTree = R->Anchors().IsValidIndex(W.Anchor) && R->Anchors()[W.Anchor].bTree;
+		const float Trunk = bTree ? 28.f : 15.f;
+		D->Sling->SetWorldScale3D(FVector(Trunk * 2.f + 4.f, Trunk * 2.f + 4.f, 5.f) / 100.f);
+		D->Sling->SetWorldLocationAndRotation(At, FQuat::Identity);
+		D->Sling->SetVisibility(true);
+		// The casing hangs off the trunk on its sling, pulled straight along the wire toward the hook.
+		const FVector Flat = FVector(Hook.X - At.X, Hook.Y - At.Y, 0.0).GetSafeNormal();
+		const FVector Out = Flat.IsNearlyZero() ? FVector(1, 0, 0) : Flat;
+		const FVector Origin = At + Out * (Trunk + 8.f);
+		FVector Along = (Hook - Origin).GetSafeNormal();
+		if (Along.IsNearlyZero()) Along = Out;
+		const FQuat Q = FRotationMatrix::MakeFromXZ(Along, FVector::UpVector).ToQuat();
+		D->Body->SetWorldLocationAndRotation(Origin, Q);
+		D->Body->SetVisibility(true);
+		const FName Sock = D->bOnRev ? FName(TEXT("Rev")) : FName(TEXT("Fwd"));
+		const FTransform Pivot = D->Body->DoesSocketExist(Sock) ? D->Body->GetSocketTransform(Sock) : FTransform(Q, Origin + Q.RotateVector(FVector(D->bOnRev ? 10.f : 35.f, 0, 15.f)));
+		D->Lever->SetWorldLocationAndRotation(Pivot.GetLocation(), Q * FQuat(FVector::RightVector, D->Swing));
+		D->Lever->SetVisibility(true);
+		FVector From = D->Body->DoesSocketExist(TEXT("Wire")) ? D->Body->GetSocketLocation(TEXT("Wire")) : Origin + Along * 60.f;
+		// The hook on its tow point (the point in its bight), or in the owner's hand.
+		const bool bOn = DeadIronSim::EKitPlace(W.Place) == DeadIronSim::EKitPlace::Rigged;
+		const FVector Line = (Hook - From).GetSafeNormal();
+		const FQuat HQ = FRotationMatrix::MakeFromZ(-Line).ToQuat();
+		const FVector Eye = bOn ? Hook - HQ.RotateVector(HookSeat) : Hook;
+		D->Hook->SetWorldLocationAndRotation(Eye, HQ);
+		D->Hook->SetVisibility(true);
+		// Taut, the wire runs dead straight (out of Chaos); slack, it sags and lies on what it meets.
+		D->bTaut = D->bTaut ? W.Load > 100.f : W.Load > 500.f;
+		D->Wire->SetStowed(D->bTaut);
+		const double A = FVector::Dist(From, Eye);
+		const double OutCm = bOn ? double(W.Cable) * 100.0 : A * 1.1 + 20.0;
+		Lay(D->Wire, From, Eye, D->bTaut ? A : FMath::Min(FMath::Max(OutCm, A), A * 1.15 + 50.0));
+	}
+	for (int32 i = PullerDraws.Num() - 1; i >= 0; i--)
+	{
+		FPullerDraw& D = PullerDraws[i];
+		if (D.bUsed) continue;
+		for (UPrimitiveComponent* C : {static_cast<UPrimitiveComponent*>(D.Body), static_cast<UPrimitiveComponent*>(D.Lever), static_cast<UPrimitiveComponent*>(D.Sling), static_cast<UPrimitiveComponent*>(D.Hook)})
+			if (C) C->DestroyComponent();
+		if (D.Wire) D.Wire->DestroyComponent();
+		PullerDraws.RemoveAt(i);
+	}
+}
+
 void ADIRecoveryState::MulticastEvents_Implementation(const TArray<FDIRecoveryNetEvent>& Events)
 {
 	if (GetNetMode() == NM_DedicatedServer) return;
@@ -442,7 +595,8 @@ void ADIRecoveryState::MulticastEvents_Implementation(const TArray<FDIRecoveryNe
 	{
 		// The soundscape's recordings (Game/DISoundBank): a hook on or off, a line or plank breaking, a spade, the
 		// winch's clutch slipping. Computed thumps where they aren't there.
-		static const TCHAR* const Recorded[] = {TEXT("hook"), TEXT("hook"), TEXT("crack"), TEXT("dig"), TEXT("winch_slip")};
+		static const TCHAR* const Recorded[] = {TEXT("hook"), TEXT("hook"), TEXT("crack"), TEXT("dig"), TEXT("winch_slip"),
+			TEXT("handwinch_in"), TEXT("handwinch_out"), TEXT("shear_pin")};
 		if (E.Kind < UE_ARRAY_COUNT(Recorded) && DISoundBank::Play(this, Recorded[E.Kind], E.At, E.Kind <= 1 ? FMath::Clamp(E.Strength, 0.4f, 1.5f) : 1.f)) continue;
 		const TArray<UDIRecoverySound::FThump> T = UDIRecoverySound::ThumpsFor(E.Kind, E.Strength);
 		float Seconds = 0.f;

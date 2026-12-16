@@ -76,6 +76,26 @@ struct FDIStrapSnap
 	UPROPERTY() float Load = 0.f; // what its block carries, N
 };
 
+// A player's hand winch out of their pack (Docs/Recovery.md "The hand winch"): slung round a tree or post with its
+// hook in their hand, hooked on a truck's tow point, or lying broken (its shear pin gone).
+USTRUCT()
+struct FDIPullerSnap
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Piece = -1;
+	UPROPERTY() TObjectPtr<APawn> Owner = nullptr;
+	UPROPERTY() uint8 Place = 0; // DeadIronSim::EKitPlace: Held (hook in Owner's hand), Rigged, Laid (broken)
+	UPROPERTY() int16 Anchor = -1;
+	UPROPERTY() TObjectPtr<ADITruck> OnTruck = nullptr;
+	UPROPERTY() int8 OnPoint = -1;
+	UPROPERTY() float Cable = 0.f;  // m out
+	UPROPERTY() float Load = 0.f;   // N
+	UPROPERTY() int32 Strokes = 0;  // lever swings, + in, - out
+	UPROPERTY() FVector_NetQuantize10 LaidAt = FVector::ZeroVector; // lying broken (Unreal's)
+	UPROPERTY() float LaidYaw = 0.f;
+};
+
 // The kit still on a truck, by kind (plank, shovel, strap, rope).
 USTRUCT()
 struct FDIStowSnap
@@ -123,6 +143,7 @@ public:
 	UPROPERTY(Replicated) TArray<FDIStrapSnap> Straps;
 	UPROPERTY(Replicated) TArray<FDIStowSnap> Stowed;
 	UPROPERTY(Replicated) TArray<FDIJobSnap> Jobs;
+	UPROPERTY(Replicated) TArray<FDIPullerSnap> Pullers;
 
 	const FDIWinchSnap* WinchOf(const ADITruck* T, int32 Which = 0) const;
 	// Where her hook is drawn now (Unreal's), false at home.
@@ -134,6 +155,12 @@ public:
 	int32 StowedOn(const ADITruck* T, int32 Kind) const;
 	// A rigged strap on an anchor (its snap), or null.
 	const FDIStrapSnap* StrapOn(int32 Anchor) const;
+	// A player's hand winch out of their pack, or null; the one slung round an anchor, or null.
+	const FDIPullerSnap* PullerOf(const APawn* Owner) const;
+	const FDIPullerSnap* PullerOn(int32 Anchor) const;
+	// Where a hand winch is drawn now (Unreal's): its body's hook end at the tree, and the wire's end (its hook) and
+	// the lever's grip; false when it isn't out.
+	bool PullerDrawnAt(const FDIPullerSnap& W, FVector& Body, FVector& Hook) const;
 
 	// Host: thumps and cracks heard by all (sent unreliably, as they happen).
 	UFUNCTION(NetMulticast, Unreliable)
@@ -174,6 +201,23 @@ private:
 		bool bUsed = false;
 	};
 	TArray<FStrapDraw> StrapDraws;
+	struct FPullerDraw
+	{
+		int32 Piece = -1;
+		UStaticMeshComponent* Body = nullptr;  // /Game/Tools/SM_handWinchBody (its anchor hook's seat at its origin)
+		UStaticMeshComponent* Lever = nullptr; // /Game/Tools/SM_handWinchLever, on its Fwd or Rev socket
+		UStaticMeshComponent* Sling = nullptr; // its short sling round the trunk
+		UDIRopeComponent* Wire = nullptr;
+		UProceduralMeshComponent* Hook = nullptr;
+		int32 Strokes = 0;
+		float Swing = 0.f;    // the lever's angle now (rad, + toward the wire's end)
+		bool bOnRev = false;  // the lever in the reverse socket (letting out)
+		bool bTaut = false;
+		bool bUsed = false;
+	};
+	TArray<FPullerDraw> PullerDraws;
+	void DrawPullers(float Dt);
+	UStaticMeshComponent* NewToolMesh(const TCHAR* Id, const FVector& StandInCm, const FLinearColor& Colour);
 	// (Kept alive here: every component above is one of these.)
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> Made;

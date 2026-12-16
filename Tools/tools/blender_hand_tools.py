@@ -2096,7 +2096,8 @@ def winch_casing(M):
         K.place(hole, rot=(0.0, lean, 0.0))
         K.place(hole, loc=(x, 0.0, hh - 0.01))
         parts += [sock, hole]
-    handle = K.pipe("carry", [(-0.075, 0.0, hh - 0.004), (-0.06, 0.0, hh + 0.05), (0.0, 0.0, hh + 0.065), (0.06, 0.0, hh + 0.05), (0.075, 0.0, hh - 0.004)], 0.011, M["blacksteel"], res=12)
+    # (A low arch like the booster pack's, so a fist closes round its top: grip_test.)
+    handle = K.pipe("carry", [(-0.09, 0.0, hh + 0.003), (-0.075, 0.0, hh + 0.043), (0.0, 0.0, hh + 0.06), (0.075, 0.0, hh + 0.043), (0.09, 0.0, hh + 0.003)], 0.012, M["blacksteel"], segs_per=10)
     parts.append(handle)
     # The release catch on its right side.
     parts.append(K.box("catch", (0.07, 0.008, 0.016), at=(-0.06, -hw - 0.007, hh - 0.04), mat=M["red"], bev=0.002, rot=(0, -12, 0)))
@@ -2105,7 +2106,7 @@ def winch_casing(M):
     parts.append(K.box("plate", (0.09, 0.002, 0.04), at=(-0.05, hw + 0.0035, 0.0), mat=M["satin"], bev=0.0006))
     return parts, {"Fwd": (0.13 + math.sin(math.radians(20.0)) * 0.07, hh - 0.01 + math.cos(math.radians(20.0)) * 0.07),
                    "Rev": (-0.15 - math.sin(math.radians(20.0)) * 0.07, hh - 0.01 + math.cos(math.radians(20.0)) * 0.07),
-                   "Wire": (hl + 0.046, -0.01), "Hook": (hx - 0.01, -0.02), "Top": hh + 0.065}
+                   "Wire": (hl + 0.046, -0.01), "Hook": (hx - 0.01, -0.02), "Top": hh + 0.06}
 
 
 def winch_lever(M, L=0.8):
@@ -2287,7 +2288,7 @@ HOLDS = {
     "sumpGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
     "headGasketSet": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
     # (The hand winch by the top bar of its carry handle, the palm on top, as the booster is carried.)
-    "handWinch": {"mid": (0.0, 0.0, -0.011), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011, "loose": 0.006},
+    "handWinch": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.012, "wide": 0.012, "round": 0.012},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
              "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
 }

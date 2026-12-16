@@ -744,20 +744,20 @@
    "lod1": "handWinch/handWinch_LOD1.glb",
    "lod2": "handWinch/handWinch_LOD2.glb",
    "triangles": [
-    13344,
-    6672,
-    2668
+    13504,
+    6752,
+    2700
    ],
    "bounds_blender_m": {
     "min": [
      -0.3973,
      -0.094,
-     -0.2642
+     -0.2592
     ],
     "max": [
      0.39,
      0.13,
-     0.0105
+     0.0115
     ]
    },
    "grip": "the carry handle",
@@ -766,7 +766,7 @@
     "mid": [
      0.0,
      0.0,
-     -0.011
+     0.0
     ],
     "along": [
      1.0,
@@ -778,10 +778,9 @@
      0.0,
      1.0
     ],
-    "half": 0.011,
-    "wide": 0.011,
-    "round": 0.011,
-    "loose": 0.006
+    "half": 0.012,
+    "wide": 0.012,
+    "round": 0.012
    }
   },
   "handWinchBody": {
@@ -793,9 +792,9 @@
    "lod1": "handWinchBody/handWinchBody_LOD1.glb",
    "lod2": "handWinchBody/handWinchBody_LOD2.glb",
    "triangles": [
-    5280,
-    2640,
-    1056
+    5440,
+    2720,
+    1088
    ],
    "bounds_blender_m": {
     "min": [
@@ -806,7 +805,7 @@
     "max": [
      0.666,
      0.052,
-     0.1805
+     0.1765
     ]
    },
    "grip": "not held: slung",
