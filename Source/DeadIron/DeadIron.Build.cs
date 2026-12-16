@@ -58,7 +58,9 @@ public class DeadIron : ModuleRules
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor",
 				// Cloth/DICloth: UDIClothTools stores a weight map on a cloth graph's WeightMap node (the editor's nodes).
-				"ChaosClothAssetDataflowNodes", "DataflowNodes" });
+				"ChaosClothAssetDataflowNodes", "DataflowNodes",
+				// Map/DIPlantTools: our own plants built in the Procedural Vegetation Editor (its graphs are PCG graphs).
+				"PCG" });
 		}
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
