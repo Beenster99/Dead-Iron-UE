@@ -86,7 +86,7 @@ TSharedRef<SWidget> SDIWantsPage::Row(const FString& Text, const FString& Button
 		[
 			SNew(SButton)
 			.IsEnabled(bCan)
-			.ButtonColorAndOpacity(DIBoardPages::Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(10.f, 2.f))
 			.OnClicked(Do)
 			[SNew(STextBlock).Text(FText::FromString(Button)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(DIBoardPages::Ink)]
@@ -151,7 +151,7 @@ void SDIWantsPage::Rebuild()
 		Kinds->AddSlot()
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(bOn ? DIBoardPages::Ink : DIBoardPages::Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(bOn))
 			.ContentPadding(FMargin(8.f, 3.f))
 			.OnClicked(FOnClicked::CreateSP(this, &SDIWantsPage::OnKind, WS(P.Kind)))
 			[SNew(STextBlock).Text(FText::FromString(WS(P.KindTitle))).Font(DIBoardPages::Font(11, bOn)).ColorAndOpacity(bOn ? DIBoardPages::Paper : DIBoardPages::Ink)]

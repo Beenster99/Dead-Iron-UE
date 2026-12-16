@@ -102,7 +102,7 @@ void SDIUpgradesPage::Rebuild()
 					BuyCount += bCan ? 1 : 0;
 					Right = SNew(SButton)
 						.IsEnabled(bCan)
-						.ButtonColorAndOpacity(Paper)
+						.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 						.ContentPadding(FMargin(12.f, 4.f))
 						.ToolTipText(FText::FromString(bCan ? FString() : Why))
 						.OnClicked(this, &SDIUpgradesPage::Buy, Id)

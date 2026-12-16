@@ -98,8 +98,8 @@ void SDITruckSheets::Construct(const FArguments& InArgs)
 					]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
-						SNew(SButton).ContentPadding(FMargin(10.f, 3.f)).OnClicked(this, &SDITruckSheets::Close)
-						[SNew(STextBlock).Text(FText::FromString(TEXT("Close"))).Font(DIBoardPages::Font(12, true))]
+						SNew(SButton).ButtonStyle(&DIBoardPages::ButtonStyle(false)).ContentPadding(FMargin(10.f, 3.f)).OnClicked(this, &SDITruckSheets::Close)
+						[SNew(STextBlock).Text(FText::FromString(TEXT("Close"))).Font(DIBoardPages::Font(12, true)).ColorAndOpacity(DIBoardPages::Ink)]
 					]
 				]
 			]
@@ -159,13 +159,13 @@ void SDITruckSheets::Rebuild()
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Text]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
 				[
-					SNew(SButton).Visibility(bOurs ? EVisibility::Visible : EVisibility::Collapsed).ContentPadding(FMargin(8.f, 2.f)).OnClicked_Lambda([this, Truck]() { return Sell(Truck); })
-					[SNew(STextBlock).Text(FText::FromString(bOffered ? TEXT("Click again: sell at the offer") : TEXT("Sell"))).Font(DIBoardPages::Font(11, bOffered))]
+					SNew(SButton).ButtonStyle(&DIBoardPages::ButtonStyle(false)).Visibility(bOurs ? EVisibility::Visible : EVisibility::Collapsed).ContentPadding(FMargin(8.f, 2.f)).OnClicked_Lambda([this, Truck]() { return Sell(Truck); })
+					[SNew(STextBlock).Text(FText::FromString(bOffered ? TEXT("Click again: sell at the offer") : TEXT("Sell"))).Font(DIBoardPages::Font(11, bOffered)).ColorAndOpacity(DIBoardPages::Ink)]
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).OnClicked_Lambda([this, Truck]() { return SendAway(Truck); })
-					[SNew(STextBlock).Text(FText::FromString(bAsking ? TEXT("Click again: it goes for good") : TEXT("Send away"))).Font(DIBoardPages::Font(11, bAsking))]
+					SNew(SButton).ButtonStyle(&DIBoardPages::ButtonStyle(false)).ContentPadding(FMargin(8.f, 2.f)).OnClicked_Lambda([this, Truck]() { return SendAway(Truck); })
+					[SNew(STextBlock).Text(FText::FromString(bAsking ? TEXT("Click again: it goes for good") : TEXT("Send away"))).Font(DIBoardPages::Font(11, bAsking)).ColorAndOpacity(DIBoardPages::Ink)]
 				];
 		}
 		List->AddSlot().AutoHeight().Padding(K == 3 ? 18.f : 0.f, K == 0 ? 12.f : K == 2 ? 5.f : 1.f, 0.f, 0.f)[Text];

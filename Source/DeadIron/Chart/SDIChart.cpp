@@ -1,7 +1,10 @@
 #include "Chart/SDIChart.h"
 
+#include "Shed/DIBoardPages.h"
 #include "Director/DIDirectorSubsystem.h"
 #include "Engine/Texture2D.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Fonts/FontMeasure.h"
 #include "Game/DIKeys.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -278,11 +281,24 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	// The ruler: its points, each leg's length and bearing, and on to the pointer while measuring.
 	if (!Ruler.Points.empty())
 	{
-		const FLinearColor RulerInk(0.62f, 0.28f, 0.04f, 0.95f);
+		// Strong enough to read over any ground: a dark brown line with a pale edge, and every figure in
+		// bold on a paper label edged in ink.
+		const FLinearColor RulerInk(0.45f, 0.13f, 0.02f, 1.f), RulerEdge(0.98f, 0.96f, 0.88f, 0.9f);
+		auto Label = [&](const FString& S, const FVector2D& At, int32 Sz) {
+			const FSlateFontInfo F = Font(Sz, true);
+			const FVector2D Tx = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(S, F);
+			const FVector2f Pad(5.f, 2.f), Box = FVector2f(float(Tx.X), float(Tx.Y)) + Pad * 2.f;
+			const FVector2f TopLeft = FVector2f(At) - Pad;
+			FSlateDrawElement::MakeBox(Out, LayerId + 1, G.ToPaintGeometry(Box, FSlateLayoutTransform(TopLeft)), FCoreStyle::Get().GetBrush("WhiteBrush"), ESlateDrawEffect::None, RulerEdge);
+			const TArray<FVector2f> Edge = {TopLeft, TopLeft + FVector2f(Box.X, 0.f), TopLeft + Box, TopLeft + FVector2f(0.f, Box.Y), TopLeft};
+			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Edge, ESlateDrawEffect::None, RulerInk, true, 1.5f);
+			FSlateDrawElement::MakeText(Out, LayerId + 2, G.ToPaintGeometry(FVector2f(float(Tx.X) + 4.f, float(Tx.Y) + 2.f), FSlateLayoutTransform(FVector2f(At))), S, F, ESlateDrawEffect::None, RulerInk);
+		};
 		const std::vector<DeadIronChart::RulerPoint>& Pts = Ruler.Points;
 		TArray<FVector2f> Path;
 		for (const DeadIronChart::RulerPoint& P : Pts) Path.Add(Local(P.X, P.Z));
-		Line(Path, RulerInk, 2.f);
+		Line(Path, RulerEdge, 5.f);
+		Line(Path, RulerInk, 2.5f);
 		for (const FVector2f& P : Path)
 		{
 			TArray<FVector2f> Dot;
@@ -293,7 +309,7 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		{
 			const FVector2f M = (Path[int32(I)] + Path[int32(I) + 1]) * 0.5f;
 			const double B = DeadIronChart::BearingTo(Pts[I].X, Pts[I].Z, Pts[I + 1].X, Pts[I + 1].Z);
-			Text(FString::Printf(TEXT("%s  %03d"), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.Leg(I)).c_str()), int32(FMath::RoundToInt(B)) % 360), FVector2D(M.X + 6, M.Y - 6), 9, RulerInk);
+			Label(FString::Printf(TEXT("%s, %03d"), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.Leg(I)).c_str()), int32(FMath::RoundToInt(B)) % 360), FVector2D(M.X + 10, M.Y - 10), 11);
 		}
 		// On to the pointer, faint, while measuring.
 		if (bMeasure && bHover)
@@ -302,7 +318,7 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 			Line({Path.Last(), Q}, RulerInk * FLinearColor(1, 1, 1, 0.45f), 1.f);
 		}
 		if (Pts.size() >= 2)
-			Text(FString::Printf(TEXT("Total %s"), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.Length()).c_str())), FVector2D(Path.Last().X + 8, Path.Last().Y + 4), 10, RulerInk);
+			Label(FString::Printf(TEXT("Total %s"), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.Length()).c_str())), FVector2D(Path.Last().X + 10, Path.Last().Y + 8), 13);
 	}
 	// You: a red arrow the way you face. The rest of the team: red dots.
 	if (const APawn* Me = H->Pawn())
@@ -323,7 +339,7 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 							Line({Q + FVector2f(-3, 0), Q + FVector2f(3, 0)}, RedInk, 5.f);
 						}
 	}
-	return LayerId + 2;
+	return LayerId + 3;
 }
 
 FReply SDIChartView::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
@@ -443,7 +459,7 @@ void SDIChart::Construct(const FArguments& InArgs)
 	Hands = InArgs._Hands;
 	auto Btn = [this](const FString& Label, TFunction<void()> Do) {
 		return SNew(SButton)
-			.ButtonColorAndOpacity(Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(8.f, 3.f))
 			.OnClicked_Lambda([Do]() {
 				Do();
@@ -474,7 +490,7 @@ void SDIChart::Construct(const FArguments& InArgs)
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 4.f, 0.f)
 					[
 						SNew(SButton)
-						.ButtonColorAndOpacity(Paper)
+						.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 						.ContentPadding(FMargin(8.f, 3.f))
 						.OnClicked_Lambda([this]() {
 							if (View) View->SetMeasuring(!View->IsMeasuring());
@@ -583,7 +599,7 @@ void SDIChart::Rebuild()
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(8.f, 3.f))
 			.OnClicked_Lambda([this]() {
 				OpenPage = NAME_None;
@@ -605,7 +621,7 @@ void SDIChart::Rebuild()
 			Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
 			[
 				SNew(SButton)
-				.ButtonColorAndOpacity(Paper)
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(8.f, 3.f))
 				.OnClicked_Lambda([this, Id]() {
 					OpenPage = Id;
@@ -642,12 +658,12 @@ void SDIChart::Rebuild()
 			[
 				SNew(SButton)
 				.IsEnabled(bOn)
-				.ButtonColorAndOpacity(FLinearColor(0.80f, 0.76f, 0.66f))
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(8.f, 3.f))
 				.OnClicked_Lambda([Do]() {
 					Do();
 					return FReply::Handled();
-				})[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(11, true)).ColorAndOpacity(Ink)]
+				})[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(11, true)).ColorAndOpacity(bOn ? Ink : FLinearColor(0.45f, 0.44f, 0.42f))]
 			];
 		};
 		if (J.Source == 1)
