@@ -655,7 +655,7 @@ void ADIPressureWasher::DrawJet(bool bJet, const FVector& From, const FDIWasherH
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWasherFloor), false, this);
 			if (IsValid(GunHand)) Q.AddIgnoredActor(GunHand);
 			const FVector Down = (H.bHit ? H.At : From) + FVector(0, 0, 5.0);
-			FloorZ = GetWorld()->LineTraceSingleByChannel(F, Down, Down - FVector(0, 0, 600.0), ECC_WorldStatic, Q) ? F.ImpactPoint.Z : Down.Z - 300.0;
+			JetFloorZ = GetWorld()->LineTraceSingleByChannel(F, Down, Down - FVector(0, 0, 600.0), ECC_WorldStatic, Q) ? F.ImpactPoint.Z : Down.Z - 300.0;
 		}
 	}
 	const FVector Dir = (FVector::DistSquared(LastAim, From) > 1.0 ? LastAim - From : JetDir()).GetSafeNormal();
@@ -675,14 +675,14 @@ void ADIPressureWasher::DrawJet(bool bJet, const FVector& From, const FDIWasherH
 	C->SetVariableFloat(TEXT("User.Hit"), bLastHit ? 1.f : 0.f);
 	C->SetVariablePosition(TEXT("User.HitAt"), LastAim);
 	C->SetVariableVec3(TEXT("User.HitNormal"), LastNormal);
-	C->SetVariableFloat(TEXT("User.FloorZ"), float(FloorZ));
+	C->SetVariableFloat(TEXT("User.FloorZ"), float(JetFloorZ));
 	C->SetVariableLinearColor(TEXT("User.Colour"), WaterColour(MudThere));
 	// The bounds: the nozzle, where it meets, the spray thrown back and out off it, the mist, down to the floor.
 	FBox Box(EForceInit::ForceInit);
 	Box += From;
 	Box += LastAim;
 	Box = Box.ExpandBy(250.0);
-	Box.Min.Z = FMath::Min(Box.Min.Z, FloorZ - 20.0);
+	Box.Min.Z = FMath::Min(Box.Min.Z, JetFloorZ - 20.0);
 	DIAuthoredFx::Cover(C, Box);
 	// On while spraying, and 5 s after (the mist hangs and drifts down; the last drops run off).
 	DIAuthoredFx::Wake(C, (bJet || Firing > 0.f) && !(ProfileOff & 1), FxQuiet, Dt, 5.0);

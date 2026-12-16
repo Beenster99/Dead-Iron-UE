@@ -173,7 +173,7 @@ private:
 	// (Every machine that draws) the trigger eased, how long the jet's been off (it lingers while its mist hangs),
 	// the mud where it meets (looked up a few times a second) and the floor under it.
 	float Firing = 0.f;
-	double FxQuiet = 0.0, MudAge = 1.0, MudThere = 0.0, FloorZ = 0.0;
+	double FxQuiet = 0.0, MudAge = 1.0, MudThere = 0.0, JetFloorZ = 0.0;
 	FVector LastAim = FVector::ZeroVector, LastNormal = FVector::UpVector;
 	bool bLastHit = false, bFxTried = false;
 
