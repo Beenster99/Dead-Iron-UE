@@ -192,7 +192,9 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		N->SetVariableLinearColor(TEXT("User.Colour"), FDIOilSquirt::OilColour());
 		DIAuthoredFx::Cover(N, FBox(WetAt - FVector(150.0), WetAt + FVector(150.0)));
 		if (FMath::FloorToInt(Clock) != FMath::FloorToInt(Clock - Dt))
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: %.0f s, spots on the wing %d"), Clock, UDIOilSpots::Get(this) && UDIOilSpots::Get(this)->On(WingFace.Get()) ? UDIOilSpots::Get(this)->On(WingFace.Get())->Count() : 0);
+		}
 		if (bOn && !bWingFailed && !bNoSpots)
 			if (UDIOilSpots* Spots = UDIOilSpots::Get(this))
 			{
