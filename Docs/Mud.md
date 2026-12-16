@@ -276,3 +276,8 @@ when only part of it went in.
     (`FDIMudClumps::TreadFit`).
   - Arch strikes were landing on the Gunner's rails and bed floor inboard of the tyres. They now count only over
     the tyre, within its half width + 12 cm along the axle.
+- The person (0.18.0): tread mud read a lighter, drier brown than the wall mud; "they should be the same. Dark & wet".
+  Two causes, both fixed. The tread texels were only re-wetted while their fill was rising, so a filled tread dried while
+  the walls kept being re-splatted. COAT_STAGE now keeps a loaded tread wet (0.92) while it carries fresh loose mud. And
+  mud_look's wet term let thick, pressed tread mud read drier, so on a tread `wet` is now at least the coat's wet x 1.6.
+  Needs ue_build_mud.py (Niagara) and the vehicle-materials builder (mud_look).

@@ -243,6 +243,9 @@ if (Mode < 0.5)
 	float wet = wet0 > 0.0 ? smoothstep(0.3, 0.7, wet0 * 1.5 - 0.3 + (m0.y - 0.35) * 0.7 + (blotch - 0.5) * 0.9) : 0.0;
 	// (Fresh, wet mud keeps a little of its wet where it is thinnest: not a sudden change.)
 	wet = max(wet, saturate(wet0 * 2.0 - 1.0));
+	// (In a tyre's tread the packed mud is as wet as the mud on its walls: dark and wet, not lighter for being thick
+	// and pressed (the person, 0.18.0).)
+	if (M.groove >= 0.0) wet = max(wet, saturate(wet0 * 1.6));
 	float tone = M.N(P * 0.012 + float3(9.1, 9.1, 9.1)) * 0.55 + M.N(P * 0.16 + float3(1.7, 1.7, 1.7)) * 0.25 + M.N(P * 0.9 + float3(6.4, 6.4, 6.4)) * 0.2;
 	return float4(m0.x, wet, m0.y, tone);
 }

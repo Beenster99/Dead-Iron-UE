@@ -1043,6 +1043,10 @@ if (t0.x > 0.5 && t0.w < 0.0)
         // Thrown out of the grooves (spinning fast) or worn off on firm ground: the tread's load fell.
         c.x = lerp(c.x, target, rt.y);
     }
+    // (Its tread rolling through the mud now, carrying it fresh: wet through, as its walls are, not drying to a pale
+    // crust while it still turns in the bog. The person, 0.18.0: "why is the mud on the tread such a different colour
+    // from the tyre wall - they should be the same. Dark & wet".)
+    if (s >= 24 && s < 40 && c.x > 0.03 && loose > 0.05) c.y = max(c.y, 0.92);
     c.y *= t0.z;
     if (t0.y > 0.5) c = float4(0.0, 0.0, 0.0, 0.0);
 }
