@@ -100,17 +100,41 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 	if (!Root) return;
 	TArray<FTransform> Each[3];
 	const uint64 Id = uint64(T->GetUniqueID());
+	const FTransform RF = RootFrame(T);
+	const TArray<FDIDrawnWheel>& Wh = T->Wheels();
 	for (const DeadIronSim::FMudClump& K : Model.Clumps())
 	{
 		if (K.Truck != Id) continue;
-		// Sat on the face it struck, half sunk into it (a lump of wet mud slumps onto what it hangs from), turned
-		// its own way, a little flattened against the face.
+		// Sat on the face it struck, a third sunk into it, standing out from it toward the wheel (a packed wad of
+		// mud, not a smear: the person, 16 Dec 2026, "VERY muddy in the wheel arches, flaps"), turned its own way;
+		// never into the tyre's own sweep (the tread scrapes it there).
 		const FVector N = ToVec(K.Normal).GetSafeNormal(1e-3, -FVector::UpVector);
-		const double S = K.SizeCm / 100.0;
+		double S = K.SizeCm / 100.0;
+		double Thick = 0.7;
+		FVector At = ToVec(K.At) + N * (0.2 * K.SizeCm);
+		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
+		{
+			const FDIDrawnWheel& W = Wh[K.Wheel - 1];
+			const FVector Hub = RF.InverseTransformPosition(W.Hub);
+			const FVector Fwd = RF.InverseTransformVectorNoScale(W.Forward).GetSafeNormal(1e-3, FVector::ForwardVector);
+			const FVector Up = RF.InverseTransformVectorNoScale(FVector::UpVector);
+			const FVector Axle = FVector::CrossProduct(Up, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
+			const FVector D = At - Hub;
+			const double Round = (D - Axle * FVector::DotProduct(D, Axle)).Size();
+			// (Its face toward the wheel: half its thickness out from its middle.)
+			const double Room = Round - W.Radius * 100.0 - 3.0;
+			const double Half = 0.5 * Thick * K.SizeCm;
+			if (Half > Room)
+			{
+				const double Back = FMath::Min(Half - Room, 0.2 * K.SizeCm);
+				At -= N * Back;
+				Thick = FMath::Max(0.3, 2.0 * FMath::Max(0.0, Room + Back) / FMath::Max(K.SizeCm, 1.0));
+			}
+		}
 		const double Spin = K.Seed * 360.0;
 		const FQuat Q = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::DegreesToRadians(Spin));
-		const FVector Scale(S * FMath::Lerp(0.85, 1.2, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.8, 1.1, FMath::Frac(K.Seed * 3.17)), S * 0.45);
-		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, ToVec(K.At) + N * (0.1 * K.SizeCm), Scale));
+		const FVector Scale(S * FMath::Lerp(0.85, 1.2, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.8, 1.1, FMath::Frac(K.Seed * 3.17)), S * Thick);
+		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
 	}
 	for (int32 I = 0; I < 3; ++I)
 	{

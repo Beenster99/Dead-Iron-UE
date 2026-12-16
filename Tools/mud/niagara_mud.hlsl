@@ -857,7 +857,14 @@ if (sz > 0.0)
                 Wheels.Get(fw * 7 + 2, f2);
                 float3 fax = normalize(cross(normalize(f2.xyz + float3(0.0, 0.0, 0.0001)), normalize(f1.xyz + float3(0.0, 0.0, 0.0001))) + float3(0.0, 0.0001, 0.0));
                 bool overTyre = abs(dot(fd, fax)) < max(f2.w * 0.5, 5.0) + 12.0;
-                arch = overTyre && fl < 1.9 * fr && fl > 1.08 * fr && fd.z > 0.1 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
+                // (Above the hub, any face looking down or back at the wheel: the arch's roof. Lower, down to 0.7 of its
+                // radius under the hub, only a face looking back at the wheel: the arch's lips and her mudflaps (the
+                // person, 16 Dec 2026: "driving a truck through a bog would get VERY muddy in the wheel arches, flaps and
+                // tyre treads"; round 30 built them all 35-50 cm up under her bed, out of sight).)
+                bool faces = dot(n, -fd / fl) > 0.55;
+                bool roof = fd.z > 0.1 * fr && (n.z < -0.35 || faces);
+                bool lip = fd.z > -0.7 * fr && faces;
+                arch = overTyre && fl < 1.9 * fr && fl > 1.08 * fr && (roof || lip) && frac(st.w * 5.17) < (kind <= 1 ? 0.9 : 0.35);
                 fan = !arch && dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
             }
             if (arch)

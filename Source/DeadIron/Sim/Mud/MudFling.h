@@ -42,7 +42,8 @@ struct FMudFlingConfig
 	// pressed into the bottom of the grooves isn't slung: it is held by the groove's walls, not by sticking to the
 	// rubber, and stays until water washes it out or firm ground slowly wears it out. So the grooves fill rolling
 	// through soft ground and stay filled, at any speed; the loose load on top is what flies (rule 1).
-	double PackIn = 0.06;       // packed a metre of tread rolled through bog (about 25 m of bog to fill the grooves)
+	double PackIn = 0.12;       // packed a metre of tread rolled through bog (about 12 m of bog to fill the grooves: 16 Dec, the person
+	                            // wants "VERY muddy" treads after a bog; at 0.06 a 38 m drive left them 0.6 full)
 	double PackSpin = 0.1;      //   and a metre spun over it
 	double PackWear = 0.004;    // worn out a metre rolled on firm ground (about half gone in 170 m of hard track)
 };
