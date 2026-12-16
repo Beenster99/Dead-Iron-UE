@@ -794,9 +794,31 @@ void ADIHoistTest::HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T)
 			LetGoAll();
 			return;
 		}
-		Key(EDIKey::HoistUp, true);
-		if (StepAge < 4.0) return;
-		Key(EDIKey::HoistUp, false);
+		// (Up until a door can hang under it clear of her, as a player would lift before hanging anything:
+		// over a Wayfarer's engine bay 4 s of lift left a door made 2 cm inside her, and Chaos threw it out.
+		// Then along the beam off her if the hook tops out first.)
+		{
+			const FVector HookAt = H->HookPoint()->GetComponentLocation();
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIHoistHangRoom), false);
+			Q.AddIgnoredActor(H);
+			FHitResult Hit;
+			const float Room = GetWorld()->LineTraceSingleByChannel(Hit, HookAt - FVector(0, 0, 5), HookAt - FVector(0, 0, 600), ECC_Visibility, Q) ? float(HookAt.Z - Hit.ImpactPoint.Z) : 600.f;
+			const bool bClear = Room > 300.f;
+			if (!bClear && StepAge < 12.0)
+			{
+				Key(EDIKey::HoistUp, true);
+				return;
+			}
+			Key(EDIKey::HoistUp, false);
+			if (!bClear && StepAge < 20.0)
+			{
+				Key(EDIKey::HoistRight, true);
+				return;
+			}
+			Key(EDIKey::HoistRight, false);
+			if (StepAge < 4.0) return;
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: hang: %.0f cm clear under the hook"), Room);
+		}
 		UStaticMesh* Mesh = nullptr;
 		FName Part;
 		for (const TCHAR* Try : {TEXT("doorL"), TEXT("doorR"), TEXT("bonnet"), TEXT("tailgate"), TEXT("wingL")})
