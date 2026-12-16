@@ -867,8 +867,12 @@ if (sz > 0.0)
                 arch = overTyre && fl < 1.9 * fr && fl > 1.08 * fr && (roof || lip) && frac(st.w * 5.17) < (kind <= 1 ? 0.9 : 0.35);
                 fan = !arch && dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
             }
+            // (The arch's: told from the wheel's hub as this frame has it, not as a place in the world. The game hears it a
+            // few frames late, by when she has moved on, and round 37b's lumps hung in the air 30 cm behind her mudflaps
+            // (the person: "some of it hangs in the air behind the flaps"). Position: the hub; velocity: where it struck
+            // from the hub, whole cm, with the face's normal x 0.45 in their fractions.)
             if (arch)
-                Export.ExportParticleData(true, hitAt, -90.0 - (float)kind - min(0.95, sz * 5.0), n * 100.0, told);
+                Export.ExportParticleData(true, fanHub, -90.0 - (float)kind - min(0.95, sz * 5.0), round(hitAt - fanHub) + n * 0.45, told);
             else if (fan)
                 Export.ExportParticleData(true, hitAt, -60.0 - (float)kind - min(0.95, sz * 5.0), fanHub - hitAt, told);
             else if (what == 1 && herDecal)

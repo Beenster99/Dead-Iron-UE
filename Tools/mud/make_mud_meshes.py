@@ -152,6 +152,28 @@ def main():
             # (Its foot pressed flat on what it sits on.)
             pts.append((q[0], q[1], max(q[2], -12.0)))
         write("clump%d.obj" % i, pts, f, "a lump of packed mud, shape %d" % i)
+    # The mud packed round a tyre's tread (Mud/DIMudClumps::Tread): one smooth band, not lumps (the person, 16 Dec 2026:
+    # "the tyre tread gaps would fill with mud not globs ... slowly filling with layers of mud to the point where the
+    # tyre starts to resemble a slick tyre"). A hoop round the X axis, 100 cm across and 100 cm wide, its shoulders
+    # rolled in and its face slumped in broad, low swells; open inside (hidden in the tyre). Drawn at the mud's level:
+    # under the lugs' tops only the grooves show it, over them a slick of mud.
+    round_n, across_n = 128, 14
+    v, f = [], []
+    for a in range(round_n):
+        t = 2.0 * math.pi * a / round_n
+        for b in range(across_n + 1):
+            x = -50.0 + 100.0 * b / across_n
+            swell = 0.010 * math.sin(3.0 * t + 0.04 * x) + 0.006 * math.sin(7.0 * t - 0.09 * x + 1.3) + 0.004 * math.sin(13.0 * t + 0.2 * x + 0.4)
+            r = 50.0 * (1.0 + swell) - 0.11 * max(0.0, abs(x) - 36.0) ** 2
+            v.append((x, r * math.sin(t), r * math.cos(t)))
+    for a in range(round_n):
+        a2 = (a + 1) % round_n
+        for b in range(across_n):
+            i0, i1 = a * (across_n + 1) + b, a2 * (across_n + 1) + b
+            # (outward: round from +Z toward +Y, across toward +X)
+            f.append((i0, i0 + 1, i1))
+            f.append((i0 + 1, i1 + 1, i1))
+    write("band.obj", v, f, "the mud packed round a tyre's tread")
     old = os.path.join(OUT, "glob.obj")
     if os.path.exists(old):
         os.remove(old)

@@ -54,6 +54,7 @@ void FDIMudClumps::Start()
 		if (!M) M = LoadObject<UStaticMesh>(nullptr, GlobPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet);
 		Meshes[I].Reset(M);
 	}
+	Band.Reset(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Mud/SM_MudBand.SM_MudBand"), nullptr, LOAD_NoWarn | LOAD_Quiet));
 	LumpLook.Reset(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mud/M_MudLump.M_MudLump"), nullptr, LOAD_NoWarn | LOAD_Quiet));
 }
 
@@ -219,7 +220,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	{
 		// (None till its grooves first hold some.)
 		if (Packed < 0.12 || !Mesh) return;
-		C = NewLumps(Truck, Meshes[1].Get(), LumpLook.Get(), TEXT("MudTreadLumps"));
+		C = NewLumps(Truck, Band.IsValid() ? Band.Get() : Meshes[1].Get(), LumpLook.Get(), TEXT("MudTreadLumps"));
 		// Its frame: at the middle of the tyre as modelled, X along the axle, Z up; then carried by the wheel's own
 		// mesh, turning and steering with it (whichever way round it stands now: its lumps go all round). The tyre's
 		// size is the mesh's own, not her spec's: Si-Beast round 21, at the spec's radius the middle lanes sat inside
@@ -262,46 +263,29 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 		L.Treads[I] = C;
 	}
 	L.TreadPacked[I] = Packed;
-	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump down in the grooves between the lugs, from
-	// their floor up as far as they are full, as long as its slot round and as wide as its slot across (MudTreadPack).
+	// One hoop of packed mud round it (SM_MudBand), its face at the mud's level over the grooves' floor: under the lugs'
+	// tops the rubber hides it and only the gaps show mud, filling; level with them (the person's second picture: the
+	// grooves packed flush, the lugs' tops showing as lines through it), a slick band; wet, past them, a tyre wrapped in
+	// mud. The person, 16 Dec 2026: "the tyre tread gaps would fill with mud not globs ... slowly filling with layers of
+	// mud to the point where the tyre starts to resemble a slick tyre with no discernable grip"; "it can get real bad
+	// when wet". (Si-Beast round 37b: tiles of the lump meshes still read as a string of pebbles, one per gap.)
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
-	// (Its face, not its rounded shoulders: rounds 31-33's lumps past the shoulders stood out as a string of beads.)
-	const double Rcm = TS.X, Wcm = TS.Y * 0.8;
-	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
-	const int32 Across = FMath::Clamp(FMath::RoundToInt(Wcm / 7.0), 2, 5);
-	const double Along = 2.0 * PI * Rcm / Round, Wide = Wcm / Across;
+	// (Its face, not its rounded shoulders: rounds 31-33's mud past the shoulders stood out as a string of beads.)
+	const double Rcm = TS.X, Wcm = TS.Y * 0.85;
 	const double Depth = FMath::Clamp(0.1 * Rcm, 2.0, 7.0); // (its lugs' depth)
-	// One layer of mud all round it, not lumps: the person, 16 Dec 2026, "the tyre tread gaps would fill with mud not
-	// globs ... slowly filling with layers of mud to the point where the tyre starts to resemble a slick tyre with no
-	// discernable grip" (and their picture: a caked tractor tyre, the mud standing proud of the lugs, only their tops'
-	// lines showing). Overlapping tiles of packed mud round it and across it, their faces at one level, from the
-	// grooves' floor up as far as they are full: under the lugs' tops the rubber hides them and only the gaps show mud;
-	// full, level with the lugs' tops (their second picture: the grooves packed flush, the lugs' tops showing as
-	// lines through it), a slick band of mud.
+	// (Wet, past full, more over the lugs: a lug's depth and more of mud, smooth, no tread left to see.)
+	const double Level = Depth * 1.03 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
 	TArray<FTransform> Each;
-	Each.Reserve(Round * Across);
 	int32 Shown = 0;
-	// (Wet, past full, more over the lugs: their picture "it can get real bad when wet", a tyre wrapped in mud a lug's
-	// depth and more thick, smooth, no tread left to see.)
-	const double Level = Depth * 1.06 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
-	for (int32 A = 0; A < Round && Level > 0.3; ++A)
-		for (int32 B = 0; B < Across; ++B)
-		{
-			const int32 Slot = A * Across + B;
-			const uint32 H = uint32(Slot + I * 1000) * 2654435761u;
-			const double H1 = double((H >> 8) & 1023u) / 1023.0, H2 = double((H >> 18) & 1023u) / 1023.0;
-			const double Ang = 2.0 * PI * (A + 0.5 * (B % 2) + 0.2 * (H1 - 0.5)) / Round;
-			const FVector Out(0.0, FMath::Sin(Ang), FMath::Cos(Ang));
-			const FVector Tan(0.0, FMath::Cos(Ang), -FMath::Sin(Ang));
-			const double X = (B + 0.5) * Wide - 0.5 * Wcm;
-			// (A little thinner toward the shoulders, ragged.)
-			const double Edge = FMath::Square(FMath::Clamp(FMath::Abs(X) / (0.5 * Wcm), 0.0, 1.0));
-			const double Thick = FMath::Max(0.3, Level * (1.0 - 0.35 * Edge) * FMath::Lerp(0.9, 1.1, H2));
-			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat() * FQuat(FVector::UpVector, (H2 - 0.5) * 0.3);
-			const FVector Scale(Along * 1.6 / 100.0, Wide * 1.5 / 100.0, Thick / 100.0);
-			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - Depth + 0.5 * Thick), Scale));
-			++Shown;
-		}
+	if (Level > 0.3 && Band.IsValid())
+	{
+		// (The hoop is 100 cm across and wide along its X, the axle: turned a little each time it's drawn again, so its
+		// swells don't sit the same way round every wheel.)
+		const double Rad = Rcm - Depth + Level;
+		const FQuat Spin(FVector::ForwardVector, 2.0 * PI * FMath::Frac(0.37 * I + 0.11));
+		Each.Add(FTransform(Spin, FVector::ZeroVector, FVector(Wcm / 100.0, Rad / 50.0, Rad / 50.0)));
+		Shown = 1;
+	}
 	C->ClearInstances();
 	if (Each.Num() > 0) C->AddInstances(Each, false);
 	C->SetVisibility(Each.Num() > 0);
@@ -398,8 +382,8 @@ FString FDIMudClumps::Describe() const
 		B = FMath::Max(B, K.SizeCm);
 	}
 	for (const auto& It : Count) ByWheel += FString::Printf(TEXT(" w%d %d (biggest %.0f cm)"), It.Key, It.Value, Biggest.FindRef(It.Key));
-	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d grown on),%s; %d packed in her treads%s"), ArchLumps(), Strikes, Model.Grown(),
-		ByWheel.IsEmpty() ? TEXT(" none by wheel") : *ByWheel, TreadLumps(), Ready() ? TEXT("") : TEXT(", NO SM_MudGlob meshes"));
+	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d grown on),%s; %d treads packed with a band of mud%s"), ArchLumps(), Strikes, Model.Grown(),
+		ByWheel.IsEmpty() ? TEXT(" none by wheel") : *ByWheel, TreadLumps(), Ready() ? (Band.IsValid() ? TEXT("") : TEXT(", NO SM_MudBand")) : TEXT(", NO SM_MudGlob meshes"));
 }
 
 FString FDIMudClumps::ArchWhere(const ADITruck* Truck) const

@@ -66,6 +66,7 @@ private:
 	void DrawArches(FTruckLumps& L);
 
 	TStrongObjectPtr<UStaticMesh> Meshes[3]; // (held here: not collected while no lump holds it)
+	TStrongObjectPtr<UStaticMesh> Band;      // the mud packed round a tread (SM_MudBand)
 	TStrongObjectPtr<UMaterialInterface> LumpLook; // M_MudLump: packed earth (else the globs' own flung peat)
 	DeadIronSim::FMudClumps Model;
 	TMap<uint64, FTruckLumps> Trucks;

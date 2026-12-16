@@ -1197,6 +1197,11 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 				const float Code = -H.Scrub - 90.f;
 				const int32 Kind = FMath::Clamp(FMath::FloorToInt(Code + 0.001f), 0, 2);
 				const double SizeCm = FMath::Clamp(double(Code - Kind) / 5.0, 0.001, 0.2) * 100.0;
+				// (Told from the wheel's hub as the GPU had it, a few frames back (niagara_mud.hlsl): H.At that hub, H.Vel
+				// where it struck from it, whole cm, its face's normal x 0.45 in their fractions. Laid from her hub now,
+				// so it lands on the face it struck and not in the air where that face was: round 37b.)
+				const FVector Off(FMath::RoundToDouble(H.Vel.X), FMath::RoundToDouble(H.Vel.Y), FMath::RoundToDouble(H.Vel.Z));
+				const FVector Face = ((FVector(H.Vel) - Off) / 0.45).GetSafeNormal(1e-3, -FVector::UpVector);
 				for (const auto& It : Trucks)
 				{
 					ADITruck* Her = It.Key.Get();
@@ -1206,12 +1211,13 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 					double BestD = 1e30;
 					for (int32 W = 0; W < Ws.Num(); ++W)
 					{
-						const double R = FMath::Max(0.2, double(Ws[W].Radius)) * 100.0 * 1.9;
-						const double D = FVector::DistSquared(Ws[W].Hub, H.At);
+						// (Her hub then to her hub now: how far she went in those frames, well under a radius.)
+						const double R = FMath::Max(0.2, double(Ws[W].Radius)) * 100.0;
+						const double D = FVector::DistSquared(Ws[W].Hub, FVector(H.At));
 						if (D < R * R && D < BestD) BestD = D, Best = W;
 					}
 					if (Best < 0) continue;
-					Drawn->Clumps().StrikeArch(Her, Best + 1, H.At, H.Vel, SizeCm);
+					Drawn->Clumps().StrikeArch(Her, Best + 1, Ws[Best].Hub + Off, Face, SizeCm);
 					break;
 				}
 				++MudStrikes[1];
