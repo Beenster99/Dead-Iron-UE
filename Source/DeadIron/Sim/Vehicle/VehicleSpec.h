@@ -21,6 +21,11 @@ struct SpringSpec
 	// for her own weight, and SecondFrom (m) closed past where she rests empty its shorter leaves come in, Second N/m
 	// more, to carry a load without sitting on her bump stops. 0: none.
 	double Second = 0, SecondFrom = 0;
+	// (16 Dec, 0.18.0: "a little too soft for lateral movement, it creates too much body roll") Her anti-roll bar
+	// across this axle: AntiRoll N/m pushing down the wheel whose spring is longer and up the shorter, for each metre
+	// they differ (her lean, not her pitch or bounce, which close both alike); AntiRollDamping N s/m on how fast they
+	// differ. 0: none.
+	double AntiRoll = 0, AntiRollDamping = 0;
 };
 
 struct AxleSpec
