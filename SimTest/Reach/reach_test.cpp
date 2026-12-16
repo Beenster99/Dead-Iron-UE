@@ -214,5 +214,71 @@ int main()
 		std::printf("    from in front of her: %d presses of Jump, %.2f m up\n", Presses, Feet.y);
 		SIMTEST_CHECK(std::fabs(Feet.y - Top->Hi.y) < 0.03 && Presses == 1, "from in front of her, a press of Jump gets you onto her bonnet");
 	}
+	// Up onto her open bed or deck from behind (the person, 0.18.0: "I should be able to jump onto the bed of
+	// the ranger"). As the game builds what people on foot meet (Vehicle/DITruckReach): her parts' own boxes,
+	// her body box round her body's touching points (Vehicle/DITruck Build) cut behind her engine and at her
+	// load floor (CutBodyAtFloor, a box under the floor). Stood behind her looking along her, ONE press of Jump
+	// ends on her floor, with her tailgate let down (turned on its hinge, about level with the floor).
+	for (const char* Kind : {"ranger", "gunner", "carrier", "drover", "colossus"})
+	{
+		char Name[160];
+		std::snprintf(Name, sizeof Name, "%s's bed or deck climbed from behind", Kind);
+		SIMTEST_SECTION(Name);
+		std::vector<ReachBox> Parts;
+		V3 Lo, Hi;
+		Json S;
+		if (!SIMTEST_CHECK(LoadBoxes(Kind, Parts, Lo, Hi) && Json::ParseFile(std::string("Data/Sim/Vehicles/") + Kind + ".json", S), "her boxes and sim read")) continue;
+		const Json* Fl = S.Get("loadFloor");
+		const Json* Pts = S.Get("body") ? S.Get("body")->Get("points") : nullptr;
+		if (!SIMTEST_CHECK(Fl && Pts && Pts->IsArray() && !Pts->A.empty(), "she has a load floor and body points")) continue;
+		// (Her body box as the game makes it.)
+		const double WheelR = S.Get("wheel") ? S.Get("wheel")->Num("radius", 0.5) : 0.5;
+		V3 BLo(1e9, 1e9, 1e9), BHi(-1e9, -1e9, -1e9);
+		for (const Json& Q : Pts->A)
+		{
+			BLo = V3(std::fmin(BLo.x, Q.At(0)), std::fmin(BLo.y, Q.At(1)), std::fmin(BLo.z, Q.At(2)));
+			BHi = V3(std::fmax(BHi.x, Q.At(0)), std::fmax(BHi.y, Q.At(1)), std::fmax(BHi.z, Q.At(2)));
+		}
+		BHi.y = std::fmax(BHi.y, BLo.y + 1.4);
+		BLo.y = std::fmax(BLo.y, WheelR * 1.2);
+		BodyCut Cut = CutBodyAtBay(BLo, BHi, Parts);
+		const double FY = Fl->Num("y");
+		const Json* FZ = Fl->Get("z");
+		ReachBox Under;
+		bool bWhole = false;
+		const bool bFloor = CutBodyAtFloor(Cut, Fl->Num("x"), FZ ? FZ->At(0) : 0, FZ ? FZ->At(1) : 0, FY, Parts, Under, bWhole);
+		if (!SIMTEST_CHECK(bFloor, "her body box stops at her load floor")) continue;
+		SIMTEST_CHECK(std::fabs((bWhole ? Cut.Hi.y : Under.Hi.y) - FY) < 1e-9, "what holds her floor up has its top at her floor");
+		std::vector<ReachBox> On;
+		double Ground = 1e9;
+		for (const ReachBox& B : Parts)
+			if (B.Part.rfind("wheel", 0) == 0) Ground = std::fmin(Ground, B.Lo.y);
+		double Back = Cut.Hi.z;
+		for (ReachBox B : Parts)
+		{
+			if (B.Part == "tailgate")
+			{
+				// Let down: turned out past level on its hinge at its foot (vehicle.json hinge openDeg 100), so
+				// about its own height out behind her, a little below the floor.
+				const double Len = B.Hi.y - B.Lo.y, Thick = B.Hi.z - B.Lo.z;
+				B.Lo = V3(B.Lo.x, B.Lo.y - 0.1 - Thick, B.Hi.z);
+				B.Hi = V3(B.Hi.x, B.Lo.y + Thick, B.Lo.z + Len);
+			}
+			On.push_back(B);
+			if (B.Part.rfind("wheel", 0) != 0 && B.Lo.y < Ground + 2.0) Back = std::fmax(Back, B.Hi.z);
+		}
+		if (!bWhole) On.push_back(Under);
+		const ClimbRay Ray = [&](const V3& A, const V3& B, ClimbHit& H) { return RayBoxes(A, B, Cut, On, H); };
+		const ClimbRoom Room = [&](const V3& F) { return StandsClearAt(F.x, F.y, F.z, Radius, Height, Cut, On); };
+		V3 Feet(0.0, Ground, Back + Radius + 0.05);
+		ClimbPath P;
+		const bool bUp = FindClimbPath(Feet, V3(0, 0, -1), Radius, Ray, Room, P);
+		std::printf("    floor %.2f m up; one press of Jump from behind: %s %.2f m up, %.2f m in from her tail, %d steps\n", FY - Ground, bUp ? "on" : "nothing,", bUp ? P.Feet.y - Ground : 0.0, bUp ? Back - P.Feet.z : 0.0, P.Steps);
+		const bool bOnFloor = bUp && std::fabs(P.Feet.y - FY) < 0.15 && FZ && P.Feet.z > FZ->At(0) && P.Feet.z < FZ->At(1) + 0.05;
+		if (FY - Ground <= FClimb::MostRise)
+			SIMTEST_CHECK(bOnFloor, "a floor in a jump's reach: one press of Jump from behind her gets you up onto it");
+		else
+			std::printf("    (higher than a jump: %.2f m; needs a step or a ladder)\n", FY - Ground);
+	}
 	return SimTest::Finish("reach_test");
 }
