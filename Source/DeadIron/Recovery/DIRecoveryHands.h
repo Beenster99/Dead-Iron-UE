@@ -45,6 +45,7 @@ public:
 	UFUNCTION(Server, Reliable) void ServerTakeHook(ADITruck* Truck, uint8 Which);
 	UFUNCTION(Server, Reliable) void ServerAttachHook(const FDIHookTarget& To);
 	UFUNCTION(Server, Reliable) void ServerDropHook();
+	UFUNCTION(Server, Reliable) void ServerHomeHook();
 	UFUNCTION(Server, Reliable) void ServerReeve(int32 Strap);
 	UFUNCTION(Server, Reliable) void ServerLever(ADITruck* Truck, int8 InDir, uint8 Which);
 	UFUNCTION(Server, Reliable) void ServerTakeKit(ADITruck* Truck, uint8 Kind);
@@ -103,6 +104,11 @@ private:
 	};
 	FAim Aim;
 	FVector Eye = FVector::ZeroVector, Dir = FVector::ForwardVector;
+	// (0.19.0, the person: "click spot for winch return is always hit or miss, make it bigger and clearer") A held
+	// hook's rest, ringed on screen while you stand near it (bRestShown), the ring bold and the click putting it back
+	// while you look at it (bRestAimed): anywhere within RestWidth of it.
+	bool bRestShown = false, bRestAimed = false;
+	FVector RestAt = FVector::ZeroVector;
 	void Offer(FAim& Best, EAim What, const FVector& At) const;
 	FAim LookFor(APawn* P, bool bHook, int32 Carry);
 	bool GroundAt(APawn* P, FVector& Out) const;

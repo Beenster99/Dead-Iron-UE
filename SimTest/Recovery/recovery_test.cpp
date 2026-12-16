@@ -373,6 +373,18 @@ void Rules(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const Jso
 	W.TowPoint(W.Find("truck-2/rear"), P, Vel);
 	SIMTEST_CHECK(W.CarryHook(a, "p1", P) && W.AttachHook(a, "p1", W.Find("truck-2/rear")), "carried to the other truck's rear hook, it goes on");
 	SIMTEST_CHECK(W.Winch(a)->Hook == EHook::Anchored && W.Name(W.Winch(a)->On) == "truck-2/rear", "and is on it");
+	// Back on its rest (0.19.0, the person: "click spot for winch return is always hit or miss"): put down 1.5 m
+	// from its rest it lies on the ground; looked at from there (the hands check you stand by it), it goes home.
+	{
+		SIMTEST_CHECK(W.TakeHook(a, "p1"), "taken off for the rest");
+		const V3 Home = W.HookHome(a);
+		W.CarryHook(a, "p1", V3(Home.x + 1.5, Home.y, Home.z));
+		SIMTEST_CHECK(W.DropHook(a, "p1") && W.Winch(a)->Hook == EHook::Ground, "put down 1.5 m from its rest, it lies on the ground");
+		SIMTEST_CHECK(W.TakeHook(a, "p1"), "picked up again");
+		W.CarryHook(a, "p1", V3(Home.x + 1.5, Home.y, Home.z));
+		SIMTEST_CHECK(!W.HomeHook(a, "p2"), "not put home by someone not holding it");
+		SIMTEST_CHECK(W.HomeHook(a, "p1") && W.Winch(a)->Hook == EHook::Home && W.Winch(a)->Holder.empty(), "put back on its rest from 1.5 m, it is home");
+	}
 	// Carried beyond the cable's length, it is pulled from the hand.
 	SIMTEST_CHECK(W.TakeHook(a, "p1"), "taken off again");
 	SIMTEST_CHECK(!W.CarryHook(a, "p1", V3(0, 1, 0)) && W.Winch(a)->Hook == EHook::Ground, "walked 70 m off, the cable pulls it from your hand");

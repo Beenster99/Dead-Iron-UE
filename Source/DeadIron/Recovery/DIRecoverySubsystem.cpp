@@ -996,6 +996,21 @@ bool UDIRecoverySubsystem::HostDropHook(APawn* P)
 	return b;
 }
 
+bool UDIRecoverySubsystem::HostHomeHook(APawn* P, FString* Why)
+{
+	Sync();
+	const int32 Slot = HeldSlot(P);
+	if (Slot < 0) return false;
+	if (!Near(P, DITruckFrame::ToUnreal(RWorld->HookHome(Slot)), RestReach))
+	{
+		if (Why) *Why = TEXT("Too far from its rest");
+		return false;
+	}
+	const bool b = RWorld->HomeHook(Slot, Who(P));
+	ClearHands(P);
+	return b;
+}
+
 bool UDIRecoverySubsystem::HostReeve(APawn* P, int32 Strap, FString* Why)
 {
 	Sync();
