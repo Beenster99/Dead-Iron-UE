@@ -232,18 +232,18 @@
    "src": "5dd4b331ab545537"
   },
   "doorL": {
-   "area_m2": 4.678,
-   "cover": 0.422,
-   "glb": "aec68ed40069b836",
-   "res": 1024,
-   "src": "10443ce91792b8c2"
+   "area_m2": 5.5882,
+   "cover": 0.285,
+   "glb": "21e9e392ae2c5ea2",
+   "res": 2048,
+   "src": "315a3a23b165f692"
   },
   "doorR": {
    "area_m2": 5.5882,
    "cover": 0.285,
-   "glb": "ec891bd3862a85bc",
+   "glb": "12f226dcfbe674f5",
    "res": 2048,
-   "src": "2f48a4da07d7488c"
+   "src": "dd0996752483dd0f"
   },
   "drover_footFL": {
    "area_m2": 0.9312,

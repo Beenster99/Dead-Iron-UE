@@ -198,7 +198,7 @@ def build_cab_side(P, s):
 
 # ---------------------------------------------------------------------------------------------------------
 # Doors: a box door (outer skin, folded rim, inner panel, canvas trim card), two pressed ribs, the waist rail,
-# the window frame with glazing channels and the glass wound down, two hinges (leaves, knuckles, pin) at its
+# the window frame with glazing channels and the glass wound up, two hinges (leaves, knuckles, pin) at its
 # front edge, the outside handle and lock, and the inside pull and release.
 # ---------------------------------------------------------------------------------------------------------
 def build_door(P, s):
@@ -231,8 +231,9 @@ def build_door(P, s):
         P.box((X(1.199), 2.428, z0), (X(1.215), 2.934, z1), "rubber", 0.0015)
     for x in (1.2035, 1.2125):
         P.box((X(x - 0.0015), 2.414, 1.985), (X(x + 0.0015), 2.424, 2.955), "rubber", 0.0008)
-    # The glass: the left door's wound down (its top edge just over the waist), the right door's up.
-    P.box((X(1.206), 2.42, 1.985), (X(1.209), 2.47 if s > 0 else 2.938, 2.955), "glass", 0.0004)
+    # The glass: both doors' wound up into the top channel (the person, 16 Dec 2026: the driver's wound down
+    # read as a gap between the door and the windscreen pillar).
+    P.box((X(1.206), 2.42, 1.985), (X(1.209), 2.938, 2.955), "glass", 0.0004)
     # Hinges: leaf on the door, knuckles and pin at the front edge.
     for (y0, y1) in ((1.80, 1.88), (2.25, 2.33)):
         P.box((X(O), y0, 2.914), (X(1.226), y1, 3.004), "paint", 0.001)
