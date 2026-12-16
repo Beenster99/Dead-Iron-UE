@@ -286,7 +286,7 @@ int main()
 	{
 		const EShot All[] = {EShot::Click, EShot::Clunk, EShot::Lever, EShot::Stall, EShot::WinchSlip, EShot::Crunch, EShot::Hook, EShot::Crack, EShot::Dig, EShot::Tick,
 			EShot::Ratchet, EShot::Clink, EShot::Squeal, EShot::Tink, EShot::Squirt, EShot::Wheeze, EShot::Probe, EShot::Scrub, EShot::Spray, EShot::Prime,
-			EShot::Take, EShot::SpitAir, EShot::SpitFroth, EShot::SpitFuel};
+			EShot::Take, EShot::SpitAir, EShot::SpitFroth, EShot::SpitFuel, EShot::PumpWhoosh};
 		bool bEach = true, bDies = true, bFinite = true;
 		for (EShot K : All)
 		{

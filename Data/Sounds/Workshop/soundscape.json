@@ -60,6 +60,11 @@
   "reach": "hand",
   "pitch": 0.05
  },
+ "pump_whoosh": {
+  "gain": 0.7,
+  "reach": "hand",
+  "pitch": 0.06
+ },
  "probe": {
   "gain": 0.6,
   "reach": "hand",

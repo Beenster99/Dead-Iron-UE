@@ -190,6 +190,10 @@ add("door_thump", files(WS, "sc_door_thump", 3, width=1), "Separate dull heavy t
     "curtain stopping and reversing on its barrel, one at a time with pauses%s" % DRY, 5, "slice", 2, keep=0.35, level=-20)
 add("ping", WS + "/sc_ping_0.wav", "Two quick short high electronic call tones, like an old radio's selcall beep%s" % DRY, 0.6,
     "one", 2, keep=0.25, level=-20)
+# (16 Dec 2026, the person: the foot pump pumping up a tyre "an air whoosh noise rather than the squeak")
+add("pump_whoosh", files(WS, "sc_pump_whoosh", 4, width=1), "Separate short soft whooshes of air, each one stroke of a "
+    "foot-operated tyre pump pushing a puff of air down its rubber hose into a tyre, a breathy airy rush with no squeak "
+    "and no creak, one at a time with pauses%s" % DRY, 8, "slice", 2, keep=0.5, level=-22)
 add("radio_hiss", "Data/Sounds/Radio/radio_hiss.wav", "The soft steady static hiss of an old 1970s transistor radio tuned "
     "between stations, no music, no voices", 6, "loop", 1, rate=48000, level=-20)
 

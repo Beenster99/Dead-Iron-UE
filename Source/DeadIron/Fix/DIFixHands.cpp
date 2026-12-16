@@ -874,11 +874,12 @@ void UDIFixHands::Use(float Dt)
 	}
 	else if (Tool == TEXT("pump") && bHeld)
 	{
-		// A stroke of the foot pump, trodden at a steady beat: air pushed through the barrel and the valve.
+		// A stroke of the foot pump, trodden at a steady beat: a whoosh of air down the hose into the tyre (the person,
+		// 16 Dec 2026: "an air whoosh noise rather than the squeak").
 		StrokeFor -= Dt;
 		if (StrokeFor <= 0.f)
 		{
-			Say(DeadIronSim::EShot::Wheeze, 1.f);
+			Say(DeadIronSim::EShot::PumpWhoosh, 1.f);
 			StrokeFor = 0.7f;
 		}
 		SendClock += Dt;

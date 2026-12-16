@@ -13,7 +13,7 @@ Tools/sound/own_recordings.sha256 instead. --write puts every sound of that fold
 the ElevenLabs list.
 
 And for now (the person, 14 Dec 2026, ElevenLabs out of credits: "sythesize the sounds until my credits return on eleven
-labs"): the welder's and the sander's STAND-IN sounds Tools/sound/make_standins.py synthesises are listed in
+labs"): the welder's, the sander's and the foot pump's whoosh STAND-IN sounds Tools/sound/make_standins.py synthesises are listed in
 Tools/sound/standin_sounds.sha256, and every run names them as still to be replaced by ElevenLabs takes.
 
 And the engine voice (the person, 15 Dec 2026: "add them to the game too and provide a switch in settings to flick between
@@ -32,7 +32,7 @@ LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elevenlabs_soun
 OWN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'own_recordings.sha256')
 STANDIN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'standin_sounds.sha256')
 # Synthesised stand-ins until ElevenLabs credits return (make_standins.py NAMES).
-STANDIN = tuple('Data/Sounds/Workshop/%s.wav' % n for n in ('weld_arc_0', 'weld_strike_0', 'weld_stop_0', 'sand_0'))
+STANDIN = tuple('Data/Sounds/Workshop/%s.wav' % n for n in ('weld_arc_0', 'weld_strike_0', 'weld_stop_0', 'sand_0') + tuple('sc_pump_whoosh_%d' % k for k in range(4)))
 # The person's own recordings, cut by make_recorded_engines.py and engine_extract.py (grain banks; the 14 Dec Dead Iron
 # Sounds diesels too): the recorded engines' files (not the mech_ layers).
 OWN = tuple('Data/Sounds/Engines/' + s + '_' for s in ('lr101', 'scout', 'diesel4', 'diesel6', 'diesel8', 'petrol4', 'petrolv8', 'lr101v8')) + \

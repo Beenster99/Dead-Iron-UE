@@ -13,7 +13,7 @@ FTyreSquash Squash(const FTyreIn& In)
 	if (!In.Contact || In.Radius <= 0) return S;
 	const double P = std::clamp(In.Pressure, 0.0, 1.0);
 	const double H = In.Section > 0 ? In.Section : SectionOf(In.Radius, In.Width);
-	const double Most = std::min(MostDeflection * In.Radius, RimDeflection * H);
+	const double Most = RimDeflection * H;
 	S.Flat = std::clamp(In.FlatDrop * (1 - P), 0.0, Most);
 	// Its real deflection: the load over the air's and the casing's stiffness at this pressure.
 	const double K = std::max(In.StaticLoad, 1.0) / std::max(RatedDeflection * H, 1e-4);

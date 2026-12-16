@@ -48,13 +48,18 @@ struct FTyreSquash
 // height is the sidewall's, from the tyre's size (SectionOf) unless given.
 constexpr double RatedDeflection = 0.13;  // share of the section height at road pressure under her share of her weight
 constexpr double Casing = 0.12;           // share of its stiffness at road pressure that the casing gives with no air
-constexpr double RimDeflection = 0.85;    // share of the section height: no further than its rim
-constexpr double MostDeflection = 0.3;    // share of the radius, all told (the shader's limit)
+// (16 Dec 2026, the person: a let-down tyre "does not bow out or deform like a deflated tyre it just sinks into
+// the ground". The look had been held to 30% of the radius as well, which on the small trucks is less than the
+// sim's own 15 cm drop, so the tread was drawn into the ground. The only limit is now the rim, and the sim's drop
+// is always drawn in full.)
+constexpr double RimDeflection = 0.9;     // share of the section height: no further than its rim (the shader's limit too)
 // The sidewalls' bulge, each side, as a share of the tyre's width against the deflection's share of the
 // section height (x): Width * (BulgeLinear * x + BulgeSquare * x^2), fitted to a truck tyre's section width
-// growing 3-4% at its design deflection and its walls standing out about a seventh of its width flat on the rim.
+// growing 3-4% at its design deflection and, flat on the rim, each wall folded outward like an arc whose chord
+// has shortened by the deflection (sagitta sqrt(3 c (L - c) / 8) on top of its own curve): about a sixth of its
+// width (4.5 cm on the Scout, 6 cm on the Ranger).
 constexpr double BulgeLinear = 0.122;
-constexpr double BulgeSquare = 0.050;
+constexpr double BulgeSquare = 0.080;
 constexpr double MostBulge = 0.2;         // share of the width
 
 // A tyre's sidewall (section) height from its radius and width (m): a period cross-ply's is about as tall as
