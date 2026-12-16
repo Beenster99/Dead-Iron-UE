@@ -157,6 +157,15 @@ and `obstacles_barriers.json`:
 The estate today: about 2.3 km of mapped dykes, 11 km of mapped stock fence, 95 km of plantation deer fence,
 23 km of head dyke, 180 gates, 5 ruins; about 68,000 pieces.
 
+**Check** (`-DIBarriersTest` on the estate, `Source/DeadIron/Map/DIBarriersTest.h`; about 90 s, quits the game):
+the pieces read and drawn; from where the player starts, the nearest level dyke and fence post with open
+ground both sides (no slope over 1 in 7, ditch or bank over 50 cm, nor the trucks' circles in the way), the
+player walked at each for 6 s (stopped short of the line: `walk_dyke`, `walk_post`); a ranger driven at a deer
+fence in first, low range (through it: `drive_fence`) and at a dyke (stopped: `drive_dyke`). "DI TEST PASS
+barriers" when all four pass. (16 Dec: the posts' instance bodies blocked the trucks' channel, though the
+component said ignore; the ranger stopped dead 3 m short of the fence. The responses are now set in one go
+and the bodies made again.) Run it as its own game: started under the off-screen picture driver (which sets `di.TimeScale 0` and the weather) the player never moved and the ranger froze mid-drive (not followed up).
+
 ## Scanned grasses (14 Dec 2026)
 
 The wild grass, tundra grass and grass clumps come from Fab with their pictures but no material, so until now

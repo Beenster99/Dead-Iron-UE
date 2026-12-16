@@ -92,6 +92,9 @@ public:
 	int32 PiecesRead() const { return Items.Num(); }
 	int32 PiecesDrawn() const { return Drawn; }
 	bool IsBuilt() const { return bBuilt; }
+	/** A piece read (0 .. PiecesRead() - 1): its model, and where and how it stands (the game's own model's). */
+	const FDIBarrierModel* PieceModel(int32 K) const { return Items.IsValidIndex(K) && Models.IsValidIndex(Items[K].Model) ? &Models[Items[K].Model] : nullptr; }
+	FTransform PieceTransform(int32 K) const { return Items.IsValidIndex(K) ? InstanceTransform(Items[K], false) : FTransform::Identity; }
 
 	static ADIBarriers* Find(const UObject* WorldContext);
 

@@ -1514,7 +1514,7 @@ def place_barriers(baked=False):
         return
     wire = wire_material()
     wires = [(m["name"], os.path.join(project(), m["file"])) for m in spec["models"] if m["category"] == "Barriers"]
-    wmesh = import_glbs(wires, "/Game/Env/Barriers", again=True)
+    wmesh, _ = import_glbs(wires, "/Game/Env/Barriers", again=True)
     for nm, mesh in wmesh.items():
         plant_nanite(mesh, material=wire)
     meshes, missing = {}, []

@@ -1,5 +1,6 @@
 #include "Map/DIBarriers.h"
 #include "Map/DIMaps.h"
+#include "Map/DIBarriersTest.h"
 
 #include "Async/Async.h"
 #include "Camera/PlayerCameraManager.h"
@@ -53,6 +54,13 @@ bool ADIBarriers::bScannedNow() const
 void ADIBarriers::BeginPlay()
 {
 	Super::BeginPlay();
+	// The walls' and fences' hands-off check (-DIBarriersTest).
+	if (ADIBarriersTest::IsAsked() && GetNetMode() != NM_Client)
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		GetWorld()->SpawnActor<ADIBarriersTest>(ADIBarriersTest::StaticClass(), FTransform::Identity, P);
+	}
 	int32 Cmd = 1;
 	bDraw = GetNetMode() != NM_DedicatedServer && !(FParse::Value(FCommandLine::Get(), TEXT("DIBarriers="), Cmd) && Cmd == 0);
 	if (!bDraw) return;   // (the trucks' circles are the ground's: nothing here for a server to do)
@@ -229,20 +237,21 @@ void ADIBarriers::SetCollision(FChunk& C, bool bOn)
 			P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			continue;
 		}
-		if (Kind == EDIBarrierCollision::All)
-		{
-			P->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-		}
-		else
+		// The responses set in one go, then the instances' bodies made again from them. (16 Dec: set one by one
+		// after the BlockAll profile, the posts' instance bodies kept blocking the trucks' channel, and a ranger
+		// driven at a deer fence stopped dead at its posts.)
+		FCollisionResponseContainer R(ECR_Block);
+		if (Kind == EDIBarrierCollision::Pawn)
 		{
 			// People only: a post or a gate stops a person; a truck pushes the fence over (its sim meets no circle).
-			P->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-			P->SetCollisionResponseToAllChannels(ECR_Ignore);
-			P->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-			P->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-			P->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+			R.SetAllChannels(ECR_Ignore);
+			R.SetResponse(ECC_Pawn, ECR_Block);
+			R.SetResponse(ECC_Visibility, ECR_Block);
 		}
+		P->SetCollisionObjectType(ECC_WorldStatic);
+		P->SetCollisionResponseToChannels(R);
 		P->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		P->RecreatePhysicsState();
 	}
 }
 
