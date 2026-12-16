@@ -12,6 +12,7 @@
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIWorkshopLook.h"
 #include "DeadIron.h"
+#include "Washer/DIPressureWasher.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -46,6 +47,7 @@ ADIWorkFxCheck::ADIWorkFxCheck()
 		{TEXT("drip"), TEXT("NS_DIDrip"), 1.0, 160.0},
 		{TEXT("spray"), TEXT("NS_DIWheelSpray"), 1.0, 400.0},
 		{TEXT("sand"), TEXT("NS_DISandDust"), 1.0, 180.0},
+		{TEXT("wash"), TEXT("NS_DIWasher"), 1.5, 260.0},
 		{TEXT("oilwet"), TEXT("NS_DIOilSpray"), 1.5, 120.0},
 	};
 	// (-DIWorkFxOnly=<name>: that one alone, to look into it.)
@@ -233,6 +235,36 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		Box += Nozzle;
 		Box += Subject;
 		Box = Box.ExpandBy(FMath::Max(150.0, 0.5 * double(T.Reach)));
+		Box.Min.Z = FMath::Min(Box.Min.Z, double(Floor.Z) - 20.0);
+		DIAuthoredFx::Cover(N, Box);
+	}
+	else if (C.Name == TEXT("wash"))
+	{
+		// The pressure washer's lance held 1.2 m off her side, swept slowly back and forth along it and a little up
+		// and down, as a hand washes; muddy water off her at first, cleaner as it goes.
+		const ADIPressureWasher::FJetLook L = ADIPressureWasher::JetLook();
+		const FVector Along = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
+		const FVector Nozzle = Subject + Out * 120.0 + FVector(0, 0, 25.0);
+		const FVector Hit = Subject + Along * (30.0 * FMath::Sin(Clock * 0.9)) + FVector(0, 0, 8.0 * FMath::Sin(Clock * 0.4));
+		const FVector Aim = (Hit - Nozzle).GetSafeNormal();
+		N->SetVariablePosition(TEXT("User.Nozzle"), Nozzle);
+		N->SetVariableVec3(TEXT("User.Aim"), Aim);
+		N->SetVariableFloat(TEXT("User.Firing"), Clock < 4.5 ? 1.f : 0.f);
+		N->SetVariableFloat(TEXT("User.Rate"), float(L.Rate));
+		N->SetVariableFloat(TEXT("User.Speed"), float(L.SpeedCm));
+		N->SetVariableFloat(TEXT("User.Cone"), float(L.Cone));
+		N->SetVariableFloat(TEXT("User.Fan"), float(L.Fan));
+		N->SetVariableVec3(TEXT("User.FanAxis"), (Along - Aim * FVector::DotProduct(Along, Aim)).GetSafeNormal());
+		N->SetVariableFloat(TEXT("User.Reach"), float(L.ReachCm));
+		N->SetVariableFloat(TEXT("User.Hit"), 1.f);
+		N->SetVariablePosition(TEXT("User.HitAt"), Hit);
+		N->SetVariableVec3(TEXT("User.HitNormal"), Out);
+		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
+		N->SetVariableLinearColor(TEXT("User.Colour"), ADIPressureWasher::WaterColour(FMath::Max(0.0, 0.5 - Clock * 0.1)));
+		FBox Box(EForceInit::ForceInit);
+		Box += Nozzle;
+		Box += Hit;
+		Box = Box.ExpandBy(250.0);
 		Box.Min.Z = FMath::Min(Box.Min.Z, double(Floor.Z) - 20.0);
 		DIAuthoredFx::Cover(N, Box);
 	}

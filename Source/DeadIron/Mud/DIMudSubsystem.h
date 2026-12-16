@@ -44,6 +44,8 @@ class UDIMudSubsystem : public UTickableWorldSubsystem
 
 public:
 	static UDIMudSubsystem* Get(const UObject* WorldContext);
+	// The wash test's cost breakdown only (-DIWashTest, ADIWashTest::Profile): no coat read back unless one is in flight.
+	static bool bProfileNoReadBack;
 
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void Deinitialize() override;
