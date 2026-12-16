@@ -416,6 +416,10 @@ bool ADIWorkFxCheck::LayWing()
 		Capture->PostProcessSettings.bOverride_AutoExposureBias = true;
 		Capture->PostProcessSettings.AutoExposureBias = 0.f;
 		Capture->PostProcessBlendWeight = 1.f;
+		// (The surface alone: no particles in it. 16 Dec: reading back a capture with the oil jet's GPU
+		// particles in it stalled the game thread.)
+		Capture->ShowFlags.SetParticles(false);
+		Capture->ShowFlags.SetTranslucency(false);
 	}
 	Capture->SetWorldLocationAndRotation(WetEye, (WetAt - WetEye).Rotation());
 	UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: a rusty wing laid at %s, its top at %s (normal %s)"), *Ground.ToString(), *WetAt.ToString(), *WetNormal.ToString());
@@ -545,7 +549,11 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		bShot = true;
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_%s.png"), *C.Name), false, false);
 	}
-	if (C.Name == TEXT("oilwet") && WetMean < 0 && In > Each - 0.4 && !bWingFailed && !Measure(WetMean, WetPeak, TEXT("wet"))) bWingFailed = true;
+	if (C.Name == TEXT("oilwet") && WetMean < 0 && In > Each - 0.4 && !bWingFailed)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: measuring the oiled wing"));
+		if (!Measure(WetMean, WetPeak, TEXT("wet"))) bWingFailed = true;
+	}
 	if (In < Each) return;
 	Judge(C);
 	if (Case + 1 < Cases.Num()) return Start(Case + 1);
