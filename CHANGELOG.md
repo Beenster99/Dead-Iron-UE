@@ -5,7 +5,23 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.14.0 (next build)
+## 0.18.0 (build 39, 16 December 2026)
+
+New since 0.17.0 (build 38): engine sounds that follow the driver with a Real/Simulated switch in Settings (#649, #629, #658); Despatch calls to the cab, a CB in every truck, co-op Despatch (#657); loading screen that waits for shaders (#655); rivers in their banks, thinning grass, worn map roads (#644, #645); mud lumps, streaks and ground drag (#648, #633, #637); rain out of cabs (#631, #632); Surveyor III only Surveyor (#643), Wetherby crane truck (#640), Carrier lashing points (#636), Wayfarer and Scout fixes (#642, #628, #650), softer big-truck springs (#646), speedometer (#641); blasting/paint on dents (#626), door creaks and slams (#654), foot pump deflates (#656), engine crane orders (#651), parts book per truck (#653); diesel job pay, breakage and floating (#588); map grid and ruler (#623); fixes #624, #625, #627, #630, #634, #635, #638, #639.
+
+## 0.17.0 (build 38, 15 December 2026)
+
+Water plugin sea, lochs and rivers and the new terrain (#558), engine plan (#612), welding (#617), rain and cab fixes (#619), night lighting (#620), shed speed (#618, #621), Thane removed (#622).
+
+## 0.16.0 (build 37, 14 December 2026)
+
+Niagara workshop effects (#556), Surveyor III air brakes and drivetrain faults (#611, #597), the Morvern Gunner (#610).
+
+## 0.15.0 to 0.15.3 (builds 33-36, 10-12 December 2026)
+
+All sounds from ElevenLabs (#600), car transporter and towbars (#595); 0.15.1 silent idle fix and every-sound check (#601); 0.15.2 winch launches and overheating (#603), misfire smoke (#604); 0.15.3 every truck's engine from recordings (#606, #607), wreck rust holes (#608).
+
+## 0.14.0 (build 32, 10 December 2026)
 
 New since 0.13.0 (build 31): the game loop, new vehicles and discovery (parts book, manuals, fault board), and fixes from the build 31 playtest.
 

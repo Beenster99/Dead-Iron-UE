@@ -10,6 +10,21 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## 0.18.0
+
+- **Engines that follow your right foot**: every engine is built from real recordings and answers the throttle, load and gear changes. Settings > Sound > Engine sounds picks **Real** (the recordings) or **Simulated** (a modelled engine). Starts blend straight into the idle, and gears hold after a quick change up a hill ([[sound]], [[driving]]).
+- **Despatch calls the cab**: chance jobs now come in as calls on the CB, every truck has a CB set, and in co-op everyone hears Despatch and can answer ([[cb-despatcher]], [[cb-radio]]).
+- **A loading screen** that waits for every shader before you play, with a percentage bar and the version.
+- **Water and land**: sea, lochs and rivers that stay inside their banks, grass that thins out instead of ending in a ring, and map roads that start worn, with tyre-track troughs, gulleys and potholes ([[water]], [[ground]]).
+- **Mud**: lumps packed into tyre treads and wheel arches, real streaks down the bodywork, and drag that builds with how soft the ground is ([[mud]]).
+- **Rain stays outside**: no rain inside cabs under roofs and overhangs, and no sheets of water running down surfaces ([[weather]]).
+- **Trucks**: the Surveyor III is the only Surveyor (lockers, spare wheel, front winch, jib), the Wetherby crane truck has its own legs and boom, the Carrier comes with lashing points, the Wayfarer and Scout feedback is fixed (Scout roof lamps, roll cage), softer springs on the big trucks, a speedometer in every cab and on the HUD, and dial faces behind the needles.
+- **Workshop**: blasting, primer and paint show on dented panels and over finished paint; doors creak as they open and slam as they shut; the foot pump lets tyres down and reads them at the reticle (the tyre pressure kit is gone); the engine crane is first on the Kit page and its orders arrive ([[blast-and-paint]], [[engine-crane]]).
+- **Parts book**: each truck's upgrades are in its own chapter, and the order book is gone ([[shop]], [[upgrades]]).
+- **Diesel jobs** pay labour plus parts, and loose things break and float ([[diesel-conversion]], [[loose-things]]).
+- **Paper map**: National Grid references and a ruler for measuring distances.
+- **Fixes**: found trucks no longer boil dry, shed corners no longer go black by day, the chase camera stays where you leave it, the car transporter drives on, drawbar trailers bind at the turntable's lock.
+
 ## 0.12.0
 
 - **Real lying snow**: snow lies deep on the ground, roofs and trucks, drifted by the wind behind and in front of what stands in it. Wheels and boots press real tracks into it that fill in as it keeps snowing, and you leave boot prints in wet mud. In the rain water streams off roofs and sheets down the trucks' sides ([[weather]]).
