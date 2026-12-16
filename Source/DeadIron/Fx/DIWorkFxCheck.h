@@ -79,8 +79,17 @@ private:
 	void Feed(const FCase& C, float Dt);
 	void Judge(const FCase& C);
 	bool LayWing();
-	// The middle of the capture of the wing now: its mean and 98th-centile luminance (linear).
-	bool Measure(double& Mean, double& Peak, const TCHAR* Shot);
+	// The screen asked for as a screenshot hands its pixels here (as the water test's: no synchronous
+	// read-back, which stalled the game twice on 16 Dec); then the middle's mean and 98th-centile
+	// luminance (linear).
+	void Ask(int32 Which);
+	void Captured(int32 Width, int32 Height, const TArray<FColor>& Colors);
+	bool Measure(const TArray<FColor>& Raw, FIntPoint Size, double& Mean, double& Peak, const TCHAR* Shot);
+	FDelegateHandle CaptureHook;
+	int32 Asked = 0;          // 0 none, 1 the dry shot asked for, 2 the wet
+	TArray<FColor> Got;
+	FIntPoint GotSize = FIntPoint::ZeroValue;
+	bool bGot = false;
 	static double Mean(const TArray<float>& T);
 };
 

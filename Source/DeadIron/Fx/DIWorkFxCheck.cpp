@@ -410,19 +410,30 @@ bool ADIWorkFxCheck::LayWing()
 	return true;
 }
 
-bool ADIWorkFxCheck::Measure(double& OutMean, double& OutPeak, const TCHAR* Shot)
+void ADIWorkFxCheck::Ask(int32 Which)
 {
-	// What the player's screen shows (the check's camera on the wing, its exposure fixed), read back.
-	// (Not a scene capture: 16 Dec, the game stalled after one with Lumen in it.)
-	FViewport* V = GEngine && GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr;
-	TArray<FColor> Raw;
-	if (!V || !V->ReadPixels(Raw) || Raw.Num() != V->GetSizeXY().X * V->GetSizeXY().Y)
+	Asked = Which;
+	bGot = false;
+	CaptureHook = UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &ADIWorkFxCheck::Captured);
+	FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("workfx_oilwet_capture.png"), false, false);
+}
+
+void ADIWorkFxCheck::Captured(int32 Width, int32 Height, const TArray<FColor>& Colors)
+{
+	UGameViewportClient::OnScreenshotCaptured().Remove(CaptureHook);
+	Got = Colors;
+	GotSize = FIntPoint(Width, Height);
+	bGot = true;
+}
+
+bool ADIWorkFxCheck::Measure(const TArray<FColor>& Raw, FIntPoint Size, double& OutMean, double& OutPeak, const TCHAR* Shot)
+{
+	if (Raw.Num() != Size.X * Size.Y || Size.X < 256 || Size.Y < 256)
 	{
-		Fail(TEXT("workfx:oilwet"), TEXT("couldn't read the screen back"));
+		Fail(TEXT("workfx:oilwet"), FString::Printf(TEXT("the screen's picture came back %d x %d with %d pixels"), Size.X, Size.Y, Raw.Num()));
 		return false;
 	}
 	// The middle 256 x 256, as linear light (the screen's sRGB undone).
-	const FIntPoint Size = V->GetSizeXY();
 	const int32 X0 = Size.X / 2 - 128, Y0 = Size.Y / 2 - 128;
 	if (X0 < 0 || Y0 < 0) return false;
 	TArray<FLinearColor> Px;
@@ -521,7 +532,19 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		// What this view costs with nothing shown: some look out over the estate, so one view can't stand for all.
 		if (In < Each * 0.5) return;
 		BaseMs = Mean(Times) * 1000.0;
-		if (C.Name == TEXT("oilwet") && !bWingFailed && !Measure(DryMean, DryPeak, TEXT("dry"))) bWingFailed = true;
+		if (C.Name == TEXT("oilwet") && !bWingFailed)
+		{
+			// (The dry picture first: the jet starts once it has come back.)
+			if (Asked == 0) Ask(1);
+			if (!bGot)
+			{
+				if (In > Each * 0.5 + 5.0) { Fail(TEXT("workfx:oilwet"), TEXT("the dry picture never came back")); bWingFailed = true; }
+				else return;
+			}
+			else if (!Measure(Got, GotSize, DryMean, DryPeak, TEXT("dry"))) bWingFailed = true;
+			Asked = 0;
+			bGot = false;
+		}
 		bBare = false;
 		CaseAt = Age;
 		Times.Reset();
@@ -536,10 +559,21 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_%s.png"), *C.Name), false, false);
 	}
 	if (C.Name == TEXT("oilwet") && Fx && In > Each - 1.2 && Fx->IsActive()) Fx->DeactivateImmediate();   // (nothing in the air over it)
-	if (C.Name == TEXT("oilwet") && WetMean < 0 && In > Each - 0.4 && !bWingFailed)
+	if (C.Name == TEXT("oilwet") && WetMean < 0 && In > Each - 0.6 && !bWingFailed)
 	{
-		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: measuring the oiled wing"));
-		if (!Measure(WetMean, WetPeak, TEXT("wet"))) bWingFailed = true;
+		if (Asked == 0)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: measuring the oiled wing"));
+			Ask(2);
+		}
+		if (bGot)
+		{
+			if (!Measure(Got, GotSize, WetMean, WetPeak, TEXT("wet"))) bWingFailed = true;
+			Asked = 0;
+			bGot = false;
+		}
+		else if (In > Each + 5.0) { Fail(TEXT("workfx:oilwet"), TEXT("the oiled picture never came back")); bWingFailed = true; }
+		if (WetMean < 0 && !bWingFailed) return;
 	}
 	if (In < Each) return;
 	Judge(C);
