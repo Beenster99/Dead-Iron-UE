@@ -130,3 +130,18 @@ they were never drawn. `ue_foliage.py` (`grass_material`, `grass_copy`) makes ea
 git-ignored scan folder (`_DIStatic/Grass`): colour cut out by its opacity, and the ground's colour at the
 roots, wind, wet and energy cap as our own plants have. While it wires the nodes the log says "Failed to
 compile"; only the instruction count after it matters (`must_compile`).
+
+## Scanned plants far off (16 Dec 2026)
+
+The Megaplants bulrush, reed, bracken and heather come with a material of their own (the Procedural
+Vegetation Editor's `MA_Foliage_Trees`), so they kept their own colour and their thin blades' own normals at
+any distance: dark upright dots over the far fields, where the grass beside them had melted into the ground.
+`ue_foliage.py` (`plant_master`, `plant_copy`) now copies each onto `_DIStatic/Plants`, its instances on
+`MA_DIPlant`: a copy of that master (never changed in the engine's folder) whose attributes are taken apart
+and put back with our plants' far look: from 25 m to 100 m the colour goes to the ground's (`GROUND_FAR` of it
+by 100 m, the roots more), the normal turns up (to `1 - BLADE_NORMAL`), no occlusion of their own, matt,
+little specular, and the leaves' energy cap (`LEAF_MOST`, `LEAF_THROUGH`) throughout. Under a clear sky
+(`r.VolumetricCloud 0`, the same view 1080p) the darkest 0.3% of the field went from 0.39 of its median
+brightness to 0.46 (0.64 with no rushes at all); under cloud from 0.20 to 0.24. At the ford in heavy rain,
+2560x1440, it costs nothing measurable (48.3 fps average either way). Rushes and bracken still show as
+darker clumps, as they do in a field; the bulrush is the nearest Megaplant to soft rush (none in the library).

@@ -976,6 +976,130 @@ def grass_copy(path):
     return mesh
 
 
+PLANT_COPIES = SCAN_COPIES + "/Plants"
+PVE_MASTER = "/ProceduralVegetationEditor/SampleAssets/Materials/MasterMaterials/MA_Foliage_Trees"
+# Every attribute the master hands on (BreakMaterialAttributes' outputs and MakeMaterialAttributes' inputs).
+ATTRS = ("BaseColor", "Metallic", "Specular", "Roughness", "Anisotropy", "EmissiveColor", "Opacity", "OpacityMask",
+         "Normal", "Tangent", "WorldPositionOffset", "SubsurfaceColor", "ClearCoat", "ClearCoatRoughness",
+         "AmbientOcclusion", "Refraction", "PixelDepthOffset", "ShadingModel", "Displacement")
+_PLANT = {}
+
+
+def plant_master():
+    """MA_DIPlant: a copy of the Procedural Vegetation Editor's foliage master (never changed in the engine's
+    folder) with its attributes taken apart and put back with the game's own plants' far look: from 25 m to 100 m
+    the colour melts into the ground's (ground_colour, GROUND_FAR of it by 100 m, the roots more), lit more and more
+    as the ground is (the normal turned up), and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH). (16 Dec) The
+    scanned bulrush, reed, bracken and heather wore the master as it is: dark upright dots over the far fields,
+    their own colour and their thin blades' own normals at 300 m, where the grass beside them had melted away."""
+    if "master" in _PLANT:
+        return _PLANT["master"]
+    dest = PLANT_COPIES + "/Materials/MA_DIPlant"
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    m = eal.duplicate_asset(PVE_MASTER, dest)
+    if m is None:
+        raise RuntimeError("couldn't copy %s: is the ProceduralVegetationEditor plugin on?" % PVE_MASTER)
+    try_set(m, "used_with_nanite", True)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    P = unreal.MaterialProperty
+    src = mel.get_material_property_input_node(m, P.MP_MATERIAL_ATTRIBUTES)
+    src_out = mel.get_material_property_input_node_output_name(m, P.MP_MATERIAL_ATTRIBUTES) if src else ""
+    if src is None or not m.get_editor_property("use_material_attributes"):
+        raise RuntimeError("%s doesn't hand on material attributes: its far look can't be added" % PVE_MASTER)
+    g = Graph(m)
+    g.y = 6000
+    brk = g.node(unreal.MaterialExpressionBreakMaterialAttributes, 2400)
+    g.link(src, brk, "", src_out)
+    mk = g.node(unreal.MaterialExpressionMakeMaterialAttributes, 3400)
+    swap = {}
+    # How far up the plant (m), as grass_material: its roots take more of the ground.
+    local = g.node(unreal.MaterialExpressionTransformPosition)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
+    h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
+    root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
+    d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
+    far = g.op(unreal.MaterialExpressionSaturate, d)
+    base = g.op(unreal.MaterialExpressionMin, brk, g.const((LEAF_MOST,) * 3), a_out="BaseColor")
+    s = ground_colour(m)
+    base = g.lerp(base, s, g.lerp(g.lerp(g.const(0.6), g.const(0.0), root), g.const(GROUND_FAR), far))
+    base = wet_darken(g, base, "Wetness")
+    swap["BaseColor"] = g.op(unreal.MaterialExpressionMin, base, g.const((LEAF_MOST,) * 3))
+    sss = g.op(unreal.MaterialExpressionMin, brk, g.const((LEAF_MOST,) * 3), a_out="SubsurfaceColor")
+    swap["SubsurfaceColor"] = g.lerp(sss, g.mul(swap["BaseColor"], g.const(LEAF_THROUGH)), far)
+    # Straight up, in the tangent space the master's normal is in, more of it with distance.
+    up = g.node(unreal.MaterialExpressionTransform)
+    up.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
+    up.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+    g.link(g.const((0.0, 0.0, 1.0)), up)
+    nrm = g.node(unreal.MaterialExpressionLinearInterpolate, 2800)
+    g.link(brk, nrm, "A", "Normal")
+    g.link(up, nrm, "B")
+    g.link(g.k(far, 1.0 - BLADE_NORMAL), nrm, "Alpha")
+    swap["Normal"] = nrm
+    # (And lit as the game's own plants are far off: no occlusion of their own, matt, little specular. Their own
+    # normals alone left them 0.24 of the field's brightness under cloud, against 0.30 for the grass round them.)
+    for a, v in (("AmbientOcclusion", 1.0), ("Roughness", 0.92), ("Specular", 0.1)):
+        e = g.node(unreal.MaterialExpressionLinearInterpolate, 2800)
+        g.link(brk, e, "A", a)
+        g.link(g.const(v), e, "B")
+        g.link(far, e, "Alpha")
+        swap[a] = e
+    for a in ATTRS:
+        if a in swap:
+            g.link(swap[a], mk, a)
+        elif not mel.connect_material_expressions(brk, a, mk, a):
+            warn("MA_DIPlant: attribute %s not handed on" % a)
+    mel.connect_material_property(mk, "", P.MP_MATERIAL_ATTRIBUTES)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _PLANT["master"] = m
+    return m
+
+
+def plant_copy(path):
+    """Our own copy of a scanned plant that comes with a material of its own (the Megaplants: bulrush, reed,
+    bracken, heather), each slot's instance copied onto plant_master. In the git-ignored scan folder."""
+    if path in _PLANT:
+        return _PLANT[path]
+    name = path.split(".")[-1]
+    dest = PLANT_COPIES + "/" + name
+    src = unreal.load_asset(path)
+    mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
+    if mesh is None:
+        raise RuntimeError("couldn't copy the plant " + path)
+    master = plant_master()
+    for i, slot in enumerate(src.get_editor_property("static_materials")):
+        mi = slot.get_editor_property("material_interface")
+        if not isinstance(mi, unreal.MaterialInstanceConstant):
+            continue
+        mdest = PLANT_COPIES + "/Materials/" + mi.get_name()
+        out = unreal.load_asset(mdest) if eal.does_asset_exist(mdest) else eal.duplicate_asset(mi.get_path_name(), mdest)
+        # (Every value the scan's instance draws with, its parents' included, set on the copy: an instance of an
+        # instance would otherwise lose what its own parent set when it's put straight onto the master.)
+        vals = [(n, mel.get_material_instance_scalar_parameter_value(mi, n)) for n in mel.get_scalar_parameter_names(mi)]
+        vecs = [(n, mel.get_material_instance_vector_parameter_value(mi, n)) for n in mel.get_vector_parameter_names(mi)]
+        texs = [(n, mel.get_material_instance_texture_parameter_value(mi, n)) for n in mel.get_texture_parameter_names(mi)]
+        mel.set_material_instance_parent(out, master)
+        for n, v in vals:
+            mel.set_material_instance_scalar_parameter_value(out, n, v)
+        for n, v in vecs:
+            mel.set_material_instance_vector_parameter_value(out, n, v)
+        for n, v in texs:
+            if v is not None:
+                mel.set_material_instance_texture_parameter_value(out, n, v)
+        mel.update_material_instance(out)
+        eal.save_loaded_asset(out)
+        mesh.set_material(i, out)
+    eal.save_loaded_asset(mesh)
+    log("  plant %s: on %s" % (name, master.get_name()))
+    _PLANT[path] = mesh
+    return mesh
+
+
 def drawable(path):
     """Whether a scan has a real material in every slot. Megascans' grasses come from Fab without one (Torque Shed
     gives them its own): they'd draw as the engine's grid, so the game's own plant stays (14 Dec)."""
@@ -1097,6 +1221,12 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
                 warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
                 out.append((None, 1.0))
                 continue
+        elif section == "plants":
+            try:
+                scan = plant_copy(pick)
+            except Exception as e:  # noqa: BLE001
+                warn("no far look for %s (%s): it draws in its own material" % (pick.split(".")[-1], e))
+                scan = unreal.load_asset(pick)
         else:
             scan = unreal.load_asset(pick)
         own = meshes.get(nm)
