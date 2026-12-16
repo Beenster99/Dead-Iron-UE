@@ -247,7 +247,8 @@ if (Mode < 0.5)
 	// and pressed (the person, 0.18.0).)
 	if (M.groove >= 0.0) wet = max(wet, saturate(wet0 * 1.6));
 	float tone = M.N(P * 0.012 + float3(9.1, 9.1, 9.1)) * 0.55 + M.N(P * 0.16 + float3(1.7, 1.7, 1.7)) * 0.25 + M.N(P * 0.9 + float3(6.4, 6.4, 6.4)) * 0.2;
-	return float4(m0.x, wet, m0.y, tone);
+	// (Its tone, 0..1, + 2 on a wheel: Tools/mud/mud_tint.hlsl darkens a tyre's wet mud further.)
+	return float4(m0.x, wet, m0.y, tone + (Whl > 0.5 ? 2.0 : 0.0));
 }
 // Mode 1: the surface's normal, flattened under mud and bent by its relief (heights' slope across it).
 float3 nb = normalize(Bent);

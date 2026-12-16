@@ -444,6 +444,27 @@ double UDIMudSubsystem::WheelCover(const ADITruck* Truck, int32 I, int32 Part, d
 	return N ? double(In) / N : 0.0;
 }
 
+double UDIMudSubsystem::WheelWet(const ADITruck* Truck, int32 I, int32 Part, double Over)
+{
+	FTruckMud* M = Find(Truck);
+	if (!M) return -1.0;
+	M->WatchClock = Clock;
+	if (M->WheelRead.Px.Num() != TileSize * TileSize * 4 || I < 0 || I >= 8) return -1.0;
+	const int32 Y0 = I * 64 + (Part == 0 ? 24 : (Part == 3 ? 40 : 0));
+	const int32 H = Part == 0 ? 16 : (Part == 2 ? 14 : 24);
+	int32 N = 0;
+	double Sum = 0.0;
+	for (int32 Y = Y0; Y < Y0 + H; ++Y)
+		for (int32 X = 0; X < TileSize; ++X)
+		{
+			const int32 At = (Y * TileSize + X) * 4;
+			if (M->WheelRead.Px[At] < Over * 255.0) continue;
+			++N;
+			Sum += M->WheelRead.Px[At + 1] / 255.0;
+		}
+	return N ? Sum / N : -1.0;
+}
+
 // ---- Each frame --------------------------------------------------------------------------------------
 
 void UDIMudSubsystem::Begin()

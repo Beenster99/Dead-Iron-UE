@@ -198,14 +198,14 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 		L.Treads[I] = C;
 	}
 	L.TreadPacked[I] = Packed;
-	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump sat down in the grooves between the lugs
-	// (its middle 0.5 cm under the tread's face, 2.4 cm deep: packed level with the lugs and a little proud of them, as a caked tyre's; Si-Beast round 20, sunk 1.2 cm they could not be seen), as long as its
-	// slot round and as wide as its slot across, a bigger share of that the fuller the grooves (MudTreadPack).
+	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump down in the grooves between the lugs, from
+	// their floor up as far as they are full, as long as its slot round and as wide as its slot across (MudTreadPack).
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
 	const double Rcm = TS.X, Wcm = TS.Y * 0.84; // (the tread's face: its shoulders round off)
 	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
 	const int32 Across = FMath::Clamp(FMath::RoundToInt(Wcm / 7.0), 2, 5);
 	const double Along = 2.0 * PI * Rcm / Round, Wide = Wcm / Across;
+	const double Depth = FMath::Clamp(0.07 * Rcm, 1.5, 5.0); // (its lugs' depth)
 	TArray<FTransform> Each;
 	Each.Reserve(Round * Across);
 	int32 Shown = 0;
@@ -226,8 +226,13 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			const double Edge = FMath::Square(FMath::Clamp(FMath::Abs(X) / (0.5 * Wcm), 0.0, 1.0));
 			const double Big = FMath::Lerp(0.55, 1.35, FMath::Frac(H1 * 7.13 + H2 * 3.71));
 			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat() * FQuat(FVector::UpVector, (H2 - 0.5) * 0.8);
-			const FVector Scale(Along * 1.15 * Share * Big / 100.0, Wide * 0.9 * Share * FMath::Lerp(0.7, 1.2, H2) / 100.0, 2.2 * FMath::Lerp(0.6, 1.0, Share) * FMath::Lerp(0.8, 1.15, H1) / 100.0);
-			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - 1.0 - 1.5 * Edge), Scale));
+			// (Filled up from the grooves' floor, a lug's depth under the tread's face (the 7% of its radius the tyre's look
+			// takes too, Tools/mud/mud_look.hlsl): where a lump runs under a lug the rubber hides it, so it shows in the gaps
+			// between the lugs, as full as the grooves are, and a caked tread buries its lugs. Round 26 sat them 1 cm under
+			// the face: they capped the lugs' tops, and the gaps stayed empty and dark.)
+			const double Fill = Depth * FMath::Lerp(0.45, 1.08, Share) * FMath::Lerp(0.85, 1.15, H1);
+			const FVector Scale(Along * 1.25 * FMath::Lerp(0.7, 1.0, Share) * Big / 100.0, Wide * 0.95 * FMath::Lerp(0.75, 1.15, H2) / 100.0, Fill / 100.0);
+			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - Depth * (1.0 + 0.35 * Edge) + 0.5 * Fill), Scale));
 			++Shown;
 		}
 	C->ClearInstances();
@@ -328,4 +333,40 @@ FString FDIMudClumps::Describe() const
 	for (const auto& It : Count) ByWheel += FString::Printf(TEXT(" w%d %d (biggest %.0f cm)"), It.Key, It.Value, Biggest.FindRef(It.Key));
 	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d grown on),%s; %d packed in her treads%s"), ArchLumps(), Strikes, Model.Grown(),
 		ByWheel.IsEmpty() ? TEXT(" none by wheel") : *ByWheel, TreadLumps(), Ready() ? TEXT("") : TEXT(", NO SM_MudGlob meshes"));
+}
+
+FString FDIMudClumps::ArchWhere(const ADITruck* Truck) const
+{
+	if (!Truck) return TEXT(" none");
+	const TArray<FDIDrawnWheel>& Wh = Truck->Wheels();
+	const FTransform R = RootFrame(Truck);
+	const uint64 Id = uint64(Truck->GetUniqueID());
+	FString Out;
+	for (int32 I = 0; I < Wh.Num(); ++I)
+	{
+		const FDIDrawnWheel& W = Wh[I];
+		const FVector Fwd = W.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
+		const FVector Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
+		const double Rcm = W.Radius * 100.0;
+		const double Half = 0.5 * FMath::Max(10.0, W.Width * 100.0);
+		TArray<double> Up, Gap, Along;
+		int32 Over = 0, Down = 0;
+		for (const DeadIronSim::FMudClump& K : Model.Clumps())
+		{
+			if (K.Truck != Id || K.Wheel != I + 1) continue;
+			const FVector D = R.TransformPosition(ToVec(K.At)) - W.Hub;
+			const double A = FVector::DotProduct(D, Axle);
+			Up.Add(D.Z);
+			Gap.Add((D - Axle * A).Size() - Rcm);
+			Along.Add(A);
+			if (FMath::Abs(A) < Half + 5.0 && D.Z > 0.0) ++Over;
+			if (R.TransformVectorNoScale(ToVec(K.Normal)).Z < -0.35) ++Down;
+		}
+		if (Up.IsEmpty()) continue;
+		auto Mid = [](TArray<double>& V) { V.Sort(); return V[V.Num() / 2]; };
+		const int32 N = Up.Num();
+		Out += FString::Printf(TEXT(" w%d %d: above hub %.0f cm, %.0f cm clear of the tyre, %.0f cm along the axle (half width %.0f), %d over the tread, %d facing down;"),
+			I + 1, N, Mid(Up), Mid(Gap), Mid(Along), Half, Over, Down);
+	}
+	return Out.IsEmpty() ? FString(TEXT(" none")) : Out;
 }
