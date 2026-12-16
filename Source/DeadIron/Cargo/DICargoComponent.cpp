@@ -387,6 +387,12 @@ bool UDICargoComponent::CanStrap(const AActor* Thing) const
 	return FDILoadSpace::Holds(T, Thing);
 }
 
+const UDIStrapLook* UDICargoComponent::StrapLook(const AActor* Thing) const
+{
+	const FStrapNow* N = StrapsNow.Find(const_cast<AActor*>(Thing));
+	return N ? N->Look.Get() : nullptr;
+}
+
 UPhysicsConstraintComponent* UDICargoComponent::StrapJoint(const AActor* Thing) const
 {
 	const FStrapNow* N = StrapsNow.Find(const_cast<AActor*>(Thing));
@@ -560,8 +566,10 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 	// (Its mesh's own box, turned as it lies: its world bounds are a box round a box, a lot wider than it is,
 	// 9 Dec: a 120 cm door's strap was 220 cm across.)
 	const UStaticMeshComponent* SM = Cast<UStaticMeshComponent>(B);
-	const FBox W = SM && SM->GetStaticMesh() ? SM->GetStaticMesh()->GetBoundingBox() : B->Bounds.GetBox();
-	const FTransform WT = SM && SM->GetStaticMesh() ? SM->GetComponentTransform() : FTransform::Identity;
+	// (Any other body, a kit item's collision box: its own box at no transform, turned by its own transform. 0.18.0, a
+	// strapped water bottle.)
+	const FBox W = SM && SM->GetStaticMesh() ? SM->GetStaticMesh()->GetBoundingBox() : B->CalcBounds(FTransform::Identity).GetBox();
+	const FTransform WT = B->GetComponentTransform();
 	FBox Box(ForceInit);
 	for (int32 c = 0; c < 8; c++)
 		Box += Her.InverseTransformPosition(WT.TransformPosition(FVector(c & 1 ? W.Max.X : W.Min.X, c & 2 ? W.Max.Y : W.Min.Y, c & 4 ? W.Max.Z : W.Min.Z)));

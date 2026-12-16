@@ -27,11 +27,16 @@ public:
 	// flat face out from the load. The buckle on Path[Buckle]'s segment, a J hook at each end on its rail.
 	void Draw(const TArray<FVector>& Path, int32 Buckle, const FVector& Around, const FVector& Centre);
 	void Hide();
+	// What it drew last (the cargo test checks a strap is seen): webbing pieces, and its buckle.
+	int32 Drawn() const { return DrawnPieces; }
+	bool HasBuckle() const;
 	virtual void OnUnregister() override;
 
 private:
 	void EnsureLook();
 	bool bLook = false;
+	bool bFlatStandIn = false;   // the engine's cube stands in for the webbing model
+	int32 DrawnPieces = 0;
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMesh> Model;
 	int32 ModelAxis = 0;

@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Cargo/DICargoComponent.h"
+#include "Cargo/DIStrapLook.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
@@ -187,6 +188,12 @@ void ADICargoTest::Tick(float DeltaSeconds)
 		if (StepAge < 2.0) return;
 		LooseWas = OnHer(Loose.Get());
 		StrappedWas = OnHer(Strapped.Get());
+		// Seen: the webbing drawn over it with its ratchet buckle (0.18.0 playtest: strapped, but no strap showed).
+		{
+			const UDIStrapLook* Look = C->StrapLook(Strapped.Get());
+			if (!Look || Look->Drawn() == 0) return Fail(TEXT("strap"), TEXT("the strap holds the door but isn't drawn"));
+			if (!Look->HasBuckle()) return Fail(TEXT("strap"), TEXT("the strap is drawn without its ratchet buckle"));
+		}
 		Pass(TEXT("strap"));
 		Next();
 		return;

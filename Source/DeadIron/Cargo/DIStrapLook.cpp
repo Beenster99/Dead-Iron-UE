@@ -16,6 +16,12 @@ const FName Kind(TEXT("ratchetStrap"));
 const FName BuckleKind(TEXT("ratchetBuckle"));
 // Its J hooks, on the truck's rails at each end ("ratchetHook").
 const FName HookKind(TEXT("ratchetHook"));
+// Stand-ins when the webbing model or its look isn't in the build (0.18.0 playtest: a strapped water bottle showed
+// no strap at all, the prompt saying it was strapped): the engine's cube, flattened to webbing, in the engine's
+// plain material tinted the strap's colour. A strap is never left undrawn.
+const TCHAR* CubePath = TEXT("/Engine/BasicShapes/Cube.Cube");
+const TCHAR* PlainPath = TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial");
+const float ThickCm = 0.4f;   // (the stand-in's thickness: webbing is a few millimetres)
 } // namespace DIStrapLookDetail
 using namespace DIStrapLookDetail;
 
@@ -37,15 +43,27 @@ void UDIStrapLook::EnsureLook()
 	Model = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!Model)
 	{
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: %s isn't imported (Tools/physics/ue_import_ropes.py): ratchet straps aren't drawn"), *Path);
-		return;
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: %s isn't imported (Tools/physics/ue_import_ropes.py): ratchet straps drawn as flat bands"), *Path);
+		Model = LoadObject<UStaticMesh>(nullptr, CubePath);
+		bFlatStandIn = true;
+		if (!Model)
+		{
+			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] cargo: no %s either: ratchet straps can't be drawn"), CubePath);
+			return;
+		}
 	}
 	// (Along its longest side; its width the wider of the other two: Physics/DIRope does the same.)
 	const FVector Sz = Model->GetBoundingBox().GetSize();
 	ModelAxis = Sz.X >= Sz.Y && Sz.X >= Sz.Z ? 0 : (Sz.Y >= Sz.Z ? 1 : 2);
 	ModelLong = float(FMath::Max(1.0, Sz[ModelAxis]));
 	ModelWide = float(FMath::Max(0.05, FMath::Max(Sz[(ModelAxis + 1) % 3], Sz[(ModelAxis + 2) % 3])));
-	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, UTF8_TO_TCHAR(R->Material.c_str()), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, UTF8_TO_TCHAR(R->Material.c_str()), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Base)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: no %s: ratchet straps in plain orange"), UTF8_TO_TCHAR(R->Material.c_str()));
+		Base = LoadObject<UMaterialInterface>(nullptr, PlainPath);
+	}
+	if (Base)
 	{
 		Look = UMaterialInstanceDynamic::Create(Base, this);
 		Look->SetVectorParameterValue(TEXT("Color"), FLinearColor(float(R->Colour[0]), float(R->Colour[1]), float(R->Colour[2])));
@@ -66,17 +84,24 @@ void UDIStrapLook::EnsureLook()
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: no ratchetHook model (Tools/tools/ue_import_tools.py): straps drawn without their hooks"));
 	}
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: ratchet strap look: %s (%.0f cm long, %.1f cm wide), %s, buckle %s, hooks %s"), *GetNameSafe(Model.Get()),
+		   ModelLong, ModelWide, Look ? *GetNameSafe(Look->GetBaseMaterial()) : TEXT("no material"), Buckle ? TEXT("yes") : TEXT("no"), Hooks.Num() ? TEXT("yes") : TEXT("no"));
 }
 
 UStaticMeshComponent* UDIStrapLook::Fitting(UStaticMesh* M)
 {
+	// (Placed in the world, as the rope pieces are, not under this component: Physics/DIRope.)
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(GetOwner());
+	C->SetMobility(EComponentMobility::Movable);
 	C->SetUsingAbsoluteLocation(true);
 	C->SetUsingAbsoluteRotation(true);
+	C->SetUsingAbsoluteScale(true);
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetStaticMesh(M);
-	C->SetupAttachment(this);
+	C->SetCastShadow(true);
+	C->SetVisibility(false);
 	C->RegisterComponent();
+	GetOwner()->AddInstanceComponent(C);
 	return C;
 }
 
@@ -84,18 +109,27 @@ USplineMeshComponent* UDIStrapLook::Piece(int32 i)
 {
 	while (Pieces.Num() <= i)
 	{
+		// (In world space, laid by world points: absolute and at the world's origin, as Physics/DIRope's pieces are.
+		// 0.18.0: under this component they never showed.)
 		USplineMeshComponent* P = NewObject<USplineMeshComponent>(GetOwner());
 		P->SetMobility(EComponentMobility::Movable);
+		P->SetUsingAbsoluteLocation(true);
+		P->SetUsingAbsoluteRotation(true);
+		P->SetUsingAbsoluteScale(true);
 		P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		P->SetStaticMesh(Model);
 		P->SetForwardAxis(ESplineMeshAxis::Type(ModelAxis), false);
 		if (Look) P->SetMaterial(0, Look);
-		// (Its thickness as the webbing's width over the model's, its own thinness kept.)
+		// (Its thickness as the webbing's width over the model's, its own thinness kept; the cube stand-in flattened
+		// to a few millimetres, its flat side against the load.)
 		const float S = WideCm / ModelWide;
-		P->SetStartScale(FVector2D(S, S), false);
-		P->SetEndScale(FVector2D(S, S), false);
-		P->SetupAttachment(this);
+		const FVector2D Scale = bFlatStandIn ? FVector2D(S, ThickCm / ModelWide) : FVector2D(S, S);
+		P->SetStartScale(Scale, false);
+		P->SetEndScale(Scale, false);
+		P->SetCastShadow(true);
 		P->RegisterComponent();
+		GetOwner()->AddInstanceComponent(P);
+		P->SetWorldTransform(FTransform::Identity);
 		Pieces.Add(P);
 	}
 	return Pieces[i];
@@ -136,6 +170,7 @@ void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVec
 	}
 	for (int32 i = Used; i < Pieces.Num(); ++i)
 		if (Pieces[i] && Pieces[i]->IsVisible()) Pieces[i]->SetVisibility(false);
+	DrawnPieces = Used;
 	if (Buckle && Path.IsValidIndex(BuckleSeg + 1))
 	{
 		// A third of the way down from the load's edge (the handle where a hand reaches it), on the webbing.
@@ -165,8 +200,14 @@ void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVec
 	}
 }
 
+bool UDIStrapLook::HasBuckle() const
+{
+	return Buckle && Buckle->IsVisible();
+}
+
 void UDIStrapLook::Hide()
 {
+	DrawnPieces = 0;
 	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
 		if (P && P->IsVisible()) P->SetVisibility(false);
 	if (Buckle && Buckle->IsVisible()) Buckle->SetVisibility(false);
