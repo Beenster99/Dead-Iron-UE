@@ -33,6 +33,8 @@ What it does, in order:
   6. map.json: the pack's id, name, the baked level, the seed, the shortening, the credits for the data used.
   7. The trees and ground plants: Tools/map/make_trees.py and make_foliage.py --pack, the estate's own
      models and plant communities placed from Meta's 1 m canopy height map over the pack's ground.
+  8. The rocks (Tools/map/make_rocks.py --pack), the walls, fences and gates (make_barriers.py --pack), and the
+     ground's look as the estate's (ground_look: make_terrain's ecotone weights and macro picture).
 
 The pack lands in <out>/<id>. The cache keeps downloads for the next bake (a 6 km square is about
 1 GB of survey tiles at 50 cm).
@@ -85,8 +87,8 @@ class Failed(Exception):
 # takes, never past 95% until it's really done.
 
 STEPS = (("Finding the place", 0, 2, 5), ("OpenStreetMap", 2, 10, 60), ("Heights", 10, 60, 240), ("The yard", 60, 64, 10),
-         ("Shaping the ground", 64, 86, 180), ("Places", 86, 88, 20), ("Trees", 88, 94, 90), ("Ground plants", 94, 97, 60),
-         ("Writing the map", 97, 100, 5))
+         ("Shaping the ground", 64, 86, 180), ("Places", 86, 88, 20), ("Trees", 88, 93, 90), ("Ground plants", 93, 95, 60),
+         ("Rocks and walls", 95, 99, 60), ("Writing the map", 99, 100, 5))
 
 
 class Progress:
@@ -778,7 +780,16 @@ def _bake(args):
     for step, what, tool in ((6, "trees", "make_trees.py"), (7, "ground plants", "make_foliage.py")):
         P.begin(step, "starting")
         run_tool(tool, ["--pack", tmp, "--canopy-file", canopy, "--chm-cache", os.path.join(args.cache, "canopy")], what)
-    P.begin(8, "the credits, then into place")
+    # The estate's terrain pass on the pack (16 Dec 2026): rocks, the walls and fences (OpenStreetMap's and the
+    # plantation's deer fence and in-bye head dyke the ground implies), and the ground's look as the estate's:
+    # the layer weights with their ecotones and the macro picture (ADIBakedGround reads them).
+    P.begin(8, "rocks")
+    run_tool("make_rocks.py", ["--pack", tmp], "the rocks")
+    P.at(0.3, "walls and fences")
+    run_tool("make_barriers.py", ["--pack", tmp, "--osm", os.path.join(cache, "osm", "osm.json"), "--no-ruins"], "the walls and fences")
+    P.at(0.6, "the ground's colours")
+    ground_look(tmp)
+    P.begin(9, "the credits, then into place")
     meta = json.load(open(os.path.join(tmp, "estate_ground.json")))
     meta["credits"] = ". ".join(credits(used)) + "."
     json.dump(meta, open(os.path.join(tmp, "estate_ground.json"), "w"), indent=1)
@@ -789,6 +800,21 @@ def _bake(args):
         P.done = True
         print("BAKE DONE " + out, flush=True)
     return out
+
+
+def ground_look(pack, px=2048):
+    """Weights_A.png, Weights_B.png and Macro.png into the pack: Tools/map/make_terrain.py's layer weights
+    (the natural ground grown into its neighbours over a 10-20 m ecotone, its edge pushed about by noise) and
+    its macro picture (heather on the knolls, bracken on the drained lower slopes, wet hollows, big swathes of
+    lighter and darker), px pixels over the field (2048: about 5 m a pixel on a 10 km map; kept small, as a
+    joining player fetches the pack)."""
+    import make_terrain as MT
+    meta, H, K, _ = MT.load_field(pack)
+    W = MT.layer_weights(K, seed=int(meta.get("seed", 11) or 11))
+    MT.WEIGHT_PX = px
+    MT.weight_maps(pack, W)
+    MT.MACRO_PX = px // 2   # (swathes tens of metres across: 1024 px is plenty, and a third of the bytes)
+    MT.macro_map(pack, meta, H, K)
 
 
 def run_tool(tool, argv, what):

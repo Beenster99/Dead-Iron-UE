@@ -10,6 +10,8 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -161,6 +163,8 @@ void ADIBakedGround::BeginPlay()
 	WeightsA = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>();
 	WeightsB = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>();
 	bWeightsBuilt = MakeShared<FThreadSafeBool, ESPMode::ThreadSafe>(false);
+	MacroBytes = MakeShared<TArray<uint8>, ESPMode::ThreadSafe>();
+	Pixels = MakeShared<FIntVector, ESPMode::ThreadSafe>(0, 0, 0);
 	const FDIMapInfo* Map = FDIMaps::ForWorld(this);
 	// The PC's hands-off check of this level (Tools/mapbaker/baked_test.ps1).
 	if (ADIBakedTest::IsAsked() && GetNetMode() != NM_Client)
@@ -367,18 +371,42 @@ void ADIBakedGround::Apply(const FBuilt& B)
 void ADIBakedGround::BuildWeights()
 {
 	const int32 Px = FMath::Clamp(WeightPixels, 64, 8192);
-	Async(EAsyncExecution::ThreadPool, [G = Ground, Px, A = WeightsA, B = WeightsB, Built = bWeightsBuilt]()
+	// The pack's own pictures where the baker wrote them (Tools/mapbaker/bake.py: make_terrain's layer weights
+	// with their ecotones, the natural ground grown into its neighbours over 10-20 m with noisy edges, and the
+	// macro picture: heather, bracken, wetness and swathes), else the weights straight from the classes.
+	const FString Dir = FDIMaps::DataDir(this);
+	Async(EAsyncExecution::ThreadPool, [G = Ground, Px, Dir, A = WeightsA, B = WeightsB, M = MacroBytes, Size = Pixels, Built = bWeightsBuilt]()
 	{
-		std::vector<uint8_t> Wa, Wb;
-		DeadIronSim::BuildGroundWeights(*G, Px, Wa, Wb);
-		A->SetNumUninitialized(int32(Wa.size()));
-		B->SetNumUninitialized(int32(Wb.size()));
-		// Into BGRA, the texture's own order.
-		for (size_t P = 0; P < Wa.size(); P += 4)
+		// A picture's bytes as BGRA8, exactly as written (linear: no gamma change), or false.
+		auto Read = [](const FString& Path, TArray<uint8>& Out, int32& W, int32& H) -> bool {
+			FImage Img;
+			if (!FPaths::FileExists(Path) || !FImageUtils::LoadImage(*Path, Img)) return false;
+			if (Img.Format != ERawImageFormat::BGRA8 || Img.SizeX != Img.SizeY) return false;
+			W = Img.SizeX, H = Img.SizeY;
+			Out = MoveTemp(Img.RawData);
+			return Out.Num() == W * H * 4;
+		};
+		int32 Wa = 0, Ha = 0, Wb = 0, Hb = 0;
+		if (Read(FPaths::Combine(Dir, TEXT("Weights_A.png")), *A, Wa, Ha) && Read(FPaths::Combine(Dir, TEXT("Weights_B.png")), *B, Wb, Hb) && Wa == Wb)
 		{
-			(*A)[P] = Wa[P + 2], (*A)[P + 1] = Wa[P + 1], (*A)[P + 2] = Wa[P], (*A)[P + 3] = Wa[P + 3];
-			(*B)[P] = Wb[P + 2], (*B)[P + 1] = Wb[P + 1], (*B)[P + 2] = Wb[P], (*B)[P + 3] = Wb[P + 3];
+			Size->X = Wa;
+			int32 Wm = 0, Hm = 0;
+			if (Read(FPaths::Combine(Dir, TEXT("Macro.png")), *M, Wm, Hm)) Size->Y = Wm;
+			Size->Z = 1;
+			*Built = true;
+			return;
 		}
+		std::vector<uint8_t> Wav, Wbv;
+		DeadIronSim::BuildGroundWeights(*G, Px, Wav, Wbv);
+		A->SetNumUninitialized(int32(Wav.size()));
+		B->SetNumUninitialized(int32(Wbv.size()));
+		// Into BGRA, the texture's own order.
+		for (size_t P = 0; P < Wav.size(); P += 4)
+		{
+			(*A)[P] = Wav[P + 2], (*A)[P + 1] = Wav[P + 1], (*A)[P + 2] = Wav[P], (*A)[P + 3] = Wav[P + 3];
+			(*B)[P] = Wbv[P + 2], (*B)[P + 1] = Wbv[P + 1], (*B)[P + 2] = Wbv[P], (*B)[P + 3] = Wbv[P + 3];
+		}
+		Size->X = Px;
 		*Built = true;
 	});
 }
@@ -388,8 +416,8 @@ void ADIBakedGround::ApplyWeights()
 	ADIEstate* Estate = ADIEstate::Find(this);
 	UMaterialInstanceDynamic* Mid = Estate ? Estate->GroundMaterial() : nullptr;
 	if (!Mid) return;   // (no chunk drawn yet)
-	const int32 Px = FMath::Clamp(WeightPixels, 64, 8192);
-	auto Make = [this, Px](const TArray<uint8>& Bytes, const TCHAR* Name) -> UTexture2D* {
+	const int32 Px = Pixels->X;
+	auto Make = [this](const TArray<uint8>& Bytes, int32 Px, const TCHAR* Name) -> UTexture2D* {
 		UTexture2D* T = UTexture2D::CreateTransient(Px, Px, PF_B8G8R8A8, Name);
 		if (!T) return nullptr;
 		T->SRGB = false;
@@ -404,8 +432,18 @@ void ADIBakedGround::ApplyWeights()
 		T->UpdateResource();
 		return T;
 	};
-	WeightTexA = Make(*WeightsA, TEXT("T_BakedWeights_A"));
-	WeightTexB = Make(*WeightsB, TEXT("T_BakedWeights_B"));
+	WeightTexA = Make(*WeightsA, Px, TEXT("T_BakedWeights_A"));
+	WeightTexB = Make(*WeightsB, Px, TEXT("T_BakedWeights_B"));
+	if (Pixels->Y > 0)
+	{
+		MacroTex = Make(*MacroBytes, Pixels->Y, TEXT("T_BakedMacro"));
+		if (MacroTex)
+		{
+			Mid->SetTextureParameterValue(TEXT("Macro"), MacroTex);
+			Mid->SetScalarParameterValue(TEXT("MacroOn"), 1.0f);
+		}
+		MacroBytes->Empty();
+	}
 	const DeadIronSim::FEstateGround& G = *Ground;
 	Mid->SetTextureParameterValue(TEXT("WeightsA"), WeightTexA);
 	Mid->SetTextureParameterValue(TEXT("WeightsB"), WeightTexB);
@@ -416,7 +454,9 @@ void ADIBakedGround::ApplyWeights()
 	WeightsA->Empty();
 	WeightsB->Empty();
 	bWeightsOn = true;
-	UE_LOG(LogDIBaked, Log, TEXT("[DeadIron] baked ground weights: %d px over the field"), Px);
+	UE_LOG(LogDIBaked, Log, TEXT("[DeadIron] baked ground weights: %d px over the field (%s)%s"), Px,
+		Pixels->Z ? TEXT("the pack's, with ecotones") : TEXT("from the classes"),
+		MacroTex ? *FString::Printf(TEXT(", macro %d px"), Pixels->Y) : TEXT(""));
 }
 
 void ADIBakedGround::BuildBridges()
