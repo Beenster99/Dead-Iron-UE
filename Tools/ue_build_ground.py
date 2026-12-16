@@ -314,7 +314,24 @@ if (wfade > 0.002)
             groove = lerp(groove, 0.33, smoothstep(3.0, 6.0, px));
             float press = live ? smoothstep(0.01, 0.12, rut) : max(0.75, smoothstep(0.01, 0.12, rut));
             g = groove * press;
-            dcm = g * (deep < 0.5 ? 1.5 : (deep < 1.5 ? 2.5 : (deep < 2.5 ? 3.5 : 5.0)));
+            // How deep, varying along the way (the person, 16 Dec: "dont limit it to 5cm - make it vary from shallow
+            // to deeper to indicate unevenness in the road"): firm patches barely marked, soft ones pressed in deep
+            // (0.3 to 2.2 x, over ~4 m and ~1.3 m), and deeper still down in a worn trough; at most 12 cm.
+            float2 nq = wp / 380.0;
+            float2 ni = floor(nq), nf = frac(nq);
+            nf = nf * nf * (3.0 - 2.0 * nf);
+            float n1 = lerp(lerp(frac(sin(dot(ni, float2(127.1, 311.7))) * 43758.55), frac(sin(dot(ni + float2(1, 0), float2(127.1, 311.7))) * 43758.55), nf.x),
+                            lerp(frac(sin(dot(ni + float2(0, 1), float2(127.1, 311.7))) * 43758.55), frac(sin(dot(ni + float2(1, 1), float2(127.1, 311.7))) * 43758.55), nf.x), nf.y);
+            nq = wp / 130.0;
+            ni = floor(nq);
+            nf = frac(nq);
+            nf = nf * nf * (3.0 - 2.0 * nf);
+            float n2 = lerp(lerp(frac(sin(dot(ni, float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 0), float2(269.5, 183.3))) * 43758.55), nf.x),
+                            lerp(frac(sin(dot(ni + float2(0, 1), float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 1), float2(269.5, 183.3))) * 43758.55), nf.x), nf.y);
+            float soft = 0.3 + 1.9 * saturate(0.75 * n1 + 0.35 * n2 - 0.05);
+            float sunk = 0.8 + 0.6 * saturate(-c.r / 0.12);
+            float base = deep < 0.5 ? 1.5 : (deep < 1.5 ? 2.5 : (deep < 2.5 ? 3.5 : 5.0));
+            dcm = g * min(12.0, base * soft * sunk);
         }
         float k2 = wfade * (1.0 - puddle);
         if (q == 0)
@@ -386,8 +403,8 @@ return col;
 """
 
 # Deep mud: the ground's real depth, for the base ground's Nanite displacement (cm, up from the survey): the
-# change (berm less rut), lifted flat to the water standing in a rut, the tread's lugs pressed in (1.5 to 5 cm
-# by the tyre, treadCm), and the scanned mud's own relief (5 cm) where the ground is churned. Then (yzw) the ruts'
+# change (berm less rut), lifted flat to the water standing in a rut, the tread's lugs pressed in (a car's
+# 1.5 cm to a tractor's 5 cm, varying 0.3-2.2 x along the way and deeper in troughs, up to 12 cm: treadCm), and the scanned mud's own relief (5 cm) where the ground is churned. Then (yzw) the ruts'
 # world normal from the change texture (the walls lit as they really stand; the material's own normal and the
 # scanned mud's are blended over it by the ground's builder).
 RUT_DEPTH = RUT_COMMON_TAPS + RUT_CHURN + """
