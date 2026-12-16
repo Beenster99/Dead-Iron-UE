@@ -163,10 +163,13 @@ def main(root):
     peak = max(torque, key=lambda t: t[1]) if torque else (0, 0)
     trailer, tracked, fuel = data.get('trailer'), data.get('tracked'), data.get('fuel', '')
     about = re.sub(r'\s*\(.*?\)', '', data.get('about', name).split(':', 1)[-1]).strip()
-    short = 'trailer' if trailer else name.split()[-1]
+    # The description up to its first comma ("four-door wagon, V8 diesel"): the engine words follow it.
+    about = about.split(',', 1)[0].strip()
+    name_words = [w for w in name.split() if not re.fullmatch(r'[IVX]+', w)]   # "Carrick Surveyor III" -> "The Surveyor"
+    short = 'trailer' if trailer else name_words[-1]
     It = 'The ' + short          # "The Scout", "The trailer"
     wheel_job = next((j for j in jobs.values() if j['id'] == 'wheels'), None)
-    code = ''.join(w[0] for w in name.split()[:2]).upper()
+    code = ''.join(w[0] for w in name_words[:2]).upper()
 
     # ---------------------------------------------------------------- front matter
     cover = pic('cover', bg=None, fmt='png', margin=0.02)
@@ -174,7 +177,7 @@ def main(root):
     add('', f'''<div class="title-page">
       <p class="series">Dead Iron shed manuals</p>
       <h1>{E(name)}</h1>
-      <p class="sub">Taking it apart, putting it right and making it better: every working part of the {E(about)}{(" with " + E(data["engineWords"])) if not trailer and data.get("engineWords") else ""}, chapter by chapter.</p>
+      <p class="sub">Taking it apart, putting it right and making it better: every working part of the {E(about)}{((" and " if " with " in about else " with ") + E(data["engineWords"])) if not trailer and data.get("engineWords") else ""}, chapter by chapter.</p>
       {figure("side", "The left side, drawn from the parts the game builds it from.", "plain")}
       <dl class="imprint"><div><dt>Covers</dt><dd>{len(jobs)} jobs on {sum(len(j["parts"]) for j in jobs.values())} parts, {data["faultCount"]} faults, {len(data["upgrades"])} upgrades</dd></div>
       <div><dt>Leaves out</dt><dd>Body panels{": doors, wings, bonnet, roof and screen" if not trailer else ": floor, sides, roof and doors"}</dd></div>
