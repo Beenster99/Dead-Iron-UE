@@ -73,15 +73,27 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 	Model.Add(uint64(Truck->GetUniqueID()), WheelNo, ToV3(R.InverseTransformPosition(At)), ToV3(R.InverseTransformVectorNoScale(N)), SizeCm, HeightM);
 	// (A strike stands for a spray of clods, not one: they land round it on the same face too, so the arch lines with
 	// mud rather than holding a few lumps you can count (the person, 16 Dec 2026: "VERY muddy in the wheel arches";
-	// round 32: 50-100 lumps a truck). A few more round it in the face's plane, a hand's width off, a little smaller.)
-	const FVector T1 = FVector::CrossProduct(N, FMath::Abs(N.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
-	const FVector T2 = FVector::CrossProduct(N, T1);
-	for (int32 K = 0; K < 3; ++K)
+	// round 32: 50-100 lumps a truck). Only between it and a lump already on the same face close by, where the face is
+	// known to be (her parts have no collision to find it): set off from the strike in the face's plane, round 33
+	// left lumps hanging in the air past the faces' edges.)
+	const FVector AtR = R.InverseTransformPosition(At), NR = R.InverseTransformVectorNoScale(N);
+	TArray<FVector, TInlineAllocator<4>> Near;
+	for (const DeadIronSim::FMudClump& C : Model.Clumps())
 	{
-		const double A = FMath::FRand() * 2.0 * PI, D = FMath::FRandRange(10.0, 18.0);
-		const FVector P = At + (T1 * FMath::Cos(A) + T2 * FMath::Sin(A)) * D;
-		Model.Add(uint64(Truck->GetUniqueID()), WheelNo, ToV3(R.InverseTransformPosition(P)), ToV3(R.InverseTransformVectorNoScale(N)), SizeCm * 0.8,
-			Truck->DesignFrame().InverseTransformPosition(P).Z / 100.0);
+		if (C.Truck != uint64(Truck->GetUniqueID()) || C.Wheel != WheelNo) continue;
+		const FVector P = ToVec(C.At);
+		const double D = FVector::Dist(P, AtR);
+		if (D > 8.0 && D < 35.0 && FVector::DotProduct(ToVec(C.Normal), NR) > 0.85 && FMath::Abs(FVector::DotProduct(P - AtR, NR)) < 4.0)
+		{
+			Near.Add(P);
+			if (Near.Num() >= 3) break;
+		}
+	}
+	for (const FVector& To : Near)
+	{
+		const FVector PR = FMath::Lerp(AtR, To, FMath::FRandRange(0.35, 0.65));
+		const FVector P = R.TransformPosition(PR);
+		Model.Add(uint64(Truck->GetUniqueID()), WheelNo, ToV3(PR), ToV3(NR), SizeCm * 0.8, Truck->DesignFrame().InverseTransformPosition(P).Z / 100.0);
 	}
 	LumpsOf(Truck).bDirty = true;
 	++Strikes;
@@ -241,9 +253,9 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump down in the grooves between the lugs, from
 	// their floor up as far as they are full, as long as its slot round and as wide as its slot across (MudTreadPack).
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
-	// (Its middle 0.66 only: round 31's lumps at the shoulders stood out past the rounded-off rubber, a necklace of
+	// (Its middle half only (0.66 in round 33 still left the Gunner's string): round 31's lumps at the shoulders stood out past the rounded-off rubber, a necklace of
 	// beads round the Ranger's inner shoulder.)
-	const double Rcm = TS.X, Wcm = TS.Y * 0.66;
+	const double Rcm = TS.X, Wcm = TS.Y * 0.5;
 	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
 	const int32 Across = FMath::Clamp(FMath::RoundToInt(Wcm / 7.0), 2, 5);
 	const double Along = 2.0 * PI * Rcm / Round, Wide = Wcm / Across;
