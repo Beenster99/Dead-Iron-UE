@@ -298,7 +298,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			const double Rcm = W.Radius * 100.0;
 			// (The tyre's sweep keeps this much clear of it: the inner edge of the person's drawn band, round 48's
 			// picture, 16 Dec 2026, stands a hand's width off the tread.)
-			const double Gap = FMath::Clamp(0.15 * Rcm, 4.0, 12.0);
+			const double Gap = FMath::Clamp(0.22 * Rcm, 8.0, 16.0); // (round 52's at 0.15 R sat close on the tread)
 			const double Room = Round - Rcm - Gap;
 			// (Down the arch's sides as far as its own lips, a little above the hub: the person's band runs down both
 			// sides to there. Below it is the mudflap, and nothing on it.)
@@ -394,8 +394,8 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			Vol += Q.Vol;
 		}
 		const double Roof = FMath::Max(C + 2.0, TopZ.Num() >= 3 ? Pct(TopZ, 0.5) : Pct(AllZ, 0.8));
-		const double XF = FMath::Max(C + 2.0, Fore.Num() >= 3 ? Pct(Fore, 0.92) : C + 2.0);
-		const double XR = FMath::Min(-(C + 2.0), Aft.Num() >= 3 ? Pct(Aft, 0.08) : -(C + 2.0));
+		const double XF = FMath::Max(C + 2.0, Fore.Num() >= 3 ? Pct(Fore, 0.85) : C + 2.0);
+		const double XR = FMath::Min(-(C + 2.0), Aft.Num() >= 3 ? Pct(Aft, 0.15) : -(C + 2.0));
 		const double Lip = FMath::Clamp(Pct(AllZ, 0.05), 0.12 * A.Rcm, Roof - 4.0);
 		const double ThF = FMath::Atan2(XF, Lip), ThR = FMath::Atan2(XR, Lip); // (from straight up, + fore)
 		auto Edge = [&](double Th)
@@ -418,7 +418,8 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		Full *= 2.0 * A.HalfW;
 		if (Full <= 1.0) continue;
 		// (How full: a lining at first, packed to the curve by a bog's worth.)
-		const double Fill = FMath::Clamp(Vol / Full, 0.1, 1.0);
+		// (Round 52: the Ranger's arches at 11-27% full read as no mud at all; a good thick lining from the first.)
+		const double Fill = FMath::Clamp(Vol / (0.3 * Full), 0.3, 1.0);
 		const double Ph = FMath::Frac(A.Hub.X * 0.0137 + A.Hub.Y * 0.0291) * 6.2832;
 		TArray<FVector> Pos, Nrm;
 		TArray<FVector2D> Uv;
@@ -438,29 +439,65 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		for (int32 I = 0; I <= Steps; ++I)
 		{
 			const double Th = ThR + I * DTh;
-			const double B = Edge(Th) + 1.0; // (a cm into the arch's face, so no light shows between)
+			const double B = Edge(Th) - 0.3; // (just off the arch's face: a cm into it came through her thin cab floor, round 52)
 			const double Rough = 1.2 * FMath::Sin(7.0 * Th + Ph) + 0.7 * FMath::Sin(17.0 * Th + 2.3 * Ph) + 0.4 * FMath::Sin(41.0 * Th + Ph);
 			const double In = FMath::Clamp(B - Fill * (B - C) + Rough, C, B - 1.2);
 			Ths.Add(Th);
 			Ins.Add(In);
 			Outs.Add(B);
 		}
-		const double HW = A.HalfW;
+		const double HW = FMath::Max(5.0, A.HalfW - 2.0);
+		// The face toward the tyre: lumpy packed mud, not a flat sheet (round 52's read as a painted panel). A grid
+		// round the arch and across it; each point's depth its band's, rough in both ways, and rounding off toward
+		// the tyre's walls as mud squeezed out at the sides does.
+		const int32 Na = 10;
+		auto Depth = [&](int32 I, int32 J)
+		{
+			const double Th = Ths[I];
+			const double Ax = -HW + 2.0 * HW * J / Na;
+			const double Sc = Th * C; // (cm round the arch)
+			const double Lumps = 1.6 * FMath::Sin(0.23 * Sc + 0.17 * Ax + Ph) + 1.1 * FMath::Sin(0.51 * Sc - 0.37 * Ax + 2.1 * Ph)
+				+ 0.7 * FMath::Sin(1.13 * Sc + 0.83 * Ax + 0.7 * Ph) + 0.4 * FMath::Sin(2.3 * Sc - 1.9 * Ax);
+			const double Side = FMath::SmoothStep(0.55, 1.0, FMath::Abs(Ax) / HW);
+			const double R = Ins[I] + Lumps + Side * 0.45 * (Outs[I] - Ins[I]);
+			return FMath::Clamp(R, C, Outs[I] - 1.0);
+		};
+		auto Inner = [&](int32 I, int32 J) { return At(Ths[I], Depth(I, J), -HW + 2.0 * HW * J / Na); };
+		{
+			const int32 Base = Pos.Num();
+			for (int32 I = 0; I <= Steps; ++I)
+				for (int32 J = 0; J <= Na; ++J)
+				{
+					const FVector Pt = Inner(I, J);
+					const FVector DT = Inner(FMath::Min(I + 1, Steps), J) - Inner(FMath::Max(I - 1, 0), J);
+					const FVector DA = Inner(I, FMath::Min(J + 1, Na)) - Inner(I, FMath::Max(J - 1, 0));
+					FVector N = FVector::CrossProduct(DT, DA).GetSafeNormal();
+					const FVector Radial = A.F * FMath::Sin(Ths[I]) + A.U * FMath::Cos(Ths[I]);
+					if (FVector::DotProduct(N, Radial) > 0.0) N = -N; // (looking in at the tyre)
+					Pos.Add(Pt);
+					Nrm.Add(N);
+					Uv.Add(FVector2D(Ths[I] * C / 100.0, (-HW + 2.0 * HW * J / Na) / 100.0));
+				}
+			for (int32 I = 0; I < Steps; ++I)
+				for (int32 J = 0; J < Na; ++J)
+				{
+					const int32 V0 = Base + I * (Na + 1) + J, V1 = V0 + 1, V2 = V0 + (Na + 1) + 1, V3 = V0 + (Na + 1);
+					const FVector N = Nrm[V0] + Nrm[V2];
+					if (FVector::DotProduct(FVector::CrossProduct(Pos[V1] - Pos[V0], Pos[V2] - Pos[V0]), N) > 0.0) Tri.Append({V0, V2, V1, V0, V3, V2});
+					else Tri.Append({V0, V1, V2, V0, V2, V3});
+				}
+		}
 		for (int32 I = 0; I < Steps; ++I)
 		{
 			const double T0 = Ths[I], T1 = Ths[I + 1];
-			const FVector Mid = A.F * FMath::Sin(0.5 * (T0 + T1)) + A.U * FMath::Cos(0.5 * (T0 + T1));
 			const double S0 = T0 * C / 100.0, S1 = T1 * C / 100.0; // (its uv in metres round the arch)
-			// The face toward the tyre, its rough curve.
-			const FVector I00 = At(T0, Ins[I], -HW), I01 = At(T0, Ins[I], HW), I11 = At(T1, Ins[I + 1], HW), I10 = At(T1, Ins[I + 1], -HW);
-			const FVector Tang = (At(T1, Ins[I + 1], 0.0) - At(T0, Ins[I], 0.0)).GetSafeNormal();
-			const FVector NIn = (FVector::CrossProduct(A.Axle, Tang) * (FVector::DotProduct(FVector::CrossProduct(A.Axle, Tang), Mid) > 0.0 ? -1.0 : 1.0)).GetSafeNormal();
-			Quad(I00, I01, I11, I10, NIn, FVector2D(S0, -HW / 100.0), FVector2D(S0, HW / 100.0), FVector2D(S1, HW / 100.0), FVector2D(S1, -HW / 100.0));
 			// Its two sides, across the tyre's walls.
 			for (const double Sd : {-1.0, 1.0})
 			{
-				const FVector O0 = At(T0, Outs[I], Sd * HW), O1 = At(T1, Outs[I + 1], Sd * HW), N0 = At(T0, Ins[I], Sd * HW), N1 = At(T1, Ins[I + 1], Sd * HW);
-				Quad(N0, O0, O1, N1, A.Axle * Sd, FVector2D(S0, Ins[I] / 100.0), FVector2D(S0, Outs[I] / 100.0), FVector2D(S1, Outs[I + 1] / 100.0), FVector2D(S1, Ins[I + 1] / 100.0));
+				const int32 J = Sd < 0.0 ? 0 : Na;
+				const double D0 = Depth(I, J), D1 = Depth(I + 1, J);
+				const FVector O0 = At(T0, Outs[I], Sd * HW), O1 = At(T1, Outs[I + 1], Sd * HW), N0 = At(T0, D0, Sd * HW), N1 = At(T1, D1, Sd * HW);
+				Quad(N0, O0, O1, N1, A.Axle * Sd, FVector2D(S0, D0 / 100.0), FVector2D(S0, Outs[I] / 100.0), FVector2D(S1, Outs[I + 1] / 100.0), FVector2D(S1, D1 / 100.0));
 			}
 		}
 		// Its two ends, at the legs' lips.
@@ -468,9 +505,17 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		{
 			const double Th = Ths[E];
 			const FVector N = (A.F * FMath::Cos(Th) - A.U * FMath::Sin(Th)) * (E == 0 ? -1.0 : 1.0);
-			Quad(At(Th, Ins[E], -HW), At(Th, Outs[E], -HW), At(Th, Outs[E], HW), At(Th, Ins[E], HW), N,
-				FVector2D(0, 0), FVector2D((Outs[E] - Ins[E]) / 100.0, 0), FVector2D((Outs[E] - Ins[E]) / 100.0, 2 * HW / 100.0), FVector2D(0, 2 * HW / 100.0));
+			for (int32 J = 0; J < Na; ++J)
+			{
+				const double A0 = -HW + 2.0 * HW * J / Na, A1 = -HW + 2.0 * HW * (J + 1) / Na;
+				Quad(At(Th, Depth(E, J), A0), At(Th, Outs[E], A0), At(Th, Outs[E], A1), At(Th, Depth(E, J + 1), A1), N,
+					FVector2D(0, A0 / 100.0), FVector2D((Outs[E] - Ins[E]) / 100.0, A0 / 100.0), FVector2D((Outs[E] - Ins[E]) / 100.0, A1 / 100.0), FVector2D(0, A1 / 100.0));
+			}
 		}
+		// (Its earth's grain at the lumps' size: M_MudLump grains by the mesh's own place, made for a lump 100 units
+		// across scaled down to some 20 cm, so drawn here at a quarter scale its crumbs and stones are theirs, not
+		// round 52's camouflage blotches a hand across.)
+		for (FVector& V : Pos) V *= 4.0;
 		UProceduralMeshComponent* M = L.Bands.FindRef(P.Key).Get();
 		if (!M)
 		{
@@ -489,7 +534,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			L.Bands.Add(P.Key, M);
 		}
 		// (In her root's frame without its scale: the band's sums are in cm, her frame.)
-		M->SetWorldTransform(RF);
+		M->SetWorldTransform(FTransform(RF.GetRotation(), RF.GetLocation(), FVector(0.25)));
 		M->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
 		if (LumpLook.IsValid()) M->SetMaterial(0, LumpLook.Get());
 		M->SetVisibility(true);
