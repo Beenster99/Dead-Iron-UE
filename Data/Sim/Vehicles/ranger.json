@@ -40,13 +40,17 @@
    "stiffness": 108000,
    "damping": 6600,
     "second": 108000,
-    "secondFrom": 0.09
+    "secondFrom": 0.09,
+    "antiRoll": 42000,
+    "antiRollDamping": 6600
   },
   "rear": {
    "stiffness": 89000,
    "damping": 5000,
     "second": 134000,
-    "secondFrom": 0.07
+    "secondFrom": 0.07,
+    "antiRoll": 45000,
+    "antiRollDamping": 5000
   },
   "bumpStiffness": 900000,
   "bumpDamping": 20000

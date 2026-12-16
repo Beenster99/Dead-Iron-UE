@@ -351,6 +351,8 @@ struct TruckKit
 		double Stiffness = 0, Damping = 0;
 		// Her leaf pack's second stage (SpringSpec::Second): in below this spring length, Second N/m more. 0: none.
 		double SecondAt = 0, Second = 0;
+		// Her anti-roll bar across this axle (SpringSpec::AntiRoll), to the mount beside it (index ^ 1). 0: none.
+		double AntiRoll = 0, AntiRollDamping = 0;
 	};
 	double R = 0, Wheelbase = 0;
 	V3 Com;
