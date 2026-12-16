@@ -601,8 +601,10 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 		Rail1 = E.X1;
 		Z0 = Z1 = E.Y + 0.5;
 		if (!Now.bSaid)
+		{
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cargo: strap over %s hooked on %s"), *GetNameSafe(Thing),
 				   bUnder ? (bSpace ? *Space.Word : TEXT("her load floor")) : TEXT("nothing measured (its foot)"));
+		}
 	}
 	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, Z0)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
 							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, Z1))};
