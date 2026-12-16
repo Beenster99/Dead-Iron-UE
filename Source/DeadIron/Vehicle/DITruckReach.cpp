@@ -12,6 +12,8 @@
 #include "Engine/World.h"
 #include "Workshop/DIPartShapes.h"
 
+const FName UDITruckReach::FloorTag(TEXT("DIFloorTop"));
+
 UDITruckReach::UDITruckReach()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -86,6 +88,9 @@ bool UDITruckReach::Build(const FVector& BodyLoM, const FVector& BodyHiM)
 	};
 	Body = NewBox(T, T->GetRootComponent(), TEXT("Reach_Body"), ToBox(Cut.Lo, Cut.Hi));
 	if (bUnder) Under = NewBox(T, T->GetRootComponent(), TEXT("Reach_UnderFloor"), ToBox(UnderFloor.Lo, UnderFloor.Hi));
+	// (Its top her floor: pulled up onto higher than a ledge, Game/DICharacter FindClimb, FClimb::MostOntoFloor.)
+	if (Under) Under->ComponentTags.Add(FloorTag);
+	if (bWhole && Body) Body->ComponentTags.Add(FloorTag);
 	UE_LOG(LogDeadIron, Log, TEXT("%s: %d part boxes for people on foot, her body box %s%s"), *T->GetName(), Boxes.Num(), bCut ? TEXT("cut back behind her engine") : TEXT("whole"),
 		bWhole ? TEXT(", down to her load floor") : (bUnder ? TEXT(", stopping at her load floor (a box under it)") : TEXT("")));
 	return true;

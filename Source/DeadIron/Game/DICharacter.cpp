@@ -13,6 +13,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckRighting.h"
 #include "Sim/Vehicle/BodyReach.h"
+#include "Vehicle/DITruckReach.h"
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -332,6 +333,7 @@ bool ADICharacter::FindClimb(FVector& OutTo) const
 		Out.Normal = V3(H.ImpactNormal.X, H.ImpactNormal.Z, H.ImpactNormal.Y);
 		Out.bTruck = Cast<ADITruck>(H.GetActor()) != nullptr;
 		Out.bStartInside = H.bStartPenetrating;
+		Out.bFloor = H.GetComponent() && H.GetComponent()->ComponentHasTag(UDITruckReach::FloorTag);
 		return true;
 	};
 	const DeadIronSim::ClimbRoom Room = [&](const V3& On) { return RoomAt(ToUE(On) + FVector(0.f, 0.f, Half + 2.f)); };

@@ -218,7 +218,8 @@ int main()
 	// the ranger"). As the game builds what people on foot meet (Vehicle/DITruckReach): her parts' own boxes,
 	// her body box round her body's touching points (Vehicle/DITruck Build) cut behind her engine and at her
 	// load floor (CutBodyAtFloor, a box under the floor). Stood behind her looking along her, ONE press of Jump
-	// ends on her floor, with her tailgate let down (turned on its hinge, about level with the floor).
+	// ends on her floor, with her tailgate let down (turned on its hinge, about level with the floor); a floor
+	// higher than a ledge (the Colossus's, 2.42 m) is pulled up onto straight from the ground (FClimb::MostOntoFloor).
 	for (const char* Kind : {"ranger", "gunner", "carrier", "drover", "colossus"})
 	{
 		char Name[160];
@@ -275,10 +276,8 @@ int main()
 		const bool bUp = FindClimbPath(Feet, V3(0, 0, -1), Radius, Ray, Room, P);
 		std::printf("    floor %.2f m up; one press of Jump from behind: %s %.2f m up, %.2f m in from her tail, %d steps\n", FY - Ground, bUp ? "on" : "nothing,", bUp ? P.Feet.y - Ground : 0.0, bUp ? Back - P.Feet.z : 0.0, P.Steps);
 		const bool bOnFloor = bUp && std::fabs(P.Feet.y - FY) < 0.15 && FZ && P.Feet.z > FZ->At(0) && P.Feet.z < FZ->At(1) + 0.05;
-		if (FY - Ground <= FClimb::MostRise)
-			SIMTEST_CHECK(bOnFloor, "a floor in a jump's reach: one press of Jump from behind her gets you up onto it");
-		else
-			std::printf("    (higher than a jump: %.2f m; needs a step or a ladder)\n", FY - Ground);
+		SIMTEST_CHECK(FY - Ground <= FClimb::MostOntoFloor, "her floor is no higher than a pull-up onto it");
+		SIMTEST_CHECK(bOnFloor, "one press of Jump from behind her gets you up onto her floor");
 	}
 	return SimTest::Finish("reach_test");
 }
