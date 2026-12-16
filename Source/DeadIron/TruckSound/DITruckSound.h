@@ -136,6 +136,7 @@ private:
 	TObjectPtr<UAudioComponent> EngineComp;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> GroundComp;
+	bool bInCab = false;   // the local player in her cab: her pipes and running gear unpanned (DISoundReach::SetInCab)
 	TWeakObjectPtr<UDIEngineAudio> RecordedV;
 
 	bool bBuilt = false, bHadControls = false;
