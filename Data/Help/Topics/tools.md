@@ -34,7 +34,7 @@ For finding what's wrong with an engine ([[board]]) every player carries seven t
 | Timing light | A strobe in a black barrel, its leads and clamp | Its distributor, running | Whether its timing mark is on the pointer or late ([[diagnose-ignition]]) |
 | Feeler gauges | Twelve steel blades in a holder | Its points, cap and rotor off | Whether its points are clean or burnt and pitted ([[diagnose-ignition]]) |
 | Compression tester | A dial gauge on a hose with a rubber cone | Its cylinder head (a plug or injector out), cranking | Whether its cylinders hold their squeeze ([[diagnose-engine-health]]) |
-| Listening rod | A steel rod with a wooden handle and an ear cup | Its block, its head or its water pump, running | A knock from the bottom, a tap from the top, a whine from the pump ([[diagnose-engine-health]], [[diagnose-cooling]]) |
+| Listening rod | A steel rod with a wooden handle and an ear cup | Its block, its head or its water pump, running | A knock from the bottom, a tap from the top, a whine from the pump: you hear that spot up close while you hold it there, its engine dull behind it, so you learn each noise by ear ([[diagnose-engine-health]], [[diagnose-cooling]]) |
 | Thermometer | A probe thermometer with a display | Its top or bottom hose, its thermostat or its radiator | Whether its water warms and goes round ([[diagnose-cooling]]) |
 
 Some looks need nothing in your hands: a hand on its fan belt, an eye along its hoses or intake hose, a look in its radiator's neck. A part you take off shows its own fault in your hand: a clogged air filter, a blocked gauze, a split hose, a bad plug lead, a dribbling injector ([[diagnose-air-fuel]]).

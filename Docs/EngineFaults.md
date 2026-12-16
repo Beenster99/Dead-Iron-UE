@@ -100,6 +100,19 @@ and reaches every machine with her fix view. On a sound truck every layer is sil
 (SimTest `fault_sound_test`: not one sample of her own sounds changes), and every recorded sound is kept as it is
 (retired 10 Dec 2026: every sound is now an ElevenLabs take, `Tools/sound/check_sounds_elevenlabs.py`, Docs/Sound.md).
 
+
+**The listening rod, heard** (the person, 16 Dec 2026: "when used it does need to make the sound so that we can hear
+the difference. This is how we will learn what we are hearing"). While this machine's player holds the rod on one of
+her parts (`Diagnosis/DIDiagnosisHands` WatchPartTests, the board's place for it through `Sim/TruckSound/Listen.h`
+`ListenAt`), `UDITruckSound::NoteListening` brings that spot up close for that machine alone: her whole recorded
+engine (`UDIEngineAudio::SetListen`) and her layers go to a third and dull (700 Hz, `FRodMuffle`), and the faults that
+live at that spot come up about four times (`FFaultLayers::SetFocus`): a knock low on the block or sump, a tap and a
+gasket's tick at the head or rocker cover, the whine and belt squeal at the water pump, a puff, bangs and burble at
+the exhaust, the release bearing and gear whine at the clutch housing (layers left open), the leak and compressor at
+the air line. The rest fade back. A healthy spot gives only her muffled engine, the sound to learn the faults
+against; a fault she hasn't stays silent however close. It eases in and out over a quarter second. SimTest
+`listen_test`.
+
 ## On the board
 
 `Data/Diagnosis/engine.json` (written by `Tools/diagnosis/engine_chart.py`): two symptoms of its own (her

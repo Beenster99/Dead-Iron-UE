@@ -563,8 +563,8 @@ void FTruckLayers::Render(float* Out, int N)
 							 ReleaseGT <= 0 && GrindG < 1e-5 && GrindGT <= 0 && ShaftG < 1e-5 && ShaftGT <= 0;
 	const double KFault = Ease(0.08, Sr);
 	// (V3 M8) The air brakes: the leak's hiss, the compressor pumping at her revs, the buzzer.
-	const double AirLeakGT = RecL::AirLeak * Clamp01(F.AirLeak);
-	const double AirPumpGT = F.bRunning ? RecL::AirPump * Clamp01(F.AirPump) : 0;
+	const double AirLeakGT = RecL::AirLeak * Clamp01(F.AirLeak) * F.AirLeakNear;
+	const double AirPumpGT = F.bRunning ? RecL::AirPump * Clamp01(F.AirPump) * F.AirPumpNear : 0;
 	const double AirBuzzGT = F.bAirBuzzer ? RecL::AirBuzzer : 0;
 	const double PumpSpeed = std::min(2.2, std::max(0.6, Rpm / RecL::PumpRpm));
 	const bool bAirQuiet = AirLeakG < 1e-5 && AirLeakGT <= 0 && AirPumpG < 1e-5 && AirPumpGT <= 0 && AirBuzzG < 1e-5 && AirBuzzGT <= 0;

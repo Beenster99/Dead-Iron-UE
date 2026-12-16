@@ -29,3 +29,6 @@ di_sim_test(board_test board_test.cpp ${DI_DIAG})
 di_sim_test(recorder_test recorder_test.cpp ${DI_DIAG} ${DI_SIM}/Prompts/PromptPick.cpp)
 di_sim_test(several_test several_test.cpp ${DI_DIAG})
 di_sim_test(flow_test flow_test.cpp ${DI_DIAG})
+# The listening rod heard (the person, 16 Dec 2026): held on a part, that spot's noises up close and her engine dulled
+# (Sim/TruckSound/Listen).
+di_sim_test(listen_test listen_test.cpp ${DI_DIAG} ${DI_SIM}/TruckSound/Listen.cpp ${DI_SIM}/TruckSound/FaultLayers.cpp ${DI_SIM}/TruckSound/Pieces.cpp ${DI_SIM}/TruckSound/Ground.cpp ${DI_SIM}/TruckSound/Pipes.cpp)
