@@ -225,7 +225,9 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump down in the grooves between the lugs, from
 	// their floor up as far as they are full, as long as its slot round and as wide as its slot across (MudTreadPack).
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
-	const double Rcm = TS.X, Wcm = TS.Y * 0.84; // (the tread's face: its shoulders round off)
+	// (Its middle 0.66 only: round 31's lumps at the shoulders stood out past the rounded-off rubber, a necklace of
+	// beads round the Ranger's inner shoulder.)
+	const double Rcm = TS.X, Wcm = TS.Y * 0.66;
 	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
 	const int32 Across = FMath::Clamp(FMath::RoundToInt(Wcm / 7.0), 2, 5);
 	const double Along = 2.0 * PI * Rcm / Round, Wide = Wcm / Across;
