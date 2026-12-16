@@ -207,6 +207,20 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		double Wide = FMath::Clamp(K.SizeCm * 2.6, 14.0, 48.0); // (round 44: at 1.8 x, under her arches they read as separate pebbles, not one caked layer)
 		double WideA = Wide, WideB = Wide;
 		FVector Along = FVector::ZeroVector;
+		FTransform BestCT = FTransform::Identity; // (the part it struck: its box, unscaled frame, and the strike in it)
+		FVector BestHalf(1e9), BestOff = FVector::ZeroVector;
+		// (Room from the strike to that box's faces along a way, the nearer of both senses.)
+		auto RoomAlong = [&](const FVector& DirRoot)
+		{
+			const FVector DL = BestCT.InverseTransformVectorNoScale(RF.TransformVectorNoScale(DirRoot));
+			double Best = 1e9;
+			for (int32 Ax = 0; Ax < 3; ++Ax)
+			{
+				if (FMath::Abs(DL[Ax]) < 1e-3) continue;
+				Best = FMath::Min(Best, FMath::Max(0.0, BestHalf[Ax] - FMath::Abs(BestOff[Ax])) / FMath::Abs(DL[Ax]));
+			}
+			return Best;
+		};
 		// (On the part it struck, inside that face's edges: round 39's pats stood half off her mudflaps' bottom and
 		// side edges, and one or two, on no part at all, hung in the air behind them. The smallest part whose own box
 		// holds it is the one; across the face, the pat reaches no further than that box's edges.)
@@ -216,6 +230,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			double BestVol = 1e30;
 			FVector EdgeA = FVector::ZeroVector;
 			double RoomA = 1e9, RoomB = 1e9;
+			BestCT = FTransform::Identity; BestHalf = FVector(1e9); BestOff = FVector::ZeroVector;
 			for (const UStaticMeshComponent* C : Parts)
 			{
 				const FBox LB = C->GetStaticMesh()->GetBoundingBox();
@@ -228,6 +243,9 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				const double V = (Half.X + 1.0) * (Half.Y + 1.0) * (Half.Z + 1.0);
 				if (V >= BestVol) continue;
 				BestVol = V;
+				BestCT = FTransform(CT.GetRotation(), CT.GetLocation());
+				BestHalf = Half;
+				BestOff = Off;
 				// (Its face's two edges' ways, the box's two axes most across the face, and the room to each edge: a
 				// pat on a beam runs along it, as narrow as the beam, not a round pebble on it (round 45).)
 				const FVector NL = CT.InverseTransformVectorNoScale(NW);
@@ -301,22 +319,21 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				const double Inner = FMath::Min(Round - 0.6, Rcm + 3.0 + Sag + (1.0 - Fill) * FMath::Max(0.0, Room - Sag)); // its face toward the tyre
 				ThickCm = FMath::Max(0.6, Round - Inner);
 				WideB = FMath::Clamp(FMath::Min(Wide, 2.0 * (HalfW - FMath::Abs(AlongAxle))), 6.0, 2.0 * HalfW);
-				WideA = Arc;
+				// (Its ends no further than the part it struck reaches, round the wheel and across: round 49's stood
+				// out past the arch's top back corner, a slab over the flap.)
+				WideB = FMath::Max(4.0, FMath::Min(WideB, 2.0 * RoomAlong(Axle) + 3.0));
+				WideA = FMath::Max(4.0, FMath::Min(Arc, 2.0 * RoomAlong(Round1) + 3.0));
 				At = Hub + Axle * AlongAxle + Out * (0.5 * (Inner + Round));
 				Q = FRotationMatrix::MakeFromZX(-Out, Round1).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.2);
 				bSwept = true;
 			}
-			else if (ThickCm + 0.3 > Room)
-			{
-				ThickCm = FMath::Max(0.4, Room - 0.3);
-				At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
-			}
 		}
+		// (Only mud packed round a wheel is drawn: round 49's few left lying flat (against the tyre, or of no wheel)
+		// were the boxy blocks square to the panel above the flap and the pats come up in the Ranger's cab.)
 		if (!bSwept)
 		{
-			// (Laid along its face's edges; a little turned about, ragged.)
-			const FVector AlongIn = (Along - N * FVector::DotProduct(Along, N)).GetSafeNormal();
-			Q = (AlongIn.IsNearlyZero() ? FRotationMatrix::MakeFromZ(N) : FRotationMatrix::MakeFromZX(N, AlongIn)).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.25);
+			++OffSweep;
+			continue;
 		}
 		const FVector Scale(WideA / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 7.31)), WideB / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 3.17)), ThickCm / 100.0);
 		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
