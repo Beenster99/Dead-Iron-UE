@@ -79,8 +79,10 @@ bool ADIBarriersTest::PickSite(const TCHAR* Word, double Run, FSite& Out, bool b
 	ON_SCOPE_EXIT
 	{
 		if (Out.Piece == INDEX_NONE)
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("barriers test: no %s site: %d within %.0f m, %d tried: %d not level, %d no ground, %d on a slope, %d a ditch or bank, %d something in the way"),
 				Word, Near.Num(), Reach / 100.0, Tried, NotLevel, NoGround, Slope, Rough, InWay - Rough);
+		}
 	};
 	for (const TPair<double, int32>& N : Near)
 	{
@@ -328,7 +330,10 @@ void ADIBarriersTest::Tick(float DeltaSeconds)
 		if (Drive(DykeCar, false, TEXT("drive_dyke"))) Next(100);
 		return;
 	default:
-		if (bAll) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS barriers"));
+		if (bAll)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS barriers"));
+		}
 		SetActorTickEnabled(false);
 		UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
 		return;
