@@ -449,7 +449,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		{
 			const double Th = ThR + I * DTh;
 			const double Least = C + FMath::Lerp(2.0, 7.0, 1.0 - FMath::SmoothStep(0.45, 0.8, FMath::Abs(Th)));
-			Bs.Add(FMath::Max(Least, FMath::Min(Edge(Th), Prof[I])));
+			Bs.Add(FMath::Max(FMath::Max(C + 2.0, FMath::Min(Least, Edge(Th) - 0.5)), FMath::Min(Edge(Th), Prof[I]))); // (never past the arch's roof)
 		}
 		double Full = 0.0;
 		for (int32 I = 0; I < Steps; ++I)
