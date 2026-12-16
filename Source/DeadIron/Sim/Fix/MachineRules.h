@@ -49,7 +49,7 @@ inline const char* SprocketSlot(int S) { return Side("sprocketL", "sprocketR", S
 // whichever of these is on her (Data/VehicleUpgrades/upgrades.json, "crane" and "legs" blocks).
 inline const std::vector<std::string>& CranePlaces()
 {
-	static const std::vector<std::string> L = {"upg_loadingCrane", "upg_heavyCrane", "upg_partsDavit", "upg_surveyorJib", "upg_longBoom", "upg_twinBoom"};
+	static const std::vector<std::string> L = {"upg_loadingCrane", "upg_heavyCrane", "upg_partsDavit", "upg_longBoom", "upg_twinBoom"};
 	return L;
 }
 inline const std::vector<std::string>& LegPlaces()

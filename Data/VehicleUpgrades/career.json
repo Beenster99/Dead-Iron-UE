@@ -22,14 +22,12 @@
    "partsDavit",
    "loadingCrane",
    "heavyCrane",
-   "surveyorJib",
    "longBoom",
    "twinBoom"
   ],
   "bigCrane": [
    "loadingCrane",
    "heavyCrane",
-   "surveyorJib",
    "longBoom",
    "twinBoom"
   ],
@@ -123,7 +121,6 @@
   "upg:hydraulicRamps",
   "shed:overhead_hoist",
   "kind:surveyor",
-  "upg:surveyorJib",
   "shed:inspection_pit",
   "kind:drover",
   "upg:longBoom",

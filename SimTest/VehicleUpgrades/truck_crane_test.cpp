@@ -108,7 +108,7 @@ int main()
 	std::vector<const Upgrade*> Role;
 	for (const Upgrade& U : B.List)
 		if (U.Family == "role" && (U.bCrane || U.bLegs || U.CraneMoment > 0)) Role.push_back(&U);
-	SIMTEST_CHECK(Role.size() >= 9, "nine cranes, booms, legs and counterweights in the list");
+	SIMTEST_CHECK(Role.size() >= 8, "eight cranes, booms, legs and counterweights in the list (the Surveyor jib gone, 16 Dec 2026)");
 	for (const Upgrade* U : Role)
 	{
 		if (U->bCrane)

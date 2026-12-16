@@ -1355,7 +1355,7 @@ KIT = {
 KIT_TAGS = {"upg_floodLamps": ("chrome",), "upg_spotLamps": ("chrome",), "upg_airHorns": ("chrome",)}
 ROUND2 = list(KIT) + [
     "upg_cableLong", "upg_ropeSynthetic", "upg_winchElectric", "upg_winchHeavy", "upg_winchUprated", "upg_oilCooler",
-    "upg_longRangeTank", "upg_jerryRack", "upg_surveyorJib", "upg_plankMounts", "upg_secondBattery", "upg_workLamps",
+    "upg_longRangeTank", "upg_jerryRack", "upg_plankMounts", "upg_secondBattery", "upg_workLamps",
     "upg_partsDavit", "upg_crawlerBox", "upg_overdrive", "upg_exhaustBrake", "upg_stabiliserLegs",
     "reliefValve", "charging", "shaft1"] + ["glow%d" % i for i in range(5)] + ["damper%d" % i for i in range(1, 6)]
 

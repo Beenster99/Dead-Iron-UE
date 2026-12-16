@@ -475,7 +475,8 @@ def main():
     vdir = os.path.join(ROOT, "Data", "Vehicles", KIND)
     path = os.path.join(vdir, "vehicle.json")
     v = json.load(open(path))
-    parts = [p for p in v["parts"] if p.get("maker") != MAKER]
+    # (The hydraulic jib is gone from the game: the person, 16 Dec 2026, "REMOVE THE HYDRAULIC JIB".)
+    parts = [p for p in v["parts"] if p.get("maker") != MAKER and p["id"] != "upg_surveyorJib"]
     by = {p["id"]: p for p in parts}
     # The bumper and what is fitted ahead of it go out with it on its lengthened frame horns (surveyor3.py
     # FRONT_OUT: the front winch sits between it and the grille now). Set from Dead Iron's places, so a rerun
@@ -527,6 +528,8 @@ def main():
           + [(pid, ["pivot", "pivotUE", "bounds", "outline"], WHY_FRONT) for pid in FRONT_PLACES]
           + [("fixed", ["bounds", "outline"], WHY_FRONT), ("_truck", ["points", "outline"], WHY_FRONT)]
           + [("fixed", ["moving", "crane", "tags", "surfaces"], WHY_GANTRY)]
+          + [("upg_surveyorJib", ["gone"], "16 Dec 2026: \"REMOVE THE HYDRAULIC JIB\". The hydraulic jib upgrade is "
+              "gone from the game (its A-frame gantry is its crane).")]
           + [("bumper", ["bounds", "outline"], WHY_FRONT + " A chequer step plate over the winch (one Jump from in front onto the bonnet).")]
           + [("fixtures", ["tags", "surfaces"], "Its paint (the empty tool clamps and old locker door plates) is gone.")]
           + [("lockers", ["bounds", "outline"], "lockers: a shelf in each compartment and a drip rail over each door.")])

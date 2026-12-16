@@ -1467,24 +1467,6 @@
    "home": ["carrier", "colossus"]
   },
   {
-   "id": "surveyorJib",
-   "label": "Hydraulic jib",
-   "family": "role",
-   "about": "Its jib made hydraulic and long, on a bracket at its tail: two stages out to four and a half metres, a tonne and a fifth close in. Long enough to lift from a truck stuck off the track while it stands on it.",
-   "point": "rear",
-   "needs": "engine",
-   "slot": "crane",
-   "offset": [0, 0.045, 0.13],
-   "size": [0.7, 0.31, 0.3],
-   "mass": 380,
-   "price": 3600,
-   "tier": 4,
-   "fixing": "bolts",
-   "edits": [],
-   "crane": {"post": 1.45, "reach": [1.7, 4.5], "stages": 2, "slew": 140, "momentKgm": 3600, "maxKg": 1200, "noLegs": 0.5, "rigs": false, "boom": [0.24, 0.28], "column": 0.32, "base": 0.7},
-   "home": ["surveyor"]
-  },
-  {
    "id": "longBoom",
    "label": "Long wrecker boom",
    "family": "role",

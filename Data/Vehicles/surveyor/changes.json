@@ -386,14 +386,6 @@
    "why": "Round 2 (the person, 2 Dec 2026: \"Nothing should 'hang in the air'\"; 17:49: \"more details in everything\"): it hung in the air on Dead Iron's truck, so it now stands on the truck by a spacer, a stay or a box-section arm bolted at each end (find_brackets.py), its shape refined (kit_refine) or rebuilt from the shared kit (kit_upgrades: the lamps, air horns and bull bar)."
   },
   {
-   "part": "upg_surveyorJib",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "Round 2 (the person, 2 Dec 2026: \"Nothing should 'hang in the air'\"; 17:49: \"more details in everything\"): it hung in the air on Dead Iron's truck, so it now stands on the truck by a spacer, a stay or a box-section arm bolted at each end (find_brackets.py), its shape refined (kit_refine) or rebuilt from the shared kit (kit_upgrades: the lamps, air horns and bull bar)."
-  },
-  {
    "part": "upg_plankMounts",
    "fields": [
     "bounds",
@@ -799,6 +791,13 @@
     "surfaces"
    ],
    "why": "The person, 15 Dec 2026, for the Surveyor III: 16 Dec 2026: \"the original design for the rear mounted crane was good ... allow the gantry to pivot about the hinge and go up and down\". Dead Iron's A-frame gantry tilts on its foot hinges (its own crane on fixed, luffing; its stays and rope move with it)."
+  },
+  {
+   "part": "upg_surveyorJib",
+   "fields": [
+    "gone"
+   ],
+   "why": "The person, 15 Dec 2026, for the Surveyor III: 16 Dec 2026: \"REMOVE THE HYDRAULIC JIB\". The hydraulic jib upgrade is gone from the game (its A-frame gantry is its crane)."
   },
   {
    "part": "bumper",

@@ -1477,48 +1477,6 @@
    "res": 1024,
    "src": "326860e0cd614359"
   },
-  "upg_surveyorJib": {
-   "area_m2": 2.1258,
-   "cover": 0.419,
-   "glb": "eb2347111b25e0aa",
-   "res": 1024,
-   "src": "a01ea98ec9e93f85"
-  },
-  "upg_surveyorJib_boom": {
-   "area_m2": 2.0376,
-   "cover": 0.398,
-   "glb": "ff0590a415634897",
-   "res": 1024,
-   "src": "7da0e607459f5848"
-  },
-  "upg_surveyorJib_column": {
-   "area_m2": 4.83,
-   "cover": 0.236,
-   "glb": "a38943ba15038a7e",
-   "res": 2048,
-   "src": "3f23fbe942635e5c"
-  },
-  "upg_surveyorJib_head": {
-   "area_m2": 0.4766,
-   "cover": 0.379,
-   "glb": "636d018eb7eb6d1a",
-   "res": 512,
-   "src": "07d8ac6d03071dc7"
-  },
-  "upg_surveyorJib_stage1": {
-   "area_m2": 1.7308,
-   "cover": 0.34,
-   "glb": "229b5b14ae11bb76",
-   "res": 1024,
-   "src": "ccd3436434191088"
-  },
-  "upg_surveyorJib_stage2": {
-   "area_m2": 1.5104,
-   "cover": 0.296,
-   "glb": "2cf565a220b4f40b",
-   "res": 1024,
-   "src": "5ed82f1c1479d444"
-  },
   "upg_tiltGauge": {
    "area_m2": 0.0271,
    "cover": 0.206,
