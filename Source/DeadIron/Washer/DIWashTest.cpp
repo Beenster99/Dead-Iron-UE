@@ -245,46 +245,71 @@ bool ADIWashTest::SweepStep(float Dt)
 
 bool ADIWashTest::Profile(float Dt)
 {
-	constexpr int32 Phases = 5;
-	if (ProfPhase >= Phases) return true;
+	constexpr int32 Phases = 5, Rounds = 3;
+	if (ProfVisit >= Phases * Rounds) return true;
 	ADIPressureWasher* W = Washer.Get();
 	UDIWasherHands* H = Hands();
 	if (!W || !H) return true;
+	const int32 Phase = ProfVisit % Phases, Round = ProfVisit / Phases;
 	// The jet held on one place on her side (where step 7's sweep left it), the player still: only the washing changes.
-	if (ProfPhase == 0 && ProfAge == 0.0) ProfAim = W->AimHit().bHit ? W->AimHit().At : W->Nozzle() + W->JetDir() * 150.0;
+	if (ProfVisit == 0 && ProfAge == 0.0) ProfAim = W->AimHit().bHit ? W->AimHit().At : W->Nozzle() + W->JetDir() * 150.0;
 	static const uint8 Off[Phases] = {0, 0, 1, 2, 4};
 	static const TCHAR* Names[Phases] = {TEXT("the jet off"), TEXT("all of it"), TEXT("without its Niagara water (NS_DIWasher)"),
 		TEXT("without the scrubbing drops (NS_DIMudFling's)"), TEXT("without her coat read back")};
-	ADIPressureWasher::ProfileOff = Off[ProfPhase];
+	ADIPressureWasher::ProfileOff = Off[Phase];
+	// (Her coat is read back for 2 to 3 s after the jet last asked about it or scrubbed her: with the jet off, and
+	// without the read-back, none is started, so neither phase carries the one before it.)
+	UDIMudSubsystem::bProfileNoReadBack = Phase == 0 || (Off[Phase] & 4);
 	LookAt(ProfAim);
 	ProfAge += Dt;
 	ProfSent += Dt;
-	if (ProfPhase > 0 && ProfSent >= UDIWashSubsystem::Tune().SendEvery)
+	if (Phase > 0 && ProfSent >= UDIWashSubsystem::Tune().SendEvery)
 	{
 		H->ServerSpray(float(FMath::Min(ProfSent, 0.5)));
 		ProfSent = 0.0;
 	}
-	// (Settled 1.5 s, measured 3 s.)
-	if (ProfAge > 1.5)
+	// (Each visit settled 1 s, measured 2 s.)
+	if (ProfAge > 1.0)
 	{
-		ProfMs[ProfPhase] += Dt * 1000.0;
-		ProfGpu[ProfPhase] += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
-		ProfN[ProfPhase] += 1;
+		ProfMs[Round][Phase] += Dt * 1000.0;
+		ProfGpu[Round][Phase] += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
+		ProfN[Round][Phase] += 1;
 	}
-	if (ProfAge < 4.5) return false;
+	if (ProfAge < 3.0) return false;
 	ProfAge = 0.0;
-	if (++ProfPhase < Phases) return false;
+	++ProfVisit;
+	auto Line = [](const double* Ms, const double* Gpu) {
+		FString Parts;
+		for (int32 I = 2; I < Phases; ++I)
+			Parts += FString::Printf(TEXT("; %s %.2f ms (gpu %.2f)"), Names[I], Ms[I], Gpu[I]);
+		return FString::Printf(TEXT("%s %.2f ms a frame (gpu %.2f); %s %.2f ms (gpu %.2f)%s"), Names[0], Ms[0], Gpu[0], Names[1], Ms[1], Gpu[1], *Parts);
+	};
+	if (ProfVisit % Phases == 0)
+	{
+		// A round done: its own numbers, so drift between rounds shows.
+		double Ms[Phases], Gpu[Phases];
+		for (int32 I = 0; I < Phases; ++I)
+		{
+			Ms[I] = ProfN[Round][I] > 0 ? ProfMs[Round][I] / ProfN[Round][I] : 0.0;
+			Gpu[I] = ProfN[Round][I] > 0 ? ProfGpu[Round][I] / ProfN[Round][I] : 0.0;
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: cost round %d of %d: %s; shares: Niagara water %.2f, scrubbing drops %.2f, coat read-back %.2f ms"),
+			Round + 1, Rounds, *Line(Ms, Gpu), Ms[1] - Ms[2], Ms[1] - Ms[3], Ms[1] - Ms[4]);
+	}
+	if (ProfVisit < Phases * Rounds) return false;
 	ADIPressureWasher::ProfileOff = 0;
+	UDIMudSubsystem::bProfileNoReadBack = false;
+	// Every round's frames together, phase by phase.
 	double Ms[Phases], Gpu[Phases];
 	for (int32 I = 0; I < Phases; ++I)
 	{
-		Ms[I] = ProfN[I] > 0 ? ProfMs[I] / ProfN[I] : 0.0;
-		Gpu[I] = ProfN[I] > 0 ? ProfGpu[I] / ProfN[I] : 0.0;
+		double SM = 0.0, SG = 0.0;
+		int32 SN = 0;
+		for (int32 R = 0; R < Rounds; ++R) { SM += ProfMs[R][I]; SG += ProfGpu[R][I]; SN += ProfN[R][I]; }
+		Ms[I] = SN > 0 ? SM / SN : 0.0;
+		Gpu[I] = SN > 0 ? SG / SN : 0.0;
 	}
-	FString Parts;
-	for (int32 I = 2; I < Phases; ++I)
-		Parts += FString::Printf(TEXT("; %s %.2f ms (gpu %.2f)"), Names[I], Ms[I], Gpu[I]);
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: cost: %s %.2f ms a frame (gpu %.2f); %s %.2f ms (gpu %.2f)%s"), Names[0], Ms[0], Gpu[0], Names[1], Ms[1], Gpu[1], *Parts);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: cost (%d rounds): %s"), Rounds, *Line(Ms, Gpu));
 	// The parts' shares: what each one's absence saves.
 	const double Cost = Ms[1] - Ms[0], GpuCost = Gpu[1] - Gpu[0];
 	const FString Shares = FString::Printf(TEXT("Niagara water %.2f, scrubbing drops %.2f, coat read-back %.2f ms"), Ms[1] - Ms[2], Ms[1] - Ms[3], Ms[1] - Ms[4]);

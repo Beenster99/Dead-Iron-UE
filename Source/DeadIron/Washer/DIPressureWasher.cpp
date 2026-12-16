@@ -647,7 +647,8 @@ void ADIPressureWasher::DrawJet(bool bJet, const FVector& From, const FDIWasherH
 		if (MudAge > 0.25)
 		{
 			MudAge = 0.0;
-			UDIMudSubsystem* Mud = H.Truck.IsValid() ? UDIMudSubsystem::Get(this) : nullptr;
+			// (Not asked while the wash test measures the jet without her coat read back: asking reads it back.)
+			UDIMudSubsystem* Mud = H.Truck.IsValid() && !(ProfileOff & 4) ? UDIMudSubsystem::Get(this) : nullptr;
 			const double T = Mud ? Mud->ThickAt(H.Truck.Get(), H.At, H.Normal) : 0.0;
 			MudThere = FMath::Max(0.0, T);
 			// (The floor under it: the spray falls and runs there.)

@@ -86,6 +86,8 @@ void Spans(int32 Face, const V3& Lo, const V3& Hi, double& SA, double& SB)
 }
 } // namespace
 
+bool UDIMudSubsystem::bProfileNoReadBack = false;
+
 UDIMudSubsystem* UDIMudSubsystem::Get(const UObject* WorldContext)
 {
 	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
@@ -1128,7 +1130,7 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			if (T.Globs + T.Specks) Recent.Add(TPair<double, int32>(Clock, T.Globs + T.Specks));
 		}
 		// Her coat read back while something asks about it (the washer, the checks).
-		if (Clock - M.WatchClock < 3.0 || Clock - M.ScrubClock < 2.0 || M.Read.bPending) ReadBack(M);
+		if (M.Read.bPending || (!bProfileNoReadBack && (Clock - M.WatchClock < 3.0 || Clock - M.ScrubClock < 2.0))) ReadBack(M);
 		if (M.Tile > 0 && M.bHasBox)
 		{
 			PlaceWheels(Truck, M);

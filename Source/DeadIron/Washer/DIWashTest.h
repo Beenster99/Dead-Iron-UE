@@ -65,11 +65,12 @@ private:
 	double JetMostThick = -1.0;
 	double SweepFrames = 0.0, SweepSeconds = 0.0, SlowestFrame = 0.0;   // step 8: how fast it drew
 	// Step 8's start: what the washing costs a frame, part by part (0.17.0, the person: "the fps dropped a lot when
-	// i used it"). Phases: the jet off, all on, then each part off in turn (ADIPressureWasher::ProfileOff).
-	int32 ProfPhase = 0;
+	// i used it"). Phases: the jet off, all on, then each part off in turn (ADIPressureWasher::ProfileOff), visited in
+	// turn 3 rounds over, so the PC's own drift spreads over every phase instead of landing on the last.
+	int32 ProfVisit = 0;
 	double ProfAge = 0.0, ProfSent = 0.0;
-	double ProfMs[5] = {}, ProfGpu[5] = {};
-	int32 ProfN[5] = {};
+	double ProfMs[3][5] = {}, ProfGpu[3][5] = {};
+	int32 ProfN[3][5] = {};
 	FVector ProfAim = FVector::ZeroVector;
 	FString CostFailed;
 	bool Profile(float Dt);
