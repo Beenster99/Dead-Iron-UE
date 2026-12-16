@@ -512,5 +512,24 @@
    "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
   }
  ],
- "floating": []
+ "floating": [
+  {
+   "parts": [
+    "carburettor"
+   ],
+   "why": "stand-in (new vehicles N2a, 14 Dec): the petrol parts engine_parts.py and set_fuel.py put on the Gunner sit on the Ranger's diesel block until N3 models the Gunner's own V8; then they are placed on it and this entry goes"
+  },
+  {
+   "parts": [
+    "reliefValve"
+   ],
+   "why": "stand-in (new vehicles N2a, 14 Dec): the petrol parts engine_parts.py and set_fuel.py put on the Gunner sit on the Ranger's diesel block until N3 models the Gunner's own V8; then they are placed on it and this entry goes"
+  },
+  {
+   "parts": [
+    "distributor"
+   ],
+   "why": "stand-in (new vehicles N2a, 14 Dec): the petrol parts engine_parts.py and set_fuel.py put on the Gunner sit on the Ranger's diesel block until N3 models the Gunner's own V8; then they are placed on it and this entry goes"
+  }
+ ]
 }
