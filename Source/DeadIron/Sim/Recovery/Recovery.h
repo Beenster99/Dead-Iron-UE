@@ -214,6 +214,9 @@ public:
 	bool CarryHook(int Slot, const std::string& Player, const V3& At);
 	bool AttachHook(int Slot, const std::string& Player, const HookRef& To);
 	bool DropHook(int Slot, const std::string& Player);
+	// Put the held hook back on its rest on her bumper, wherever the hand is (the hands have checked the player
+	// stands by it and looks at it: 0.19.0, the person: "click spot for winch return is always hit or miss").
+	bool HomeHook(int Slot, const std::string& Player);
 	bool Reeve(int Slot, const std::string& Player, int Strap);
 	bool TakeKit(int Piece, const std::string& Player, int Hand = 1, int End = 0);
 	// A piece that came from outside the trucks' loadouts (bought from the shop, off a shelf, out of a

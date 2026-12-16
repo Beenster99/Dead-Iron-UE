@@ -128,6 +128,9 @@ public:
 	bool HostTakeHook(APawn* P, ADITruck* T, FString* Why = nullptr, int32 Which = 0);
 	bool HostAttachHook(APawn* P, const FDIHookTarget& To, FString* Why = nullptr);
 	bool HostDropHook(APawn* P);
+	// The held hook back on its rest: the player must stand within RestReach of it.
+	bool HostHomeHook(APawn* P, FString* Why = nullptr);
+	static constexpr float RestReach = 350.f;
 	bool HostReeve(APawn* P, int32 Strap, FString* Why = nullptr);
 	// The control box (+1 wind in, -1 pay out, 0 let go): from her seat, or beside her fairlead.
 	bool HostLever(APawn* P, ADITruck* T, int32 Dir, int32 Which = 0);

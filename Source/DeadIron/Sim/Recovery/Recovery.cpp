@@ -890,6 +890,20 @@ bool RecoveryWorld::DropHook(int Slot, const std::string& Player)
 	return true;
 }
 
+bool RecoveryWorld::HomeHook(int Slot, const std::string& Player)
+{
+	WinchState* w = Winch(Slot);
+	if (!w || w->Hook != EHook::Held || w->Holder != Player) return false;
+	const WinchSpec& W = Trucks[size_t(Slot)]->Spec->Winch;
+	w->Holder.clear();
+	w->Via = -1;
+	w->Hook = EHook::Home;
+	w->HasPos = false;
+	w->Cable = W.MinCable;
+	Events.push_back({ERecoveryEvent::HookOn, HookHome(Slot), 0.5});
+	return true;
+}
+
 bool RecoveryWorld::Reeve(int Slot, const std::string& Player, int Strap)
 {
 	WinchState* w = Winch(Slot);

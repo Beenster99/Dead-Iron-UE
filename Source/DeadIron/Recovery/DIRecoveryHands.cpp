@@ -11,6 +11,7 @@
 
 
 #include "CanvasItem.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -32,6 +33,9 @@ const FName By(TEXT("recovery"));
 // How far along the look a hand reaches for a point (cm), and how wide a point is to the look.
 constexpr float LookReach = 380.f;
 constexpr float LookWidth = 28.f;
+// A held hook's rest: how wide it is to the look (cm), and from how far it's ringed (cm, the player from it).
+constexpr float RestWidth = 50.f;
+constexpr float RestShowFrom = 600.f;
 const EKit Kinds[] = {EKit::Plank, EKit::Shovel, EKit::Strap, EKit::Rope};
 } // namespace DIRecoveryHandsDetail
 using namespace DIRecoveryHandsDetail;
@@ -102,6 +106,7 @@ void UDIRecoveryHands::SetLever(ADITruck* T, int32 InDir, int32 Which)
 void UDIRecoveryHands::Local(float Dt)
 {
 	Prompt.Reset();
+	bRestShown = bRestAimed = false;
 	APlayerController* P = LocalPC();
 	APawn* Pawn = P ? P->GetPawn() : nullptr;
 	if (!Pawn || !UDIRecoverySubsystem::Get(this)) return;
@@ -338,6 +343,20 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	const int32 Carry = Piece && UDIRecoverySubsystem::KindOfItem(Piece->Kind(), CarryKind) ? int32(CarryKind) : -1;
 	const bool bOther = !Held && Carry < 0 && !K->HandsEmpty(); // a tool or another thing: nothing here for them
 	Aim = bOther ? FAim() : LookFor(P, Held != nullptr, Carry);
+	// A held hook's rest on her bumper: ringed while you're near it, and taken over a point near it when you look
+	// at it (her own tow eyes beside it took the click, and the hand had to be within 1.2 m of it: hit or miss).
+	bRestShown = bRestAimed = false;
+	if (Held && IsValid(Held->Truck) && R->HookRest(Held->Truck, RestAt, Held->Which) && FVector::Dist(P->GetActorLocation(), RestAt) < RestShowFrom)
+	{
+		bRestShown = true;
+		const FVector To = RestAt - Eye;
+		const float Along = float(FVector::DotProduct(To, Dir));
+		const float Off = float((To - Dir * Along).Size());
+		const bool bStands = FVector::Dist(P->GetActorLocation(), RestAt) < UDIRecoverySubsystem::RestReach;
+		const bool bHandAt = FVector::Dist(UDIRecoverySubsystem::HandOf(P), RestAt) < 120.f;
+		if (bStands && ((Along > 0.f && Along < LookReach && Off < RestWidth && (Aim.What == EAim::None || Off / RestWidth < Aim.Score)) || (bHandAt && Aim.What == EAim::None)))
+			bRestAimed = true;
+	}
 
 	// The control box: beside any truck's fairlead (her front winch's, or a rear winch's at her tail).
 	ADITruck* Box = nullptr;
@@ -421,7 +440,12 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	if (bClick) K->TakeWorkPress(By);
 	const FString Use = FDIPrompts::Key(EDIKey::Work);
 	FString Why;
-	switch (Aim.What)
+	if (bRestAimed)
+	{
+		Lines.Add(Use + TEXT(": hook back on its rest"));
+		if (bH) ServerHomeHook();
+	}
+	else switch (Aim.What)
 	{
 	case EAim::Hook:
 		Lines.Add(Use + (!Aim.End ? TEXT(": take her hook") : R->SecondAtFront(Aim.Truck) ? TEXT(": take her bumper winch's hook") : TEXT(": take her rear winch's hook")));
@@ -495,9 +519,8 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	default:
 		if (Held)
 		{
-			FVector Rest;
-			const bool bHome = IsValid(Held->Truck) && R->HookRest(Held->Truck, Rest, Held->Which) && FVector::Dist(UDIRecoverySubsystem::HandOf(P), Rest) < 120.f;
-			Lines.Add(Use + (bHome ? TEXT(": hook back on its rest") : TEXT(": put the hook down   ·   1: let go")));
+			// (Back on its rest is the ring's: bRestAimed, above.)
+			Lines.Add(Use + (bRestShown ? TEXT(": put the hook down (look at the orange ring to put it back)   ·   1: let go") : TEXT(": put the hook down   ·   1: let go")));
 			if (bH) ServerDropHook();
 		}
 		break;
@@ -528,6 +551,28 @@ void UDIRecoveryHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 		Canvas->SetDrawColor(C);
 		Canvas->DrawText(Font, L, X, Y);
 	};
+	// A held hook's rest: an orange ring round it, RestWidth across where it is, bold while you look at it.
+	if (bRestShown)
+	{
+		const FVector C = Canvas->Project(RestAt);
+		const FVector Cam = P->PlayerCameraManager ? P->PlayerCameraManager->GetCameraLocation() : Eye;
+		const FVector Side = FVector::CrossProduct((RestAt - Cam).GetSafeNormal(), FVector::UpVector).GetSafeNormal();
+		const FVector E = Canvas->Project(RestAt + (Side.IsNearlyZero() ? FVector::RightVector : Side) * RestWidth);
+		if (C.Z > 0.0 && E.Z > 0.0)
+		{
+			const float Rad = FMath::Max(14.f, float(FVector2D(E.X - C.X, E.Y - C.Y).Size()));
+			const FLinearColor Col = bRestAimed ? FLinearColor(1.f, 0.42f, 0.03f) : FLinearColor(1.f, 0.42f, 0.03f, 0.55f);
+			const float Thick = bRestAimed ? 4.f : 2.f;
+			constexpr int32 N = 32;
+			for (int32 I = 0; I < N; ++I)
+			{
+				const float A0 = 2.f * PI * I / N, A1 = 2.f * PI * (I + 1) / N;
+				Canvas->K2_DrawLine(FVector2D(C.X + Rad * FMath::Cos(A0), C.Y + Rad * FMath::Sin(A0)), FVector2D(C.X + Rad * FMath::Cos(A1), C.Y + Rad * FMath::Sin(A1)), Thick, Col);
+			}
+			// (A dot at its middle: where the hook hangs.)
+			Canvas->K2_DrawLine(FVector2D(C.X - 3.f, C.Y), FVector2D(C.X + 3.f, C.Y), 6.f, Col);
+		}
+	}
 	// In a seat: the winch's line, in the band of prompts at the bottom (UI/DIPrompts.h).
 	if (Cast<ADITruck>(P->GetPawn()) && !Prompt.IsEmpty()) FDIPrompts::Add(Prompt);
 	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
@@ -576,6 +621,13 @@ void UDIRecoveryHands::ServerAttachHook_Implementation(const FDIHookTarget& To)
 void UDIRecoveryHands::ServerDropHook_Implementation()
 {
 	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this)) R->HostDropHook(HostPawn());
+}
+
+void UDIRecoveryHands::ServerHomeHook_Implementation()
+{
+	FString Why;
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
+		if (!R->HostHomeHook(HostPawn(), &Why)) Tell(&Why);
 }
 
 void UDIRecoveryHands::ServerReeve_Implementation(int32 Strap)
