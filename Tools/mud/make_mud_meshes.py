@@ -152,6 +152,42 @@ def main():
             # (Its foot pressed flat on what it sits on.)
             pts.append((q[0], q[1], max(q[2], -12.0)))
         write("clump%d.obj" % i, pts, f, "a lump of packed mud, shape %d" % i)
+    # The mud caked on her arches and flaps (Mud/DIMudClumps::DrawArches): flat pats of a layer, not lumps (the person,
+    # 16 Dec 2026: "when they make impact with a surface they become a thick layer which grows in thickness the more mud
+    # is thrown at it"; round 38's torn clumps read as stones stuck on the flap). 100 cm across, its foot flat at
+    # z -50, its face slumped up to z +50 in the middle and thinning to a ragged, rolled edge, low swells over it, so
+    # neighbouring pats run together into one coat.
+    for i in range(3):
+        rings, segs = 9, 48
+        ph = 0.9 + 1.7 * i
+        v, f = [(0.0, 0.0, 50.0 + 3.0 * math.sin(ph))], []
+        for a in range(rings):
+            u = (a + 1) / rings
+            for b in range(segs):
+                t = 2.0 * math.pi * b / segs
+                edge = 1.0 + 0.13 * math.sin(3.0 * t + ph) + 0.07 * math.sin(7.0 * t + 2.0 * ph) + 0.04 * math.sin(13.0 * t + ph)
+                rr = 50.0 * edge * u
+                h = (1.0 - u ** 2.2) ** 0.55
+                sw = 1.0 + 0.10 * math.sin(4.0 * t + 5.0 * u + ph) + 0.06 * math.sin(9.0 * t - 7.0 * u)
+                v.append((rr * math.cos(t), rr * math.sin(t), -50.0 + 100.0 * h * sw if a < rings - 1 else -50.0))
+        for b in range(segs):
+            b2 = (b + 1) % segs
+            f.append((0, 1 + b, 1 + b2))
+        for a in range(rings - 1):
+            for b in range(segs):
+                b2 = (b + 1) % segs
+                i0, i1 = 1 + a * segs + b, 1 + a * segs + b2
+                j0, j1 = i0 + segs, i1 + segs
+                f.append((i0, j0, j1))
+                f.append((i0, j1, i1))
+        # (its foot: a flat fan under the rim, looking down)
+        foot = len(v)
+        v.append((0.0, 0.0, -50.0))
+        rim = 1 + (rings - 1) * segs
+        for b in range(segs):
+            b2 = (b + 1) % segs
+            f.append((foot, rim + b2, rim + b))
+        write("pat%d.obj" % i, v, f, "a pat of mud caked on a face, shape %d" % i)
     # The mud packed round a tyre's tread (Mud/DIMudClumps::Tread): one smooth band, not lumps (the person, 16 Dec 2026:
     # "the tyre tread gaps would fill with mud not globs ... slowly filling with layers of mud to the point where the
     # tyre starts to resemble a slick tyre"). A hoop round the X axis, 100 cm across and 100 cm wide, its shoulders

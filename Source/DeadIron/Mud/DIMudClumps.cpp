@@ -12,6 +12,7 @@ namespace
 // Tools/ue_build_mud.py: packed, torn lumps, about 100 cm across (the flight globs, rounded, read as river stones;
 // they stand in if the clumps aren't built).
 const TCHAR* LumpPaths[3] = {TEXT("/Game/Mud/SM_MudClump0.SM_MudClump0"), TEXT("/Game/Mud/SM_MudClump1.SM_MudClump1"), TEXT("/Game/Mud/SM_MudClump2.SM_MudClump2")};
+const TCHAR* PatPaths[3] = {TEXT("/Game/Mud/SM_MudPat0.SM_MudPat0"), TEXT("/Game/Mud/SM_MudPat1.SM_MudPat1"), TEXT("/Game/Mud/SM_MudPat2.SM_MudPat2")};
 const TCHAR* GlobPaths[3] = {TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"), TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2")};
 
 DeadIronSim::V3 ToV3(const FVector& V) { return DeadIronSim::V3(V.X, V.Y, V.Z); }
@@ -53,6 +54,7 @@ void FDIMudClumps::Start()
 		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, LumpPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!M) M = LoadObject<UStaticMesh>(nullptr, GlobPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet);
 		Meshes[I].Reset(M);
+		Pats[I].Reset(LoadObject<UStaticMesh>(nullptr, PatPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet));
 	}
 	Band.Reset(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Mud/SM_MudBand.SM_MudBand"), nullptr, LOAD_NoWarn | LOAD_Quiet));
 	LumpLook.Reset(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mud/M_MudLump.M_MudLump"), nullptr, LOAD_NoWarn | LOAD_Quiet));
@@ -178,7 +180,8 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		UInstancedStaticMeshComponent* C = L.Arch[I].Get();
 		if (!C && Each[I].Num() > 0)
 		{
-			C = NewLumps(T, Meshes[I].Get(), LumpLook.Get(), TEXT("MudArchLumps"));
+			// (Flat pats of a layer; round 38's torn clumps read as stones stuck on the flap.)
+			C = NewLumps(T, Pats[I].IsValid() ? Pats[I].Get() : Meshes[I].Get(), LumpLook.Get(), TEXT("MudArchLumps"));
 			C->SetupAttachment(Root);
 			C->SetUsingAbsoluteScale(true);
 			C->RegisterComponent();
@@ -245,12 +248,15 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			// (Only a tyre's own: a mesh much off her spec's size is something else, keep the spec.)
 			if (Rad > 0.7 * Size.X && Rad < 1.4 * Size.X)
 			{
-				// (Round across from the mesh's middle, but along the axle at her hub and as wide as her spec's tyre:
-				// a wheel mesh's bounds take in its drum and hub inboard of the tyre, and rounds 31-32 laid a string of
-				// beads past the tyre's inner shoulder.)
+				// (Round across from the mesh's middle; along the axle, in from the mesh's outer face by half her spec's
+				// tyre: a wheel mesh's bounds take in its drum and hub inboard of the tyre (rounds 31-32 laid a string
+				// of beads past the tyre's inner shoulder), and her hub isn't always the tyre's middle (round 38: the
+				// Gunner's band stood out past its inner wall).)
 				const FVector Mid = MT.TransformPosition(Local.Origin);
 				Size = FVector2D(Rad, Size.Y);
-				Centre = Mid + Axle * FVector::DotProduct(Wheel.Hub - Mid, Axle);
+				const FVector Out = FVector::DotProduct(Mid - Truck->GetActorLocation(), Axle) >= 0.0 ? Axle : -Axle;
+				const double HalfAlong = FMath::Abs(FVector::DotProduct(MT.TransformVectorNoScale(FVector(Ax == 0 ? 1.0 : 0.0, Ax == 1 ? 1.0 : 0.0, Ax == 2 ? 1.0 : 0.0)), Axle)) * Half[Ax];
+				Centre = 2.0 * HalfAlong > Size.Y ? Mid + Out * (HalfAlong - 0.5 * Size.Y) : Mid;
 			}
 		}
 		L.TreadSize[I] = Size;
