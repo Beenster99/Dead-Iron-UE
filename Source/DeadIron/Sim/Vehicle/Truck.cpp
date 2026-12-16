@@ -982,7 +982,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		C->A[3] = 0.5, C->A[4] = 0.5, C->A[5] = -0.5, C->A[6] = -0.5;
 	}
 	// The differential lock: the two wheels of each rear axle turn together (and the front's, on a kind whose lock is both).
-	if (!Tracked && t.DiffLock)
+	// (Gunner N2b: or its lock stuck in, whatever the switch says.)
+	if (!Tracked && RunningGear::DiffLockIn(t))
 	{
 		for (int i = T.DiffLockFront ? 0 : 2; i < N; i += 2)
 		{

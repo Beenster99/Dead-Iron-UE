@@ -39,6 +39,17 @@ started from it passes every check the existing ones do.
    numbers from its workbook; the block itself stays the donor's until N3 models it): Data/Fix/works.json, drains, filler necks, oil leaks, engine_parts.json, Pipes.cpp,
    the fault model and chart (Tools/diagnosis/engine_chart.py), sound layered over the start sounds. Tell
    the V3 thread before touching EngineFaults.inl, EngineParts or DIEngineAudio.
+   **Its own faults (N2b, the Gunner):** the workbook's faults the game didn't have are added as the V3
+   pilot's were, dealt by name only (`bEstate` false) so no other truck is found with them; its wreck deals
+   them in N5. Each is a quantity on a part with a sim effect, a board check that can be done in the game
+   (an observer, a Recorder way and aim or drive test) and a help page. The Gunner's: `deadTankPump`
+   (fuelPump "dead", check `fuel-pump-listen`), `splitDiaphragm` (carburettor "diaphragm", `carb-piston`),
+   `wornCamFollowers` (engine "followers", `listen-top` answers "clatter"), `blowingManifold` (cylinderHead
+   "manifold", `manifold-look`; `ManifoldBlow()` is there for its sound) and `stuckDiffLock` (axle1 "lock",
+   `RunningGear::DiffLockIn`, drive test `lock-turn` in running.json). Engine faults: run engine_chart.py
+   twice, then Tools/fix/engine_diagnosis.py and Tools/diagnosis/make_help.py. Running gear faults: hand-edit
+   running.json, GearDiagnosis.inl and its help topic; a gear diagnosis's Order must be unique (engine
+   faults own 26-129).
 4. **N3.** Body and cab in Blender (`Tools/vehicles/rebuild/blender/lr101.py`, kit_vehicle.py), interior,
    seats, cab controls, lights, CB, mirrors, wipers, damage outline, exhaust; rebuild checks on the PC.
 5. **N4.** Data/Sim/Vehicles/lr101.json on Chaos, water (swimming for the Stalwart style one), recovery.

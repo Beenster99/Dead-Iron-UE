@@ -164,6 +164,17 @@ std::string RangeSelect(const Bench& B0)
 	return RG::RangeIn(B.T) == 0 && RG::FrontDriveIn(B.T) ? "engages" : "stops-short";
 }
 
+// (Gunner, N2b) Running, the diff lock switch off: a slow full-lock circle on firm ground. Do her rear wheels
+// turn freely (an open diff lets the outer one run faster), or scrub and hop (locked together)?
+std::string LockTurn(const Bench& B0)
+{
+	if (!B0.Spec->HasSlot("halfShafts") || B0.Spec->Tracked) return "";
+	Bench B = B0;
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
+	B.T.DiffLock = false;
+	return RG::DiffLockIn(B.T) ? "scrubs" : "free";
+}
+
 // Her rear jacked clear, running in first: do her rear wheels turn?
 std::string RearJacked(const Bench& B0)
 {
@@ -395,6 +406,7 @@ void AddRunningObservers(ObserverTable& T)
 	T.Add("overrun", &Overrun);
 	T.Add("range-select", &RangeSelect);
 	T.Add("rear-jacked", &RearJacked);
+	T.Add("lock-turn", &LockTurn);
 	T.Add("clutch-listen", &ClutchListen);
 	T.Add("gearbox-level", &GearboxLevel);
 	T.Add("axle-level", &AxleLevel);

@@ -120,6 +120,12 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L)
 		{"Look at the inside of each rear wheel: one backplate and tyre wall is wet with oil, and it drips there.",
 			"Order a new half shaft (it comes with its seal) and, if the shoes are wet, new brake shoes for that wheel.",
 			"Wheel off, drum off, the old half shaft out and the new one in, new shoes if they're oily, drum and wheel back, then top the axle up with gear oil."}});
+	// (The Morvern Gunner's, Docs/NewVehicles.md N2b. Order 130: past every engine fault's place, 26-129.)
+	L.push_back({"stuckDiffLock", "Diff lock stuck in", "diagnose-axles", 130,
+		"She scrubs and hops round tight turns on firm ground, the steering fights back, and her rear tyres wear fast, though the diff lock switch is off.",
+		"Her rear diff lock is stuck in: its spring no longer frees the two rear wheels.",
+		{"Running, the diff lock switch off: drive her slowly round on full lock on firm ground. The rear wheels scrub and hop.",
+			"Order a new rear axle from the parts book and fit it with the jack under the axle. Until then, keep her on soft ground and take bends wide."}});
 	// ---- brakes ----
 	L.push_back({"wornShoes", "Worn brake shoes", "diagnose-brakes", 90,
 		"Weak brakes, and a grinding as she stops.",

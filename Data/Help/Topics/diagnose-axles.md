@@ -3,7 +3,7 @@ id: diagnose-axles
 title: Axles, shafts and wheel bearings
 section: Diagnosing faults
 order: 43
-keywords: axle, axles, axle oil, filler plug, whine, rumble, wheel bearing, bearing, hub, hot hub, rock the wheel, spin the wheel, universal joint, joint, UJ, clunk, propeller shaft, prop shaft, vibration, half shaft, broken half shaft, half shaft seal, oil seal, oil inside the wheel
+keywords: axle, axles, axle oil, filler plug, whine, rumble, wheel bearing, bearing, hub, hot hub, rock the wheel, spin the wheel, universal joint, joint, UJ, clunk, propeller shaft, prop shaft, vibration, half shaft, broken half shaft, half shaft seal, oil seal, oil inside the wheel, diff lock, stuck diff lock, scrubs, hops, tyre scrub
 covers: Docs/RunningGear.md
 ---
 Noises that follow its road speed, not its revs, come from the axles, shafts and wheel bearings. Jack a wheel off the ground to rock it and spin it, and feel the hubs after a run. Its axles' oil is checked at each axle's filler plug.
@@ -75,3 +75,13 @@ Noises that follow its road speed, not its revs, come from the axles, shafts and
 3. Wheel off, drum off, the old half shaft out and the new one in, new shoes if they're oily, drum and wheel back, then top the axle up with gear oil.
 
 See also [[diagnose]] and [[diagnose-running-gear]].
+
+## Diff lock stuck in
+
+**What it does:** It scrubs and hops round tight turns on firm ground, the steering fights back, and its rear tyres wear fast, though the diff lock switch is off.
+
+**What it is:** Its rear diff lock is stuck in: its spring no longer frees the two rear wheels.
+
+**Find it and fix it**
+1. Running, the diff lock switch off: drive it slowly round on full lock on firm ground. The rear wheels scrub and hop.
+2. Order a new rear axle from the parts book and fit it with the jack under the axle. Until then, keep it on soft ground and take bends wide.

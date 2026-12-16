@@ -176,6 +176,24 @@ void AddEngineFaults(std::vector<FaultDef>& L)
 		"The screen on her oil pump's pickup is sludged up: the oil pressure is low hot and falls further revved, though her oil looks clean. Sump off, the screen cleaned.", false, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("sump", "pickup", 0.85 + 0.15 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("sump") ? 0.0 : T.FaultIn("sump", "pickup"); }});
+	// ---- the Morvern Gunner's (Docs/NewVehicles.md N2b): its research workbook's faults the game didn't have.
+	// Dealt only by name (bEstate false), as the V3 pilot's are: its wreck deals them (N5). ----
+	L.push_back({"deadTankPump", ESystem::Fuel, "fuelPump", 2,
+		"Her electric fuel pump has stopped: no tick from it with the ignition on, nothing comes at a cracked pipe, and she cranks and never fires. A new fuel pump.", false, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("fuelPump", "dead", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("fuelPump") ? 0.0 : T.FaultIn("fuelPump", "dead"); }});
+	L.push_back({"splitDiaphragm", ESystem::Fuel, "carburettor", 2,
+		"The rubber diaphragm on her carburettor's piston is split: the piston no longer lifts with her revs, so she ticks over and pulls away but has no power opened up. A new carburettor.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("carburettor", "diaphragm", 0.85 + 0.15 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("carburettor") ? 0.0 : T.FaultIn("carburettor", "diaphragm"); }});
+	L.push_back({"wornCamFollowers", ESystem::Engine, "engine", 4,
+		"Her cam followers are worn: every valve lifts short, so there is a light clatter from the top, warm or cold, and she has little power revved. A new engine.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("engine", "followers", 0.8 + 0.2 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("engine") ? 0.0 : T.FaultIn("engine", "followers"); }});
+	L.push_back({"blowingManifold", ESystem::Engine, "cylinderHead", 2,
+		"Her exhaust manifold blows at the head: a chuffing tick from the engine bay with each beat, loudest cold, and black soot round the joint. A new cylinder head (the manifold and its gasket come on it).", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("cylinderHead", "manifold", 0.8 + 0.2 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("cylinderHead") ? 0.0 : T.FaultIn("cylinderHead", "manifold"); }});
 }
 
 // The conditions that deal them, one each (asked for by name: the parts book's "Won't run" deals a fault to

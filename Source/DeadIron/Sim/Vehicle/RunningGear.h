@@ -19,6 +19,7 @@
 //   joint<n>            the universal joint at the axle end of shaft<n>: "worn" (a clunk as the drive takes up)
 //   hub<i>              wheel i's bearing: "worn" (a rumble with road speed, a hot hub, a little drag)
 //   axle<k> (exists)    "low": gear oil missing from that axle's case
+//   axle1: "lock"       (Gunner, N2b) her rear diff lock stuck in: both rear wheels turn together, switch or no
 //   halfShaft<i>        a driven wheel's half shaft: "broken" (that axle drives nothing on an open diff),
 //                       "seal" (its oil seal leaks: gear oil out of the axle onto that wheel's shoes)
 //   drum<i>             wheel i's brake drum (no fault of its own: the shoes and bearing are behind it)
@@ -113,6 +114,9 @@ double BearingDrag(const VehicleSpec& T, const TruckState& t, int Wheel);
 // transfer box in this model): the range and front drive levers stop short, so low range and the front drive
 // never go in. RangeIn and FrontDriveIn are what she actually has as her levers ask (Truck.cpp).
 bool LinkageBent(const TruckState& t);
+// (Gunner, Docs/NewVehicles.md N2b) Whether her rear diff is locked: the cab's switch, or its lock stuck in
+// ("lock" on her rear axle, axle1), whatever the switch says. Truck.cpp couples the wheels by this.
+bool DiffLockIn(const TruckState& t);
 int RangeIn(const TruckState& t);
 bool FrontDriveIn(const TruckState& t);
 // (V3 M7) A propeller shaft bent out of true ("bent" on shaft0 / shaft1): it whirls, shaking her harder the
