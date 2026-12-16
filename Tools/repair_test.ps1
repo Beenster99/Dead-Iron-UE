@@ -1,7 +1,7 @@
 # Dent and bend repair's check (Repair/DIRepairTest.h, Docs/Repair.md): the packaged game (or the editor
 # as a game) on each built map, then what a player does with the real keys: a Ranger ordered at the
 # noticeboard; the body hammer clicked in time at her dented left door until every dent is out; the
-# portable ram pumped under her front axle until her track rod is straight and her steering's pull gone;
+# jack held under her front axle until her track rod is straight and her steering's pull gone;
 # her winch hooked on a post and wound in until her bent bumper is straight; a bent grille pumped straight
 # in the shed's bench press; 60 fps or better while tapping. Each run logs "DI TEST PASS/FAILED repair:..."
 # lines, with what the on-screen prompts said. Exit code 0 only if every map passed.

@@ -56,6 +56,9 @@ public:
 	// Her computed pipes are playing over these (TruckSound/DITruckSound): the recordings then lie under them,
 	// quieter (Dead Iron's "blend", config.audio.engine.pipes.loops and .roar), and fade above their top speed.
 	void SetPiped(bool bOn) { bPiped = bOn; }
+	// A listening rod held on her by this machine's player (TruckSound/DITruckSound, Sim/TruckSound/Listen.h): her
+	// whole recorded engine at Gain, and dulled to Tone Hz (0: as she is). 1 and 0 when nobody listens.
+	void SetListen(float Gain, float Tone) { ListenGain = Gain, ListenTone = Tone; }
 	// A petrol engine (the Scout) runs on her own petrol loops (Data/Sounds/Petrol, the soundscape's), where they are
 	// imported; her starter, its clunk and the load layer stay the recorded ones every truck has. Changing it (a
 	// diesel conversion) swaps the loops at the next frame.
@@ -110,6 +113,8 @@ private:
 	// The running loops in use (the diesel's four, or the petrol's three) and how many.
 	const FLoop* LoopSet = Loops;
 	int32 NumLoops = 4;
+	float ListenGain = 1.f, ListenTone = 0.f;
+	bool bVoiceMuffled = false;
 	bool bPetrol = false;
 	// The V3 pilot's loops: wanted, and in use (all imported).
 	bool bV3 = false;

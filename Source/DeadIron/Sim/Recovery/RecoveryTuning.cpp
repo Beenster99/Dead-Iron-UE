@@ -2,6 +2,8 @@
 
 #include "Vehicle/SimJson.h"
 
+#include <algorithm>
+
 namespace DeadIronSim
 {
 namespace RecoveryTuningDetail
@@ -95,6 +97,16 @@ bool KitTuning::Given(const std::string& Piece) const
 	return true;
 }
 
+int KitTuning::StartWith(const std::string& Kind, const std::string& Piece) const
+{
+	const auto& Counts = KitOf(Kind);
+	const auto It = Counts.find(Piece);
+	int N = It == Counts.end() || !Given(Piece) ? 0 : It->second;
+	if (DropNotGiven)
+		if (const auto E = EveryTruck.find(Piece); E != EveryTruck.end()) N = std::max(N, E->second);
+	return N;
+}
+
 bool KitTuning::FromJson(const Json& J, std::string* Error)
 {
 	if (!J.IsObject())
@@ -135,6 +147,9 @@ bool KitTuning::FromJson(const Json& J, std::string* Error)
 	if (const Json* N = J.Get("notGiven"); N && N->IsArray())
 		for (const Json& V : N->A)
 			if (V.T == Json::Type::String) NotGiven.push_back(V.S);
+	EveryTruck.clear();
+	if (const Json* E = J.Get("everyTruck"))
+		for (const auto& KV : E->O) EveryTruck[KV.first] = int(KV.second.N);
 	Loadout.clear();
 	if (const Json* L = J.Get("loadout"))
 		for (const auto& Kind : L->O)

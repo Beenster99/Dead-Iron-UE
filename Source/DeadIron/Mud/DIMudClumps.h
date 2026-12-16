@@ -18,6 +18,7 @@
 
 class ADITruck;
 class UInstancedStaticMeshComponent;
+class UProceduralMeshComponent;
 class UMaterialInterface;
 class UStaticMesh;
 struct FDIDrawnWheel;
@@ -56,6 +57,7 @@ private:
 	{
 		TWeakObjectPtr<ADITruck> Truck;
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Arch[3];
+		TMap<int32, TWeakObjectPtr<UProceduralMeshComponent>> Bands; // each wheel's arch's packed mud (by wheel, 1 on)
 		TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Treads; // a wheel each
 		TArray<double> TreadPacked;                                    // as last drawn (-1 never)
 		TArray<int32> TreadShown;                                      // lumps shown
@@ -73,5 +75,6 @@ private:
 	TMap<uint64, FTruckLumps> Trucks;
 	double DrawClock = 0.0;
 	int32 Strikes = 0;
-	int32 CabSkipped = 0, RoofStrikes = 0, OffParts = 0; // (for the log: strikes kept out of her cab, struck above her hubs, pats on no part)
+	TArray<FString> LastBandFill; // (for the log: each arch band as last drawn)
+	int32 CabSkipped = 0, RoofStrikes = 0, OffParts = 0, OffSweep = 0; // (for the log: strikes kept out of her cab, struck above her hubs, pats on no part, pats down the arch's sides)
 };

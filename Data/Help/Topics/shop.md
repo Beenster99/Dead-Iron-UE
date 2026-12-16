@@ -28,7 +28,7 @@ The book opens at its **contents** page: a chapter for each vehicle, with its se
 | **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition it comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse it is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
-| **Consumables** | Diesel, water, engine oil, charged batteries, steel plates for welding ([[welding]]), the seals that mend oil leaks (copper washer, gaskets, head gasket set: [[diagnose-oil-leaks]]), and what the sprayers use up: primer, a tin of each colour, lacquers and engine enamels |
+| **Consumables** | Diesel, engine oil, charged batteries, steel plates for welding ([[welding]]), the head gasket set that mends a leaking head ([[diagnose-oil-leaks]]; washers and the other gaskets never run out), and what the spray gun uses up: a tin of each colour, lacquers and engine enamels. Water is free from the shed's tap, and primer never runs out |
 
 The left page is the printed parts list: part number, description, weight and price, a section under each heading. **Next page** and **Previous page** at its foot turn it, as do **Page Down** and **Page Up** or the pad's shoulder buttons.
 
@@ -70,7 +70,7 @@ Every part comes three ways. Pick one under **Comes** on its page.
 | **Reconditioned** | Under half | Sound and a little aged. Paint goes straight on |
 | **Used** | A quarter | From Mr Hughes's yard: rusty, and a panel may be rusted through or bent |
 
-- The page says what is wrong with a used part **before** you buy it, and what puts each thing right: blasting and paint ([[blast-and-paint]]), body filler ([[rust-and-dents]]), the press or the ram ([[dent-and-bend-repair]])
+- The page says what is wrong with a used part **before** you buy it, and what puts each thing right: blasting and paint ([[blast-and-paint]]), body filler ([[rust-and-dents]]), the press or the jack ([[dent-and-bend-repair]])
 - Second-hand parts come and go. Each button says how many there are **today**, or **none today**. A day is half an hour of play
 - Now and then the makers are out of a new part for a day. It is back the next day
 - Kit and supplies only come new
@@ -80,7 +80,7 @@ shows which.
 
 ## Ordering
 
-1. **Add to the order** puts the picked thing on the order slip at the bottom. Press it again for another
+1. **Add to the order** puts the picked thing on the order slip down the right-hand side. Press it again for another
 2. **One fewer** takes one off the slip
 3. **Telephone the order** sends it. You hear the old telephone in your ear: the handset's click, the ringing tone twice, and the other end picking up. The team's purse pays, and everything is in the shed at once
 
@@ -92,17 +92,17 @@ Diesel comes as a full jerry can, batteries as a charged pair.
 
 If the purse cannot cover the slip, the book says how much it comes to and how much the purse has.
 
-## Primer and paint
+## Paint
 
-The primer gun and the spray gun use up what is on the shed's shelf of supplies
-([[blast-and-paint]]). The whole team shares it. The sandblaster's grit is endless, so it isn't sold.
+The spray gun uses up what is on the shed's shelf of supplies
+([[blast-and-paint]]). The whole team shares it. The sandblaster's grit and the primer gun's primer are endless, so they aren't sold.
 
-- A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
+- A **2.5 litre tin** of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
 - A tin of a colour does any finish of that colour: gloss, matte, metallic, chrome or patina
 - What you order goes straight on the shelf, not on the delivery spot, and cannot be sent back
-- The **supplies shelves**, the rack beside the delivery shelves, show what there is: a tin of primer, spray cans for the colours and a tin for the top coats stand there while the shelf has any of each
+- The **supplies shelves**, the rack beside the delivery shelves, show what there is: the tin of primer always stands there, and spray cans for the colours and a tin for the top coats stand there while the shelf has any of each
 - The book's page for each one says **On the shelf now**, and the tool in your hand shows it too
-- A new game starts with nothing on the shelf. Primer and paint you buy
+- A new game starts with no paint on the shelf. Paint you buy
 
 A bigger part takes more. If the shelf has too little for the part you point at, the tool says what is
 short and will not start: order more here.

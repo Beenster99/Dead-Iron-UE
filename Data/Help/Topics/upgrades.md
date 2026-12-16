@@ -38,7 +38,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Store shed** | £900 | A walk-in timber shed in the yard by the west wall: the planks, the strap, the rope and the shovel are laid in there instead, ready to load on a truck |
 | **Test plate shed** | £250 | A little steel shed on the west wall outside with a bench: a steel plate to try the welder on, and a rusty scrap wing to try the blaster, primer and paint on. Take them and others are laid |
 | **Oil drum** | £140 | One drum of engine oil on the back wall, a can of oil always to hand on it |
-| **Roof gutters and water butt** | £120 | A gutter on the roof's front edge and a downpipe to a water butt against the west wall, round the corner from the front; a can of water always under its tap |
+| **Roof gutters and water butt** | Free | Every shed has it from the start: a gutter on the roof's front edge and a downpipe to a water butt against the west wall, round the corner from the front; a can of water always under its tap, so water is never bought |
 | **Diesel bund and hand pump** | £450 | A bunded diesel tank outside under the east eaves; a full jerry can always stands on the ground beside it. Push the bund wherever you like ([[carrying]]) |
 | **Petrol bund** | £450 | A red bunded petrol locker by the diesel, a full can of petrol always beside it |
 | **Timber stack** | £100 | Planks and blocks stacked outside against the west wall, a plank always to hand on it. Planks stack: put one down on another and it lies on top |

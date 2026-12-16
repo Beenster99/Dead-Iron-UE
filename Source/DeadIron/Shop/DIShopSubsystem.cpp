@@ -532,7 +532,12 @@ void UDIShopSubsystem::ShowStock()
 		bool bShow = false;
 		// (A tag's letters may come back in another case: classes are lower case, compared so.)
 		for (const FName& T : A->Tags)
-			if (T.ToString().StartsWith(StockTagStart, ESearchCase::IgnoreCase)) bShow = bShow || OnShelf.HaveOf(U8(T.ToString().Mid(Start).ToLower())) > 0.001;
+			if (T.ToString().StartsWith(StockTagStart, ESearchCase::IgnoreCase))
+			{
+				// (Primer is endless, the person 2026-12-16: its tin always stands there.)
+				const FString Class = T.ToString().Mid(Start).ToLower();
+				bShow = bShow || Class == TEXT("primer") || OnShelf.HaveOf(U8(Class)) > 0.001;
+			}
 		A->SetActorHiddenInGame(!bShow);
 		A->SetActorEnableCollision(bShow);
 	}

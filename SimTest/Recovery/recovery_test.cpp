@@ -351,16 +351,25 @@ void Rules(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const Jso
 	const int b = W.AddTruck(&B, &Sim, &Rec, true);
 	SIMTEST_CHECK(W.Kit.size() == 14, "each Ranger carries 4 planks, a shovel, a strap and a rope");
 	{
-		// In the game no truck starts with planks, a shovel, a kinetic rope or a tree strap (kit.json notGiven; the person,
-		// 2026-12-01, 12-02 and 12-15: every recovery piece is bought and loaded for each job).
+		// In the game no truck starts with planks or a shovel (kit.json notGiven; the person, 2026-12-01 and 12-02: bought
+		// and loaded for each job), but every truck has one tree strap and one kinetic rope free (kit.json everyTruck; the
+		// person, 2026-12-16: "too much friction to keep buying them").
 		KitTuning Game = Kit;
 		Game.DropNotGiven = true;
 		RecoveryWorld G(Game, Ground);
 		TruckState C = Sim.NewTruck("truck-3", 0, 40, 0, Ground);
 		G.AddTruck(&C, &Sim, &Rec, true);
-		bool bNone = true;
-		for (const KitPiece& P : G.Kit) bNone = bNone && P.Kind != EKit::Plank && P.Kind != EKit::Shovel && P.Kind != EKit::Rope && P.Kind != EKit::Strap;
-		SIMTEST_CHECK(bNone && G.Kit.empty(), "in the game a Ranger starts with no planks, no shovel, no kinetic rope and no tree strap");
+		int Planks = 0, Shovels = 0, Ropes = 0, Straps = 0;
+		for (const KitPiece& P : G.Kit)
+			Planks += P.Kind == EKit::Plank, Shovels += P.Kind == EKit::Shovel, Ropes += P.Kind == EKit::Rope, Straps += P.Kind == EKit::Strap;
+		SIMTEST_CHECK(Planks == 0 && Shovels == 0 && Ropes == 1 && Straps == 1 && G.Kit.size() == 2,
+			"in the game a Ranger starts with no planks and no shovel, but one tree strap and one kinetic rope");
+		// A kind whose Dead Iron loadout has none (the Scout has no strap) still gets one of each in the game.
+		KitTuning None = Game;
+		None.Loadout["ranger"]["strap"] = 0;
+		None.Loadout["ranger"]["rope"] = 0;
+		SIMTEST_CHECK(None.StartWith("ranger", "strap") == 1 && None.StartWith("ranger", "rope") == 1 && None.StartWith("ranger", "plank") == 0,
+			"a kind whose own loadout has no strap or rope still starts with one of each");
 	}
 	// The hook: taken, too far from what it is put on, then on; never on her own tow hook.
 	SIMTEST_CHECK(W.TakeHook(a, "p1"), "the hook is taken off her bumper");

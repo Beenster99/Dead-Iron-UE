@@ -39,6 +39,14 @@ struct FFaultNoise
 	}
 };
 
+// How much louder each fault's noise is to whoever listens close (the listening rod, Sim/TruckSound/Listen.h): 1 as it
+// is heard in the air. Applied on top of how present the fault is, so a fault she hasn't stays silent however close.
+struct FFaultFocus
+{
+	double Knock = 1, Tap = 1, Whine = 1, Slip = 1, Hiss = 1, Puff = 1;
+	double Nail = 1, Gasket = 1, Spark = 1, Lean = 1, Rich = 1;
+};
+
 // The recorded hints (Data/Sounds/Faults), mono, at their own rate. Empty ones are simply not heard.
 struct FFaultGrains
 {
@@ -57,6 +65,8 @@ public:
 	void SetGrains(const FFaultGrains* InGrains) { Grains = InGrains; }
 	// Each frame: the faults' noises, her revs, the rack (0..1), whether she runs (turning on her own), her coolant (C).
 	void Set(const FFaultNoise& N, double Rpm, double Fuel, bool bRunning, double Temp, double Dt, int Cylinders = 6);
+	// Who listens close: each noise's gain (all 1 when nobody does).
+	void SetFocus(const FFaultFocus& F) { Focus = F; }
 	// A firing she has just missed (the engine model's, as her pipes hear it): what a real engine may add to it.
 	void Missed();
 	// N mono samples ADDED to Out (nothing at all added while every layer is silent).
@@ -91,6 +101,7 @@ private:
 	int Cyl = 6, Firing = 0, PopIn = 0;
 	double BurbleG = 0, BurblePos = 0, PopRest = 0;
 	FFaultNoise Want;
+	FFaultFocus Focus;
 	double Rpm = 0, Fuel = 0, Temp = 20, RpmWas = 0, Rising = 0;
 	bool bRunning = false;
 	// Levels now (eased toward what's wanted), phases of the crank and the camshaft, each hit's envelope.

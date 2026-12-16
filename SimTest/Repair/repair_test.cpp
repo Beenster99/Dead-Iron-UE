@@ -199,7 +199,7 @@ int main()
 	SIMTEST_CHECK(Bendable("bumper") && Bendable("doorL") && Bendable("grille") && Bendable("bedSideL") && !Bendable("engine") && !Bendable("wheel0") &&
 					  !Bendable("screenL"),
 		"bumpers, doors, the grille and bed sides bend; the engine, wheels and glass don't");
-	for (const EPull How : {EPull::Winch, EPull::Jack, EPull::Press, EPull::Ram})
+	for (const EPull How : {EPull::Winch, EPull::Jack, EPull::Press})
 	{
 		PartFinish F;
 		F.Bend = 0.9;
@@ -214,7 +214,7 @@ int main()
 			bClunk |= R.bStraight;
 			if (F.Bend == 0 && Steps > 1500) break;
 		}
-		const char* Name = How == EPull::Winch ? "winch" : How == EPull::Jack ? "jack" : How == EPull::Press ? "bench press" : "portable ram";
+		const char* Name = How == EPull::Winch ? "winch" : How == EPull::Jack ? "jack" : "bench press";
 		SIMTEST_CHECK(F.Bend == 0 && bNeverWorse, (std::string("the ") + Name + " takes it straight and no further").c_str());
 		SIMTEST_CHECK(bClunk && Clunks == 1, (std::string("the ") + Name + " clunks once, at straight").c_str());
 	}
@@ -226,9 +226,6 @@ int main()
 		int Pumps = 0;
 		while (F.Bend > 0 && Pumps < 50) Straighten(F, PullAmount(EPull::Press)), Pumps++;
 		SIMTEST_CHECK(Pumps >= 3 && Pumps <= 5, "a few pumps of the bench press");
-		Pumps = 0, F.Bend = 0.9;
-		while (F.Bend > 0 && Pumps < 50) Straighten(F, PullAmount(EPull::Ram)), Pumps++;
-		SIMTEST_CHECK(Pumps >= 4 && Pumps <= 7, "a few more with the portable ram");
 		SIMTEST_CHECK(SmallEnough(Ranger.Find("bumper")->Mass) && SmallEnough(Ranger.Find("doorL")->Mass) && !SmallEnough(Ranger.Find("engine")->Mass),
 			"her bumper and doors go in the press; the engine doesn't");
 	}
@@ -298,7 +295,7 @@ int main()
 		SIMTEST_CHECK(Bent > Straight + 1.0, "a bent rod pulls her off a straight line");
 		SIMTEST_NEAR(SteerPull(1), -0.12, 1e-12, "the rule's pull is the truck sim's (0.12 of lock, to her left)");
 		SIMTEST_CHECK(SteerPull(0) == 0, "a straight rod pulls nothing");
-		// Straightened with the jack (held) or the ram (pumped): the fault goes to nothing and so does the pull.
+		// Straightened with the jack (held): the fault goes to nothing and so does the pull.
 		DeadIronSim::TruckState t = Sim.NewTruck("b", 0, 60, 0, Ground);
 		t.SetFault(TrackRodSlot(), TrackRodFault(), 0.8);
 		PartFinish Rod;

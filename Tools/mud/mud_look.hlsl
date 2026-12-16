@@ -107,6 +107,12 @@ struct FMudLook
 			float low = ny < -0.5 ? 1.0 : 1.0 - smoothstep(hubY + rad * 0.2, hubY + rad * 0.5, h);
 			float outer = 1.0 - smoothstep(55.0, 75.0, inX);
 			e = max(e, (1.0 - smoothstep(1.5, 1.9, r)) * low * outer);
+			// But not a face looking away from the wheel along her, beside or behind it: the back of its mudflap, the
+			// back of its arch's leg (the person, 16 Dec 2026: "no mud behind the wheel arch or flap"; "Yes please
+			// remove the bit behind the flap", of round 55's brown coat over the back of the flaps).
+			float away = nz * (hb.x >= 0.0 ? 1.0 : -1.0);
+			float nearW = (1.0 - smoothstep(1.9, 2.3, r)) * (1.0 - smoothstep(hubY + rad * 1.1, hubY + rad * 1.4, h));
+			e = e * (1.0 - smoothstep(0.3, 0.6, away) * nearW);
 		}
 		return e;
 	}

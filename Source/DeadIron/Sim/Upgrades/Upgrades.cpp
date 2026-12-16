@@ -64,6 +64,7 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 		Up.Stage = E.Str("stage", "c0");
 		Up.Price = int(E.Num("price"));
 		Up.bBuilt = E.Bool("built");
+		Up.bStandard = E.Bool("standard");
 		Up.Needs = Strings(E.Get("needs"));
 		Up.Taps = Strings(E.Get("taps"));
 		Up.Use = E.Str("use");
@@ -96,7 +97,7 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 		}
 		if (Up.Id.empty() || Up.Name.empty()) return Fail("an upgrade with no id or name");
 		if (Seen.count(Up.Id)) return Fail("two upgrades called " + Up.Id);
-		if (Up.Price <= 0) return Fail(Up.Id + ": no price");
+		if (Up.Price <= 0 && !Up.bStandard) return Fail(Up.Id + ": no price");
 		if (Up.BoostWhat.size() && (Up.BoostX <= 1.0 || Up.BoostReach <= 0.0)) return Fail(Up.Id + ": a boost needs x over 1 and a reach");
 		Seen[Up.Id] = List.size();
 		Up.ListPrice = Up.Price;
@@ -199,7 +200,18 @@ int FOwned::Load(const FCatalogue& C, const std::string& Text)
 			if (Line == R.first) Line = R.second;
 		if (!Line.empty() && C.Find(Line)) Set.insert(Line);
 	}
-	return int(Set.size());
+	// (What the save held: a standard upgrade every shed has is given on top, not counted.)
+	const int Loaded = int(Set.size());
+	GrantStandard(C);
+	return Loaded;
+}
+
+int FOwned::GrantStandard(const FCatalogue& C)
+{
+	int N = 0;
+	for (const FUpgrade& U : C.All())
+		if (U.bStandard && Set.insert(U.Id).second) N++;
+	return N;
 }
 
 double FOwned::Boost(const FCatalogue& C, const std::string& What, double* Reach, std::string* By) const

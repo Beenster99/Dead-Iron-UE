@@ -216,7 +216,7 @@ int main()
 		SIMTEST_CHECK(Paints == DeadIronWorkshop::Palette::Count, "a tin of paint for every colour the spray gun has");
 		SIMTEST_CHECK(Coats == DeadIronWorkshop::Palette::CoatCount, "a tin of every top coat");
 		SIMTEST_CHECK(bNamed, "named as the workshop names them");
-		SIMTEST_CHECK(!C.Find("use/grit") && C.Find("use/primer"), "no grit sold (it is endless, the person 2026-11-30), primer for the primer gun");
+		SIMTEST_CHECK(!C.Find("use/grit") && !C.Find("use/primer"), "no grit or primer sold (both endless: the person 2026-11-30 and 2026-12-16)");
 	}
 
 	SIMTEST_SECTION("The page's lists");
@@ -446,10 +446,10 @@ int main()
 			Sold += (I.Aisle == EAisle::Consumables && I.bSold && !I.bShelf) ? 1 : 0;
 			OnShelf += I.bShelf ? 1 : 0;
 		}
-		SIMTEST_CHECK(Sold >= 23, "diesel, water, engine oil, gear oil, brake fluid, charged batteries, steel plate, the special machines' twelve spares and the four oil seals (Docs/OilLeaks.md) are sold: each comes as a thing to carry");
+		SIMTEST_CHECK(Sold >= 19, "diesel, engine oil, gear oil, brake fluid, charged batteries, steel plate, the special machines' twelve spares and the oil seals that aren't endless (Docs/OilLeaks.md) are sold: each comes as a thing to carry");
 		const Item* Head = C.Find("use/head_gasket_set");
 		SIMTEST_CHECK(Head && Head->bSold && Head->KitId == "headGasketSet", "a head gasket set comes as the kit's own boxed set");
-		SIMTEST_CHECK(OnShelf == 21, "primer, sixteen colours and four top coats go on the shelf");
+		SIMTEST_CHECK(OnShelf == 20, "sixteen colours and four top coats go on the shelf (primer is endless)");
 		const Item* Spanner = C.Find("kit/spanner");
 		const Item* Plank = C.Find("kit/plank");
 		SIMTEST_CHECK(Spanner && !Spanner->bSold && Plank && Plank->bSold, "a tool every player carries isn't sold; a plank is");
@@ -471,10 +471,11 @@ int main()
 		Job J;
 		J.Act = EAct::Blast;
 		SIMTEST_CHECK(SupplyFor(J).empty(), "a blast takes nothing off the shelf: grit is endless");
-		J.Act = EAct::Prime; Keys.insert(SupplyFor(J));
+		J.Act = EAct::Prime;
+		SIMTEST_CHECK(SupplyFor(J).empty(), "priming takes nothing off the shelf: primer is endless (the person, 2026-12-16)");
 		for (int N = 0; N < Palette::Count; ++N) { J.Act = EAct::Paint; J.Colour = N; J.Finish = Palette::Finish(N % Palette::FinishCount); Keys.insert(SupplyFor(J)); }
 		for (int N = 0; N < Palette::CoatCount; ++N) { J.Act = EAct::Coat; J.Finish = Palette::Coat(N); Keys.insert(SupplyFor(J)); }
-		SIMTEST_CHECK(Keys.size() == 21, "21 things the tools use");
+		SIMTEST_CHECK(Keys.size() == 20, "20 things the tools use: the colours and the top coats");
 		// The stock on the supplies shelves (the person, 2026-11-30): three props, one a class of supplies
 		// (Data/Shed/layout.json tags DIShopStock_primer, _paint, _coat). Every supply is in just one.
 		{
@@ -538,26 +539,26 @@ int main()
 		Job Paint; Paint.Act = EAct::Paint; Paint.Colour = 0; Paint.Finish = "gloss";
 		Job Coat; Coat.Act = EAct::Coat; Coat.Finish = "clear";
 		SIMTEST_NEAR(SupplyNeed(Blast, 2.0, T), 0.0, 1e-9, "blasting it takes nothing: grit is endless");
-		SIMTEST_NEAR(SupplyNeed(Prime, 2.0, T), 0.5, 1e-9, "priming it half a litre");
+		SIMTEST_NEAR(SupplyNeed(Prime, 2.0, T), 0.0, 1e-9, "priming it takes nothing: primer is endless");
 		SIMTEST_NEAR(SupplyNeed(Paint, 2.0, T), 0.6, 1e-9, "a colour 0.6 of a litre");
 		SIMTEST_NEAR(SupplyNeed(Coat, 2.0, T), 0.3, 1e-9, "lacquer 0.3");
 		Job Matte = Paint; Matte.Finish = "matte";
 		SIMTEST_CHECK(SupplyFor(Matte) == SupplyFor(Paint), "a tin of a colour does any finish of it");
 
 		Shelf S;
-		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && !S.Check(Prime, 2.0, T).empty(), "a new game's empty shelf primes nothing, but the blaster always blasts");
-		S.Set("primer", 1.0);
-		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && S.Check(Prime, 2.0, T).empty(), "a litre of primer primes a door"); 
+		SIMTEST_CHECK(S.Check(Blast, 2.0, T).empty() && S.Check(Prime, 2.0, T).empty(), "a new game's empty shelf: the blaster and the primer gun always work");
 		const std::string NoRed = S.Check(Paint, 2.0, T);
 		SIMTEST_CHECK(NoRed == "No red paint on the shelf: order a tin in the parts book.", "with no red on the shelf the gun says so, and what to do");
 		SIMTEST_NEAR(S.Take(Blast, 2.0, T), 0.0, 1e-9, "the blast takes nothing off the shelf");
-		SIMTEST_NEAR(S.Take(Prime, 1.6, T), 0.4, 1e-9, "priming takes its primer");
-		SIMTEST_NEAR(S.Have("primer"), 0.6, 1e-9, "0.6 litres left");
-		const std::string Short = S.Check(Prime, 4.0, T);
-		SIMTEST_CHECK(Short == "Not enough primer on the shelf for that: it needs 1.0 litre and there's 0.6 litres. Order a tin in the parts book.", "too little for a big part: how much it needs and how much there is");
-		SIMTEST_CHECK(S.Check(Prime, 0.4, T).empty(), "but enough for a small part");
-		SIMTEST_NEAR(S.Take(Prime, 4.0, T), 0.6, 1e-9, "the last of a tin still goes on");
-		SIMTEST_NEAR(S.Have("primer"), 0.0, 1e-9, "and the shelf never goes below nothing");
+		SIMTEST_NEAR(S.Take(Prime, 1.6, T), 0.0, 1e-9, "nor does priming");
+		S.Set("paint0", 1.0);
+		SIMTEST_NEAR(S.Take(Paint, 1.0, T), 0.3, 1e-9, "a colour takes its paint");
+		SIMTEST_NEAR(S.Have("paint0"), 0.7, 1e-9, "0.7 litres left");
+		const std::string Short = S.Check(Paint, 4.0, T);
+		SIMTEST_CHECK(Short == "Not enough red paint on the shelf for that: it needs 1.2 litres and there's 0.7 litres. Order a tin in the parts book.", "too little for a big part: how much it needs and how much there is");
+		SIMTEST_CHECK(S.Check(Paint, 0.4, T).empty(), "but enough for a small part");
+		SIMTEST_NEAR(S.Take(Paint, 4.0, T), 0.7, 1e-9, "the last of a tin still goes on");
+		SIMTEST_NEAR(S.Have("paint0"), 0.0, 1e-9, "and the shelf never goes below nothing");
 		// A tin from the book: the pack's amount.
 		const Item* Tin = C.Find("use/paint0");
 		S.Add(Tin->Shelf, Tin->Amount);

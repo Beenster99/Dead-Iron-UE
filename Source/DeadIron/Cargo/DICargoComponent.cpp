@@ -407,7 +407,7 @@ FString UDICargoComponent::HostStrap(APawn* Who, AActor* Thing)
 	if (IsStrapped(Thing)) return TEXT("It's strapped down already");
 	if (!CanStrap(Thing)) return TEXT("Only something loose on a truck's bed or roof can be strapped down");
 	if (FVector::Dist(Who->GetActorLocation(), Thing->GetActorLocation()) > 400.f) return TEXT("Too far away to strap it");
-	if (!K->HostUsePacked(StrapKind)) return TEXT("You need a ratchet strap (the Shed Shop sells them)");
+	if (K->InHand() != StrapKind) return TEXT("Take your ratchet strap in hand first");
 	FDICargoStrap S;
 	S.Thing = Thing;
 	StrapList.Add(S);
@@ -423,9 +423,6 @@ FString UDICargoComponent::HostUnstrap(APawn* Who, AActor* Thing)
 	const int32 N = StrapList.RemoveAll([Thing](const FDICargoStrap& S) { return S.Thing == Thing; });
 	if (N == 0) return TEXT("It isn't strapped down");
 	TickStraps();
-	FString Why;
-	if (!K->HostAddPacked(StrapKind, &Why))
-		ADIKitItem::SpawnKind(GetWorld(), StrapKind, FTransform(Who->GetActorLocation() + Who->GetActorForwardVector() * 40.f - FVector(0, 0, Who->GetSimpleCollisionHalfHeight() - 5.f)));
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: %s undid the strap on %s"), *Who->GetName(), *Thing->GetName());
 	return TEXT("");
 }
@@ -434,8 +431,8 @@ void UDICargoComponent::TickStraps()
 {
 	ADITruck* T = Truck();
 	const bool bHost = GetOwnerRole() == ROLE_Authority;
-	// (Host) a strap over something gone, or taken off her some other way (hooked, carried): it comes off and
-	// is put down on her where the load was.
+	// (Host) a strap over something gone, or taken off her some other way (hooked, carried): it comes off
+	// (straps are endless, 16 Dec 2026: nothing is put down).
 	if (bHost)
 		for (int32 i = StrapList.Num() - 1; i >= 0; i--)
 		{
@@ -443,7 +440,6 @@ void UDICargoComponent::TickStraps()
 			const UPrimitiveComponent* B = BodyOf(A);
 			const bool bGone = !IsValid(A) || A->IsHidden() || !B || (!B->IsSimulatingPhysics() && A->GetAttachParentActor() != nullptr && A->GetAttachParentActor() != T);
 			if (!bGone) continue;
-			if (IsValid(A)) ADIKitItem::SpawnKind(GetWorld(), StrapKind, FTransform(FDILoadSpace::FootOf(A) + FVector(0, 0, 5)));
 			StrapList.RemoveAt(i);
 		}
 	// Every machine: a joint and a look for each strap, none for a strap no longer there.

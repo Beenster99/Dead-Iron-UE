@@ -406,12 +406,11 @@ int RecoveryWorld::AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySp
 		// Her kind's own recovery kit (Dead Iron newKit; the order of its kinds is Dead Iron's config's).
 		static const char* const Kinds[] = {"plank", "shovel", "strap", "rope"};
 		static const EKit Enums[] = {EKit::Plank, EKit::Shovel, EKit::Strap, EKit::Rope};
-		const auto& Counts = K.KitOf(Spec->Kind);
 		for (int j = 0; j < 4; j++)
 		{
-			const auto It = Counts.find(Kinds[j]);
-			// (The game gives no planks, shovels or ropes at the start: the player buys them. KitTuning::NotGiven.)
-			const int N = It == Counts.end() || !K.Given(Kinds[j]) ? 0 : It->second;
+			// (The game gives no planks or shovels at the start: the player buys them (KitTuning::NotGiven); every
+			// truck has its tree strap and kinetic rope (KitTuning::EveryTruck).)
+			const int N = K.StartWith(Spec->Kind, Kinds[j]);
 			for (int n = 1; n <= N; n++)
 			{
 				KitPiece P;
@@ -520,14 +519,12 @@ void RecoveryWorld::SyncExtraKit(int Slot)
 	if (!T.WithKit) return;
 	static const char* const Kinds[] = {"plank", "shovel", "strap", "rope"};
 	static const EKit Enums[] = {EKit::Plank, EKit::Shovel, EKit::Strap, EKit::Rope};
-	const auto& Counts = K.KitOf(T.Spec->Kind);
 	for (int j = 0; j < 4; j++)
 	{
-		const auto B = Counts.find(Kinds[j]);
 		const auto E = T.Spec->ExtraKit.find(Kinds[j]);
-		// (Her kind's own, unless the game gives none of these at the start: KitTuning::NotGiven; what her
-		// upgrades bring, the player added.)
-		const int Base = B == Counts.end() || !K.Given(Kinds[j]) ? 0 : B->second;
+		// (Her kind's own, unless the game gives none of these at the start: KitTuning::NotGiven, and never
+		// fewer than KitTuning::EveryTruck; what her upgrades bring, the player added.)
+		const int Base = K.StartWith(T.Spec->Kind, Kinds[j]);
 		const int Want = Base + (E == T.Spec->ExtraKit.end() ? 0 : std::max(0, E->second));
 		// Hers now (her own and extra, out or stowed, broken too: a broken one is not made good by this),
 		// and the highest number given.

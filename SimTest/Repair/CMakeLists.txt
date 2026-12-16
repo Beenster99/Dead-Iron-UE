@@ -1,5 +1,5 @@
 # Dent and bend repair (Source/DeadIron/Sim/Repair, Docs/Repair.md): dents tapped out on a real Ranger
-# door, bends pulled straight by the winch, jack, bench press and portable ram, a bent track rod pulling
+# door, bends pulled straight by the winch, jack and bench press, a bent track rod pulling
 # her steering in the truck sim until straightened, and what straight parts are worth.
 di_sim_test(repair_test repair_test.cpp
   ${DI_SIM}/Repair/Repair.cpp
