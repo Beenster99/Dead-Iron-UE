@@ -164,16 +164,21 @@ def import_glbs(files, dest, again=False):
     return meshes, set(n for n, _ in tasks)
 
 
-def plant_nanite(mesh, tree=False, material=None):
+def plant_nanite(mesh, tree=False, material=None, area=True):
     """Nanite on, keeping the blades' and leaves' coverage as they simplify with distance (preserve area),
     a cap on how far simplified edges grow (so a crown's shadow stays leafy, not shards), Nanite's voxel
-    foliage where this engine has it (DI_TREE_VOXEL=on), our material on every slot, no collision."""
+    foliage where this engine has it (DI_TREE_VOXEL=on), our material on every slot, no collision.
+    area=False: plain Nanite (fence wire: preserving its area thickened 2.5 mm strands into a striped board
+    wall seen from 100 m and more, 16 Dec)."""
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     try:
         ns = mesh.get_editor_property("nanite_settings")
         ns.set_editor_property("enabled", True)
         shape = getattr(unreal, "NaniteShapePreservation", None)
-        if not (shape and try_set(ns, "shape_preservation", shape.PRESERVE_AREA)):
+        if not area:
+            if not (shape and try_set(ns, "shape_preservation", shape.NONE)):
+                try_set(ns, "preserve_area", False)
+        elif not (shape and try_set(ns, "shape_preservation", shape.PRESERVE_AREA)):
             try_set(ns, "preserve_area", True)
         if tree:
             if os.environ.get("DI_TREE_VOXEL", "off").lower() == "on" and shape and hasattr(shape, "VOXELIZE"):
@@ -1516,7 +1521,7 @@ def place_barriers(baked=False):
     wires = [(m["name"], os.path.join(project(), m["file"])) for m in spec["models"] if m["category"] == "Barriers"]
     wmesh, _ = import_glbs(wires, "/Game/Env/Barriers", again=True)
     for nm, mesh in wmesh.items():
-        plant_nanite(mesh, material=wire)
+        plant_nanite(mesh, material=wire, area=False)
     meshes, missing = {}, []
     for m in spec["models"]:
         if m["name"] in wmesh:

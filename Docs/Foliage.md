@@ -148,7 +148,8 @@ and `obstacles_barriers.json`:
 - **Drawn** by `ADIBarriers` (`Source/DeadIron/Map/DIBarriers.h`; `ue_foliage.py place_barriers`, estate and
   baked level alike): one instanced Nanite component per model per 500 m chunk, each model to its own
   distance (wire 600-900 m, posts 1.2-1.5 km, stone 4 km), the wire without shadows, stone in Lumen's and the
-  ray tracer's scene. Collision only near a pawn: dykes and ruins block everything (the trucks meet their
+  ray tracer's scene. The wire is plain Nanite (`plant_nanite(area=False)`): with the plants' preserve-area its
+  2.5 mm strands grew as they simplified, and a deer fence 100 m off stood as a striped board wall (16 Dec). Collision only near a pawn: dykes and ruins block everything (the trucks meet their
   circles in the sim too); posts, gates and hedges block people only, so a truck pushes a fence over.
 - **Scans.** `Data/Foliage/scanned.json` "barriers" (kinds dyke, ruin, post, strainer): the person's Megascans
   walls, ruins and posts, fitted to each game model's length, height and width; same Settings switch.
