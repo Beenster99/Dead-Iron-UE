@@ -54,7 +54,9 @@ class SDIShopBook : public SCompoundWidget
 {
 public:
 	// Drawn for a 1920 x 1080 screen (scaled down on a smaller window): nearly all of it.
-	static constexpr float BookWidth = 1840.f, BookHeight = 1040.f, LeftWidth = 900.f, PlateWidth = 640.f, PlateHeight = 360.f;
+	static constexpr float BookWidth = 1840.f, BookHeight = 1040.f, LeftWidth = 800.f, PlateWidth = 560.f, PlateHeight = 315.f;
+	// The order slip down the right-hand side, so the player sees it fill as they add things.
+	static constexpr float SlipWidth = 380.f;
 	// Lines of the parts list to a page (the contents' page numbers go by it).
 	static constexpr int32 LinesPerPage = 32;
 
@@ -146,7 +148,7 @@ private:
 	int32 RowCount = 0, DetailCount = 0, SeenPurse = -1, SeenTaken = 0, SeenShelf = -1;
 
 	TSharedPtr<SWidget> First;
-	TSharedPtr<SVerticalBox> ListBox, DetailBox, SlipBox;
+	TSharedPtr<SVerticalBox> ListBox, DetailBox, SlipBox, SlipFoot;
 	TSharedPtr<SHorizontalBox> FootBox;
 	TSharedPtr<STextBlock> Heading, Folio;
 	TSharedPtr<SDIShopPicture> Picture;

@@ -333,6 +333,9 @@ void SDIShopBook::Construct(const FArguments& InArgs)
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().FillHeight(1.f)
 					[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f)
+					[
 						SNew(SBorder)
 						.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 						.BorderBackgroundColor(Paper)
@@ -453,14 +456,28 @@ void SDIShopBook::Construct(const FArguments& InArgs)
 							]
 						]
 					]
-					// The order slip, tucked in at the foot of the book.
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+					// The order slip, tucked in down the right-hand side of the book, the full height of it,
+					// so every line added shows at once (the person, 16 Dec: at the foot it was too small to see).
+					+ SHorizontalBox::Slot().AutoWidth().Padding(8.f, 0.f, 0.f, 0.f)
 					[
-						SNew(SBorder)
-						.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-						.BorderBackgroundColor(Row)
-						.Padding(FMargin(12.f, 6.f))
-						[SNew(SBox).MaxDesiredHeight(128.f)[SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(SlipBox, SVerticalBox)]]]
+						SNew(SBox).WidthOverride(SlipWidth)
+						[
+							SNew(SBorder)
+							.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+							.BorderBackgroundColor(Row)
+							.Padding(FMargin(12.f, 10.f))
+							[
+								SNew(SVerticalBox)
+								+ SVerticalBox::Slot().AutoHeight()
+								[SNew(STextBlock).Text(FText::FromString(TEXT("ORDER SLIP"))).Font(Font(13, true)).ColorAndOpacity(Ink)]
+								+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 1.f)[RuleLine(2.f)]
+								+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)[RuleLine(1.f)]
+								+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(SlipBox, SVerticalBox)]]
+								+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)[RuleLine(1.f)]
+								+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)[SAssignNew(SlipFoot, SVerticalBox)]
+							]
+						]
+					]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f)[SAssignNew(Said, STextBlock).Font(Font(11, true)).ColorAndOpacity(Paper).AutoWrapText(true)]
 				]
@@ -1314,8 +1331,9 @@ void SDIShopBook::RebuildDetail()
 
 void SDIShopBook::RebuildSlip()
 {
-	if (!SlipBox.IsValid()) return;
+	if (!SlipBox.IsValid() || !SlipFoot.IsValid()) return;
 	SlipBox->ClearChildren();
+	SlipFoot->ClearChildren();
 	const DeadIronShop::Catalogue& C = UDIShopSubsystem::Catalogue();
 	const UDIShopSubsystem* Shop = Sub();
 	const int32 Purse = Shop ? Shop->Purse() : 0;
@@ -1332,45 +1350,54 @@ void SDIShopBook::RebuildSlip()
 		if (I->Places.size() > 1)
 			for (int32 N = 0; N < int32(I->Places.size()); ++N)
 				if (S(I->Places[N]) == L.Place) Name += FString::Printf(TEXT(", place %d"), N + 1);
-		SlipBox->AddSlot().AutoHeight().Padding(0.f, 1.f)
+		// Two lines a row in the narrow slip: count, name and price, then the part number and "One fewer".
+		SlipBox->AddSlot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(40.f)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d x"), L.Count))).Font(Font(10, true)).ColorAndOpacity(Ink)]]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(70.f)[SNew(STextBlock).Text(FText::FromString(S(I->Number))).Font(Font(9)).ColorAndOpacity(Faint)]]
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(Name)).Font(Font(10)).ColorAndOpacity(Ink)]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)[SNew(STextBlock).Text(FText::FromString(Money(C.Price(*I, DeadIronShop::EGrade(L.Grade)) * L.Count))).Font(Font(10, true)).ColorAndOpacity(Ink)]
-			+ SHorizontalBox::Slot().AutoWidth()[Chip(TEXT("One fewer"), false, FOnClicked::CreateSP(this, &SDIShopBook::OnRemove, K), 10)]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SNew(SBox).WidthOverride(34.f)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d x"), L.Count))).Font(Font(10, true)).ColorAndOpacity(Ink)]]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top)[SNew(STextBlock).Text(FText::FromString(Name)).Font(Font(10)).ColorAndOpacity(Ink).AutoWrapText(true)]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(6.f, 0.f, 0.f, 0.f)[SNew(STextBlock).Text(FText::FromString(Money(C.Price(*I, DeadIronShop::EGrade(L.Grade)) * L.Count))).Font(Font(10, true)).ColorAndOpacity(Ink)]
 		];
+		SlipBox->AddSlot().AutoHeight().Padding(34.f, 1.f, 0.f, 3.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(S(I->Number))).Font(Font(9)).ColorAndOpacity(Faint)]
+			+ SHorizontalBox::Slot().AutoWidth()[Chip(TEXT("One fewer"), false, FOnClicked::CreateSP(this, &SDIShopBook::OnRemove, K), 9)]
+		];
+		SlipBox->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(1.f)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Rule)]];
 	}
 	const bool bCan = Lines.Num() > 0 && Total <= Purse;
 	FString Sum = Lines.Num() == 0 ? FString(TEXT("The order slip is empty: pick something and add it."))
 		: Total <= Purse ? FString::Printf(TEXT("The order comes to %s."), *Money(Total))
 		: FString::Printf(TEXT("The order comes to %s and the purse has %s."), *Money(Total), *Money(Purse));
-	SlipBox->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	SlipFoot->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)[SNew(STextBlock).Text(FText::FromString(Sum)).Font(Font(11, true)).ColorAndOpacity(Lines.Num() > 0 && !bCan ? DIBoardPages::Bad : Ink).AutoWrapText(true)];
+	SlipFoot->AddSlot().AutoHeight()
 	[
-		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(Sum)).Font(Font(10, true)).ColorAndOpacity(Lines.Num() > 0 && !bCan ? DIBoardPages::Bad : Ink)]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
 			SNew(SButton)
+			.HAlign(HAlign_Center)
 			.IsEnabled(bCan)
 			.ButtonStyle(&DIBoardPages::ButtonStyle(true))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.OnClicked(this, &SDIShopBook::OnOrder)
 			[SNew(STextBlock).Text(FText::FromString(TEXT("Telephone the order"))).Font(Font(10, true)).ColorAndOpacity(Paper)]
 		]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
 			SNew(SButton)
+			.HAlign(HAlign_Center)
 			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.ToolTipText(FText::FromString(TEXT("Anything delivered that still lies by the delivery spot as it came goes back, for all it cost.")))
 			.OnClicked(this, &SDIShopBook::OnSendBack)
 			[SNew(STextBlock).Text(FText::FromString(TEXT("Send back what's unused"))).Font(Font(10, true)).ColorAndOpacity(Ink)]
 		]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
 			SNew(SButton)
+			.HAlign(HAlign_Center)
 			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.ToolTipText(FText::FromString(TEXT("Mr Hughes buys the loose parts lying by the delivery spot. The first press gets his offer, the second takes it.")))
@@ -1381,9 +1408,10 @@ void SDIShopBook::RebuildSlip()
 				.Font(Font(10, true)).ColorAndOpacity(Ink)
 			]
 		]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(6.f, 0.f, 0.f, 0.f)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
 			SNew(SButton)
+			.HAlign(HAlign_Center)
 			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(10.f, 3.f))
 			.OnClicked(this, &SDIShopBook::OnClose)

@@ -80,7 +80,7 @@ shows which.
 
 ## Ordering
 
-1. **Add to the order** puts the picked thing on the order slip at the bottom. Press it again for another
+1. **Add to the order** puts the picked thing on the order slip down the right-hand side. Press it again for another
 2. **One fewer** takes one off the slip
 3. **Telephone the order** sends it. You hear the old telephone in your ear: the handset's click, the ringing tone twice, and the other end picking up. The team's purse pays, and everything is in the shed at once
 
