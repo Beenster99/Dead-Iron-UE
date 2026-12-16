@@ -20,6 +20,7 @@ Press the console key (left of **1**, under Esc) and type a command. Most only w
 | `DI.Recovery.Job <bogged, edge or hill>` | Makes the truck nearest you into that recovery job |
 | `di.Weather <kind> [hours]` | That weather now (dry, showers, steady, heavy, fog, storm) |
 | `di.Clock <hour>` | Sets the clock, 0 to 24 |
+| `di.Date <day> [year]` | That day of the year (1 to 366) now, the hour kept: for seeing the seasons |
 | `di.TimeScale <x>` | The clock's speed (1 is a 30 minute day) |
 | `di.Forecast` | The forecast and the sky's numbers, to the log |
 | `di.Fords` | Each ford's depth, current and danger (easy, risky, impassable), to the log |
