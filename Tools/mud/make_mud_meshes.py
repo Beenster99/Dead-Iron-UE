@@ -158,17 +158,19 @@ def main():
     # z -50, its face slumped up to z +50 in the middle and thinning to a ragged, rolled edge, low swells over it, so
     # neighbouring pats run together into one coat.
     for i in range(3):
-        rings, segs = 9, 48
+        rings, segs = 14, 64
         ph = 0.9 + 1.7 * i
-        v, f = [(0.0, 0.0, 50.0 + 3.0 * math.sin(ph))], []
+        v, f = [(0.0, 0.0, -50.0 + 100.0 * (0.8 + 0.08 * math.sin(ph)))], []
         for a in range(rings):
             u = (a + 1) / rings
             for b in range(segs):
                 t = 2.0 * math.pi * b / segs
                 edge = 1.0 + 0.06 * math.sin(2.0 * t + ph) + 0.03 * math.sin(5.0 * t + 2.0 * ph) + 0.015 * math.sin(11.0 * t + ph)  # (round 39: deeper scallops read as flowers)
                 rr = 50.0 * edge * u
-                h = (1.0 - u ** 2.2) ** 0.55
-                sw = 1.0 + 0.06 * math.sin(3.0 * t + 5.0 * u + ph) + 0.03 * math.sin(8.0 * t - 7.0 * u)
+                # (A crust: level across most of it, falling away only in its outer quarter, rough with crumbs.
+                # Round 46's dome read as a row of bread rolls.)
+                h = min(1.0, (1.0 - u) / 0.28) ** 0.6
+                sw = 0.8 + 0.12 * math.sin(3.0 * t + 5.0 * u + ph) + 0.06 * math.sin(8.0 * t - 7.0 * u) + 0.10 * math.sin(17.0 * t + 23.0 * u + 2.0 * ph) * math.sin(11.0 * t - 19.0 * u)
                 v.append((rr * math.cos(t), rr * math.sin(t), -50.0 + 100.0 * h * sw if a < rings - 1 else -50.0))
         for b in range(segs):
             b2 = (b + 1) % segs
