@@ -22,7 +22,7 @@ millimetres) and `_ARMH` (R ambient occlusion, G roughness, B metallic, A height
 
 | Set | Tile | What it is |
 |---|---|---|
-| `paint_gloss` | 40 cm | fresh enamel: orange peel, a rare dust nib, the long ripple of pressed steel |
+| `paint_gloss` | 40 cm | fresh works enamel, satin (roughness about 0.5, not a mirror gloss; the person, 0.18.0): orange peel, a rare dust nib, the long ripple of pressed steel |
 | `paint_old` | 40 cm | years-old enamel: chalky blotches, crazing, a haze of fine scratches |
 | `primer` | 30 cm | spray primer (grey etch or red oxide): dry stipple, flatted with 320 paper in places |
 | `steel_blasted` | 12 cm | freshly blasted "white metal": fine even peen, sparkle where the grit cut cleanest |
@@ -70,7 +70,7 @@ cavities and low down; mud low down. `check_recipe.py` holds those rules on the 
 
 The workshop's work goes over it (`Work`: blasted, primed, painted, 0..1 each): blasting takes off paint,
 rust, grime and mud and leaves bright peened steel, pitted wherever rust had been; primer fills the pits
-only partly (they still read); paint goes on gloss. Holes stay holes until filled or plated (`Docs/Weld.md`,
+only partly (they still read); paint goes on satin. Holes stay holes until filled or plated (`Docs/Weld.md`,
 `Docs/Condition.md`).
 
 ## In Unreal

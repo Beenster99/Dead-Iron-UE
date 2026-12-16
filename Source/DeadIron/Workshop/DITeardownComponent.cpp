@@ -1926,12 +1926,16 @@ void UDITeardownComponent::ShowHinges(float Dt)
 		}
 		if (P.bCab) Own = Own * Tilt;
 		C->SetRelativeLocationAndRotation(Own.GetLocation(), Own.GetRotation());
-		// What hangs on it swings with it (the Scout's spare wheel on its back door).
+		// What hangs on it swings with it (the Scout's spare wheel on its back door): only what hangs on it
+		// alone. A part that also sits on fixed parts stays put (the Wayfarer's roof sits on its tail window
+		// and its sides; the person, 0.18.0: "The top section of the tailgate for the kintail pivots the whole
+		// roof").
 		const FTransform Shut(HalfRound, *Base);
 		const FTransform Now = C->GetRelativeTransform();
 		for (const DeadIronWorkshop::Place& Q : R->Places)
 		{
 			if (Q.bHinged || std::find(Q.On.begin(), Q.On.end(), P.Id) == Q.On.end()) continue;
+			if (std::any_of(Q.On.begin(), Q.On.end(), [&P](const std::string& O) { return O != P.Id; })) continue;
 			const FName QN = Un(Q.Id);
 			UStaticMeshComponent* QC = IsGone(QN) ? nullptr : T->PartMesh(QN);
 			if (!QC) continue;
