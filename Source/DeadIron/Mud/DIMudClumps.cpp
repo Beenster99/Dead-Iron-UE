@@ -71,9 +71,9 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 	// lumps on the Gunner's and the Ranger's cab floors and dash ends. Her cab's fixtures are tagged DIMudCab, as her
 	// streaks keep out by (FDIMudStuck).)
 	{
-		TInlineComponentArray<UStaticMeshComponent*> Meshes;
-		Truck->GetComponents<UStaticMeshComponent>(Meshes);
-		for (const UStaticMeshComponent* C : Meshes)
+		TInlineComponentArray<UStaticMeshComponent*> CabMeshes;
+		Truck->GetComponents<UStaticMeshComponent>(CabMeshes);
+		for (const UStaticMeshComponent* C : CabMeshes)
 		{
 			if (C && C->IsVisible() && C->ComponentHasTag(FName(TEXT("DIMudCab"))) && C->Bounds.GetBox().ExpandBy(5.0).IsInside(At)) return;
 		}
@@ -140,17 +140,17 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 	for (const DeadIronSim::FMudClump& K : Model.Clumps())
 	{
 		if (K.Truck != Id) continue;
-		// Sat on the face it struck, a third sunk into it, standing out from it toward the wheel (a packed wad of
-		// mud, not a smear: the person, 16 Dec 2026, "VERY muddy in the wheel arches, flaps"), turned its own way;
-		// never into the tyre's own sweep (the tread scrapes it there).
+		// A layer of mud on the face it struck, growing thicker the more is thrown at it, not a lump (the person,
+		// 16 Dec 2026: "these globs of mud are fine when they are flung from the tyre but when they make impact with a
+		// surface they become a thick layer which grows in thickness the more mud is thrown at it"). Its volume (the
+		// lump's, by its size across) spread over a pad as wide as it reaches, overlapping its neighbours': a pad's
+		// width grows slowly, its thickness with the mud on it. Its back on the face, never through it (round 35's
+		// came through her thin cab floors), and never into the tyre's own sweep (the tread scrapes it there).
 		const FVector N = ToVec(K.Normal).GetSafeNormal(1e-3, -FVector::UpVector);
-		double S = K.SizeCm / 100.0;
-		// (Spread wide and flat over its face, overlapping its neighbours into one lining of mud rather than a heap of
-		// pebbles you can count: round 34.)
-		double Thick = 0.55;
-		// (Its back on the face, never through it: round 35's lumps came through the Gunner's and the Ranger's thin cab
-		// floors and sides, mud inside the cab.)
-		FVector At = ToVec(K.At) + N * (0.5 * Thick * K.SizeCm + 0.5);
+		const double Vol = FMath::Cube(K.SizeCm);
+		const double Wide = FMath::Clamp(K.SizeCm * 1.8, 10.0, 40.0);
+		double ThickCm = FMath::Clamp(0.9 * Vol / (Wide * Wide), 0.6, 0.6 * Wide);
+		FVector At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
 		{
 			const FDIDrawnWheel& W = Wh[K.Wheel - 1];
@@ -158,20 +158,18 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			const FVector Fwd = RF.InverseTransformVectorNoScale(W.Forward).GetSafeNormal(1e-3, FVector::ForwardVector);
 			const FVector Up = RF.InverseTransformVectorNoScale(FVector::UpVector);
 			const FVector Axle = FVector::CrossProduct(Up, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
-			// (Room from the face out to the tyre's sweep, less a hand's gap: thinner where the tyre comes close, its back
-			// still on the face.)
 			const FVector D = ToVec(K.At) - Hub;
 			const double Round = (D - Axle * FVector::DotProduct(D, Axle)).Size();
 			const double Room = Round - W.Radius * 100.0 - 3.0;
-			if (Thick * K.SizeCm + 0.5 > Room)
+			if (ThickCm + 0.3 > Room)
 			{
-				Thick = FMath::Max(0.2, (Room - 0.5) / FMath::Max(K.SizeCm, 1.0));
-				At = ToVec(K.At) + N * (0.5 * Thick * K.SizeCm + 0.5);
+				ThickCm = FMath::Max(0.4, Room - 0.3);
+				At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
 			}
 		}
 		const double Spin = K.Seed * 360.0;
 		const FQuat Q = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::DegreesToRadians(Spin));
-		const FVector Scale(S * FMath::Lerp(1.0, 1.35, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.95, 1.25, FMath::Frac(K.Seed * 3.17)), S * Thick);
+		const FVector Scale(Wide / 100.0 * FMath::Lerp(0.9, 1.2, FMath::Frac(K.Seed * 7.31)), Wide / 100.0 * FMath::Lerp(0.85, 1.1, FMath::Frac(K.Seed * 3.17)), ThickCm / 100.0);
 		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
 	}
 	for (int32 I = 0; I < 3; ++I)
@@ -220,7 +218,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	if (!C)
 	{
 		// (None till its grooves first hold some.)
-		if (Packed < 0.15 || !Mesh) return;
+		if (Packed < 0.12 || !Mesh) return;
 		C = NewLumps(Truck, Meshes[1].Get(), LumpLook.Get(), TEXT("MudTreadLumps"));
 		// Its frame: at the middle of the tyre as modelled, X along the axle, Z up; then carried by the wheel's own
 		// mesh, turning and steering with it (whichever way round it stands now: its lumps go all round). The tyre's
@@ -267,40 +265,39 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// Its slots: round it every 6 cm or so, across it every 7 cm; each lump down in the grooves between the lugs, from
 	// their floor up as far as they are full, as long as its slot round and as wide as its slot across (MudTreadPack).
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
-	// (Its middle half only (0.66 in round 33 still left the Gunner's string): round 31's lumps at the shoulders stood out past the rounded-off rubber, a necklace of
-	// beads round the Ranger's inner shoulder.)
-	const double Rcm = TS.X, Wcm = TS.Y * 0.5;
+	// (Its face, not its rounded shoulders: rounds 31-33's lumps past the shoulders stood out as a string of beads.)
+	const double Rcm = TS.X, Wcm = TS.Y * 0.8;
 	const int32 Round = FMath::Clamp(FMath::RoundToInt(2.0 * PI * Rcm / 6.0), 24, 120);
 	const int32 Across = FMath::Clamp(FMath::RoundToInt(Wcm / 7.0), 2, 5);
 	const double Along = 2.0 * PI * Rcm / Round, Wide = Wcm / Across;
-	const double Depth = FMath::Clamp(0.07 * Rcm, 1.5, 5.0); // (its lugs' depth)
+	const double Depth = FMath::Clamp(0.1 * Rcm, 2.0, 7.0); // (its lugs' depth)
+	// One layer of mud all round it, not lumps: the person, 16 Dec 2026, "the tyre tread gaps would fill with mud not
+	// globs ... slowly filling with layers of mud to the point where the tyre starts to resemble a slick tyre with no
+	// discernable grip" (and their picture: a caked tractor tyre, the mud standing proud of the lugs, only their tops'
+	// lines showing). Overlapping tiles of packed mud round it and across it, their faces at one level, from the
+	// grooves' floor up as far as they are full: under the lugs' tops the rubber hides them and only the gaps show mud;
+	// full, level with the lugs' tops (their second picture: the grooves packed flush, the lugs' tops showing as
+	// lines through it), a slick band of mud.
 	TArray<FTransform> Each;
 	Each.Reserve(Round * Across);
 	int32 Shown = 0;
-	for (int32 A = 0; A < Round; ++A)
+	const double Level = Depth * 1.06 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0); // (its face over the grooves' floor)
+	for (int32 A = 0; A < Round && Level > 0.3; ++A)
 		for (int32 B = 0; B < Across; ++B)
 		{
 			const int32 Slot = A * Across + B;
-			const double Share = DeadIronSim::MudTreadPack(Slot + I * 1000, Packed);
-			if (Share <= 0.0) continue;
-			// Each its own: a little off its slot's middle, its own size (a groove holds a fat wad or a thin smear),
-			// down between the lugs, deeper toward the shoulders where the tyre rounds off.
 			const uint32 H = uint32(Slot + I * 1000) * 2654435761u;
 			const double H1 = double((H >> 8) & 1023u) / 1023.0, H2 = double((H >> 18) & 1023u) / 1023.0;
-			const double Ang = 2.0 * PI * (A + 0.5 * (B % 2) + 0.35 * (H1 - 0.5)) / Round;
+			const double Ang = 2.0 * PI * (A + 0.5 * (B % 2) + 0.2 * (H1 - 0.5)) / Round;
 			const FVector Out(0.0, FMath::Sin(Ang), FMath::Cos(Ang));
 			const FVector Tan(0.0, FMath::Cos(Ang), -FMath::Sin(Ang));
-			const double X = (B + 0.5 + 0.3 * (H2 - 0.5)) * Wide - 0.5 * Wcm;
+			const double X = (B + 0.5) * Wide - 0.5 * Wcm;
+			// (A little thinner toward the shoulders, ragged.)
 			const double Edge = FMath::Square(FMath::Clamp(FMath::Abs(X) / (0.5 * Wcm), 0.0, 1.0));
-			const double Big = FMath::Lerp(0.55, 1.35, FMath::Frac(H1 * 7.13 + H2 * 3.71));
-			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat() * FQuat(FVector::UpVector, (H2 - 0.5) * 0.8);
-			// (Filled up from the grooves' floor, a lug's depth under the tread's face (the 7% of its radius the tyre's look
-			// takes too, Tools/mud/mud_look.hlsl): where a lump runs under a lug the rubber hides it, so it shows in the gaps
-			// between the lugs, as full as the grooves are, and a caked tread buries its lugs. Round 26 sat them 1 cm under
-			// the face: they capped the lugs' tops, and the gaps stayed empty and dark.)
-			const double Fill = Depth * FMath::Lerp(0.45, 1.08, Share) * FMath::Lerp(0.85, 1.15, H1);
-			const FVector Scale(Along * 1.25 * FMath::Lerp(0.7, 1.0, Share) * Big / 100.0, Wide * 0.95 * FMath::Lerp(0.75, 1.15, H2) / 100.0, Fill / 100.0);
-			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - Depth * (1.0 + 0.35 * Edge) + 0.5 * Fill), Scale));
+			const double Thick = FMath::Max(0.3, Level * (1.0 - 0.35 * Edge) * FMath::Lerp(0.9, 1.1, H2));
+			const FQuat Q = FRotationMatrix::MakeFromZX(Out, Tan).ToQuat() * FQuat(FVector::UpVector, (H2 - 0.5) * 0.3);
+			const FVector Scale(Along * 1.6 / 100.0, Wide * 1.5 / 100.0, Thick / 100.0);
+			Each.Add(FTransform(Q, FVector(X, 0.0, 0.0) + Out * (Rcm - Depth + 0.5 * Thick), Scale));
 			++Shown;
 		}
 	C->ClearInstances();
