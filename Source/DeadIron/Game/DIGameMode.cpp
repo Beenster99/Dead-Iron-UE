@@ -180,7 +180,7 @@ bool ADIGameMode::StartFree(const AActor* Start, const AController* For) const
 	for (TActorIterator<APawn> P(World); P; ++P)
 		if (P->GetController() != For && FVector::DistSquared(P->GetActorLocation(), Start->GetActorLocation()) < FMath::Square(100.f)) return false;
 	// (And nothing else on it: the engine's own test, with the body's own capsule.)
-	UClass* PawnClass = GetDefaultPawnClassForController(const_cast<AController*>(For));
+	UClass* PawnClass = const_cast<ADIGameMode*>(this)->GetDefaultPawnClassForController(const_cast<AController*>(For));
 	const APawn* Body = PawnClass ? PawnClass->GetDefaultObject<APawn>() : nullptr;
 	return !Body || !World->EncroachingBlockingGeometry(Body, Start->GetActorLocation(), Start->GetActorRotation());
 }

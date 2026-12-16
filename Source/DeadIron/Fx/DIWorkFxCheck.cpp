@@ -451,18 +451,18 @@ bool ADIWorkFxCheck::Measure(double& OutMean, double& OutPeak, const TCHAR* Shot
 	OutMean = Sum / Lum.Num();
 	OutPeak = Lum[FMath::Min(Lum.Num() - 1, int32(Lum.Num() * 0.98))];
 	// (A picture of what was measured, tone mapped simply, for the eye.)
-	TArray<FColor> Out;
-	Out.Reserve(Px.Num());
+	TArray<FColor> Pic;
+	Pic.Reserve(Px.Num());
 	// (Both at the dry picture's exposure, so the two compare.)
 	const double Sc = 0.5 / FMath::Max(DryMean > 0 ? DryMean : OutMean, 1e-6);
 	for (const FLinearColor& C : Px)
 	{
 		FLinearColor T(float(C.R * Sc), float(C.G * Sc), float(C.B * Sc), 1.f);
 		T.R = T.R / (1.f + T.R); T.G = T.G / (1.f + T.G); T.B = T.B / (1.f + T.B);
-		Out.Add(T.ToFColor(true));
+		Pic.Add(T.ToFColor(true));
 	}
 	TArray64<uint8> Png;
-	FImageUtils::PNGCompressImageArray(256, 256, Out, Png);
+	FImageUtils::PNGCompressImageArray(256, 256, Pic, Png);
 	FFileHelper::SaveArrayToFile(Png, *(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_oilwet_%s.png"), Shot)));
 	return true;
 }
