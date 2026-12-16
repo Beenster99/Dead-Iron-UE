@@ -218,18 +218,18 @@
    "src": "b8f08be583708af2"
   },
   "doorL": {
-   "area_m2": 7.0289,
-   "cover": 0.357,
-   "glb": "901650018d4fa6b0",
+   "area_m2": 8.149,
+   "cover": 0.412,
+   "glb": "3b3a48cc3c7d5049",
    "res": 2048,
-   "src": "77fecd9359f6e74c"
+   "src": "020437e8fcc014b0"
   },
   "doorR": {
    "area_m2": 8.149,
    "cover": 0.412,
-   "glb": "a815a519435082e2",
+   "glb": "5a0e320c462a3c36",
    "res": 2048,
-   "src": "d9206a519c564bed"
+   "src": "2f442e8d7d395e72"
   },
   "drum0": {
    "area_m2": 1.6246,
