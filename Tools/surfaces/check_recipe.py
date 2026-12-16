@@ -44,7 +44,7 @@ def main():
     col, rough, metal, h, op = compose.age(lib, X, Y, edge, cavity, low, dent, 0.9, stage="blasted")
     check(float(metal[op > 0.5].mean()) > 0.7, "blasted: bare steel all over")
     col, rough, metal, h, op = compose.age(lib, X, Y, edge, cavity, low, dent, 0.9, stage="painted")
-    check(float(metal[op > 0.5].max()) < 0.05 and float(rough.mean()) < 0.35, "painted: a fresh gloss coat")
+    check(float(metal[op > 0.5].max()) < 0.05 and 0.4 < float(rough.mean()) < 0.7, "painted: a fresh satin coat (a works enamel, not a mirror)")
     check(float((op < 0.5).mean()) > 0, "and the holes are still there (filler or a plate closes them)")
     if fails:
         print("check_recipe: FAIL (%d)" % len(fails))

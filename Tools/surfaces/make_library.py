@@ -73,7 +73,9 @@ def islands(k, n, lo, cover, edge=0.02, warp_px=8.0):
 # linear, rust 0.02..0.35, metals 0.45..0.75.
 
 def paint_gloss(n):
-    """Fresh enamel or a good factory coat: deep gloss, the orange peel of a spray gun, a few dust nibs, the
+    """Fresh enamel or a good factory coat, as a 1970s works truck wore it: a satin coach enamel, not a car's
+    deep gloss (the person, 0.18.0: "why is there such a metallic sheen to the surfaces?": at roughness 0.17
+    every panel mirrored the sky like polished metal). The orange peel of a spray gun, a few dust nibs, the
     long ripple of pressed sheet steel under it. Near white: the material multiplies in the colour."""
     k = "paint_gloss"
     peel = spectral(S(k, 1), n, 1.1, lo=40, hi=160)
@@ -84,7 +86,7 @@ def paint_gloss(n):
     nib = np.clip(blur(nib, 1.6) * 60.0, 0, 1)
     h = 0.012 * (peel - 0.5) + 0.05 * (ripple - 0.5) + 0.008 * nib
     col = np.ones((n, n, 3)) * (0.86 + 0.04 * (tone - 0.5))[..., None]
-    rough = 0.14 + 0.05 * tone + 0.03 * (peel - 0.5) + 0.25 * nib
+    rough = 0.5 + 0.06 * tone + 0.03 * (peel - 0.5) + 0.25 * nib
     return col, rough, 0.0, h
 
 
