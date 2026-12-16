@@ -161,16 +161,15 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 	const FTransform RF = RootFrame(T);
 	const TArray<FDIDrawnWheel>& Wh = T->Wheels();
 	OffParts = 0; // (as last drawn)
-	// (Her parts a pat can lie on: drawn, not a wheel, not her cab's, not our own mud; and her cab's fixtures.)
-	TInlineComponentArray<UStaticMeshComponent*> Parts, Cab;
+	// (Her parts a pat can lie on: drawn, not a wheel, not her cab's, not our own mud.)
+	TInlineComponentArray<UStaticMeshComponent*> Parts;
 	{
 		TInlineComponentArray<UStaticMeshComponent*> All;
 		T->GetComponents<UStaticMeshComponent>(All);
 		for (UStaticMeshComponent* C : All)
 		{
 			if (!C || !C->IsVisible() || !C->GetStaticMesh() || C->IsA<UInstancedStaticMeshComponent>() || T->IsWheelMesh(C)) continue;
-			if (C->ComponentHasTag(FName(TEXT("DIMudCab")))) Cab.Add(C);
-			else Parts.Add(C);
+			if (!C->ComponentHasTag(FName(TEXT("DIMudCab")))) Parts.Add(C);
 		}
 	}
 	for (const DeadIronSim::FMudClump& K : Model.Clumps())
@@ -185,13 +184,17 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		const FVector N = ToVec(K.Normal).GetSafeNormal(1e-3, -FVector::UpVector);
 		const double Vol = FMath::Cube(K.SizeCm);
 		double Wide = FMath::Clamp(K.SizeCm * 2.6, 14.0, 48.0); // (round 44: at 1.8 x, under her arches they read as separate pebbles, not one caked layer)
+		double WideA = Wide, WideB = Wide;
+		FVector Along = FVector::ZeroVector;
 		// (On the part it struck, inside that face's edges: round 39's pats stood half off her mudflaps' bottom and
 		// side edges, and one or two, on no part at all, hung in the air behind them. The smallest part whose own box
 		// holds it is the one; across the face, the pat reaches no further than that box's edges.)
 		{
 			const FVector AtW = RF.TransformPosition(ToVec(K.At));
 			const FVector NW = RF.TransformVectorNoScale(N);
-			double BestVol = 1e30, Room = -1.0;
+			double BestVol = 1e30;
+			FVector EdgeA = FVector::ZeroVector;
+			double RoomA = 1e9, RoomB = 1e9;
 			for (const UStaticMeshComponent* C : Parts)
 			{
 				const FBox LB = C->GetStaticMesh()->GetBoundingBox();
@@ -204,33 +207,31 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				const double V = (Half.X + 1.0) * (Half.Y + 1.0) * (Half.Z + 1.0);
 				if (V >= BestVol) continue;
 				BestVol = V;
+				// (Its face's two edges' ways, the box's two axes most across the face, and the room to each edge: a
+				// pat on a beam runs along it, as narrow as the beam, not a round pebble on it (round 45).)
 				const FVector NL = CT.InverseTransformVectorNoScale(NW);
-				Room = 1e9;
-				for (int32 Ax = 0; Ax < 3; ++Ax)
-					if (FMath::Abs(NL[Ax]) < 0.7) Room = FMath::Min(Room, Half[Ax] - FMath::Abs(Off[Ax]));
+				int32 Ax0 = 0, Ax1 = 1;
+				{
+					const int32 Most = FMath::Abs(NL.X) >= FMath::Max(FMath::Abs(NL.Y), FMath::Abs(NL.Z)) ? 0 : (FMath::Abs(NL.Y) >= FMath::Abs(NL.Z) ? 1 : 2);
+					Ax0 = (Most + 1) % 3;
+					Ax1 = (Most + 2) % 3;
+				}
+				const FQuat CR = CT.GetRotation();
+				EdgeA = CR.RotateVector(FVector(Ax0 == 0 ? 1.0 : 0.0, Ax0 == 1 ? 1.0 : 0.0, Ax0 == 2 ? 1.0 : 0.0));
+				RoomA = Half[Ax0] - FMath::Abs(Off[Ax0]);
+				RoomB = Half[Ax1] - FMath::Abs(Off[Ax1]);
 			}
 			if (BestVol > 1e29) // (on no part: drawn nowhere)
 			{
 				++OffParts;
 				continue;
 			}
-			Wide = FMath::Min(Wide, 2.0 * FMath::Max(1.5, Room) + 3.0);
-			// (Under her cab, among its fixtures (its floor over her front wheels): small and thin, so none comes up
-			// through into her cab.)
-			for (const UStaticMeshComponent* C : Cab)
-			{
-				const FBox LB = C->GetStaticMesh()->GetBoundingBox();
-				const FTransform CT = C->GetComponentTransform();
-				const FVector Sc = CT.GetScale3D().GetAbs().ComponentMax(FVector(1e-3));
-				const FVector Off = (CT.InverseTransformPosition(AtW) - LB.GetCenter()) * Sc, Half = LB.GetExtent() * Sc;
-				if (FMath::Abs(Off.X) < Half.X + 4.0 && FMath::Abs(Off.Y) < Half.Y + 4.0 && FMath::Abs(Off.Z) < Half.Z + 4.0)
-				{
-					Wide = FMath::Min(Wide, 8.0);
-					break;
-				}
-			}
+			WideA = FMath::Min(Wide, 2.0 * FMath::Max(1.5, RoomA) + 3.0);
+			WideB = FMath::Min(Wide, 2.0 * FMath::Max(1.5, RoomB) + 3.0);
+			Along = RF.InverseTransformVectorNoScale(EdgeA);
 		}
-		double ThickCm = FMath::Clamp(0.9 * Vol / (Wide * Wide), 0.6, 0.45 * Wide);
+		// (Thin for its spread: a layer, not a dome.)
+		double ThickCm = FMath::Clamp(0.9 * Vol / (WideA * WideB), 0.6, 0.25 * FMath::Min(WideA, WideB) + 0.6);
 		FVector At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
 		{
@@ -248,9 +249,10 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
 			}
 		}
-		const double Spin = K.Seed * 360.0;
-		const FQuat Q = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::DegreesToRadians(Spin));
-		const FVector Scale(Wide / 100.0 * FMath::Lerp(0.9, 1.2, FMath::Frac(K.Seed * 7.31)), Wide / 100.0 * FMath::Lerp(0.85, 1.1, FMath::Frac(K.Seed * 3.17)), ThickCm / 100.0);
+		// (Laid along its face's edges; a little turned about, ragged.)
+		const FVector AlongIn = (Along - N * FVector::DotProduct(Along, N)).GetSafeNormal();
+		const FQuat Q = (AlongIn.IsNearlyZero() ? FRotationMatrix::MakeFromZ(N) : FRotationMatrix::MakeFromZX(N, AlongIn)).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.25);
+		const FVector Scale(WideA / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 7.31)), WideB / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 3.17)), ThickCm / 100.0);
 		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
 	}
 	for (int32 I = 0; I < 3; ++I)
