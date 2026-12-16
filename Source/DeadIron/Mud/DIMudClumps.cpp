@@ -401,7 +401,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		// behind it, and on the Gunner's front arches up beside her footwell.)
 		TArray<double> AllTh;
 		for (const FArchPt& Q : A.Pts) AllTh.Add(FMath::Atan2(Q.X, Q.Z));
-		const double ThF = FMath::Min(FMath::Atan2(XF, Lip), Pct(AllTh, 0.95)), ThR = FMath::Max(FMath::Atan2(XR, Lip), Pct(AllTh, 0.05)); // (from straight up, + fore)
+		const double ThF = FMath::Min(FMath::Atan2(XF, Lip), Pct(AllTh, 0.92)), ThR = FMath::Max(FMath::Atan2(XR, Lip), Pct(AllTh, 0.08)); // (from straight up, + fore)
 		if (ThF - ThR < 0.3) continue;
 		auto Edge = [&](double Th)
 		{
@@ -424,7 +424,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			TArray<double> Near;
 			for (const FArchPt& Q : A.Pts)
 				if (FMath::Abs(FMath::Atan2(Q.X, Q.Z) - Th) < 0.12) Near.Add(FMath::Sqrt(Q.X * Q.X + Q.Z * Q.Z));
-			if (Near.Num() >= 3) Prof[I] = Pct(Near, 0.4);
+			if (Near.Num() >= 3) Prof[I] = Pct(Near, 0.65);
 		}
 		for (int32 I = 0; I <= Steps; ++I) // (gaps: from their neighbours, else the box)
 			if (Prof[I] < 0.0)
@@ -444,7 +444,13 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			Prof = Sm;
 		}
 		TArray<double> Bs;
-		for (int32 I = 0; I <= Steps; ++I) Bs.Add(FMath::Max(C + 2.0, FMath::Min(Edge(ThR + I * DTh), Prof[I])));
+		// (Over the tyre's top at least a lining a hand thick, all along: round 54's thinned to nothing mid-roof.)
+		for (int32 I = 0; I <= Steps; ++I)
+		{
+			const double Th = ThR + I * DTh;
+			const double Least = C + FMath::Lerp(2.0, 7.0, 1.0 - FMath::SmoothStep(0.45, 0.8, FMath::Abs(Th)));
+			Bs.Add(FMath::Max(Least, FMath::Min(Edge(Th), Prof[I])));
+		}
 		double Full = 0.0;
 		for (int32 I = 0; I < Steps; ++I)
 		{
