@@ -142,6 +142,7 @@ private:
 	DeadIronSim::FChassisTracker Tracker;
 	DeadIronSim::FFeel Feel;
 	FVector LastAt = FVector::ZeroVector;
+	TArray<double> LastHubZ;  // each wheel's hub height last frame, cm (its Drop)
 	int32 Surface = 0;
 	float SurfaceIn = 0.f, PourFor = 0.f, MissFor = 0.f;
 	int8 LastGear = 0;
