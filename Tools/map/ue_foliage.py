@@ -1119,14 +1119,16 @@ def drawable(path):
 
 
 ROCK_COPIES = SCAN_COPIES + "/Rocks"
+BARRIER_COPIES = SCAN_COPIES + "/Barriers"
 
 
-def rock_copy(path):
-    """Our own copy of a scanned rock (in the git-ignored scan folder), its material a copy that instances can
-    use. The mossy Megascans come from Fab with their fuzz texture (T_*_F) beside them but not connected, so
+def rock_copy(path, into=None):
+    """Our own copy of a scanned rock (in the git-ignored scan folder; `into` another folder there, for the walls
+    and posts), its material a copy that instances can use (Fab's masters lack the Nanite and instanced usage:
+    the game would draw the engine's grey default instead, 16 Dec). The mossy Megascans come from Fab with their fuzz texture (T_*_F) beside them but not connected, so
     the copy's material is given it (the parameter FuzzTexture of M_MS_Base_Fuzz)."""
     name = path.split(".")[-1]
-    dest = ROCK_COPIES + "/" + name
+    dest = (into or ROCK_COPIES) + "/" + name
     folder = path.split(".")[0].rsplit("/StaticMeshes/", 1)[0] + "/Textures"
     src = unreal.load_asset(path)
     mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
@@ -1479,7 +1481,19 @@ def barrier_scans(spec_models, meshes, frame):
             hits = []
             for f in finds:
                 hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits and drawable(p)]
-            found[kind] = sorted(set(hits))
+            # A Megascans fence comes as its parts (posts and rails, 16 Dec): a post kind takes only the upright ones,
+            # a wall only the long ones.
+            want = e.get("shape")
+            keep = []
+            for p in sorted(set(hits)):
+                x = unreal.load_asset(p).get_bounds().box_extent
+                up = x.z >= 1.5 * max(x.x, x.y)
+                if want == "upright" and not up or want == "long" and up:
+                    log("  barriers: %s: %s (%.0f x %.0f x %.0f cm) is not %s: left out" % (
+                        kind, p.split(".")[-1], 2 * x.x, 2 * x.y, 2 * x.z, want))
+                    continue
+                keep.append(rock_copy(p, BARRIER_COPIES))
+            found[kind] = keep
             log("barriers: %s: %d scans%s" % (kind, len(found[kind]), (" (" + ", ".join(h.split(".")[-1] for h in found[kind][:4]) + ")") if found[kind] else ""))
         var = found[kind]
         if not var:

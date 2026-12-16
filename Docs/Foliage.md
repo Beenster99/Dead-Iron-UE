@@ -153,6 +153,11 @@ and `obstacles_barriers.json`:
   circles in the sim too); posts, gates and hedges block people only, so a truck pushes a fence over.
 - **Scans.** `Data/Foliage/scanned.json` "barriers" (kinds dyke, ruin, post, strainer): the person's Megascans
   walls, ruins and posts, fitted to each game model's length, height and width; same Settings switch.
+  Since 16 Dec: dykes the three Mossy Stone Walls, ruins the five Castle Walls and the Medieval Church Ruin
+  Wall, posts and strainers the upright part of Modular Fence Post (`shape` upright/long keeps only parts of
+  that shape: the Megascans fence comes as posts and rail sections). Each is copied into
+  `/Game/Megaplant_Library/_DIStatic/Barriers` (git-ignored) as the rocks are: Fab's masters lack the Nanite and
+  instanced usage, and the game drew the engine's grey default material on the originals.
   `DI_BARRIERS=off` leaves the actor out.
 
 The estate today: about 2.3 km of mapped dykes, 11 km of mapped stock fence, 95 km of plantation deer fence,
