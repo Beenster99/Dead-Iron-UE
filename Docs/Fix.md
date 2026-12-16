@@ -70,7 +70,10 @@ from 0 to a quarter over her road pressure with a green mark at road pressure an
 (the host publishes the pressure in 500ths; the needle eases to it). Hold **left mouse** to pump it up
 (`Inflate`, `fix.json` `pump.perSecond`, four times as fast near the shed's compressor) and **right mouse**
 (`AltWork`) to hold the chuck's release and let it down (`Deflate`, `pump.letDownPerSecond`, all the way to
-flat), each sent to the host every tenth of a second (`ServerInflate`, `ServerDeflate`). Pressures are a share
+flat), each sent to the host every tenth of a second (`ServerInflate`, `ServerDeflate`). Each stroke of the pump is a
+whoosh of air down its hose (`EShot::PumpWhoosh`, `sc_pump_whoosh_0..3`; 16 Dec 2026, the person: "an air
+whoosh noise rather than the squeak"; synthesised stand-ins in `Tools/sound/make_standins.py` until ElevenLabs
+credits return, the prompt is ready in `make_elevenlabs.py`). Pressures are a share
 of road pressure in the sim; the gauge reads psi from each kind's own `tyre.roadPsi` in
 `Data/Sim/Vehicles/<kind>.json` (a Land Rover's 30 to a heavy tractor's 75). What a soft tyre does: the sim
 stands it lower on its rim, spreads its footprint (less sinking in mud), loses grip on its rim and drags

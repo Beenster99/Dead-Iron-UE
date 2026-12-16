@@ -85,6 +85,7 @@ enum class EShot : uint8_t
 {
 	Click, Clunk, Lever, Stall, WinchSlip, Crunch, Hook, Crack, Dig, Tick,
 	Ratchet, Clink, Squeal, Tink, Squirt, Wheeze, Probe, Scrub, Spray, Prime, Take, SpitAir, SpitFroth, SpitFuel,
+	PumpWhoosh,   // a stroke of the foot pump: the puff of air down its hose (16 Dec 2026: a whoosh, not the squeak)
 };
 
 class FTruckLayers

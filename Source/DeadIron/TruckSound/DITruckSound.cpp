@@ -327,6 +327,7 @@ void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 	case EShot::Tink: Name = TEXT("tink"); break;
 	case EShot::Squirt: Name = TEXT("squirt"); break;
 	case EShot::Wheeze: Name = TEXT("wheeze"); break;
+	case EShot::PumpWhoosh: Name = TEXT("pump_whoosh"); break;
 	case EShot::Probe: Name = TEXT("probe"); break;
 	case EShot::Scrub: Name = TEXT("scrub"); break;
 	case EShot::Spray: Name = TEXT("spray"); break;
