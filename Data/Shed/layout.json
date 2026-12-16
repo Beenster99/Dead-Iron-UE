@@ -765,6 +765,22 @@
      ]
     },
     {
+     "label": "scrap skip",
+     "marker": "DIScrapSkip",
+     "at": [
+      2600,
+      450
+     ],
+     "yaw": 0,
+     "size": [
+      200,
+      400
+     ],
+     "height": 135,
+     "group": "yard",
+     "about": "The yard's scrap skip (Docs/Scrap.md): there from the start, north of the shed on the estate (the person, 2026-12-16: 'off to the North of our shed, somewhere in the flat ground and away from the lean to'), 8.75 m off the lean-to's posts, its long side along +y, Mr Hughes's lorry picking it from its south (-y) end out of the open yard. The game stands the skip here (Source/DeadIron/Scrap/DIScrapSkip)."
+    },
+    {
      "label": "shop delivery",
      "marker": "DIShopDelivery",
      "at": [

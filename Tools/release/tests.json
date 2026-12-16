@@ -29,6 +29,7 @@
     {"name": "bay", "script": "Tools/bay_test.ps1", "verdict": "BAY TEST", "package": "bay", "areas": ["vehicle", "Source/DeadIron/Recovery/", "Data/Recovery/", "Tools/recovery_sim/"]},
     {"name": "torque", "script": "Tools/torque_test.ps1", "verdict": "TORQUE TEST", "package": "torque", "areas": ["workshop", "vehicle"]},
     {"name": "wash", "script": "Tools/washer/wash_test.ps1", "verdict": "WASH TEST", "package": "wash", "areas": ["Source/DeadIron/Washer/", "Source/DeadIron/Wash/", "Data/Washer/", "Tools/washer/", "weather", "vehicle"]},
+    {"name": "scrap", "script": "Tools/scrap/scrap_test.ps1", "verdict": "SCRAP TEST", "run": "game", "timeout": 16, "areas": ["Source/DeadIron/Scrap/", "Data/Scrap/", "Tools/scrap/", "Source/DeadIron/Workshop/DILoosePart", "Source/DeadIron/Workshop/DIWorkshopHands", "shed"]},
     {"name": "bake_screen", "script": "Tools/bake_screen_test.ps1", "verdict": "BAKE SCREEN TEST", "package": "bake_screen", "areas": ["ui", "Source/DeadIron/MapBaker/", "Tools/mapbaker/"]},
     {"name": "smooth", "script": "Tools/smooth_test.ps1", "verdict": "SMOOTH TEST", "package": "smooth", "areas": ["Source/DeadIron/Smooth/", "vehicle", "weather"]},
     {"name": "chaos-drive", "script": "Tools/chaos_drive_test.ps1", "verdict": "CHAOS DRIVE TEST", "run": "game", "timeout": 20, "areas": ["Source/DeadIron/Vehicle/DITruckPhysics", "Source/DeadIron/Vehicle/DIDugGround", "Source/DeadIron/Vehicle/DIChaosDriveTest", "Config/DefaultEngine.ini", "vehicle"]},

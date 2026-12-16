@@ -279,6 +279,9 @@ private:
 	void SetTool(EDIWorkTool T);
 	bool Pressed(const FKey& K) const;
 	bool Down(const FKey& K) const;
+	// The scrap skip's words for a loose part carried or looked at ("   Right mouse: scrap it (45p)"), its right
+	// click passed on (Scrap/UDIScrapHands::ScrapLine). Empty: none.
+	FString ScrapWords(ADILoosePart* L);
 
 	// Bolt turning (held for the bolt's time).
 	TWeakObjectPtr<UDITeardownComponent> BoltOn;
