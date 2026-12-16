@@ -291,18 +291,23 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			const FVector InPlane = D - Axle * FVector::DotProduct(D, Axle);
 			const double Round = InPlane.Size();
 			const double Rcm = W.Radius * 100.0;
-			const double Room = Round - Rcm - 3.0;
-			// (Round the tyre's top only: below about 65 degrees from its top, down the arch's back corner and its
-			// mudflap, round 48's pats stood in a column down their straight edges, the very lines the person meant.
-			// Thinning toward there, so the mud reads as a crescent over the tyre.)
+			// (The tyre's sweep keeps this much clear of it: the inner edge of the person's drawn band, round 48's
+			// picture, 16 Dec 2026, stands a hand's width off the tread.)
+			const double Gap = FMath::Clamp(0.15 * Rcm, 4.0, 12.0);
+			const double Room = Round - Rcm - Gap;
+			// (Down the arch's sides as far as its own lips, a little above the hub: the person's band runs down both
+			// sides to there. Below it is the mudflap, and nothing on it.)
 			const double Top = Round > 1.0 ? FVector::DotProduct(InPlane / Round, Up) : 0.0;
-			if (Room > 0.8 && Round > 1.0 && Top < 0.42)
+			if (Room > 0.8 && Round > 1.0 && Top < 0.12)
 			{
 				++OffSweep;
 				continue;
 			}
 			if (Room > 0.8 && Round > 1.0)
 			{
+				// The band the person drew (16 Dec 2026, on round 48's picture: "The mud should accumulate within the
+				// blue section marked"): from the arch's square outer edge in to a curve a hand's width off the tyre,
+				// all round the arch, so thick in its corners and thin over the tyre's top, one solid mass.
 				// Packed into the arch round the tyre, its inner face on a circle about the hub, not flat on the arch's
 				// flat panels: the person, 0.19.0 (16 Dec 2026), "there are straight lines on the mud collection, they
 				// line up on the straight lines of the wheel arches, that should more naturally follow the path of the
@@ -311,18 +316,20 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				// Each pat runs round the wheel (its long way the tyre's turning way), from the face in to that curve.
 				const FVector Out = InPlane / Round;                          // from the hub out to it
 				const FVector Round1 = FVector::CrossProduct(Axle, Out).GetSafeNormal(); // round the wheel
-				const double Fill = FMath::Clamp(K.SizeCm / 22.0, 0.12, 1.0) * FMath::SmoothStep(0.42, 0.8, Top);
+				// (Nearly all of it reaches the curve, so its inner edge is that one smooth curve: round 50's, each to
+				// its own depth by its size, hung as a fringe of separate slabs.)
+				const double Fill = FMath::Clamp(K.SizeCm / 12.0, 0.7, 1.0) * FMath::Lerp(0.94, 1.0, FMath::Frac(K.Seed * 5.77));
 				// (Round the wheel no longer than half its radius, so its flat ends stay clear of the tyre: they fall
-				// short of the curve by their sagitta, a couple of cm.)
-				const double Arc = FMath::Min(Wide, 0.5 * Rcm);
-				const double Sag = FMath::Square(0.5 * Arc) / (2.0 * (Rcm + 3.0));
-				const double Inner = FMath::Min(Round - 0.6, Rcm + 3.0 + Sag + (1.0 - Fill) * FMath::Max(0.0, Room - Sag)); // its face toward the tyre
+				// short of the curve by their sagitta, a couple of cm; wide enough that neighbours overlap into one mass.)
+				const double Arc = FMath::Clamp(Wide, 0.3 * Rcm, 0.5 * Rcm);
+				const double Sag = FMath::Square(0.5 * Arc) / (2.0 * (Rcm + Gap));
+				const double Inner = FMath::Min(Round - 0.6, Rcm + Gap + Sag + (1.0 - Fill) * FMath::Max(0.0, Room - Sag)); // its face toward the tyre
 				ThickCm = FMath::Max(0.6, Round - Inner);
 				WideB = FMath::Clamp(FMath::Min(Wide, 2.0 * (HalfW - FMath::Abs(AlongAxle))), 6.0, 2.0 * HalfW);
 				// (Its ends no further than the part it struck reaches, round the wheel and across: round 49's stood
 				// out past the arch's top back corner, a slab over the flap.)
 				WideB = FMath::Max(4.0, FMath::Min(WideB, 2.0 * RoomAlong(Axle) + 3.0));
-				WideA = FMath::Max(4.0, FMath::Min(Arc, 2.0 * RoomAlong(Round1) + 3.0));
+				WideA = FMath::Max(8.0, FMath::Min(Arc, 2.0 * RoomAlong(Round1) + 6.0));
 				At = Hub + Axle * AlongAxle + Out * (0.5 * (Inner + Round));
 				Q = FRotationMatrix::MakeFromZX(-Out, Round1).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.2);
 				bSwept = true;
