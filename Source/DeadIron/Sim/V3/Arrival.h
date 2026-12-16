@@ -7,6 +7,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -34,5 +35,23 @@ Arrival ReadArrival(const DeadIronSim::Json& J, const FaultMap& M, std::vector<s
 // every built Core fault otherwise; each a different game fault, not one she has, and one Fits says her kind can
 // have. R gives 0..1.
 std::vector<std::string> PickArrival(const Arrival& A, const FaultMap& M, bool bRunner, const std::vector<std::string>& Has,
+	const std::function<bool(const std::string&)>& Fits, const std::function<double()>& R);
+
+// (V3 M9) A found wreck's story: which of the workbook's wreck profiles (Research::Wrecks) a wreck lying this way
+// (Sim/Wreck lie names: barn, trees, buried, sections, fire, flood) may be. Data/V3/wrecks.json.
+struct WreckStories
+{
+	int PoolLow = 1, PoolHigh = 2;   // pool faults dealt for a Low risk story, for any other
+	std::map<std::string, std::vector<std::pair<std::string, double>>> ByLie;   // lie -> [story id, weight]
+};
+// {"pool_low", "pool_high", "lies": {"barn": [["W01", 1], ...]}}. A story R doesn't have, a weight not over 0 or
+// an unknown lie goes to Errors and is left out.
+WreckStories ReadWreckStories(const DeadIronSim::Json& J, const Research& R, std::vector<std::string>* Errors = nullptr);
+// The story of a wreck lying Lie, from U (0..1, the deal's own luck so every machine agrees): nullptr for a lie
+// with none.
+const Wreck* PickWreck(const WreckStories& W, const Research& R, const std::string& Lie, double U);
+// The game faults its story deals on top of what she has (Has): every built fault of its fixed list, then its
+// pool's count of the built pool faults, each a different one, each one Fits says her kind can have.
+std::vector<std::string> WreckFaults(const WreckStories& W, const Wreck& Story, const FaultMap& M, const std::vector<std::string>& Has,
 	const std::function<bool(const std::string&)>& Fits, const std::function<double()>& R);
 } // namespace DeadIronV3

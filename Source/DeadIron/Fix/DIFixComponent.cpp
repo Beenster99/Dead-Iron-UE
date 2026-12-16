@@ -762,6 +762,7 @@ struct FMech
 	DeadIronV3::Research Research;
 	DeadIronV3::FaultMap Map;
 	DeadIronV3::Arrival Arrival;
+	DeadIronV3::WreckStories Stories;   // (M9) Data/V3/wrecks.json
 	bool bOk = false;
 };
 const FMech& Mech()
@@ -772,10 +773,11 @@ const FMech& Mech()
 	bRead = true;
 	const std::string Dir = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()));
 	std::vector<std::string> Errors;
-	DeadIronSim::Json Map, Arr;
+	DeadIronSim::Json Map, Arr, Wre;
 	M.bOk = M.Research.Load(Dir, &Errors) && DeadIronSim::Json::ParseFile(Dir + "/Data/V3/fault_map.json", Map) && M.Map.Read(Map, M.Research, &Errors) &&
 			DeadIronSim::Json::ParseFile(Dir + "/Data/V3/arrival.json", Arr);
 	if (M.bOk) M.Arrival = DeadIronV3::ReadArrival(Arr, M.Map, &Errors);
+	if (M.bOk && DeadIronSim::Json::ParseFile(Dir + "/Data/V3/wrecks.json", Wre)) M.Stories = DeadIronV3::ReadWreckStories(Wre, M.Research, &Errors);
 	for (const std::string& E : Errors)
 	{
 		UE_LOG(LogDIFixTruck, Warning, TEXT("[DeadIron] v3 mech: %s"), UTF8_TO_TCHAR(E.c_str()));
@@ -784,6 +786,16 @@ const FMech& Mech()
 	return M;
 }
 } // namespace DIFixV3
+
+// (M9) A wreck's story from its deal's luck, mixed so it doesn't follow the luck's other uses (a tree across it ...).
+static double StoryLuck(uint32 Luck)
+{
+	uint32 H = (Luck ^ 0x9e3779b9u) * 2654435761u;
+	H ^= H >> 15;
+	H *= 2246822519u;
+	H ^= H >> 13;
+	return double(H) / 4294967296.0;
+}
 
 FString UDIFixComponent::HostDeal(const FString& InCondition)
 {
@@ -812,9 +824,19 @@ FString UDIFixComponent::HostDeal(const FString& InCondition)
 		const std::string Cs = TCHAR_TO_UTF8(*C);
 		const bool bRunner = DeadIronFix::ConditionFaults(Cs).empty();
 		const DeadIronSim::VehicleSpec& Kind = K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec();
-		const std::vector<std::string> Extra = DeadIronV3::PickArrival(DIFixV3::Mech().Arrival, DIFixV3::Mech().Map, bRunner, DeadIronFix::FaultsOf(*S, *F, K->Spec),
-			[&Kind](const std::string& G) { const DeadIronFix::FaultDef* D = DeadIronFix::FaultById(G); return D && D->bModelled && DeadIronFix::FaultApplies(*D, Kind); },
-			[Sub]() { return Sub->Random(); });
+		const auto Fits = [&Kind](const std::string& G) { const DeadIronFix::FaultDef* D = DeadIronFix::FaultById(G); return D && D->bModelled && DeadIronFix::FaultApplies(*D, Kind); };
+		const auto Rnd = [Sub]() { return Sub->Random(); };
+		const std::vector<std::string> Has = DeadIronFix::FaultsOf(*S, *F, K->Spec);
+		// (M9) A rumoured wreck: its story's faults (the workbook's wreck profiles, by how it lies), not random ones.
+		const DeadIronV3::Wreck* Story = WreckLie.IsEmpty() ? nullptr
+			: DeadIronV3::PickWreck(DIFixV3::Mech().Stories, DIFixV3::Mech().Research, TCHAR_TO_UTF8(*WreckLie), StoryLuck(WreckLuck));
+		WreckStory = Story ? FString(UTF8_TO_TCHAR(Story->History.c_str())) : FString();
+		const std::vector<std::string> Extra = Story ? DeadIronV3::WreckFaults(DIFixV3::Mech().Stories, *Story, DIFixV3::Mech().Map, Has, Fits, Rnd)
+													 : DeadIronV3::PickArrival(DIFixV3::Mech().Arrival, DIFixV3::Mech().Map, bRunner, Has, Fits, Rnd);
+		if (Story)
+		{
+			UE_LOG(LogDIFixTruck, Log, TEXT("[DeadIron] v3 wreck %s: story %s (%s)"), *T->GetName(), UTF8_TO_TCHAR(Story->Id.c_str()), *WreckStory);
+		}
 		for (const std::string& G : Extra)
 			if (const DeadIronFix::FaultDef* D = DeadIronFix::FaultById(G)) D->Deal(*S, *F, K->Spec, [Sub]() { return Sub->Random(); });
 	}

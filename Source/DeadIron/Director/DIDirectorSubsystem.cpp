@@ -736,6 +736,13 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	// was fitted out a tick later: a truck ordered from the noticeboard in that tick came with this deal's
 	// faults, the 0.6.0 start check's "waterInFilter" on a new game's Ranger.)
 	if (Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
+	// (V3 M9) A rumoured wreck's lie and luck, before her first tick deals her: the Surveyor III gets a wreck story's faults.
+	if (!D.Lie.empty())
+		if (UDIFixComponent* FC = T->FindComponentByClass<UDIFixComponent>())
+		{
+			FC->WreckLie = Un(D.Lie);
+			FC->WreckLuck = D.Luck;
+		}
 	Fitting = T;
 	// A rumoured wreck: old, and lying as dealt (a barn over it, in sections, burnt, flooded, buried).
 	if (!D.Lie.empty())

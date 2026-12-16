@@ -1,0 +1,13 @@
+{
+ "_comment": "V3 M9 (Docs/V3.md, Sim/V3/Arrival): which of the research workbook's wreck stories (Data/V3/research/wrecks.json) a found Surveyor III wreck may have, by how the director dealt it lying (Sim/Wreck lie). Each [story, weight]. A wreck with a story gets every built fault of its story's fixed list and some of its pool (pool_low for a Low risk story, pool_high otherwise) instead of the arrival's random extras. W12 'misdiagnosed truck' goes with sections: someone has had a go at it.",
+ "pool_low": 1,
+ "pool_high": 2,
+ "lies": {
+  "barn": [["W01", 1], ["W06", 1], ["W10", 1], ["W15", 0.5]],
+  "trees": [["W02", 1], ["W14", 1], ["W05", 0.6]],
+  "buried": [["W09", 1], ["W02", 0.6]],
+  "sections": [["W08", 1], ["W12", 1], ["W04", 0.7], ["W13", 0.7]],
+  "fire": [["W05", 1], ["W07", 1], ["W11", 0.7]],
+  "flood": [["W03", 1], ["W14", 0.6]]
+ }
+}

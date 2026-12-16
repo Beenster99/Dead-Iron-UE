@@ -26,7 +26,14 @@ di_sim_test(v3_mech_test v3_mech_test.cpp
   ${DI_SIM}/Fix/FixSpec.cpp
   ${DI_SIM}/Fix/Faults.cpp
   ${DI_SIM}/Fix/Service.cpp
-  ${DI_SIM}/Kit/Items.cpp)
+  ${DI_SIM}/Kit/Items.cpp
+  ${DI_SIM}/Front/TruckSave.cpp
+  ${DI_SIM}/Condition/RustField.cpp
+  ${DI_SIM}/Condition/Damage.cpp
+  ${DI_SIM}/Condition/Condition.cpp
+  ${DI_SIM}/Condition/Filler.cpp
+  ${DI_SIM}/Workshop/Finish.cpp
+  ${DI_SIM}/Workshop/Glb.cpp)
 # M4b: the pilot's engine loops (Data/V3/audio.json, Data/Sounds/V3), their equal-power share of the revs, two heads and wander.
 di_sim_test(v3_audio_test v3_audio_test.cpp
   ${DI_SIM}/V3/EngineBed.cpp
