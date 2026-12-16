@@ -96,6 +96,18 @@ FAutoConsoleCommandWithWorldAndArgs CmdClock(TEXT("di.Clock"), TEXT("di.Clock <h
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) {
 		if (ADIWeather* Wx = HostWeather(World); Wx && Args.Num() > 0) Wx->SetClockHour(FCString::Atod(*Args[0]));
 	}));
+// (For pictures of the seasons: the leaves, the sun and the snow follow the date.)
+FAutoConsoleCommandWithWorldAndArgs CmdDate(TEXT("di.Date"), TEXT("di.Date <day of year 1..366> [year]: the date now, the hour kept (host)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) {
+		ADIWeather* Wx = HostWeather(World);
+		if (!Wx || Args.Num() < 1)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: di.Date <day of year> [year], on the host"));
+			return;
+		}
+		const int32 Year = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : Wx->GetClock().Year(EstateCalendar());
+		Wx->SetDateTime(Year, FMath::Clamp(FCString::Atoi(*Args[0]), 1, DeadIronFront::IsLeap(Year) ? 366 : 365), Wx->ClockHour());
+	}));
 FAutoConsoleCommandWithWorldAndArgs CmdScale(TEXT("di.TimeScale"), TEXT("di.TimeScale <x>: the clock's speed, 1 = a 30 minute day (host)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) {
 		if (ADIWeather* Wx = HostWeather(World); Wx && Args.Num() > 0) Wx->SetTimeScale((float)FCString::Atod(*Args[0]));

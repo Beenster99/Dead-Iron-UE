@@ -60,7 +60,7 @@ public class DeadIron : ModuleRules
 				// Cloth/DICloth: UDIClothTools stores a weight map on a cloth graph's WeightMap node (the editor's nodes).
 				"ChaosClothAssetDataflowNodes", "DataflowNodes",
 				// Map/DIPlantTools: our own plants built in the Procedural Vegetation Editor (its graphs are PCG graphs).
-				"PCG" });
+				"PCG", "PCGEditor", "AssetDefinition" });
 		}
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)

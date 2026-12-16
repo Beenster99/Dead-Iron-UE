@@ -81,8 +81,11 @@
     },
     "larch": {
       "find": [
+        "di",
         "larch"
-      ]
+      ],
+      "winter": "own",
+      "note": "our own, grown in the Procedural Vegetation Editor from the Norway spruce graph (Tools/map/ue_pve_larch.py); its needles turn and drop in its own material"
     },
     "ash": {
       "find": [

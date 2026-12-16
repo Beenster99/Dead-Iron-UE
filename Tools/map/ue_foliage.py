@@ -1065,6 +1065,117 @@ def plant_master():
     return m
 
 
+# ---- Our own larch (Tools/map/ue_pve_larch.py shapes it in the Procedural Vegetation Editor) -----------
+
+LARCH_COPIES = SCAN_COPIES + "/Larch"
+# The needles' seasons, on the scan's own needle picture (its brightness kept, its colour replaced): a soft
+# blue-grey-green in summer, a fresh bright green as they flush in spring, gold to russet in autumn (a little
+# different per tree), then dropped a tuft at a time (a hash of where on the tree, LeafDrop of them gone) to
+# leave the bare twigs. (A larch is the one conifer that goes bare; the game's own was a vivid green.)
+LARCH_COLOUR_HLSL = """float l = dot(Base, float3(0.3, 0.59, 0.11));
+float3 c = l * float3(0.62, 0.86, 0.74) / 0.774 * Gain;
+c = lerp(c, l * float3(0.72, 1.0, 0.36) / 0.846 * Gain * 1.25, saturate(Fresh) * 0.8);
+float h = frac(sin(dot(floor(Pos / 600.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float3 gold = lerp(float3(0.85, 0.58, 0.12), float3(0.80, 0.40, 0.08), h);
+c = lerp(c, gold * (l / 0.61) * Gain * 1.3, saturate(Turn * (0.8 + 0.4 * h)));
+return c;
+"""
+LARCH_DROP_HLSL = """float3 q = floor(Local / 25.0) + floor(float3(UV, 0.0) * 4.0);
+float h = frac(sin(dot(q, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+return Mask * (h >= saturate(Drop) * 1.02 ? 1.0 : 0.0);
+"""
+_LARCH = {}
+
+
+def larch_master():
+    """MA_DILarch: a copy of the Procedural Vegetation Editor's foliage master (never changed in the engine's
+    folder) with the needles' colour and their drop taken over by the seasons (LARCH_COLOUR_HLSL, LARCH_DROP_HLSL)
+    and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH: albedo plus transmission under about 0.5)."""
+    if "master" in _LARCH:
+        return _LARCH["master"]
+    dest = LARCH_COPIES + "/Materials/MA_DILarch"
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    m = eal.duplicate_asset(PVE_MASTER, dest)
+    if m is None:
+        raise RuntimeError("couldn't copy %s: is the ProceduralVegetationEditor plugin on?" % PVE_MASTER)
+    try_set(m, "used_with_nanite", True)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_skeletal_mesh", True)
+    if m.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_MASKED:
+        warn("MA_DILarch: %s's blend mode is %s: set to masked, so the needles can drop" % (PVE_MASTER, m.get_editor_property("blend_mode")))
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    P = unreal.MaterialProperty
+    src = mel.get_material_property_input_node(m, P.MP_MATERIAL_ATTRIBUTES)
+    src_out = mel.get_material_property_input_node_output_name(m, P.MP_MATERIAL_ATTRIBUTES) if src else ""
+    if src is None or not m.get_editor_property("use_material_attributes"):
+        raise RuntimeError("%s doesn't hand on material attributes: the larch's seasons can't be added" % PVE_MASTER)
+    g = Graph(m)
+    g.y = 6000
+    brk = g.node(unreal.MaterialExpressionBreakMaterialAttributes, 2400)
+    g.link(src, brk, "", src_out)
+    mk = g.node(unreal.MaterialExpressionMakeMaterialAttributes, 3400)
+    O = unreal.CustomMaterialOutputType
+    gain = g.node(unreal.MaterialExpressionScalarParameter, parameter_name="LarchGain", default_value=1.0)
+    c = g.custom(LARCH_COLOUR_HLSL, ("Base", "Fresh", "Turn", "Pos", "Gain"), O.CMOT_FLOAT3)
+    g.link(brk, c, "Base", "BaseColor")
+    for src_, pin in ((wp(g, "LeafFresh"), "Fresh"), (wp(g, "LeafTurn"), "Turn"),
+                      (g.node(unreal.MaterialExpressionObjectPositionWS), "Pos"), (gain, "Gain")):
+        g.link(src_, c, pin)
+    base = wet_darken(g, c, "WetForest")
+    base = g.op(unreal.MaterialExpressionMin, base, g.const((LEAF_MOST,) * 3))
+    swap = {"BaseColor": base,
+            "SubsurfaceColor": g.mul(g.mul(base, g.const(LEAF_THROUGH)), wp(g, "LeafGlow"))}
+    local = g.node(unreal.MaterialExpressionTransformPosition)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
+    drop = g.custom(LARCH_DROP_HLSL, ("Mask", "Local", "UV", "Drop"), O.CMOT_FLOAT1)
+    g.link(brk, drop, "Mask", "OpacityMask")
+    g.link(local, drop, "Local")
+    g.link(g.node(unreal.MaterialExpressionTextureCoordinate), drop, "UV")
+    g.link(wp(g, "LeafDrop"), drop, "Drop")
+    swap["OpacityMask"] = drop
+    for a in ATTRS:
+        if a in swap:
+            g.link(swap[a], mk, a)
+        elif not mel.connect_material_expressions(brk, a, mk, a):
+            warn("MA_DILarch: attribute %s not handed on" % a)
+    mel.connect_material_property(mk, "", P.MP_MATERIAL_ATTRIBUTES)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _LARCH["master"] = m
+    return m
+
+
+def larch_needles(mi):
+    """The larch's needle material: a copy of a scan's needle instance (every value it draws with, its parents'
+    included) on larch_master."""
+    key = mi.get_path_name()
+    if key in _LARCH:
+        return _LARCH[key]
+    dest = LARCH_COPIES + "/Materials/" + mi.get_name().replace("Norway_Spruce", "DI_Larch")
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    out = eal.duplicate_asset(key, dest)
+    vals = [(n, mel.get_material_instance_scalar_parameter_value(mi, n)) for n in mel.get_scalar_parameter_names(mi)]
+    vecs = [(n, mel.get_material_instance_vector_parameter_value(mi, n)) for n in mel.get_vector_parameter_names(mi)]
+    texs = [(n, mel.get_material_instance_texture_parameter_value(mi, n)) for n in mel.get_texture_parameter_names(mi)]
+    mel.set_material_instance_parent(out, larch_master())
+    for n, v in vals:
+        mel.set_material_instance_scalar_parameter_value(out, n, v)
+    for n, v in vecs:
+        mel.set_material_instance_vector_parameter_value(out, n, v)
+    for n, v in texs:
+        if v is not None:
+            mel.set_material_instance_texture_parameter_value(out, n, v)
+    mel.update_material_instance(out)
+    eal.save_loaded_asset(out)
+    _LARCH[key] = out
+    return out
+
+
 def plant_copy(path):
     """Our own copy of a scanned plant that comes with a material of its own (the Megaplants: bulrush, reed,
     bracken, heather), each slot's instance copied onto plant_master. In the git-ignored scan folder."""
@@ -1291,12 +1402,17 @@ def place_trees(frame, again):
     names = [m["name"] for m in spec["models"]]
     scans = scanned_set(names, meshes, frame, tree_kind, "trees", "root")
     scanned = []
+    kinds = (scanned_spec() or {}).get("trees", {})
     for nm, (scan, fit) in zip(names, scans):
         e = unreal.DITreeModel()
         e.set_editor_property("name", nm)
         if scan is not None:
             e.set_editor_property("near", scan)
             e.set_editor_property("fit", float(fit))
+            # "winter": "own": its material drops its own leaves (our larch): it is its own bare model, so the
+            # winter keeps the scan instead of the game's bare one.
+            if kinds.get(tree_kind(nm)[0], {}).get("winter") == "own":
+                e.set_editor_property("bare", scan)
         scanned.append(e)
     log("trees: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))

@@ -14,6 +14,7 @@
 #include "Editor.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "Toolkits/AssetEditorToolkit.h"
+#include "PCGEditor.h"
 #include "Framework/Commands/InputBindingManager.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/Input/SButton.h"
@@ -450,6 +451,44 @@ bool UDIPlantTools::RunAssetEditorCommand(UObject* Asset, const FString& Context
 	const bool bRan = Toolkit->GetToolkitCommands()->ExecuteAction(Info.ToSharedRef());
 	UE_LOG(LogDIPlantTools, Log, TEXT("[DeadIron] plant tools: %s.%s on %s: %s"), *Context, *Command, *GetNameSafe(Asset), bRan ? TEXT("ran") : TEXT("refused"));
 	return bRan;
+#else
+	return false;
+#endif
+}
+
+bool UDIPlantTools::SelectGraphNode(UObject* Asset, const FString& NodeName)
+{
+#if WITH_EDITOR
+	UAssetEditorSubsystem* Editors = GEditor ? GEditor->GetEditorSubsystem<UAssetEditorSubsystem>() : nullptr;
+	IAssetEditorInstance* Instance = Editors && Asset ? Editors->FindEditorForAsset(Asset, false) : nullptr;
+	UPCGGraph* Graph = Cast<UPCGGraph>(VegetationGraph(Asset));
+	if (!Graph)
+	{
+		Graph = Cast<UPCGGraph>(Asset);
+	}
+	if (!Instance || !Graph)
+	{
+		return false;
+	}
+	// (Only PCG's own editors and the ones built on it, PVE's among them, are taken as FPCGEditor.)
+	FAssetEditorToolkit* Toolkit = static_cast<FAssetEditorToolkit*>(Instance);
+	const FName Kind = Toolkit->GetToolkitFName();
+	if (!Kind.ToString().Contains(TEXT("PCG")) && !Kind.ToString().Contains(TEXT("Vegetation")))
+	{
+		UE_LOG(LogDIPlantTools, Warning, TEXT("[DeadIron] plant tools: %s's editor is %s, not a PCG graph editor"), *GetNameSafe(Asset), *Kind.ToString());
+		return false;
+	}
+	for (UPCGNode* Node : Graph->GetNodes())
+	{
+		if (Node && (Node->GetName() == NodeName || (Node->GetSettings() && Node->GetSettings()->GetName() == NodeName)))
+		{
+			static_cast<FPCGEditor*>(Toolkit)->JumpToNode(Node);
+			UE_LOG(LogDIPlantTools, Log, TEXT("[DeadIron] plant tools: selected %s in %s's editor"), *NodeName, *GetNameSafe(Asset));
+			return true;
+		}
+	}
+	UE_LOG(LogDIPlantTools, Warning, TEXT("[DeadIron] plant tools: no node %s in %s"), *NodeName, *GetNameSafe(Asset));
+	return false;
 #else
 	return false;
 #endif

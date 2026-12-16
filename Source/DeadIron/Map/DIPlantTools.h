@@ -43,6 +43,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Plants")
 	static bool RunAssetEditorCommand(UObject* Asset, const FString& Context, const FString& Command);
 
+	/** In a PCG graph's editor (the Procedural Vegetation Editor's is one), select the node with this name as
+	 *  the graph editor's own click would: PVE then computes and shows that node, and its Export takes the
+	 *  selected output. False if the editor isn't open or has no such node. */
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Plants")
+	static bool SelectGraphNode(UObject* Asset, const FString& NodeName);
+
 	/** Close an asset's editors. */
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Plants")
 	static void CloseAssetEditors(UObject* Asset);
