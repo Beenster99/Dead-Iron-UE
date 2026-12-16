@@ -299,7 +299,9 @@ if (wfade > 0.002)
                     // Straight bars across the tyre, 9 cm apart, broken and staggered at its middle.
                     float e = clamp(max(px, 1.5) / 9.0, 0.08, 0.3);
                     float f = frac(along / 9.0 + 0.5 * step(0.0, x) + jit);
-                    groove = smoothstep(0.08, 0.08 + e, f) * (1.0 - smoothstep(0.55 - e, 0.55, f)) * smoothstep(0.5, 1.5, abs(x));
+                    groove = smoothstep(0.08, 0.08 + e, f) * (1.0 - smoothstep(0.6 - e, 0.6, f)) * smoothstep(0.5, 1.5, abs(x));
+                    // (Softer at the tyre's shoulders: bar ends standing proud there read as fence posts, 16 Dec.)
+                    groove *= 1.0 - 0.6 * smoothstep(hw - 6.0, hw, abs(x));
                 }
                 else if (pat == 3)
                 {
@@ -308,6 +310,7 @@ if (wfade > 0.002)
                     float zig = abs(frac(along / 6.0) - 0.5) * 2.0;
                     float rib = frac((x + 1.2 * zig) / 4.5 + jit);
                     groove = smoothstep(0.0, e, rib) * (1.0 - smoothstep(0.45 - e, 0.45, rib));
+                    groove = lerp(groove, 0.5 * crumb + 0.25, 0.45);
                 }
                 else if (pat == 4)
                 {
@@ -317,7 +320,8 @@ if (wfade > 0.002)
                     float f = frac(along / 4.0 + 0.5 * fmod(abs(row), 2.0) + 2.0 * jit);
                     float side = frac(x / 3.5);
                     groove = smoothstep(0.1, 0.1 + e, f) * (1.0 - smoothstep(0.65 - e, 0.65, f)) * smoothstep(0.05, 0.05 + e, side) * (1.0 - smoothstep(0.95 - e, 0.95, side));
-                    groove = lerp(groove, 0.5, 0.35);
+                    // (A dot grid read machine-stamped on the 16 Dec pictures: mostly a scuffed band, the blocks faint.)
+                    groove = lerp(groove, 0.4 + 0.4 * crumb, 0.6);
                 }
                 else
                 {
@@ -334,25 +338,26 @@ if (wfade > 0.002)
                 g = groove * press;
                 // How deep, varying along the way (the person, 16 Dec: "dont limit it to 5cm - make it vary from
                 // shallow to deeper to indicate unevenness in the road"): firm patches barely marked, soft ones pressed
-                // in deep (0.35 to 1.8 x, over ~4 m and ~1.3 m), deeper still down in a worn trough; at most 9 cm.
-                float2 nq = wp / 380.0;
+                // in deep (0.25 to 1.9 x, over ~2.5 m and ~0.8 m, so it changes along each track), deeper still down in a worn
+                // trough; at most 9 cm.
+                float2 nq = wp / 250.0;
                 float2 ni = floor(nq), nf = frac(nq);
                 nf = nf * nf * (3.0 - 2.0 * nf);
                 float n1 = lerp(lerp(frac(sin(dot(ni, float2(127.1, 311.7))) * 43758.55), frac(sin(dot(ni + float2(1, 0), float2(127.1, 311.7))) * 43758.55), nf.x),
                                 lerp(frac(sin(dot(ni + float2(0, 1), float2(127.1, 311.7))) * 43758.55), frac(sin(dot(ni + float2(1, 1), float2(127.1, 311.7))) * 43758.55), nf.x), nf.y);
-                nq = wp / 130.0;
+                nq = wp / 80.0;
                 ni = floor(nq);
                 nf = frac(nq);
                 nf = nf * nf * (3.0 - 2.0 * nf);
                 float n2 = lerp(lerp(frac(sin(dot(ni, float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 0), float2(269.5, 183.3))) * 43758.55), nf.x),
                                 lerp(frac(sin(dot(ni + float2(0, 1), float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 1), float2(269.5, 183.3))) * 43758.55), nf.x), nf.y);
-                float soft = 0.35 + 1.45 * saturate(0.75 * n1 + 0.35 * n2 - 0.05);
+                float soft = 0.25 + 1.65 * saturate(0.7 * n1 + 0.45 * n2 - 0.08);
                 float sunk = 0.8 + 0.5 * saturate(-c.r / 0.12);
-                float base = deep < 0.5 ? 1.0 : (deep < 1.5 ? 1.8 : (deep < 2.5 ? 3.0 : 4.5));
+                float base = deep < 0.5 ? 0.8 : (deep < 1.5 ? 1.4 : (deep < 2.5 ? 3.0 : 4.5));
                 float dmax = min(9.0, base * soft * sunk) * (0.8 + 0.4 * crumb);
                 // The lugs press down; the mud between them squeezes up a little (crumbly ridges, not a flat floor);
                 // far off, only the average pressing (the displacement can't hold the lugs).
-                dcm = lerp(dmax * (g - 0.18 * (1.0 - g) * press), dmax * 0.33 * press, far);
+                dcm = lerp(dmax * (g - 0.12 * (1.0 - g) * press), dmax * 0.33 * press, far);
             }
         }
         float k2 = wfade * (1.0 - puddle);
