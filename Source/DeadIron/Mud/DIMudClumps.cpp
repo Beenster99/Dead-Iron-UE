@@ -184,7 +184,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		// came through her thin cab floors), and never into the tyre's own sweep (the tread scrapes it there).
 		const FVector N = ToVec(K.Normal).GetSafeNormal(1e-3, -FVector::UpVector);
 		const double Vol = FMath::Cube(K.SizeCm);
-		double Wide = FMath::Clamp(K.SizeCm * 1.8, 10.0, 40.0);
+		double Wide = FMath::Clamp(K.SizeCm * 2.6, 14.0, 48.0); // (round 44: at 1.8 x, under her arches they read as separate pebbles, not one caked layer)
 		// (On the part it struck, inside that face's edges: round 39's pats stood half off her mudflaps' bottom and
 		// side edges, and one or two, on no part at all, hung in the air behind them. The smallest part whose own box
 		// holds it is the one; across the face, the pat reaches no further than that box's edges.)
@@ -354,10 +354,10 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 	// when wet". (Si-Beast round 37b: tiles of the lump meshes still read as a string of pebbles, one per gap.)
 	const FVector2D TS = L.TreadSize.IsValidIndex(I) && L.TreadSize[I].X > 0.0 ? L.TreadSize[I] : FVector2D(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
 	// (Its face, not its rounded shoulders: rounds 31-33's mud past the shoulders stood out as a string of beads.)
-	const double Rcm = TS.X, Wcm = TS.Y * 0.88; // (the whole tread: the person, 16 Dec 2026, "should go to the extent of the tread itself"; set out from her hub below)
-	const double Depth = FMath::Clamp(0.06 * Rcm, 2.0, 5.0); // (its lugs' depth: round 42, at 0.1 of its radius the band stood over the lugs' tops)
+	const double Rcm = TS.X, Wcm = TS.Y * 0.84; // (the whole tread: the person, 16 Dec 2026, "should go to the extent of the tread itself"; set out from her hub below)
+	const double Depth = FMath::Clamp(0.07 * Rcm, 2.0, 5.0); // (its lugs' depth: round 42, at 0.1 of its radius the band stood over the lugs' tops; that was its running out of true)
 	// (Wet, past full, more over the lugs: a lug's depth and more of mud, smooth, no tread left to see.)
-	const double Level = Depth * 0.8 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
+	const double Level = Depth * 0.95 * FMath::Clamp((Packed - 0.08) / 0.85, 0.0, 1.0) + Depth * 1.2 * FMath::Clamp(Packed - 1.0, 0.0, 1.0); // (its face over the grooves' floor)
 	TArray<FTransform> Each;
 	int32 Shown = 0;
 	if (Level > 0.3 && Band.IsValid())

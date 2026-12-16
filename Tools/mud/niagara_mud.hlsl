@@ -856,7 +856,7 @@ if (sz > 0.0)
                 Wheels.Get(fw * 7 + 1, f1);
                 Wheels.Get(fw * 7 + 2, f2);
                 float3 fax = normalize(cross(normalize(f2.xyz + float3(0.0, 0.0, 0.0001)), normalize(f1.xyz + float3(0.0, 0.0, 0.0001))) + float3(0.0, 0.0001, 0.0));
-                bool overTyre = abs(dot(fd, fax)) < max(f2.w * 0.5, 5.0) + 8.0; // (round 42: at + 12 cm, pats built on her arches' outer edges and sills, seen from the side; round 43, at + 3, few reached her rear arches' roofs)
+                bool overTyre = abs(dot(fd, fax)) < max(f2.w * 0.5, 5.0) + 5.0; // (round 42: at + 12 cm, and round 44 at + 8, pats built on her arches' outer edges and sills, seen from the side; round 43, at + 3, few reached her rear arches' roofs)
                 // (Above the hub, any face looking down or back at the wheel: the arch's roof (the person, 16 Dec 2026:
                 // "driving a truck through a bog would get VERY muddy in the wheel arches, flaps and tyre treads").)
                 bool faces = dot(n, -fd / fl) > 0.55;
