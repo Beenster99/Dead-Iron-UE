@@ -15,8 +15,12 @@ Steps:
 - shell: the fuel tank's filler neck moved 0.28 m back along the tank, out from under the frame crossmember
   over the tank's front strap (the person: "the petrol cap ... is clipped by the frame of the bed").
   Data/Fix/works.json `surveyor.filler` moves with it (sim frame: +z is back).
-- fixed: the static A-frame jib on her bed taken off; the hydraulic jib (upg_surveyorJib) is standard on the
-  Surveyor III instead (upgrades.json `standard`, vehicle.json addon false; the person's card, 15 Dec 2026).
+- gantry_boom: the A-frame gantry on her bed (its two legs and cross braces from the shell, its head sheave from
+  fixed) as one moving mesh about its foot hinge pin, so it tilts up and down (the person, 16 Dec 2026: "the
+  original design for the rear mounted crane was good ... All we needed to do with the previous crane design was
+  to allow the gantry to pivot about the hinge and go up and down"). Its back stays and winch rope come off
+  fixed: Tools/vehicles/surveyor3_parts.py makes them again as movers that turn and run out as it tilts; the
+  feet's brackets stay on the bed.
 
 Frames as vehicle.json's (glTF: x her left, y up, z forward), a part's glb about its pivot.
 """
@@ -131,31 +135,48 @@ def stretch_in_box(g, bin_, piv, box, by):
     return n
 
 
-def drop_in_boxes(g, bin_, piv, boxes, taller=0.0):
+def drop_in_boxes(g, bin_, piv, boxes, taller=0.0, keep=False):
     """Drop every piece lying wholly inside one of the boxes (design frame), in place: the index list is
-    rewritten without its triangles (their vertices stay in the buffer, unused). Returns how many."""
+    rewritten without its triangles (their vertices stay in the buffer, unused). Returns how many. With keep,
+    drop every other piece instead (and return how many were kept)."""
     dropped = 0
     for prim in g['meshes'][0]['primitives']:
         pos = accessor(g, bin_, prim['attributes']['POSITION']).astype(np.float64)
         ai = prim['indices']
         idx = accessor(g, bin_, ai)
         tri = idx.astype(np.int64).reshape(-1, 3)
-        keep = np.ones(len(tri), bool)
+        keep_ = np.ones(len(tri), bool)
         for ts in pieces(pos, tri):
             d = pos[np.unique(tri[ts].reshape(-1))] + piv
             if np.ptp(d[:, 1]) >= taller and any((d >= np.array(lo)).all() and (d <= np.array(hi)).all() for lo, hi in boxes):
-                keep[ts] = False
+                keep_[ts] = keep
                 dropped += 1
-        if keep.all():
+            elif keep:
+                keep_[ts] = False
+        if keep_.all():
             continue
         a = g['accessors'][ai]
         v = g['bufferViews'][a['bufferView']]
         off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
-        new = tri[keep].reshape(-1).astype(idx.dtype)
+        new = tri[keep_].reshape(-1).astype(idx.dtype)
         old_len = idx.nbytes
         bin_[off:off + old_len] = new.tobytes() + b'\0' * (old_len - new.nbytes)
         a['count'] = int(new.size)
     return dropped
+
+
+def shift(g, bin_, by):
+    """Move every vertex by `by`, in place (a part's pieces made about another pivot)."""
+    for prim in g['meshes'][0]['primitives']:
+        ai = prim['attributes']['POSITION']
+        pos = accessor(g, bin_, ai).astype(np.float64) + np.array(by)
+        a = g['accessors'][ai]
+        v = g['bufferViews'][a['bufferView']]
+        off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        assert v.get('byteStride', 12) == 12, 'interleaved positions'
+        bin_[off:off + 12 * len(pos)] = pos.astype(np.float32).tobytes()
+        a['min'] = [float(x) for x in pos.min(axis=0)]
+        a['max'] = [float(x) for x in pos.max(axis=0)]
 
 
 def compact(g, bin_):
@@ -281,7 +302,7 @@ def step_shell():
     n = move_in_box(g, bin_, pivot('shell'), NECK_BOX, (0.0, 0.0, -NECK_BACK))
     assert n >= 1, "the filler neck wasn't found"
     k = drop_in_boxes(g, bin_, pivot('shell'), A_FRAME_SHELL)
-    assert k == 3, 'the A-frame jib legs and braces were not found (%d)' % k
+    assert k == 3, 'the A-frame gantry legs and braces were not found (%d)' % k
     print('shell: %d pieces of the filler neck moved %.2f m back' % (n, NECK_BACK))
     return {'shell': compact(g, bin_)}
 
@@ -311,23 +332,39 @@ def neck_moved(g, bin_):
     return n_new > 20 and n_old < n_new // 4 and drop_in_boxes(g, bytearray(bin_), piv, A_FRAME_SHELL) == 0
 
 
-# The static A-frame jib Dead Iron drew on her bed (mast, back stays to the locker roof, its rope and head
-# sheave): the hydraulic jib (upg_surveyorJib) comes fitted instead (the person's card, 15 Dec 2026 17:21).
-A_FRAME = [((-0.95, 2.29, -4.60), (0.95, 3.75, -1.43)),     # (fixed) back stays to the locker roof
+# Dead Iron's A-frame gantry on her bed: two legs from hinge brackets on the deck to a head sheave over her
+# tail, two cross braces, two back stays from the head to lugs on the locker body's back, and the bed winch's
+# rope up to the sheave. The legs, braces and sheave move as one (gantry_boom, about its foot pin GANTRY_PIN);
+# the stays and rope are made again as movers (surveyor3_parts.py); the brackets stay.
+GANTRY_PIN = (0.0, 1.53, -2.72)
+A_FRAME = [((-0.95, 2.29, -4.60), (0.95, 3.75, -1.43)),     # (fixed) back stays to the locker body
            ((-0.02, 1.89, -4.57), (0.02, 3.86, -2.03)),     # (fixed) its rope
-           ((-0.04, 3.58, -4.69), (0.04, 3.85, -4.41)),     # (fixed) head sheave
-           ((-1.06, 1.46, -2.81), (-0.84, 1.58, -2.59)),    # (fixed) the legs' foot brackets on the bed
-           ((0.84, 1.46, -2.81), (1.06, 1.58, -2.59))]
+           ((-0.04, 3.58, -4.69), (0.04, 3.85, -4.41))]     # (fixed) head sheave
+SHEAVE = A_FRAME[2:]
 A_FRAME_SHELL = [((-1.01, 1.43, -4.60), (1.01, 3.76, -2.65)),   # (shell) its two legs to the head
                  ((-0.63, 2.22, -3.39), (0.63, 2.29, -3.31)),   # (shell) its cross braces
                  ((-0.31, 2.96, -4.00), (0.31, 3.04, -3.92))]
 
 
+def step_gantry():
+    g, bin_ = base_glb('shell')
+    k = drop_in_boxes(g, bin_, pivot('shell'), A_FRAME_SHELL, keep=True)
+    g2, b2 = base_glb('fixed')
+    s = drop_in_boxes(g2, b2, pivot('fixed'), SHEAVE, keep=True)
+    assert k == 3 and s == 1, 'the A-frame gantry was not found (%d, %d)' % (k, s)
+    shift(g, bin_, pivot('shell') - np.array(GANTRY_PIN))
+    shift(g2, b2, pivot('fixed') - np.array(GANTRY_PIN))
+    g, bin_ = compact(g, bin_)
+    g2, b2 = compact(g2, b2)
+    print('gantry_boom: its legs, braces and head sheave (%d pieces) as one, about its foot pin' % (k + s))
+    return {'gantry_boom': append_glb(g, bin_, g2, b2)}
+
+
 def step_fixed():
     g, bin_ = base_glb('fixed')
     n = drop_in_boxes(g, bin_, pivot('fixed'), A_FRAME)
-    assert n == 5, 'the A-frame jib was not found (%d pieces)' % n
-    print('fixed: %d pieces of the static A-frame jib taken off' % n)
+    assert n == 3, 'the A-frame gantry\'s stays, rope and sheave were not found (%d pieces)' % n
+    print('fixed: the A-frame gantry\'s stays, rope and sheave (%d pieces) taken off (they move now)' % n)
     piv = pivot('fixed')
     k = move_in_box(g, bin_, piv, BUMPER_FITTINGS, (0.0, 0.0, FRONT_OUT))
     w = move_in_box(g, bin_, piv, WINCH_BOX, (0.0, 0.0, WINCH_OUT))
@@ -369,8 +406,16 @@ def winch_clear(g, bin_):
 
 
 def a_frame_gone(g, bin_):
-    # (Tall pieces only: the chequer plate added on the deck after this lies in the feet's boxes.)
     return drop_in_boxes(g, bytearray(bin_), pivot('fixed'), A_FRAME, taller=0.05) == 0
+
+
+def gantry_whole(g, bin_):
+    """Its legs (the tallest piece, from the hinges to the head) in gantry_boom, about its pin."""
+    tall = 0.0
+    for prim in g['meshes'][0]['primitives']:
+        pos = accessor(g, bin_, prim['attributes']['POSITION']).astype(np.float64)
+        tall = max(tall, float(np.ptp(pos[:, 1])))
+    return tall > 2.2
 
 
 # Dead Iron's empty tool clamps hanging in the air over her bed (shovel and plank clamps: planks and shovels
@@ -400,8 +445,8 @@ def step_bumper():
     return {'bumper': base_glb('bumper')}
 
 
-STEPS = [step_shell, step_fixed, step_fixtures, step_bumper]
-CHECKS = {'shell': neck_moved, 'fixed': lambda g, b: a_frame_gone(g, b) and winch_clear(g, b), 'fixtures': clamps_gone}
+STEPS = [step_shell, step_fixed, step_gantry, step_fixtures, step_bumper]
+CHECKS = {'shell': neck_moved, 'gantry_boom': gantry_whole, 'fixed': lambda g, b: a_frame_gone(g, b) and winch_clear(g, b), 'fixtures': clamps_gone}
 
 
 def main():

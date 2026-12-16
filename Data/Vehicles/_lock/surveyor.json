@@ -21125,7 +21125,7 @@
     "on": [],
     "under": [],
     "open": false,
-    "addon": false,
+    "addon": true,
     "upgrade": "surveyorJib",
     "point": "rear",
     "pointLabel": "chassis rear",

@@ -303,6 +303,7 @@ void UDITruckSound::OnUnregister()
 	if (EngineComp) EngineComp->DestroyComponent();
 	if (GroundComp) GroundComp->DestroyComponent();
 	EngineComp = GroundComp = nullptr;
+	bInCab = false;
 	Super::OnUnregister();
 }
 
@@ -526,4 +527,11 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	Feel = Tracker.Update(In, Dt);
 	const float Inside = T->IsLocallyControlled() && T->InCabView() ? 1.f : 0.f;
 	GroundV->Feed(Feel, Inside);
+	// (0.18.0) To you in her cab, her pipes and her running gear all round you, not panned from her middle.
+	if ((Inside > 0.5f) != bInCab)
+	{
+		bInCab = Inside > 0.5f;
+		if (EngineComp) DISoundReach::SetInCab(EngineComp, DeadIronSim::EReach::Engine, bInCab);
+		if (GroundComp) DISoundReach::SetInCab(GroundComp, DeadIronSim::EReach::Ground, bInCab);
+	}
 }

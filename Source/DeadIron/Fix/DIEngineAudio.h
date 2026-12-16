@@ -178,6 +178,9 @@ private:
 	bool bPiped = false;
 	float Tone = 3200.f;
 	bool bBuilt = false;
+	// The local player sits in her cab: her voices play unpanned (DISoundReach::SetInCab).
+	bool bInCab = false;
+	void UpdateInCab();
 	// A missed beat: how long her voice is dipped for.
 	float MissFor = 0.f;
 	bool bMissedNow = false;

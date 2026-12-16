@@ -155,6 +155,7 @@ private:
 	double LuffAge = 0.0;
 	int8 TravelIn = 0;
 	FVector PinA = FVector::ZeroVector, RamBaseA = FVector::ZeroVector, RamBoomA = FVector::ZeroVector, Falls0 = FVector::ZeroVector;
+	TArray<FVector> RamBasesA, RamBoomsA;   // (every pair, the first RamBaseA/RamBoomA: crane.luff.more)
 	double RunMin = 0.0, RunMax = 0.0;
 
 	// The meshes that move: the column, boom and head turn with it (on this actor, at rest about its pin
@@ -170,6 +171,7 @@ private:
 		bool bLuffs = false; // turns with a luffing boom (the boom, its stages, the head, the ram's rod)
 		bool bRam = false;   // the ram's cylinder: turns about its base pin
 		bool bRod = false;   // the ram's rod: turns with it, its pin on the boom
+		int32 Pair = 0;      // (the ram and rod: which pair, from 0: "ram", "ram2", ...)
 	};
 	TArray<FMover> Movers, LegMovers;
 	bool bMounted = false;

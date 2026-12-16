@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 724010,
+ "triangles": 708878,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -2497,7 +2497,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 89854,
+   "triangles": 92822,
    "pivot": [
     0,
     0,
@@ -2665,7 +2665,434 @@
       0.015
      ]
     }
-   ]
+   ],
+   "moving": [
+    {
+     "name": "boom",
+     "mesh": "gantry_boom",
+     "file": "parts/gantry_boom.glb",
+     "triangles": 1252,
+     "pivot": [
+      0.0,
+      1.53,
+      -2.72
+     ],
+     "pivotUE": [
+      -272.0,
+      -0.0,
+      153.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.1171,
+        0.1356,
+        0.0707
+       ],
+       "metallic": 0,
+       "roughness": 0.75
+      },
+      {
+       "tag": "paint_engine",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0798,
+        0.0984,
+        0.093
+       ],
+       "metallic": 0,
+       "roughness": 0.6
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ]
+    },
+    {
+     "name": "ram",
+     "mesh": "gantry_ram",
+     "file": "parts/gantry_ram.glb",
+     "triangles": 532,
+     "pivot": [
+      0.905,
+      2.312,
+      -1.452
+     ],
+     "pivotUE": [
+      -145.2,
+      -90.5,
+      231.2
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      }
+     ]
+    },
+    {
+     "name": "rod",
+     "mesh": "gantry_rod",
+     "file": "parts/gantry_rod.glb",
+     "triangles": 232,
+     "pivot": [
+      0.065,
+      3.72,
+      -4.55
+     ],
+     "pivotUE": [
+      -455.0,
+      -6.5,
+      372.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      }
+     ]
+    },
+    {
+     "name": "ram2",
+     "mesh": "gantry_ram2",
+     "file": "parts/gantry_ram2.glb",
+     "triangles": 532,
+     "pivot": [
+      -0.905,
+      2.312,
+      -1.452
+     ],
+     "pivotUE": [
+      -145.2,
+      90.5,
+      231.2
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      }
+     ]
+    },
+    {
+     "name": "rod2",
+     "mesh": "gantry_rod2",
+     "file": "parts/gantry_rod2.glb",
+     "triangles": 232,
+     "pivot": [
+      -0.065,
+      3.72,
+      -4.55
+     ],
+     "pivotUE": [
+      -455.0,
+      6.5,
+      372.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      }
+     ]
+    },
+    {
+     "name": "ram3",
+     "mesh": "gantry_ram3",
+     "file": "parts/gantry_ram3.glb",
+     "triangles": 116,
+     "pivot": [
+      0.0,
+      1.905,
+      -2.045
+     ],
+     "pivotUE": [
+      -204.5,
+      -0.0,
+      190.5
+     ],
+     "surfaces": [
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      }
+     ]
+    },
+    {
+     "name": "rod3",
+     "mesh": "gantry_rod3",
+     "file": "parts/gantry_rod3.glb",
+     "triangles": 116,
+     "pivot": [
+      0.0,
+      3.844,
+      -4.55
+     ],
+     "pivotUE": [
+      -455.0,
+      -0.0,
+      384.4
+     ],
+     "surfaces": [
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0075,
+        0.008,
+        0.0086
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      }
+     ]
+    }
+   ],
+   "crane": {
+    "pivot": [
+     0.0,
+     1.53,
+     -2.72
+    ],
+    "pinHeight": 2.19,
+    "drop": 0.02,
+    "reach": [
+     1.954,
+     1.954
+    ],
+    "travel": 0.0,
+    "post": 2.19,
+    "pitch": 0.0,
+    "modelOut": false,
+    "own": {
+     "label": "A-frame gantry",
+     "slew": 0,
+     "stow": 0,
+     "stages": 1,
+     "momentKgm": 4000,
+     "maxKg": 2000,
+     "noLegs": 0.6,
+     "rigs": true
+    },
+    "note": "Dead Iron's A-frame gantry, tilting on its foot hinges (16 Dec 2026)",
+    "luff": {
+     "pin": [
+      0.0,
+      1.53,
+      -2.72
+     ],
+     "min": -30.0,
+     "max": 25.0,
+     "rate": 4.0,
+     "rest": 0.0,
+     "ramBase": [
+      0.905,
+      2.312,
+      -1.452
+     ],
+     "ramBoom": [
+      0.065,
+      3.72,
+      -4.55
+     ],
+     "more": [
+      [
+       [
+        -0.905,
+        2.312,
+        -1.452
+       ],
+       [
+        -0.065,
+        3.72,
+        -4.55
+       ]
+      ],
+      [
+       [
+        0.0,
+        1.905,
+        -2.045
+       ],
+       [
+        0.0,
+        3.844,
+        -4.55
+       ]
+      ]
+     ]
+    },
+    "remote": {
+     "at": [
+      0.7,
+      1.8,
+      -1.6
+     ],
+     "yaw": 180.0
+    }
+   }
   },
   {
    "id": "fixtures",
@@ -13563,27 +13990,27 @@
    "group": "part",
    "label": "Spare wheel carrier",
    "file": "parts/spareCarrier.glb",
-   "triangles": 17868,
+   "triangles": 3840,
    "pivot": [
-    -0.64,
-    1.47,
-    -3.2
+    0.0,
+    2.32,
+    -0.955
    ],
    "pivotUE": [
-    -320.0,
-    64.0,
-    147.0
+    -95.5,
+    -0.0,
+    232.0
    ],
    "bounds": {
     "min": [
-     -1.15,
-     1.47,
-     -3.63
+     -0.42,
+     2.32,
+     -1.465
     ],
     "max": [
-     -0.15,
-     2.47,
-     -2.77
+     0.42,
+     2.557,
+     -0.445
     ]
    },
    "surfaces": [
@@ -13634,64 +14061,44 @@
    ],
    "bolts": [
     [
-     -0.045,
+     -0.21,
      0.0,
-     -0.405
+     -0.21
     ],
     [
-     -0.045,
+     -0.21,
      0.0,
-     -0.315
+     0.21
     ],
     [
-     0.175,
+     0.21,
      0.0,
-     -0.405
+     -0.21
     ],
     [
-     0.175,
+     0.21,
      0.0,
-     -0.315
+     0.21
     ],
     [
-     0.395,
+     -0.38,
      0.0,
-     -0.36
+     -0.498
     ],
     [
-     0.465,
+     0.38,
      0.0,
-     -0.36
+     -0.498
     ],
     [
-     -0.045,
+     -0.38,
      0.0,
-     0.315
+     0.498
     ],
     [
-     -0.045,
+     0.38,
      0.0,
-     0.405
-    ],
-    [
-     0.175,
-     0.0,
-     0.315
-    ],
-    [
-     0.175,
-     0.0,
-     0.405
-    ],
-    [
-     0.395,
-     0.0,
-     0.36
-    ],
-    [
-     0.465,
-     0.0,
-     0.36
+     0.498
     ]
    ],
    "on": [],
@@ -13707,25 +14114,25 @@
    "file": "parts/spareWheel.glb",
    "triangles": 29104,
    "pivot": [
-    -0.95,
-    2.102,
-    -3.2
+    0.0,
+    2.582,
+    -0.955
    ],
    "pivotUE": [
-    -320.0,
-    95.0,
-    210.2
+    -95.5,
+    -0.0,
+    258.2
    ],
    "bounds": {
     "min": [
-     -1.14,
-     1.4902,
-     -3.8118
+     -0.6118,
+     2.392,
+     -1.5668
     ],
     "max": [
-     -0.76,
-     2.7138,
-     -2.5882
+     0.6118,
+     2.772,
+     -0.3432
     ]
    },
    "surfaces": [
@@ -13800,23 +14207,23 @@
    ],
    "bolts": [
     [
-     -0.105,
      0.141,
-     0
+     0.105,
+     0.0
     ],
     [
-     -0.105,
-     0,
+     0.0,
+     0.105,
      -0.141
     ],
     [
-     -0.105,
      -0.141,
-     0
+     0.105,
+     0.0
     ],
     [
-     -0.105,
-     0,
+     0.0,
+     0.105,
      0.141
     ]
    ],
@@ -13827,7 +14234,12 @@
    "open": false,
    "addon": false,
    "maker": "surveyor3",
-   "swap": "wheel_surveyor"
+   "swap": "wheel_surveyor",
+   "boltOut": [
+    0,
+    1,
+    0
+   ]
   },
   {
    "id": "lockerDoorL",
@@ -20295,631 +20707,6 @@
    "slot": "crane"
   },
   {
-   "id": "upg_surveyorJib",
-   "group": "part",
-   "label": "Hydraulic jib",
-   "file": "parts/upg_surveyorJib.glb",
-   "triangles": 4072,
-   "pivot": [
-    0.0,
-    0.6477,
-    -5.3
-   ],
-   "pivotUE": [
-    -530.0,
-    0.0,
-    64.77
-   ],
-   "bounds": {
-    "min": [
-     -0.35,
-     0.634,
-     -5.65
-    ],
-    "max": [
-     0.35,
-     0.848,
-     -4.14
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "paint_frame",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.0252,
-      0.0273,
-      0.0284
-     ],
-     "metallic": 0,
-     "roughness": 0.7
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2582,
-      0.2789,
-      0.2961
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    },
-    {
-     "tag": "black_metal",
-     "finish": "cat_black_metal",
-     "paintable": false,
-     "color": [
-      0.0075,
-      0.008,
-      0.0086
-     ],
-     "metallic": 0.6,
-     "roughness": 0.6
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 380,
-   "grip": [
-    0,
-    0,
-    0
-   ],
-   "bolts": [
-    [
-     -0.29,
-     0.037,
-     -0.29
-    ],
-    [
-     -0.29,
-     0.037,
-     0.29
-    ],
-    [
-     0.29,
-     0.037,
-     -0.29
-    ],
-    [
-     0.29,
-     0.037,
-     0.29
-    ]
-   ],
-   "on": [],
-   "under": [],
-   "open": false,
-   "addon": false,
-   "upgrade": "surveyorJib",
-   "point": "rear",
-   "pointLabel": "chassis rear",
-   "price": 3600,
-   "tier": 4,
-   "family": "role",
-   "familyName": "Role kits",
-   "about": "Its jib made hydraulic and long, on a bracket at its tail: two stages out to four and a half metres, a tonne and a fifth close in. Long enough to lift from a truck stuck off the track while it stands on it.",
-   "moving": [
-    {
-     "name": "column",
-     "mesh": "upg_surveyorJib_column",
-     "file": "parts/upg_surveyorJib_column.glb",
-     "triangles": 3476,
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      },
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      },
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
-      {
-       "tag": "rubber",
-       "finish": "cat_rubber",
-       "paintable": false,
-       "color": [
-        0.0137,
-        0.0144,
-        0.0152
-       ],
-       "metallic": 0,
-       "roughness": 0.9
-      }
-     ],
-     "pivot": [
-      0.0,
-      0.6477,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      64.77
-     ]
-    },
-    {
-     "name": "boom",
-     "mesh": "upg_surveyorJib_boom",
-     "file": "parts/upg_surveyorJib_boom.glb",
-     "triangles": 1196,
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      },
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      },
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
-      {
-       "tag": "rubber",
-       "finish": "cat_rubber",
-       "paintable": false,
-       "color": [
-        0.0137,
-        0.0144,
-        0.0152
-       ],
-       "metallic": 0,
-       "roughness": 0.9
-      }
-     ],
-     "pivot": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      416.97
-     ]
-    },
-    {
-     "name": "stage1",
-     "mesh": "upg_surveyorJib_stage1",
-     "file": "parts/upg_surveyorJib_stage1.glb",
-     "triangles": 292,
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      },
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      },
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
-      {
-       "tag": "rubber",
-       "finish": "cat_rubber",
-       "paintable": false,
-       "color": [
-        0.0137,
-        0.0144,
-        0.0152
-       ],
-       "metallic": 0,
-       "roughness": 0.9
-      }
-     ],
-     "pivot": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      416.97
-     ]
-    },
-    {
-     "name": "stage2",
-     "mesh": "upg_surveyorJib_stage2",
-     "file": "parts/upg_surveyorJib_stage2.glb",
-     "triangles": 292,
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      },
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      },
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
-      {
-       "tag": "rubber",
-       "finish": "cat_rubber",
-       "paintable": false,
-       "color": [
-        0.0137,
-        0.0144,
-        0.0152
-       ],
-       "metallic": 0,
-       "roughness": 0.9
-      }
-     ],
-     "pivot": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      416.97
-     ]
-    },
-    {
-     "name": "head",
-     "mesh": "upg_surveyorJib_head",
-     "file": "parts/upg_surveyorJib_head.glb",
-     "triangles": 2564,
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      },
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      },
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
-      {
-       "tag": "rubber",
-       "finish": "cat_rubber",
-       "paintable": false,
-       "color": [
-        0.0137,
-        0.0144,
-        0.0152
-       ],
-       "metallic": 0,
-       "roughness": 0.9
-      }
-     ],
-     "pivot": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "pivotUE": [
-      -530.0,
-      0.0,
-      416.97
-     ]
-    },
-    {
-     "name": "ram",
-     "mesh": "upg_surveyorJib_ram",
-     "file": "parts/upg_surveyorJib_ram.glb",
-     "triangles": 828,
-     "pivot": [
-      0.0,
-      2.95,
-      -5.5
-     ],
-     "pivotUE": [
-      -550.0,
-      -0.0,
-      295.0
-     ],
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      },
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      },
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
-      {
-       "tag": "rubber",
-       "finish": "cat_rubber",
-       "paintable": false,
-       "color": [
-        0.0137,
-        0.0144,
-        0.0152
-       ],
-       "metallic": 0,
-       "roughness": 0.9
-      }
-     ]
-    },
-    {
-     "name": "rod",
-     "mesh": "upg_surveyorJib_rod",
-     "file": "parts/upg_surveyorJib_rod.glb",
-     "triangles": 500,
-     "pivot": [
-      0.0,
-      3.96,
-      -6.15
-     ],
-     "pivotUE": [
-      -615.0,
-      -0.0,
-      396.0
-     ],
-     "surfaces": [
-      {
-       "tag": "paint_frame",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0252,
-        0.0273,
-        0.0284
-       ],
-       "metallic": 0,
-       "roughness": 0.7
-      },
-      {
-       "tag": "raw_steel",
-       "finish": "cat_raw_steel",
-       "paintable": false,
-       "color": [
-        0.2582,
-        0.2789,
-        0.2961
-       ],
-       "metallic": 1,
-       "roughness": 0.55
-      },
-      {
-       "tag": "black_metal",
-       "finish": "cat_black_metal",
-       "paintable": false,
-       "color": [
-        0.0075,
-        0.008,
-        0.0086
-       ],
-       "metallic": 0.6,
-       "roughness": 0.6
-      },
-      {
-       "tag": "rubber",
-       "finish": "cat_rubber",
-       "paintable": false,
-       "color": [
-        0.0137,
-        0.0144,
-        0.0152
-       ],
-       "metallic": 0,
-       "roughness": 0.9
-      }
-     ]
-    }
-   ],
-   "crane": {
-    "pivot": [
-     0.0,
-     0.6477,
-     -5.3
-    ],
-    "post": 3.522,
-    "reach": [
-     1.7,
-     4.5
-    ],
-    "stages": 2,
-    "travel": 1.4,
-    "slew": 140,
-    "momentKgm": 3600,
-    "maxKg": 1200,
-    "noLegs": 0.5,
-    "rigs": false,
-    "drop": 0.26,
-    "pinHeight": 4.1697,
-    "meshes": {
-     "column": "upg_surveyorJib_column",
-     "boom": "upg_surveyorJib_boom",
-     "head": "upg_surveyorJib_head",
-     "stages": [
-      "upg_surveyorJib_stage1",
-      "upg_surveyorJib_stage2"
-     ]
-    },
-    "luff": {
-     "pin": [
-      0.0,
-      4.1697,
-      -5.3
-     ],
-     "min": -8.0,
-     "max": 45.0,
-     "rate": 5.0,
-     "rest": 0.0,
-     "ramBase": [
-      0.0,
-      2.95,
-      -5.5
-     ],
-     "ramBoom": [
-      0.0,
-      3.96,
-      -6.15
-     ]
-    }
-   },
-   "slot": "crane"
-  },
-  {
    "id": "upg_stabiliserLegs",
    "group": "part",
    "label": "Stabiliser legs",
@@ -22647,7 +22434,7 @@
  ],
  "upgradeAllowanceKg": 925,
  "rebuild": {
-  "newMeshes": 217,
+  "newMeshes": 216,
   "oldMeshes": 0
  }
 }

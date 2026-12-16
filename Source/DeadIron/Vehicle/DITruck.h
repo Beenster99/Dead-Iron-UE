@@ -239,8 +239,12 @@ struct FDIUpgradeRig
 	// foot pin LuffPin, LuffMin..LuffMax degrees from as drawn, LuffRate degrees a second; within LuffRest
 	// degrees of its rest's slew it won't go below as drawn (it lies on its rest). Its ram's base pin and its
 	// pin on the boom as drawn (the movers "ram" and "rod" turn about them to meet).
+	// More pairs where it has them (`more`: [[base, boom], ...]; movers "ram2"/"rod2", "ram3"/"rod3", ...): the
+	// Surveyor III's A-frame gantry (16 Dec 2026), its two back stays and its winch rope from the drum to the
+	// head, each a pair that turns and runs out as the frame tilts.
 	bool bLuff = false;
 	DeadIronSim::V3 LuffPin, RamBase, RamBoom;
+	TArray<DeadIronSim::V3> MoreBases, MoreBooms;
 	double LuffMin = 0, LuffMax = 0, LuffRate = 6, LuffRest = 0;
 	// (`crane.remote`) Where its remote stands in its holder on her, and its turn there (Unreal yaw, degrees).
 	bool bRemoteAt = false;

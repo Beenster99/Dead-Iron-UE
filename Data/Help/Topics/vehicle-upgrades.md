@@ -3,7 +3,7 @@ id: vehicle-upgrades
 title: Vehicle upgrades
 section: The workshop
 order: 7
-keywords: crane, loading crane, boom up, boom down, luff, Drover crane, Surveyor III, Surveyor jib, crane holder, legs buttons, side lockers, locker doors, spare wheel, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, let tyres down, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, aim the searchlight, beacons, amber beacons, flashing lights, rotating beacon, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
+keywords: crane, loading crane, boom up, boom down, luff, Drover crane, Surveyor III, A-frame gantry, gantry, crane holder, legs buttons, side lockers, locker doors, spare wheel, davit, parts davit, heavy crane, jib, wrecker boom, boom, twin boom, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, let tyres down, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, aim the searchlight, beacons, amber beacons, flashing lights, rotating beacon, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
 keys: Up, Down, Left, Right, Page Up, Page Down, Wheel, Left mouse, RT, LT, LB, F2, View
 covers: Docs/VehicleUpgrades.md
 ---
@@ -193,7 +193,7 @@ A crane on it lifts an engine or a gearbox out of a truck beside it, a part off 
 load onto its bed. The **loading crane** sits at the front of its bed and goes on a Ranger, the
 Carrier or the Colossus; the **parts davit** is a small swinging arm on its tail that any truck takes.
 The heavy trucks have their own: the Carrier's and Colossus's **heavy crane**, the Surveyor III's
-**hydraulic jib** (standard on it), and the Drover's **long** and **twin wrecker booms**. A
+**A-frame gantry** (its own), and the Drover's **long** and **twin wrecker booms**. A
 wrecker boom can also lift a truck by its bumper. The small trucks can't carry the loading crane: the
 line at the bottom says why.
 
@@ -241,21 +241,23 @@ there with the door shut.
 The spare wheel stands behind the cab on its carrier. Undo its five nuts and it comes off as a road wheel
 does: it fits any of the Drover's hubs, and a road wheel fits the carrier.
 
-### The Surveyor III's own jib, lockers and spare
+### The Surveyor III's A-frame gantry, lockers and spare
 
-The Carrick Surveyor III comes with its **hydraulic jib** on the bed behind the cab (the parts book sells
-one only to replace a worn or missing jib). Its controls rest by the jib's post; take them and work it as
-any crane above, and as the Drover's:
+The Carrick Surveyor III's crane is its **A-frame gantry** on the back of its bed: two legs on hinges at
+the deck, a sheave at the head, two stays back to the locker body and the bed winch's rope over the
+sheave. Its controls stand in a holster on the back of the locker body; take them and work it as any crane
+above, and as the Drover's:
 
-- **Page Up** / **Page Down**, held: the boom up and down on its ram (hold **LB** with **D-pad right** /
-  **D-pad left**). Up, it lifts more; down, it reaches further.
-- **Up** / **Down** arrows run its two stages out and in, and **Left** / **Right** turn it.
+- **Page Up** / **Page Down**, held: the gantry tilts back and up on its foot hinges (hold **LB** with
+  **D-pad right** / **D-pad left**), out over the tail or up toward upright. Up, it lifts more; back and
+  down, the hook reaches further out behind it.
+- It doesn't turn or run out: the hook hangs from the back of its sheave.
 
 Its side lockers have a door each side, hinged along the top: left click one to open it and put things on
 its floor or its shelf at the orange square, then left click it again to shut it. What is inside stays
 there with the door shut.
 
-Its spare wheel stands upright in a bolted carrier on the bed: undo its nuts and it comes off as a road
+Its spare wheel lies flat in a bolted carrier on the locker body's roof: undo its nuts and it comes off as a road
 wheel does, and fits any of its six hubs. Its winch sits out in front of the grille on the front bumper
 ([[winch]]).
 

@@ -9,6 +9,7 @@
 #include "Misc/Paths.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Vehicle/DITruck.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundWave.h"
 
@@ -181,7 +182,19 @@ UAudioComponent* UDIEngineAudio::MakeVoice(USoundBase* Sound, FName Name)
 	A->Priority = 4.f;
 	A->RegisterComponent();
 	A->SetVolumeMultiplier(0.001f);
+	if (bInCab) DISoundReach::SetInCab(A, DeadIronSim::EReach::Engine, true);
 	return A;
+}
+
+void UDIEngineAudio::UpdateInCab()
+{
+	const ADITruck* T = Cast<ADITruck>(GetOwner());
+	const bool bNow = T && T->IsLocallyControlled() && T->InCabView();
+	if (bNow == bInCab) return;
+	bInCab = bNow;
+	// Every voice of hers hangs on this component (MakeVoice): the engine voice, its old loops, starter, knock and tap.
+	for (USceneComponent* C : GetAttachChildren())
+		if (UAudioComponent* A = Cast<UAudioComponent>(C)) DISoundReach::SetInCab(A, DeadIronSim::EReach::Engine, bInCab);
 }
 
 void UDIEngineAudio::KeepAlive(UAudioComponent* A, float Want)
@@ -507,6 +520,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 	using namespace DIEngineAudioDetail;
 	if (Dt <= 0.f) return;
 	if (!bBuilt && GetWorld() && GetWorld()->IsGameWorld()) Build();
+	UpdateInCab();
 	Rpm = FMath::Abs(Rpm);
 	// (15 Dec 2026) Her engine voice: the model's numbers as they are, every frame; the voice makes her starter, catch,
 	// running and dying from them on the audio thread. Played while she turns at all, stopped once she is still.

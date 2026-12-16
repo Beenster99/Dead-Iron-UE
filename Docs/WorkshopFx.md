@@ -16,9 +16,9 @@ The workshop effects are hand-authored Niagara systems, made in the Unreal edito
 | `NS_DIDrip` | Leak beads, drops, splashes, puddles (decals) | `Leak/DILeakSubsystem` (`DrawDrops`, `DrawPuddles`) |
 | `NS_DIWheelSpray` | Water off wheels, bow waves, plunges, mist, drips after | `Water/DIWaterSpray` |
 | `NS_DISandDust` | Sanding body filler: fine pale dust off the pad's edge, hanging, settling (14 Dec 2026, thread "Make welding freeform and realistic") | `Workshop/DIWorkshopHands` (`TickDust`) |
+| `NS_DIWasher` | The pressure washer: a fast flat fan of water, atomising, smashing into sheets and spray that bounce and run off what it meets, mist (16 Dec 2026, thread "Make the pressure washer spray powerful") | `Washer/ADIPressureWasher` (`DrawJet`) |
 
-Not here: the pressure washer's jet (the rain and snow thread's own Niagara jet; `ADIJetFx` still draws
-`EJet::Water` the old way until it lands), rain, snow, exhaust, flung mud and shed air (`Docs/Weather.md`,
+Not here: rain, snow, exhaust, flung mud and shed air (`Docs/Weather.md`,
 `Docs/Exhaust.md`, `Docs/Mud.md`). No wreck burns in the game, so there is no wreck smoke (the person, 8 Dec).
 
 ## How the game and the systems share the work
@@ -100,6 +100,20 @@ created". Lingers 6 s after the sander stops (`Wake`).
 | Colour | Linear Color | the dust's colour: the sanded filler's (0.64, 0.62, 0.57) |
 | FloorZ | float | the floor under the pad (world z, cm): the dust settles there |
 
+### `NS_DIWasher`
+
+The jets' parameters above (Colour: the water's colour where it bounces off, clear, browned by the mud it is
+knocking off there; Cone: the fan's half thickness), and two of the fan tip's own:
+
+| User parameter | Type | What |
+|---|---|---|
+| Fan | float | the fan's half angle in its plane, radians (a 25 degree tip: 0.218) |
+| FanAxis | Vector | the way the fan spreads (unit, square to Aim): across the lance |
+
+Fed 120 m/s, 60,000 drops a second at full trigger, reach 4 m (`ADIPressureWasher::JetLook`). It lingers 5 s after
+the trigger. The scrubbing is still `NS_DIMudFling`'s own drops (`UDIMudSubsystem::JetWater`), unseen; this
+system only draws the water.
+
 ## How they are built (14 Dec 2026)
 
 The systems are assets: open them in the Niagara editor to change them. They were put together in the editor
@@ -163,6 +177,40 @@ Three GPU emitters, all born round the pad's edge and thrown off the way it spin
 thin sheet tearing off along the panel) and `Dust` (the cloud, 4 to 7 s). The pad's own air (`Particles.DIWind`) carries
 them round and out along the panel and dies away within a few hand's breadths; past it the dust rises a little, swirls,
 hangs and sinks to `FloorZ`. It wears the blast's `MI_DIBlastAir` and `MI_DIBlastDust`.
+
+### The pressure washer (`NS_DIWasher`, built 16 Dec 2026)
+
+The person, 0.17.0 (16 Dec 2026, with pictures of a thin white line on a rusty Scout): "water from power washer is
+far too puny - it needs be high velocity water spray, mist and bouncing off surfaces - really take advantage of
+niagara to get a great effect like you have with sand blasting. Also the fps dropped a lot when i used it".
+It replaces the rain thread's scripted `/Game/Weather/NS_DIWasherJet` (built from code; its builder is gone).
+Build it as the blast was: GPU emitters, the jet's air worked out per particle (`Particles.DIWind`, as the
+blast's), Niagara's own GPU collision against the depth buffer for what bounces, Effect Type `ET_DIWorkshop`.
+
+| Emitter | What | Alive at once (about) |
+|---|---|---|
+| `Fan` | the jet itself: a flat fan from the nozzle, `Fan` wide in `FanAxis`'s plane, `Cone` thick; each drop flown along its own line at `Speed` and done at the surface (it crosses in 2 or 3 frames, so it's spawned spread along its first frame's flight, as the blast's grit). Thin, bright velocity-aligned streaks, smooth and glassy for the first 20 cm, ragged and fraying further out, opacity falling as it spreads. | 2,000 |
+| `Atomise` | fine drops torn off the fan's edges and its far half, slowed hard by the air (tiny drops: gone from 100 m/s to drifting in a tenth of a second), carried along by the jet's air, then hanging and falling as a fine rain | 8,000 |
+| `Sheet` | where the fan meets: the water smashed flat and thrown out along the surface (its plane from `HitNormal`), mostly on the way the jet leans, hugging it (0.5 to 3 cm off), at a third of `Speed` falling fast, breaking into drops at its ragged edge 10 to 40 cm out. In `Colour` | 3,000 |
+| `Bounce` | drops thrown back off the surface, round the jet's mirror and in a crown, 5 to 25 m/s, with GPU depth-buffer collision (restitution 0.2 to 0.35, friction 0.5): they hit nearby panels, the floor, the player's side, bounce once or twice and die. In `Colour` | 5,000 |
+| `Run` | water running down the face from the hit, in rivulets, dripping off the lowest edge to `FloorZ` | 1,000 |
+| `Mist` | a Niagara Fluids flipbook (as the blast's cloud; `M_DIWorkSmoke` tinted white-grey), billowing out of the hit along the surface on the jet's air, a faint cone of it along the fan, rising a little, hanging 3 to 5 s and drifting down. Light enough to see the work through (0.8.0: "too much spray, I couldn't see what I was doing") | 150 |
+
+- **Water, not glass**: lit translucent, per-vertex (volume) lighting, with a fresnel highlight that catches the
+  shed's lamps and the sun. No refraction and no per-pixel forward shading on the particles: the old jet's
+  `M_DIRainDrop` did both on thousands of overlapping sprites a metre from the eye, the likeliest cause of the
+  0.17.0 frame drop (measured by `-DIWashTest`'s cost step).
+- **Near the eye**: the lance's tip is 70 cm from the eye. Every emitter fades particles within 30 cm of the
+  camera and draws none larger than a few cm there: overdraw at the screen is what costs.
+- **Scale with Effects**: `ET_DIWorkshop` may halve `Rate` at lower Effects settings.
+- **Budget**: 1.5 ms at 1440p from the player's view (`-DIWorkFxCheck` case `wash`); washing a muddy truck in
+  all (this system, the scrubbing drops, her coat read back) at most 3.5 ms (`-DIWashTest` step `wash:cost`).
+- **Judge it from the player's view** (`workfx_wash.png`, and in game), next to a real pressure washer clip.
+- **As built** (Si-Beast copy B, NiagaraToolsets): the six emitters above with water `M_DIWater` (volume-lit
+  translucent, fresnel rim, no refraction, fades within 38 cm of the eye) and mist `M_DIWasherMist` (from
+  `M_DIWorkSmoke`, same near fade). Measured 16 Dec: washing costs about 0.5 ms of GPU a frame in all
+  (`wash:cost`, 3 interleaved rounds), most of it the water. The fan seen edge-on (the effects check's side view)
+  still shows a modest splash.
 
 ## The editor brief (what each should look like)
 
