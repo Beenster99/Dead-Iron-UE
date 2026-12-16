@@ -1,8 +1,8 @@
 {
  "kind": "gunner",
  "about": "What the rebuilt gunner must keep (Tools/vehicles/rebuild/check_rebuild.py). Written from Data/Vehicles/gunner before the rebuild; don't edit by hand.",
- "made": "2026-12-14",
- "sourceHash": "128d7874148c5a6adabbc8cabf082c841da9980b",
+ "made": "2026-12-16",
+ "sourceHash": "c320310fda69424d4ae697efce96e62c8ce2f259",
  "vehicle": {
   "kind": "gunner",
   "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
@@ -31,7 +31,7 @@
   "wheelRadius": 0.61,
   "wheelWidth": 0.36,
   "mass": 7000,
-  "upgradeAllowanceKg": 670
+  "upgradeAllowanceKg": 568
  },
  "sim": {
   "mass": 1924,
@@ -14629,7 +14629,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty.",
     "slot": "springs",
     "tags": [
      "paint_frame",
@@ -14746,7 +14745,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Her injection pump opened up and its governor reset, with a stronger delivery valve block bolted to it. About an eighth more pull everywhere; she burns more and runs hotter, and her clutch and gearbox take more.",
     "tags": [
      "black_metal",
      "brass",
@@ -14864,7 +14862,6 @@
     "tier": 3,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A turbocharger with its manifold and pipes (a bigger one where she has one already). About a fifth more pull once it spools up, but she is slow to answer below it, burns more and makes more heat.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -14980,7 +14977,6 @@
     "tier": 2,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A second radiator core with its own fan beside the engine, plumbed into her cooling. She sheds about a third more heat, so she runs cooler pulling hard or tuned up.",
     "tags": [
      "black_metal",
      "brass",
@@ -15086,7 +15082,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A small cooler on her bumper in the air, piped to the engine. Her oil keeps its pressure when she is hot, and takes a little heat off her water.",
     "tags": [
      "brass",
      "paint_frame",
@@ -15222,7 +15217,6 @@
     "tier": 2,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A pair of saddle tanks slung under her frame either side of the propshaft, joined to her own tank. Three quarters more fuel; more to carry.",
     "tags": [
      "black_metal",
      "paint_frame",
@@ -15328,7 +15322,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Two 20-litre cans in a rack on her tail with a hand pump into her tank: forty litres more before she runs dry.",
     "tags": [
      "paint",
      "paint_frame",
@@ -15445,7 +15438,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Another battery in a box on her frame, wired in beside her own. She cranks harder and longer before she goes flat, and keeps more for lamps and a winch.",
     "tags": [
      "black_metal",
      "brass",
@@ -15564,7 +15556,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A bigger dynamo and regulator on a second bracket, belted from her crank. Charges nearly twice as fast and starts charging at a lower tickover.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -15681,7 +15672,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A flame heater in her intake with its own switch and fuel feed. She misses far less from cold and catches at a slower crank, for a little more off her batteries.",
     "tags": [
      "brass",
      "paint_engine",
@@ -15787,7 +15777,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A sedimenter bowl ahead of her filter that settles water out of the fuel. Water has to build up much further before it reaches her engine; drain it at its tap.",
     "tags": [
      "brass",
      "glass",
@@ -15893,7 +15882,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Her fuel tank, axle and gearbox breathers piped up to a block high in the engine bay. Water stays out of her fuel in a ford a metre deeper. Part of the wading kit, with the snorkel and stack exhaust.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -16008,7 +15996,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit.",
     "tags": [
      "black_metal",
      "paint_frame",
@@ -16118,7 +16105,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A set of road tyres, four smooth ribs round each, on every wheel. More grip on tarmac and less to push along it; they clog and slither in mud.",
     "onWheels": [
      {
       "wheel": 0,
@@ -16251,7 +16237,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Square blocks in two staggered rows on every wheel. A little better in mud than her own and a little worse on tarmac: the safe middle.",
     "onWheels": [
      {
       "wheel": 0,
@@ -16384,7 +16369,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Big open lugs on every wheel that bite through mud and throw it out. On tarmac they grip less, drone, take more pushing and wander in a bend.",
     "onWheels": [
      {
       "wheel": 0,
@@ -16517,7 +16501,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres she has. The most grip there is in deep mud; slow, and skating, on tarmac.",
     "onWheels": [
      {
       "wheel": 0,
@@ -16665,7 +16648,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A second wheel and tyre outside each rear wheel, on a spacer. Her back end spreads its load over twice the ground: she sinks less and digs out less under a load. Heavy, and more to push.",
     "onWheels": [
      {
       "wheel": 2,
@@ -16798,7 +16780,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "An air-worked locker in her front differential: her diff lock locks both ends, not just the back. Both front wheels turn together, so locked she fights you in a bend.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -16914,7 +16895,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "An extra reduction box on her gearbox's flank: her low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -17031,7 +17011,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "An overdrive unit on her gearbox's other flank: her top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -17211,7 +17190,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -17390,7 +17368,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A four-leaf pack clamped on top of every spring. She carries a heavy load without sagging onto her bump stops, and rides hard empty. Not with helper springs.",
     "slot": "springs",
     "tags": [
      "paint_frame",
@@ -17495,7 +17472,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A vacuum servo in her engine bay: her foot brake bites 40 % harder for the same push. She stops shorter, and locks her wheels sooner in mud.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -17610,7 +17586,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -17725,7 +17700,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A bigger drum and stronger gearing on her winch. Pulls 40 % harder before the clutch slips, a touch slower.",
     "slot": "winchDrum",
     "tags": [
      "paint_frame",
@@ -17840,7 +17814,6 @@
     "tier": 3,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A heavy two-speed winch with ten metres more cable. Twice her winch's pull, slower winding, and a lot of weight on her nose.",
     "slot": "winchDrum",
     "tags": [
      "paint_frame",
@@ -17955,7 +17928,6 @@
     "tier": 3,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Its own motor: winds with her engine stopped and takes nothing off it, but draws her battery hard and slows as the battery tires.",
     "slot": "winchDrum",
     "tags": [
      "paint_frame",
@@ -18060,7 +18032,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Light rope in place of her wire, with a smooth hawse to run through: fifteen metres longer, and it stretches, so a snatch is gentler.",
     "slot": "winchLine",
     "tags": [
      "paint_frame",
@@ -18165,7 +18136,6 @@
     "tier": 1,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Twenty-five metres more wire cable on her drum, with a roller fairlead to lay it: reach an anchor much further off.",
     "slot": "winchLine",
     "tags": [
      "paint_frame",
@@ -18300,7 +18270,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Steel tube ahead of her bumper and grille. Takes most of a knock at her front instead of her panels, and is bent by it.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -18414,7 +18383,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A steel plate under her engine. Takes most of a knock from below (a rock, a stump, a ridge), her track rod included.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -18538,7 +18506,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Steel rails along her sills, bolted to her chassis. Take most of a knock along her sides below her doors.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -18652,7 +18619,6 @@
     "tier": 1,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -18766,7 +18732,6 @@
     "tier": 3,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
     "slot": "rearWinch",
     "tags": [
      "paint_frame",
@@ -18881,7 +18846,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Her winch driven straight off her gearbox: winds a third faster and wastes less, but loads her engine harder while it does. (An electric winch has its own motor: none of this.)",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -18997,7 +18961,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A pair of round long-range lamps on stirrups on her bumper's top, on her lamps switch. They throw a narrow beam three times as far as her headlamps. They draw on her batteries with the engine off.",
     "beams": [
      {
       "switch": "lights",
@@ -19147,7 +19110,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A pair of square wide-angle lamps on her bumper's top, on her lamps switch. They light the verges and the ditch either side of the track close in. They draw on her batteries with the engine off.",
     "beams": [
      {
       "switch": "lights",
@@ -19297,7 +19259,6 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A bar of four lamps across her roof's front edge, on her lamps switch: two long-range in the middle and a wide one each end turned out. Far and wide from up high, but heavy up there and the hungriest on her batteries.",
     "beams": [
      {
       "switch": "lights",
@@ -19463,7 +19424,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
     "beams": [
      {
       "switch": "work",
@@ -19609,7 +19569,6 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns away from the shed. It takes a little of her engine's power all the while she runs.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -19728,7 +19687,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
     "requires": "compressor",
     "tags": [
      "black_metal",
@@ -19830,7 +19788,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A small gauge on her cab console that shows how far she leans across a slope, either way. The red ends are where most trucks go over.",
     "gauges": [
      {
       "dial": "tilt",
@@ -19941,7 +19898,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A small gauge on her cab console that reads her oil's heat. It climbs above her water's when she works hard and warns of trouble before her water gauge does.",
     "gauges": [
      {
       "dial": "oilTemp",
@@ -20052,7 +20008,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A small gauge on her cab console that reads how deep the water is at her deepest wheel, in metres, so you know how near her air intake it is in a ford.",
     "gauges": [
      {
       "dial": "wade",
@@ -20178,7 +20133,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A fan heater on her cab console, on its own switch, blowing her hot water's heat on her screen. It clears misted glass in seconds once her engine is warm, and an overheating engine runs cooler with it on.",
     "controls": [
      {
       "id": "heater",
@@ -20305,7 +20259,6 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A better set with a direction-finding loop aerial on her roof. A bearing on a caller taken from her cab is about three times narrower, so two bearings pin them down.",
     "tags": [
      "black_metal",
      "paint_frame",
@@ -20422,7 +20375,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
     "slot": "bedFitting",
     "tags": [
      "black_metal",
@@ -20538,7 +20490,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load.",
     "tags": [
      "black_metal",
      "paint_trim",
@@ -20664,7 +20615,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "Two amber beacons on its roof's back corners, a lamp and mirror going round inside each, on their own switch on the dash. It shows from far off in the dark and in fog, sweeping the ground round it amber, and every driver in the game sees a flashing marker where it is while they turn: a stuck truck found, or a mate led to it. Light on its batteries.",
     "beams": [
      {
       "switch": "beacon",
@@ -20820,7 +20770,6 @@
     "tier": 3,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A small hydraulic loading crane bolted to the front of her bed, worked by its radio remote: it turns, its boom runs out in two stages and its hook goes up and down. It lifts 900 kg close in and less the further out its hook is; with stabiliser legs down it lifts twice as much at a reach. Enough to lift an engine out of a truck parked behind her and onto her bed.",
     "moving": [
      {
       "name": "column",
@@ -21153,7 +21102,6 @@
     "tier": 2,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A light swinging davit on her chassis rear with an electric hoist, worked by the same kind of radio remote: for lifting parts, up to 250 kg close in, in and out of her load space. A small truck's engine, not a big one's.",
     "moving": [
      {
       "name": "column",
@@ -21455,7 +21403,6 @@
     "tier": 3,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A pair of legs under her sills that run out either side and jack down to the ground when her crane's remote is taken from its cradle (stood still), and come up when it goes back. With them down her crane lifts its full rating at a reach, and she doesn't lean.",
     "moving": [
      {
       "name": "legL",
@@ -21744,7 +21691,6 @@
     "tier": 2,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A big round lamp on a yoke on a turntable, on a post on its roof, on its own switch on the dash: a narrow beam that reaches 300 m and turns to wherever its driver looks, to find a truck in the dark from across a glen or pick out the track ahead. Hungry on its batteries with the engine off.",
     "moving": [
      {
       "name": "yoke",
