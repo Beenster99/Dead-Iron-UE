@@ -237,6 +237,10 @@ bool VoiceLibrary::Load(const std::string& Dir, std::string* Error)
 			V.Pitch = K.Num("pitch", 1);
 			V.Sub = K.Num("sub", 0.5);
 			V.SubHz = K.Num("sub_hz", 48);
+			V.BodyHz = K.Num("body_hz", 200);
+			V.BodyDb = K.Num("body_db", 0);
+			V.GainDb = K.Num("gain_db", 0);
+			V.RevDb = K.Num("rev_db", 0);
 			P->Kinds[KindName] = V;
 		}
 	if (const Json* Ss = J.Get("sets"))
@@ -272,6 +276,9 @@ struct EngineVoice::Impl
 	double CylGain[16];         // each cylinder's own strength (an engine is never quite even)
 	double CylLate[16];         // and its timing, a little early or late (of a firing)
 	Biquad Colour[2], Boom[2], Rasp[2];   // its exhaust's own colour, boom and rasp (each source its own filter state)
+	Biquad Body;                          // the kind's recorded take's body (voice.json body_hz, body_db)
+	double KindGain = 1;                  // the kind's gain_db
+	double RevG = 1;                      // its rev_db now (eased with the revs)
 	double SubHz = 48, Sub = 0.5;
 	double TickLevel = 0;       // its tappets
 
@@ -516,6 +523,11 @@ struct EngineVoice::Impl
 		Rpm += (In.Rpm - Rpm) * E;
 		Throttle += (In.Throttle - Throttle) * E;
 		Load += (In.Load - Load) * E;
+		if (K.RevDb != 0)
+		{
+			const double U = std::clamp(std::log(std::max(Rpm, 1.0) / K.IdleRpm) / std::log(K.MaxRpm / K.IdleRpm), 0.0, 1.2);
+			RevG = std::pow(10, K.RevDb * U / 20);
+		}
 		CrankRpm += (In.CrankRpm - CrankRpm) * E;
 		if (In.Cranking) LastCrank = CrankRpm;
 		SourceMix += ((Source == EVoiceSource::Simulated ? 1.0 : 0.0) - SourceMix) * std::min(1.0, Dt * 6);
@@ -552,11 +564,16 @@ struct EngineVoice::Impl
 		{
 			Step(Dt);
 			double R = 0, S = 0;
-			if (Sets[0] && SourceMix < 0.999) R = Rasp[0].Run(Boom[0].Run(Colour[0].Run(RecordedSample(*Sets[0], Dt)))) * RecordedGain;
+			if (Sets[0] && SourceMix < 0.999)
+			{
+				double Rec = RecordedSample(*Sets[0], Dt);
+				if (K.BodyDb != 0) Rec = Body.Run(Rec);
+				R = Rasp[0].Run(Boom[0].Run(Colour[0].Run(Rec))) * RecordedGain;
+			}
 			if (Sets[1] && SourceMix > 0.001) S = Rasp[1].Run(Boom[1].Run(Colour[1].Run(SimSample(*Sets[1], Dt))));
 			if (!Sets[1]) SourceMix = 0;
 			if (!Sets[0]) SourceMix = 1;
-			double X = R * std::cos(SourceMix * Pi / 2) + S * std::sin(SourceMix * Pi / 2);
+			double X = (R * std::cos(SourceMix * Pi / 2) + S * std::sin(SourceMix * Pi / 2)) * KindGain * RevG;
 			// The throttle's tone: closed she is duller (a gentle low-pass mixed in), open she is all there.
 			const double A = 1 - std::exp(-2 * Pi * 900 / OutRate);
 			Tone += (X - Tone) * A;
@@ -603,6 +620,8 @@ bool EngineVoice::Setup(const VoiceLibrary& Lib, const std::string& Kind, uint32
 		I.Boom[J].Peak(BoomHz, 1.2, BoomDb, 48000);
 		I.Rasp[J].Peak(RaspHz, 0.7, RaspDb, 48000);
 	}
+	if (K->BodyDb != 0) I.Body.Peak(K->BodyHz, 0.8, K->BodyDb, 48000);
+	I.KindGain = std::pow(10, K->GainDb / 20);
 	I.SubHz = K->SubHz * I.Life.Range(0.9, 1.1);
 	I.Sub = K->Sub;
 	I.TickLevel = I.Life.Next() < 0.5 ? I.Life.Range(0.004, 0.02) : 0;

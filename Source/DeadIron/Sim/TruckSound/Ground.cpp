@@ -26,6 +26,9 @@ const double CargoKg = 1;
 const double Grip0 = 0.93, Grip1 = 0.5, Heal0 = 0.15, Heal1 = 0.7, Rough = 0.008, FreshLeast = 0.06, FreshFull = 0.6;
 const double On = 12, Full = 140, Release = 0.08, Spread = 0.04, Rest0 = 0.06, Rest1 = 0.45;
 const double GainOf[int(EPieces::Count)] = {0.25, 0.15, 0.22, 0.7, 0.45, 0.4};   // leaf shackle frame bang rattle load
+// (0.18.0: "the knocks and squeaks from the vehicle tend to be too far forward in the mix") every creak, knock and
+// rattle 6 dB down, so they sit behind the engine.
+const double PiecesMix = 0.5;
 const double HitBang = 0.3, HitRattle = 0.5, HitLoad = 0.7, HitPieceFull = 1.3, Ring0 = 0.25, Ring1 = 0.6;
 const double LooseRough = 16, LooseSpeed = 2.5, LooseGap = 0.05, LooseLen0 = 0.06, LooseLen1 = 0.2, LooseGain = 0.4, LooseBang = 0.45;
 } // namespace K
@@ -496,8 +499,8 @@ FGroundVoice::FVoice* FGroundVoice::Sound(EPieces Set, double E, double Gain, do
 	V->End = double(Ps->At[Best] + Ps->N[Best]);
 	// (Slower and lower for a heavy truck; the recording's own rate against ours.)
 	V->Step = (1 / CreakSize) * (1 + K::Spread * (Rnd() * 2 - 1)) * (Ps->Rate / Rate);
-	V->Gain = Gain;
-	V->G = J ? 0 : Gain;
+	V->Gain = Gain * K::PiecesMix;
+	V->G = J ? 0 : V->Gain;
 	V->Wait = int(Wait);
 	V->Air = AirShare;
 	V->Str = StrShare;

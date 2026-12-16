@@ -62,6 +62,9 @@ struct VoiceKind
 	double IdleRpm = 600, MaxRpm = 2600;
 	double Pitch = 1;     // the strokes' tone (not their rate: that is always the revs')
 	double Sub = 0.5;     // the sub layer's level (0..1)
+	double BodyHz = 200, BodyDb = 0;   // the recorded take's body put back where it is hollow (a peak, dB)
+	double GainDb = 0;    // the kind's whole voice, up or down
+	double RevDb = 0;     // more rise from idle to the governed top, on both sources
 	double SubHz = 48;    // its thump's note (deeper for bigger engines)
 	double WhineDb = 0;   // (kept with the gear whine as before: Layers)
 };
