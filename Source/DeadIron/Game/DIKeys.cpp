@@ -88,7 +88,8 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("GearDown"), TEXT("Gear down"), D, Driving, {EKeys::C, FKey()}, {PAD_(Gamepad_LeftShoulder), NO_}},
 	{TEXT("Range"), TEXT("High / low range"), D, Driving, {EKeys::R, FKey()}, {PAD_(Gamepad_DPad_Up), NO_}},
 	{TEXT("FourWD"), TEXT("Four-wheel drive in / out"), D, Driving, {EKeys::T, FKey()}, {PAD_(Gamepad_DPad_Left), NO_}},
-	{TEXT("DiffLock"), TEXT("Diff lock in / out"), D, Driving, {EKeys::K, FKey()}, {PAD_(Gamepad_DPad_Right), NO_}},
+	// (G since 16 Dec 2026: K became the compass, held on foot and driving. G is beside R and T, range and four-wheel drive.)
+	{TEXT("DiffLock"), TEXT("Diff lock in / out"), D, Driving, {EKeys::G, FKey()}, {PAD_(Gamepad_DPad_Right), NO_}},
 	{TEXT("Master"), TEXT("Battery master switch"), D, Cab, {EKeys::I, FKey()}, {LB_(Gamepad_FaceButton_Right), NO_}},
 	{TEXT("Starter"), TEXT("Starter (hold)"), D, Cab, {EKeys::E, FKey()}, {LB_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Stop"), TEXT("Engine stop"), D, Cab, {EKeys::O, FKey()}, {LB_(Gamepad_FaceButton_Top), NO_}},
@@ -125,6 +126,10 @@ const FDIKeys::FAction* ActionList()
 	// colour buttons (never in a hand with the crane's controls).
 	{TEXT("CraneRaise"), TEXT("A truck crane's controls: boom up (hold)"), F, Workshop, {EKeys::PageUp, FKey()}, {LB_(Gamepad_DPad_Right), NO_}},
 	{TEXT("CraneLower"), TEXT("A truck crane's controls: boom down (hold)"), F, Workshop, {EKeys::PageDown, FKey()}, {LB_(Gamepad_DPad_Left), NO_}},
+	// (16 Dec 2026, the person: "hold the K key and an actual compass is brought up in hand so that we can just look at
+	// the compass. This should be accessible on foot and also while driving." Compass/DIHandCompass, Docs/Ping.md. No pad
+	// button by default: every one is taken in one place or the other; one can be set in Key bindings.)
+	{TEXT("Compass"), TEXT("Compass: hold to bring it up in your hand and read it (on foot or driving)"), FD, Anywhere, {EKeys::K, FKey()}, {NO_, NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;

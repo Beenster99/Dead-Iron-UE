@@ -292,6 +292,64 @@
     "loose": 0.014
    }
   },
+  "compassCard": {
+   "id": "compassCard",
+   "name": "Compass card (swings to north)",
+   "kg": 0.02,
+   "texture": 1024,
+   "lod0": "compassCard/compassCard_LOD0.glb",
+   "lod1": "compassCard/compassCard_LOD1.glb",
+   "lod2": "compassCard/compassCard_LOD2.glb",
+   "triangles": [
+    496,
+    248,
+    96
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0254,
+     -0.0254,
+     0.0022
+    ],
+    "max": [
+     0.0254,
+     0.0254,
+     0.0055
+    ]
+   },
+   "grip": "not held: turns in the hand compass's case",
+   "zFighting": 0,
+   "fitted": true
+  },
+  "compassCase": {
+   "id": "compassCase",
+   "name": "Compass case (held up to read)",
+   "kg": 0.08,
+   "texture": 1024,
+   "lod0": "compassCase/compassCase_LOD0.glb",
+   "lod1": "compassCase/compassCase_LOD1.glb",
+   "lod2": "compassCase/compassCase_LOD2.glb",
+   "triangles": [
+    2280,
+    1140,
+    455
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0435,
+     -0.0298,
+     -0.0065
+    ],
+    "max": [
+     0.0298,
+     0.0298,
+     0.0081
+    ]
+   },
+   "grip": "not held: the hand compass's case",
+   "zFighting": 0,
+   "fitted": true
+  },
   "compressionTester": {
    "id": "compressionTester",
    "name": "Compression tester",

@@ -3,7 +3,7 @@ id: driving
 title: Driving a truck
 section: Driving
 order: 1
-keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button, Mouse Wheel Up, Mouse Wheel Down
+keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, G, K, ], [, V, Left Mouse Button, Right Mouse Button, Mouse Wheel Up, Mouse Wheel Down
 keywords: clutch, gear change, grind, crunch, stall, bump start, double declutch, synchromesh, lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back, door, open door, shut door, close door, cab light, interior light, inop, sticker, dash, gauges, toggle, knob, inside light, wipers, windscreen wipers, wiper, rain, windscreen, screen
 covers: Docs/VehicleSim.md, Docs/Clutch.md, Docs/TruckPhysics.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md, Docs/CabLightsWipers.md, Docs/CabInteriors.md
 ---
@@ -58,16 +58,17 @@ If it clicks, groans or cranks without firing, see [[wont-start]].
 | **Left Shift** / **C** | Gear up / down |
 | **R** | High or low range |
 | **T** | Four-wheel drive |
-| **K** | Diff lock |
+| **G** | Diff lock |
 | **]** / **[** | Hand throttle up / down (holds the revs, for the winch) |
 | **V** | In the cab or from behind |
 | **O** | Stop knob: stops the engine |
 | **U** / **Y** | Its own winch in and out ([[winch]]) |
 | **H** | Horn (held). It sounds only with the master switch on, and weaker on flat batteries |
+| **K** (held) | The compass up in your left hand, to read which way you are heading ([[ping]]) |
 
 A controller: the triggers are the pedals, the left stick steers, **RB** / **LB** (tapped) change gear, **B** is the handbrake, **Y** gets out, and with **LB** held **A** is the starter, **B** the master switch and **Y** the stop. All its buttons are in [[controller]].
 
-> In soft ground use low range (R), four-wheel drive (T) and the diff lock (K), and keep the revs steady. Spinning wheels dig ruts that remember ([[ground]]).
+> In soft ground use low range (R), four-wheel drive (T) and the diff lock (G), and keep the revs steady. Spinning wheels dig ruts that remember ([[ground]]).
 
 ## Changing gear and the clutch
 

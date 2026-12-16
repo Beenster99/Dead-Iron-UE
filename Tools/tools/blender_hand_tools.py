@@ -1330,6 +1330,39 @@ def build_compass(M):
     return [case, bezel, card, north, south, hub, lug, bail], {"name": "Compass", "grip": "flat in the palm", "lying": "flat"}
 
 
+# The compass held up to read (hold K, on foot or driving: Compass/DIHandCompass, Docs/Ping.md) is the same pocket
+# compass in two pieces, so its card can swing round to north: the case ("compassCase": brass case, bezel, bail and a
+# lubber mark at the front, +x, where you read your heading) and the floating card ("compassCard": the printed card
+# with the needle and jewel on it), both about the compass's middle, the card turning about +z. Not held as tools
+# of their own ("fitted"): Kit/DIKitItem loads them as /Game/Tools/SM_CompassCase and SM_CompassCard.
+def build_compass_case(M):
+    R = 0.029
+    case = K.lathe("case", [(0, -0.006), (R - 0.002, -0.006), (R, -0.004), (R, 0.004), (R - 0.0015, 0.0055),
+                            (R - 0.0035, 0.0055), (R - 0.0035, 0.002), (0, 0.002)], 96, M["brass"])
+    bezel = K.tube_ring("bezel", R + 0.0008, R - 0.003, 0.003, 96, M["brass"], at=(0, 0, 0.0066))
+    lug = K.cyl("lug", 0.0035, 0.006, 24, M["brass"], axis="X", at=(-(R + 0.002), 0, 0.0))
+    bail = K.tube_ring("bail", 0.0065, 0.0045, 0.0018, 32, M["brass"], axis="Y", at=(-(R + 0.008), 0, 0.0))
+    # (The lubber mark: a red-orange pointer from the case's wall at the front, over the card's edge and under the
+    # bezel's lip, so the bearing you face is the one on the card under it.)
+    lubber = K.extrude_outline("lubber", [(R - 0.0025, 0.0016), (R - 0.0075, 0.0), (R - 0.0025, -0.0016)], 0.0007, M["redplastic"], at=(0, 0, 0.0052))
+    return [case, bezel, lug, bail, lubber], {"name": "Compass case (held up to read)", "grip": "not held: the hand compass's case",
+                                              "lying": "flat", "fitted": True}
+
+
+def build_compass_card(M):
+    R = 0.029
+    img = K.label_image("compass_card", 768, 768, 0.048, 0.048, (0.93, 0.92, 0.86), compass_card(0.048), os.path.join(LABELS, "compass_card.png"))
+    cmat = K.m_image("ccard", img, "Label", rough=0.4)
+    card = K.cyl("card", R - 0.0036, 0.001, 96, M["white"], at=(0, 0, 0.0027))
+    K.paint_faces(card, cmat, lambda c: c.z > 0.003)
+    K.uv_planar(card, "Label", (-0.024, -0.024, 0), (1, 0, 0), (0, 1, 0), 0.048, 0.048, lambda c: c.z > 0.003)
+    north = K.extrude_outline("needleN", [(0.0, -0.0022), (0.019, 0.0), (0.0, 0.0022)], 0.0006, M["redplastic"], at=(0, 0, 0.0042))
+    south = K.extrude_outline("needleS", [(-0.0005, -0.0021), (-0.019, 0.0), (-0.0005, 0.0021)], 0.0006, M["white"], at=(0, 0, 0.0041))
+    hub = K.cyl("jewel", 0.0018, 0.0014, 24, M["chrome"], at=(0, 0, 0.0048))
+    return [card, north, south, hub], {"name": "Compass card (swings to north)", "grip": "not held: turns in the hand compass's case",
+                                      "lying": "flat", "fitted": True}
+
+
 def booster_label():
     w, h = 0.15, 0.05
     blk, yel, wht = (0.03, 0.03, 0.03), (0.85, 0.6, 0.04), (0.9, 0.9, 0.88)
@@ -2027,6 +2060,8 @@ TOOLS = {
     "dispersant": (build_dispersant, 1024, 0.4),
     "torch": (build_torch, 1024, 0.3),
     "compass": (build_compass, 1024, 0.1),
+    "compassCase": (build_compass_case, 1024, 0.08),
+    "compassCard": (build_compass_card, 1024, 0.02),
     "booster": (build_booster, 2048, 9.0),
     "batteries": (build_batteries, 2048, 50.0),
     "plate": (build_plate, 1024, 1.1),

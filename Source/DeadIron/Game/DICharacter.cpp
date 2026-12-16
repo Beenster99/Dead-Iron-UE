@@ -3,6 +3,7 @@
 #include "Avatar/DIAvatarComponent.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerState.h"
+#include "Compass/DIHandCompass.h"
 #include "Kit/DIKitComponent.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Lie/DICreeper.h"
@@ -87,6 +88,7 @@ ADICharacter::ADICharacter()
 	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
 	Righting = CreateDefaultSubobject<UDITruckRighting>(TEXT("Righting"));
 	Avatar = CreateDefaultSubobject<UDIAvatarComponent>(TEXT("Avatar"));
+	HandCompass = CreateDefaultSubobject<UDIHandCompass>(TEXT("HandCompass"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(GetCapsuleComponent());
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
