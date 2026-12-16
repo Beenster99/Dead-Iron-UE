@@ -83,9 +83,11 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 			// (Only mud lying on a face that looks up in there, on her cab's floor or dash: one looking down at the
 			// wheel is the underside of her cab's floor, her arch's roof, and its mud hangs below it. Round 41 kept
 			// 833 strikes out of the Gunner's cab and let 94 build, and nothing built up under her front arches.)
-			// (One looking down, only well inside a fixture's box (3 cm in from its faces): round 42, with none kept
-			// out, the Ranger's cab check failed, +0.7% mud in her cab.)
-			const double M = Normal.Z >= 0.3 ? 2.0 : -3.0;
+			// (One looking down is let be: round 43, kept out 3 cm inside her fixtures' boxes, 472 strikes went and her
+			// rear arches' roofs built nothing. Pats under her cab are kept small instead (DrawArches): round 42's
+			// poked into the Ranger's cab, +0.7%.)
+			if (Normal.Z < 0.3) break;
+			const double M = 2.0;
 			if (!C || !C->IsVisible() || !C->GetStaticMesh() || !C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
 			const FTransform CT = C->GetComponentTransform();
 			const FVector Sc = CT.GetScale3D().GetAbs().ComponentMax(FVector(1e-3));
@@ -159,15 +161,16 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 	const FTransform RF = RootFrame(T);
 	const TArray<FDIDrawnWheel>& Wh = T->Wheels();
 	OffParts = 0; // (as last drawn)
-	// (Her parts a pat can lie on: drawn, not a wheel, not her cab's, not our own mud.)
-	TInlineComponentArray<UStaticMeshComponent*> Parts;
+	// (Her parts a pat can lie on: drawn, not a wheel, not her cab's, not our own mud; and her cab's fixtures.)
+	TInlineComponentArray<UStaticMeshComponent*> Parts, Cab;
 	{
 		TInlineComponentArray<UStaticMeshComponent*> All;
 		T->GetComponents<UStaticMeshComponent>(All);
 		for (UStaticMeshComponent* C : All)
 		{
-			if (!C || !C->IsVisible() || !C->GetStaticMesh() || C->IsA<UInstancedStaticMeshComponent>() || T->IsWheelMesh(C) || C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
-			Parts.Add(C);
+			if (!C || !C->IsVisible() || !C->GetStaticMesh() || C->IsA<UInstancedStaticMeshComponent>() || T->IsWheelMesh(C)) continue;
+			if (C->ComponentHasTag(FName(TEXT("DIMudCab")))) Cab.Add(C);
+			else Parts.Add(C);
 		}
 	}
 	for (const DeadIronSim::FMudClump& K : Model.Clumps())
@@ -212,8 +215,22 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				continue;
 			}
 			Wide = FMath::Min(Wide, 2.0 * FMath::Max(1.5, Room) + 3.0);
+			// (Under her cab, among its fixtures (its floor over her front wheels): small and thin, so none comes up
+			// through into her cab.)
+			for (const UStaticMeshComponent* C : Cab)
+			{
+				const FBox LB = C->GetStaticMesh()->GetBoundingBox();
+				const FTransform CT = C->GetComponentTransform();
+				const FVector Sc = CT.GetScale3D().GetAbs().ComponentMax(FVector(1e-3));
+				const FVector Off = (CT.InverseTransformPosition(AtW) - LB.GetCenter()) * Sc, Half = LB.GetExtent() * Sc;
+				if (FMath::Abs(Off.X) < Half.X + 4.0 && FMath::Abs(Off.Y) < Half.Y + 4.0 && FMath::Abs(Off.Z) < Half.Z + 4.0)
+				{
+					Wide = FMath::Min(Wide, 8.0);
+					break;
+				}
+			}
 		}
-		double ThickCm = FMath::Clamp(0.9 * Vol / (Wide * Wide), 0.6, 0.6 * Wide);
+		double ThickCm = FMath::Clamp(0.9 * Vol / (Wide * Wide), 0.6, 0.45 * Wide);
 		FVector At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
 		{
@@ -292,6 +309,7 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 		const FVector Fwd = Wheel.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
 		const FVector Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
 		FVector Centre = Wheel.Hub;
+		FVector BandAxle = Axle;
 		FVector2D Size(Wheel.Radius * 100.0, FMath::Max(10.0, Wheel.Width * 100.0));
 		const FBoxSphereBounds Local = Mesh->CalcBounds(FTransform::Identity);
 		if (Local.BoxExtent.GetMin() > 0.0)
@@ -308,32 +326,21 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			}
 			UE_LOG(LogTemp, Log, TEXT("DI MUD: %s wheel %d tread band fit: mesh %s half size %.0f x %.0f x %.0f cm (axle its axis %d), round %.0f cm against her spec's %.0f cm"),
 				*Truck->GetName(), I + 1, Mesh->GetStaticMesh() ? *Mesh->GetStaticMesh()->GetName() : TEXT("none"), Half.X, Half.Y, Half.Z, Ax, Rad, Size.X);
-			// (Only a tyre's own: a mesh much off her spec's size is something else, keep the spec.)
-			if (Rad > 0.7 * Size.X && Rad < 1.4 * Size.X)
-			{
-				// (Round across from the mesh's middle; along the axle, in from the mesh's outer face by half her spec's
-				// tyre: a wheel mesh's bounds take in its drum and hub inboard of the tyre (rounds 31-32 laid a string
-				// of beads past the tyre's inner shoulder), and her hub isn't always the tyre's middle (round 38: the
-				// Gunner's band stood out past its inner wall).)
-				const FVector Mid = MT.TransformPosition(Local.Origin);
-				Size = FVector2D(Rad, Size.Y);
-				const FVector Out = FVector::DotProduct(Mid - Truck->GetActorLocation(), Axle) >= 0.0 ? Axle : -Axle;
-				const double HalfAlong = FMath::Abs(FVector::DotProduct(MT.TransformVectorNoScale(FVector(Ax == 0 ? 1.0 : 0.0, Ax == 1 ? 1.0 : 0.0, Ax == 2 ? 1.0 : 0.0)), Axle)) * Half[Ax];
-				Centre = 2.0 * HalfAlong > Size.Y ? Mid + Out * (HalfAlong - 0.5 * Size.Y) : Mid;
-				UE_LOG(LogTemp, Log, TEXT("DI MUD: %s wheel %d tread band: mesh %.0f cm along its axle (half), its middle %.1f cm out from her hub, spec width %.0f cm, band middle %.1f cm out from her hub"),
-					*Truck->GetName(), I + 1, HalfAlong, FVector::DotProduct(Mid - Wheel.Hub, Out), Size.Y, FVector::DotProduct(Centre - Wheel.Hub, Out));
-			}
+			// (On the wheel mesh's own spin: its pivot, round its own axle axis, so the band turns true with it. Set
+			// on her hub and her axle (round 43), it ran out of true on a wheel mesh off its hub (4-21 cm on the
+			// Ranger) and swelled over the lugs and past the tyre's inner wall on one side as it turned. Her spec's
+			// size: the meshes' bounds measure past their tyres (88 cm round against 61).)
+			const FVector AxisW = MT.TransformVectorNoScale(FVector(Ax == 0 ? 1.0 : 0.0, Ax == 1 ? 1.0 : 0.0, Ax == 2 ? 1.0 : 0.0));
+			BandAxle = FVector::DotProduct(AxisW, Axle) >= 0.0 ? AxisW : -AxisW;
+			Centre = MT.GetLocation();
+			UE_LOG(LogTemp, Log, TEXT("DI MUD: %s wheel %d tread band: its pivot %.1f cm along her axle from her hub, %.1f cm off it across"),
+				*Truck->GetName(), I + 1, FVector::DotProduct(Centre - Wheel.Hub, Axle), ((Centre - Wheel.Hub) - Axle * FVector::DotProduct(Centre - Wheel.Hub, Axle)).Size());
 		}
 		L.TreadSize[I] = Size;
 		// (Its own scale, not the wheel's: her parts are scaled meshes, and a ring of lumps under a non-uniformly scaled
 		// wheel turning round sheared into a flat band across the wheel's face (0.18.0, the person's picture).)
-		// (On her hub, set a little outward: her wheels' meshes measure well past her spec's tyre (round 42: 88 cm
-		// round against 61), so the fit above leaves them be, and at her hub the band showed past the tyres' inner
-		// walls.)
-		if (Centre.Equals(Wheel.Hub))
-			Centre += (FVector::DotProduct(Wheel.Hub - Truck->GetActorLocation(), Axle) >= 0.0 ? Axle : -Axle) * (0.06 * Size.Y);
 		C->SetUsingAbsoluteScale(true);
-		C->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Axle, FVector::UpVector).ToQuat(), Centre));
+		C->SetWorldTransform(FTransform(FRotationMatrix::MakeFromX(BandAxle).ToQuat(), Centre));
 		C->RegisterComponent();
 		C->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform);
 		L.Treads[I] = C;
