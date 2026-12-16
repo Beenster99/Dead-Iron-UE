@@ -233,6 +233,8 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		// (Thin for its spread: a layer, not a dome.)
 		double ThickCm = FMath::Clamp(0.9 * Vol / (WideA * WideB), 0.6, 0.25 * FMath::Min(WideA, WideB) + 0.6);
 		FVector At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
+		FQuat Q = FQuat::Identity;
+		bool bSwept = false;
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
 		{
 			const FDIDrawnWheel& W = Wh[K.Wheel - 1];
@@ -241,17 +243,48 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			const FVector Up = RF.InverseTransformVectorNoScale(FVector::UpVector);
 			const FVector Axle = FVector::CrossProduct(Up, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
 			const FVector D = ToVec(K.At) - Hub;
-			const double Round = (D - Axle * FVector::DotProduct(D, Axle)).Size();
-			const double Room = Round - W.Radius * 100.0 - 3.0;
-			if (ThickCm + 0.3 > Room)
+			const double AlongAxle = FVector::DotProduct(D, Axle);
+			const FVector InPlane = D - Axle * AlongAxle;
+			const double Round = InPlane.Size();
+			const double Rcm = W.Radius * 100.0;
+			const double Room = Round - Rcm - 3.0;
+			if (Room > 0.8 && Round > 1.0)
+			{
+				// Packed into the arch round the tyre, its inner face on a circle about the hub, not flat on the arch's
+				// flat panels: the person, 0.19.0 (16 Dec 2026), "there are straight lines on the mud collection, they
+				// line up on the straight lines of the wheel arches, that should more naturally follow the path of the
+				// wheel arch". Mud packs from the arch's face in toward the tyre, the more of it the nearer the tyre's
+				// sweep, which scrapes it to its own curve: deep in an arch's square corners, thin over the tyre's top.
+				// Each pat runs round the wheel (its long way the tyre's turning way), from the face in to that curve.
+				const FVector Out = InPlane / Round;                          // from the hub out to it
+				const FVector Round1 = FVector::CrossProduct(Axle, Out).GetSafeNormal(); // round the wheel
+				const double Fill = FMath::Clamp(K.SizeCm / 22.0, 0.12, 1.0);
+				// (Round the wheel no longer than half its radius, so its flat ends stay clear of the tyre: they fall
+				// short of the curve by their sagitta, a couple of cm.)
+				const double Arc = FMath::Min(Wide, 0.5 * Rcm);
+				const double Sag = FMath::Square(0.5 * Arc) / (2.0 * (Rcm + 3.0));
+				const double Inner = FMath::Min(Round - 0.6, Rcm + 3.0 + Sag + (1.0 - Fill) * FMath::Max(0.0, Room - Sag)); // its face toward the tyre
+				ThickCm = FMath::Max(0.6, Round - Inner);
+				// (Over the tyre and its walls only, across: round 0.19.0's strips stood out past the arch's side.)
+				const double HalfW = 0.5 * FMath::Max(10.0, W.Width * 100.0) + 3.0;
+				WideB = FMath::Clamp(FMath::Min(Wide, 2.0 * (HalfW - FMath::Abs(AlongAxle))), 6.0, 2.0 * HalfW);
+				WideA = Arc;
+				At = Hub + Axle * AlongAxle + Out * (0.5 * (Inner + Round));
+				Q = FRotationMatrix::MakeFromZX(-Out, Round1).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.2);
+				bSwept = true;
+			}
+			else if (ThickCm + 0.3 > Room)
 			{
 				ThickCm = FMath::Max(0.4, Room - 0.3);
 				At = ToVec(K.At) + N * (0.5 * ThickCm + 0.3);
 			}
 		}
-		// (Laid along its face's edges; a little turned about, ragged.)
-		const FVector AlongIn = (Along - N * FVector::DotProduct(Along, N)).GetSafeNormal();
-		const FQuat Q = (AlongIn.IsNearlyZero() ? FRotationMatrix::MakeFromZ(N) : FRotationMatrix::MakeFromZX(N, AlongIn)).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.25);
+		if (!bSwept)
+		{
+			// (Laid along its face's edges; a little turned about, ragged.)
+			const FVector AlongIn = (Along - N * FVector::DotProduct(Along, N)).GetSafeNormal();
+			Q = (AlongIn.IsNearlyZero() ? FRotationMatrix::MakeFromZ(N) : FRotationMatrix::MakeFromZX(N, AlongIn)).ToQuat() * FQuat(FVector::UpVector, (K.Seed - 0.5) * 0.25);
+		}
 		const FVector Scale(WideA / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 7.31)), WideB / 100.0 * FMath::Lerp(0.85, 1.05, FMath::Frac(K.Seed * 3.17)), ThickCm / 100.0);
 		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
 	}
