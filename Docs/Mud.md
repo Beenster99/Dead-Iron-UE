@@ -268,3 +268,11 @@ when only part of it went in.
   wall mud it only inside that reach too (round 24: sunk 2-3 cm, they had mudded 10 cm and more in). The tread's squeeze-out
   adds only a few cm at the shoulder; rim-dish spots only where it went that deep.
 - Log: `DI MUD: lumps: N in her arches from S strikes (G grown on), w# n (biggest x cm); M packed in her treads`.
+- 0.18.0 playtest (16 Dec): the person saw no tread or arch mud. Their log had 316 arch lumps (up to 16 cm) and 467
+  tread lumps, so they were made but drawn wrong or out of sight:
+  - The tread ring was attached to the scaled wheel mesh and inherited its non-uniform scale, so as the wheel turned
+    it sheared into a flat band across the wheel's face. It now uses its own scale (`SetUsingAbsoluteScale`), is laid
+    again if the wheel mesh is replaced, and the drive test fails if more than 5% of tread lumps lie off the tread
+    (`FDIMudClumps::TreadFit`).
+  - Arch strikes were landing on the Gunner's rails and bed floor inboard of the tyres. They now count only over
+    the tyre, within its half width + 12 cm along the axle.

@@ -848,7 +848,16 @@ if (sz > 0.0)
                 fanHub = U_Origin + f0.xyz;
                 float3 fd = hitAt - fanHub;
                 float fl = max(1.0, length(fd));
-                arch = fl < 1.9 * fr && fl > 1.08 * fr && fd.z > 0.1 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
+                // (Over the tyre itself, not her chassis inboard of it: within its half width and a hand of its walls
+                // along the axle. 0.18.0: 300 lumps built up on the Gunner's rails and bed floor behind her tyres, out
+                // of sight; the person saw no arch mud.)
+                float4 f1 = float4(0.0, 0.0, 0.0, 0.0);
+                float4 f2 = float4(0.0, 0.0, 0.0, 0.0);
+                Wheels.Get(fw * 7 + 1, f1);
+                Wheels.Get(fw * 7 + 2, f2);
+                float3 fax = normalize(cross(normalize(f2.xyz + float3(0.0, 0.0, 0.0001)), normalize(f1.xyz + float3(0.0, 0.0, 0.0001))) + float3(0.0, 0.0001, 0.0));
+                bool overTyre = abs(dot(fd, fax)) < max(f2.w * 0.5, 5.0) + 12.0;
+                arch = overTyre && fl < 1.9 * fr && fl > 1.08 * fr && fd.z > 0.1 * fr && (n.z < -0.35 || dot(n, -fd / fl) > 0.55) && frac(st.w * 5.17) < (kind <= 1 ? 0.8 : 0.25);
                 fan = !arch && dot(fd, fd) < (2.5 * fr) * (2.5 * fr) && frac(st.w * 7.31) < (kind <= 1 ? 0.66 : 0.1);
             }
             if (arch)

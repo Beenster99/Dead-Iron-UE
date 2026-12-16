@@ -143,10 +143,18 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			if (L.TreadPacked[J] == 0.0 && !L.Treads[J].IsValid()) L.TreadPacked[J] = -1.0;
 	}
 	Packed = FMath::Clamp(Packed, 0.0, 1.0);
-	// (Drawn again only as its packing changes: a few times as a bog fills it, not every frame.)
-	if (L.TreadPacked[I] >= 0.0 && FMath::Abs(Packed - L.TreadPacked[I]) < 0.03) return;
 	UInstancedStaticMeshComponent* C = L.Treads[I].Get();
 	UStaticMeshComponent* Mesh = Truck->WheelMesh(I);
+	// (Her wheel's mesh made again (her model rebuilt): its lumps go with the old one and are laid afresh on the new.)
+	if (C && C->GetAttachParent() != Mesh)
+	{
+		C->DestroyComponent();
+		C = nullptr;
+		L.Treads[I] = nullptr;
+		L.TreadPacked[I] = -1.0;
+	}
+	// (Drawn again only as its packing changes: a few times as a bog fills it, not every frame.)
+	if (L.TreadPacked[I] >= 0.0 && FMath::Abs(Packed - L.TreadPacked[I]) < 0.03) return;
 	if (!C)
 	{
 		// (None till its grooves first hold some.)
@@ -181,6 +189,9 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			}
 		}
 		L.TreadSize[I] = Size;
+		// (Its own scale, not the wheel's: her parts are scaled meshes, and a ring of lumps under a non-uniformly scaled
+		// wheel turning round sheared into a flat band across the wheel's face (0.18.0, the person's picture).)
+		C->SetUsingAbsoluteScale(true);
 		C->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Axle, FVector::UpVector).ToQuat(), Centre));
 		C->RegisterComponent();
 		C->AttachToComponent(Mesh, FAttachmentTransformRules::KeepWorldTransform);
@@ -260,6 +271,35 @@ void FDIMudClumps::Clear()
 		Model.Forget(It.Key);
 	}
 	Trucks.Reset();
+}
+
+void FDIMudClumps::TreadFit(const ADITruck* Truck, int32& Lumps, int32& Off) const
+{
+	Lumps = 0;
+	Off = 0;
+	const FTruckLumps* L = Truck ? Trucks.Find(uint64(Truck->GetUniqueID())) : nullptr;
+	if (!L) return;
+	const TArray<FDIDrawnWheel>& Wh = Truck->Wheels();
+	for (int32 I = 0; I < L->Treads.Num() && I < Wh.Num(); ++I)
+	{
+		const UInstancedStaticMeshComponent* C = L->Treads[I].Get();
+		if (!C || !C->IsVisible()) continue;
+		const FDIDrawnWheel& W = Wh[I];
+		const FVector Fwd = W.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
+		const FVector Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
+		const double R = L->TreadSize.IsValidIndex(I) && L->TreadSize[I].X > 0.0 ? L->TreadSize[I].X : W.Radius * 100.0;
+		const double Half = 0.5 * (L->TreadSize.IsValidIndex(I) && L->TreadSize[I].Y > 0.0 ? L->TreadSize[I].Y : W.Width * 100.0);
+		for (int32 K = 0; K < C->GetInstanceCount(); ++K)
+		{
+			FTransform T;
+			if (!C->GetInstanceTransform(K, T, true)) continue;
+			const FVector D = T.GetLocation() - W.Hub;
+			const double Along = FVector::DotProduct(D, Axle);
+			const double Round = (D - Axle * Along).Size();
+			++Lumps;
+			if (FMath::Abs(Round - R) > 8.0 || FMath::Abs(Along) > Half + 8.0) ++Off;
+		}
+	}
 }
 
 int32 FDIMudClumps::TreadLumps() const

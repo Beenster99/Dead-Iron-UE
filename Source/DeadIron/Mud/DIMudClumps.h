@@ -44,6 +44,9 @@ public:
 
 	int32 ArchLumps() const { return int32(Model.Clumps().size()); }
 	int32 TreadLumps() const;
+	/** Her tread lumps as drawn now: how many, and how many lie off her tyres' treads (more than 8 cm off the tread's
+	 *  circle round each wheel's hub, or past its sides). (Checks the drawing itself: 0.18.0's sheared ring.) */
+	void TreadFit(const ADITruck* Truck, int32& Lumps, int32& Off) const;
 	FString Describe() const;
 
 private:

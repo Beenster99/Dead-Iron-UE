@@ -773,6 +773,20 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			const int32 OnWall = Drawn ? Drawn->Stuck().Count() : 0;
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Stuck().Describe() : TEXT("no flung mud"));
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Clumps().Describe() : TEXT("no flung mud"));
+			// (Her tread lumps sit in her treads, all round each tyre: 0.18.0 drew them as a band sheared across the wheel's
+			// face, the ring carried by a scaled wheel mesh.)
+			if (Drawn)
+			{
+				int32 Lumps = 0, Off = 0;
+				Drawn->Clumps().TreadFit(T, Lumps, Off);
+				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %d tread lumps drawn, %d off her treads"), Lumps, Off);
+				if (Lumps > 0 && Off > Lumps / 20)
+				{
+					Fail(TEXT("tread"), FString::Printf(TEXT("%d of %d tread lumps drawn off her tyres' treads"), Off, Lumps));
+					return;
+				}
+				Pass(FString::Printf(TEXT("tread %d lumps in her treads, %d off"), Lumps, Off));
+			}
 			const int32 Least = FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveRealGround")) ? 3 : 50;
 			if (!Wall || OnWall < Least)
 			{
