@@ -357,13 +357,20 @@ gulleys - this makes driving across them a bit more bumpy (unless its really wet
 - **Feel** (`SimTest/Map/worn_ways_test`): a Ranger in 3rd on a worn track shakes ~3x a smooth one (vertical
   acceleration RMS), about 20% less when really wet; on a soaked way (softness 0.5) the pressed wheel lines carry
   her where a smooth soaked way bogs her (stay in the lines in the wet).
-- **Tread** (round 2, 16 Dec): the person wanted ~10 vehicles with different lines and tread patterns that are
-  easy to see. `IWornGround::TreadAt` gives the strongest pass's heading and pattern at a point (6 patterns:
-  blocks, tractor chevrons, straight bars, road ribs, car fine blocks, military diagonal bars). `FWetTracks`
-  fills its window from it (`SetWorn`, `Fill`): the heading is stored with length 10 + pattern, a live tyre
-  writes a unit heading over it, and `Wipe` puts the worn print back. `MF_GroundRuts` (`Tools/ue_build_ground.py`)
-  reads length > 9.5 as a worn print and draws that pattern even outside fresh ruts. The material change needs
-  the ground/estate builders rerun on the PC.
+- **Tread** (rounds 2 and 3, 16 Dec): the person wanted ~10 vehicles with different lines and easily seen tread,
+  then sent photos (`/mnt/project-files/refs/tyre-tracks-reference*.png`): deep staggered tractor chevrons, tracks
+  over tracks, running along the road, curving and crossing only where roads join. `IWornGround::PrintsAt` gives
+  the prints over a point (heading, the print's middle line from the point, half width, pattern, lug depth, rank:
+  the later laid drawn on top). `FWetTracks` keeps two a 25 cm cell, the top first, as whole-number codes in a
+  32-bit float texture (`PrintCode`/`DecodePrint`; `PF_A32B32G32R32F`, B and A); a live tyre's code has half width
+  0 (covers its cell, drawn only where the rut is pressed) and `Wipe` puts the old prints back. `MF_GroundRuts`
+  (`Tools/ue_build_ground.py` RUT_COMMON) decodes them, cuts the tread off sharp at each tyre's sides and draws
+  six patterns (0 blocks, 1 tractor chevrons 26 cm apart, 2 straight bars, 3 road ribs, 4 a car's fine blocks,
+  5 military chevrons), the lugs pressed 1.5 to 5 cm (car to tractor) into the Nanite displacement, with their
+  own slope in the normal (three taps in the depth node). Needs the ground/estate builders rerun on the PC.
+- **Joins**: where a way's end meets another way, each of its passes (most of them) turns onto it, either way
+  along it unless it ends there too, round its own curve (radius 4.5-12 m) and a fading lead out; off the
+  ways (a corner's verge) those prints make troughs of their own. ~960 turns on the estate.
 - **Cost**: ~0.5 us a point on a way, nothing off them (bucketed segments). Not yet measured in the game.
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)

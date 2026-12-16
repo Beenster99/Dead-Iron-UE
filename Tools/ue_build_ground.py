@@ -209,79 +209,127 @@ if (wfade > 0.002)
     float age = fmod(WetWindow.w - laid + 48.0, 24.0);
     track = saturate(amount * exp(-age * max(0.05, WetDry.x) / max(0.01, WetDry.y)) * wfade * (1.0 - 0.7 * saturate(Puddles.w)));
 }
-// Tread marks (Docs/Ground.md): the way the last tyre rolled over this 25 cm cell (WetTex B, A), drawn as
-// the grooves between a tread's lugs pressed into the ground. Headings are snapped to 10 degrees and the lugs
-// measured from the world's origin, so neighbouring cells of one track line up without seams. A live tyre's
-// heading is a unit vector (pattern 0, blocks); the ways' old prints (Sim/Map/WornWays, Docs/Ground.md "Worn
-// ways") are scaled by 10 + their pattern: 1 tractor chevrons, 2 straight bars, 3 road ribs, 4 a car's fine
-// blocks, 5 military diagonal bars. Those show on the way's packed earth as well as in its troughs.
-float tread = 0.0;
+// Tread marks (Docs/Ground.md "Worn ways"): up to two tyre prints over this 25 cm cell (WetTex B, A, the top
+// first), each a code (Sim/Wet/WetTracks.h PrintCode): the way it rolled (5 degree steps), where its middle
+// runs from the cell's middle and half its width (cm), its tread pattern and how deep its lugs pressed. Drawn
+// as the lugs' imprints pressed into the ground, cut off sharp at the tyre's sides, the top print over the
+// other where they cross (the person's photos, 16 Dec: deep staggered tractor chevrons, tracks over tracks).
+// The lugs are measured from the world's origin, so neighbouring cells of one track line up. A live tyre's
+// print (half width 0) covers its cell, and shows only where the rut is pressed. Patterns: 0 blocks (a truck's,
+// a live tyre's), 1 tractor chevrons, 2 straight bars, 3 road ribs, 4 a car's fine blocks, 5 military chevrons.
+// Taps (TREAD_TAPS): the depth's output also reads 1.5 cm along x and y, for the lugs' own slope (normal).
+float tread = 0.0, treadCm = 0.0;
+float3 treadTap = float3(0, 0, 0);
 if (wfade > 0.002)
 {
     float wn = WetDry.w, wc = WetDry.z;
-    int2 ht = int2(fmod(fmod(floor(WorldPos.xy / wc), wn) + wn, wn));
-    float2 hd = WetTex.Load(int3(ht, 0)).ba;
-    float hl = length(hd);
-    bool worn = hl > 9.5;
-    if (hl > 0.5 && (worn || rut > 0.01))
+    // (cm of ground a pixel spans, from the screen's own steps: no edge sharper than that; far off, where a lug is
+    // only a pixel or two across, the lugs fade into their average, a plain darker tyre track.)
+    float px = length(fwidth(WorldPos.xy));
+    for (int q = 0; q < TREAD_TAPS; ++q)
     {
-        int pat = worn ? clamp(int(round(hl - 10.0)), 0, 5) : 0;
-        float2 hn = hd / hl;
-        float ang = round(atan2(hn.y, hn.x) / 0.174533) * 0.174533;
-        float2 fw = float2(cos(ang), sin(ang));
-        float along = dot(WorldPos.xy, fw);
-        float across = dot(WorldPos.xy, float2(-fw.y, fw.x));
-        float groove = 0.0;
-        if (pat == 0)
+        float2 wp = WorldPos.xy + (q == 1 ? float2(1.5, 0.0) : (q == 2 ? float2(0.0, 1.5) : float2(0.0, 0.0)));
+        float2 cid = floor(wp / wc);
+        int2 ht = int2(fmod(fmod(cid, wn) + wn, wn));
+        float4 tx = WetTex.Load(int3(ht, 0));
+        float2 cc = (cid + 0.5) * wc;
+        float g = 0.0, dcm = 0.0;
+        bool hit = false;
+        for (int sl = 0; sl < 2 && !hit; ++sl)
         {
-            // Blocks 9 cm long, the two halves of the tread staggered by half a block.
-            float lug = frac(along / 9.0 + 0.5 * step(0.5, frac(across / 18.0)));
-            groove = smoothstep(0.05, 0.12, lug) * (1.0 - smoothstep(0.38, 0.45, lug));
+            float code = sl == 0 ? tx.b : tx.a;
+            if (!(code > 0.5)) continue;
+            float k = code - 1.0;
+            float deep = fmod(k, 4.0);
+            k = floor(k / 4.0);
+            float hw = fmod(k, 64.0);
+            k = floor(k / 64.0);
+            float off = (fmod(k, 64.0) - 31.0) * 2.0;
+            k = floor(k / 64.0);
+            int pat = int(fmod(k, 8.0));
+            float ang = floor(k / 8.0) * 0.0872665;
+            bool live = hw < 0.5;
+            if (live && rut <= 0.01) continue;
+            float2 fw = float2(cos(ang), sin(ang));
+            float x = dot(wp - cc, float2(-fw.y, fw.x)) - off;
+            if (!live && abs(x) > hw) continue;
+            hit = true;
+            float along = dot(wp, fw);
+            float aa = max(px, 0.4);
+            float groove = 0.0;
+            if (pat == 1)
+            {
+                // Tractor: chevron bars 26 cm apart, a third of that wide, from each shoulder to just past the
+                // middle, the two halves staggered by half a bar.
+                float e = clamp(aa / 26.0, 0.015, 0.2);
+                float fr = frac((along + 0.9 * max(x, 0.0)) / 26.0);
+                float fl = frac((along + 0.9 * max(-x, 0.0)) / 26.0 + 0.5);
+                float gr = x > -4.0 ? smoothstep(0.0, e, fr) * (1.0 - smoothstep(0.36 - e, 0.36, fr)) : 0.0;
+                float gl = x < 4.0 ? smoothstep(0.0, e, fl) * (1.0 - smoothstep(0.36 - e, 0.36, fl)) : 0.0;
+                groove = max(gr, gl);
+            }
+            else if (pat == 5)
+            {
+                // Military cross-country: smaller chevrons, 13 cm apart, staggered.
+                float e = clamp(aa / 13.0, 0.02, 0.25);
+                float fr = frac((along + 0.6 * max(x, 0.0)) / 13.0);
+                float fl = frac((along + 0.6 * max(-x, 0.0)) / 13.0 + 0.5);
+                float gr = x > -2.0 ? smoothstep(0.0, e, fr) * (1.0 - smoothstep(0.42 - e, 0.42, fr)) : 0.0;
+                float gl = x < 2.0 ? smoothstep(0.0, e, fl) * (1.0 - smoothstep(0.42 - e, 0.42, fl)) : 0.0;
+                groove = max(gr, gl);
+            }
+            else if (pat == 2)
+            {
+                // Straight bars across the tyre, 9 cm apart, broken and staggered at its middle.
+                float e = clamp(aa / 9.0, 0.03, 0.25);
+                float f = frac(along / 9.0 + 0.5 * step(0.0, x));
+                groove = smoothstep(0.1, 0.1 + e, f) * (1.0 - smoothstep(0.52 - e, 0.52, f)) * smoothstep(0.6, 1.2, abs(x));
+            }
+            else if (pat == 3)
+            {
+                // Road ribs: zigzag grooves along the tyre.
+                float e = clamp(aa / 4.5, 0.05, 0.3);
+                float zig = abs(frac(along / 6.0) - 0.5) * 2.0;
+                float rib = frac((x + 1.2 * zig) / 4.5);
+                groove = smoothstep(0.0, e, rib) * (1.0 - smoothstep(0.38 - e, 0.38, rib));
+            }
+            else if (pat == 4)
+            {
+                // A car's fine blocks, 4 cm, staggered row by row.
+                float e = clamp(aa / 4.0, 0.05, 0.3);
+                float row = floor(x / 3.5);
+                float f = frac(along / 4.0 + 0.5 * fmod(abs(row), 2.0));
+                float side = frac(x / 3.5);
+                groove = smoothstep(0.1, 0.1 + e, f) * (1.0 - smoothstep(0.6 - e, 0.6, f)) * smoothstep(0.1, 0.1 + e, side) * (1.0 - smoothstep(0.9 - e, 0.9, side));
+            }
+            else
+            {
+                // Blocks 10 cm long, the two halves of the tread staggered by half a block.
+                float e = clamp(aa / 10.0, 0.03, 0.25);
+                float f = frac(along / 10.0 + 0.5 * step(0.0, x));
+                groove = smoothstep(0.06, 0.06 + e, f) * (1.0 - smoothstep(0.5 - e, 0.5, f));
+            }
+            // The tyre's sides cut sharp (a pixel's soft edge).
+            if (!live) groove *= 1.0 - smoothstep(hw - aa, hw, abs(x));
+            groove = lerp(groove, 0.33, smoothstep(3.0, 6.0, px));
+            float press = live ? smoothstep(0.01, 0.12, rut) : max(0.75, smoothstep(0.01, 0.12, rut));
+            g = groove * press;
+            dcm = g * (deep < 0.5 ? 1.5 : (deep < 1.5 ? 2.5 : (deep < 2.5 ? 3.5 : 5.0)));
         }
-        else if (pat == 1)
+        float k2 = wfade * (1.0 - puddle);
+        if (q == 0)
         {
-            // Tractor: deep chevron bars 22 cm apart, pointing the way it rolled.
-            float x = abs(frac(across / 46.0) - 0.5) * 46.0;
-            float lug = frac((along + 0.9 * x) / 22.0);
-            groove = smoothstep(0.08, 0.16, lug) * (1.0 - smoothstep(0.42, 0.5, lug));
+            tread = g * k2;
+            treadCm = dcm * k2;
         }
-        else if (pat == 2)
-        {
-            // Straight bars across the tyre, 7 cm apart, broken at the tread's middle.
-            float lug = frac(along / 7.0);
-            groove = smoothstep(0.1, 0.2, lug) * (1.0 - smoothstep(0.5, 0.6, lug)) * step(0.12, abs(frac(across / 24.0) - 0.5));
-        }
-        else if (pat == 3)
-        {
-            // Road ribs: zigzag grooves along the tyre.
-            float zig = abs(frac(along / 6.0) - 0.5) * 2.0;
-            float rib = frac((across + 1.2 * zig) / 4.5);
-            groove = smoothstep(0.0, 0.1, rib) * (1.0 - smoothstep(0.3, 0.4, rib));
-        }
-        else if (pat == 4)
-        {
-            // A car's fine blocks, 4 cm, staggered row by row.
-            float row = floor(across / 3.5);
-            float lug = frac(along / 4.0 + 0.5 * fmod(abs(row), 2.0));
-            float side = frac(across / 3.5);
-            groove = smoothstep(0.1, 0.2, lug) * (1.0 - smoothstep(0.55, 0.65, lug)) * smoothstep(0.08, 0.18, side) * (1.0 - smoothstep(0.82, 0.92, side));
-        }
-        else
-        {
-            // Military cross-country: diagonal bars, slanting opposite ways either side of the tread's middle.
-            float sgn = step(0.5, frac(across / 30.0)) * 2.0 - 1.0;
-            float lug = frac((along + sgn * 0.6 * across) / 11.0);
-            groove = smoothstep(0.06, 0.14, lug) * (1.0 - smoothstep(0.42, 0.5, lug));
-        }
-        // Far off, where a block is only a pixel or two across, the blocks would shimmer: they fade into
-        // their average, a plain darker tyre track (cm of ground per pixel, from the screen's own steps).
-        float px = length(fwidth(WorldPos.xy));
-        groove = lerp(groove, 0.33, smoothstep(2.0, 4.5, px));
-        float press = worn ? max(0.65, smoothstep(0.01, 0.12, rut)) : smoothstep(0.01, 0.12, rut);
-        tread = groove * press * wfade * (1.0 - puddle);
+        treadTap[q] = dcm * k2;
     }
 }
 """
+
+# (Only the depth reads the tread's taps for its slope.)
+RUT_COMMON_TAPS = RUT_COMMON.replace("TREAD_TAPS", "3")
+RUT_COMMON = RUT_COMMON.replace("TREAD_TAPS", "1")
 
 # Deep mud (Docs/Ground.md "Deep mud"): how churned a point is (ruts and the mud pushed up beside them, not
 # under standing water): where the scanned wet mud (the estate's rut_mud role) replaces the ground's own.
@@ -338,24 +386,25 @@ return col;
 """
 
 # Deep mud: the ground's real depth, for the base ground's Nanite displacement (cm, up from the survey): the
-# change (berm less rut), lifted flat to the water standing in a rut, the tread's grooves pressed 2.5 cm into
-# the rut's floor, and the scanned mud's own relief (5 cm) where the ground is churned. Then (yzw) the ruts'
+# change (berm less rut), lifted flat to the water standing in a rut, the tread's lugs pressed in (1.5 to 5 cm
+# by the tyre, treadCm), and the scanned mud's own relief (5 cm) where the ground is churned. Then (yzw) the ruts'
 # world normal from the change texture (the walls lit as they really stand; the material's own normal and the
 # scanned mud's are blended over it by the ground's builder).
-RUT_DEPTH = RUT_COMMON + RUT_CHURN + """
+RUT_DEPTH = RUT_COMMON_TAPS + RUT_CHURN + """
 float h = c.r;
 if (c.a > 0.0 && level > h) h = lerp(h, level, smoothstep(0.0, 0.004, level - c.r));
-float cm = h * 100.0 * fade - 2.5 * tread;
+float cm = h * 100.0 * fade - treadCm;
 if (MudOn > 0.5 && churn > 0.002)
     cm += (MudHeight.SampleLevel(MudHeightSampler, WorldPos.xy / (MudTile * 100.0), 0).r - 0.5) * 5.0 * churn;
-float3 nw = float3(0, 0, 1);
+// (The lugs' own slope: they press down, so the ground rises where the pressing lessens.)
+float dx = -(treadTap.y - treadTap.x) / 1.5, dy = -(treadTap.z - treadTap.x) / 1.5;
 if (fade > 0.002)
 {
     float cell = max(1.0, PatchGrid.x);
-    float dx = (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).r) * 100.0 * fade / (2.0 * cell);
-    float dy = (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).r) * 100.0 * fade / (2.0 * cell);
-    nw = normalize(float3(-dx, -dy, 1.0));
+    dx += (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).r) * 100.0 * fade / (2.0 * cell);
+    dy += (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).r) * 100.0 * fade / (2.0 * cell);
 }
+float3 nw = normalize(float3(-dx, -dy, 1.0));
 return float4(cm, nw);
 """
 
