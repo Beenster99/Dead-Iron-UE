@@ -17,7 +17,8 @@ param(
 	[string]$Map = "Estate",
 	[int]$ResX = 2560,
 	[int]$ResY = 1440,
-	[int]$TimeoutMin = 6
+	[int]$TimeoutMin = 6,
+	[string[]]$Extra = @()   # e.g. -Extra "-DIWorkFxOnly=oilwet","-DIOilWetNoSpots" (to look into one case)
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -32,7 +33,7 @@ New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 $Log = Join-Path $Logs "workfx_test.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
 
-$RunArgs = $Pre + @("/Game/Maps/$Map", "-DIWorkFxCheck", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash")
+$RunArgs = $Pre + @("/Game/Maps/$Map", "-DIWorkFxCheck", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash") + $Extra
 Write-Host "The $Map : blasting, paint, oil, welding, drips and wheel spray against a Ranger (leave the window alone)"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)

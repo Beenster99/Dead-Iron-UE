@@ -70,6 +70,7 @@ private:
 	TObjectPtr<UPointLightComponent> Glint;
 	double DryMean = -1, DryPeak = -1, WetMean = -1, WetPeak = -1;
 	bool bWingFailed = false;
+	bool bNoJet = false, bNoSpots = false, bNoLamp = false;
 
 	void Pass(const FString& Step);
 	void Fail(const FString& Step, const FString& Why);

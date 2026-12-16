@@ -22,6 +22,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "NiagaraComponent.h"
 #include "NiagaraDataInterfaceArrayFunctionLibrary.h"
@@ -47,6 +48,13 @@ ADIWorkFxCheck::ADIWorkFxCheck()
 		{TEXT("sand"), TEXT("NS_DISandDust"), 1.0, 180.0},
 		{TEXT("oilwet"), TEXT("NS_DIOilSpray"), 1.5, 120.0},
 	};
+	// (-DIWorkFxOnly=<name>: that one alone, to look into it.)
+	FString Only;
+	if (FParse::Value(FCommandLine::Get(), TEXT("-DIWorkFxOnly="), Only)) Cases.RemoveAll([&Only](const FCase& C) { return C.Name != Only; });
+	// (Each of the oilwet case's parts can be left out, to look into it: -DIOilWetNoJet, -DIOilWetNoSpots, -DIOilWetNoLamp.)
+	bNoJet = FParse::Param(FCommandLine::Get(), TEXT("DIOilWetNoJet"));
+	bNoSpots = FParse::Param(FCommandLine::Get(), TEXT("DIOilWetNoSpots"));
+	bNoLamp = FParse::Param(FCommandLine::Get(), TEXT("DIOilWetNoLamp"));
 }
 
 void ADIWorkFxCheck::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }
@@ -185,7 +193,7 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		DIAuthoredFx::Cover(N, FBox(WetAt - FVector(150.0), WetAt + FVector(150.0)));
 		if (FMath::FloorToInt(Clock) != FMath::FloorToInt(Clock - Dt))
 			UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: %.0f s, spots on the wing %d"), Clock, UDIOilSpots::Get(this) && UDIOilSpots::Get(this)->On(WingFace.Get()) ? UDIOilSpots::Get(this)->On(WingFace.Get())->Count() : 0);
-		if (bOn && !bWingFailed)
+		if (bOn && !bWingFailed && !bNoSpots)
 			if (UDIOilSpots* Spots = UDIOilSpots::Get(this))
 			{
 				// (A little scatter round the aim, as the jet wanders.)
@@ -412,6 +420,7 @@ bool ADIWorkFxCheck::LayWing()
 	Glint->SetCastShadows(false);   // (its glint is all it is for)
 	Glint->SetAttenuationRadius(400.f);
 	Glint->SetWorldLocation(WetAt + ToLamp * 80.0);
+	Glint->SetVisibility(!bNoLamp);
 	UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: a rusty wing laid at %s, its top at %s (normal %s)"), *Ground.ToString(), *WetAt.ToString(), *WetNormal.ToString());
 	return true;
 }
@@ -457,7 +466,7 @@ bool ADIWorkFxCheck::Pictures(bool bDry, double In)
 	if (Asked == 0)
 	{
 		if (Want == 3) { UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: measuring the oiled wing")); }
-		if (Glint) Glint->SetVisibility(Want == First + 1);
+		if (Glint) Glint->SetVisibility(Want == First + 1 && !bNoLamp);
 		Ask(Want);
 		return false;
 	}
@@ -627,7 +636,7 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		CaseAt = Age;
 		Times.Reset();
 		Fx = DIAuthoredFx::Make(this, C.System, FName(*(TEXT("Check_") + C.Name)));
-		if (Fx) Fx->Activate(true);
+		if (Fx && !(bNoJet && C.Name == TEXT("oilwet"))) Fx->Activate(true);
 		return;
 	}
 	Feed(C, DeltaSeconds);
