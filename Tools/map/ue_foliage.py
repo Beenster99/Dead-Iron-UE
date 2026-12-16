@@ -737,12 +737,12 @@ def scan_material(m):
     return out
 
 
-def scan_part(path, save=True):
+def scan_part(path, save=True, dest=None):
     """A Nanite static mesh of a skeletal mesh's own triangles (a tree's trunk, or one branch), in SCAN_COPIES."""
-    if path in _SCAN_PARTS:
+    if path in _SCAN_PARTS and dest is None:
         return _SCAN_PARTS[path]
     name = path.split(".")[-1]
-    dest = SCAN_COPIES + "/" + name + "_Static"
+    dest = dest or SCAN_COPIES + "/" + name + "_Static"
     if eal.does_asset_exist(dest):
         sm = unreal.load_asset(dest)
     else:
@@ -775,9 +775,24 @@ def scan_part(path, save=True):
                     sm.add_material(m)
             if save:
                 eal.save_loaded_asset(sm)
-    if save:   # (a whole plant's trunk isn't a part: it becomes the plant)
+    if save and dest == SCAN_COPIES + "/" + name + "_Static":   # (a whole plant's trunk isn't a part: it becomes the plant)
         _SCAN_PARTS[path] = sm
     return sm
+
+
+def bare_copy(static_path):
+    """A scanned tree's bare winter model: its trunk and limbs (the skeletal mesh's own triangles, without the
+    shoots its Nanite Assembly hangs on them), a Nanite static mesh beside its static copy. None if the static copy
+    isn't one of static_copy's."""
+    skel = next((k for k, v in _STATIC_COPIES.items() if v == static_path), None)
+    if skel is None:
+        return None
+    name = skel.split(".")[-1]
+    dest = SCAN_COPIES + "/" + name + "_Bare"
+    if not eal.does_asset_exist(dest):
+        scan_part(skel, True, dest)
+        log("  %s: its bare winter model (trunk and limbs)" % name)
+    return unreal.load_asset(dest)
 
 
 def scan_branches(skel):
@@ -1070,27 +1085,23 @@ def plant_master():
 LARCH_COPIES = SCAN_COPIES + "/Larch"
 # The needles' seasons, on the scan's own needle picture (its brightness kept, its colour replaced): a soft
 # blue-grey-green in summer, a fresh bright green as they flush in spring, gold to russet in autumn (a little
-# different per tree), then dropped a tuft at a time (a hash of where on the tree, LeafDrop of them gone) to
-# leave the bare twigs. (A larch is the one conifer that goes bare; the game's own was a vivid green.)
+# different per tree). In winter the trees are their own bare model (bare_copy: the trunk and limbs, no shoots),
+# drawn while the leaves are down as the broadleaves' are. (The needles stay opaque, as the scan's are: a masked
+# drop a tuft at a time would make every larch's needles masked all year, dear in Nanite for 223,000 trees.)
 LARCH_COLOUR_HLSL = """float l = dot(Base, float3(0.3, 0.59, 0.11));
 float3 c = l * float3(0.62, 0.86, 0.74) / 0.774 * Gain;
 c = lerp(c, l * float3(0.72, 1.0, 0.36) / 0.846 * Gain * 1.25, saturate(Fresh) * 0.8);
 float h = frac(sin(dot(floor(Pos / 600.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
 float3 gold = lerp(float3(0.85, 0.58, 0.12), float3(0.80, 0.40, 0.08), h);
-c = lerp(c, gold * (l / 0.61) * Gain * 1.3, saturate(Turn * (0.8 + 0.4 * h)));
+c = lerp(c, gold * (l / 0.61) * Gain * 1.7, saturate(Turn * (0.8 + 0.4 * h)));
 return c;
-"""
-LARCH_DROP_HLSL = """float3 q = floor(Local / 25.0) + floor(float3(UV, 0.0) * 4.0);
-float h = frac(sin(dot(q, float3(12.9898, 78.233, 37.719))) * 43758.5453);
-return Mask * (h >= saturate(Drop) * 1.02 ? 1.0 : 0.0);
 """
 _LARCH = {}
 
 
 def larch_master():
     """MA_DILarch: a copy of the Procedural Vegetation Editor's foliage master (never changed in the engine's
-    folder) with the needles' colour and their drop taken over by the seasons (LARCH_COLOUR_HLSL, LARCH_DROP_HLSL)
-    and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH: albedo plus transmission under about 0.5)."""
+    folder) with the needles' colour taken over by the seasons (LARCH_COLOUR_HLSL) and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH: albedo plus transmission under about 0.5)."""
     if "master" in _LARCH:
         return _LARCH["master"]
     dest = LARCH_COPIES + "/Materials/MA_DILarch"
@@ -1102,9 +1113,6 @@ def larch_master():
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_instanced_static_meshes", True)
     try_set(m, "used_with_skeletal_mesh", True)
-    if m.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_MASKED:
-        warn("MA_DILarch: %s's blend mode is %s: set to masked, so the needles can drop" % (PVE_MASTER, m.get_editor_property("blend_mode")))
-        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     P = unreal.MaterialProperty
     src = mel.get_material_property_input_node(m, P.MP_MATERIAL_ATTRIBUTES)
     src_out = mel.get_material_property_input_node_output_name(m, P.MP_MATERIAL_ATTRIBUTES) if src else ""
@@ -1116,7 +1124,7 @@ def larch_master():
     g.link(src, brk, "", src_out)
     mk = g.node(unreal.MaterialExpressionMakeMaterialAttributes, 3400)
     O = unreal.CustomMaterialOutputType
-    gain = g.node(unreal.MaterialExpressionScalarParameter, parameter_name="LarchGain", default_value=1.0)
+    gain = g.node(unreal.MaterialExpressionScalarParameter, parameter_name="LarchGain", default_value=1.35)
     c = g.custom(LARCH_COLOUR_HLSL, ("Base", "Fresh", "Turn", "Pos", "Gain"), O.CMOT_FLOAT3)
     g.link(brk, c, "Base", "BaseColor")
     for src_, pin in ((wp(g, "LeafFresh"), "Fresh"), (wp(g, "LeafTurn"), "Turn"),
@@ -1126,16 +1134,6 @@ def larch_master():
     base = g.op(unreal.MaterialExpressionMin, base, g.const((LEAF_MOST,) * 3))
     swap = {"BaseColor": base,
             "SubsurfaceColor": g.mul(g.mul(base, g.const(LEAF_THROUGH)), wp(g, "LeafGlow"))}
-    local = g.node(unreal.MaterialExpressionTransformPosition)
-    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
-    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
-    g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
-    drop = g.custom(LARCH_DROP_HLSL, ("Mask", "Local", "UV", "Drop"), O.CMOT_FLOAT1)
-    g.link(brk, drop, "Mask", "OpacityMask")
-    g.link(local, drop, "Local")
-    g.link(g.node(unreal.MaterialExpressionTextureCoordinate), drop, "UV")
-    g.link(wp(g, "LeafDrop"), drop, "Drop")
-    swap["OpacityMask"] = drop
     for a in ATTRS:
         if a in swap:
             g.link(swap[a], mk, a)
@@ -1409,10 +1407,14 @@ def place_trees(frame, again):
         if scan is not None:
             e.set_editor_property("near", scan)
             e.set_editor_property("fit", float(fit))
-            # "winter": "own": its material drops its own leaves (our larch): it is its own bare model, so the
-            # winter keeps the scan instead of the game's bare one.
-            if kinds.get(tree_kind(nm)[0], {}).get("winter") == "own":
-                e.set_editor_property("bare", scan)
+            # "winter": "bare": a deciduous scan (our larch) with its own bare model, its trunk and limbs, drawn
+            # while the leaves are down instead of the game's bare one.
+            if kinds.get(tree_kind(nm)[0], {}).get("winter") == "bare":
+                bare = bare_copy(scan.get_path_name())
+                if bare is not None:
+                    e.set_editor_property("bare", bare)
+                else:
+                    warn("no bare model for the scanned %s: the game's own bare one stays" % nm)
         scanned.append(e)
     log("trees: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))

@@ -87,11 +87,12 @@ Vegetation Editor, as the larch now is.
 (not 2 to 5), limbs 1.3 times as long with their tips turned up (branch phototropism x2.5), sparser shoots
 (density 2, not 3) hanging twice as heavily. The spruce's shoots are copied with their needles on `MA_DILarch`
 (`ue_foliage.larch_master`, a copy of PVE's foliage master): blue-grey-green in summer, fresh green in spring,
-gold to russet in autumn (`LeafTurn`, a little different per tree), then dropped a tuft at a time (`LeafDrop`)
-to leave the bare twigs, under the leaves' energy cap. It presses PVE's own Export for each of trees A to D
+gold to russet in autumn (`LeafTurn`, a little different per tree), under the leaves' energy cap; the needles stay
+opaque (masked, all 223,000 larches would pay for it all year in Nanite). It presses PVE's own Export for each of trees A to D
 (`UDIPlantTools`: PVE's settings aren't open to Python, and its export is the editor's command, so it runs in
 the full editor: `UnrealEditor.exe DeadIron.uproject -ExecCmds="py Tools/map/ue_pve_larch.py"`). scanned.json's
-larch (`"winter": "own"`) is its own bare model, so the winter keeps it. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
+larch (`"winter": "bare"`) gets a bare model of its own (`ue_foliage.bare_copy`: its trunk and limbs without the
+shoots), drawn while the leaves are down as the broadleaves' bare ones are. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
 bounce turns the woods green at night.
 
 ## Performance (60 fps)

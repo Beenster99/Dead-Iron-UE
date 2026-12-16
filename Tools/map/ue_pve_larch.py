@@ -20,6 +20,7 @@ Everything it makes is in /Game/Megaplant_Library/_DIStatic/Larch (Epic's assets
 remade from nothing on each run.
 """
 import os
+import re
 import sys
 import time
 
@@ -64,12 +65,6 @@ def clear():
             eal.delete_asset(a)
 
 
-def palette_meshes(settings):
-    """A foliage palette's mesh paths."""
-    txt = T.get_property_text(settings, "FoliageMeshes")
-    return [p.strip().strip('"') for p in txt.strip("()").split(",") if p.strip().strip('"')]
-
-
 def needle_slot(mi):
     """Whether a slot's material is the scan's needles (not its bark or its cones)."""
     return mi is not None and "foliage" in mi.get_name().lower()
@@ -112,20 +107,24 @@ def make_graph():
         raise RuntimeError("couldn't copy %s: is Epic's Norway spruce (Megaplants) in the project?" % SPRUCE)
     graph = T.vegetation_graph(pv)
     settings, names = T.graph_node_settings(graph)
-    copies, exports, growers = {}, [], 0
+    copies, exports, growers, swapped = {}, [], 0, 0
     for s, n in zip(settings, names):
         kind = s.get_class().get_name()
         if kind == "PVFoliagePaletteSettings":
-            new = []
-            for p in palette_meshes(s):
-                if p == "None":   # (an empty entry stays empty)
-                    new.append("None")
-                    continue
+            # (Its shoots are FoliageInfos[i].Mesh: its FoliageMeshes list is an old one PVE no longer reads.)
+            for i in range(256):
+                txt = T.get_property_text(s, "FoliageInfos[%d].Mesh" % i)
+                if not txt:
+                    break
+                m = re.search(r"(/Game/[^'\"]+)", txt)
+                if not m:
+                    continue   # (an empty entry, or a mask)
+                p = m.group(1)
                 if p not in copies:
                     copies[p] = larch_mesh(p)
-                new.append('"%s"' % copies[p])
-            if not T.set_property_text(s, "FoliageMeshes", "(" + ",".join(new) + ")"):
-                raise RuntimeError("couldn't set %s's shoots" % n)
+                if not T.set_property_text(s, "FoliageInfos[%d].Mesh" % i, txt.replace(p, copies[p])):
+                    raise RuntimeError("couldn't set %s's shoot %d" % (n, i))
+                swapped += 1
         elif kind == "PVExportSettings":
             was = T.get_property_text(s, "ExportSettings.MeshName")
             mesh = NAME + was.rsplit("_", 1)[-1]
@@ -137,8 +136,10 @@ def make_graph():
             L("%s: %s" % (n, ", ".join("%s %s->%s" % ((p.split(".")[-1],) + shape(s, p, h)) for p, h in SHAPE)))
     eal.save_loaded_asset(pv)
     exports.sort()
-    L("graph made in %.0f s: %d growers, %d shoots copied, exports %s" % (
-        time.time() - t0, growers, len(copies), ", ".join(m for m, _ in exports)))
+    L("graph made in %.0f s: %d growers, %d shoots copied (%d palette entries), exports %s" % (
+        time.time() - t0, growers, len(copies), swapped, ", ".join(m for m, _ in exports)))
+    if not swapped:
+        raise RuntimeError("no palette shoots found to swap for the larch's: PVE's palettes have changed")
     return pv, exports
 
 
