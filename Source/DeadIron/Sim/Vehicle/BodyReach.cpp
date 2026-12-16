@@ -26,6 +26,28 @@ BodyCut CutBodyAtBay(const V3& BodyLo, const V3& BodyHi, const std::vector<Reach
 	return Out;
 }
 
+bool CutBodyAtFloor(BodyCut& Body, double X, double Z0, double Z1, double Y, const std::vector<ReachBox>& Parts, ReachBox& Under, bool& bWhole)
+{
+	bWhole = false;
+	if (X <= 0.0 || Z1 <= Z0) return false;
+	// (Not over her body box, or lower than its foot: nothing to cut.)
+	if (Y <= Body.Lo.y + 0.05 || Y >= Body.Hi.y || Z1 <= Body.Lo.z || Z0 >= Body.Hi.z) return false;
+	const double Mx = 0.0, Mz = 0.5 * (Z0 + Z1);
+	for (const ReachBox& B : Parts)
+		if (B.Part == "roof" && B.Lo.y > Y && Mx >= B.Lo.x && Mx <= B.Hi.x && Mz >= B.Lo.z && Mz <= B.Hi.z) return false;
+	Under.Part = "underFloor";
+	Under.Lo = V3(Body.Lo.x, Body.Lo.y, std::max(Z0, Body.Lo.z));
+	Under.Hi = V3(Body.Hi.x, Y, Body.Hi.z);
+	if (Z0 <= Body.Lo.z + 0.05)
+	{
+		Body.Hi.y = Y;
+		bWhole = true;
+		return true;
+	}
+	Body.Hi.z = Z0;
+	return true;
+}
+
 bool StandsClear(double X, double Z, double Radius, double Height, const BodyCut& Body, const std::vector<ReachBox>& Parts)
 {
 	// A standing cylinder against a box: the box's footprint within Radius of the axis, and overlapping in height.

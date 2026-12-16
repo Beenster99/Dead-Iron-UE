@@ -213,3 +213,12 @@ leaning in, her stop lever is in a hand's reach, and that one press beside eithe
 of her ends on her bonnet (Ranger, Surveyor, Carrier, Scout, Wayfarer, Colossus). `-DIBayTest` bay:climb
 climbs her right wing; bay:climb-bonnet climbs her bonnet from in front with one press; the release gate
 (`Tools/release/package.ps1`) runs it.
+
+Beds and decks (0.18.0, the person: "I should be able to jump onto the bed of the ranger"): her body box ran a
+cab's height over her open bed or deck, so behind her stood a 2.6 m wall. `CutBodyAtFloor` stops the body box
+at her load floor's front (`loadFloor` in Data/Sim/Vehicles/<kind>.json) and puts a box under the floor, its
+top the floor's, to her tail (`Reach_UnderFloor`; a deck from her front on: the body box itself comes down to
+it). The bed's sides, headboard and tailgate are part boxes as before. Not done for a floor under her `roof`
+(behind a car's seats) or a tilt bed (its plate carries its own box). With her tailgate let down, one press of
+Jump from behind ends on the floor (Ranger, Gunner 1.6 m; Carrier 1.5 m; Drover 1.6 m). Shut, the Ranger's
+tailgate is 2.2 m up, past a jump; the Colossus's bed is 2.45 m up and needs a step. `SimTest/Reach` checks it.
