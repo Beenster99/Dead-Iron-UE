@@ -856,13 +856,16 @@ void UDIFixHands::Use(float Dt)
 	}
 	else if (Tool == TEXT("pump") && !bHeld && DI_DOWN(AltWork) && UDIFixComponent::WheelOf(P) >= 0)
 	{
-		// The chuck's release button held: the tyre's air hisses out past the valve core.
+		// The chuck's release button held: the tyre's air hisses out past the valve core, a hard bright jet at full
+		// pressure dying to a weak sigh as it goes flat (the person, 16 Dec 2026: "this hiss gets less intense as the
+		// air pressure reduces"; the flow out of a valve goes as the square root of the pressure in it).
 		const int32 W = UDIFixComponent::WheelOf(P);
-		const bool bAir = V.Tyres.IsValidIndex(W) && V.Tyres[W] > 0.001f;
+		const float Left = V.Tyres.IsValidIndex(W) ? V.Tyres[W] : 0.f;
+		const bool bAir = Left > 0.001f;
 		HissFor -= Dt;
 		if (bAir && HissFor <= 0.f)
 		{
-			Say(DeadIronSim::EShot::SpitAir, 0.8f);
+			Say(DeadIronSim::EShot::TyreHiss, 0.3f + 0.8f * FMath::Sqrt(FMath::Clamp(Left, 0.f, 1.f)));
 			HissFor = 0.3f;
 		}
 		LetClock += Dt;

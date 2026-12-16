@@ -119,6 +119,12 @@ void RunCase(const FTyre& T, const FCase& C)
 	SIMTEST_CHECK(MostOut <= B + 1e-3 && (B < 0.05 || MostOut > 0.8 * B), What);
 	std::snprintf(What, sizeof What, "%s %s: the bead stays on its rim", T.Kind, C.Name);
 	SIMTEST_CHECK(LowestRim < 1e-3, What);
+	if (C.Pressure == 0.5 && T.Radius < 0.5)
+	{
+		// The person, 16 Dec 2026: "the tyre wall should bulge out more on the half down state".
+		std::snprintf(What, sizeof What, "%s %s: its walls balloon out a good 2.5 cm (%.1f cm)", T.Kind, C.Name, MostOut);
+		SIMTEST_CHECK(MostOut > 2.5, What);
+	}
 	if (C.Pressure == 0)
 	{
 		// The person, 16 Dec 2026: let down, it "does not bow out or deform like a deflated tyre it just sinks into

@@ -55,19 +55,25 @@ constexpr double Casing = 0.12;           // share of its stiffness at road pres
 constexpr double RimDeflection = 0.9;     // share of the section height: no further than its rim (the shader's limit too)
 // The sidewalls' bulge, each side, as a share of the tyre's width against the deflection's share of the
 // section height (x): Width * (BulgeLinear * x + BulgeSquare * x^2), fitted to a truck tyre's section width
-// growing 3-4% at its design deflection and, flat on the rim, each wall folded outward like an arc whose chord
-// has shortened by the deflection (sagitta sqrt(3 c (L - c) / 8) on top of its own curve): about a sixth of its
-// width (4.5 cm on the Scout, 6 cm on the Ranger).
+// growing a few % at its design deflection and, flat on the rim, each wall folded outward like an arc whose chord
+// has shortened by the deflection (sagitta sqrt(3 c (L - c) / 8) on top of its own curve). Then the softer the air,
+// the slacker the wall and the further it balloons for the same give (the person, 16 Dec 2026: "the tyre wall should
+// bulge out more on the half down state"): times 1 + Slack * (1 - pressure share). Half down the Scout's walls stand
+// out about 3 cm, flat about 5.
 constexpr double BulgeLinear = 0.122;
 constexpr double BulgeSquare = 0.080;
-constexpr double MostBulge = 0.2;         // share of the width
+constexpr double Slack = 1.6;
+constexpr double MostBulge = 0.22;         // share of the width
 
 // A tyre's sidewall (section) height from its radius and width (m): a period cross-ply's is about as tall as
 // it is wide, and never more than 45% of its overall radius (the rim is the rest).
 double SectionOf(double Radius, double Width);
 FTyreSquash Squash(const FTyreIn& In);
-// The sidewalls' bulge for a deflection (m) on a tyre this wide (m), of this section height (m).
-double BulgeOf(double Deflection, double Width, double Section);
+// The sidewalls' bulge for a deflection (m) on a tyre this wide (m), of this section height (m), at this share of
+// its road pressure.
+double BulgeOf(double Deflection, double Width, double Section, double Pressure = 1);
+// The pressure share a drawn Flat stands for (the sim's drop is FlatDrop * (1 - pressure)).
+double PressureOf(double Flat, double FlatDrop);
 
 // For the snapshot: metres to whole millimetres in a byte, and back.
 uint8_t ToMm(double Metres);

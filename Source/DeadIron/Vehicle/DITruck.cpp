@@ -1321,7 +1321,9 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		{
 			// The rubber's shader reads these (custom primitive data 0-9, Tools/ue_build_vehicle_materials.py).
 			const double Defl = TyreFlat + TyreSag;
-			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0, DeadIronLook::SectionOf(Radius, HalfWidth * 2.0));
+			// (The pressure from the drawn Flat, the sim's own drop for it: the snapshot carries no pressure.)
+			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0, DeadIronLook::SectionOf(Radius, HalfWidth * 2.0),
+				DeadIronLook::PressureOf(TyreFlat, SimPtr->Spec().Tyre.FlatDrop));
 			const FVector Axle = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(1, 0, 0).Rotated(Turn))).GetSafeNormal();
 			UStaticMeshComponent* Wm = WheelMeshes[i];
 			Wm->SetCustomPrimitiveDataVector4(0, FVector4(Down.X, Down.Y, Down.Z, Radius * 100.0));

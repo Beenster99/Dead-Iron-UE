@@ -20,16 +20,19 @@ FTyreSquash Squash(const FTyreIn& In)
 	const double Stiff = K * (Casing + (1 - Casing) * P);
 	const double Real = std::clamp(std::max(In.Load, 0.0) / Stiff, 0.0, Most);
 	S.Sag = std::max(0.0, Real - S.Flat);
-	S.Bulge = BulgeOf(S.Deflection(), In.Width, H);
+	S.Bulge = BulgeOf(S.Deflection(), In.Width, H, P);
 	return S;
 }
 
-double BulgeOf(double Deflection, double Width, double Section)
+double BulgeOf(double Deflection, double Width, double Section, double Pressure)
 {
 	if (Section <= 0 || Width <= 0 || Deflection <= 0) return 0;
 	const double X = Deflection / Section;
-	return std::clamp(Width * (BulgeLinear * X + BulgeSquare * X * X), 0.0, MostBulge * Width);
+	const double Soft = 1 + Slack * (1 - std::clamp(Pressure, 0.0, 1.0));
+	return std::clamp(Width * (BulgeLinear * X + BulgeSquare * X * X) * Soft, 0.0, MostBulge * Width);
 }
+
+double PressureOf(double Flat, double FlatDrop) { return FlatDrop > 0 ? std::clamp(1 - Flat / FlatDrop, 0.0, 1.0) : 1.0; }
 
 uint8_t ToMm(double Metres)
 {
