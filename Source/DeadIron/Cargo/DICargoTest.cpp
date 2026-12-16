@@ -193,6 +193,17 @@ void ADICargoTest::Tick(float DeltaSeconds)
 			const UDIStrapLook* Look = C->StrapLook(Strapped.Get());
 			if (!Look || Look->Drawn() == 0) return Fail(TEXT("strap"), TEXT("the strap holds the door but isn't drawn"));
 			if (!Look->HasBuckle()) return Fail(TEXT("strap"), TEXT("the strap is drawn without its ratchet buckle"));
+			// Hooked on her floor, not up a side or on her roof (0.19.0: "you strap them to the floor!"): both ends no
+			// higher, along her up, than a few cm above the load's own foot.
+			const UPrimitiveComponent* SB = Cast<UPrimitiveComponent>(Strapped->GetRootComponent());
+			const FVector Up = T->GetActorQuat().GetUpVector();
+			const FVector Foot = SB ? SB->Bounds.Origin - Up * SB->Bounds.BoxExtent.Z : Strapped->GetActorLocation();
+			for (int32 e = 0; e < 2; e++)
+			{
+				const double Above = FVector::DotProduct(Look->EndAt(e) - Foot, Up);
+				if (Above > 8.0)
+					return Fail(TEXT("strap"), FString::Printf(TEXT("the strap's %s end is hooked %.0f cm above the load's foot, not on her floor"), e ? TEXT("far") : TEXT("near"), Above));
+			}
 		}
 		Pass(TEXT("strap"));
 		Next();

@@ -30,6 +30,8 @@ public:
 	// What it drew last (the cargo test checks a strap is seen): webbing pieces, and its buckle.
 	int32 Drawn() const { return DrawnPieces; }
 	bool HasBuckle() const;
+	// Where its ends were hooked when last drawn (world), e 0 the near end, 1 the far one.
+	FVector EndAt(int32 e) const { return Ends[e ? 1 : 0]; }
 	virtual void OnUnregister() override;
 
 private:
@@ -37,6 +39,7 @@ private:
 	bool bLook = false;
 	bool bFlatStandIn = false;   // the engine's cube stands in for the webbing model
 	int32 DrawnPieces = 0;
+	FVector Ends[2] = {FVector::ZeroVector, FVector::ZeroVector};
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMesh> Model;
 	int32 ModelAxis = 0;

@@ -559,9 +559,8 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 		L->RegisterComponent();
 		Now.Look = L;
 	}
-	// Over its box as it lies, in its frame (X across, Y along, Z up): hooked on the rail at the foot of its bed's
-	// near side, pulled up to the load's top edge, over, and down to the rail on the far side; the buckle on the
-	// near side. (Without its floor's measure: hooked on the floor a hand's width out from the load.)
+	// Over its box as it lies, in its frame (X across, Y along, Z up): hooked on her floor beside its near side,
+	// pulled up to the load's top edge, over, and down to her floor beside its far side; the buckle on the near side.
 	const FTransform Her = T->GetActorTransform();
 	// (Its mesh's own box, turned as it lies: its world bounds are a box round a box, a lot wider than it is,
 	// 9 Dec: a 120 cm door's strap was 220 cm across.)
@@ -576,55 +575,36 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 	const double Y = Box.GetCenter().Y;
 	const double Hi = Box.Max.Z + 0.6;
 	const double X0 = Box.Min.X, X1 = Box.Max.X;
-	double Rail0 = X0 - 12.0, Rail1 = X1 + 12.0, RailZ = Box.Min.Z + 2.0;
-	if (const FDICargoFloor* F = Floor())
-		if (T->Sim())
+	// Hooked on the space it stands on, either side of it, a hand's width out, never past that space's edges: a load on
+	// her floor to her floor, one on her roof or roof rack to its edges where the bars are; never up a side, on a seat
+	// or on her roof over a floor load (Sim/Cargo StrapAnchors. 0.19.0 playtest, the Scout's straps ran up to its cab
+	// roof: "you strap them to the floor!" ... "sometimes we may lash things to the roof bars"). Her frame, cm.
+	double Rail0, Rail1, Z0, Z1;
+	{
+		DeadIronCargo::StrapSurface Under;
+		bool bUnder = false, bSpace = false;
+		FDILoadSpace Space;
+		if (FDILoadSpace::At(this, FDILoadSpace::FootOf(Thing), Space) && Space.Truck.Get() == T)
 		{
-			const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
-			const DeadIronSim::V3 At = DITruckFrame::FromUnreal(FVector(0.0, Y, 0.0)) + Com;
-			const FVector R0 = DITruckFrame::ToUnreal(DeadIronSim::V3(-(F->F.X - 0.02), F->F.Y + 0.02, At.z) - Com);
-			const FVector R1 = DITruckFrame::ToUnreal(DeadIronSim::V3(F->F.X - 0.02, F->F.Y + 0.02, At.z) - Com);
-			Rail0 = FMath::Min(R0.X, R1.X);
-			Rail1 = FMath::Max(R0.X, R1.X);
-			RailZ = R0.Z;
-			// (A load hanging over her side: hooked just beyond its edge instead.)
-			Rail0 = FMath::Min(Rail0, X0 - 3.0);
-			Rail1 = FMath::Max(Rail1, X1 + 3.0);
+			Under = {FMath::Min(Space.Rect.X0, Space.Rect.X1), FMath::Max(Space.Rect.X0, Space.Rect.X1), Space.Rect.Z};
+			bUnder = bSpace = true;
 		}
-	// Her bed's sides, where it has them: hooked over the top rail of each, the strap pulled down from it onto the
-	// load's edge (as a strap over a low load in a pickup's bed is done up). Found by tracing her body at the
-	// strap's line: out from the load's middle to the side's inner face, then down onto its top just beyond. (Her
-	// parts are welded into her one body, so it's a trace of her channel kept to her, not of a part's own: 9 Dec,
-	// a part's own trace found nothing. A part's box put one end a metre up in the air.)
-	double Z0 = RailZ, Z1 = RailZ;
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStrapRail), true, Thing);
-	const FCollisionObjectQueryParams Hers(DITruckPhysics::TruckChannel);
-	auto HitHer = [&](const FVector& From, const FVector& To, FHitResult& Hit)
-	{
-		TArray<FHitResult> Hits;
-		GetWorld()->LineTraceMultiByObjectType(Hits, Her.TransformPosition(From), Her.TransformPosition(To), Hers, Q);
-		for (const FHitResult& H : Hits)
-			if (H.GetActor() == T)
-			{
-				Hit = H;
-				return true;
-			}
-		return false;
-	};
-	for (int32 e = 0; e < 2; e++)
-	{
-		const double Way = e == 0 ? -1.0 : 1.0;
-		const double From = Box.GetCenter().X;
-		FHitResult In, Top;
-		// (Its inner face: level, a hand below the load's top, from the load's middle outward.)
-		if (!HitHer(FVector(From, Y, Hi - 4.0), FVector(From + Way * 400.0, Y, Hi - 4.0), In)) continue;
-		const double Face = Her.InverseTransformPosition(In.ImpactPoint).X;
-		// (Its top: straight down, 2 cm beyond the inner face, from a metre and a half above the load.)
-		if (!HitHer(FVector(Face + Way * 2.0, Y, Hi + 150.0), FVector(Face + Way * 2.0, Y, RailZ), Top)) continue;
-		const double TopZ = Her.InverseTransformPosition(Top.ImpactPoint).Z;
-		if (TopZ <= Hi || TopZ > Hi + 120.0) continue;   // (lower than the load, or not a bed side: hooked at the floor)
-		(e == 0 ? Rail0 : Rail1) = Face + Way * 2.0;
-		(e == 0 ? Z0 : Z1) = TopZ + 0.5;
+		else if (const FDICargoFloor* F = Floor(); F && T->Sim())
+		{
+			// (Her load floor's measure: design frame, m, to her frame, cm: ToUnreal is x across, y up.)
+			const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
+			Under = {(-F->F.X - Com.x) * 100.0, (F->F.X - Com.x) * 100.0, (F->F.Y - Com.y) * 100.0};
+			bUnder = true;
+		}
+		const DeadIronCargo::StrapEnds E = DeadIronCargo::StrapAnchors(bUnder ? &Under : nullptr, X0, X1, Box.Min.Z, DeadIronCargo::StrapReach * 100.0, 2.0, 3.0);
+		Rail0 = E.X0;
+		Rail1 = E.X1;
+		Z0 = Z1 = E.Y + 0.5;
+		if (!Now.bSaid)
+		{
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cargo: strap over %s hooked on %s"), *GetNameSafe(Thing),
+				   bUnder ? (bSpace ? *Space.Word : TEXT("her load floor")) : TEXT("nothing measured (its foot)"));
+		}
 	}
 	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, Z0)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
 							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, Z1))};
