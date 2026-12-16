@@ -22,6 +22,7 @@
 #include "Sim/TruckSound/Ground.h"
 #include "Sim/TruckSound/Layers.h"
 #include "Sim/TruckSound/FaultLayers.h"
+#include "Sim/TruckSound/Listen.h"
 #include "Sim/TruckSound/Pipes.h"
 #include "Sim/TruckSound/Reach.h"
 #include "DITruckSound.generated.h"
@@ -46,6 +47,8 @@ public:
 	void FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt, int32 Cylinders = 6);
 	// She just missed a firing (what a real engine may add to it: a bang in the exhaust; FaultLayers).
 	void FaultMissed();
+	// A listening rod held on her by this machine's player: the faults at that spot up close, her layers dulled.
+	void SetListen(const DeadIronSim::FListenMix& Mix);
 	void Shot(DeadIronSim::EShot Kind, float Mag);
 	// The V3 pilot's engine is its recordings alone (Sim/V3/EngineBed, Docs/V3.md): its computed pipes off, the
 	// smaller noises and the faults' layers still over them.
@@ -59,6 +62,7 @@ private:
 	TUniquePtr<DeadIronSim::FPipesVoice> Pipes;
 	TUniquePtr<DeadIronSim::FTruckLayers> Layers;
 	TUniquePtr<DeadIronSim::FFaultLayers> Faults;
+	DeadIronSim::FRodMuffle Muffle{double(Rate)};
 	TArray<float> Buf;
 	std::atomic<int64> Frames{0};
 	std::atomic<float> Rms{0.f};
@@ -109,6 +113,11 @@ public:
 	void Shot(DeadIronSim::EShot Kind, float Mag = 1.f);
 	// This machine's player is pouring a can into one of her fillers (for a moment: say so each frame it goes on).
 	void NotePouring() { PourFor = 0.25f; }
+	// This machine's player holds the listening rod on her, at L (for a moment: say so each frame it stays there).
+	void NoteListening(DeadIronSim::EListen L) { ListenAt = L, ListenFor = 0.25f; }
+	// What the rod is hearing now (the tests): None once it has been taken off.
+	DeadIronSim::EListen Listening() const { return ListenFor > 0.f ? ListenAt : DeadIronSim::EListen::None; }
+	const DeadIronSim::FListenMix& ListenNow() const { return Listen; }
 
 	// The recorded creaks and hits (Data/Sounds/DeadIron/Chassis), read once for the game; null if they could not be.
 	static const DeadIronSim::FChassisPieces* Pieces();
@@ -136,6 +145,9 @@ private:
 	TObjectPtr<UAudioComponent> EngineComp;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> GroundComp;
+	DeadIronSim::EListen ListenAt = DeadIronSim::EListen::None;
+	float ListenFor = 0.f;
+	DeadIronSim::FListenMix Listen;
 	bool bInCab = false;   // the local player in her cab: her pipes and running gear unpanned (DISoundReach::SetInCab)
 	TWeakObjectPtr<UDIEngineAudio> RecordedV;
 

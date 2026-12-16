@@ -15,13 +15,12 @@ Docs/Condition.md's. This page is what you do about them.
 |---|---|---|---|
 | Body hammer (`hammer`) | at a marked dent (on her, or a loose part) | Left mouse held | taps steadily (one every 0.45 s) |
 | | | Left mouse clicked in time (every 0.32 s, give or take 0.09) | taps harder: x1.5, and +0.15 more for each in time in a row (up to 4) |
-| Portable ram (`ram`) | a bent part on a truck, a small bent loose part (45 kg or less), her track rod | Left mouse click | one pump |
 | Jack | a bent part on a truck, her track rod | Left mouse held | pushes it straight (0.35 of a full bend a second) |
 | Empty hands, carrying a bent loose part | the bench press | E | lays it in the press |
 | Empty hands | the bench press with a bent part in it | Left mouse click | one pump of the handle |
 | (none) | a winch's hook on a truck's tow point, or her own on a post or tree with her brakes on | wind in | pulls the part nearest it straight while the cable is over 2.5 kN |
 
-Both tools are in the backpack (I) like the body filler: put them on a hot bar key. Keys are the
+The hammer is in the backpack (I) like the body filler: put it on a hot bar key. (The portable ram was removed on 16 Dec 2026 at the person's ask: a bent loose part goes in the press, or back on the truck and under the jack.) Keys are the
 player's bindings (Settings > Controller > Key bindings: Work, Interact). The jack's other work (wheels and
 sills) stays the workshop's; repair claims the aim only when there is something nearer of its own.
 
@@ -50,7 +49,7 @@ hears the host's.
   swing, so two players on one panel just both take dents out.
 - **A bend** is `PartFinish::Bend` (0 straight to 1). `Straighten` takes an amount off and clamps at 0;
   it reports when it reached straight (the clunk). It can't go past straight. Amounts: press 0.26 a pump,
-  ram 0.18 a pump, jack 0.35 a second, winch 0.3 a second at 12 kN, in proportion from 2.5 kN.
+  jack 0.35 a second, winch 0.3 a second at 12 kN, in proportion from 2.5 kN.
 - **What bends**: bumper, door, grille, bonnet, wing, rear wing, bed side, tailgate (`Bendable`). An old
   wreck (Age 0.6 and up) may come with bends (`DealBends`); a knock deeper than 6 cm bends what it dents,
   fully at 16 cm (`BendFromKnock`). A bend is drawn as one wide, flat-floored push in at one end of the
@@ -75,13 +74,13 @@ hears the host's.
 - The bench press: `Tools/shed/make_shed_models.py` `body_press` (a 30 t H-frame press with V-blocks on
   its bed at 1.0 m), placed by `Data/Shed/layout.json` in the shed's west bay, in front of the workbench; it is the shed's "Bench press" upgrade (Docs/Upgrades.md), hidden and refused by `IsPress` until bought.
 - The tools' models: `Tools/tools/blender_hand_tools.py` `hammer` (a planishing body hammer, hickory
-  shaft) and `ram` (a portable hydraulic ram kit: pump, hose, ram, spreader), baked to `Data/Tools/`.
+  shaft), baked to `Data/Tools/`.
 
 ## The hands-off check
 
 `Tools/repair_test.ps1` runs the game with `-DIRepairTest -DIFault=healthy` (Repair/DIRepairTest.h): a
 Ranger ordered at the noticeboard; the hammer clicked in time at her dented left door until every dent
-is out (none ever grows, the chips stay); the ram pumped at her bent track rod until straight (her
+is out (none ever grows, the chips stay); the jack held at her bent track rod until straight (her
 steering's pull gone); her winch hooked on a post ten metres ahead and wound in with her brakes on until
 her bent bumper is straight; a bent grille pumped straight in the bench press; 60 fps or better while
 tapping. It is part of the stage-end run (/mnt/project-files/map/stage-end-run.md).

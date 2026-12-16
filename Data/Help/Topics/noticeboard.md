@@ -39,7 +39,7 @@ What you pick stands out in the yard by the truck bay. If the bay is taken it go
 | **The box trailer** | A trailer on its jockey wheel, for a truck to back up to ([[trailer]]) |
 | **The engine crane** | The crane for lifting an engine out, by the bay ([[engine-crane]]) |
 
-In co-op anyone can order. Parts, the booster pack, charged batteries and cans of diesel, water and oil are in the same book ([[shop]], [[bench]]).
+In co-op anyone can order. Parts, the booster pack, charged batteries and cans of diesel and oil are in the same book (water is free from the shed's tap) ([[shop]], [[bench]]).
 
 ## The noticeboard and the parts book
 

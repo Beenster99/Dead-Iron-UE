@@ -147,6 +147,14 @@ inline const char* SealKitFor(const char* Slot)
 	if (S == "cylinderHead") return "headGasketSet";
 	return "";
 }
+// Whether a seal kit is endless: always to hand and never used up (the person, 2026-12-16: copper washers and
+// the rocker cover and sump gaskets "a box on the workbench that never runs out"). The head gasket set is
+// still bought.
+inline bool SealKitEndless(const char* KitId)
+{
+	const std::string K = KitId ? KitId : "";
+	return K == "copperWasher" || K == "rockerGasket" || K == "sumpGasket";
+}
 // A piece put back on her (Workshop HostFit, after its record is in her slot): done up, it is no longer
 // loose; with its seal kit to hand (bWithKit) its worn seal is renewed. True if the kit was used up.
 inline bool Refitted(TruckState& t, const char* Slot, bool bWithKit)

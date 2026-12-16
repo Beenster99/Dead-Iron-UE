@@ -5,8 +5,8 @@
 //   repair:hammer    her left door given an old wreck's dents; the body hammer in hand, looking at the
 //                    deepest marked dent, Left mouse clicked in time with the ring until every dent is out.
 //                    No dent ever grows, a ding is said, and the chipped paint stays chipped.
-//   repair:rod       her track rod bent (her steering pulls); the portable ram in hand, under her front
-//                    axle, Left mouse pumped until it is straight; her steering's pull is gone.
+//   repair:rod       her track rod bent (her steering pulls); the jack in hand, under her front
+//                    axle, Left mouse held until it is straight; her steering's pull is gone.
 //   repair:winch     her front bumper bent; her winch's hook on a post ahead of her, her brakes on, the
 //                    winch wound in from beside her fairlead until the bumper is straight (never past it).
 //   repair:press     a bent grille laid in the shed's bench press; Left mouse at the press pumps it

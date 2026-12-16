@@ -1,9 +1,9 @@
 // A player's hands with ratchet straps (Docs/Cargo.md "Ratchet straps"): added to every ADICharacter by
 // UDICargoSubsystem.
 //
-//   A ratchet strap in your hands, looking at something loose on a truck's bed or roof (a part, a thing of the
-//   kit, the shed's equipment):   left mouse straps it down (the strap is used: it's over the load now)
-//   Empty hands, looking at a load strapped down:   left mouse undoes the strap (back into your pack)
+//   The ratchet strap in your hands (a hand tool every player carries, endless), looking at something loose on
+//   a truck's bed or roof (a part, a thing of the kit, the shed's equipment):   left mouse straps it down
+//   Empty hands, looking at a load strapped down:   left mouse undoes the strap
 //   A ratchet strap in your hands, looking at a wheel of a truck carried on a deck with lashing rings (the car
 //   transporter's bed): left mouse straps that wheel down to the rings (UDIHaulSubsystem::HostStrap); empty
 //   hands on a strapped wheel undo it.

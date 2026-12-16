@@ -38,6 +38,8 @@ struct FUpgrade
 	int Price = 0;                       // on the game's Economy level (FCatalogue::Reprice)
 	int ListPrice = 0;                   // as upgrades.json sets it (the Fair level's)
 	bool bBuilt = false;                 // on sale now (else listed as coming with its stage)
+	bool bStandard = false;              // every shed has it from the start, free (upgrades.json "standard"; the person
+	                                     // 2026-12-16: water from the shed's tap, not bought)
 	std::vector<std::string> Needs;      // owned first
 	std::vector<std::string> Taps;       // kit kinds always to hand by its props (Data/Kit/items.json)
 	std::string BoostWhat;               // "jack", "tyrePump"...
@@ -93,6 +95,9 @@ public:
 	// Adds it (bought or granted). False if unknown or already owned; a grant ignores the stage and needs.
 	bool Add(const FCatalogue& C, const std::string& Id);
 	void Clear() { Set.clear(); }
+	// Adds every standard upgrade (FUpgrade::bStandard): a new shed's, and an old save's that lacked them.
+	// Returns how many it added.
+	int GrantStandard(const FCatalogue& C);
 	// The save's bytes: one id a line. Load keeps only ids the catalogue knows (an upgrade taken out of a
 	// later build is dropped, not an error) and returns how many it kept. An upgrade that was renamed or
 	// replaced loads as what took its place (Renamed()).

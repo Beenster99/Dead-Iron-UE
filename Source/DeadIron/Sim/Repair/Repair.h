@@ -14,10 +14,9 @@
 //   - BENDS (PartFinish::Bend, 0 straight .. 1 badly bent): bumpers and doors most, sometimes the
 //     grille, bonnet, wings, bed sides and tailgate. Straighten takes some off and stops dead at 0 with
 //     the clunk. On her: the winch's pull (Winch) or the jack set against it (Jack); loose: the bench
-//     press in the shed (a pump of its handle) or, out on a job, the portable ram (a pump).
+//     press (a pump of its handle).
 //   - THE TRACK ROD (her truck sim's slot "trackRod", fault "bent"): bent by a hard knock low at her
-//     front or an old wreck's years; it pulls her steering (SteerPull) until the jack or the ram has
-//     it straight.
+//     front or an old wreck's years; it pulls her steering (SteerPull) until the jack has it straight.
 //   - WORTH: a straight part is worth more (Worth).
 #pragma once
 
@@ -58,12 +57,11 @@ struct RepairTuning
 	double Thud = 0.10;          // a dent this deep (m) or more thuds; the ring rises as it comes out
 	// Bends.
 	double PressTake = 0.26;     // a pump of the bench press's handle
-	double RamTake = 0.18;       // a pump of the portable ram
 	double JackRate = 0.35;      // a second, the jack held against it
 	double WinchRate = 0.3;      // a second, at WinchFull of pull ...
 	double WinchLeast = 2500;    // ... nothing below this (N, a slack cable)
 	double WinchFull = 12000;
-	double SmallKg = 45;         // a loose part this light or lighter goes in the press or under the ram
+	double SmallKg = 45;         // a loose part this light or lighter goes in the press
 	double BendLeast = 0.02;     // less bent than this is straight
 	// Bends dealt: an old wreck's (each bendable part's chance at age 1, by its weight) and a knock's.
 	double WreckChance = 0.35;
@@ -130,7 +128,7 @@ bool Bendable(const std::string& Part);
 // How likely an old wreck's bend falls on it (bumpers and doors most).
 double BendWeight(const std::string& Part);
 // What straightened it: each is forgiving, and stops at straight.
-enum class EPull : uint8_t { Winch, Jack, Press, Ram };
+enum class EPull : uint8_t { Winch, Jack, Press };
 struct PullResult
 {
 	double Took = 0;
@@ -138,9 +136,9 @@ struct PullResult
 };
 // Takes Amount of bend off (clamped: never past straight). Bend less than BendLeast is straight.
 PullResult Straighten(DeadIronWorkshop::PartFinish& F, double Amount);
-// How much a pull takes: Winch: over Dt at Tension (N); Jack: over Dt held; Press, Ram: one pump.
+// How much a pull takes: Winch: over Dt at Tension (N); Jack: over Dt held; Press: one pump.
 double PullAmount(EPull How, double Dt = 0, double Tension = 0);
-// Whether a loose part this heavy goes in the bench press or under the portable ram.
+// Whether a loose part this heavy goes in the bench press.
 bool SmallEnough(double Kg);
 // An old wreck's bends: for each part, a bend (0 none). Age 0..1.
 std::vector<double> DealBends(const std::vector<std::string>& Parts, double Age, int Seed);

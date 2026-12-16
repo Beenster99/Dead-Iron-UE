@@ -16,9 +16,10 @@
 // weight is on her through the contact, so it is not added to the sim's Cargo as well. Slid off her (its foot
 // off her floor for half a second) it is no longer on her: it lies wherever it fell.
 //
-// Ratchet straps (bought in the Shed Shop: Data/Kit/items.json "ratchetStrap"): anything loose on her bed or
-// roof (a part, a thing of the kit, the shed's equipment) is strapped down with a strap in hand and a left
-// click on it, and unstrapped with empty hands and a left click (the strap back in the pack). A strap is a
+// Ratchet straps (a hand tool every player carries, endless: Data/Kit/items.json "ratchetStrap"; the person,
+// 16 Dec 2026, "infinite ratchet straps without the need to buy them"): anything loose on her bed or roof (a
+// part, a thing of the kit, the shed's equipment) is strapped down with the strap in hand and a left click
+// on it, and unstrapped with empty hands and a left click. Strapping uses nothing up. A strap is a
 // Chaos joint between the load and her body: a couple of centimetres and a few degrees of give, and it snaps
 // past the strap's breaking load (Data/Physics/ropes.json "ratchetStrap"), as in a roll. Drawn over the load
 // as webbing with its buckle (Cargo/DIStrapLook). The straps are replicated: every machine joins and draws them.

@@ -70,7 +70,6 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 		};
 		// (At his right side, below his capsule's middle (90 cm up): the big ones hang from his hand at
 		// his arm's reach, 80 cm up (0.6.0's were 50 cm up, out of reach: grip_test).)
-		if (K == "ram") return Side(0, 0, 0, 5, 28, -10);
 		if (K == "jack") return Side(-50, -30, -40, 15, 20, 0);
 		if (K == "booster" || K == "batteries") return Side(-50, -30, -40, 15, 20, 0);
 		if (K == "clipboard") return Side(-50, -30, -40, 15, 20, 0);   // (by its carry handle, hanging at his side)
@@ -98,7 +97,6 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "filler") return V(-25, -10, 0, 38, 16, -18);
 	if (K == "sander") return V(-15, -10, 0, 38, 16, -20);   // (the filler's sanding stage: palm on its dome, the pad down and ahead)
 	if (K == "hammer") return V(15, -14, 0, 38, 18, -16);   // (up and ready, its face ahead)
-	if (K == "ram") return V(-10, -15, 0, 50, 22, -26);
 	// (0.6.0's 62 cm ahead was past his reach; 0.7.0's 32 cm down hung it under the frame: grip_test.)
 	if (K == "jack") return V(-12, -18, 0, 50, 24, -25);
 	if (K == "shovel") return V(-28, -14, 0, 40, 28, -38);   // (by the middle of its shaft, blade ahead and down)

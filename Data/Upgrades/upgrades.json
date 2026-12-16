@@ -289,11 +289,12 @@
    "id": "water_butt",
    "name": "Roof gutters and water butt",
    "group": "Stores",
-   "price": 120,
-   "gives": "A gutter along the roof's front edge and a downpipe round the corner to a water butt against the west wall. A can of water for a radiator is always to hand under its tap.",
+   "price": 0,
+   "gives": "A gutter along the roof's front edge and a downpipe round the corner to a water butt against the west wall. A can of water for a radiator is always to hand under its tap. Every shed has it from the start, free.",
    "stage": "c0",
    "needs": [],
    "built": true,
+   "standard": true,
    "taps": [
     "water"
    ]
