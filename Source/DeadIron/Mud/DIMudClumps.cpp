@@ -67,6 +67,17 @@ FDIMudClumps::FTruckLumps& FDIMudClumps::LumpsOf(ADITruck* Truck)
 void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At, const FVector& Normal, double SizeCm)
 {
 	if (!Truck || !Ready()) return;
+	// (Never in her cab: a wheel's mud gets in through her cab's open bottom and door gaps, and rounds 35-36 grew
+	// lumps on the Gunner's and the Ranger's cab floors and dash ends. Her cab's fixtures are tagged DIMudCab, as her
+	// streaks keep out by (FDIMudStuck).)
+	{
+		TInlineComponentArray<UStaticMeshComponent*> Meshes;
+		Truck->GetComponents<UStaticMeshComponent>(Meshes);
+		for (const UStaticMeshComponent* C : Meshes)
+		{
+			if (C && C->IsVisible() && C->ComponentHasTag(FName(TEXT("DIMudCab"))) && C->Bounds.GetBox().ExpandBy(5.0).IsInside(At)) return;
+		}
+	}
 	const FTransform R = RootFrame(Truck);
 	const double HeightM = Truck->DesignFrame().InverseTransformPosition(At).Z / 100.0;
 	const FVector N = Normal.GetSafeNormal(1e-3, -FVector::UpVector);
