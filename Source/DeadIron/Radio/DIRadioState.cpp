@@ -19,6 +19,8 @@ void ADIRadioState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME(ADIRadioState, HeardCount);
 	DOREPLIFETIME(ADIRadioState, JobList);
 	DOREPLIFETIME(ADIRadioState, MarkList);
+	DOREPLIFETIME(ADIRadioState, Line);
+	DOREPLIFETIME(ADIRadioState, bLineBusy);
 }
 
 ADIRadioState* ADIRadioState::Find(const UObject* WorldContext)

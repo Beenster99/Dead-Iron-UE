@@ -1,10 +1,16 @@
 {
-  "_note": "What callers say on the CB (Source/DeadIron/Sim/Radio/CallIn.h, Docs/Director.md \"On the CB\"). Kintyre folk, plain words. trouble: by contract type (Data/Contracts/types.json), what they would know (not the fault: a caller may be wrong about it). setting: what is round her (trees, open). spot: the place she is in (Sim/Director/Sites.h). opening and again: how a call-in and a call back start. callers: who rings in.",
+  "_note": "What callers say on the CB (Source/DeadIron/Sim/Radio/CallIn.h, Docs/Director.md \"On the CB\"). Kintyre folk, plain words. trouble: by contract type (Data/Contracts/types.json), what they would know (not the fault: a caller may be wrong about it). setting: what is round her (trees, open). spot: the place she is in (Sim/Director/Sites.h). opening and again: how a call-in and a call back start. relay: how Despatch opens when she passes a job on to a cab out on the estate (a cab's call-in, Source::Chance). callers: who rings in.",
   "opening": [
     "Shed, shed, are you receiving?",
     "Breaker for the yard at Glen Saddell.",
     "Anybody at the yard, come in.",
     "Hello the yard, are you there?"
+  ],
+  "relay": [
+    "Despatch to the truck, are you receiving?",
+    "Despatch calling the truck out on the hill, come in.",
+    "Truck, truck, this is Despatch.",
+    "Despatch here. You're the nearest, so listen in."
   ],
   "again": [
     "Aye, still here.",

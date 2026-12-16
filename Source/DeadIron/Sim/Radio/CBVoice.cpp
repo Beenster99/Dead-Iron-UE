@@ -141,6 +141,37 @@ std::vector<uint8_t> Wav(const std::vector<int16_t>& Pcm, int Rate)
 	return W;
 }
 
+std::vector<uint8_t> MuLaw(const std::vector<int16_t>& Pcm)
+{
+	// (G.711: bias 132, clip 32635, sign and three exponent bits and four mantissa bits, all inverted.)
+	std::vector<uint8_t> Out(Pcm.size());
+	for (size_t I = 0; I < Pcm.size(); ++I)
+	{
+		int V = Pcm[I];
+		const int Sign = V < 0 ? 0x80 : 0;
+		if (V < 0) V = -V;
+		V = std::min(V, 32635) + 132;
+		int Exp = 7;
+		for (int Mask = 0x4000; (V & Mask) == 0 && Exp > 0; Mask >>= 1) --Exp;
+		const int Man = (V >> (Exp + 3)) & 0x0F;
+		Out[I] = uint8_t(~(Sign | (Exp << 4) | Man));
+	}
+	return Out;
+}
+
+std::vector<int16_t> UnMuLaw(const uint8_t* Bytes, size_t Count)
+{
+	std::vector<int16_t> Out(Count);
+	for (size_t I = 0; I < Count; ++I)
+	{
+		const int U = ~Bytes[I] & 0xFF;
+		const int Exp = (U >> 4) & 0x07, Man = U & 0x0F;
+		const int V = (((Man << 3) + 132) << Exp) - 132;
+		Out[I] = int16_t((U & 0x80) ? -V : V);
+	}
+	return Out;
+}
+
 double Rms(const std::vector<int16_t>& Pcm, size_t From, size_t Count)
 {
 	const size_t End = std::min(Pcm.size(), Count == size_t(-1) ? Pcm.size() : From + Count);

@@ -56,7 +56,6 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Base CB with a tall aerial** | £500 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
 | **Direction-finding loop** | £800 | A loop aerial on a mast on the shed roof: call-ins' wedges and the cabs' bearings half as wide (needs the base CB) |
 | **Wall map** | £150 | Every job not yet found is plotted on your map in green, where its call-in and bearings agree |
-| **CB set for each truck** | £300 | A set under every truck's dash: the CB, calling back, ordering by radio and bearings from the cab (needs the base CB). Until then only the shed's set works |
 | **Wash-down bay** | £2500 | A pressure washer by the back wall: plug it in, take its gun and jet the mud off a truck; at 80% clean the rest comes off ([[pressure-washer]]) |
 
 "Always to hand": take it away and another is put there a few seconds later, free.

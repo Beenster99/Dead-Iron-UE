@@ -4,8 +4,9 @@
 //   -DIDirectorTest=host    when the guest is in and the paper map is printed: deals a CB jump start; stands
 //                           the guest by the shed's set; the GUEST hears it, calls back from its own machine
 //                           (the wedge narrows, the pay drops) and takes it over the air; the host walks out to
-//                           her and she is found; the guest pencils a cross on the map and the host has it; a
-//                           chance encounter is dealt, come upon and taken by stopping by her on foot; the
+//                           her and she is found; the guest pencils a cross on the map and the host has it;
+//                           Despatch calls a job to the team (Source::Chance: a wedge, the place kept off the
+//                           map, heard by the guest in her words); the
 //                           director saves and loads the same; a rumoured wreck is dealt with its lie done to it,
 //                           surveyed until its range is known, walked up to and found (Docs/Wreck.md).
 //   -DIDirectorTest=guest   joined: does the CB's part with its own hands when asked, and checks it sees each
