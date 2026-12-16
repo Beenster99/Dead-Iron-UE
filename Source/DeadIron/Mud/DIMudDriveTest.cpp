@@ -751,6 +751,30 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		const double Inner = Mud ? FMath::Max(Mud->Cover(T, NearFace, 1, 0.0, 0.5), Mud->Cover(T, 1 - NearFace, 1, 0.0, 0.5)) : 0.0;
 		const double Back = Mud ? FMath::Max(Mud->Cover(T, 2, 0, 0.0, 0.6), Mud->Cover(T, 3, 2, 0.0, 0.6)) : 0.0;
 		UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her wheels' coats:%s"), Mud ? *WheelCovers(Mud, T) : TEXT(" none"));
+		// The mud on her tyres is wet through, its tread's as wet as its walls' (the person, 0.18.0: "why is the mud on the
+		// tread such a different colour from the tyre wall - they should be the same. Dark & wet").
+		if (Mud)
+		{
+			FString Wets;
+			double DriestTread = 2.0, MostApart = 0.0;
+			for (int32 I = 0; I < FMath::Min(8, T->Wheels().Num()); ++I)
+			{
+				const double Tr = Mud->WheelWet(T, I, 0), Wa = Mud->WheelWet(T, I, 1);
+				Wets += FString::Printf(TEXT(" wheel %d tread %.2f wall %.2f;"), I, Tr, Wa);
+				if (Tr >= 0.0) DriestTread = FMath::Min(DriestTread, Tr);
+				if (Tr >= 0.0 && Wa >= 0.0) MostApart = FMath::Max(MostApart, FMath::Abs(Tr - Wa));
+			}
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: how wet her tyres' mud is (0 dry, 1 wet):%s"), *Wets);
+			// (Told, but the checks after it still run: their lines are wanted alongside.)
+			if (DriestTread <= 1.0 && (DriestTread < 0.6 || MostApart > 0.25))
+			{
+				UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED muddrive:tyrewet: her treads' mud %.2f wet at the driest, %.2f apart from its walls'"), DriestTread, MostApart);
+			}
+			else
+			{
+				Pass(FString::Printf(TEXT("tyrewet treads %.2f wet at the driest, %.2f apart from the walls"), DriestTread > 1.0 ? -1.0 : DriestTread, MostApart));
+			}
+		}
 		UE_LOG(LogDeadIron, Display, TEXT("mud drive test: her coat covers %.0f%% of her near sill (lowest third), %.0f%% of her near upper side, %.0f%% of her undersides (arches), %.0f%% of her inner side faces low (arch walls), %.0f%% of her ends low"),
 			Sill * 100.0, Upper * 100.0, Arches * 100.0, Inner * 100.0, Back * 100.0);
 		const double Moved = FVector::Dist2D(T->GetActorLocation(), StartAt) / 100.0;
@@ -773,6 +797,21 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 			const int32 OnWall = Drawn ? Drawn->Stuck().Count() : 0;
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Stuck().Describe() : TEXT("no flung mud"));
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Clumps().Describe() : TEXT("no flung mud"));
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: arch lumps by wheel:%s"), Drawn ? *Drawn->Clumps().ArchWhere(T) : TEXT(" no flung mud"));
+			// (Her tread lumps sit in her treads, all round each tyre: 0.18.0 drew them as a band sheared across the wheel's
+			// face, the ring carried by a scaled wheel mesh.)
+			if (Drawn)
+			{
+				int32 Lumps = 0, Off = 0;
+				Drawn->Clumps().TreadFit(T, Lumps, Off);
+				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %d tread lumps drawn, %d off her treads"), Lumps, Off);
+				if (Lumps > 0 && Off > Lumps / 20)
+				{
+					Fail(TEXT("tread"), FString::Printf(TEXT("%d of %d tread lumps drawn off her tyres' treads"), Off, Lumps));
+					return;
+				}
+				Pass(FString::Printf(TEXT("tread %d lumps in her treads, %d off"), Lumps, Off));
+			}
 			const int32 Least = FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveRealGround")) ? 3 : 50;
 			if (!Wall || OnWall < Least)
 			{

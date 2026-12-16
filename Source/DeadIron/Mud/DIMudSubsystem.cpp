@@ -444,6 +444,27 @@ double UDIMudSubsystem::WheelCover(const ADITruck* Truck, int32 I, int32 Part, d
 	return N ? double(In) / N : 0.0;
 }
 
+double UDIMudSubsystem::WheelWet(const ADITruck* Truck, int32 I, int32 Part, double Over)
+{
+	FTruckMud* M = Find(Truck);
+	if (!M) return -1.0;
+	M->WatchClock = Clock;
+	if (M->WheelRead.Px.Num() != TileSize * TileSize * 4 || I < 0 || I >= 8) return -1.0;
+	const int32 Y0 = I * 64 + (Part == 0 ? 24 : (Part == 3 ? 40 : 0));
+	const int32 H = Part == 0 ? 16 : (Part == 2 ? 14 : 24);
+	int32 N = 0;
+	double Sum = 0.0;
+	for (int32 Y = Y0; Y < Y0 + H; ++Y)
+		for (int32 X = 0; X < TileSize; ++X)
+		{
+			const int32 At = (Y * TileSize + X) * 4;
+			if (M->WheelRead.Px[At] < Over * 255.0) continue;
+			++N;
+			Sum += M->WheelRead.Px[At + 1] / 255.0;
+		}
+	return N ? Sum / N : -1.0;
+}
+
 // ---- Each frame --------------------------------------------------------------------------------------
 
 void UDIMudSubsystem::Begin()
@@ -773,7 +794,23 @@ void UDIMudSubsystem::PlaceWheels(ADITruck* Truck, FTruckMud& M)
 		}
 		const bool bOut = FVector::DotProduct(AxleW, W.Hub - Middle) > 0;
 		Best->SetCustomPrimitiveDataVector4(CpdCoatX, FVector4(AxleL.X, AxleL.Y, AxleL.Z, Along));
-		Best->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(RefL.X, RefL.Y, RefL.Z, W.Radius * 100.0 / S));
+		// (Its radius as modelled, in its mesh's own units, when that is near her spec's: the tread's band and its
+		// lugs' depth are read against it (Tools/mud/coat.hlsl, mud_look.hlsl). At the spec's radius the lugs stood
+		// proud of it and their tops read as never mudded.)
+		double RadL = W.Radius * 100.0 / S;
+		{
+			const FBoxSphereBounds Lb = Best->CalcBounds(FTransform::Identity);
+			const FVector E = Lb.BoxExtent;
+			const FVector A = AxleL.GetAbs();
+			const int32 Ax = A.X >= FMath::Max(A.Y, A.Z) ? 0 : (A.Y >= A.Z ? 1 : 2);
+			double Most = 0.0;
+			for (int32 K = 0; K < 3; ++K)
+			{
+				if (K != Ax) Most = FMath::Max(Most, E[K]);
+			}
+			if (Most > 0.8 * RadL && Most < 1.3 * RadL) RadL = Most;
+		}
+		Best->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(RefL.X, RefL.Y, RefL.Z, RadL));
 		Best->SetCustomPrimitiveDataFloat(CpdTile, float(17 + 8 * (M.Tile - 1) + I));
 		Best->SetCustomPrimitiveDataFloat(CpdHeight, float((bOut ? 0.5 : -0.5) * W.Width * 100.0 / S));
 		M.WheelMesh[I] = Best;
