@@ -38,6 +38,8 @@ public:
 	// under or beside her must keep clear of (Gear/DICarryPlace).
 	void PartBoxes(TArray<const UBoxComponent*>& Out) const;
 	bool IsCut() const { return bCut; }
+	// On a box whose top is her open load floor (FClimb::MostOntoFloor).
+	static const FName FloorTag;
 
 private:
 	ADITruck* Truck() const;

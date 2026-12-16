@@ -21,6 +21,7 @@ struct ReachBox
 {
 	std::string Part;
 	V3 Lo, Hi;
+	bool bFloor = false;   // its top is her open load floor (CutBodyAtFloor): pulled up onto from MostOntoFloor
 	bool Contains(const V3& P) const { return P.x >= Lo.x && P.x <= Hi.x && P.y >= Lo.y && P.y <= Hi.y && P.z >= Lo.z && P.z <= Hi.z; }
 };
 
@@ -35,6 +36,7 @@ struct BodyCut
 {
 	V3 Lo, Hi;
 	bool bCut = false;
+	bool bFloor = false;   // brought down to her load floor (a deck from her front on): its top is the floor
 };
 BodyCut CutBodyAtBay(const V3& BodyLo, const V3& BodyHi, const std::vector<ReachBox>& Parts);
 
@@ -74,6 +76,10 @@ struct FClimb
 	static constexpr double MostFromFoothold = 1.1; // m (the Colossus's bonnet over her bumper)
 	static constexpr double MostScramble = 2.3; // m: a lorry's bonnet, not her cab roof
 	static constexpr int MostSteps = 3;
+	// Her open bed or deck's edge (a top that is her load floor) is pulled up onto from the ground up to this
+	// high, straight up, no foothold (the person, 0.18.0: "I should be able to jump up, like i do on the
+	// bonnet", the Colossus's bed 2.42 m up): hands on the edge, a knee over. Not a roof: only her floor.
+	static constexpr double MostOntoFloor = 2.5; // m
 	// Where the side of what is ahead is looked for (m above the feet) and how far past its face its top.
 	static constexpr double SideAt[6] = {0.5, 0.9, 0.2, 1.3, 0.35, 0.12};
 	static constexpr double InAt[6] = {0.25, 0.4, 0.12, 0.55, 0.7, 0.05};
@@ -86,6 +92,7 @@ struct ClimbHit
 	V3 At, Normal;
 	bool bTruck = false;
 	bool bStartInside = false;
+	bool bFloor = false;   // a truck's open load floor (FClimb::MostOntoFloor)
 };
 using ClimbRay = std::function<bool(const V3& From, const V3& To, ClimbHit& Hit)>;
 // Whether a person standing with their feet at Feet fits there.

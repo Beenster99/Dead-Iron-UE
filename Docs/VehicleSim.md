@@ -221,4 +221,7 @@ top the floor's, to her tail (`Reach_UnderFloor`; a deck from her front on: the 
 it). The bed's sides, headboard and tailgate are part boxes as before. Not done for a floor under her `roof`
 (behind a car's seats) or a tilt bed (its plate carries its own box). With her tailgate let down, one press of
 Jump from behind ends on the floor (Ranger, Gunner 1.6 m; Carrier 1.5 m; Drover 1.6 m). Shut, the Ranger's
-tailgate is 2.2 m up, past a jump; the Colossus's bed is 2.45 m up and needs a step. `SimTest/Reach` checks it.
+tailgate is 2.2 m up, past a jump. A floor higher than a ledge (the Colossus's bed, 2.45 m; the person: "I
+should be able to jump up, like i do on the bonnet", no step) is pulled up onto straight from the ground, up
+to 2.5 m (`FClimb::MostOntoFloor`): only a top tagged as her load floor (`UDITruckReach::FloorTag`), never a
+roof. `SimTest/Reach` checks it.
