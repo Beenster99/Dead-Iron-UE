@@ -822,6 +822,18 @@ def weights_by_position(g, weights):
         g.link(mac, m4, "A")
         g.link(mac, m4, "B", "A")
         g._macro = m4
+    elif weights == "params":
+        # A baked map's macro picture (Tools/mapbaker/bake.py writes Macro.png into the pack; ADIBakedGround sets
+        # Macro and MacroOn 1 once it's read): until then, and for an older pack, an even ground (lightness 0.5).
+        mac = g.node(unreal.MaterialExpressionTextureSampleParameter2D, -1000, texture=wa, parameter_name="Macro",
+                     sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                     sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+        g.link(uv, mac, "UVs")
+        m4 = g.node(unreal.MaterialExpressionAppendVector)
+        g.link(mac, m4, "A")
+        g.link(mac, m4, "B", "A")
+        neutral = g.node(unreal.MaterialExpressionConstant4Vector, constant=unreal.LinearColor(0.5, 0.0, 0.0, 0.0))
+        g._macro = g.lerp(neutral, m4, g.scalar_param("MacroOn", 0.0))
     b_hi = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=True)
     g.link(b4, b_hi)
     return [(a4, ""), (b4, ""), (b_hi, "")]

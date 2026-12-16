@@ -208,7 +208,10 @@
     },
     "stone": {
       "any": [
-        "ukopeijs", "tbiwo", "tblxe", "vebhcduva",
+        "ukopeijs",
+        "tbiwo",
+        "tblxe",
+        "vebhcduva",
         "ubqxai2da"
       ]
     },
@@ -216,6 +219,35 @@
       "any": [
         "ydzleai",
         "vjdragpmw"
+      ]
+    }
+  },
+  "barriersRoot": "/Game/Fab/Megascans",
+  "barriers": {
+    "_about": "Megascans walls, ruins and posts for Tools/map/make_barriers.py's kinds (Tools/map/ue_foliage.py place_barriers fits each to the game model's length, height and width). 'find' words in the asset's name, or 'any' Megascans ids once the person's Fab adds are known (16 Dec 2026: one mossy wall so far; walls, ruins and posts asked for).",
+    "dyke": {
+      "find": [
+        "wall"
+      ],
+      "allow": []
+    },
+    "ruin": {
+      "any": [
+        "ruin",
+        "ruined",
+        "rubble_wall"
+      ]
+    },
+    "post": {
+      "find": [
+        "wooden",
+        "post"
+      ]
+    },
+    "strainer": {
+      "find": [
+        "wooden",
+        "post"
       ]
     }
   }

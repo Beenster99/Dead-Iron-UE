@@ -169,6 +169,11 @@ private:
 	TObjectPtr<UTexture2D> WeightTexA;
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> WeightTexB;
+	// The pack's macro picture (Macro.png), and the pictures' sizes (X weights, Y macro: 0 none; Z 1 when the weights are the pack's), set by the worker.
+	TSharedPtr<TArray<uint8>, ESPMode::ThreadSafe> MacroBytes;
+	TSharedPtr<FIntVector, ESPMode::ThreadSafe> Pixels;
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> MacroTex;
 	UPROPERTY(Transient)
 	TObjectPtr<UProceduralMeshComponent> Bridges;
 	UPROPERTY(Transient)

@@ -1297,6 +1297,142 @@ def place_rocks(again):
     log("rocks: %d models, %s rocks (placed at Play)" % (len(models), spec.get("counts", {}).get("total")))
 
 
+def wire_material():
+    """M_DIGalvanisedWire: galvanised fence wire, dull zinc going to rust in patches along the fence (world
+    position), darker when wet."""
+    folder = "/Game/Env/Barriers"
+    m = fresh("M_DIGalvanisedWire", folder, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_nanite", True)
+    g = Graph(m)
+    wpos = g.node(unreal.MaterialExpressionWorldPosition)
+    noise = g.node(unreal.MaterialExpressionNoise, scale=0.004, levels=3, output_min=0.0, output_max=1.0)
+    g.link(wpos, noise, "Position")
+    c = g.custom("return saturate((N - 0.55) * 4.0);", ["N"], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    g.link(noise, c, "N")
+    zinc, ox = g.const((0.42, 0.43, 0.44)), g.const((0.16, 0.07, 0.03))
+    base = g.lerp(zinc, ox, c)
+    metal = g.lerp(g.const(0.9), g.const(0.1), c)
+    rough = g.lerp(g.const(0.45), g.const(0.85), c)
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def barrier_scans(spec_models, meshes, frame):
+    """{name: (scan, yaw, fit (x, y, z) in the scan's own axes, lift cm)} from Data/Foliage/scanned.json
+    "barriers" (kind: {"find" | "any", ...}), each fitted to the game model's length, height and width
+    (a stone's own proportions kept across: the width by the mean of the other two)."""
+    spec = scanned_spec()
+    out = {}
+    if not spec or "barriers" not in spec:
+        return out
+    root = spec.get("barriersRoot", spec.get("rocksRoot", spec["root"]))
+    skip = [w.lower() for w in spec.get("skip", [])]
+    found, seen = {}, {}
+    for m in spec_models:
+        kind = m["kind"]
+        e = spec["barriers"].get(kind)
+        if not e or m["name"] not in meshes:
+            continue
+        if kind not in found:
+            sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
+            finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
+            hits = []
+            for f in finds:
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits and drawable(p)]
+            found[kind] = sorted(set(hits))
+            log("barriers: %s: %d scans%s" % (kind, len(found[kind]), (" (" + ", ".join(h.split(".")[-1] for h in found[kind][:4]) + ")") if found[kind] else ""))
+        var = found[kind]
+        if not var:
+            continue
+        seen[kind] = seen.get(kind, -1) + 1
+        scan = unreal.load_asset(var[seen[kind] % len(var)])
+        if scan is None:
+            continue
+        a = scan.get_bounds().box_extent
+        yaw = 0.0 if a.x >= a.y else 90.0
+        sl, sw, sh = (2 * a.x, 2 * a.y, 2 * a.z) if yaw == 0.0 else (2 * a.y, 2 * a.x, 2 * a.z)
+        fs = float(frame[2])
+        # The game model's size in cm (glb: length x, height y, width z), its visible height above its footing.
+        L, H, W = m["length"] * 100 * fs, (m["height"] + min(m["low"], 0.0)) * 100 * fs, m["width"] * 100 * fs
+        fl, fh = L / max(sl, 1.0), H / max(sh, 1.0)
+        fw = (fl * fh) ** 0.5
+        fit = (fl, fw, fh) if yaw == 0.0 else (fw, fl, fh)
+        lift = -8.0 / fh - foot(scan)   # (its foot 8 cm into the ground)
+        out[m["name"]] = (scan, yaw, fit, lift)
+    return out
+
+
+def place_barriers(baked=False):
+    """The map's walls, fences, gates and ruins (Tools/map/make_barriers.py: <pack>/Barriers/barriers.json): one
+    ADIBarriers drawing them from our own models (the environment set's, imported by Tools/env/ue_import_env.py;
+    the wire spans from Data/Env/Barriers) or the person's Megascans walls and ruins (Data/Foliage/scanned.json
+    "barriers") by the Settings switch. The model list is the kit's (the same in every map), so the baked maps'
+    level draws whatever its pack lists."""
+    spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Barriers", "barriers.json")
+    if not os.path.exists(spec_path):
+        warn("no %s: python Tools/map/make_barriers.py" % spec_path)
+        return
+    spec = json.load(open(spec_path))
+    cls = unreal.load_class(None, "/Script/DeadIron.DIBarriers")
+    if cls is None:
+        warn("no ADIBarriers class: compile the C++ first")
+        return
+    wire = wire_material()
+    wires = [(m["name"], os.path.join(project(), m["file"])) for m in spec["models"] if m["category"] == "Barriers"]
+    wmesh = import_glbs(wires, "/Game/Env/Barriers", again=True)
+    for nm, mesh in wmesh.items():
+        plant_nanite(mesh, material=wire)
+    meshes, missing = {}, []
+    for m in spec["models"]:
+        if m["name"] in wmesh:
+            meshes[m["name"]] = wmesh[m["name"]]
+        elif eal.does_asset_exist(m["mesh"]):
+            meshes[m["name"]] = unreal.load_asset(m["mesh"])
+        else:
+            missing.append(m["mesh"])
+    if missing:
+        warn("%d barrier models not imported (Tools/env/ue_import_env.py boundary. landscape.), e.g. %s: those aren't drawn" % (len(missing), missing[0]))
+    first = next(m for m in spec["models"] if m["category"] != "Barriers" and m["name"] in meshes)
+    frame = find_frame(meshes[first["name"]], os.path.join(project(), first["file"]))
+    scans = barrier_scans(spec["models"], meshes, frame)
+    coll = {"all": unreal.DIBarrierCollision.ALL, "pawn": unreal.DIBarrierCollision.PAWN, "none": unreal.DIBarrierCollision.NONE}
+    models = []
+    for m in spec["models"]:
+        e = unreal.DIBarrierModel()
+        e.set_editor_property("name", m["name"])
+        if m["name"] in meshes:
+            e.set_editor_property("mesh", meshes[m["name"]])
+        e.set_editor_property("collision", coll[m["collision"]])
+        e.set_editor_property("draw_metres", float(m["draw"]))
+        e.set_editor_property("shadow", not m["kind"].startswith("wire"))
+        e.set_editor_property("traced", m["kind"] in ("dyke", "dyke_end", "ruin"))
+        if m["name"] in scans:
+            scan, yaw, fit, lift = scans[m["name"]]
+            e.set_editor_property("scanned", scan)
+            e.set_editor_property("scan_yaw", float(yaw))
+            e.set_editor_property("scan_fit", unreal.Vector(*[float(v) for v in fit]))
+            e.set_editor_property("scan_lift", float(lift))
+        models.append(e)
+    for a in actors.get_all_level_actors():
+        if a.get_class().get_name() == "DIBarriers":
+            actors.destroy_actor(a)
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("Barriers")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("models", models)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    log("barriers: %d models (%d scanned), %s pieces on the estate (placed at Play)" % (
+        len(models), len(scans), spec.get("counts", {}).get("items")))
+
+
 def clear_old():
     n = 0
     for a in actors.get_all_level_actors():
@@ -1319,8 +1455,10 @@ def place(frame=None, baked=False):
     if os.environ.get("DI_TREES", "on").lower() != "off":
         frame = place_trees(frame, again) or frame
     frame = place_plants(frame, baked, again) or frame
-    if not baked and os.environ.get("DI_ROCKS", "on").lower() != "off":
-        place_rocks(again)
+    if os.environ.get("DI_ROCKS", "on").lower() != "off":
+        place_rocks(again)   # (a baked map's pack has its own Rocks: Tools/mapbaker/bake.py runs make_rocks --pack)
+    if os.environ.get("DI_BARRIERS", "on").lower() != "off":
+        place_barriers(baked)
     return frame
 
 

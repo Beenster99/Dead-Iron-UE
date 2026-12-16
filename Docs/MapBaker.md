@@ -20,7 +20,7 @@ the parts in the repository fit.
 
 The game will run this from the Make a map menu with the Python it ships with. Progress comes out as
 `BAKE STEPS <name>|<name>|...` once, then
-`BAKE <percent> [<step>/<steps> <step percent>] <step>: <what now>` lines (bake.py `Progress`: nine steps,
+`BAKE <percent> [<step>/<steps> <step percent>] <step>: <what now>` lines (bake.py `Progress`: ten steps,
 a line whenever anything happens and at least every two seconds while a download waits or a tool thinks,
 the step's percentage creeping on by how long that step usually takes, downloads saying their megabytes),
 then `BAKE DONE <folder>` or `BAKE FAILED <why>`. While it bakes, Make a Map shows only the bake: what's being
@@ -71,6 +71,13 @@ asking Overpass for everything in the square, silently, for many minutes).
    follow the map's region (`region_of`, from where it is): east of the Great Glen and north of the Highland
    line (Deeside, Speyside, the Cairngorms, Atholl, Rannoch) the old pinewood's rules, plantations half Scots
    pine, woods pine and birch, pine seeding onto the moor; everywhere else Kintyre's (mostly Sitka).
+9. **Rocks and walls** (16 Dec 2026, the estate's terrain pass): `make_rocks.py --pack` (`Rocks/`, drawn by the
+   baked level's Rocks `ADIFoliage`), `make_barriers.py --pack --no-ruins` (`Barriers/`, `obstacles_barriers.json`:
+   OpenStreetMap's walls and fences, the plantation's deer fence and the in-bye's head dyke, gates; drawn by
+   `ADIBarriers`, Docs/Foliage.md), and the ground's look as the estate's (`bake.py ground_look`: make_terrain's
+   layer weights with their 10-20 m ecotones as `Weights_A.png`/`Weights_B.png`, 2048 px, and its macro picture
+   `Macro.png`, 1024 px; `ADIBakedGround` reads them in place of the weights it would build from the classes, and
+   sets `M_BakedGround`'s Macro and MacroOn).
 
 Downloads stay in the cache (`Saved/MapBakerCache`, one folder per square) for the next bake. The pack goes
 to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place when complete.

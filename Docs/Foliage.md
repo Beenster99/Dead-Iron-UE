@@ -121,7 +121,41 @@ same Settings switch as the scanned trees (`Data/Foliage/scanned.json` "rocks", 
 "any"). Each is our own copy in the git-ignored scan folder (`_DIStatic/Rocks`), with the mossy ones' fuzz
 texture connected (Fab leaves it unconnected), sized to fill the place of ours; a scan that is really a patch
 of stony ground (under a fifth as tall as it's wide) is left out, so the scree keeps our own models. The
-boulders have eight slots so all eight scans are used. Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: not yet.
+boulders have eight slots so all eight scans are used. Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: the baker runs `make_rocks.py --pack`
+(16 Dec 2026) and the baked level has its own Rocks actor.
+
+## Walls, fences and ruins (16 Dec 2026)
+
+`python Tools/map/make_barriers.py` (on the estate, with OpenStreetMap at `build/map/osm/osm.json` from
+`fetch_osm.py`; `--pack <pack> --osm <osm.json> --no-ruins` in the baker) writes `<pack>/Barriers/barriers.json`
+and `obstacles_barriers.json`:
+
+- **Lines.** OpenStreetMap's `barrier=wall` (dry-stone dyke), `barrier=fence` (stock fence; deer fence when
+  tagged so or 1.6 m+), `barrier=hedge`; and what OpenStreetMap seldom maps on a hill, from the ground's
+  classes: the plantation's deer fence round the outside of every forest block that meets open hill (its rides,
+  coupes and clearings closed over and filled first), and the head dyke round the in-bye pasture. Lines break at
+  ways (a field gate swung open along the line, so the way stays clear), burn beds, crags and ground over 1.1,
+  the sea, sites, the yard's way out, bridges and fords. A share of each kind is old: dykes breached with their
+  stones tumbled out, fence posts leaning and spans down.
+- **Pieces.** Dykes: the environment set's dry-stone lengths end to end, each pitched to the fall (22 degrees
+  at most), end pieces at the run's ends. Fences: posts every 3.2 m (stock) or 4 m (deer), strainers at the ends
+  and bends, a wire span from post foot to post foot (`Data/Env/Barriers/SM_DIFenceWire_*.glb`, made by the
+  same tool: 2.5 mm galvanised line wires and a barbed top; deer: hinge-joint netting to 1.9 m). Ruins (the
+  estate only; baked maps have `make_places.py`'s): a few OpenStreetMap buildings outside any village as
+  roofless ruins (`make_places` `Places.ruin`), added to `features.json` as sites `ruin_<n>`.
+- **Trees.** Trees within 0.9 m of a dyke's or ruin's circles or 0.6 m of a post, or inside a ruin's site, are
+  taken out of the Trees chunk files (`--keep-trees` leaves them).
+- **Drawn** by `ADIBarriers` (`Source/DeadIron/Map/DIBarriers.h`; `ue_foliage.py place_barriers`, estate and
+  baked level alike): one instanced Nanite component per model per 500 m chunk, each model to its own
+  distance (wire 600-900 m, posts 1.2-1.5 km, stone 4 km), the wire without shadows, stone in Lumen's and the
+  ray tracer's scene. Collision only near a pawn: dykes and ruins block everything (the trucks meet their
+  circles in the sim too); posts, gates and hedges block people only, so a truck pushes a fence over.
+- **Scans.** `Data/Foliage/scanned.json` "barriers" (kinds dyke, ruin, post, strainer): the person's Megascans
+  walls, ruins and posts, fitted to each game model's length, height and width; same Settings switch.
+  `DI_BARRIERS=off` leaves the actor out.
+
+The estate today: about 2.3 km of mapped dykes, 11 km of mapped stock fence, 95 km of plantation deer fence,
+23 km of head dyke, 180 gates, 5 ruins; about 68,000 pieces.
 
 ## Scanned grasses (14 Dec 2026)
 
