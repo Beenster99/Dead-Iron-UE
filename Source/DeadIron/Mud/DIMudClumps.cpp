@@ -300,6 +300,8 @@ void FDIMudClumps::Tread(ADITruck* Truck, int32 I, const FDIDrawnWheel& Wheel, d
 			{
 				if (K != Ax) Rad = FMath::Max(Rad, Half[K]);
 			}
+			UE_LOG(LogTemp, Log, TEXT("DI MUD: %s wheel %d tread band fit: mesh %s half size %.0f x %.0f x %.0f cm (axle its axis %d), round %.0f cm against her spec's %.0f cm"),
+				*Truck->GetName(), I + 1, Mesh->GetStaticMesh() ? *Mesh->GetStaticMesh()->GetName() : TEXT("none"), Half.X, Half.Y, Half.Z, Ax, Rad, Size.X);
 			// (Only a tyre's own: a mesh much off her spec's size is something else, keep the spec.)
 			if (Rad > 0.7 * Size.X && Rad < 1.4 * Size.X)
 			{
