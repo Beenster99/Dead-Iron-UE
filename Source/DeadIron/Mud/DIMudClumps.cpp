@@ -136,8 +136,10 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		double S = K.SizeCm / 100.0;
 		// (Spread wide and flat over its face, overlapping its neighbours into one lining of mud rather than a heap of
 		// pebbles you can count: round 34.)
-		double Thick = 0.45;
-		FVector At = ToVec(K.At) + N * (0.12 * K.SizeCm);
+		double Thick = 0.55;
+		// (Its back on the face, never through it: round 35's lumps came through the Gunner's and the Ranger's thin cab
+		// floors and sides, mud inside the cab.)
+		FVector At = ToVec(K.At) + N * (0.5 * Thick * K.SizeCm + 0.5);
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
 		{
 			const FDIDrawnWheel& W = Wh[K.Wheel - 1];
@@ -145,21 +147,20 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			const FVector Fwd = RF.InverseTransformVectorNoScale(W.Forward).GetSafeNormal(1e-3, FVector::ForwardVector);
 			const FVector Up = RF.InverseTransformVectorNoScale(FVector::UpVector);
 			const FVector Axle = FVector::CrossProduct(Up, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
-			const FVector D = At - Hub;
+			// (Room from the face out to the tyre's sweep, less a hand's gap: thinner where the tyre comes close, its back
+			// still on the face.)
+			const FVector D = ToVec(K.At) - Hub;
 			const double Round = (D - Axle * FVector::DotProduct(D, Axle)).Size();
-			// (Its face toward the wheel: half its thickness out from its middle.)
 			const double Room = Round - W.Radius * 100.0 - 3.0;
-			const double Half = 0.5 * Thick * K.SizeCm;
-			if (Half > Room)
+			if (Thick * K.SizeCm + 0.5 > Room)
 			{
-				const double Back = FMath::Min(Half - Room, 0.2 * K.SizeCm);
-				At -= N * Back;
-				Thick = FMath::Max(0.3, 2.0 * FMath::Max(0.0, Room + Back) / FMath::Max(K.SizeCm, 1.0));
+				Thick = FMath::Max(0.2, (Room - 0.5) / FMath::Max(K.SizeCm, 1.0));
+				At = ToVec(K.At) + N * (0.5 * Thick * K.SizeCm + 0.5);
 			}
 		}
 		const double Spin = K.Seed * 360.0;
 		const FQuat Q = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::DegreesToRadians(Spin));
-		const FVector Scale(S * FMath::Lerp(1.2, 1.7, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(1.1, 1.5, FMath::Frac(K.Seed * 3.17)), S * Thick);
+		const FVector Scale(S * FMath::Lerp(1.0, 1.35, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.95, 1.25, FMath::Frac(K.Seed * 3.17)), S * Thick);
 		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
 	}
 	for (int32 I = 0; I < 3; ++I)

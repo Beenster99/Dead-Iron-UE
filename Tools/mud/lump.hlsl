@@ -29,7 +29,7 @@ float3 dryCol = float3(0.06, 0.044, 0.029);
 // (Round 25: lit, the drier lumps still read as pale plaster: mostly wet, only a skin drying in patches.)
 float dry = saturate(R * 0.12 + (n - 0.62) * 0.7);
 float3 col = lerp(wetCol, dryCol, dry);
-col = lerp(col, float3(0.16, 0.13, 0.08), step(0.96, grit) * 0.6); // (straw and grit)
+col = lerp(col, float3(0.05, 0.04, 0.026), step(0.97, grit) * 0.5); // (grit; round 35's pale straw specks read as spotted stone)
 col = lerp(col, col * 0.6, step(grit, 0.05));                      // (stones)
 float rough = lerp(0.42, 0.9, dry); // (wet patches glint: wet mud, not stone)
 return float4(col, rough);
