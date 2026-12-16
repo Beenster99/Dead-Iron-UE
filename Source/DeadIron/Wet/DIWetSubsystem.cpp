@@ -627,6 +627,12 @@ void UDIWetSubsystem::Tracks(float Dt)
 			Ground->SetWetTexture(TrackTex);
 			bTexRegistered = true;
 		}
+	if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this))
+		if (Ground->Map().Worn() != WornSet)
+		{
+			WornSet = Ground->Map().Worn();
+			WetTracks->SetWorn(WornSet);
+		}
 	WetTracks->Follow(SimX(Eye), SimZ(Eye));
 	const double Now = ClockHour(), Dry = DryRate();
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))

@@ -44,16 +44,21 @@ inline double WornSmooth(double E0, double E1, double V)
 	return T * T * (3 - 2 * T);
 }
 
-// The wheel lines: half a track width (m), how much of the traffic runs on it, its groove's half width (m).
-struct FWornLine
+// The vehicles that wore the ways: half track width, half tyre width (twins counted whole), how deep a pass
+// presses, two tread patterns it may have (WornGround.h), and how often it is on a track and on a road.
+struct FWornClass
 {
-	double Half, Weight, Groove;
+	double Half, Tyre, Depth;
+	int Pattern[2];
+	double OnTrack, OnRoad;
 };
-constexpr FWornLine WornLines[] = {
-	{0.68, 1.00, 0.14}, // a Land Rover, a pickup: 1.36 m
-	{0.81, 0.65, 0.15}, // vans, small tractors
-	{0.94, 0.90, 0.17}, // a lorry, the estate's trucks: 1.9 m
-	{1.07, 0.45, 0.19}, // big tractors, timber wagons: 2.1 m
+constexpr FWornClass WornClasses[] = {
+	{0.70, 0.10, 0.022, {0, 4}, 3.0, 4.0}, // a car, a Land Rover
+	{0.78, 0.11, 0.028, {3, 4}, 1.0, 3.0}, // a van, a pickup
+	{0.93, 0.20, 0.045, {2, 5}, 1.0, 2.0}, // a lorry on twin rear tyres
+	{0.88, 0.23, 0.040, {1, 1}, 3.0, 1.0}, // a tractor's big rear tyres
+	{0.95, 0.16, 0.045, {5, 1}, 2.0, 1.0}, // the estate's trucks
+	{1.03, 0.21, 0.055, {2, 5}, 1.0, 1.0}, // a timber wagon
 };
 } // namespace
 
@@ -109,6 +114,35 @@ void FWornWays::Build(const Json& Features, const FEstateGround& Ground)
 		uint32_t H = 2166136261u;
 		for (const char Ch : Wj.Str("id")) H = (H ^ static_cast<uint8_t>(Ch)) * 16777619u;
 		W.Seed = WornMix(H);
+		// Its ten passes: which vehicles, their lines and their tyres, all from its seed.
+		for (int V = 0; V < PassesPerWay; ++V)
+		{
+			const auto R = [&](uint32_t Salt) { return WornHash01(W.Seed, V, 100u + Salt); };
+			double Total = 0;
+			for (const FWornClass& Cl : WornClasses) Total += W.bTrack ? Cl.OnTrack : Cl.OnRoad;
+			double Pick = R(0) * Total;
+			const FWornClass* Cl = &WornClasses[0];
+			for (const FWornClass& K : WornClasses)
+			{
+				Pick -= W.bTrack ? K.OnTrack : K.OnRoad;
+				Cl = &K;
+				if (Pick <= 0) break;
+			}
+			FPass P;
+			P.Half = Cl->Half * (0.97 + 0.06 * R(1));
+			P.Tyre = Cl->Tyre * (0.9 + 0.2 * R(2));
+			P.Depth = Cl->Depth * (0.8 + 0.4 * R(3));
+			P.Pattern = Cl->Pattern[R(4) < 0.5 ? 0 : 1];
+			P.Dir = R(5) < 0.5 ? 1.0 : -1.0;
+			// Its line: on a track, near the middle, a hand or two either side; on a road, half keep to their own
+			// side (on the left, as the way they go), half take the crown.
+			const double Spread = (R(6) + R(7) - 1.0);   // -1..1, most near 0
+			if (W.bTrack) P.Base = 0.3 * Spread;
+			else P.Base = (R(8) < 0.5 ? 0.0 : 0.85 * P.Dir) + 0.3 * Spread;
+			P.Wander = 0.08 + 0.22 * R(9);
+			P.WanderLen = 20.0 + 70.0 * R(10);
+			W.Passes.push_back(P);
+		}
 		const int Wi = static_cast<int>(Ways.size());
 		Ways.push_back(W);
 		const Json* Ys = Wj.Get("y");
@@ -234,6 +268,23 @@ bool FWornWays::Locate(double X, double Z, double& Along, double& Across, double
 	return true;
 }
 
+bool FWornWays::TreadAt(double X, double Z, double& Hx, double& Hz, int& Pattern) const
+{
+	double T = 0, C = 0;
+	const int Si = Nearest(X, Z, T, C);
+	if (Si < 0) return false;
+	const FSeg& Sg = Segs[size_t(Si)];
+	const double W = Sg.Wa + (Sg.Wb - Sg.Wa) * (Sg.Len > 0 ? T / Sg.Len : 0.0);
+	if (W < 0.5) return false;
+	FTreadOut Out;
+	Profile(Ways[size_t(Sg.Way)], Sg, Sg.S0 + T, C, X, Z, 0, &Out);
+	if (Out.Pass < 0) return false;
+	Hx = Out.Hx;
+	Hz = Out.Hz;
+	Pattern = Out.Pattern;
+	return true;
+}
+
 double FWornWays::Change(double X, double Z, int Wet) const
 {
 	double T = 0, C = 0;
@@ -245,7 +296,7 @@ double FWornWays::Change(double X, double Z, int Wet) const
 	return W * Profile(Ways[size_t(Sg.Way)], Sg, Sg.S0 + T, C, X, Z, Wet);
 }
 
-double FWornWays::Profile(const FWay& W, const FSeg& Sg, double S, double C, double X, double Z, int Wet) const
+double FWornWays::Profile(const FWay& W, const FSeg& Sg, double S, double C, double X, double Z, int Wet, FTreadOut* Tread) const
 {
 	const double Edge = WornSmooth(W.Half + 0.1, W.Half - 0.55, std::fabs(C));
 	if (Edge <= 0) return 0.0;
@@ -263,31 +314,47 @@ double FWornWays::Profile(const FWay& W, const FSeg& Sg, double S, double C, dou
 
 	// The traffic's middle wanders across the way, a little more on a wide one.
 	const double Mid = std::clamp(W.Half - 1.45, 0.0, 0.4) * WornNoise1(S / 50.0, Seed, 3);
-	// The lanes: one down the middle; on a two-way road fainter ones either side, where vehicles pass.
-	const double LaneOff[3] = {0.0, -1.25, 1.25};
-	const double LaneW[3] = {1.0, 0.35, 0.35};
-	const int NLanes = W.bTrack ? 1 : 3;
-	double Sum = 0, Slot = 0;
-	for (int L = 0; L < NLanes; ++L)
+	// Ten vehicles' passes (FWay::Passes), each on its own line with its own track width, tyres and weight:
+	// grooves of their own where they run apart, one deeper trough where they share a line.
+	double Sum = 0, Berm = 0, Slot = 0, Best = 0;
+	int BestPass = -1;
+	for (int V = 0; V < int(W.Passes.size()); ++V)
 	{
-		const double Lane = Mid + LaneOff[L];
-		for (int K = 0; K < 4; ++K)
+		const FPass& P = W.Passes[size_t(V)];
+		const double Line = Mid + P.Base + P.Wander * WornNoise1(S / P.WanderLen, Seed, 40u + uint32_t(V));
+		const double D = P.Depth * (0.7 + 0.3 * WornNoise1(S / 15.0, Seed, 60u + uint32_t(V)));
+		for (const double Side : {-1.0, 1.0})
 		{
-			const FWornLine& Ln = WornLines[K];
-			// (Each line wanders a hand's breadth on its own.)
-			const double Off = Ln.Half + 0.06 * WornNoise1(S / 8.0 + 3.7 * K, Seed, 10u + uint32_t(K));
-			for (const double Side : {-1.0, 1.0})
+			const double U = std::fabs(C - (Line + Side * P.Half)) / P.Tyre;
+			if (U >= 2.2) continue;
+			// A tyre's print: a flat floor, sloped walls; the mud it pushed out a low lip beside it.
+			const double G = WornSmooth(1.15, 0.75, U);
+			Sum += D * G;
+			Berm += 0.25 * D * WornBump((U - 1.55) / 0.55);
+			if (D * G > Best)
 			{
-				const double U = (C - (Lane + Side * Off)) / Ln.Groove;
-				Sum += LaneW[L] * Ln.Weight * WornBump(U);
-				// The scoured gulley in the lorries' line, narrow and deep.
-				if (K == 2 && L == 0 && Scour > 0) Slot = std::max(Slot, WornBump((C - (Lane + Side * Off)) / 0.12));
+				Best = D * G;
+				BestPass = G > 0.5 ? V : -1;
 			}
+			// The scoured gulley in the heavy vehicles' lines, narrow and deep.
+			if (Scour > 0 && P.Depth >= 0.04) Slot = std::max(Slot, WornBump((C - (Line + Side * P.Half)) / 0.12));
 		}
 	}
-	// Lines over one another make one broad trough with its own grooves in it (a soft sum, not a pile).
-	const double Trough = Depth * (1 - std::exp(-1.4 * Sum)) / (1 - std::exp(-1.4));
+	if (Tread)
+	{
+		Tread->Pass = BestPass;
+		if (BestPass >= 0)
+		{
+			const FPass& P = W.Passes[size_t(BestPass)];
+			Tread->Hx = Sg.Dx * P.Dir;
+			Tread->Hz = Sg.Dz * P.Dir;
+			Tread->Pattern = P.Pattern;
+		}
+	}
+	// Passes over one another make one deeper trough (a soft sum: worn to the way's depth, not a pile).
+	const double Trough = Depth * (1 - std::exp(-Sum / Depth));
 	const double Gulley = Depth * 0.5 * 1.4 * Scour * Slot;
+	const double Lip = Berm * std::max(0.0, 1.0 - Sum / 0.01);
 
 	// What stands up: a track's grass crown between the wheel lines and its low berms outside them; a road's camber.
 	double Ridge = 0;
@@ -333,7 +400,7 @@ double FWornWays::Profile(const FWay& W, const FSeg& Sg, double S, double C, dou
 	// And a fine roughness all over: the bumps that shake a cab.
 	const double Rough = 0.018 * MudContact::SoilNoise(X, Z, 0.9, 31u) + 0.01 * MudContact::SoilNoise(X, Z, 0.45, 32u);
 
-	const double H = Ridge * Kept + (Rough > 0 ? Rough * Kept : Rough) - (Trough + Gulley) * Silted - Hole * Filled;
+	const double H = (Ridge + Lip) * Kept + (Rough > 0 ? Rough * Kept : Rough) - (Trough + Gulley) * Silted - Hole * Filled;
 	return Edge * std::clamp(H, -0.24, 0.08);
 }
 } // namespace DeadIronSim

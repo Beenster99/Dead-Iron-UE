@@ -12,6 +12,7 @@
 #include "Ground/DigMap.h"
 #include "Map/EstateGround.h"
 #include "Vehicle/SimJson.h"
+#include "Wet/WetTracks.h"
 #include "Vehicle/Truck.h"
 #include "Vehicle/VehicleSpec.h"
 #include "simtest.h"
@@ -114,6 +115,71 @@ int main()
 		SIMTEST_CHECK(Steep.size() > 20 && MedSteep > 1.2 * MedFlat, "scoured deeper into gulleys on the slopes");
 		std::printf("  mean size of the wear: %.1f cm as worn, %.1f cm waterlogged\n", 100 * Amp0 / std::max(1, Points), 100 * Amp4 / std::max(1, Points));
 		SIMTEST_CHECK(Amp4 < 0.85 * Amp0, "really wet, the ridges slump and the troughs silt up");
+	}
+
+	SIMTEST_SECTION("Ten vehicles' passes: their own lines and their own tyres' treads, laid in the ground's tread marks");
+	{
+		// Across each way's middle every 50 m: the prints there (which way each rolled, which tread).
+		int Sections = 0, TwoPlus = 0, FourPlus = 0;
+		int Seen[IWornGround::TreadPatterns] = {0};
+		for (const Json& W : Ws->A)
+		{
+			const Json* L = W.Get("line");
+			const double Half = 0.5 * W.Num("width");
+			for (size_t K = 6; L && K + 6 < L->A.size(); K += 12)
+			{
+				const double Ax = L->A[K - 1].At(0), Az = L->A[K - 1].At(1), Bx = L->A[K + 1].At(0), Bz = L->A[K + 1].At(1);
+				const double Len = std::hypot(Bx - Ax, Bz - Az);
+				if (Len < 0.5) continue;
+				const double Dx = (Bx - Ax) / Len, Dz = (Bz - Az) / Len, X = L->A[K].At(0), Z = L->A[K].At(1);
+				double Along = 0, Across = 0, H = 0;
+				if (!G.Worn.Locate(X, Z, Along, Across, H) || std::fabs(Across) > 0.05 || std::fabs(H - Half) > 1e-9) continue;
+				std::vector<int> Kinds;
+				int Last = -99;
+				for (double C = -Half; C <= Half; C += 0.04)
+				{
+					double Hx = 0, Hz = 0;
+					int Pat = 0;
+					const int Key = G.Worn.TreadAt(X - Dz * C, Z + Dx * C, Hx, Hz, Pat) ? Pat * 2 + (Hx * Dx + Hz * Dz > 0 ? 1 : 0) : -1;
+					if (Key >= 0 && Key != Last && std::find(Kinds.begin(), Kinds.end(), Key) == Kinds.end()) Kinds.push_back(Key);
+					if (Key >= 0) ++Seen[Key / 2];
+					Last = Key;
+				}
+				if (Kinds.empty()) continue;
+				++Sections;
+				TwoPlus += Kinds.size() >= 2;
+				FourPlus += Kinds.size() >= 4;
+			}
+		}
+		int Patterns = 0;
+		for (const int N : Seen) Patterns += N > 0;
+		std::printf("  %d sections: %.0f%% show 2+ different prints across, %.0f%% 4+; %d tread patterns on the estate\n", Sections,
+			100.0 * TwoPlus / std::max(1, Sections), 100.0 * FourPlus / std::max(1, Sections), Patterns);
+		SIMTEST_CHECK(Sections > 500, "prints across most of the ways");
+		SIMTEST_CHECK(TwoPlus * 10 > Sections * 8, "not one truck: most cross-sections show prints of different tyres or ways");
+		SIMTEST_CHECK(FourPlus * 4 > Sections, "and many show four or more");
+		SIMTEST_CHECK(Patterns == IWornGround::TreadPatterns, "every tread pattern is out there");
+		// The ground's tread marks take them as cells come into view (a live tyre's print stays over them).
+		FWetTracks Tracks;
+		Tracks.SetWorn(&G.Worn);
+		const Json& P0 = Ws->A[0].Get("line")->A[20];
+		Tracks.Follow(P0.At(0), P0.At(1));
+		const int N = Tracks.Size();
+		int Worn = 0, Odd = 0;
+		for (int Y = 0; Y < N; ++Y)
+			for (int X = 0; X < N; ++X)
+			{
+				const double M = std::hypot(Tracks.HeadXAt(X, Y), Tracks.HeadZAt(X, Y));
+				if (M == 0) continue;
+				++Worn;
+				const double P = M - FWetTracks::WornTreadBase;
+				Odd += !(P > -0.01 && P < IWornGround::TreadPatterns - 0.99 && std::fabs(P - std::round(P)) < 0.01);
+			}
+		std::printf("  %d of %d tread-mark cells round the first way carry its old prints\n", Worn, N * N);
+		SIMTEST_CHECK(Worn > 1000 && Odd == 0, "the tread marks carry the ways' prints, each as 10 + its pattern");
+		Tracks.Head(P0.At(0), P0.At(1), 0.3, 1.0, 0.0);
+		const int Ti = ((int(std::floor(P0.At(0) / Tracks.Config().Cell)) % N) + N) % N, Tj = ((int(std::floor(P0.At(1) / Tracks.Config().Cell)) % N) + N) % N;
+		SIMTEST_CHECK(Tracks.HeadXAt(Ti, Tj) == 1.0f, "a live tyre prints over them");
 	}
 
 	SIMTEST_SECTION("None off the ways, in the yard, on the bridges or in the fords; the same on every machine");

@@ -44,6 +44,32 @@ void FWetTracks::Dirty(int Tx, int Ty)
 	Dy1 = std::max(Dy1, Ty);
 }
 
+void FWetTracks::Fill(int I, int J, size_t K)
+{
+	// The ways' old prints (WornGround.h): its heading scaled by 10 + its pattern, told apart from a live tyre's.
+	double Hx = 0, Hz = 0;
+	int Pattern = 0;
+	if (!Worn || !Worn->TreadAt((I + 0.5) * Cfg.Cell, (J + 0.5) * Cfg.Cell, Hx, Hz, Pattern)) return;
+	const double M = WornTreadBase + std::clamp(Pattern, 0, IWornGround::TreadPatterns - 1);
+	Heading[2 * K] = float(Hx * M);
+	Heading[2 * K + 1] = float(Hz * M);
+}
+
+void FWetTracks::SetWorn(const IWornGround* InWorn)
+{
+	Worn = InWorn;
+	if (!bPlaced) return;
+	const int N = Cfg.Size;
+	for (int J = Oj; J < Oj + N; ++J)
+		for (int I = Oi; I < Oi + N; ++I)
+		{
+			const size_t K = size_t(Tex(J)) * N + Tex(I);
+			if (std::fabs(Heading[2 * K]) + std::fabs(Heading[2 * K + 1]) > 0) continue;   // (a live tyre's print stays)
+			Fill(I, J, K);
+		}
+	Dx0 = 0, Dy0 = 0, Dx1 = N - 1, Dy1 = N - 1;
+}
+
 void FWetTracks::Wipe(int I0, int J0, int I1, int J1)
 {
 	for (int J = J0; J < J1; ++J)
@@ -51,12 +77,11 @@ void FWetTracks::Wipe(int I0, int J0, int I1, int J1)
 		{
 			const int Tx = Tex(I), Ty = Tex(J);
 			const size_t K = size_t(Ty) * Cfg.Size + Tx;
-			if (Amount[K] != 0.0f || Heading[2 * K] != 0.0f || Heading[2 * K + 1] != 0.0f)
-			{
-				Amount[K] = 0.0f;
-				Heading[2 * K] = Heading[2 * K + 1] = 0.0f;
-				Dirty(Tx, Ty);
-			}
+			const float Hx = Heading[2 * K], Hz = Heading[2 * K + 1];
+			Amount[K] = 0.0f;
+			Heading[2 * K] = Heading[2 * K + 1] = 0.0f;
+			Fill(I, J, K);
+			if (Hx != Heading[2 * K] || Hz != Heading[2 * K + 1] || Amount[K] != 0.0f) Dirty(Tx, Ty);
 		}
 }
 
@@ -74,6 +99,7 @@ void FWetTracks::Follow(double X, double Z)
 		Oi = Ni;
 		Oj = Nj;
 		bPlaced = true;
+		if (Worn) Wipe(Oi, Oj, Oi + N, Oj + N);
 		return;
 	}
 	if (Ni == Oi && Nj == Oj) return;
@@ -81,6 +107,11 @@ void FWetTracks::Follow(double X, double Z)
 	{
 		std::fill(Amount.begin(), Amount.end(), 0.0f);
 		std::fill(Heading.begin(), Heading.end(), 0.0f);
+		Oi = Ni;
+		Oj = Nj;
+		if (Worn)
+			for (int J = Oj; J < Oj + N; ++J)
+				for (int I = Oi; I < Oi + N; ++I) Fill(I, J, size_t(Tex(J)) * N + Tex(I));
 		Dx0 = 0, Dy0 = 0, Dx1 = N - 1, Dy1 = N - 1;
 	}
 	else

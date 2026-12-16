@@ -133,5 +133,7 @@ private:
 	TMap<TWeakObjectPtr<ADITruck>, FDrawnTruck> Drawn;
 	TUniquePtr<DeadIronSim::FWetTracks> WetTracks;
 	bool bTexRegistered = false;
+	// (The ways' old tread prints handed to the tracks once the level has its worn ways: Sim/Map/WornWays.)
+	const DeadIronSim::IWornGround* WornSet = nullptr;
 	bool bSaidHello = false;
 };

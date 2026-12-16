@@ -335,8 +335,9 @@ already used for traffic. Not just two tracks but a number of them which have cr
 gulleys - this makes driving across them a bit more bumpy (unless its really wet)."
 
 - **What**: `Sim/Map/WornWays` builds, from a map's `features.json` ways (line, width, kind, y), a fixed function
-  of the place: four wheel lines a side (1.36 m to 2.1 m track widths) wandering on their own and merged softly
-  into two broad troughs with their own grooves (two-way roads also get fainter passing lanes), a grass crown and
+  of the place: ten vehicles' passes per way (round 2, 16 Dec), each from a class (car/Land Rover, van, lorry
+  twins, tractor, estate truck, timber lorry) with its own track width, tyre width, depth, tread pattern, line
+  and wander, so the troughs are many overlapping grooves rather than one truck's pair, with a grass crown and
   low berms on tracks, a camber on roads; deeper on soft stretches (`WaySoil`), scoured into gulleys on slopes
   (grade from the way's `y`), runnels cut slantwise across steep ways, potholes mostly in the wheel lines, and a
   fine roughness. It fades out at the edges, in the yard, onto bridge decks and in fords. Seeds are hashes of
@@ -356,7 +357,14 @@ gulleys - this makes driving across them a bit more bumpy (unless its really wet
 - **Feel** (`SimTest/Map/worn_ways_test`): a Ranger in 3rd on a worn track shakes ~3x a smooth one (vertical
   acceleration RMS), about 20% less when really wet; on a soaked way (softness 0.5) the pressed wheel lines carry
   her where a smooth soaked way bogs her (stay in the lines in the wet).
-- **Cost**: ~0.4 us a point on a way, nothing off them (bucketed segments). Not yet measured in the game.
+- **Tread** (round 2, 16 Dec): the person wanted ~10 vehicles with different lines and tread patterns that are
+  easy to see. `IWornGround::TreadAt` gives the strongest pass's heading and pattern at a point (6 patterns:
+  blocks, tractor chevrons, straight bars, road ribs, car fine blocks, military diagonal bars). `FWetTracks`
+  fills its window from it (`SetWorn`, `Fill`): the heading is stored with length 10 + pattern, a live tyre
+  writes a unit heading over it, and `Wipe` puts the worn print back. `MF_GroundRuts` (`Tools/ue_build_ground.py`)
+  reads length > 9.5 as a worn print and draws that pattern even outside fresh ruts. The material change needs
+  the ground/estate builders rerun on the PC.
+- **Cost**: ~0.5 us a point on a way, nothing off them (bucketed segments). Not yet measured in the game.
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 
