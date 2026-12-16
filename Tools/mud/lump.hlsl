@@ -39,8 +39,22 @@ float rough = lerp(lerp(0.5, 0.7, n), 0.92, dry); // (wet patches glint: wet mud
 float3 c3 = floor(P * 0.55 + R * 11.0);
 float hs = frac(sin(dot(c3, float3(17.13, 61.7, 23.9))) * 24634.63);
 float3 inCell = frac(P * 0.55 + R * 11.0) - 0.5;
-// (dirt crumbs: a third of the cells, in lumpy patches)
-float crumb = step(0.62, hs) * step(0.42, n);
+// (dirt crumbs: round, soft-edged patches of a finer noise, in the coarser one's lumps; round 41's cell crumbs read
+// as a blocky checker)
+float3 q2 = P * 0.7 + R * 5.0;
+float3 i2 = floor(q2);
+float3 g2 = frac(q2);
+g2 = g2 * g2 * (3.0 - 2.0 * g2);
+float k000 = frac(sin(dot(i2, float3(41.3, 19.7, 83.1))) * 17351.7);
+float k100 = frac(sin(dot(i2 + float3(1, 0, 0), float3(41.3, 19.7, 83.1))) * 17351.7);
+float k010 = frac(sin(dot(i2 + float3(0, 1, 0), float3(41.3, 19.7, 83.1))) * 17351.7);
+float k110 = frac(sin(dot(i2 + float3(1, 1, 0), float3(41.3, 19.7, 83.1))) * 17351.7);
+float k001 = frac(sin(dot(i2 + float3(0, 0, 1), float3(41.3, 19.7, 83.1))) * 17351.7);
+float k101 = frac(sin(dot(i2 + float3(1, 0, 1), float3(41.3, 19.7, 83.1))) * 17351.7);
+float k011 = frac(sin(dot(i2 + float3(0, 1, 1), float3(41.3, 19.7, 83.1))) * 17351.7);
+float k111 = frac(sin(dot(i2 + float3(1, 1, 1), float3(41.3, 19.7, 83.1))) * 17351.7);
+float n2 = lerp(lerp(lerp(k000, k100, g2.x), lerp(k010, k110, g2.x), g2.y), lerp(lerp(k001, k101, g2.x), lerp(k011, k111, g2.x), g2.y), g2.z);
+float crumb = smoothstep(0.55, 0.68, n2) * smoothstep(0.35, 0.5, n);
 col = lerp(col, float3(0.085, 0.066, 0.045) * lerp(0.8, 1.15, frac(hs * 7.1)), crumb * 0.75);
 rough = lerp(rough, 0.95, crumb);
 // (stones: one cell in twelve holds one, 4-9 mm, grey and a little glossy)

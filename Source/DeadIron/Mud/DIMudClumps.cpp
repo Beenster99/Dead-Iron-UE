@@ -80,6 +80,10 @@ void FDIMudClumps::StrikeArch(ADITruck* Truck, int32 WheelNo, const FVector& At,
 		{
 			// (Inside the fixture's own box, not its bounds in the world: a cab's fixtures' world box, turned with
 			// her, took in her front arches, and round 40's arches built no mud under them.)
+			// (Only mud lying on a face that looks up in there, on her cab's floor or dash: one looking down at the
+			// wheel is the underside of her cab's floor, her arch's roof, and its mud hangs below it. Round 41 kept
+			// 833 strikes out of the Gunner's cab and let 94 build, and nothing built up under her front arches.)
+			if (Normal.Z < 0.3) break;
 			if (!C || !C->IsVisible() || !C->GetStaticMesh() || !C->ComponentHasTag(FName(TEXT("DIMudCab")))) continue;
 			const FTransform CT = C->GetComponentTransform();
 			const FVector Sc = CT.GetScale3D().GetAbs().ComponentMax(FVector(1e-3));
