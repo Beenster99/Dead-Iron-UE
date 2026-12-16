@@ -416,7 +416,9 @@ bool ADIWorkFxCheck::LayWing()
 	}
 	Glint->SetIntensityUnits(ELightUnits::Lumens);
 	Glint->SetIntensity(1200.f);
-	Glint->SetSourceRadius(1.5f);
+	// (A shop lamp's size, not a point: its reflection in a glossy film is a patch, not a pinpoint the rust's
+	// relief can scatter off the spot: 16 Dec, one run's glint missed it.)
+	Glint->SetSourceRadius(10.f);
 	Glint->SetCastShadows(false);   // (its glint is all it is for)
 	Glint->SetAttenuationRadius(400.f);
 	Glint->SetWorldLocation(WetAt + ToLamp * 80.0);
@@ -537,14 +539,16 @@ bool ADIWorkFxCheck::Measure(const TArray<FColor>& Raw, FIntPoint Size, double& 
 		}
 	}
 	// Brightness round the spot: the median (the wet rust's darkness; a glint is a few pixels) and the 98th
-	// centile (the glint), in a disc 20 px across round it. The dry ones from the dry picture, there.
+	// centile (the glint), in a disc round it. The dry ones from the dry picture, there.
+	// (About 1 cm across on the wing, whatever the view's width: well inside the spot.)
+	const int32 R = FMath::Max(20, Size.X / 40);
 	auto Stats = [&](const TArray<FColor>& Img, double& Med, double& Peak)
 	{
 		TArray<double> Lum;
-		for (int32 Y = -20; Y <= 20; ++Y)
-			for (int32 X = -20; X <= 20; ++X)
+		for (int32 Y = -R; Y <= R; ++Y)
+			for (int32 X = -R; X <= R; ++X)
 			{
-				if (X * X + Y * Y > 400) continue;
+				if (X * X + Y * Y > R * R) continue;
 				const int32 Px = FMath::Clamp(SpotPx.X + X, 0, Size.X - 1), Py = FMath::Clamp(SpotPx.Y + Y, 0, Size.Y - 1);
 				const FLinearColor C = FLinearColor::FromSRGBColor(Img[Py * Size.X + Px]);
 				Lum.Add(0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B);
