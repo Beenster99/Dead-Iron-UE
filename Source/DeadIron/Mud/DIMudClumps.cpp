@@ -396,8 +396,13 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		const double Roof = FMath::Max(C + 2.0, TopZ.Num() >= 3 ? Pct(TopZ, 0.5) : Pct(AllZ, 0.8));
 		const double XF = FMath::Max(C + 2.0, Fore.Num() >= 3 ? Pct(Fore, 0.85) : C + 2.0);
 		const double XR = FMath::Min(-(C + 2.0), Aft.Num() >= 3 ? Pct(Aft, 0.15) : -(C + 2.0));
-		const double Lip = FMath::Clamp(Pct(AllZ, 0.05), 0.12 * A.Rcm, Roof - 4.0);
-		const double ThF = FMath::Atan2(XF, Lip), ThR = FMath::Atan2(XR, Lip); // (from straight up, + fore)
+		const double Lip = FMath::Clamp(Pct(AllZ, 0.12), 0.2 * A.Rcm, Roof - 4.0);
+		// (Round the arch no further than its mud struck: round 53's ran on past the arch's rear leg onto the panel
+		// behind it, and on the Gunner's front arches up beside her footwell.)
+		TArray<double> AllTh;
+		for (const FArchPt& Q : A.Pts) AllTh.Add(FMath::Atan2(Q.X, Q.Z));
+		const double ThF = FMath::Min(FMath::Atan2(XF, Lip), Pct(AllTh, 0.95)), ThR = FMath::Max(FMath::Atan2(XR, Lip), Pct(AllTh, 0.05)); // (from straight up, + fore)
+		if (ThF - ThR < 0.3) continue;
 		auto Edge = [&](double Th)
 		{
 			const double Sn = FMath::Sin(Th), Cs = FMath::Cos(Th);
@@ -409,10 +414,41 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		};
 		const int32 Steps = 72;
 		const double DTh = (ThF - ThR) / Steps;
+		// (And no further out than its mud struck, angle by angle: the arch's own faces, where the box's corners are
+		// only guessed. The nearer side of the strikes about each angle, smoothed.)
+		TArray<double> Prof;
+		Prof.Init(-1.0, Steps + 1);
+		for (int32 I = 0; I <= Steps; ++I)
+		{
+			const double Th = ThR + I * DTh;
+			TArray<double> Near;
+			for (const FArchPt& Q : A.Pts)
+				if (FMath::Abs(FMath::Atan2(Q.X, Q.Z) - Th) < 0.12) Near.Add(FMath::Sqrt(Q.X * Q.X + Q.Z * Q.Z));
+			if (Near.Num() >= 3) Prof[I] = Pct(Near, 0.4);
+		}
+		for (int32 I = 0; I <= Steps; ++I) // (gaps: from their neighbours, else the box)
+			if (Prof[I] < 0.0)
+			{
+				int32 Lo = I, Hi = I;
+				while (Lo >= 0 && Prof[Lo] < 0.0) --Lo;
+				while (Hi <= Steps && Prof[Hi] < 0.0) ++Hi;
+				if (Lo >= 0 && Hi <= Steps) Prof[I] = FMath::Lerp(Prof[Lo], Prof[Hi], double(I - Lo) / (Hi - Lo));
+				else if (Lo >= 0) Prof[I] = Prof[Lo];
+				else if (Hi <= Steps) Prof[I] = Prof[Hi];
+				else Prof[I] = 1e9;
+			}
+		for (int32 Pass = 0; Pass < 3; ++Pass)
+		{
+			TArray<double> Sm = Prof;
+			for (int32 I = 1; I < Steps; ++I) Sm[I] = 0.25 * Prof[I - 1] + 0.5 * Prof[I] + 0.25 * Prof[I + 1];
+			Prof = Sm;
+		}
+		TArray<double> Bs;
+		for (int32 I = 0; I <= Steps; ++I) Bs.Add(FMath::Max(C + 2.0, FMath::Min(Edge(ThR + I * DTh), Prof[I])));
 		double Full = 0.0;
 		for (int32 I = 0; I < Steps; ++I)
 		{
-			const double B = Edge(ThR + (I + 0.5) * DTh);
+			const double B = 0.5 * (Bs[I] + Bs[I + 1]);
 			if (B > C) Full += 0.5 * (B * B - C * C) * DTh;
 		}
 		Full *= 2.0 * A.HalfW;
@@ -439,7 +475,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		for (int32 I = 0; I <= Steps; ++I)
 		{
 			const double Th = ThR + I * DTh;
-			const double B = Edge(Th) - 0.3; // (just off the arch's face: a cm into it came through her thin cab floor, round 52)
+			const double B = Bs[I] - 0.3; // (just off the arch's face: a cm into it came through her thin cab floor, round 52)
 			const double Rough = 1.2 * FMath::Sin(7.0 * Th + Ph) + 0.7 * FMath::Sin(17.0 * Th + 2.3 * Ph) + 0.4 * FMath::Sin(41.0 * Th + Ph);
 			const double In = FMath::Clamp(B - Fill * (B - C) + Rough, C, B - 1.2);
 			Ths.Add(Th);
@@ -456,10 +492,10 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 			const double Th = Ths[I];
 			const double Ax = -HW + 2.0 * HW * J / Na;
 			const double Sc = Th * C; // (cm round the arch)
-			const double Lumps = 1.6 * FMath::Sin(0.23 * Sc + 0.17 * Ax + Ph) + 1.1 * FMath::Sin(0.51 * Sc - 0.37 * Ax + 2.1 * Ph)
+			const double Lumps = 2.6 * FMath::Sin(0.23 * Sc + 0.17 * Ax + Ph) + 1.6 * FMath::Sin(0.51 * Sc - 0.37 * Ax + 2.1 * Ph)
 				+ 0.7 * FMath::Sin(1.13 * Sc + 0.83 * Ax + 0.7 * Ph) + 0.4 * FMath::Sin(2.3 * Sc - 1.9 * Ax);
 			const double Side = FMath::SmoothStep(0.55, 1.0, FMath::Abs(Ax) / HW);
-			const double R = Ins[I] + Lumps + Side * 0.45 * (Outs[I] - Ins[I]);
+			const double R = Ins[I] + Lumps + Side * 0.7 * (Outs[I] - Ins[I]);
 			return FMath::Clamp(R, C, Outs[I] - 1.0);
 		};
 		auto Inner = [&](int32 I, int32 J) { return At(Ths[I], Depth(I, J), -HW + 2.0 * HW * J / Na); };
