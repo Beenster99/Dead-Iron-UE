@@ -1,8 +1,8 @@
 {
  "kind": "gunner",
  "about": "What the rebuilt gunner must keep (Tools/vehicles/rebuild/check_rebuild.py). Written from Data/Vehicles/gunner before the rebuild; don't edit by hand.",
- "made": "2026-12-14",
- "sourceHash": "6116fabad3c74c7a95af4aeefc678209fd596048",
+ "made": "2026-12-16",
+ "sourceHash": "c320310fda69424d4ae697efce96e62c8ce2f259",
  "vehicle": {
   "kind": "gunner",
   "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
@@ -31,7 +31,7 @@
   "wheelRadius": 0.61,
   "wheelWidth": 0.36,
   "mass": 7000,
-  "upgradeAllowanceKg": 670
+  "upgradeAllowanceKg": 568
  },
  "sim": {
   "mass": 1924,
@@ -2111,6 +2111,7 @@
     ],
     "foot": 0.8,
     "wholeMass": 560,
+    "fuel": "petrol",
     "tags": [
      "brass",
      "paint_engine",
@@ -2170,33 +2171,33 @@
    },
    "triangles": 2374
   },
-  "glow0": {
+  "plug0": {
    "contract": {
-    "id": "glow0",
+    "id": "plug0",
     "group": "part",
-    "label": "Glow plug 1",
+    "label": "Spark plug 1",
     "pivot": [
-     -0.1966,
+     0.1241,
      1.68,
      2.5524
     ],
     "pivotUE": [
      255.24,
-     19.66,
+     -12.41,
      168.0
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.04,
+    "mass": 0.06,
     "grip": [
      0,
-     0.02,
+     0.04,
      0
     ],
     "bolts": [
      [
       0,
-      0.005,
+      0.007,
       0
      ]
     ],
@@ -2206,89 +2207,90 @@
     "under": [],
     "open": true,
     "addon": false,
-    "swap": "glow",
-    "fuel": "diesel",
+    "swap": "plug",
+    "fuel": "petrol",
     "tags": [
+     "ceramic",
      "raw_steel"
     ],
     "paintable": []
    },
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.545
+     0.1136,
+     1.6585,
+     2.5403
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.5598
+     0.1346,
+     1.764,
+     2.5645
     ]
    },
    "outline": {
     "lo": [
-     -0.0568,
-     -0.09,
-     -0.0574
+     -0.0605,
+     -0.0715,
+     -0.0621
     ],
     "hi": [
-     0.0568,
-     0.0925,
-     0.0574
+     0.0605,
+     0.134,
+     0.0621
     ],
     "views": {
      "side": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
      },
      "front": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
      },
      "top": {
       "shape": [
-       12,
-       12
+       13,
+       13
       ],
-      "bits": "eNpjYAABNoYHbAxQAAAJUADt"
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
      }
     }
    },
-   "triangles": 1744
+   "triangles": 2736
   },
-  "glow1": {
+  "plug1": {
    "contract": {
-    "id": "glow1",
+    "id": "plug1",
     "group": "part",
-    "label": "Glow plug 2",
+    "label": "Spark plug 2",
     "pivot": [
-     -0.1966,
+     -0.2158,
      1.68,
-     2.3834
+     2.5524
     ],
     "pivotUE": [
-     238.34,
-     19.66,
+     255.24,
+     21.58,
      168.0
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.04,
+    "mass": 0.06,
     "grip": [
      0,
-     0.02,
+     0.04,
      0
     ],
     "bolts": [
      [
       0,
-      0.005,
+      0.007,
       0
      ]
     ],
@@ -2298,89 +2300,90 @@
     "under": [],
     "open": true,
     "addon": false,
-    "swap": "glow",
-    "fuel": "diesel",
+    "swap": "plug",
+    "fuel": "petrol",
     "tags": [
+     "ceramic",
      "raw_steel"
     ],
     "paintable": []
    },
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.376
+     -0.2263,
+     1.6585,
+     2.5403
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.3908
+     -0.2053,
+     1.764,
+     2.5645
     ]
    },
    "outline": {
     "lo": [
-     -0.0568,
-     -0.09,
-     -0.0574
+     -0.0605,
+     -0.0715,
+     -0.0621
     ],
     "hi": [
-     0.0568,
-     0.0925,
-     0.0574
+     0.0605,
+     0.134,
+     0.0621
     ],
     "views": {
      "side": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
      },
      "front": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
      },
      "top": {
       "shape": [
-       12,
-       12
+       13,
+       13
       ],
-      "bits": "eNpjYAABNoYHbAxQAAAJUADt"
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
      }
     }
    },
-   "triangles": 1744
+   "triangles": 2736
   },
-  "glow2": {
+  "plug2": {
    "contract": {
-    "id": "glow2",
+    "id": "plug2",
     "group": "part",
-    "label": "Glow plug 3",
+    "label": "Spark plug 3",
     "pivot": [
-     -0.1966,
+     0.1241,
      1.68,
-     2.2145
+     2.2708
     ],
     "pivotUE": [
-     221.45,
-     19.66,
+     227.08,
+     -12.41,
      168.0
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.04,
+    "mass": 0.06,
     "grip": [
      0,
-     0.02,
+     0.04,
      0
     ],
     "bolts": [
      [
       0,
-      0.005,
+      0.007,
       0
      ]
     ],
@@ -2390,89 +2393,90 @@
     "under": [],
     "open": true,
     "addon": false,
-    "swap": "glow",
-    "fuel": "diesel",
+    "swap": "plug",
+    "fuel": "petrol",
     "tags": [
+     "ceramic",
      "raw_steel"
     ],
     "paintable": []
    },
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.2071
+     0.1136,
+     1.6585,
+     2.2587
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.2219
+     0.1346,
+     1.764,
+     2.2829
     ]
    },
    "outline": {
     "lo": [
-     -0.0568,
-     -0.09,
-     -0.0574
+     -0.0605,
+     -0.0715,
+     -0.0621
     ],
     "hi": [
-     0.0568,
-     0.0925,
-     0.0574
+     0.0605,
+     0.134,
+     0.0621
     ],
     "views": {
      "side": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
      },
      "front": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
      },
      "top": {
       "shape": [
-       12,
-       12
+       13,
+       13
       ],
-      "bits": "eNpjYAABNoYHbAxQAAAJUADt"
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
      }
     }
    },
-   "triangles": 1744
+   "triangles": 2736
   },
-  "glow3": {
+  "plug3": {
    "contract": {
-    "id": "glow3",
+    "id": "plug3",
     "group": "part",
-    "label": "Glow plug 4",
+    "label": "Spark plug 4",
     "pivot": [
-     -0.1966,
+     -0.2158,
      1.68,
-     2.0455
+     2.2708
     ],
     "pivotUE": [
-     204.55,
-     19.66,
+     227.08,
+     21.58,
      168.0
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.04,
+    "mass": 0.06,
     "grip": [
      0,
-     0.02,
+     0.04,
      0
     ],
     "bolts": [
      [
       0,
-      0.005,
+      0.007,
       0
      ]
     ],
@@ -2482,89 +2486,90 @@
     "under": [],
     "open": true,
     "addon": false,
-    "swap": "glow",
-    "fuel": "diesel",
+    "swap": "plug",
+    "fuel": "petrol",
     "tags": [
+     "ceramic",
      "raw_steel"
     ],
     "paintable": []
    },
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.0381
+     -0.2263,
+     1.6585,
+     2.2587
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.0529
+     -0.2053,
+     1.764,
+     2.2829
     ]
    },
    "outline": {
     "lo": [
-     -0.0568,
-     -0.09,
-     -0.0574
+     -0.0605,
+     -0.0715,
+     -0.0621
     ],
     "hi": [
-     0.0568,
-     0.0925,
-     0.0574
+     0.0605,
+     0.134,
+     0.0621
     ],
     "views": {
      "side": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
      },
      "front": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
      },
      "top": {
       "shape": [
-       12,
-       12
+       13,
+       13
       ],
-      "bits": "eNpjYAABNoYHbAxQAAAJUADt"
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
      }
     }
    },
-   "triangles": 1744
+   "triangles": 2736
   },
-  "glow4": {
+  "plug4": {
    "contract": {
-    "id": "glow4",
+    "id": "plug4",
     "group": "part",
-    "label": "Glow plug 5",
+    "label": "Spark plug 5",
     "pivot": [
-     -0.1966,
+     0.1241,
      1.68,
-     1.8766
+     1.9892
     ],
     "pivotUE": [
-     187.66,
-     19.66,
+     198.92,
+     -12.41,
      168.0
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.04,
+    "mass": 0.06,
     "grip": [
      0,
-     0.02,
+     0.04,
      0
     ],
     "bolts": [
      [
       0,
-      0.005,
+      0.007,
       0
      ]
     ],
@@ -2574,89 +2579,183 @@
     "under": [],
     "open": true,
     "addon": false,
-    "swap": "glow",
-    "fuel": "diesel",
+    "swap": "plug",
+    "fuel": "petrol",
     "tags": [
+     "ceramic",
      "raw_steel"
     ],
     "paintable": []
    },
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     1.8692
+     0.1136,
+     1.6585,
+     1.9771
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     1.884
+     0.1346,
+     1.764,
+     2.0013
     ]
    },
    "outline": {
     "lo": [
-     -0.0568,
-     -0.09,
-     -0.0574
+     -0.0605,
+     -0.0715,
+     -0.0621
     ],
     "hi": [
-     0.0568,
-     0.0925,
-     0.0574
+     0.0605,
+     0.134,
+     0.0621
     ],
     "views": {
      "side": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
      },
      "front": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
      },
      "top": {
       "shape": [
-       12,
-       12
+       13,
+       13
       ],
-      "bits": "eNpjYAABNoYHbAxQAAAJUADt"
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
      }
     }
    },
-   "triangles": 1744
+   "triangles": 2736
   },
-  "glow5": {
+  "plug5": {
    "contract": {
-    "id": "glow5",
+    "id": "plug5",
     "group": "part",
-    "label": "Glow plug 6",
+    "label": "Spark plug 6",
     "pivot": [
-     -0.1966,
+     -0.2158,
+     1.68,
+     1.9892
+    ],
+    "pivotUE": [
+     198.92,
+     21.58,
+     168.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 0.06,
+    "grip": [
+     0,
+     0.04,
+     0
+    ],
+    "bolts": [
+     [
+      0,
+      0.007,
+      0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "plug",
+    "fuel": "petrol",
+    "tags": [
+     "ceramic",
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.2263,
+     1.6585,
+     1.9771
+    ],
+    "max": [
+     -0.2053,
+     1.764,
+     2.0013
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.0605,
+     -0.0715,
+     -0.0621
+    ],
+    "hi": [
+     0.0605,
+     0.134,
+     0.0621
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       13,
+       22
+      ],
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
+     },
+     "front": {
+      "shape": [
+       13,
+       22
+      ],
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
+     },
+     "top": {
+      "shape": [
+       13,
+       13
+      ],
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
+     }
+    }
+   },
+   "triangles": 2736
+  },
+  "plug6": {
+   "contract": {
+    "id": "plug6",
+    "group": "part",
+    "label": "Spark plug 7",
+    "pivot": [
+     0.1241,
      1.68,
      1.7076
     ],
     "pivotUE": [
      170.76,
-     19.66,
+     -12.41,
      168.0
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.04,
+    "mass": 0.06,
     "grip": [
      0,
-     0.02,
+     0.04,
      0
     ],
     "bolts": [
      [
       0,
-      0.005,
+      0.007,
       0
      ]
     ],
@@ -2666,61 +2765,155 @@
     "under": [],
     "open": true,
     "addon": false,
-    "swap": "glow",
-    "fuel": "diesel",
+    "swap": "plug",
+    "fuel": "petrol",
     "tags": [
+     "ceramic",
      "raw_steel"
     ],
     "paintable": []
    },
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     1.7002
+     0.1136,
+     1.6585,
+     1.6955
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     1.715
+     0.1346,
+     1.764,
+     1.7197
     ]
    },
    "outline": {
     "lo": [
-     -0.0568,
-     -0.09,
-     -0.0574
+     -0.0605,
+     -0.0715,
+     -0.0621
     ],
     "hi": [
-     0.0568,
-     0.0925,
-     0.0574
+     0.0605,
+     0.134,
+     0.0621
     ],
     "views": {
      "side": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
      },
      "front": {
       "shape": [
-       12,
-       19
+       13,
+       22
       ],
-      "bits": "eNpjYIABFgb+HwxVDMgAABeUAYY="
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
      },
      "top": {
       "shape": [
-       12,
-       12
+       13,
+       13
       ],
-      "bits": "eNpjYAABNoYHbAxQAAAJUADt"
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
      }
     }
    },
-   "triangles": 1744
+   "triangles": 2736
+  },
+  "plug7": {
+   "contract": {
+    "id": "plug7",
+    "group": "part",
+    "label": "Spark plug 8",
+    "pivot": [
+     -0.2158,
+     1.68,
+     1.7076
+    ],
+    "pivotUE": [
+     170.76,
+     21.58,
+     168.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 0.06,
+    "grip": [
+     0,
+     0.04,
+     0
+    ],
+    "bolts": [
+     [
+      0,
+      0.007,
+      0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "plug",
+    "fuel": "petrol",
+    "tags": [
+     "ceramic",
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.2263,
+     1.6585,
+     1.6955
+    ],
+    "max": [
+     -0.2053,
+     1.764,
+     1.7197
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.0605,
+     -0.0715,
+     -0.0621
+    ],
+    "hi": [
+     0.0605,
+     0.134,
+     0.0621
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       13,
+       22
+      ],
+      "bits": "eNpjYIADxgYG+T8M/z8wJDCgAgBNYAPs"
+     },
+     "front": {
+      "shape": [
+       13,
+       22
+      ],
+      "bits": "eNpjYEAG9n8Y/n9gSGBABQBEBwOL"
+     },
+     "top": {
+      "shape": [
+       13,
+       13
+      ],
+      "bits": "eNpjYIAA5gYbhgMMMAAAERABgA=="
+     }
+    }
+   },
+   "triangles": 2736
   },
   "sumpPlug": {
    "contract": {
@@ -3380,24 +3573,24 @@
    },
    "triangles": 434
   },
-  "injection": {
+  "carburettor": {
    "contract": {
-    "id": "injection",
+    "id": "carburettor",
     "group": "part",
-    "label": "Injection pump",
+    "label": "Carburettor",
     "pivot": [
-     0.2823,
+     0.2703,
      1.2662,
      2.2975
     ],
     "pivotUE": [
      229.75,
-     -28.23,
+     -27.03,
      126.62
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 28,
+    "mass": 3,
     "grip": [
      0,
      0,
@@ -3405,19 +3598,19 @@
     ],
     "bolts": [
      [
-      -0.0938,
-      -0.0531,
-      -0.1837
+      -0.0585,
+      -0.0325,
+      -0.0875
      ],
      [
-      -0.0938,
-      -0.0531,
+      -0.0585,
+      -0.0325,
       0.0
      ],
      [
-      -0.0938,
-      -0.0531,
-      0.1837
+      -0.0585,
+      -0.0325,
+      0.0875
      ]
     ],
     "on": [
@@ -3426,9 +3619,10 @@
     "under": [],
     "open": true,
     "addon": false,
+    "fuel": "petrol",
     "tags": [
-     "brass",
-     "paint_engine"
+     "paint_engine",
+     "raw_steel"
     ],
     "paintable": [
      "paint_engine"
@@ -3436,52 +3630,52 @@
    },
    "bounds": {
     "min": [
-     0.178,
-     1.16,
-     2.035
+     0.2024,
+     1.1983,
+     2.1725
     ],
     "max": [
-     0.3865,
-     1.3725,
-     2.56
+     0.3382,
+     1.3419,
+     2.4345
     ]
    },
    "outline": {
     "lo": [
-     -0.1543,
-     -0.1562,
-     -0.3125
+     -0.1179,
+     -0.1179,
+     -0.175
     ],
     "hi": [
-     0.1542,
-     0.1563,
-     0.3125
+     0.1179,
+     0.1257,
+     0.187
     ],
     "views": {
      "side": {
       "shape": [
-       63,
-       32
+       37,
+       25
       ],
-      "bits": "eNpjYMAC7A8wMNQ/YGD8/wOMmf//AWP2//8wMET8Pww/QMO45MjRQ5F52AAA2GF8ag=="
+      "bits": "eNpdyTERwCAQBdFlKCiRgIU4QBpIQ8pJuJKC4ZMuTF65C5cyyYu0iSKoo0EzqtM2VRT1IsvyKA+aaH0jayRZ0oxvvQcPfwfIlyq+"
      },
      "front": {
       "shape": [
-       32,
-       32
+       25,
+       25
       ],
-      "bits": "eNpjYMAEzH8gmBEZ/wfhBwzs//+j4wdoGEMNg/0BBlwAAE+tJpY="
+      "bits": "eNptwqERwCAQAMH7QbykBEpJafnSKCkSxSUSkZ2FQ0AucpNWOptPuMLNLZcMq1vNyXcUP154sBVC"
      },
      "top": {
       "shape": [
-       32,
-       63
+       25,
+       37
       ],
-      "bits": "eNqdzLsRgCAQhOFlCAwpwTaMtDQojVIowdDAufUeJGaOm3wB/wF8XSFprqSYBznMSnZTnxuwJc+yZM801t0W6y44PFM4lrCXsEXOmYv97ef1fT4d044df/YA5/dsgQ=="
+      "bits": "eNpjYMAEEmwMDOz//zMw2P//wfj///8D/P///2Oo////BzOIJw/iARkfgGr+N9j/R1YEVPWBAaiqgQEPAABY6yvR"
      }
     }
    },
-   "triangles": 644
+   "triangles": 3440
   },
   "fuelPump": {
    "contract": {
@@ -3524,6 +3718,7 @@
     "under": [],
     "open": true,
     "addon": false,
+    "fuel": "petrol",
     "tags": [
      "paint_engine",
      "raw_steel"
@@ -3622,6 +3817,7 @@
     "under": [],
     "open": true,
     "addon": false,
+    "fuel": "petrol",
     "tags": [
      "paint_engine",
      "raw_steel"
@@ -8088,27 +8284,27 @@
     "group": "part",
     "label": "Air filter",
     "pivot": [
-     0.3123,
-     1.43,
+     0.3268,
+     1.2736,
      1.91
     ],
     "pivotUE": [
      191.0,
-     -31.23,
-     143.0
+     -32.68,
+     127.36
     ],
     "fixing": "hand",
     "drawn": "body",
-    "mass": 2.2,
+    "mass": 2.46,
     "grip": [
      0.0,
-     0.264,
+     0.2954,
      0.0
     ],
     "bolts": [
      [
       0.0,
-      0.264,
+      0.2954,
       0.0
      ]
     ],
@@ -8126,52 +8322,52 @@
    },
    "bounds": {
     "min": [
-     0.2074,
-     1.43,
-     1.8366
+     0.2094,
+     1.2736,
+     1.8277
     ],
     "max": [
-     0.3857,
-     1.713,
-     1.9834
+     0.409,
+     1.5888,
+     1.9923
     ]
    },
    "outline": {
     "lo": [
-     -0.1549,
+     -0.1674,
      -0.05,
-     -0.1234
+     -0.1323
     ],
     "hi": [
-     0.1234,
-     0.333,
-     0.1234
+     0.1322,
+     0.3652,
+     0.1323
     ],
     "views": {
      "side": {
       "shape": [
-       26,
-       39
+       27,
+       43
       ],
-      "bits": "eNpjYMAGmBsY/v//z8AIIphBBPv///8Y+P///8MgDyLsQUQ9iABKPgApO4Cp7ANI2QEGvAAAgSAwBw=="
+      "bits": "eNpjYMAJ+P///8fA+P///wcM9iAmO5B5gAFI/GCQB5INzEDiA0M9iMkPYjKCpYBK/4OVPkAoZWAGa60HqQcq/cOADwAA5f49vw=="
      },
      "front": {
       "shape": [
-       29,
-       39
+       31,
+       43
       ],
-      "bits": "eNp9yrENgDAQQ1FHKSgzQkZhNDJaRrkRrkyF+alBuHiSpS99rCyoCS2gTx32Utv0zWmnLjtkboGsEGSeZB7vbJDd+t8D12c2iA=="
+      "bits": "eNqFi7ERgDAMA5WjSMkIGSWjkdEYxWNQ5HisNHSgQvf2vaSPtMiq08hQhTsBQs24LTxgak88C/52Y6pcVrFKWJ2vOsqadt9W9ZsH7xhBqg=="
      },
      "top": {
       "shape": [
-       29,
-       26
+       31,
+       27
       ],
-      "bits": "eNpjYEAG9QwM8gcY2D8wMP5hYPgP5H9gsP/HIP+/gf3/B8b/fxjq/zPY/z+A4ABlmP8/ACkD6sEGACqEG2A="
+      "bits": "eNpti7ERgCAQwMJZUDoCozAaP5qjMAIlBWfE1jNlcoEvDc5OWlCDMsleyUkzTkdSqj270CiOw/tN2cF22f0HfzyUKiCb"
      }
     }
    },
-   "triangles": 1176
+   "triangles": 912
   },
   "intakeHose": {
    "contract": {
@@ -8179,18 +8375,18 @@
     "group": "part",
     "label": "Intake hose",
     "pivot": [
-     0.2129,
-     1.63,
+     0.2174,
+     1.4976,
      1.95
     ],
     "pivotUE": [
      195.0,
-     -21.29,
-     163.0
+     -21.74,
+     149.76
     ],
     "fixing": "screws",
     "drawn": "body",
-    "mass": 0.5,
+    "mass": 0.56,
     "grip": [
      0.0,
      0.0,
@@ -8198,13 +8394,13 @@
     ],
     "bolts": [
      [
-      -0.0154,
-      0.004,
+      -0.0168,
+      0.0035,
       -0.04
      ],
      [
-      0.0154,
-      0.064,
+      0.0168,
+      0.0707,
       0.04
      ]
     ],
@@ -8223,52 +8419,52 @@
    },
    "bounds": {
     "min": [
-     0.1713,
-     1.5719,
-     1.872
+     0.1716,
+     1.4328,
+     1.8689
     ],
     "max": [
-     0.264,
-     1.6881,
-     2.0187
+     0.2729,
+     1.5627,
+     2.0218
     ]
    },
    "outline": {
     "lo": [
-     -0.0916,
-     -0.1081,
-     -0.128
+     -0.0958,
+     -0.1148,
+     -0.1311
     ],
     "hi": [
-     0.1011,
-     0.1081,
-     0.1187
+     0.1055,
+     0.1151,
+     0.1218
     ],
     "views": {
      "side": {
       "shape": [
        26,
-       23
+       24
       ],
-      "bits": "eNpjYEABBgyMHxiYPzCwf2Dgf8AgD0P2B2CogaGegaGOgaGCAQMAAOhkDCk="
+      "bits": "eNpjYEAAxgYQYn8ARh8Y2H8wsP9hYP/HwPyfgfE/A8P/Awz1BxjsDzDIgxH/AQb2BgZUAAB5vg/i"
      },
      "front": {
       "shape": [
-       20,
-       23
+       21,
+       24
       ],
-      "bits": "eNpjYEABNQyM/xiY/zGw/2/g/88g/4/B/g8D8w8G5gcMzA2oKhkAIyMJyg=="
+      "bits": "eNpjYEABzB8Y2H8wsP9jYP9/AI4Y6g8wyB9g4G9gYGZAAwCrKwzA"
      },
      "top": {
       "shape": [
-       20,
+       21,
        26
       ],
-      "bits": "eNpjYEADdQwM9g8Y5P8wsP//wPj/D4P9fwb+/wcY+D8wMP5gYJBBV84AAIv+C8s="
+      "bits": "eNpjYEADdQwM9g8Y7P8w8P//wPj/H4P9/wb+/w8Y5H8wMP4DSjEwMDNgAADd7wzZ"
      }
     }
    },
-   "triangles": 928
+   "triangles": 864
   },
   "oilPump": {
    "contract": {
@@ -8276,53 +8472,53 @@
     "group": "part",
     "label": "Oil pump",
     "pivot": [
-     -0.355,
+     -0.3592,
      0.9556,
      2.2884
     ],
     "pivotUE": [
      228.84,
-     35.5,
+     35.92,
      95.56
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 4.5,
+    "mass": 5.04,
     "grip": [
-     -0.04,
+     -0.0448,
      0.0,
      0.0
     ],
     "bolts": [
      [
-      -0.041,
-      0.04,
+      -0.0454,
+      0.0448,
       0.0
      ],
      [
-      -0.041,
-      0.02,
-      0.0346
+      -0.0454,
+      0.0224,
+      0.0388
      ],
      [
-      -0.041,
-      -0.02,
-      0.0346
+      -0.0454,
+      -0.0224,
+      0.0388
      ],
      [
-      -0.041,
-      -0.04,
+      -0.0454,
+      -0.0448,
       0.0
      ],
      [
-      -0.041,
-      -0.02,
-      -0.0346
+      -0.0454,
+      -0.0224,
+      -0.0388
      ],
      [
-      -0.041,
-      0.02,
-      -0.0346
+      -0.0454,
+      0.0224,
+      -0.0388
      ]
     ],
     "on": [
@@ -8341,52 +8537,52 @@
    },
    "bounds": {
     "min": [
-     -0.4,
-     0.9006,
-     2.2334
+     -0.4086,
+     0.894,
+     2.2268
     ],
     "max": [
-     -0.3187,
-     1.1301,
-     2.3434
+     -0.3185,
+     1.1511,
+     2.35
     ]
    },
    "outline": {
     "lo": [
-     -0.095,
-     -0.105,
-     -0.105
+     -0.0994,
+     -0.1116,
+     -0.1116
     ],
     "hi": [
-     0.0863,
-     0.2245,
-     0.105
+     0.0907,
+     0.2455,
+     0.1116
     ],
     "views": {
      "side": {
       "shape": [
-       22,
-       34
+       23,
+       37
       ],
-      "bits": "eNpjYEAHCkBcD8T2DxgY5P8wMLD/Z2Bg/P//D8P///8Z5P//PwAROABRwf4BqgUrAABkJxGx"
+      "bits": "eNp1icEJwCAUxVI8eHSEjtLRdDRHcYQOII3fuw08CHlwxliZW17INng+uNRWdFJ1JDvckakjvi2p88sC5jcWoQ=="
      },
      "front": {
       "shape": [
-       19,
-       34
+       20,
+       37
       ],
-      "bits": "eNpjYMACGP8fYGCo/8DAYP+HgYH//38G5v//PzD8//8PKMB+gP8/QwFQEQsDVgAAouoP6Q=="
+      "bits": "eNpjYMAANj8YGJj/H2BgkP8H5P0H8tj//2dgsAcSjP///2Pg/9/wg6H+D+MD5v8P2EEaBBhwAADnuxQl"
      },
      "top": {
       "shape": [
-       19,
-       22
+       20,
+       23
       ],
-      "bits": "eNpjYEAG8n8Y6j8w/3/A/7/B/h/D/x8QJkMDAyoAAGgGDR8="
+      "bits": "eNpjYEAAYwOG/x8Y/z9g/v+A/f8B/v8N8v8Z7P8x1P9h+P+DgYcBDQAA5SYPQg=="
      }
     }
    },
-   "triangles": 1232
+   "triangles": 728
   },
   "reliefValve": {
    "contract": {
@@ -8407,13 +8603,13 @@
     "drawn": "body",
     "mass": 0.3,
     "grip": [
-     -0.025,
+     -0.028,
      0.0,
      0.0
     ],
     "bolts": [
      [
-      -0.025,
+      -0.028,
       0.0,
       0.0
      ]
@@ -8432,26 +8628,26 @@
    },
    "bounds": {
     "min": [
-     -0.368,
-     1.148,
-     1.91
+     -0.3721,
+     1.1489,
+     1.9141
     ],
     "max": [
-     -0.178,
-     1.192,
-     1.954
+     -0.316,
+     1.1903,
+     1.9499
     ]
    },
    "outline": {
     "lo": [
-     -0.092,
-     -0.0716,
-     -0.072
+     -0.0961,
+     -0.0707,
+     -0.0679
     ],
     "hi": [
-     0.198,
-     0.0724,
-     0.072
+     0.06,
+     0.0707,
+     0.0679
     ],
     "views": {
      "side": {
@@ -8459,25 +8655,25 @@
        15,
        15
       ],
-      "bits": "eNpjYICAGsYfzB/YH/AfkG9ggAMATAEEvg=="
+      "bits": "eNpjYIAAC4YPjB+YD7A3MCABADjZA2Q="
      },
      "front": {
       "shape": [
-       30,
+       17,
        15
       ],
-      "bits": "eNpjYICBH4wfmB+wN/AzyDHYMNQw/mD+wP6A/4B8gz1DHcMfCJf9AFw1AwCChA3N"
+      "bits": "eNpjYICBH4wfmB+wN/AzyDEgAQBDHAOB"
      },
      "top": {
       "shape": [
-       30,
+       17,
        15
       ],
-      "bits": "eNpjYICBD4wPmA+wN/AzyDHYMNQw/mD+wP6A/4B8gz1DHcMfCJf9AFw1AwB43A2V"
+      "bits": "eNpjYIACxg/MD9gPsDfwM8gxIAEAP3kDUA=="
      }
     }
    },
-   "triangles": 848
+   "triangles": 168
   },
   "tankGauze": {
    "contract": {
@@ -8550,25 +8746,25 @@
        17,
        22
       ],
-      "bits": "eNpjYEAG/H8Y7D8w/z/A/x/CZGBuQJFnAAC/ewfI"
+      "bits": "eNpjYEAAPgb+Pwz2H5j/H+D/z2APYjL8b2BAAQDVRQkC"
      },
      "front": {
       "shape": [
        19,
        22
       ],
-      "bits": "eNpjYIAD9n8M8n8Y6j8w/z/A/x/CZPzfwMDGgAEAQa8KcA=="
+      "bits": "eNpjYIAD9n8M8n8Y6j8w/z/A/5/BHsRk/N/AwMaAAQBFLwqQ"
      },
      "top": {
       "shape": [
        19,
        17
       ],
-      "bits": "eNpjYIACDgZ7BvkD/A/YPzD/YPzBUMFgw4ACAIBfBbU="
+      "bits": "eNpjYIACCQZ7BvkD/A/4PzD/YPzBUMFgw4ACAIMfBc0="
      }
     }
    },
-   "triangles": 612
+   "triangles": 408
   },
   "fuelLine": {
    "contract": {
@@ -8587,7 +8783,7 @@
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.9,
+    "mass": 1.01,
     "grip": [
      0.0,
      0.0,
@@ -8667,596 +8863,38 @@
    },
    "triangles": 1192
   },
-  "injector0": {
-   "contract": {
-    "id": "injector0",
-    "group": "part",
-    "label": "Injector 1",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.5824
-    ],
-    "pivotUE": [
-     258.24,
-     10.62,
-     168.0
-    ],
-    "fixing": "bolts",
-    "drawn": "body",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "addon": false,
-    "swap": "injector",
-    "fuel": "diesel",
-    "tags": [
-     "brass",
-     "raw_steel"
-    ],
-    "paintable": []
-   },
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.5704
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.5944
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.0639,
-     -0.085,
-     -0.062
-    ],
-    "hi": [
-     0.09,
-     0.112,
-     0.062
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       13,
-       21
-      ],
-      "bits": "eNpjYIADPgbm/wzyPxj+H2BAAQBFjQPn"
-     },
-     "front": {
-      "shape": [
-       16,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AIMDAeICBjwEFAABuEAS4"
-     },
-     "top": {
-      "shape": [
-       16,
-       13
-      ],
-      "bits": "eNpjYIAA9gYbxgdsDAaMDVABBgAgDwJc"
-     }
-    }
-   },
-   "triangles": 324
-  },
-  "injector1": {
-   "contract": {
-    "id": "injector1",
-    "group": "part",
-    "label": "Injector 2",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.4134
-    ],
-    "pivotUE": [
-     241.34,
-     10.62,
-     168.0
-    ],
-    "fixing": "bolts",
-    "drawn": "body",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "addon": false,
-    "swap": "injector",
-    "fuel": "diesel",
-    "tags": [
-     "brass",
-     "raw_steel"
-    ],
-    "paintable": []
-   },
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.4014
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.4254
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.0639,
-     -0.085,
-     -0.062
-    ],
-    "hi": [
-     0.09,
-     0.112,
-     0.062
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       13,
-       21
-      ],
-      "bits": "eNpjYIADPgbm/wzyPxj+H2BAAQBFjQPn"
-     },
-     "front": {
-      "shape": [
-       16,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AIMDAeICBjwEFAABuEAS4"
-     },
-     "top": {
-      "shape": [
-       16,
-       13
-      ],
-      "bits": "eNpjYIAA9gYbxgdsDAaMDVABBgAgDwJc"
-     }
-    }
-   },
-   "triangles": 324
-  },
-  "injector2": {
-   "contract": {
-    "id": "injector2",
-    "group": "part",
-    "label": "Injector 3",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.2445
-    ],
-    "pivotUE": [
-     224.45,
-     10.62,
-     168.0
-    ],
-    "fixing": "bolts",
-    "drawn": "body",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "addon": false,
-    "swap": "injector",
-    "fuel": "diesel",
-    "tags": [
-     "brass",
-     "raw_steel"
-    ],
-    "paintable": []
-   },
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.2325
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.2565
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.0639,
-     -0.085,
-     -0.062
-    ],
-    "hi": [
-     0.09,
-     0.112,
-     0.062
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       13,
-       21
-      ],
-      "bits": "eNpjYIADPgbm/wzyPxj+H2BAAQBFjQPn"
-     },
-     "front": {
-      "shape": [
-       16,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AIMDAeICBjwEFAABuEAS4"
-     },
-     "top": {
-      "shape": [
-       16,
-       13
-      ],
-      "bits": "eNpjYIAA9gYbxgdsDAaMDVABBgAgDwJc"
-     }
-    }
-   },
-   "triangles": 324
-  },
-  "injector3": {
-   "contract": {
-    "id": "injector3",
-    "group": "part",
-    "label": "Injector 4",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.0755
-    ],
-    "pivotUE": [
-     207.55,
-     10.62,
-     168.0
-    ],
-    "fixing": "bolts",
-    "drawn": "body",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "addon": false,
-    "swap": "injector",
-    "fuel": "diesel",
-    "tags": [
-     "brass",
-     "raw_steel"
-    ],
-    "paintable": []
-   },
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.0635
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.0875
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.0639,
-     -0.085,
-     -0.062
-    ],
-    "hi": [
-     0.09,
-     0.112,
-     0.062
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       13,
-       21
-      ],
-      "bits": "eNpjYIADPgbm/wzyPxj+H2BAAQBFjQPn"
-     },
-     "front": {
-      "shape": [
-       16,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AIMDAeICBjwEFAABuEAS4"
-     },
-     "top": {
-      "shape": [
-       16,
-       13
-      ],
-      "bits": "eNpjYIAA9gYbxgdsDAaMDVABBgAgDwJc"
-     }
-    }
-   },
-   "triangles": 324
-  },
-  "injector4": {
-   "contract": {
-    "id": "injector4",
-    "group": "part",
-    "label": "Injector 5",
-    "pivot": [
-     -0.1062,
-     1.68,
-     1.9066
-    ],
-    "pivotUE": [
-     190.66,
-     10.62,
-     168.0
-    ],
-    "fixing": "bolts",
-    "drawn": "body",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "addon": false,
-    "swap": "injector",
-    "fuel": "diesel",
-    "tags": [
-     "brass",
-     "raw_steel"
-    ],
-    "paintable": []
-   },
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     1.8946
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     1.9186
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.0639,
-     -0.085,
-     -0.062
-    ],
-    "hi": [
-     0.09,
-     0.112,
-     0.062
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       13,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AgAIARD0D2Q=="
-     },
-     "front": {
-      "shape": [
-       16,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AIMDAeICBjwEFAABuEAS4"
-     },
-     "top": {
-      "shape": [
-       16,
-       13
-      ],
-      "bits": "eNpjYIAA5gYZhgdsDAaMDVABBgAduAI3"
-     }
-    }
-   },
-   "triangles": 324
-  },
-  "injector5": {
-   "contract": {
-    "id": "injector5",
-    "group": "part",
-    "label": "Injector 6",
-    "pivot": [
-     -0.1062,
-     1.68,
-     1.7376
-    ],
-    "pivotUE": [
-     173.76,
-     10.62,
-     168.0
-    ],
-    "fixing": "bolts",
-    "drawn": "body",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "addon": false,
-    "swap": "injector",
-    "fuel": "diesel",
-    "tags": [
-     "brass",
-     "raw_steel"
-    ],
-    "paintable": []
-   },
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     1.7256
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     1.7496
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.0639,
-     -0.085,
-     -0.062
-    ],
-    "hi": [
-     0.09,
-     0.112,
-     0.062
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       13,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AgAIARD0D2Q=="
-     },
-     "front": {
-      "shape": [
-       16,
-       21
-      ],
-      "bits": "eNpjYEACzP8Z5H8w/D/AIMDAeICBjwEFAABuEAS4"
-     },
-     "top": {
-      "shape": [
-       16,
-       13
-      ],
-      "bits": "eNpjYIAA5gYZhgdsDAaMDVABBgAduAI3"
-     }
-    }
-   },
-   "triangles": 324
-  },
   "thermostat": {
    "contract": {
     "id": "thermostat",
     "group": "part",
     "label": "Thermostat",
     "pivot": [
-     0.0309,
+     0.0346,
      1.68,
-     2.715
+     2.706
     ],
     "pivotUE": [
-     271.5,
-     -3.09,
+     270.6,
+     -3.46,
      168.0
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 0.9,
+    "mass": 1.01,
     "grip": [
      0.0,
-     0.05,
+     0.056,
      0.02
     ],
     "bolts": [
      [
-      -0.033,
-      0.008,
+      -0.037,
+      0.0084,
       0.0
      ],
      [
-      0.033,
-      0.008,
+      0.037,
+      0.0084,
       0.0
      ]
     ],
@@ -9276,52 +8914,52 @@
    },
    "bounds": {
     "min": [
-     -0.0111,
+     -0.0124,
      1.67,
-     2.673
+     2.659
     ],
     "max": [
-     0.0729,
-     1.7681,
+     0.0817,
+     1.7787,
      2.7901
     ]
    },
    "outline": {
     "lo": [
-     -0.092,
+     -0.097,
      -0.06,
-     -0.092
+     -0.097
     ],
     "hi": [
-     0.092,
-     0.1381,
-     0.1251
+     0.0971,
+     0.1487,
+     0.1341
     ],
     "views": {
      "side": {
       "shape": [
-       23,
-       21
+       24,
+       22
       ],
-      "bits": "eNpjYICDBAZmBgZ5BoZ/DOx/GOwfMP5v4P/DUP+AGSj0g4H9AIMdAzoAADpICaw="
+      "bits": "eNpjYIADNgYGCQaGGgbGfwzsfxjkfzDUf2D8f4D9P4P8H4bkDwz8BxjsGRj+MDB/YEABALDlDVQ="
      },
      "front": {
       "shape": [
-       19,
-       21
+       20,
+       22
       ],
-      "bits": "eNpjYEACzA0M8gwM/w+w/2Ow/8D4v4H/B0MNSBAFAADNjQgc"
+      "bits": "eNpjYIADNgYGGQaGGgbG/wfY/zPI/2Go/wBi/mOQZ2AoYEAFAANrCUM="
      },
      "top": {
       "shape": [
-       19,
-       23
+       20,
+       24
       ],
-      "bits": "eNpjYEABdQyM/xiY/x9g/98g/59B/h+D/R8G+wYGGwY0AAALrgk3"
+      "bits": "eNpjYEACDgzMPxjY/zCw/38ARPxgEoKY/zAwfmBAAwDcAQ+b"
      }
     }
    },
-   "triangles": 752
+   "triangles": 600
   },
   "waterPump": {
    "contract": {
@@ -9340,7 +8978,7 @@
     ],
     "fixing": "bolts",
     "drawn": "body",
-    "mass": 3.5,
+    "mass": 3.92,
     "grip": [
      0,
      0.0,
@@ -9348,23 +8986,23 @@
     ],
     "bolts": [
      [
-      0.0438,
-      0.0438,
+      0.0491,
+      0.0491,
       0.004
      ],
      [
-      -0.0438,
-      0.0438,
+      -0.0491,
+      0.0491,
       0.004
      ],
      [
-      -0.0438,
-      -0.0438,
+      -0.0491,
+      -0.0491,
       0.004
      ],
      [
-      0.0438,
-      -0.0438,
+      0.0491,
+      -0.0491,
       0.004
      ]
     ],
@@ -9387,52 +9025,52 @@
    },
    "bounds": {
     "min": [
-     -0.075,
-     1.285,
-     2.726
+     -0.084,
+     1.276,
+     2.7236
     ],
     "max": [
-     0.1139,
-     1.435,
+     0.1276,
+     1.444,
      2.825
     ]
    },
    "outline": {
     "lo": [
-     -0.125,
-     -0.125,
-     -0.11
+     -0.134,
+     -0.134,
+     -0.1124
     ],
     "hi": [
-     0.1639,
-     0.125,
+     0.1776,
+     0.134,
      0.089
     ],
     "views": {
      "side": {
       "shape": [
        21,
-       26
+       28
       ],
-      "bits": "eNpjYEAFjB8YGGoYGOQZGPj//2D+/4/h//8G+/8PGOoZGP7/YLD/x4ANAADmhQ3i"
+      "bits": "eNpjYEAHdQwM7A8g1P8/DPX/D0Ap5v8/GOz/N0ApDG0MAGuZEdQ="
      },
      "front": {
       "shape": [
-       30,
-       26
+       32,
+       28
       ],
-      "bits": "eNptyaERwCAQBdFFgaOEKyWNZYaUhqSMlIBE3PCDC4LndhZ2Ca4Xc7KeqB7kFGGqWeOPddCgODaJjdDhBuPoA9ojG10="
+      "bits": "eNpjYEAH7H8YGP8/YLD/z8D8/wdD/f8D7P//4KIaQEqAKtmBGup/MLA/YGCoA5pwgIGhBmjSAQZMAABgWCMX"
      },
      "top": {
       "shape": [
-       30,
+       32,
        21
       ],
-      "bits": "eNpjYIADfgaGCgbmGwxyBxi+MbB/YLBvYPzDwP+AoZ6B+QeDPFhwA+PfBojIAwZ5BoYfDOgAAI6QD8U="
+      "bits": "eNpjYEAGFQzMfxjkHzD8Z2D/wWB/gPEfA/8HhvoGFEH+fwz1H5h/MMgzMPxgYD/AYMfA+ADFEAYAXFkT4A=="
      }
     }
    },
-   "triangles": 864
+   "triangles": 696
   },
   "fanBelt": {
    "contract": {
@@ -9440,27 +9078,27 @@
     "group": "part",
     "label": "Fan belt",
     "pivot": [
-     -0.1053,
+     -0.1043,
      1.2075,
      2.815
     ],
     "pivotUE": [
      281.5,
-     10.53,
+     10.43,
      120.75
     ],
     "fixing": "hand",
     "drawn": "body",
-    "mass": 0.25,
+    "mass": 0.28,
     "grip": [
-     0.1653,
+     0.1715,
      0.1525,
      0.0
     ],
     "bolts": [
      [
-      0.1053,
-      0.2125,
+      0.1043,
+      0.2197,
       0.0
      ]
     ],
@@ -9479,48 +9117,48 @@
    },
    "bounds": {
     "min": [
-     -0.3181,
-     0.8754,
-     2.8085
+     -0.3239,
+     0.8654,
+     2.8077
     ],
     "max": [
-     0.068,
-     1.428,
-     2.8215
+     0.0762,
+     1.4362,
+     2.8223
     ]
    },
    "outline": {
     "lo": [
-     -0.2628,
-     -0.3821,
-     -0.0565
+     -0.2696,
+     -0.3921,
+     -0.0573
     ],
     "hi": [
-     0.2233,
-     0.2705,
-     0.0565
+     0.2305,
+     0.2787,
+     0.0573
     ],
     "views": {
      "side": {
       "shape": [
        12,
-       66
+       68
       ],
-      "bits": "eNpjYCAA+P+DwQ9mCP2PAUL/b2AgFgAAge0Vdg=="
+      "bits": "eNpjYCAa1P8HgwfsEPof8ToZAN/sDlk="
      },
      "front": {
       "shape": [
-       50,
-       66
+       51,
+       68
       ],
-      "bits": "eNqVzr0NgzAUBOCzLJnGUlK6Ciu4TBEpq3iElCkZjVHc0VJSRDjv5xbgSehD5h1n4MrEg25u6J0WmihWWmk2d4RFX3ag0UITtaRaqSa1N8rz1aVGC01Ukm7Fy8zeKsnJ79u8XZLWLsm7f1h9EZULmQvBrydJ/qGgM/nwhSWe7H6Pn/gBpjEOPPXwNuxMZj5xff750CgM"
+      "bits": "eNqVkbENwjAURM8yshuLtBSIMEJKCgSM4hEoKSi8CauYTTKCS4pI5tv3oU+k6J1O59wlAdZdV+XwJO07U5RAnhEZgGMgq/GB7bwAU6NPNMwMnJp4iE7Cg9w7BrrRAggMAFI3gobv1RGmNLrWTWPo9DDcNvH5UuehBieZxI1S9zM2NPa4UWRNBE38DYc7RbSpcyuHmEDRI762AbJirHXhW4qqL66pddaPeVzzB76p6iTw"
      },
      "top": {
       "shape": [
-       50,
+       51,
        12
       ],
-      "bits": "eNpjYICAB3zkIgYYAADKrxKL"
+      "bits": "eNpjYICABDYKENQMBgBGAAhZ"
      }
     }
    },
@@ -9532,18 +9170,18 @@
     "group": "part",
     "label": "Top hose",
     "pivot": [
-     0.0309,
-     1.746,
+     0.0346,
+     1.7466,
      2.868
     ],
     "pivotUE": [
      286.8,
-     -3.09,
-     174.6
+     -3.46,
+     174.66
     ],
     "fixing": "screws",
     "drawn": "body",
-    "mass": 0.6,
+    "mass": 0.67,
     "grip": [
      0.0,
      0.0,
@@ -9552,12 +9190,12 @@
     "bolts": [
      [
       0.0,
-      0.03,
+      0.04,
       -0.058
      ],
      [
       0.0,
-      0.03,
+      0.0253,
       0.07
      ]
     ],
@@ -9576,52 +9214,52 @@
    },
    "bounds": {
     "min": [
-     -0.0031,
-     1.7219,
-     2.778
+     -0.002,
+     1.7125,
+     2.7774
     ],
     "max": [
-     0.0554,
-     1.7701,
-     2.956
+     0.0618,
+     1.7806,
+     2.9567
     ]
    },
    "outline": {
     "lo": [
-     -0.084,
-     -0.0741,
-     -0.14
+     -0.0866,
+     -0.0841,
+     -0.1406
     ],
     "hi": [
-     0.0745,
-     0.0741,
-     0.138
+     0.0772,
+     0.084,
+     0.1387
     ],
     "views": {
      "side": {
       "shape": [
        29,
-       16
+       18
       ],
-      "bits": "eNpjYIAB9gPsB/iBkB0rhMgwIAEAqEsOHw=="
+      "bits": "eNpjYIABAYY/DPYM/AeYP8AZjD8Y6hjkG9gfoDJQAQDWlA18"
      },
      "front": {
       "shape": [
        17,
-       16
+       18
       ],
-      "bits": "eNpjYIAARgZmBvYD/EDIDoQMSAAAQ+oD+A=="
+      "bits": "eNpjYIACxgMMBQz1DPIH2D8w/gEy+BsYkAAAdeUFkg=="
      },
      "top": {
       "shape": [
        17,
        29
       ],
-      "bits": "eNpjYEABEgwHGA6wMcj//8Hw//8B9v//GOz/f2D8/7+BASsAALC0DSQ="
+      "bits": "eNpjYEABEgwHGA6wMcj//8H4//8B/v//GOr/fwAyG/j//2HABADjBg93"
      }
     }
    },
-   "triangles": 1832
+   "triangles": 864
   },
   "hoseBottom": {
    "contract": {
@@ -9629,18 +9267,18 @@
     "group": "part",
     "label": "Bottom hose",
     "pivot": [
-     0.32,
-     1.0644,
+     0.3056,
+     1.0628,
      2.886
     ],
     "pivotUE": [
      288.6,
-     -32.0,
-     106.44
+     -30.56,
+     106.28
     ],
     "fixing": "screws",
     "drawn": "body",
-    "mass": 0.7,
+    "mass": 0.78,
     "grip": [
      0.0,
      0.0,
@@ -9648,13 +9286,13 @@
     ],
     "bolts": [
      [
-      -0.197,
-      0.2706,
+      -0.1696,
+      0.2683,
       -0.14
      ],
      [
       0.0,
-      0.0456,
+      0.0595,
       0.045
      ]
     ],
@@ -9673,25 +9311,25 @@
    },
    "bounds": {
     "min": [
-     0.0866,
-     1.033,
-     2.7209
+     0.0983,
+     1.0284,
+     2.7182
     ],
     "max": [
-     0.3539,
-     1.3353,
+     0.3396,
+     1.3311,
      2.956
     ]
    },
    "outline": {
     "lo": [
-     -0.2834,
-     -0.0814,
-     -0.2151
+     -0.2573,
+     -0.0844,
+     -0.2178
     ],
     "hi": [
-     0.0839,
-     0.3209,
+     0.084,
+     0.3183,
      0.12
     ],
     "views": {
@@ -9700,25 +9338,1331 @@
        35,
        41
       ],
-      "bits": "eNpjYMAGHICY/f///wz8QOIAiPUARHxgBhGMHxgYEhh+gNT9ARF2IEIeRPA3gPQdABLMD4AESCFUTR2IsAerAUmzg6SZ0aQR5hAAAMzfH94="
+      "bits": "eNpjYMAF2P///8/ADyQOgFgPQMQHZhDB+AdIMPxhYDBgqAEptAMR8iCC/wBI3wMgwfwBSDD+AAn+ARF1IMK+AaQGJM0OkmEGy/wDy4CNaIAZQQAAAEmJI/w="
      },
      "front": {
       "shape": [
-       38,
+       35,
        41
       ],
-      "bits": "eNqFzbENgDAMBMAPKVIyQlZgAlgMKRnNo6SjTUmBePwgOiRcXOH8O8D3DCKJ0ZzcMIEd3AQfGgppWHh6IHaPVpWUT80JXf1drGIW+b5Z34xqCIeWFEUv2d5/o+F3LsqiIvU="
+      "bits": "eNp9zLENwCAMRFEjpKRkBEZhM8hoSFmEESgpolz8MwAuniz7bLNNnZC6k4fTptWgaU1a8HfDitQtSx69lx+Rj+TD5P6BCgUy67T4zia+DAXtIgOHbesDkkYh1w=="
      },
      "top": {
       "shape": [
-       38,
+       35,
        35
       ],
-      "bits": "eNpjYEAHAkDM38DAwPgByLADYvYHQOIPEMsDRdl/ABn1ICUg6f8gaRiDH6TuHzJD/gDQmD9wRgKQcYaBgfk/UN7+D4gBNNAeqJ35H9QqnAAAMn8ZrQ=="
+      "bits": "eNpjYMAG+A8wMDD+ADLsgZj9A5D4B8TyDQwMzCDReiCDH8hg/A9kyINE/kNFsDFmABn/gQb+/wFigEQeABl/oGqYGHAAADChHJs="
      }
     }
    },
-   "triangles": 1430
+   "triangles": 1368
+  },
+  "distributor": {
+   "contract": {
+    "id": "distributor",
+    "group": "part",
+    "label": "Distributor",
+    "pivot": [
+     0.2791,
+     1.48,
+     2.2884
+    ],
+    "pivotUE": [
+     228.84,
+     -27.91,
+     148.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 1.6,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.045,
+      -0.03,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "fuel": "petrol",
+    "tags": [
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.2241,
+     1.43,
+     2.2584
+    ],
+    "max": [
+     0.3091,
+     1.53,
+     2.3184
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.105,
+     -0.1,
+     -0.08
+    ],
+    "hi": [
+     0.08,
+     0.1,
+     0.08
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       17,
+       21
+      ],
+      "bits": "eNpjYEAG8g32fxj/P+D/z1D/g4H/AAMaAACpbAcP"
+     },
+     "front": {
+      "shape": [
+       19,
+       21
+      ],
+      "bits": "eNpjYEACjAwMHAwM7g/4/zPU/2D+f0D+H8P/DwzyDchqGADPuAkj"
+     },
+     "top": {
+      "shape": [
+       19,
+       17
+      ],
+      "bits": "eNpjYIADOQZ+BvYG9gfMHxh/MPxhqAMKIAEAZ2EFIA=="
+     }
+    }
+   },
+   "triangles": 204
+  },
+  "condenser": {
+   "contract": {
+    "id": "condenser",
+    "group": "part",
+    "label": "Condenser",
+    "pivot": [
+     0.2791,
+     1.48,
+     2.3284
+    ],
+    "pivotUE": [
+     232.84,
+     -27.91,
+     148.0
+    ],
+    "fixing": "screws",
+    "drawn": "body",
+    "mass": 0.06,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.013,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "fuel": "petrol",
+    "tags": [
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.2704,
+     1.46,
+     2.3124
+    ],
+    "max": [
+     0.2879,
+     1.492,
+     2.3374
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.0587,
+     -0.07,
+     -0.066
+    ],
+    "hi": [
+     0.0588,
+     0.062,
+     0.059
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       13,
+       14
+      ],
+      "bits": "eNpjYAADJgY5hgrGBwwwAAAQRgF6"
+     },
+     "front": {
+      "shape": [
+       13,
+       14
+      ],
+      "bits": "eNpjYAAD9gY5hgoGBAAAD0sBHg=="
+     },
+     "top": {
+      "shape": [
+       13,
+       13
+      ],
+      "bits": "eNpjYAADBfYGGwYEAAALqADk"
+     }
+    }
+   },
+   "triangles": 68
+  },
+  "points": {
+   "contract": {
+    "id": "points",
+    "group": "part",
+    "label": "Contact points",
+    "pivot": [
+     0.2791,
+     1.536,
+     2.2884
+    ],
+    "pivotUE": [
+     228.84,
+     -27.91,
+     153.6
+    ],
+    "fixing": "screws",
+    "drawn": "body",
+    "mass": 0.03,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.012,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [
+     "distCap",
+     "rotor"
+    ],
+    "open": true,
+    "addon": false,
+    "fuel": "petrol",
+    "tags": [
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.2591,
+     1.531,
+     2.2824
+    ],
+    "max": [
+     0.2936,
+     1.542,
+     2.2944
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.07,
+     -0.055,
+     -0.056
+    ],
+    "hi": [
+     0.0645,
+     0.056,
+     0.056
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       12,
+       12
+      ],
+      "bits": "eNpjYAABFoYEFgYoAAAEJgBp"
+     },
+     "front": {
+      "shape": [
+       14,
+       12
+      ],
+      "bits": "eNpjYIAABxaGBDYomwEAB3sAqw=="
+     },
+     "top": {
+      "shape": [
+       14,
+       12
+      ],
+      "bits": "eNpjYICAB3wgBAUAFVsB3Q=="
+     }
+    }
+   },
+   "triangles": 44
+  },
+  "rotor": {
+   "contract": {
+    "id": "rotor",
+    "group": "part",
+    "label": "Rotor arm",
+    "pivot": [
+     0.2791,
+     1.56,
+     2.2884
+    ],
+    "pivotUE": [
+     228.84,
+     -27.91,
+     156.0
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.02,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [
+     "distCap"
+    ],
+    "open": true,
+    "addon": false,
+    "fuel": "petrol",
+    "tags": [
+     "brass",
+     "ceramic"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.2713,
+     1.544,
+     2.2804
+    ],
+    "max": [
+     0.3031,
+     1.5652,
+     2.2964
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.0578,
+     -0.066,
+     -0.058
+    ],
+    "hi": [
+     0.074,
+     0.0552,
+     0.058
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       13,
+       13
+      ],
+      "bits": "eNpjYACDD+wNNgwIAAAX2AG0"
+     },
+     "front": {
+      "shape": [
+       14,
+       13
+      ],
+      "bits": "eNpjYIAA9gYbhgRmBhgAAA7KASc="
+     },
+     "top": {
+      "shape": [
+       14,
+       13
+      ],
+      "bits": "eNpjYIAAdgYJhgNsDDAAAAo0AOY="
+     }
+    }
+   },
+   "triangles": 80
+  },
+  "distCap": {
+   "contract": {
+    "id": "distCap",
+    "group": "part",
+    "label": "Distributor cap",
+    "pivot": [
+     0.2791,
+     1.57,
+     2.2884
+    ],
+    "pivotUE": [
+     228.84,
+     -27.91,
+     157.0
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.18,
+    "grip": [
+     0.0,
+     0.016,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.042,
+      -0.04,
+      0.0
+     ],
+     [
+      -0.042,
+      -0.04,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "fuel": "petrol",
+    "tags": [
+     "ceramic",
+     "raw_steel"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.2341,
+     1.496,
+     2.2474
+    ],
+    "max": [
+     0.3241,
+     1.6,
+     2.3294
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.095,
+     -0.124,
+     -0.091
+    ],
+    "hi": [
+     0.095,
+     0.08,
+     0.091
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       19,
+       21
+      ],
+      "bits": "eNpjYIADDgaGegbmHwzyBxj+M9T/YLBvYPzDwP+AoYABBQAAydMH8w=="
+     },
+     "front": {
+      "shape": [
+       20,
+       21
+      ],
+      "bits": "eNpjYICDPwzsfxiYfzDIH2D4z8D+g8H+AOMfBv4HQEF7BlQAACTbCgU="
+     },
+     "top": {
+      "shape": [
+       20,
+       19
+      ],
+      "bits": "eNpjYIABFgbmB4z/GOwPsP9h/N8g/4H5D0N9A/MDBgEGZAAA8JcJaQ=="
+     }
+    }
+   },
+   "triangles": 680
+  },
+  "coil": {
+   "contract": {
+    "id": "coil",
+    "group": "part",
+    "label": "Ignition coil",
+    "pivot": [
+     -0.36,
+     1.62,
+     1.866
+    ],
+    "pivotUE": [
+     186.6,
+     36.0,
+     162.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 1.2,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.045,
+      -0.022,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "fuel": "petrol",
+    "tags": [
+     "black_metal",
+     "brass",
+     "ceramic",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.391,
+     1.56,
+     1.835
+    ],
+    "max": [
+     0.3047,
+     1.697,
+     2.3068
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.081,
+     -0.11,
+     -0.081
+    ],
+    "hi": [
+     0.7147,
+     0.127,
+     0.4908
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       58,
+       25
+      ],
+      "bits": "eNpjYEAF9n8Y5P838P8/wP7/AfP/D4z/HzBYMDAYMDBIMDDwMDCwMTAwMzAwNjAwHGBgSIBJsDAwMAFFGVBFcSonWqIALMHBgAEAZXsURw=="
+     },
+     "front": {
+      "shape": [
+       81,
+       25
+      ],
+      "bits": "eNq1zLENglAYReHv+YhSkEhppY7AACSswhiWb7Q3CiMwAMkvjYXR2HnKe04u70ybW5Rz1FMsOdYUiwcjVzqOZFKhMjNw+RR3eloaDvu6/5Yf+R9FkepLfOEJMvYaWw=="
+     },
+     "top": {
+      "shape": [
+       81,
+       58
+      ],
+      "bits": "eNpjYCAMGH9A6DoIJX8ATLFDRBn/QUTrIaL8BmCK+RhE9GMDhIaIMvBADYSKJhAhysyAIiqBKnqACFE2VFEDFFFG7KKozuYjQZSHGNECikUNaGQCdlHiAABddRjo"
+     }
+    }
+   },
+   "triangles": 964
+  },
+  "lead0": {
+   "contract": {
+    "id": "lead0",
+    "group": "part",
+    "label": "Plug lead 1",
+    "pivot": [
+     0.2136,
+     1.739,
+     2.4204
+    ],
+    "pivotUE": [
+     242.04,
+     -21.36,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug0"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.1141,
+     1.5824,
+     2.2752
+    ],
+    "max": [
+     0.3132,
+     1.8015,
+     2.5657
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1495,
+     -0.2066,
+     -0.1952
+    ],
+    "hi": [
+     0.1496,
+     0.1125,
+     0.1953
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       40,
+       33
+      ],
+      "bits": "eNpjYEADAkBsB8TSDUDiARBbADEfEDMjC/CABICY8QCQKABiCSBmg6kCCRoAsQy6YAJUJVw7UIIfKMG+AMj/ALUdEwAApQ0LYg=="
+     },
+     "front": {
+      "shape": [
+       31,
+       33
+      ],
+      "bits": "eNpjYMAALEBsD8TyDUDiABA/AOIEKC6AYgMotoDiAiT8AYqB+niBmP0AA24AAJL8Crc="
+     },
+     "top": {
+      "shape": [
+       31,
+       40
+      ],
+      "bits": "eNpjYMAOHICY8QGQYD4AJNhBQnIgwgJEfABJgsUbgAQ/SMgGRFSACLgmfnya+BgIAgAacQmL"
+     }
+    }
+   },
+   "triangles": 744
+  },
+  "lead1": {
+   "contract": {
+    "id": "lead1",
+    "group": "part",
+    "label": "Plug lead 2",
+    "pivot": [
+     0.0401,
+     1.739,
+     2.4289
+    ],
+    "pivotUE": [
+     242.89,
+     -4.01,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug1"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.2382,
+     1.5817,
+     2.2927
+    ],
+    "max": [
+     0.3185,
+     1.8014,
+     2.565
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.3283,
+     -0.2073,
+     -0.1862
+    ],
+    "hi": [
+     0.3284,
+     0.1124,
+     0.1861
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       38,
+       33
+      ],
+      "bits": "eNpjYMAC7IBYugFIPABiCyDmA2JmnAIGQMwDxOxAzHgASCRAVcEFkVXKADEbSDsQywEl+A9AJTEBAEztCr4="
+     },
+     "front": {
+      "shape": [
+       67,
+       33
+      ],
+      "bits": "eNpjYMAALEDMD8RyDUDagYGBXQHIMQBiCSDmAWI2IGYGYkYQBipiOADECVBF6ArhimEKcSlGNhmrBpgmCyya0DXCNT9A1cy4AUj/gBqCEwAAmjAPlQ=="
+     },
+     "top": {
+      "shape": [
+       67,
+       38
+      ],
+      "bits": "eNpjYMAGGEEEG4gwABEHgJgdxJCA8ZhBDBkQkQDiNQAJHhiPsQFZM+MBGA9VswRcMwOGZh645gYMdyCMeoBpFFxzAR7NFkS7g4WBEAAAonIPFQ=="
+     }
+    }
+   },
+   "triangles": 744
+  },
+  "lead2": {
+   "contract": {
+    "id": "lead2",
+    "group": "part",
+    "label": "Plug lead 3",
+    "pivot": [
+     0.2016,
+     1.739,
+     2.2916
+    ],
+    "pivotUE": [
+     229.16,
+     -20.16,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug2"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.1149,
+     1.5831,
+     2.2618
+    ],
+    "max": [
+     0.2883,
+     1.8014,
+     2.3174
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1367,
+     -0.2059,
+     -0.0798
+    ],
+    "hi": [
+     0.1367,
+     0.1124,
+     0.0758
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       17,
+       33
+      ],
+      "bits": "eNpjYMAK7IFYvgFMs/9hYP7/gIHxDwMeAACvJQUA"
+     },
+     "front": {
+      "shape": [
+       28,
+       33
+      ],
+      "bits": "eNpjYMAK7IFYvgFIHIDiB1CcgMRGwoxANcwgDNTD3gDRL8eAAwAAxksLyg=="
+     },
+     "top": {
+      "shape": [
+       28,
+       17
+      ],
+      "bits": "eNpjYIADAwYJBh4GZgbGBoYDDAlgDhsDIwOYYwDmgOUQAAB67gQK"
+     }
+    }
+   },
+   "triangles": 744
+  },
+  "lead3": {
+   "contract": {
+    "id": "lead3",
+    "group": "part",
+    "label": "Plug lead 4",
+    "pivot": [
+     0.0232,
+     1.739,
+     2.2881
+    ],
+    "pivotUE": [
+     228.81,
+     -2.32,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug3"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.2369,
+     1.5819,
+     2.2618
+    ],
+    "max": [
+     0.2833,
+     1.8014,
+     2.3101
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.3101,
+     -0.2071,
+     -0.0763
+    ],
+    "hi": [
+     0.3101,
+     0.1124,
+     0.072
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       16,
+       33
+      ],
+      "bits": "eNpjYMAK7IFYvoGB8T8DQ/0PBub/DLgBAI+0BFg="
+     },
+     "front": {
+      "shape": [
+       63,
+       33
+      ],
+      "bits": "eNpjYMAK+IFYrgFIOzAwsCgAOQZALAHEPEDMBsRMQMwMxIxARQwHgDgBipEVwhSDFeJTjE0DzHS4JnSNuDQjGyAI1MwLxOwgQxqw+5UBABnaDJE="
+     },
+     "top": {
+      "shape": [
+       63,
+       16
+      ],
+      "bits": "eNpjYIABNjTIBIXMWCAjDDZgQgYYPIAFOoAhHAAAT8gPpQ=="
+     }
+    }
+   },
+   "triangles": 744
+  },
+  "lead4": {
+   "contract": {
+    "id": "lead4",
+    "group": "part",
+    "label": "Plug lead 5",
+    "pivot": [
+     0.1896,
+     1.739,
+     2.1388
+    ],
+    "pivotUE": [
+     213.88,
+     -18.96,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug4"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.1151,
+     1.5824,
+     1.9746
+    ],
+    "max": [
+     0.2634,
+     1.8015,
+     2.303
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1245,
+     -0.2066,
+     -0.2142
+    ],
+    "hi": [
+     0.1238,
+     0.1125,
+     0.2142
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       44,
+       33
+      ],
+      "bits": "eNpjYMAK7IFYroGBgf8AkJEAxAZQLAHEPFDMBsTMUMzYAMEMB6D4AVQjsmYQtoAaAsIySJgHCf8DYhsGPAAAoc0JdQ=="
+     },
+     "front": {
+      "shape": [
+       26,
+       33
+      ],
+      "bits": "eNpjYMAADkBsD8TyDQwMjAewY2YoZgeq4QeqlQMK7wPiHwx4AAAnFgmX"
+     },
+     "top": {
+      "shape": [
+       26,
+       44
+      ],
+      "bits": "eNpjYMAGmMBkAYhgPwAi+RtApB1Y+AeIYHyAkJQHC9cgJJkfIPTIISQZDzAQAgCl/QkH"
+     }
+    }
+   },
+   "triangles": 744
+  },
+  "lead5": {
+   "contract": {
+    "id": "lead5",
+    "group": "part",
+    "label": "Plug lead 6",
+    "pivot": [
+     0.0232,
+     1.739,
+     2.1303
+    ],
+    "pivotUE": [
+     213.03,
+     -2.32,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug5"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.237,
+     1.5817,
+     1.9753
+    ],
+    "max": [
+     0.2833,
+     1.8014,
+     2.2854
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.3102,
+     -0.2073,
+     -0.205
+    ],
+    "hi": [
+     0.3101,
+     0.1124,
+     0.2051
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       42,
+       33
+      ],
+      "bits": "eNpjYMAALEBsD8RyDQwM/AeAjAQgNoBiCSDmgWI2KGaGYsYGKAZpAuEHUAwyoAAJGyBhCwRm3AGkfwCxAAMOAADFTwuf"
+     },
+     "front": {
+      "shape": [
+       63,
+       33
+      ],
+      "bits": "eNpjYMAK+IFYrgFIOzAwsCgAOQZALAHEPEDMBsTMUMwIVMRwAIgToBhZIbJiRlyKLbBoYEcyHa4Jl0Z0zcjOEwZq5gVidpAhDdj9ygAALzAMwA=="
+     },
+     "top": {
+      "shape": [
+       63,
+       42
+      ],
+      "bits": "eNpjYMAFmBtAZAGIkAHzwaIJaPwHIEICG58dzD8A57Mh+AY4+YwIPh+Y34CND3YUD4KfAOczo/MpdDQS3wJEsDDgBgAG6g9E"
+     }
+    }
+   },
+   "triangles": 744
+  },
+  "lead6": {
+   "contract": {
+    "id": "lead6",
+    "group": "part",
+    "label": "Plug lead 7",
+    "pivot": [
+     0.2016,
+     1.739,
+     1.986
+    ],
+    "pivotUE": [
+     198.6,
+     -20.16,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug6"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     0.1149,
+     1.5817,
+     1.6835
+    ],
+    "max": [
+     0.2883,
+     1.8014,
+     2.2885
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.1367,
+     -0.2073,
+     -0.3525
+    ],
+    "hi": [
+     0.1367,
+     0.1124,
+     0.3525
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       71,
+       33
+      ],
+      "bits": "eNpjYMAALEDMDsRyDQwM/A5A9gIgRwCIJYCYB4jZgJgZiBmBChhA+AAQJwCxAVQRB7pCmGKYQgUkxTCFyKaiKEY2GaaBBUkDXNMBLJpgGmWw2ATCgkCNskDMDjMAGwAAlAQPcA=="
+     },
+     "front": {
+      "shape": [
+       28,
+       33
+      ],
+      "bits": "eNpjYMAK7IFYvgFIHIDiB7gxIwgD1TBDMTtQXz1QSo4BBwAA+LwMyw=="
+     },
+     "top": {
+      "shape": [
+       28,
+       71
+      ],
+      "bits": "eNpjYCAeMH6Asf7BGPINUAY7XO4PHjm4PnsMOcY/mHIPcMvxw+V+wOQKGEgBAK1cD4M="
+     }
+    }
+   },
+   "triangles": 744
+  },
+  "lead7": {
+   "contract": {
+    "id": "lead7",
+    "group": "part",
+    "label": "Plug lead 8",
+    "pivot": [
+     0.0401,
+     1.739,
+     1.9895
+    ],
+    "pivotUE": [
+     198.95,
+     -4.01,
+     173.9
+    ],
+    "fixing": "hand",
+    "drawn": "body",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug7"
+    ],
+    "under": [],
+    "open": true,
+    "addon": false,
+    "swap": "lead",
+    "fuel": "petrol",
+    "tags": [
+     "rubber"
+    ],
+    "paintable": []
+   },
+   "bounds": {
+    "min": [
+     -0.2382,
+     1.5814,
+     1.6832
+    ],
+    "max": [
+     0.3185,
+     1.8014,
+     2.2958
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.3283,
+     -0.2076,
+     -0.3563
+    ],
+    "hi": [
+     0.3284,
+     0.1124,
+     0.3563
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       72,
+       33
+      ],
+      "bits": "eNpjYMAK+IFYrgFIJzAwsC8AcgSAWAKIeYCYDYiZgZgRqIABhA8AMVAhgwFUEQcWhYzoCg3QTMSpGNlkghpgmgqwaIJpZIdqZIZqlARq4gNiZpBmB+wBwgAAu28RwQ=="
+     },
+     "front": {
+      "shape": [
+       67,
+       33
+      ],
+      "bits": "eNpjYMAALEDMD8RyDUA6gYGBXQHIMQBiCSDmAWI2IGYGYkYQBipiOADECVBF6AqZYIphCvEphpmMVUMCkgaYJgyNDRCNjDCND6AaCyCamTcA6R9AbMGABwAA21oQXQ=="
+     },
+     "top": {
+      "shape": [
+       67,
+       72
+      ],
+      "bits": "eNpjYCAMWGAMNhiDvQHKYIYzDsDkEmCMChhDBsbgg+tnQNfPCNf/AMYogDEsYAweDIeQph/TIcwYBjFgesSCPI/A9Rtg6OehMCBkqB4QWBzyAMMjpAEAe3QUdg=="
+     }
+    }
+   },
+   "triangles": 744
   },
   "regulator": {
    "contract": {
@@ -13685,7 +14629,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty.",
     "slot": "springs",
     "tags": [
      "paint_frame",
@@ -13802,7 +14745,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Her injection pump opened up and its governor reset, with a stronger delivery valve block bolted to it. About an eighth more pull everywhere; she burns more and runs hotter, and her clutch and gearbox take more.",
     "tags": [
      "black_metal",
      "brass",
@@ -13920,7 +14862,6 @@
     "tier": 3,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A turbocharger with its manifold and pipes (a bigger one where she has one already). About a fifth more pull once it spools up, but she is slow to answer below it, burns more and makes more heat.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -14036,7 +14977,6 @@
     "tier": 2,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A second radiator core with its own fan beside the engine, plumbed into her cooling. She sheds about a third more heat, so she runs cooler pulling hard or tuned up.",
     "tags": [
      "black_metal",
      "brass",
@@ -14142,7 +15082,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A small cooler on her bumper in the air, piped to the engine. Her oil keeps its pressure when she is hot, and takes a little heat off her water.",
     "tags": [
      "brass",
      "paint_frame",
@@ -14278,7 +15217,6 @@
     "tier": 2,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A pair of saddle tanks slung under her frame either side of the propshaft, joined to her own tank. Three quarters more fuel; more to carry.",
     "tags": [
      "black_metal",
      "paint_frame",
@@ -14384,7 +15322,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Two 20-litre cans in a rack on her tail with a hand pump into her tank: forty litres more before she runs dry.",
     "tags": [
      "paint",
      "paint_frame",
@@ -14501,7 +15438,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Another battery in a box on her frame, wired in beside her own. She cranks harder and longer before she goes flat, and keeps more for lamps and a winch.",
     "tags": [
      "black_metal",
      "brass",
@@ -14620,7 +15556,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A bigger dynamo and regulator on a second bracket, belted from her crank. Charges nearly twice as fast and starts charging at a lower tickover.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -14737,7 +15672,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A flame heater in her intake with its own switch and fuel feed. She misses far less from cold and catches at a slower crank, for a little more off her batteries.",
     "tags": [
      "brass",
      "paint_engine",
@@ -14843,7 +15777,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "A sedimenter bowl ahead of her filter that settles water out of the fuel. Water has to build up much further before it reaches her engine; drain it at its tap.",
     "tags": [
      "brass",
      "glass",
@@ -14949,7 +15882,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Her fuel tank, axle and gearbox breathers piped up to a block high in the engine bay. Water stays out of her fuel in a ford a metre deeper. Part of the wading kit, with the snorkel and stack exhaust.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -15064,7 +15996,6 @@
     "tier": 1,
     "family": "engine",
     "familyName": "Engine, fuel and electrics",
-    "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit.",
     "tags": [
      "black_metal",
      "paint_frame",
@@ -15174,7 +16105,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A set of road tyres, four smooth ribs round each, on every wheel. More grip on tarmac and less to push along it; they clog and slither in mud.",
     "onWheels": [
      {
       "wheel": 0,
@@ -15307,7 +16237,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Square blocks in two staggered rows on every wheel. A little better in mud than her own and a little worse on tarmac: the safe middle.",
     "onWheels": [
      {
       "wheel": 0,
@@ -15440,7 +16369,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Big open lugs on every wheel that bite through mud and throw it out. On tarmac they grip less, drone, take more pushing and wander in a bend.",
     "onWheels": [
      {
       "wheel": 0,
@@ -15573,7 +16501,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres she has. The most grip there is in deep mud; slow, and skating, on tarmac.",
     "onWheels": [
      {
       "wheel": 0,
@@ -15721,7 +16648,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A second wheel and tyre outside each rear wheel, on a spacer. Her back end spreads its load over twice the ground: she sinks less and digs out less under a load. Heavy, and more to push.",
     "onWheels": [
      {
       "wheel": 2,
@@ -15854,7 +16780,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "An air-worked locker in her front differential: her diff lock locks both ends, not just the back. Both front wheels turn together, so locked she fights you in a bend.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -15970,7 +16895,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "An extra reduction box on her gearbox's flank: her low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -16087,7 +17011,6 @@
     "tier": 3,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "An overdrive unit on her gearbox's other flank: her top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -16267,7 +17190,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -16446,7 +17368,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A four-leaf pack clamped on top of every spring. She carries a heavy load without sagging onto her bump stops, and rides hard empty. Not with helper springs.",
     "slot": "springs",
     "tags": [
      "paint_frame",
@@ -16551,7 +17472,6 @@
     "tier": 1,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A vacuum servo in her engine bay: her foot brake bites 40 % harder for the same push. She stops shorter, and locks her wheels sooner in mud.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -16666,7 +17586,6 @@
     "tier": 2,
     "family": "running",
     "familyName": "Wheels and running gear",
-    "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -16781,7 +17700,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A bigger drum and stronger gearing on her winch. Pulls 40 % harder before the clutch slips, a touch slower.",
     "slot": "winchDrum",
     "tags": [
      "paint_frame",
@@ -16896,7 +17814,6 @@
     "tier": 3,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A heavy two-speed winch with ten metres more cable. Twice her winch's pull, slower winding, and a lot of weight on her nose.",
     "slot": "winchDrum",
     "tags": [
      "paint_frame",
@@ -17011,7 +17928,6 @@
     "tier": 3,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Its own motor: winds with her engine stopped and takes nothing off it, but draws her battery hard and slows as the battery tires.",
     "slot": "winchDrum",
     "tags": [
      "paint_frame",
@@ -17116,7 +18032,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Light rope in place of her wire, with a smooth hawse to run through: fifteen metres longer, and it stretches, so a snatch is gentler.",
     "slot": "winchLine",
     "tags": [
      "paint_frame",
@@ -17221,7 +18136,6 @@
     "tier": 1,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Twenty-five metres more wire cable on her drum, with a roller fairlead to lay it: reach an anchor much further off.",
     "slot": "winchLine",
     "tags": [
      "paint_frame",
@@ -17356,7 +18270,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Steel tube ahead of her bumper and grille. Takes most of a knock at her front instead of her panels, and is bent by it.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -17470,7 +18383,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A steel plate under her engine. Takes most of a knock from below (a rock, a stump, a ridge), her track rod included.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -17594,7 +18506,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Steel rails along her sills, bolted to her chassis. Take most of a knock along her sides below her doors.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -17708,7 +18619,6 @@
     "tier": 1,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground.",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -17822,7 +18732,6 @@
     "tier": 3,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
     "slot": "rearWinch",
     "tags": [
      "paint_frame",
@@ -17937,7 +18846,6 @@
     "tier": 2,
     "family": "recovery",
     "familyName": "Recovery gear",
-    "about": "Her winch driven straight off her gearbox: winds a third faster and wastes less, but loads her engine harder while it does. (An electric winch has its own motor: none of this.)",
     "tags": [
      "paint_frame",
      "raw_steel"
@@ -18053,7 +18961,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A pair of round long-range lamps on stirrups on her bumper's top, on her lamps switch. They throw a narrow beam three times as far as her headlamps. They draw on her batteries with the engine off.",
     "beams": [
      {
       "switch": "lights",
@@ -18203,7 +19110,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A pair of square wide-angle lamps on her bumper's top, on her lamps switch. They light the verges and the ditch either side of the track close in. They draw on her batteries with the engine off.",
     "beams": [
      {
       "switch": "lights",
@@ -18353,7 +19259,6 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A bar of four lamps across her roof's front edge, on her lamps switch: two long-range in the middle and a wide one each end turned out. Far and wide from up high, but heavy up there and the hungriest on her batteries.",
     "beams": [
      {
       "switch": "lights",
@@ -18519,7 +19424,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
     "beams": [
      {
       "switch": "work",
@@ -18665,7 +19569,6 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns away from the shed. It takes a little of her engine's power all the while she runs.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -18784,7 +19687,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
     "requires": "compressor",
     "tags": [
      "black_metal",
@@ -18886,7 +19788,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A small gauge on her cab console that shows how far she leans across a slope, either way. The red ends are where most trucks go over.",
     "gauges": [
      {
       "dial": "tilt",
@@ -18997,7 +19898,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A small gauge on her cab console that reads her oil's heat. It climbs above her water's when she works hard and warns of trouble before her water gauge does.",
     "gauges": [
      {
       "dial": "oilTemp",
@@ -19108,7 +20008,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A small gauge on her cab console that reads how deep the water is at her deepest wheel, in metres, so you know how near her air intake it is in a ford.",
     "gauges": [
      {
       "dial": "wade",
@@ -19234,7 +20133,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A fan heater on her cab console, on its own switch, blowing her hot water's heat on her screen. It clears misted glass in seconds once her engine is warm, and an overheating engine runs cooler with it on.",
     "controls": [
      {
       "id": "heater",
@@ -19361,7 +20259,6 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A better set with a direction-finding loop aerial on her roof. A bearing on a caller taken from her cab is about three times narrower, so two bearings pin them down.",
     "tags": [
      "black_metal",
      "paint_frame",
@@ -19478,7 +20375,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
     "slot": "bedFitting",
     "tags": [
      "black_metal",
@@ -19594,7 +20490,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load.",
     "tags": [
      "black_metal",
      "paint_trim",
@@ -19720,7 +20615,6 @@
     "tier": 1,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "Two amber beacons on its roof's back corners, a lamp and mirror going round inside each, on their own switch on the dash. It shows from far off in the dark and in fog, sweeping the ground round it amber, and every driver in the game sees a flashing marker where it is while they turn: a stuck truck found, or a mate led to it. Light on its batteries.",
     "beams": [
      {
       "switch": "beacon",
@@ -19876,7 +20770,6 @@
     "tier": 3,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A small hydraulic loading crane bolted to the front of her bed, worked by its radio remote: it turns, its boom runs out in two stages and its hook goes up and down. It lifts 900 kg close in and less the further out its hook is; with stabiliser legs down it lifts twice as much at a reach. Enough to lift an engine out of a truck parked behind her and onto her bed.",
     "moving": [
      {
       "name": "column",
@@ -20209,7 +21102,6 @@
     "tier": 2,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A light swinging davit on her chassis rear with an electric hoist, worked by the same kind of radio remote: for lifting parts, up to 250 kg close in, in and out of her load space. A small truck's engine, not a big one's.",
     "moving": [
      {
       "name": "column",
@@ -20511,7 +21403,6 @@
     "tier": 3,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A pair of legs under her sills that run out either side and jack down to the ground when her crane's remote is taken from its cradle (stood still), and come up when it goes back. With them down her crane lifts its full rating at a reach, and she doesn't lean.",
     "moving": [
      {
       "name": "legL",
@@ -20800,7 +21691,6 @@
     "tier": 2,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A big round lamp on a yoke on a turntable, on a post on its roof, on its own switch on the dash: a narrow beam that reaches 300 m and turns to wherever its driver looks, to find a truck in the dark from across a glen or pick out the track ahead. Hungry on its batteries with the engine off.",
     "moving": [
      {
       "name": "yoke",
@@ -21039,5 +21929,60 @@
    }
   }
  },
- "floatingBefore": []
+ "floatingBefore": [
+  {
+   "parts": [
+    "reliefValve"
+   ],
+   "pieces": 2,
+   "triangles": 168,
+   "at": [
+    -0.344,
+    1.17,
+    1.932
+   ],
+   "size": [
+    0.056,
+    0.041,
+    0.036
+   ],
+   "gapAtLeast": 0.0
+  },
+  {
+   "parts": [
+    "carburettor"
+   ],
+   "pieces": 1,
+   "triangles": 128,
+   "at": [
+    0.27,
+    1.266,
+    2.203
+   ],
+   "size": [
+    0.087,
+    0.087,
+    0.06
+   ],
+   "gapAtLeast": 0.01
+  },
+  {
+   "parts": [
+    "distributor"
+   ],
+   "pieces": 1,
+   "triangles": 12,
+   "at": [
+    0.237,
+    1.445,
+    2.288
+   ],
+   "size": [
+    0.025,
+    0.008,
+    0.03
+   ],
+   "gapAtLeast": 0.0
+  }
+ ]
 }

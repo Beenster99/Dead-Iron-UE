@@ -47,7 +47,7 @@ Q: Get in, master switch on, and press the starter. What does it do?
 | It turns over slowly and won't fire | Flat batteries, Worn starter, Damp starter |
 | It turns over well but never fires | Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, dirtyPoints, timingOut, perishedFuelLine, failedInjectionPump |
 | It fires, then dies or runs rough and stops | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, Burnt-out glow plugs, crackedCap, gummedCarb |
-| It starts and keeps running (a sound truck) | Damp starter, Dry tank, Worn engine, Fouled spark plugs, Burnt-out glow plugs, failedCondenser, timingOut, stuckFloat, perishedFuelLine |
+| It starts and keeps running (a sound truck) | Damp starter, Dry tank, Worn engine, Fouled spark plugs, Burnt-out glow plugs, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 
 Q: Open the battery locker and put the multimeter on its terminals. What does it read?
 
@@ -173,10 +173,10 @@ Q: Start it, handbrake off, put it in first and drive off gently. What happens?
 
 | Answer | Still suspected |
 |---|---|
-| It pulls away (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine, failedInjectionPump |
+| It pulls away (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, stuckFloat, perishedFuelLine, failedInjectionPump |
 | The engine revs but it doesn't move | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs |
 | It moves, but drags and labours | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs |
-| It stalls | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs |
+| It stalls | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, gummedCarb |
 
 Q: Shine the torch on its sump, gearbox and axles, after it has stood and again after a run. What is dripping?
 

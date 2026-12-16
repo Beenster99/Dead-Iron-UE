@@ -2,7 +2,7 @@
  "kind": "gunner",
  "source": "Tools/vehicle_upgrades/upgrades.py",
  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
- "allowanceKg": 670,
+ "allowanceKg": 568,
  "points": [
   {
    "id": "front",

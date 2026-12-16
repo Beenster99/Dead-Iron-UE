@@ -66,46 +66,50 @@
     0
    ],
    [
-    150,
-    145
-   ],
-   [
     300,
-    335
+    110
    ],
    [
-    600,
-    465
+    700,
+    190
    ],
    [
-    1000,
-    535
+    1200,
+    232
    ],
    [
-    1400,
-    560
+    1800,
+    252
    ],
    [
-    2000,
-    510
+    2500,
+    262
    ],
    [
-    2600,
-    410
+    3200,
+    252
    ],
    [
-    3000,
-    300
+    4000,
+    226
+   ],
+   [
+    4600,
+    192
+   ],
+   [
+    5000,
+    150
    ]
   ],
   "power": 1,
-  "idleRpm": 560,
-  "maxRpm": 2700,
+  "idleRpm": 650,
+  "maxRpm": 4800,
   "droopRpm": 130,
   "stallRpm": 90,
-  "inertia": 2,
-  "friction": 42,
-  "frictionPerRpm": 0.042,
+  "inertia": 0.45,
+  "friction": 16,
+  "frictionPerRpm": 0.022,
   "turbo": {
    "gain": 0,
    "spoolRpm": 900,
@@ -113,15 +117,15 @@
    "rise": 0.7,
    "fall": 1.5
   },
-  "stoppedDrag": 70,
+  "stoppedDrag": 30,
   "exhaustBrake": 0,
   "starter": {
-   "torque": 330,
-   "freeRpm": 260,
-   "fireRpm": 120,
-   "fireTime": 0.7
+   "torque": 150,
+   "freeRpm": 280,
+   "fireRpm": 130,
+   "fireTime": 0.6
   },
-  "cylinders": 6,
+  "cylinders": 8,
   "firstStart": {
    "warmTime": 6,
    "missCold": 0.42,
@@ -176,7 +180,7 @@
    "sound": 30,
    "fullAt": 150
   },
-  "fuel": "diesel",
+  "fuel": "petrol",
   "ignition": {
    "spark": {
     "lowVolts": 20,
@@ -562,15 +566,13 @@
   "charging": "charging dynamo",
   "battery": "battery heavy",
   "radiator": "radiator heavy",
-  "fuelPump": "fuelPump diesel",
-  "fuelFilter": "fuelFilter diesel",
-  "injection": "injection diesel heavy",
+  "fuelPump": "fuelPump petrol",
+  "fuelFilter": "fuelFilter petrol",
   "gearbox": "gearbox heavy",
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": null,
   "wheel": "wheel heavy",
-  "glowPlugs": "glowPlugs diesel",
   "sumpPlug": "sumpPlug any",
   "oilFilter": "oilFilter any",
   "rockerCover": "rockerCover heavy",
@@ -596,6 +598,10 @@
   "shackles": "shackles heavy",
   "winch": "winch front",
   "pto": "pto",
+  "carburettor": "carburettor petrol",
+  "plugs": "plugs petrol",
+  "distributor": "distributor petrol",
+  "coil": "coil petrol",
   "airFilter": "airFilter heavy",
   "intakeHose": "intakeHose any",
   "oilPump": "oilPump heavy",
@@ -607,7 +613,11 @@
   "fanBelt": "fanBelt heavy",
   "hoseTop": "hose heavy",
   "hoseBottom": "hose heavy",
-  "injectors": "injector diesel"
+  "condenser": "condenser petrol",
+  "rotor": "rotor petrol",
+  "distCap": "distCap petrol",
+  "points": "points petrol",
+  "leads": "lead petrol"
  },
  "ctis": null,
  "deckGrip": 0.85,
