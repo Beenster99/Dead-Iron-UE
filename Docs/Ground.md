@@ -328,6 +328,44 @@ up like it's made of soil/mud - it's like tarmac".
   `FEstateGround::WaySoil` (0.2, stretches and patches 0.1..0.34) in place of the map's 0.02..0.04: ruts a few cm
   dry, deeper wet and where traffic works them. Roads draw as the gravel layer (no tarmac in the game).
 
+### Worn ways (15 Dec 2026)
+
+The person: "the roads in the maps need to be pre-baked with tyre tracks already in them to show that they are
+already used for traffic. Not just two tracks but a number of them which have created their own troughs and
+gulleys - this makes driving across them a bit more bumpy (unless its really wet)."
+
+- **What**: `Sim/Map/WornWays` builds, from a map's `features.json` ways (line, width, kind, y), a fixed function
+  of the place: ten vehicles' passes per way (round 2, 16 Dec), each from a class (car/Land Rover, van, lorry
+  twins, tractor, estate truck, timber lorry) with its own track width, tyre width, depth, tread pattern, line
+  and wander, so the troughs are many overlapping grooves rather than one truck's pair, with a grass crown and
+  low berms on tracks, a camber on roads; deeper on soft stretches (`WaySoil`), scoured into gulleys on slopes
+  (grade from the way's `y`), runnels cut slantwise across steep ways, potholes mostly in the wheel lines, and a
+  fine roughness. It fades out at the edges, in the yard, onto bridge decks and in fords. Seeds are hashes of
+  each way's id: every machine computes the same ground. Every map with ways (the estate, baked maps) gets it;
+  `FEstateGround::Load` builds it as `Worn`.
+- **Where it lives**: the dig map's `IWornGround` (`Sim/Ground/WornGround.h`). Untouched ground reads as worn
+  (`DepthAt`, `HeightAt`, `SampleChange`, `AnyIn`); a new tile is *seeded* from it, so pressing, ploughing,
+  levelling and slumping work on worn ground exactly as on any other, and a forgotten tile goes back to worn.
+  So the wheels (MudContact `StandsAt`/`Read`), the trucks' Chaos ground (`ADIDugGround`), the rut picture's
+  Nanite displacement, the rut shade and puddles in the troughs all see it with no code of their own.
+  A wheel no deeper than a trough leaves it as it was (no op, no traffic); deeper, it ploughs as usual.
+- **Wet**: a wear level 0..4 from the open ground's wetness (`FDigMap::WornLevelOf`: from "very wet", 0.65,
+  a level each 0.1, 0.015 hysteresis). Wetter, ridges keep less (1 - 0.14 a level), troughs silt (to 0.78)
+  and potholes fill a little. The host sets it (`UGroundMemorySubsystem::WearWornGround`), as an op (`Wear`,
+  wire version 4; the snapshot carries the level), so copies stay point for point alike. Untouched worn ground
+  in made tiles takes the new level; ruts pressed into it stay.
+- **Feel** (`SimTest/Map/worn_ways_test`): a Ranger in 3rd on a worn track shakes ~3x a smooth one (vertical
+  acceleration RMS), about 20% less when really wet; on a soaked way (softness 0.5) the pressed wheel lines carry
+  her where a smooth soaked way bogs her (stay in the lines in the wet).
+- **Tread** (round 2, 16 Dec): the person wanted ~10 vehicles with different lines and tread patterns that are
+  easy to see. `IWornGround::TreadAt` gives the strongest pass's heading and pattern at a point (6 patterns:
+  blocks, tractor chevrons, straight bars, road ribs, car fine blocks, military diagonal bars). `FWetTracks`
+  fills its window from it (`SetWorn`, `Fill`): the heading is stored with length 10 + pattern, a live tyre
+  writes a unit heading over it, and `Wipe` puts the worn print back. `MF_GroundRuts` (`Tools/ue_build_ground.py`)
+  reads length > 9.5 as a worn print and draws that pattern even outside fresh ruts. The material change needs
+  the ground/estate builders rerun on the PC.
+- **Cost**: ~0.5 us a point on a way, nothing off them (bucketed segments). Not yet measured in the game.
+
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 
 | Item | Budget |

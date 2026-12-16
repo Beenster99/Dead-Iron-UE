@@ -303,6 +303,7 @@ void UDITruckSound::OnUnregister()
 	if (EngineComp) EngineComp->DestroyComponent();
 	if (GroundComp) GroundComp->DestroyComponent();
 	EngineComp = GroundComp = nullptr;
+	bInCab = false;
 	Super::OnUnregister();
 }
 
@@ -327,6 +328,9 @@ void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 	case EShot::Tink: Name = TEXT("tink"); break;
 	case EShot::Squirt: Name = TEXT("squirt"); break;
 	case EShot::Wheeze: Name = TEXT("wheeze"); break;
+	case EShot::PumpWhoosh: Name = TEXT("pump_whoosh"); break;
+	// (EShot::TyreHiss has no bank: the let-down hiss is a looping voice of its own, UDIFixHands::UpdateHiss, and this
+	// computed breath is only its stand-in before the recording is imported.)
 	case EShot::Probe: Name = TEXT("probe"); break;
 	case EShot::Scrub: Name = TEXT("scrub"); break;
 	case EShot::Spray: Name = TEXT("spray"); break;
@@ -406,6 +410,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	L.Cylinders = Sp.Engine.Cylinders;
 	L.Speed = Snap.Speed;
 	L.ShaftPerMetre = Sp.Wheel.Radius > 0 ? Sp.Gearbox.Axle / (2.0 * UE_DOUBLE_PI * Sp.Wheel.Radius) : 0.0;
+	if (const DeadIronSim::RecordedKind* RK = UDIEngineAudio::Recorded().KindOf(Sp.Id)) L.WhineLevel = RK->Whine;
 	L.Temp = Seen.Temp;
 	{
 		std::vector<DeadIronSim::FSquealWheel> Q;
@@ -459,7 +464,9 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----
 	if (bHadControls)
 	{
-		if (C.Gear != LastGear && Recorded) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
+		// (A kind whose gears take their time, Shift.inl, clunks as the gear goes in: UDIEngineAudio::OnTruckEvents. Into
+		// neutral, and on a kind with no pause, as the lever moves.)
+		if (C.Gear != LastGear && Recorded && (C.Gear == 0 || Sp.Gearbox.ShiftTime <= 0)) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
 		if (C.bHandbrake != bLastHandbrake || C.Range != LastRange || C.bFourWD != bLastFourWD || C.bDiffLock != bLastDiffLock || C.Ctis != LastCtis)
 			Shot(DeadIronSim::EShot::Lever);
 	}
@@ -474,7 +481,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	// ---- the ground under her, her springs and body ----
 	DeadIronSim::FChassisIn In;
 	In.MinLength = Sp.Suspension.MinLength;
-	In.MaxLength = Sp.Suspension.MaxLength;
+	In.MaxLength = Sp.Suspension.HangLength();
 	In.bTracked = Sp.Tracked;
 	for (int32 i = 0; i < Snap.Spring.Num(); i++)
 	{
@@ -488,6 +495,13 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		W.Load = bHost ? St->Wheels[i].Load : (W.bContact ? 50000.0 * FMath::Max(0.0, In.MaxLength - W.Length) : 0.0);
 		In.Wheels.push_back(W);
 	}
+	// How fast each hub came down since the last frame: a wheel lands as hard as it came down, so a wheel
+	// hanging at the ground (her up on her own legs) touching again is no bang.
+	In.bHubSpeed = Dt > 0.f && Drawn.Num() == In.Wheels.Num() && LastHubZ.Num() == Drawn.Num();
+	for (int32 i = 0; i < In.Wheels.Num() && In.bHubSpeed; i++)
+		In.Wheels[i].Drop = FMath::Clamp((LastHubZ[i] - Drawn[i].Hub.Z) / 100.0 / Dt, -20.0, 20.0);
+	LastHubZ.SetNum(Drawn.Num());
+	for (int32 i = 0; i < Drawn.Num(); i++) LastHubZ[i] = Drawn[i].Hub.Z;
 	In.Speed = Snap.Speed;
 	In.Side = FVector::DotProduct(FVector(Snap.Vel), T->GetActorRightVector()) / 100.0;
 	In.Torque = St ? St->Engine.Torque : 0.0;
@@ -513,4 +527,11 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	Feel = Tracker.Update(In, Dt);
 	const float Inside = T->IsLocallyControlled() && T->InCabView() ? 1.f : 0.f;
 	GroundV->Feed(Feel, Inside);
+	// (0.18.0) To you in her cab, her pipes and her running gear all round you, not panned from her middle.
+	if ((Inside > 0.5f) != bInCab)
+	{
+		bInCab = Inside > 0.5f;
+		if (EngineComp) DISoundReach::SetInCab(EngineComp, DeadIronSim::EReach::Engine, bInCab);
+		if (GroundComp) DISoundReach::SetInCab(GroundComp, DeadIronSim::EReach::Ground, bInCab);
+	}
 }

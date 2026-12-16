@@ -1,0 +1,23 @@
+{
+ "about": "The yard's scrap skip and Mr Hughes's skip lorry (Docs/Scrap.md; Sim/Scrap/Skip.h reads this, Tools/scrap/blender_scrap.py builds the models from the same numbers). Lengths in cm, angles in degrees, times in seconds of play. skip: the skip's shape (a UK 6-yard builder's skip: top 366 x 168, base 260 x 152, 130 deep over its skids), its lugs (the four trunnions the chains hook to: along its length +-lugAlong, lugUp over its bottom, lugOut from its middle), how much it takes (mostKg; and space: a part must land with its top no more than heap over the rim), where a part taken back out is put down (out: this far off its side). lorry: its frame is the middle of its rear axle on the ground, +x forward. Its arms pivot at pivot [x, z], reach arm to their tips (at +-armSide across); theta is the arms' angle up from pointing straight back. The skip hangs on its chains chainDrop under the tips (tips to lugs, upright): at theta0 its bottom is on the ground, at theta1 on the bed (bedTop). restTheta: the arms with no skip. legs: the rear stabiliser legs go legDrop down. Its wheels: rearAxle 0, frontAxle, wheelR, track (between the wheels' middles). Speeds cm/s (drive, turn: on a curve, back: reversing); seconds for each step of the lift. call.wait: from the call till the lorry sets off (it comes in from the way out); call.away: from it leaving with the skip till it brings it back empty. path: the lorry's run in the skip's frame (the shed's DIScrapSkip spot: cm, its +y along the skip, the lorry picking it from its -y end), poses [x, y, yaw]; 'in' ends where it stops to reverse, 'out' starts where it pulls away. The lorry reverses straight from the last 'in' pose to its pick spot and pulls straight out to the first 'out' pose.",
+ "skip": {
+  "length": 366, "width": 168, "baseLength": 260, "baseWidth": 152, "height": 130, "floor": 11, "skids": 10,
+  "lugAlong": 100, "lugUp": 85, "lugOut": 95,
+  "mostKg": 4000, "heap": 30, "out": 70
+ },
+ "lorry": {
+  "pivot": [-120, 170], "arm": 340, "armSide": 112, "chainDrop": 254.5,
+  "theta0": 29.9, "theta1": 125, "restTheta": 125,
+  "bedTop": 109, "bedRear": -60, "cabBack": 300, "front": 490, "rear": -140,
+  "frontAxle": 360, "wheelR": 50, "track": 196, "width": 240,
+  "legX": -130, "legDrop": 45,
+  "ramAnchor": [-10, 95], "ramOnArm": 140,
+  "drive": 600, "turn": 280, "back": 120, "ramp": 2.5,
+  "legsTime": 2.5, "swingTime": 7, "hookTime": 4, "liftTime": 10, "settleTime": 1.5
+ },
+ "call": {"wait": 20, "away": 240},
+ "path": {
+  "in": [[-11600, -750, 0], [-800, -750, 0], [0, -1550, -90]],
+  "out": [[0, -1550, -90], [-800, -2350, 180], [-11600, -2350, 180]]
+ }
+}

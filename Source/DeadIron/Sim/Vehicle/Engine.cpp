@@ -64,7 +64,11 @@ void StepTurbo(const VehicleSpec& T, EngineState& e, double rpm, double burnt, d
 		e.Turbo = 0;
 		return;
 	}
-	const double target = std::sqrt(SteadyBoost(T, rpm, burnt));
+	// (Dead Iron UE, 15 Dec 2026) Her exhaust spins it by the fuel she burns as a share of what her cylinders can burn
+	// with no boost at all, not of what they could burn fully boosted. Before, with the turbo run down (a gear change,
+	// foot off) and her revs low, the smoke limit held her burnt fuel so low that the turbo ran down further at full
+	// throttle and never came back: the next gear faded away below about 1,300 rpm (Docs/Clutch.md).
+	const double target = std::sqrt(SteadyBoost(T, rpm, B.DeadIronSpool ? burnt : burnt / AirLimit(T, rpm, 0)));
 	const double s = e.Turbo;
 	e.Turbo = s + (target - s) * std::fmin(1.0, dt / (target > s ? B.Rise : B.Fall));
 }
@@ -367,6 +371,11 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// fan blowing her heat into the cab; standing, only what drifts through it.
 	const double heater = t.Heater && Kc.Heater > 0 ? KC.Ua * Kc.Heater * (e.Running ? 1.0 : 0.15) : 0.0;
 	s.Temp += ((heatIn - (ua + heater) * (s.Temp - Kc.Ambient)) / KC.Capacity) * Kc.SpeedUp * dt;
+	s.HeatIn = heatIn;
+	s.HeatOut = (ua + heater) * (s.Temp - Kc.Ambient);
+	s.CoolUa = ua;
+	s.ShaftW = shaftPower;
+	s.ThermoOpen = open;
 	// (V4) Her oil follows her water, hotter the harder she works (only a gauge reads it).
 	{
 		// (Her work: her shaft's power over the most her engine makes, from her torque curve.)
@@ -376,7 +385,8 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 		const double want = s.Temp + O.TempRise * work;
 		s.OilTemp += (want - s.OilTemp) * std::fmin(1.0, dt / std::fmax(1.0, O.TempLag));
 	}
-	if (s.Temp > Kc.BoilAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.BoilAt)) / 10) * dt);
+	// (15 Dec: her pressure cap holds her water in until it lifts at VentAt; past it she blows it out of her overflow.)
+	if (s.Temp > Kc.VentAt) s.Coolant = std::fmax(0.0, s.Coolant - ((Kc.BoilOff * (s.Temp - Kc.VentAt)) / 10) * dt);
 	// A LEAKING RADIATOR: it weeps standing cold, and runs once the water is hot and under pressure.
 	if (s.Coolant > 0) s.Coolant = std::fmax(0.0, s.Coolant - CoolantLeakShare(T, t) * dt);
 	// (D3: her hoses, water pump and head gasket.)
@@ -521,7 +531,16 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	const bool locked = drowned >= DR.LockAt && !open;
 	// How fast she must turn to fire: worn, faster (less so warm); with the spray, slower.
 	// (A petrol engine cold, choke in: her mixture too thin to catch unless she turns far faster.)
-	const double fireRpm = E.Starter.FireRpm * (1 + Wn.FireRise * comp * (1 - 0.6 * e.Warm)) * (etherFires ? 1 - ET.FireLess : 1) * (ChokeWanted(T, t) && !etherFires ? IG.Choke.ColdFire : 1)
+	// (E5, Starting.inl: with pumping on, a petrol engine's mixture decides, not her choke alone: too thin, she must
+	// turn far faster, as before cold with the choke in; flooded, she will not fire at all, below.)
+	StepMixture(T, t, dt);
+	const EMixture mix = MixtureOf(T, t);
+	// (Her choke out, she starts as she always did: the choke is the old way, and the pedal the new one.)
+	const bool thin = IG.Pump.On && petrol ? mix == EMixture::Lean && !t.Stop : ChokeWanted(T, t);
+	const bool flooded = petrol && mix == EMixture::Flooded;
+	const double fireRpm = E.Starter.FireRpm * (1 + Wn.FireRise * comp * (1 - 0.6 * e.Warm)) * (etherFires ? 1 - ET.FireLess : 1) * (thin && !etherFires ? IG.Choke.ColdFire : 1)
+		// (E5: a cold diesel cranked with her pedal partly down fires sooner.)
+		* (etherFires ? 1 : ColdThrottleFire(T, t))
 		// (A diesel cold with her glow plugs dead: far faster, more so the more are dead.)
 		* (etherFires ? 1 : 1 + (E.Glow.ColdFire - 1) * GlowDead(T, t) * (1 - e.Warm))
 		// (D3: a petrol engine's timing out, a flooding carburettor hot.)
@@ -534,16 +553,22 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	if (!e.Running)
 	{
 		// (Nothing catches a petrol engine with no spark: not her fuel, not the spray.)
-		if (rpm > fireRpm && spark > 0 && !openAll && !locked && ((fuelOn && water < 1) || etherFires)) e.Catching += dt;
+		if (rpm > fireRpm && spark > 0 && !openAll && !locked && !(flooded && !etherFires) && ((fuelOn && water < 1) || etherFires)) e.Catching += dt;
 		else e.Catching = std::fmax(0.0, e.Catching - dt * 2);
 		if (e.Catching >= E.Starter.FireTime)
 		{
 			e.Running = true;
 			e.Catching = 0;
 			t.Events |= EvStart;
+			// (E5) Caught on the wet side of right (just cleared of a flood): rough, a puff of black smoke.
+			if (petrol && IG.Pump.On && t.Systems.Wet > MixtureNeed(T, t) * 0.5 * (1 + IG.Pump.Flood))
+			{
+				e.Rough = 1;
+				t.Events |= EvRichCatch;
+			}
 		}
 	}
-	else if (rpm < E.StallRpm)
+	else if (rpm < E.StallRpm || LuggedDead(T, t, rpm))
 	{
 		// Too slow to keep firing: she dies. Stopped on purpose (the knob) or stalled by the load.
 		e.Running = false;
@@ -609,6 +634,8 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 		}
 	}
 	e.Rough += ((e.Running && !e.Hit ? 1 : 0) - e.Rough) * std::fmin(1.0, dt / 0.35);
+	// (E5) A cold diesel given too much pedal as she catches: rough and hunting until she warms.
+	if (e.Running) e.Rough = std::fmax(e.Rough, ColdThrottleRough(T, t));
 
 	// The governor: full fuel `droopRpm` below the revs asked for, none at or above them; the rack follows with a short lag.
 	double want = 0;
@@ -651,7 +678,26 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 {
 	const auto& C = T.Clutch;
 	EngineState& e = t.Engine;
-	if (t.Gear == 0)
+	const double grip = RunningGear::ClutchGrip(t) * OilLeaks::ClutchGrip(T, t);
+	// (E4, Shift.inl) An automatic change holding her clutch down: it goes out quickly and stays out.
+	if (t.Shift.Holding)
+	{
+		e.Clutch = std::fmax(RunningGear::ClutchHeld(t), e.Clutch - dt / 0.12);
+		e.Locked = false;
+		return t.Shift.InMesh == 0 ? 0 : e.Clutch * C.Capacity * grip;
+	}
+	// (E6) The player's own foot on the pedal: the plate follows it, whatever she is doing (stall her, slip her,
+	// bump-start her). Let up off the bite, she is fully in.
+	if (t.ClutchPedal >= 0)
+	{
+		const double want = std::fmax(PedalEngage(t.ClutchPedal), RunningGear::ClutchHeld(t));
+		e.Clutch += (want - e.Clutch) * std::fmin(1.0, dt / 0.04);
+		if (t.Shift.InMesh == 0) return 0;
+		if (e.Clutch > 0.98 && std::fabs(slipRpm) < 15) e.Locked = true;
+		if (e.Clutch < 0.5) e.Locked = false;
+		return e.Clutch * C.Capacity * grip;
+	}
+	if (t.Shift.InMesh == 0)
 	{
 		// Neutral: nothing to carry; it sits ready, fully in.
 		e.Clutch = 1;
@@ -682,7 +728,10 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 		target = std::fmax(e.Rpm, wheelRpm) > idle + C.ReleaseAboveIdle && t.Brake < C.BrakeOut ? 1 : 0;
 		if (target == 0) e.Locked = false;
 	}
-	const double rate = dt / C.TakeUpTime;
+	// (Shift.inl) Just changed from one gear to the next: the clutch comes up at the change's pace, then it is done.
+	ShiftState& sh = t.Shift;
+	if (sh.Rejoin && (e.Locked || throttle <= C.ThrottleOn)) sh.Rejoin = false;
+	const double rate = dt / (sh.Rejoin ? std::fmax(0.1, std::fmin(C.TakeUpTime, sh.RejoinTime)) : C.TakeUpTime);
 	e.Clutch += Clamp(target - e.Clutch, -rate * 4, rate);
 	// (D4, RunningGear.h) A plate rusted to the flywheel never lets go.
 	e.Clutch = std::fmax(e.Clutch, RunningGear::ClutchHeld(t));
@@ -696,3 +745,6 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 
 // The engine's smaller parts (fault-finding stage D3).
 #include "EngineParts.inl"
+// (Engine plan E4-E6, 14 Dec 2026) Gear changes with a real pause and the player's clutch; starting by feel.
+#include "Shift.inl"
+#include "Starting.inl"

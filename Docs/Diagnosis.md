@@ -72,7 +72,7 @@ and `machines.json` (the fault threads'). Each has `symptoms`, `checks` and `sus
 
 `expect` maps a check to every answer the fault can give there; a check left out means the fault gives
 the sound truck's answer, and `["*"]` means "can't tell". **needs** words: `engine`, `trailer`, `diesel`,
-`petrol`, `wheels`, `tracks`, `slot:<id>`, `kind:<id>`, `upgrade:<id>` (or `upgrade:<a>|<b>|<c>`: any one of them fitted) (all must hold). A suspect also needs
+`petrol`, `wheels`, `tracks`, `airbrakes` (V3 M7b: her brakes plumbed for air), `slot:<id>`, `kind:<id>`, `upgrade:<id>` (or `upgrade:<a>|<b>|<c>`: any one of them fitted) (all must hold). A suspect also needs
 `FaultApplies` (her kind has its slot).
 
 **A card** (`Sim/Diagnosis/Chart.h`, plain C++, shared by the board and the tests): the symptom, the answers
@@ -339,4 +339,4 @@ eye's play is a dead band, and taking it up clunks.
 **Tests.** `SimTest/Machines/machines_test` (each fault dealt, its clue, its mend, the winch on the real
 recovery world, a worn sprocket throwing a pivoting track sooner, and the chart worked through for every
 suspect); `solver_test` (the board finds every fault on every kind); `-DIMachineTest`
-(`Tools/machine_test.ps1`): a Thane, a Ranger and a Sixty, faults seen and mended through the hands.
+(`Tools/machine_test.ps1`): a Ranger and a Sixty (the Thane's track steps went with her), faults seen and mended through the hands.

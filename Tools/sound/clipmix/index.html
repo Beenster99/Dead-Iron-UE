@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engine clip mixer</title>
+<meta name="claude:search" content="An engine clip mixer: pick any of the engine recordings (idles, starts, failed starts, revving through the gears), mark the stretch you want on its waveform, hear it loop, and shape it with sliders for speed, tone, bass, mid, high, level, wobble, grit and the loop's crossfade. Each finished sound is named and saved for the game. A dark workshop panel like a tape editing desk.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14130f;--pan:#1f1d18;--pan2:#29261f;--ink:#efe9dc;--dim:#a79f8e;--acc:#e8751a;--sel:#e8751a33;--ok:#7fc27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05}
+h2{font-size:20px;margin-bottom:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+.lead{color:var(--dim);max-width:70ch;margin:8px 0 18px}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}#list{max-height:40vh}}
+.pan{background:var(--pan);border-radius:12px;padding:14px}
+#list{max-height:calc(100vh - 60px);overflow:auto;position:sticky;top:8px}
+.fam{font:700 14px 'Space Grotesk';color:var(--acc);margin:12px 0 4px}
+.fam:first-child{margin-top:0}
+.rec{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:8px 10px;border-radius:8px;font:15px Inter;cursor:pointer;min-height:40px;align-items:center}
+.rec small{color:var(--dim);flex:none}
+.rec:hover{background:var(--pan2)}
+.rec.on{background:var(--acc);color:#1a1207}.rec.on small{color:#1a1207}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.title{font:700 22px 'Space Grotesk'}
+.meta{color:var(--dim);font-size:14px}
+canvas{width:100%;height:150px;display:block;background:#0d0c0a;border-radius:8px;margin:10px 0 6px;cursor:crosshair;touch-action:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.b{background:var(--pan2);color:var(--ink);border:1px solid #3a362c;border-radius:8px;padding:10px 16px;font:600 15px Inter;cursor:pointer;min-height:44px}
+button.b.on,button.b.go{background:var(--acc);color:#1a1207;border-color:var(--acc)}
+button.b:focus-visible,.rec:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.seg{display:inline-flex;border:1px solid #3a362c;border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--ink);padding:10px 14px;font:600 14px Inter;cursor:pointer;min-height:44px}
+.seg button.on{background:var(--acc);color:#1a1207}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px}
+.k{background:var(--pan2);border-radius:10px;padding:10px 12px}
+.k h3{display:flex;justify-content:space-between;font-size:15px}
+.k h3 span{color:var(--acc);font-family:Inter}
+.k p{margin:2px 0 6px;color:var(--dim);font-size:13px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.save{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:14px}
+@media(max-width:600px){.save{grid-template-columns:minmax(0,1fr)}}
+input[type=text]{background:#0d0c0a;color:var(--ink);border:1px solid #3a362c;border-radius:8px;padding:10px 12px;font:16px Inter;min-height:44px;width:100%}
+#msg{min-height:22px;color:var(--ok);font-size:14px;margin-top:6px}
+#saved{margin-top:16px}
+.clip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #322e26}
+.clip b{font-weight:600}.clip span{color:var(--dim);font-size:13px}
+textarea{width:100%;height:90px;background:#0d0c0a;color:var(--dim);border:1px solid #3a362c;border-radius:8px;font:12px monospace;margin-top:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Engine clip mixer</h1>
+<p class="lead">Every recording you gave me, by engine. Pick one, drag across its waveform to mark the part you want, and it plays on a loop while you move the sliders. When it sounds right, give it a name like “diesel 4cyl idle” and press Save for the game.</p>
+<div class="grid">
+<nav class="pan" id="list" aria-label="Recordings"></nav>
+<main>
+<section class="pan">
+ <div class="top"><div><div class="title" id="tt">Loading…</div><div class="meta" id="mm"></div></div>
+  <div class="row"><button class="b go" id="play">Play</button>
+   <div class="seg" role="group" aria-label="Play as"><button id="mLoop" class="on">Loop</button><button id="mOnce">Once</button></div>
+   <button class="b" id="whole">Whole recording</button></div></div>
+ <canvas id="wave" aria-label="Waveform: drag to mark the part to use; drag the edges to adjust"></canvas>
+ <div class="meta" id="selt">Drag across the waveform to choose the part.</div>
+ <div class="knobs" id="knobs"></div>
+ <div class="save"><input type="text" id="name" placeholder="Name for the game, e.g. diesel 4cyl idle" aria-label="Name for the game">
+  <button class="b go" id="save">Save for the game</button><button class="b" id="dl">Download WAV</button></div>
+ <div id="msg" role="status"></div>
+</section>
+<section class="pan" id="saved"><h2>Saved sounds</h2><div id="clips" class="meta">None yet.</div>
+ <details><summary class="meta">Settings as text</summary><textarea id="out" readonly aria-label="All saved sounds as text"></textarea><button class="b" id="copy">Copy</button></details>
+</section>
+</main>
+</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const K=[
+ ['speed','Speed','Plays it faster or slower: the firing rhythm and the pitch move together, like the engine revving up or down.',0.5,2,0.01,1,v=>v.toFixed(2)+'×'],
+ ['tone','Tone','Darker or brighter overall, without changing the rhythm.',-1,1,0.01,0,v=>(v>0?'+':'')+Math.round(v*100)+'%'],
+ ['bass','Bass','Low thump and body (around 120 Hz).',-15,15,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['mid','Mid','The bark and growl (around 800 Hz).',-15,15,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['high','High','Valve clatter, hiss and air (above 3 kHz).',-15,15,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['level','Level','How loud this sound is.',-24,12,0.5,0,v=>(v>0?'+':'')+v+' dB'],
+ ['mod','Wobble','Slow random drift in speed and loudness, so a long loop never sounds mechanical.',0,1,0.01,0,v=>Math.round(v*100)+'%'],
+ ['grit','Grit','Distortion. A little adds roughness at full revs.',0,1,0.01,0,v=>Math.round(v*100)+'%'],
+ ['fade','Fade across','How long the end of the loop blends into its start, so you don\'t hear the join.',0,400,5,60,v=>v+' ms']];
+let REC=[],cur=null,buf=null,ctx=null,eq=null,src=null,playing=false,mode='loop',sel=[0,0],set={},peaks=null,t0=0,startedAt=0,db=null,clips={},dl=null;
+const def=()=>Object.fromEntries(K.map(k=>[k[0],k[6]]));
+function store(){try{return JSON.parse(localStorage.getItem('clipmix')||'{}')}catch(e){return{}}}
+function keep(o){try{localStorage.setItem('clipmix',JSON.stringify(o))}catch(e){}}
+function list(){let h='',f='';for(const r of REC){if(r.family!==f){f=r.family;h+='<div class="fam">'+esc(f)+'</div>'}h+='<button class="rec'+(cur&&cur.id===r.id?' on':'')+'" data-id="'+esc(r.id)+'"><span>'+esc(r.name)+'</span><small>'+esc(r.kind)+' · '+Math.round(r.secs)+' s</small></button>'}$('list').innerHTML=h}
+$('list').onclick=e=>{const b=e.target.closest('.rec');if(b)pick(b.dataset.id)};
+function knobs(){$('knobs').innerHTML=K.map(k=>'<div class="k"><h3><label for="k_'+k[0]+'">'+k[1]+'</label><span id="v_'+k[0]+'">'+k[7](set[k[0]])+'</span></h3><p>'+k[2]+'</p><input type="range" id="k_'+k[0]+'" min="'+k[3]+'" max="'+k[4]+'" step="'+k[5]+'" value="'+set[k[0]]+'"></div>').join('')}
+$('knobs').oninput=e=>{const id=e.target.id.slice(2),k=K.find(k=>k[0]===id);if(!k)return;set[id]=+e.target.value;$('v_'+id).textContent=k[7](set[id]);if(id==='fade'){rebake()}else apply()};
+function ac(){if(!ctx){ctx=new AudioContext({sampleRate:48000});const b=ctx.createBiquadFilter();b.type='lowshelf';b.frequency.value=120;const m=ctx.createBiquadFilter();m.type='peaking';m.frequency.value=800;m.Q.value=0.8;const h=ctx.createBiquadFilter();h.type='highshelf';h.frequency.value=3000;const tl=ctx.createBiquadFilter();tl.type='lowshelf';tl.frequency.value=400;const th=ctx.createBiquadFilter();th.type='highshelf';th.frequency.value=1500;const pre=ctx.createGain(),sh=ctx.createWaveShaper(),g=ctx.createGain(),w=ctx.createGain(),lim=ctx.createDynamicsCompressor();sh.oversample='2x';lim.threshold.value=-3;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=0.003;lim.release.value=0.15;
+ b.connect(m);m.connect(h);h.connect(tl);tl.connect(th);th.connect(pre);pre.connect(sh);sh.connect(g);g.connect(w);w.connect(lim);lim.connect(ctx.destination);eq={b,m,h,tl,th,pre,sh,g,w,lim};wob()}return ctx}
+function curve(a){const n=1024,c=new Float32Array(n),k=1+a*30;for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
+let gq=-1;
+function apply(){if(!ctx)return;const t=ctx.currentTime,s=set;eq.b.gain.setTargetAtTime(s.bass,t,0.03);eq.m.gain.setTargetAtTime(s.mid,t,0.03);eq.h.gain.setTargetAtTime(s.high,t,0.03);eq.tl.gain.setTargetAtTime(-s.tone*6,t,0.03);eq.th.gain.setTargetAtTime(s.tone*8,t,0.03);
+ const q=Math.round(s.grit*20)/20;if(q!==gq){gq=q;eq.sh.curve=q>0?curve(q):null}eq.pre.gain.setTargetAtTime(q>0?1+q*2:1,t,0.03);eq.g.gain.setTargetAtTime(Math.pow(10,s.level/20)/(q>0?1+q:1),t,0.03);if(src)src.playbackRate.setTargetAtTime(s.speed*wr,t,0.05)}
+// wobble: a slow random walk of speed and loudness
+let wr=1,wa=0,wb=0;function wob(){setInterval(()=>{if(!ctx)return;wa+=(Math.random()*2-1)*0.25;wa*=0.92;wb+=(Math.random()*2-1)*0.25;wb*=0.92;const m=set.mod||0;wr=1+m*0.03*wa;const t=ctx.currentTime;eq.w.gain.setTargetAtTime(1+m*0.18*wb,t,0.2);if(src)src.playbackRate.setTargetAtTime(set.speed*wr,t,0.2)},120)}
+// the part chosen, made into a seamless loop: its last 'fade' blends into its start
+function baked(){const d=buf.getChannelData(0),R=buf.sampleRate,a=Math.floor(sel[0]*R),b=Math.floor(sel[1]*R),L=Math.max(64,b-a);
+ if(mode==='once'){const o=new Float32Array(L),f=Math.min(240,L>>2);for(let i=0;i<L;i++){let v=d[a+i]||0;if(i<f)v*=i/f;if(i>L-f)v*=(L-i)/f;o[i]=v}return o}
+ const F=Math.min(Math.floor(set.fade/1000*R),L>>1,d.length-b),o=new Float32Array(L);for(let i=0;i<L;i++)o[i]=d[a+i];
+ for(let i=0;i<F;i++){const u=(i+0.5)/F*Math.PI/2;o[i]=d[a+i]*Math.sin(u)+d[b+i]*Math.cos(u)}return o}
+function makeSrc(c,data){const B=c.createBuffer(1,data.length,buf.sampleRate);B.copyToChannel(data,0);const s=c.createBufferSource();s.buffer=B;s.loop=mode==='loop';return s}
+function start(){ac();ctx.resume();stop(true);src=makeSrc(ctx,baked());src.playbackRate.value=set.speed;src.connect(eq.b);src.onended=()=>{if(mode==='once'&&src&&!src.loop){playing=false;$('play').textContent='Play';$('play').classList.add('go')}};src.start();startedAt=ctx.currentTime;playing=true;apply();$('play').textContent='Stop';$('play').classList.remove('go');draw()}
+function stop(keepState){if(src){try{src.stop()}catch(e){}src.disconnect();src=null}if(!keepState){playing=false;$('play').textContent='Play';$('play').classList.add('go')}}
+let rb=0;function rebake(){if(playing&&mode==='loop'){clearTimeout(rb);rb=setTimeout(start,120)}}
+$('play').onclick=()=>playing?stop():start();
+$('mLoop').onclick=()=>{mode='loop';$('mLoop').classList.add('on');$('mOnce').classList.remove('on');if(playing)start()};
+$('mOnce').onclick=()=>{mode='once';$('mOnce').classList.add('on');$('mLoop').classList.remove('on');if(playing)start()};
+$('whole').onclick=()=>{if(!buf)return;sel=[0,buf.duration];selText();draw();if(playing)start()};
+async function pick(id){const r=REC.find(r=>r.id===id);if(!r)return;stop();cur=r;list();$('tt').textContent=r.name;$('mm').textContent=r.family+' · '+r.kind+' · loading…';buf=null;draw();
+ ac();const ab=await (await fetch(r.file)).arrayBuffer();if(cur!==r)return;buf=await ctx.decodeAudioData(ab);
+ const d=buf.getChannelData(0),n=1200,st=Math.max(1,Math.floor(d.length/n));peaks=new Float32Array(n);for(let i=0;i<n;i++){let m=0;for(let j=i*st;j<Math.min(d.length,(i+1)*st);j++)m=Math.max(m,Math.abs(d[j]));peaks[i]=m}
+ const s=store()[r.id];if(s){sel=s.sel;set=Object.assign(def(),s.set);mode=s.mode}else{set=def();if(r.kind==='Idle'||r.kind==='Revs and gears'){const m=buf.duration/2;sel=[Math.max(0,m-1),Math.min(buf.duration,m+1)];mode='loop'}else{sel=[0,buf.duration];mode='once'}}
+ $('mLoop').classList.toggle('on',mode==='loop');$('mOnce').classList.toggle('on',mode==='once');
+ $('mm').textContent=r.family+' · '+r.kind+' · '+buf.duration.toFixed(1)+' s · from “'+r.source+'”';
+ if(!$('name').dataset.typed)$('name').value=r.name.toLowerCase().replace(/\s+\d+$/,'');knobs();selText();draw()}
+$('name').oninput=()=>{$('name').dataset.typed=$('name').value?'1':''};
+function selText(){const L=sel[1]-sel[0];$('selt').textContent='Using '+sel[0].toFixed(2)+' s to '+sel[1].toFixed(2)+' s (clip length '+L.toFixed(2)+' s'+(mode==='loop'?', looping':'')+'). Drag across the waveform for another part, or drag an orange edge.';
+ const o=store();if(cur){o[cur.id]={sel,set,mode};keep(o)}}
+const cv=$('wave'),cx=cv.getContext('2d');
+function draw(){const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w*2){cv.width=w*2;cv.height=h*2}cx.setTransform(2,0,0,2,0,0);cx.clearRect(0,0,w,h);if(!buf||!peaks)return;const D=buf.duration,X=t=>t/D*w;
+ cx.fillStyle='#e8751a33';cx.fillRect(X(sel[0]),0,X(sel[1])-X(sel[0]),h);cx.fillStyle='#8a8170';for(let i=0;i<w;i++){const p=peaks[Math.floor(i/w*peaks.length)]||0;cx.fillRect(i,h/2-p*h*0.48,1,Math.max(1,p*h*0.96))}
+ cx.fillStyle='#e8751a';cx.fillRect(X(sel[0])-1,0,3,h);cx.fillRect(X(sel[1])-1,0,3,h);
+ if(playing&&src){const L=sel[1]-sel[0],el=(ctx.currentTime-startedAt)*set.speed;const p=mode==='loop'?el%L:Math.min(el,L);cx.fillStyle='#fff';cx.fillRect(X(sel[0]+p),0,1.5,h);requestAnimationFrame(draw)}}
+new ResizeObserver(draw).observe(cv);
+let drag=null;
+cv.onpointerdown=e=>{if(!buf)return;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*buf.duration,px=r.width/buf.duration*0.012*buf.duration;const near=x=>Math.abs((x-t)/buf.duration*r.width)<10;
+ drag=near(sel[0])?{e:0}:near(sel[1])?{e:1}:{from:t};if(drag.from!==undefined)sel=[t,t]};
+cv.onpointermove=e=>{if(!drag||!buf)return;const r=cv.getBoundingClientRect(),t=Math.max(0,Math.min(buf.duration,(e.clientX-r.left)/r.width*buf.duration));if(drag.from!==undefined)sel=[Math.min(drag.from,t),Math.max(drag.from,t)];else{sel[drag.e]=t;sel.sort((a,b)=>a-b)}selText();if(!playing)draw()};
+cv.onpointerup=()=>{if(!drag)return;drag=null;if(sel[1]-sel[0]<0.05)sel[1]=Math.min(buf.duration,sel[0]+0.5);selText();draw();if(playing)start()};
+// the finished sound, rendered as the game will get it: one loop (seamless when repeated) or the clip once
+async function render(){const data=baked(),R=buf.sampleRate,len=Math.ceil(data.length/set.speed),c=new OfflineAudioContext(1,len,R);const s=makeSrc(c,data);s.loop=false;s.playbackRate.value=set.speed;
+ const b=c.createBiquadFilter();b.type='lowshelf';b.frequency.value=120;b.gain.value=set.bass;const m=c.createBiquadFilter();m.type='peaking';m.frequency.value=800;m.Q.value=0.8;m.gain.value=set.mid;const h=c.createBiquadFilter();h.type='highshelf';h.frequency.value=3000;h.gain.value=set.high;
+ const tl=c.createBiquadFilter();tl.type='lowshelf';tl.frequency.value=400;tl.gain.value=-set.tone*6;const th=c.createBiquadFilter();th.type='highshelf';th.frequency.value=1500;th.gain.value=set.tone*8;
+ const q=Math.round(set.grit*20)/20,pre=c.createGain(),sh=c.createWaveShaper(),g=c.createGain();pre.gain.value=q>0?1+q*2:1;if(q>0)sh.curve=curve(q);g.gain.value=Math.pow(10,set.level/20)/(q>0?1+q:1);
+ s.connect(b);b.connect(m);m.connect(h);h.connect(tl);tl.connect(th);th.connect(pre);pre.connect(sh);sh.connect(g);g.connect(c.destination);s.start();return await c.startRendering()}
+function wav(ab){const d=ab.getChannelData(0),n=d.length,v=new DataView(new ArrayBuffer(44+n*2)),W=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,ab.sampleRate,true);v.setUint32(28,ab.sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);return new Blob([v],{type:'audio/wav'})}
+const nameOf=()=>$('name').value.trim().replace(/\s+/g,' ');
+const idOf=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
+function recipe(){return {name:nameOf(),recording:cur.source,file:cur.id,family:cur.family,kind:cur.kind,play:mode,start:+sel[0].toFixed(3),end:+sel[1].toFixed(3),settings:Object.fromEntries(K.map(k=>[k[0],set[k[0]]])),saved:new Date().toString()}}
+$('save').onclick=async()=>{if(!buf)return;const n=nameOf();if(!n){$('msg').textContent='Give it a name first, like “diesel 4cyl idle”.';$('name').focus();return}
+ const r=recipe(),id=idOf(n);clips[id]=r;show();try{if(db){await db.doc('clips/'+id).set(r);$('msg').textContent='Saved “'+n+'” for the game. I can pick it up from here.'}else{keepClips();$('msg').textContent='Saved “'+n+'” on this computer. Copy the settings text below into the thread so I can use it.'}}catch(e){keepClips();$('msg').textContent='Could not save online ('+e.message+'). Kept on this computer: copy the settings text below into the thread.'}};
+function keepClips(){try{localStorage.setItem('clipmix:clips',JSON.stringify(clips))}catch(e){}}
+$('dl').onclick=async()=>{if(!buf)return;const n=nameOf()||cur.name;try{const b=wav(await render());if(dl){await dl.save({filename:n+'.wav',data:b});$('msg').textContent='Downloaded “'+n+'.wav”.'}else $('msg').textContent='Downloads aren\'t available here: use Save for the game instead.'}catch(e){$('msg').textContent='Download didn\'t happen ('+(e.message||e)+').'}};
+function show(){const ids=Object.keys(clips).sort();$('clips').innerHTML=ids.length?ids.map(id=>{const c=clips[id];return '<div class="clip"><div><b>'+esc(c.name)+'</b><br><span>'+esc(c.recording)+' · '+(+c.start).toFixed(2)+'–'+(+c.end).toFixed(2)+' s · '+esc(c.play)+'</span></div><div class="row"><button class="b" data-open="'+esc(id)+'">Open</button><button class="b" data-del="'+esc(id)+'">Delete</button></div></div>'}).join(''):'None yet.';$('out').value=JSON.stringify(Object.values(clips),null,1)}
+$('clips').onclick=async e=>{const o=e.target.dataset.open,d=e.target.dataset.del;if(o){const c=clips[o];await pick(c.file);sel=[c.start,c.end];set=Object.assign(def(),c.settings);mode=c.play;$('mLoop').classList.toggle('on',mode==='loop');$('mOnce').classList.toggle('on',mode==='once');$('name').value=c.name;$('name').dataset.typed='1';knobs();selText();draw()}
+ if(d){delete clips[d];show();keepClips();try{if(db)await db.doc('clips/'+d).delete()}catch(e){}}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('msg').textContent='Copied.'}catch(e){$('out').select()}};
+(async()=>{REC=await (await fetch('recordings.json')).json();list();try{clips=JSON.parse(localStorage.getItem('clipmix:clips')||'{}')}catch(e){clips={}}show();await pick(REC[0].id)})().catch(e=>{$('tt').textContent='Could not load: '+e.message});
+// online saving and downloads, where the viewer offers them
+(async()=>{if(!window.claude||!claude.use)return;try{dl=await claude.use('downloads')}catch(e){}try{db=await claude.use('db');if(db){db.collection('clips').onSnapshot(s=>{for(const d of s.docs)clips[d.id]=d.data();show()},()=>{})}}catch(e){db=null}})();
+}
+</script>
+</body>
+</html>

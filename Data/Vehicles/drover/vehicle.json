@@ -38,7 +38,7 @@
  "wheelRadius": 0.64,
  "wheelWidth": 0.4,
  "mass": 17500,
- "triangles": 961968,
+ "triangles": 1052244,
  "zFighting": {
   "found": 40,
   "foundArea": 0.18847,
@@ -51,7 +51,7 @@
    "group": "part",
    "label": "Front bumper",
    "file": "parts/bumper.glb",
-   "triangles": 10468,
+   "triangles": 8948,
    "pivot": [
     0,
     1,
@@ -70,7 +70,7 @@
     ],
     "max": [
      1.2226,
-     1.1229,
+     1.0664,
      3.4217
     ]
    },
@@ -2294,7 +2294,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 139128,
+   "triangles": 177432,
    "pivot": [
     0,
     0,
@@ -2307,12 +2307,12 @@
    ],
    "bounds": {
     "min": [
-     -1.276,
-     0.28,
+     -1.42,
+     0.27,
      -4.97
     ],
     "max": [
-     1.285,
+     1.42,
      3.32,
      3.5
     ]
@@ -2425,6 +2425,744 @@
      ],
      "metallic": 0,
      "roughness": 0.9
+    },
+    {
+     "tag": "paint_yellow",
+     "finish": "paint",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.55,
+     "color": [
+      0.62,
+      0.42,
+      0.02
+     ]
+    },
+    {
+     "tag": "knob_green",
+     "finish": "bakelite",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.35,
+     "color": [
+      0.03,
+      0.28,
+      0.06
+     ]
+    },
+    {
+     "tag": "knob_red",
+     "finish": "bakelite",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.35,
+     "color": [
+      0.42,
+      0.02,
+      0.015
+     ]
+    },
+    {
+     "tag": "label_white",
+     "finish": "label",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.7,
+     "color": [
+      0.82,
+      0.8,
+      0.7
+     ]
+    }
+   ],
+   "legs": {
+    "pivot": [
+     0.0,
+     0.95,
+     -2.05
+    ],
+    "out": 0.55,
+    "drop": 0.75,
+    "lift": 0.12,
+    "feet": [
+     [
+      1.38,
+      0.4,
+      0.45
+     ],
+     [
+      -1.38,
+      0.4,
+      0.45
+     ],
+     [
+      1.38,
+      0.4,
+      -4.55
+     ],
+     [
+      -1.38,
+      0.4,
+      -4.55
+     ]
+    ],
+    "own": {
+     "label": "Stabiliser legs",
+     "share": 1.0
+    },
+    "controls": [
+     {
+      "side": 1,
+      "up": [
+       1.322,
+       1.325,
+       0.15
+      ],
+      "down": [
+       1.322,
+       1.235,
+       0.15
+      ]
+     },
+     {
+      "side": -1,
+      "up": [
+       -1.322,
+       1.325,
+       0.15
+      ],
+      "down": [
+       -1.322,
+       1.235,
+       0.15
+      ]
+     }
+    ]
+   },
+   "moving": [
+    {
+     "name": "legFL",
+     "mesh": "drover_legFL",
+     "file": "parts/drover_legFL.glb",
+     "triangles": 456,
+     "pivot": [
+      1.38,
+      0.95,
+      0.45
+     ],
+     "pivotUE": [
+      45.0,
+      -138.0,
+      95.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
+    },
+    {
+     "name": "footFL",
+     "mesh": "drover_footFL",
+     "file": "parts/drover_footFL.glb",
+     "triangles": 264,
+     "pivot": [
+      1.38,
+      0.4,
+      0.45
+     ],
+     "pivotUE": [
+      45.0,
+      -138.0,
+      40.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
+    },
+    {
+     "name": "legFR",
+     "mesh": "drover_legFR",
+     "file": "parts/drover_legFR.glb",
+     "triangles": 456,
+     "pivot": [
+      -1.38,
+      0.95,
+      0.45
+     ],
+     "pivotUE": [
+      45.0,
+      138.0,
+      95.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
+    },
+    {
+     "name": "footFR",
+     "mesh": "drover_footFR",
+     "file": "parts/drover_footFR.glb",
+     "triangles": 264,
+     "pivot": [
+      -1.38,
+      0.4,
+      0.45
+     ],
+     "pivotUE": [
+      45.0,
+      138.0,
+      40.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
+    },
+    {
+     "name": "legRL",
+     "mesh": "drover_legRL",
+     "file": "parts/drover_legRL.glb",
+     "triangles": 456,
+     "pivot": [
+      1.38,
+      0.95,
+      -4.55
+     ],
+     "pivotUE": [
+      -455.0,
+      -138.0,
+      95.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
+    },
+    {
+     "name": "footRL",
+     "mesh": "drover_footRL",
+     "file": "parts/drover_footRL.glb",
+     "triangles": 264,
+     "pivot": [
+      1.38,
+      0.4,
+      -4.55
+     ],
+     "pivotUE": [
+      -455.0,
+      -138.0,
+      40.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
+    },
+    {
+     "name": "legRR",
+     "mesh": "drover_legRR",
+     "file": "parts/drover_legRR.glb",
+     "triangles": 456,
+     "pivot": [
+      -1.38,
+      0.95,
+      -4.55
+     ],
+     "pivotUE": [
+      -455.0,
+      138.0,
+      95.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
+    },
+    {
+     "name": "footRR",
+     "mesh": "drover_footRR",
+     "file": "parts/drover_footRR.glb",
+     "triangles": 264,
+     "pivot": [
+      -1.38,
+      0.4,
+      -4.55
+     ],
+     "pivotUE": [
+      -455.0,
+      138.0,
+      40.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      },
+      {
+       "tag": "paint_yellow",
+       "finish": "paint",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.55,
+       "color": [
+        0.62,
+        0.42,
+        0.02
+       ]
+      }
+     ]
     }
    ]
   },
@@ -2433,7 +3171,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 2488,
+   "triangles": 2320,
    "pivot": [
     0,
     0,
@@ -2446,12 +3184,12 @@
    ],
    "bounds": {
     "min": [
-     -1.467,
+     -1.34,
      0.5673,
      -4.72
     ],
     "max": [
-     1.405,
+     1.34,
      2.03,
      1.755
     ]
@@ -2535,7 +3273,7 @@
      "name": "column",
      "mesh": "crane_column",
      "file": "parts/crane_column.glb",
-     "triangles": 112,
+     "triangles": 18036,
      "pivot": [
       0.0,
       1.76,
@@ -2552,24 +3290,60 @@
        "finish": "paint",
        "paintable": true,
        "color": [
-        0.1052,
-        0.1226,
-        0.0652
+        0.0782,
+        0.0931,
+        0.0529
        ],
        "metallic": 0,
        "roughness": 0.75
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
       },
       {
        "tag": "raw_steel",
        "finish": "cat_raw_steel",
        "paintable": false,
        "color": [
-        0.4105,
-        0.4166,
-        0.4211
+        0.2582,
+        0.2789,
+        0.2961
        ],
        "metallic": 1,
        "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
       }
      ]
     },
@@ -2577,7 +3351,7 @@
      "name": "boom",
      "mesh": "crane_boom",
      "file": "parts/crane_boom.glb",
-     "triangles": 112,
+     "triangles": 15664,
      "pivot": [
       0.0,
       1.76,
@@ -2594,9 +3368,9 @@
        "finish": "paint",
        "paintable": true,
        "color": [
-        0.1052,
-        0.1226,
-        0.0652
+        0.0782,
+        0.0931,
+        0.0529
        ],
        "metallic": 0,
        "roughness": 0.75
@@ -2618,12 +3392,36 @@
        "finish": "cat_raw_steel",
        "paintable": false,
        "color": [
-        0.4105,
-        0.4166,
-        0.4211
+        0.2582,
+        0.2789,
+        0.2961
        ],
        "metallic": 1,
        "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
       }
      ]
     },
@@ -2631,7 +3429,7 @@
      "name": "stage1",
      "mesh": "crane_stage1",
      "file": "parts/crane_stage1.glb",
-     "triangles": 12,
+     "triangles": 8532,
      "pivot": [
       0.0,
       1.76,
@@ -2648,42 +3446,12 @@
        "finish": "paint",
        "paintable": true,
        "color": [
-        0.1052,
-        0.1226,
-        0.0652
+        0.0782,
+        0.0931,
+        0.0529
        ],
        "metallic": 0,
        "roughness": 0.75
-      }
-     ]
-    },
-    {
-     "name": "head",
-     "mesh": "crane_head",
-     "file": "parts/crane_head.glb",
-     "triangles": 64,
-     "pivot": [
-      0.0,
-      1.76,
-      -3.5
-     ],
-     "pivotUE": [
-      -350.0,
-      -0.0,
-      176.0
-     ],
-     "surfaces": [
-      {
-       "tag": "paint_engine",
-       "finish": "paint",
-       "paintable": true,
-       "color": [
-        0.0595,
-        0.0648,
-        0.0685
-       ],
-       "metallic": 0,
-       "roughness": 0.6
       },
       {
        "tag": "paint_frame",
@@ -2696,6 +3464,276 @@
        ],
        "metallic": 0,
        "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      }
+     ]
+    },
+    {
+     "name": "head",
+     "mesh": "crane_head",
+     "file": "parts/crane_head.glb",
+     "triangles": 2644,
+     "pivot": [
+      0.0,
+      1.76,
+      -3.5
+     ],
+     "pivotUE": [
+      -350.0,
+      -0.0,
+      176.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0782,
+        0.0931,
+        0.0529
+       ],
+       "metallic": 0,
+       "roughness": 0.75
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ram",
+     "mesh": "crane_ram",
+     "file": "parts/crane_ram.glb",
+     "triangles": 1544,
+     "pivot": [
+      0.0,
+      2.0,
+      -3.25
+     ],
+     "pivotUE": [
+      -325.0,
+      -0.0,
+      200.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0782,
+        0.0931,
+        0.0529
+       ],
+       "metallic": 0,
+       "roughness": 0.75
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
+      }
+     ]
+    },
+    {
+     "name": "rod",
+     "mesh": "crane_rod",
+     "file": "parts/crane_rod.glb",
+     "triangles": 984,
+     "pivot": [
+      0.0,
+      2.6179,
+      -2.3858
+     ],
+     "pivotUE": [
+      -238.58,
+      -0.0,
+      261.79
+     ],
+     "surfaces": [
+      {
+       "tag": "paint",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0782,
+        0.0931,
+        0.0529
+       ],
+       "metallic": 0,
+       "roughness": 0.75
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.2582,
+        0.2789,
+        0.2961
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      },
+      {
+       "tag": "black_metal",
+       "finish": "cat_black_metal",
+       "paintable": false,
+       "color": [
+        0.0256,
+        0.0279,
+        0.0237
+       ],
+       "metallic": 0.6,
+       "roughness": 0.6
+      },
+      {
+       "tag": "rubber",
+       "finish": "cat_rubber",
+       "paintable": false,
+       "metallic": 0,
+       "roughness": 0.9,
+       "color": [
+        0.0137,
+        0.0144,
+        0.0152
+       ]
       }
      ]
     }
@@ -2726,7 +3764,36 @@
     },
     "travel": 1.486,
     "post": 1.49,
-    "note": "stowed folded forward over her bed (stow 180); rises 0.137 m per m out"
+    "note": "stowed folded forward over her bed (stow 180); rises 0.137 m per m out",
+    "luff": {
+     "pin": [
+      0.0,
+      2.626,
+      -3.8
+     ],
+     "min": -5.0,
+     "max": 60.0,
+     "rate": 6.0,
+     "rest": 30.0,
+     "ramBase": [
+      0.0,
+      2.0,
+      -3.25
+     ],
+     "ramBoom": [
+      0.0,
+      2.6179,
+      -2.3858
+     ]
+    },
+    "remote": {
+     "at": [
+      1.3,
+      1.388,
+      -2.86
+     ],
+     "yaw": -90.0
+    }
    }
   },
   {
@@ -3523,7 +4590,7 @@
    "group": "part",
    "label": "Left locker body",
    "file": "parts/lockersL.glb",
-   "triangles": 7456,
+   "triangles": 10228,
    "pivot": [
     0.97,
     2.19,
@@ -3582,6 +4649,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -3620,11 +4699,350 @@
    "addon": false
   },
   {
+   "id": "lockerDoorL0",
+   "group": "part",
+   "label": "Left locker door, back",
+   "file": "parts/lockerDoorL0.glb",
+   "triangles": 1792,
+   "pivot": [
+    1.256,
+    2.118,
+    -1.9525
+   ],
+   "pivotUE": [
+    -195.25,
+    -125.6,
+    211.8
+   ],
+   "bounds": {
+    "min": [
+     1.222,
+     1.536,
+     -2.294
+    ],
+    "max": [
+     1.2625,
+     2.123,
+     -1.611
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 7,
+   "grip": [
+    0,
+    -0.52,
+    0
+   ],
+   "bolts": [
+    [
+     0.004,
+     -0.018,
+     0.2975
+    ],
+    [
+     0.004,
+     -0.018,
+     -0.2975
+    ]
+   ],
+   "on": [
+    "lockersL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": 95.0
+   }
+  },
+  {
+   "id": "lockerDoorL1",
+   "group": "part",
+   "label": "Left locker door, middle",
+   "file": "parts/lockerDoorL1.glb",
+   "triangles": 1792,
+   "pivot": [
+    1.256,
+    2.118,
+    -1.2
+   ],
+   "pivotUE": [
+    -120.0,
+    -125.6,
+    211.8
+   ],
+   "bounds": {
+    "min": [
+     1.222,
+     1.536,
+     -1.549
+    ],
+    "max": [
+     1.2625,
+     2.123,
+     -0.851
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 7,
+   "grip": [
+    0,
+    -0.52,
+    0
+   ],
+   "bolts": [
+    [
+     0.004,
+     -0.018,
+     0.305
+    ],
+    [
+     0.004,
+     -0.018,
+     -0.305
+    ]
+   ],
+   "on": [
+    "lockersL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": 95.0
+   }
+  },
+  {
+   "id": "lockerDoorL2",
+   "group": "part",
+   "label": "Left locker door, front",
+   "file": "parts/lockerDoorL2.glb",
+   "triangles": 1792,
+   "pivot": [
+    1.256,
+    2.118,
+    -0.4475
+   ],
+   "pivotUE": [
+    -44.75,
+    -125.6,
+    211.8
+   ],
+   "bounds": {
+    "min": [
+     1.222,
+     1.536,
+     -0.789
+    ],
+    "max": [
+     1.2625,
+     2.123,
+     -0.106
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 7,
+   "grip": [
+    0,
+    -0.52,
+    0
+   ],
+   "bolts": [
+    [
+     0.004,
+     -0.018,
+     0.2975
+    ],
+    [
+     0.004,
+     -0.018,
+     -0.2975
+    ]
+   ],
+   "on": [
+    "lockersL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": 95.0
+   }
+  },
+  {
    "id": "lockersR",
    "group": "part",
    "label": "Right locker body",
    "file": "parts/lockersR.glb",
-   "triangles": 7456,
+   "triangles": 10228,
    "pivot": [
     -0.97,
     2.19,
@@ -3683,6 +5101,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -3719,6 +5149,345 @@
    "under": [],
    "open": false,
    "addon": false
+  },
+  {
+   "id": "lockerDoorR0",
+   "group": "part",
+   "label": "Right locker door, back",
+   "file": "parts/lockerDoorR0.glb",
+   "triangles": 1792,
+   "pivot": [
+    -1.256,
+    2.118,
+    -1.9525
+   ],
+   "pivotUE": [
+    -195.25,
+    125.6,
+    211.8
+   ],
+   "bounds": {
+    "min": [
+     -1.2625,
+     1.536,
+     -2.294
+    ],
+    "max": [
+     -1.222,
+     2.123,
+     -1.611
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 7,
+   "grip": [
+    0,
+    -0.52,
+    0
+   ],
+   "bolts": [
+    [
+     -0.004,
+     -0.018,
+     0.2975
+    ],
+    [
+     -0.004,
+     -0.018,
+     -0.2975
+    ]
+   ],
+   "on": [
+    "lockersR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": -95.0
+   }
+  },
+  {
+   "id": "lockerDoorR1",
+   "group": "part",
+   "label": "Right locker door, middle",
+   "file": "parts/lockerDoorR1.glb",
+   "triangles": 1792,
+   "pivot": [
+    -1.256,
+    2.118,
+    -1.2
+   ],
+   "pivotUE": [
+    -120.0,
+    125.6,
+    211.8
+   ],
+   "bounds": {
+    "min": [
+     -1.2625,
+     1.536,
+     -1.549
+    ],
+    "max": [
+     -1.222,
+     2.123,
+     -0.851
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 7,
+   "grip": [
+    0,
+    -0.52,
+    0
+   ],
+   "bolts": [
+    [
+     -0.004,
+     -0.018,
+     0.305
+    ],
+    [
+     -0.004,
+     -0.018,
+     -0.305
+    ]
+   ],
+   "on": [
+    "lockersR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": -95.0
+   }
+  },
+  {
+   "id": "lockerDoorR2",
+   "group": "part",
+   "label": "Right locker door, front",
+   "file": "parts/lockerDoorR2.glb",
+   "triangles": 1792,
+   "pivot": [
+    -1.256,
+    2.118,
+    -0.4475
+   ],
+   "pivotUE": [
+    -44.75,
+    125.6,
+    211.8
+   ],
+   "bounds": {
+    "min": [
+     -1.2625,
+     1.536,
+     -0.789
+    ],
+    "max": [
+     -1.222,
+     2.123,
+     -0.106
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "door",
+   "mass": 7,
+   "grip": [
+    0,
+    -0.52,
+    0
+   ],
+   "bolts": [
+    [
+     -0.004,
+     -0.018,
+     0.2975
+    ],
+    [
+     -0.004,
+     -0.018,
+     -0.2975
+    ]
+   ],
+   "on": [
+    "lockersR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "openDeg": -95.0
+   }
   },
   {
    "id": "mirrorL",
@@ -5602,7 +7371,7 @@
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 1064,
+   "triangles": 808,
    "pivot": [
     0,
     0,
@@ -5622,7 +7391,7 @@
     "max": [
      1.355,
      2.9861,
-     1.385
+     1.35
     ]
    },
    "surfaces": [
@@ -5906,7 +7675,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 0
+   "wheel": 0,
+   "swap": "wheel_drover"
   },
   {
    "id": "wheel1",
@@ -6040,7 +7810,8 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 1
+   "wheel": 1,
+   "swap": "wheel_drover"
   },
   {
    "id": "wheel2",
@@ -6174,7 +7945,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 2
+   "wheel": 2,
+   "swap": "wheel_drover"
   },
   {
    "id": "wheel3",
@@ -6308,7 +8080,8 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 3
+   "wheel": 3,
+   "swap": "wheel_drover"
   },
   {
    "id": "wheel4",
@@ -6442,7 +8215,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 4
+   "wheel": 4,
+   "swap": "wheel_drover"
   },
   {
    "id": "wheel5",
@@ -6576,7 +8350,144 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 5
+   "wheel": 5,
+   "swap": "wheel_drover"
+  },
+  {
+   "id": "spareWheel",
+   "group": "part",
+   "label": "Spare wheel",
+   "file": "parts/spareWheel.glb",
+   "triangles": 36252,
+   "pivot": [
+    0.58,
+    2.175,
+    1.18
+   ],
+   "pivotUE": [
+    118.0,
+    -58.0,
+    217.5
+   ],
+   "bounds": {
+    "min": [
+     -0.0478,
+     1.5472,
+     0.9805
+    ],
+    "max": [
+     1.2078,
+     2.8028,
+     1.3795
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1095,
+      0.1301,
+      0.0648
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.076,
+      0.0897,
+      0.0547
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0156,
+      0.0164,
+      0.0172
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 95,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.156,
+     -0.1
+    ],
+    [
+     0.1484,
+     0.0482,
+     -0.1
+    ],
+    [
+     0.0917,
+     -0.1262,
+     -0.1
+    ],
+    [
+     -0.0917,
+     -0.1262,
+     -0.1
+    ],
+    [
+     -0.1484,
+     0.0482,
+     -0.1
+    ]
+   ],
+   "boltOut": [
+    0,
+    0,
+    -1
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "wheel_drover"
   },
   {
    "id": "wingL",
@@ -13140,7 +15051,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A short second leaf pack clamped on top of each rear spring. She sits up under a load and rolls less, and rides harder empty.",
+   "about": "A short second leaf pack clamped on top of each rear spring. It sits up under a load and rolls less, and rides harder empty.",
    "slot": "springs"
   },
   {
@@ -13264,7 +15175,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "Her injection pump opened up and its governor reset, with a stronger delivery valve block bolted to it. About an eighth more pull everywhere; she burns more and runs hotter, and her clutch and gearbox take more."
+   "about": "Its injection pump opened up and its governor reset, with a stronger delivery valve block bolted to it. About an eighth more pull everywhere; it burns more and runs hotter, and its clutch and gearbox take more."
   },
   {
    "id": "upg_turboKit",
@@ -13387,7 +15298,7 @@
    "tier": 3,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "A turbocharger with its manifold and pipes (a bigger one where she has one already). About a fifth more pull once it spools up, but she is slow to answer below it, burns more and makes more heat."
+   "about": "A turbocharger with its manifold and pipes (a bigger one where it has one already). About a fifth more pull once it spools up, but it is slow to answer below it, burns more and makes more heat."
   },
   {
    "id": "upg_auxRadiator",
@@ -13508,7 +15419,7 @@
    "tier": 2,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "A second radiator core with its own fan beside the engine, plumbed into her cooling. She sheds about a third more heat, so she runs cooler pulling hard or tuned up."
+   "about": "A second radiator core with its own fan beside the engine, plumbed into its cooling. It sheds about a third more heat, so it runs cooler pulling hard or tuned up."
   },
   {
    "id": "upg_oilCooler",
@@ -13528,14 +15439,14 @@
    ],
    "bounds": {
     "min": [
-     -0.245,
-     1.052,
-     3.38
+     -0.25,
+     1.06,
+     3.31
     ],
     "max": [
-     0.245,
+     0.25,
      1.31,
-     3.502
+     3.498
     ]
    },
    "surfaces": [
@@ -13619,7 +15530,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "A small cooler on her bumper in the air, piped to the engine. Her oil keeps its pressure when she is hot, and takes a little heat off her water."
+   "about": "A small cooler on its bumper in the air, piped to the engine. Its oil keeps its pressure when it is hot, and takes a little heat off its water."
   },
   {
    "id": "upg_longRangeTank",
@@ -13760,7 +15671,7 @@
    "tier": 2,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "A pair of saddle tanks slung under her frame either side of the propshaft, joined to her own tank. Three quarters more fuel; more to carry."
+   "about": "A pair of saddle tanks slung under its frame either side of the propshaft, joined to its own tank. Three quarters more fuel; more to carry."
   },
   {
    "id": "upg_jerryRack",
@@ -13871,7 +15782,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "Two 20-litre cans in a rack on her tail with a hand pump into her tank: forty litres more before she runs dry."
+   "about": "Two 20-litre cans in a rack on its tail with a hand pump into its tank: forty litres more before it runs dry."
   },
   {
    "id": "upg_secondBattery",
@@ -14004,7 +15915,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "Another battery in a box on her frame, wired in beside her own. She cranks harder and longer before she goes flat, and keeps more for lamps and a winch."
+   "about": "Another battery in a box on its frame, wired in beside its own. It cranks harder and longer before it goes flat, and keeps more for lamps and a winch."
   },
   {
    "id": "upg_bigDynamo",
@@ -14115,7 +16026,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "A bigger dynamo and regulator on a second bracket, belted from her crank. Charges nearly twice as fast and starts charging at a lower tickover."
+   "about": "A bigger dynamo and regulator on a second bracket, belted from its crank. Charges nearly twice as fast and starts charging at a lower tickover."
   },
   {
    "id": "upg_coldStart",
@@ -14238,7 +16149,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "A flame heater in her intake with its own switch and fuel feed. She misses far less from cold and catches at a slower crank, for a little more off her batteries."
+   "about": "A flame heater in its intake with its own switch and fuel feed. It misses far less from cold and catches at a slower crank, for a little more off its batteries."
   },
   {
    "id": "upg_waterTrap",
@@ -14349,7 +16260,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "A sedimenter bowl ahead of her filter that settles water out of the fuel. Water has to build up much further before it reaches her engine; drain it at its tap."
+   "about": "A sedimenter bowl ahead of its filter that settles water out of the fuel. Water has to build up much further before it reaches its engine; drain it at its tap."
   },
   {
    "id": "upg_breathers",
@@ -14448,7 +16359,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "Her fuel tank, axle and gearbox breathers piped up to a block high in the engine bay. Water stays out of her fuel in a ford a metre deeper. Part of the wading kit, with the snorkel and stack exhaust."
+   "about": "Its fuel tank, axle and gearbox breathers piped up to a block high in the engine bay. Water stays out of its fuel in a ford a metre deeper. Part of the wading kit, with the snorkel and stack exhaust."
   },
   {
    "id": "upg_stackExhaust",
@@ -14557,7 +16468,7 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit.",
+   "about": "Its exhaust run up to an outlet above its roof. Stopped or stalled in deep water, water can no longer run back up the pipe into its engine. A touch less pull from the longer pipe. Part of the wading kit.",
    "cab": true
   },
   {
@@ -14757,7 +16668,7 @@
    "tier": 2,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "Square blocks in two staggered rows on every wheel. A little better in mud than her own and a little worse on tarmac: the safe middle.",
+   "about": "Square blocks in two staggered rows on every wheel. A little better in mud than its own and a little worse on tarmac: the safe middle.",
    "onWheels": [
     {
      "wheel": 0,
@@ -14995,7 +16906,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres she has. The most grip there is in deep mud; slow, and skating, on tarmac.",
+   "about": "Cross chains over every tyre from side chains round its walls, over whatever tyres it has. The most grip there is in deep mud; slow, and skating, on tarmac.",
    "onWheels": [
     {
      "wheel": 0,
@@ -15165,7 +17076,7 @@
    "tier": 3,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A second wheel and tyre outside each rear wheel, on a spacer. Her back end spreads its load over twice the ground: she sinks less and digs out less under a load. Heavy, and more to push.",
+   "about": "A second wheel and tyre outside each rear wheel, on a spacer. Its back end spreads its load over twice the ground: it sinks less and digs out less under a load. Heavy, and more to push.",
    "onWheels": [
     {
      "wheel": 2,
@@ -15291,7 +17202,7 @@
    "tier": 3,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "An air-worked locker in her front differential: her diff lock locks both ends, not just the back. Both front wheels turn together, so locked she fights you in a bend."
+   "about": "An air-worked locker in its front differential: its diff lock locks both ends, not just the back. Both front wheels turn together, so locked it fights you in a bend."
   },
   {
    "id": "upg_crawlerBox",
@@ -15402,7 +17313,7 @@
    "tier": 3,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "An extra reduction box on her gearbox's flank: her low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still."
+   "about": "An extra reduction box on its gearbox's flank: its low range is 60 % lower, for creeping up rock and pulling out of a bog at a walk. Low range is slower still."
   },
   {
    "id": "upg_overdrive",
@@ -15513,7 +17424,7 @@
    "tier": 3,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "An overdrive unit on her gearbox's other flank: her top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills."
+   "about": "An overdrive unit on its gearbox's other flank: its top gear is 22 % taller, for running between jobs at fewer revs. It pulls less in top: change down for hills."
   },
   {
    "id": "upg_liftBlocks",
@@ -15717,7 +17628,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more."
+   "about": "Steel blocks between each spring and its axles, on longer U-bolts: it stands 8 cm higher and clears rocks and ruts that would ground it. Higher, it rolls more."
   },
   {
    "id": "upg_heavySprings",
@@ -15921,7 +17832,7 @@
    "tier": 2,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A four-leaf pack clamped on top of every spring. She carries a heavy load without sagging onto her bump stops, and rides hard empty. Not with helper springs.",
+   "about": "A four-leaf pack clamped on top of every spring. It carries a heavy load without sagging onto its bump stops, and rides hard empty. Not with helper springs.",
    "slot": "springs"
   },
   {
@@ -16021,7 +17932,7 @@
    "tier": 1,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A vacuum servo in her engine bay: her foot brake bites 40 % harder for the same push. She stops shorter, and locks her wheels sooner in mud."
+   "about": "A vacuum servo in its engine bay: its foot brake bites 40 % harder for the same push. It stops shorter, and locks its wheels sooner in mud."
   },
   {
    "id": "upg_exhaustBrake",
@@ -16130,7 +18041,7 @@
    "tier": 2,
    "family": "running",
    "familyName": "Wheels and running gear",
-   "about": "A valve that shuts her exhaust when your foot is off: her engine holds her back down hills, hardest at high revs, sparing her brakes. Nothing at idle."
+   "about": "A valve that shuts its exhaust when your foot is off: its engine holds it back down hills, hardest at high revs, sparing its brakes. Nothing at idle."
   },
   {
    "id": "upg_winchUprated",
@@ -16227,7 +18138,7 @@
    "tier": 2,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "A bigger drum and stronger gearing on her winch. Pulls 40 % harder before the clutch slips, a touch slower.",
+   "about": "A bigger drum and stronger gearing on its winch. Pulls 40 % harder before the clutch slips, a touch slower.",
    "slot": "winchDrum"
   },
   {
@@ -16325,7 +18236,7 @@
    "tier": 3,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "A heavy two-speed winch with ten metres more cable. Twice her winch's pull, slower winding, and a lot of weight on her nose.",
+   "about": "A heavy two-speed winch with ten metres more cable. Twice its winch's pull, slower winding, and a lot of weight on its nose.",
    "slot": "winchDrum"
   },
   {
@@ -16423,7 +18334,7 @@
    "tier": 3,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Its own motor: winds with her engine stopped and takes nothing off it, but draws her battery hard and slows as the battery tires.",
+   "about": "Its own motor: winds with its engine stopped and takes nothing off it, but draws its battery hard and slows as the battery tires.",
    "slot": "winchDrum"
   },
   {
@@ -16511,7 +18422,7 @@
    "tier": 2,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Light rope in place of her wire, with a smooth hawse to run through: fifteen metres longer, and it stretches, so a snatch is gentler.",
+   "about": "Light rope in place of its wire, with a smooth hawse to run through: fifteen metres longer, and it stretches, so a snatch is gentler.",
    "slot": "winchLine"
   },
   {
@@ -16599,7 +18510,7 @@
    "tier": 1,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Twenty-five metres more wire cable on her drum, with a roller fairlead to lay it: reach an anchor much further off.",
+   "about": "Twenty-five metres more wire cable on its drum, with a roller fairlead to lay it: reach an anchor much further off.",
    "slot": "winchLine"
   },
   {
@@ -16717,7 +18628,7 @@
    "tier": 2,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Steel tube ahead of her bumper and grille. Takes most of a knock at her front instead of her panels, and is bent by it."
+   "about": "Steel tube ahead of its bumper and grille. Takes most of a knock at its front instead of its panels, and is bent by it."
   },
   {
    "id": "upg_sumpGuard",
@@ -16814,7 +18725,7 @@
    "tier": 2,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "A steel plate under her engine. Takes most of a knock from below (a rock, a stump, a ridge), her track rod included."
+   "about": "A steel plate under its engine. Takes most of a knock from below (a rock, a stump, a ridge), its track rod included."
   },
   {
    "id": "upg_rockSliders",
@@ -16921,7 +18832,7 @@
    "tier": 2,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Steel rails along her sills, bolted to her chassis. Take most of a knock along her sides below her doors."
+   "about": "Steel rails along its sills, bolted to its chassis. Take most of a knock along its sides below its doors."
   },
   {
    "id": "upg_plankMounts",
@@ -17018,7 +18929,7 @@
    "tier": 1,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+   "about": "Brackets at its tail that carry two more recovery planks, for a longer run over soft ground."
   },
   {
    "id": "upg_rearWinch",
@@ -17115,7 +19026,7 @@
    "tier": 3,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
+   "about": "A second winch slung under its tail with its own cable and hook, wound off its engine like its front one: pull a truck out backwards, or hold it to a tree behind while its front winch works.",
    "slot": "rearWinch"
   },
   {
@@ -17213,14 +19124,14 @@
    "tier": 2,
    "family": "recovery",
    "familyName": "Recovery gear",
-   "about": "Her winch driven straight off her gearbox: winds a third faster and wastes less, but loads her engine harder while it does. (An electric winch has its own motor: none of this.)"
+   "about": "Its winch driven straight off its gearbox: winds a third faster and wastes less, but loads its engine harder while it does. (An electric winch has its own motor: none of this.)"
   },
   {
    "id": "upg_spotLamps",
    "group": "part",
    "label": "Spot lamps",
    "file": "parts/upg_spotLamps.glb",
-   "triangles": 1888,
+   "triangles": 1976,
    "pivot": [
     0.0,
     0.97,
@@ -17234,7 +19145,7 @@
    "bounds": {
     "min": [
      -1.129,
-     1.122,
+     1.06,
      3.305
     ],
     "max": [
@@ -17336,7 +19247,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A pair of round long-range lamps on stirrups on her bumper's top, on her lamps switch. They throw a narrow beam three times as far as her headlamps. They draw on her batteries with the engine off.",
+   "about": "A pair of round long-range lamps on stirrups on its bumper's top, on its lamps switch. They throw a narrow beam three times as far as its headlamps. They draw on its batteries with the engine off.",
    "beams": [
     {
      "switch": "lights",
@@ -17387,14 +19298,14 @@
    ],
    "bounds": {
     "min": [
-     -0.8313,
-     1.118,
-     3.3262
+     -0.828,
+     1.058,
+     3.3343
     ],
     "max": [
-     0.8313,
-     1.3042,
-     3.4063
+     0.828,
+     1.2024,
+     3.3966
     ]
    },
    "surfaces": [
@@ -17502,7 +19413,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A pair of square wide-angle lamps on her bumper's top, on her lamps switch. They light the verges and the ditch either side of the track close in. They draw on her batteries with the engine off.",
+   "about": "A pair of square wide-angle lamps on its bumper's top, on its lamps switch. They light the verges and the ditch either side of the track close in. They draw on its batteries with the engine off.",
    "beams": [
     {
      "switch": "lights",
@@ -17668,7 +19579,7 @@
    "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A bar of four lamps across her roof's front edge, on her lamps switch: two long-range in the middle and a wide one each end turned out. Far and wide from up high, but heavy up there and the hungriest on her batteries.",
+   "about": "A bar of four lamps across its roof's front edge, on its lamps switch: two long-range in the middle and a wide one each end turned out. Far and wide from up high, but heavy up there and the hungriest on its batteries.",
    "beams": [
     {
      "switch": "lights",
@@ -17838,7 +19749,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "about": "Two square work lamps on a bar across its chassis rear, tipped down, on its work lamps switch: the ground behind it lit for hitching, winching and recovery in the dark. A trailer's follow its tug's switch.",
    "beams": [
     {
      "switch": "work",
@@ -17989,7 +19900,7 @@
    "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns and a tyre pressure kit away from the shed. It takes a little of her engine's power all the while she runs."
+   "about": "A compressor and its air tank on a base plate at the front of its bed (or its load space) on its right, run off its dynamo. Air for air horns away from the shed. It takes a little of its engine's power all the while it runs."
   },
   {
    "id": "upg_airHorns",
@@ -18112,7 +20023,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
+   "about": "A pair of trumpets on its roof, blown by the compressor's air: twice as loud as its own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and its engine running.",
    "requires": "compressor",
    "cab": true
   },
@@ -18208,7 +20119,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A small gauge on her cab console that shows how far she leans across a slope, either way. The red ends are where most trucks go over.",
+   "about": "A small gauge on its cab console that shows how far it leans across a slope, either way. The red ends are where most trucks go over.",
    "gauges": [
     {
      "dial": "tilt",
@@ -18314,7 +20225,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A small gauge on her cab console that reads her oil's heat. It climbs above her water's when she works hard and warns of trouble before her water gauge does.",
+   "about": "A small gauge on its cab console that reads its oil's heat. It climbs above its water's when it works hard and warns of trouble before its water gauge does.",
    "gauges": [
     {
      "dial": "oilTemp",
@@ -18420,7 +20331,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A small gauge on her cab console that reads how deep the water is at her deepest wheel, in metres, so you know how near her air intake it is in a ford.",
+   "about": "A small gauge on its cab console that reads how deep the water is at its deepest wheel, in metres, so you know how near its air intake it is in a ford.",
    "gauges": [
     {
      "dial": "wade",
@@ -18553,7 +20464,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A fan heater on her cab console, on its own switch, blowing her hot water's heat on her screen. It clears misted glass in seconds once her engine is warm, and an overheating engine runs cooler with it on.",
+   "about": "A fan heater on its cab console, on its own switch, blowing its hot water's heat on its screen. It clears misted glass in seconds once its engine is warm, and an overheating engine runs cooler with it on.",
    "controls": [
     {
      "id": "heater",
@@ -18686,7 +20597,7 @@
    "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A better set with a direction-finding loop aerial on her roof. A bearing on a caller taken from her cab is about three times narrower, so two bearings pin them down.",
+   "about": "A better set with a direction-finding loop aerial on its roof. A bearing on a caller taken from its cab is about three times narrower, so two bearings pin them down.",
    "cab": true
   },
   {
@@ -18796,7 +20707,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "about": "A steel locker standing at the front of its bed (or its load space) on its left. It carries two more straps and a shovel in it, ready for a recovery.",
    "slot": "bedFitting"
   },
   {
@@ -18906,7 +20817,7 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load.",
+   "about": "A rack of tube and slats on four feet across its roof. It carries two more planks and a rope up there, out of the way of its load.",
    "cab": true
   },
   {
@@ -19164,7 +21075,7 @@
    "tier": 2,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A light swinging davit on her chassis rear with an electric hoist, worked by the same kind of radio remote: for lifting parts, up to 250 kg close in, in and out of her load space. A small truck's engine, not a big one's.",
+   "about": "A light swinging davit on its chassis rear with an electric hoist, worked by the same kind of radio remote: for lifting parts, up to 250 kg close in, in and out of its load space. A small truck's engine, not a big one's.",
    "moving": [
     {
      "name": "column",
@@ -19449,7 +21360,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A heavy wrecker's boom over her back, out to four metres, with a sling for a truck's bumper or frame as well as the hook: six tonnes close in. It turns only a little either way. She lifts a truck's front or back to tow it, or a whole small truck.",
+   "about": "A heavy wrecker's boom over its back, out to four metres, with a sling for a truck's bumper or frame as well as the hook: six tonnes close in. It turns only a little either way. It lifts a truck's front or back to tow it, or a whole small truck.",
    "moving": [
     {
      "name": "column",
@@ -19765,7 +21676,7 @@
    "tier": 5,
    "family": "role",
    "familyName": "Role kits",
-   "about": "Two booms side by side over her back, worked as one, out to three and a quarter metres: ten tonnes close in, enough for a big truck by her bumper. Heavier than the long boom and shorter.",
+   "about": "Two booms side by side over its back, worked as one, out to three and a quarter metres: ten tonnes close in, enough for a big truck by its bumper. Heavier than the long boom and shorter.",
    "moving": [
     {
      "name": "column",
@@ -20081,7 +21992,7 @@
    "tier": 3,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A pair of legs under her sills that run out either side and jack down to the ground when her crane's remote is taken from its cradle (stood still), and come up when it goes back. With them down her crane lifts its full rating at a reach, and she doesn't lean.",
+   "about": "A pair of legs under its sills that run out either side and jack down to the ground when its crane's remote is taken from its cradle (stood still), and come up when it goes back. With them down its crane lifts its full rating at a reach, and it doesn't lean.",
    "moving": [
     {
      "name": "legL",
@@ -20353,7 +22264,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "Heavy outriggers that run a long way out either side and jack down with big pads: a quarter more than her crane's or boom's rating at a reach, and she stands firm on soft ground.",
+   "about": "Heavy outriggers that run a long way out either side and jack down with big pads: a quarter more than its crane's or boom's rating at a reach, and it stands firm on soft ground.",
    "moving": [
     {
      "name": "legL",
@@ -20637,7 +22548,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "Iron blocks low on her front, under her bumper, that hold her nose down against a boom at her tail: her crane's or boom's rating at a reach goes up by a quarter. Heavy, so it costs her a lot of her allowance.",
+   "about": "Iron blocks low on its front, under its bumper, that hold its nose down against a boom at its tail: its crane's or boom's rating at a reach goes up by a quarter. Heavy, so it costs it a lot of its allowance.",
    "craneMoment": 1.25
   },
   {
@@ -20767,7 +22678,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "about": "A push blade on two arms ahead of it, raised and lowered from a switch in its cab. Down, it scrapes the ruts and the mud pushed up beside them level as it drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Colossus and the Drover.",
    "controls": [
     {
      "id": "blade",
@@ -20907,7 +22818,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Thane, the Colossus and the Drover.",
+   "about": "A hinged spade behind its tail, let down from a switch in its cab to dig its teeth in: it becomes the anchor, and holds against a winch's pull that would drag it across the ground without it. For the heavy trucks: the Colossus and the Drover.",
    "controls": [
     {
      "id": "spade",
@@ -21259,7 +23170,7 @@
    "tier": 4,
    "family": "role",
    "familyName": "Role kits",
-   "about": "A hydraulic boom folded under her tail with a cradle on its end. Backed up to a truck's nose, it takes her by the front and lifts her front wheels off the ground, and she is towed on her back wheels.",
+   "about": "A hydraulic boom folded under its tail with a cradle on its end. Backed up to a truck's nose, it takes that truck by the front, lifts its front wheels off the ground and tows it on its back wheels.",
    "slot": "towHitch"
   }
  ],
@@ -22488,7 +24399,7 @@
  ],
  "upgradeAllowanceKg": 1301,
  "rebuild": {
-  "newMeshes": 211,
+  "newMeshes": 221,
   "oldMeshes": 0
  },
  "tiltCab": {

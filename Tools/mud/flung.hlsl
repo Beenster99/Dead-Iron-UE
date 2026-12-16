@@ -17,11 +17,14 @@ float h011 = frac(sin(dot(i + float3(0, 1, 1), float3(12.9898, 78.233, 37.719)))
 float h111 = frac(sin(dot(i + float3(1, 1, 1), float3(12.9898, 78.233, 37.719))) * 43758.5453);
 float n = lerp(lerp(lerp(h000, h100, g.x), lerp(h010, h110, g.x), g.y), lerp(lerp(h001, h101, g.x), lerp(h011, h111, g.x), g.y), g.z);
 float grit = frac(sin(dot(floor(P * 0.35 + R * 5.0), float3(39.3, 11.1, 73.7))) * 9431.7);
-// (Wet earth-brown, as her coat's wet mud (mud_tint.hlsl): near-black peat was lost against wet grass and shade.)
-float3 peat = float3(0.060, 0.046, 0.032);
-float3 clay = float3(0.150, 0.115, 0.080);
-float3 col = lerp(peat, clay, saturate(R * 0.8 + (n - 0.5) * 0.5));
-col = lerp(col, col * 1.8 + float3(0.02, 0.015, 0.0), step(0.93, grit) * 0.6);
-float rough = lerp(0.45, 0.72, n); // (wet but not glassy: at 0.12-0.38 the sun lit them pale, like pebbles)
-rough = lerp(rough, 0.65, step(0.93, grit));
+// Wet earth-brown, as her coat's wet mud (mud_tint.hlsl). (14 Dec 2026, Si-Beast: at 0.06-0.15 with roughness
+// 0.45-0.72 the clods read as pale, smooth stones: too light and the even sheen lit the whole round. Now darker, wet
+// mud's own albedo, rough clay with a few wet glints only where the noise is high, so it reads as lumps of mud.)
+float3 peat = float3(0.032, 0.024, 0.016);
+float3 clay = float3(0.085, 0.064, 0.044);
+float3 col = lerp(peat, clay, saturate(R * 0.7 + (n - 0.5) * 0.6));
+col = lerp(col, col * 1.6 + float3(0.012, 0.009, 0.0), step(0.95, grit) * 0.5);
+float glint = smoothstep(0.62, 0.8, n);
+float rough = lerp(0.82, 0.4, glint);
+rough = lerp(rough, 0.9, step(0.93, grit));
 return float4(col, rough);

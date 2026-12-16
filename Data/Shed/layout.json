@@ -127,7 +127,7 @@
     }
    ],
    "bays": {
-    "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to' if given), 'width' cm wide. Four bays 3 m wide (room for any truck but the Thane, 3.5 m, who stands over a line) (the person, 2026-11-30: \"number the bays in yellow paint on the floor (we should have 4 plus working space around the outside)\"), numbered 1 to 4 from east to west (left to right walking in: the frame is left-handed, +x on your left looking in; Tools/shed/bays.py figures_read_right checks it) in yellow paint at the front of each ('numbers': each figure 'height' by 'across' cm, its strokes 'stroke' wide, its middle 'y'). Bay 2 is the truck bay where an ordered truck stands, over the pit (x 500); the next ones stand in the bays beside it, 3 m apart (Sim/Shed/Orders SpotsRound). Working space is left round them: the workshop's floor (bench, presses, stands) to the west, a walkway along the east wall's kit, the shelves along the back, and the open front. The lines keep clear of everything standing on the floor (bought or not).",
+    "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to' if given), 'width' cm wide. Four bays 3 m wide (room for any truck) (the person, 2026-11-30: \"number the bays in yellow paint on the floor (we should have 4 plus working space around the outside)\"), numbered 1 to 4 from east to west (left to right walking in: the frame is left-handed, +x on your left looking in; Tools/shed/bays.py figures_read_right checks it) in yellow paint at the front of each ('numbers': each figure 'height' by 'across' cm, its strokes 'stroke' wide, its middle 'y'). Bay 2 is the truck bay where an ordered truck stands, over the pit (x 500); the next ones stand in the bays beside it, 3 m apart (Sim/Shed/Orders SpotsRound). Working space is left round them: the workshop's floor (bench, presses, stands) to the west, a walkway along the east wall's kit, the shelves along the back, and the open front. The lines keep clear of everything standing on the floor (bought or not).",
     "lines": [
      -240,
      60,
@@ -507,20 +507,6 @@
      ]
     },
     {
-     "label": "order book",
-     "prop": "order_book",
-     "at": [
-      1157,
-      1375
-     ],
-     "yaw": 90,
-     "z": 98,
-     "collide": "box",
-     "tags": [
-      "DIOrderBook"
-     ]
-    },
-    {
      "label": "fault board",
      "prop": "fault_board",
      "at": [
@@ -777,6 +763,22 @@
      "tags": [
       "DILightSwitch"
      ]
+    },
+    {
+     "label": "scrap skip",
+     "marker": "DIScrapSkip",
+     "at": [
+      2600,
+      450
+     ],
+     "yaw": 0,
+     "size": [
+      200,
+      400
+     ],
+     "height": 135,
+     "group": "yard",
+     "about": "The yard's scrap skip (Docs/Scrap.md): there from the start, north of the shed on the estate (the person, 2026-12-16: 'off to the North of our shed, somewhere in the flat ground and away from the lean to'), 8.75 m off the lean-to's posts, its long side along +y, Mr Hughes's lorry picking it from its south (-y) end out of the open yard. The game stands the skip here (Source/DeadIron/Scrap/DIScrapSkip)."
     },
     {
      "label": "shop delivery",

@@ -87,11 +87,15 @@ reads (`Suspension.Rear`).
 
 ## Buying
 
-The parts book (Docs/Shop.md) lists each upgrade once on its own aisle, `EAisle::Upgrades`, in a
-**Vehicle upgrades** chapter after the vehicles' chapters and before the kit, a section per family. Its
-line (`upgrade/<id>`) says what it does, which vehicles it fits and on which point, its weight, bolts and
-paint. It comes new only, is charged to the contract core's purse like any order, and is laid on the
-delivery spot as a loose part (the first kind it fits's model).
+The parts book (Docs/Shop.md) lists the upgrades on their own aisle, `EAisle::Upgrades`, **a line for each
+vehicle an upgrade fits** (15 Dec 2026, the person: "a selection of upgrades per vehicle"), all under the
+upgrade's one part number (UP-005). Each vehicle's chapter ends with an **Upgrades to fit it** section, on
+pages of its own after its parts, the families as headings (`Section::Kind`; `Catalogue::PageOf(EAisle::Upgrades, kind)`).
+Its line (`upgrade/<id>/<kind>`; `upgrade/<id>` still finds the first vehicle's) shows that vehicle's own
+model and caption, and says what it does, that it fits this vehicle and on which point, what else it is
+made for, its weight, bolts and paint. "On the vehicle" shows it fitted. It comes new only, is charged to
+the contract core's purse like any order, and is laid on the delivery spot as a loose part (that
+vehicle's model). An upgrade a vehicle can't take (its `notOn`, no room) has no line for it.
 
 ## Arriving with one
 
@@ -289,7 +293,6 @@ heater and demister, the wireless set, lockers and the roof rack). Checked in Si
 | Rear work lamps `workLamps` | rear, behind her chassis' end | two beams tipped 40 deg down, switch `work`; `lamps.work` +0.5 |
 | Onboard compressor `compressor` | bed (or her load space), front corner on her right | `air.on` 1; `engine.friction` +4 |
 | Air horns `airHorns` | roof, her right side | `requires` the compressor; `horn.air`, `horn.level` 2.2, `horn.pitch` 0.72 |
-| Tyre pressure kit `tyrePressureKit` | cab console | `requires` the compressor; sets her `ctis` (floor 0.3, deflate, inflate); a `ctis` valve in her cab. `notOn` the trucks that have their own |
 | Tilt gauge `tiltGauge` | cab console, lane x -0.035 | `gauges` tilt: her lean to her right, -40 .. +40 deg, red past 30. A pendulum: reads with her master off |
 | Oil temperature gauge `oilTempGauge` | cab console, lane x -0.09 | `gauges` oilTemp: 40 .. 160 C (the sim's new `Systems.OilTemp`) |
 | Wading depth gauge `wadeGauge` | cab console, lane x -0.145 | `gauges` wade: 0 .. 2 m, the deeper of her water line and her deepest wheel's water |
@@ -338,8 +341,9 @@ the sim. A `set` edit worn past half does nothing, and `set` and `add` make a pa
 lights its lens glass with her lamps (work lamps with her work lamps switch; a cab with no such switch
 runs them off her lamps switch). `UDIVehicleUpgradeSubsystem::WorkingParts` says which upgrades work now
 (on her, not worn out, not lacking what they need); `Recab` gives her a copy of her kind's cab seat with
-the controls of the upgrades on her added (`ADITruck::SetUpgradeCab`), so the tyre pressure valve is
-aimed at and worked like the big trucks' own (hold left click and drag).
+the controls of the upgrades on her added (`ADITruck::SetUpgradeCab`), so the heater's switch is aimed at
+and worked like her own. (There was a tyre pressure kit with a valve here until 15 Dec 2026; the person
+made tyre pressures the foot pump's job, Docs/Fix.md "The foot pump".)
 
 **The cab console** (point `cab`): `cab_models.console` finds, for each kind with a seat (cabs.json), a
 box 34 x 12 x 10 cm (plus 2 cm round it) ahead of and above her driver's eye, clear of all her meshes,
@@ -368,7 +372,7 @@ extra axle, steering dolly and loading winch (PR 3, with her tuning: Docs/Haul.m
 | Hydraulic ramps `hydraulicRamps` | rear, the power pack on her left | `deck.rampLength` +1.2, `deck.rampTime` 2.5, `deck.powered` 1 |
 | Tilt bed `tiltBed` | bed, the rams under her middle | `deck.tilt` 1: let down, one straight slope foot to headboard |
 | Deck extensions `deckExtensions` | bed, channels under her tail | `deck.overhang` +1, `deck.capacity` +2000 |
-| Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1 |
+| Lashing points `lashingPoints` | bed, rails along her deck's edges | `deck.lashed` 1. Standard on the Carrier (`standard`: on her as she comes) |
 | Underlift `underlift` | rear (slot `towHitch`), folded under her tail | Drover: `underlift.on` 1 |
 | Tow pack `towPack` | rear (slot `towHitch`) | Wayfarer: `tow.rating` +1500, `tow.trailerBrake` 1.3 |
 | Winch bar `winchBar` | bed, lying on her floor | Wayfarer: `winchBar.on` 1 |
@@ -402,15 +406,33 @@ carrying `own` (its numbers: no upgrade row, nothing to buy), `stow` 180 (rests 
 and remote beside it (`CraneOn` gives the upgrade's first). Its rope along the boom is left off: the hoist
 draws its falls from the head. Run upgrades.py before it (export order), so the upgrades still clear it.
 
+**The Drover's fit-out** (the person's Wetherby feedback, 15 Dec 2026). Tools/vehicles/rebuild/drover_fit.py holds
+the numbers and writes the data (`--check` in no CI yet: run it after editing); `blender/drover.py --fitout`
+builds the meshes (blender/drover_fitout.py), then finish_vehicle.py, bake_wear.py and check_rebuild.py. All of
+it is data-driven, so any kind can carry the same blocks (the Surveyor III is next):
+
+- `crane.luff` {`pin`, `min`, `max`, `rate`, `rest`, `ramBase`, `ramBoom`}: the boom luffs about its foot pin
+  (`ADITruckCrane::LuffTurn`), `min`..`max` degrees from as drawn, no lower than as drawn within `rest` degrees
+  of its stow slew. Movers `ram` (pivot `ramBase`) and `rod` (pivot at the ram's pin on the boom) turn to meet.
+  The hook's reach (`St.X`) and the falls' drop follow from the boom's run and luff, so `Rated` rises as it goes
+  up. Keys `CraneRaise` / `CraneLower` (Page Up / Page Down; LB + D-pad right / left), the remote in hand.
+- `crane.remote` {`at`, `yaw`}: where its remote stands in its holder (`RemoteRest`).
+- `legs.own` {`label`, `share`} with `out`, `lift` and `controls` [{`side`, `up`, `down`}] on a `legs` block of a
+  part's own (the Drover's on `fixed`, movers `legFL`/`footFL`...): legs that are not an upgrade, used when no
+  legs upgrade is fitted, worked by the UP / DOWN buttons (`UDIHoistHands::LocalLegs`, `ServerLegs`), not the
+  remote. DOWN runs them out, down and lifts her `lift` m on them (`LegForces` holds the feet at `Heads` + lift).
+- Locker doors: hinged parts (`drawn` "door": a "lid" counts as a bonnet and stops a tilt cab tipping; top hinge), and `lockers` [{`door`, `x`, `z`, `y`, `word`}] in
+  Data/Sim/Vehicles/<kind>.json: each bay is a load space (`FDILoadSpace::Of`) while its door is open; shut,
+  what is in it stays (`Holds`).
+- `spareWheel`: a road wheel part with the road wheels' `swap` (`wheel_drover`), so it goes on any hub.
+
 | Row | Point | On | Reach (m) | Stages | Slew (each way) | Moment (kg m) | Most (kg) | Share, no legs | Rigs a truck |
 |---|---|---|---|---|---|---|---|---|---|
 | loadingCrane | bed front | any with room: Ranger, Carrier, Colossus | 1.6 to 3.6 | 2 | 130 | 2200 | 900 | 0.5 | no |
 | partsDavit | rear bracket | any | 0.9 to 1.3 | 1 | 100 | 300 | 250 | 1.0 | no |
 | heavyCrane | bed front | Carrier, Colossus | 1.9 to 6.0 | 3 | 140 | 9000 | 3000 | 0.45 | no |
-| surveyorJib | rear bracket | Surveyor | 1.7 to 4.5 | 2 | 140 | 3600 | 1200 | 0.5 | no |
 | longBoom | rear bracket | Drover, Colossus | 1.6 to 4.0 | 2 | 30 | 14000 | 6000 | 0.6 | yes |
 | twinBoom | rear bracket | Drover | 1.5 to 3.25 | 2 | 35 | 24000 | 10000 | 0.6 | yes |
-| aFrame | rear | Thane | 1.8 to 2.7 | 1 | 0 | 30000 | 12000 | 1.0 | yes |
 
 Legs: `stabiliserLegs` (sills, share 1.0, out 0.9 m) and `outriggers` (Drover and Colossus, share 1.25,
 out 1.4 m). `counterweight` (Drover, low on her front, 240 kg): its crane lifts a quarter more.
@@ -462,8 +484,8 @@ PC by `Tools/role_kits_test.ps1`.
 
 | Upgrade | Point | Kinds | What it does |
 |---|---|---|---|
-| Dozer blade `dozerBlade` | nose (blade mounts) | Drover, Colossus, Thane | `blade` block: drag 26 kN, edge 0.62 m ahead of her front, drops 0.28 m. Switch `blade` in her cab |
-| Recovery spade `recoverySpade` | tail (spade mounts) | Drover, Colossus, Thane | `spade` block: holds 320 kN, 0.6 m behind her tail, drops 0.35 m. Switch `spade` |
+| Dozer blade `dozerBlade` | nose (blade mounts) | Drover, Colossus | `blade` block: drag 26 kN, edge 0.62 m ahead of her front, drops 0.28 m. Switch `blade` in her cab |
+| Recovery spade `recoverySpade` | tail (spade mounts) | Drover, Colossus | `spade` block: holds 320 kN, 0.6 m behind her tail, drops 0.35 m. Switch `spade` |
 | Canvas tilt `canvasTilt` | cover (bed sides) | Ranger | `loadFloor.high` 1.5 m. Slot `bedBody` |
 | Hard body `hardBody` | cover | Ranger | `loadFloor.high` 1.6 m; carries a strap and a shovel. Slot `bedBody` |
 | Spotlight ring `spotlightRing` | roof | Ranger | four work beams, ahead, behind and to each side; `lamps.work` +0.8 |
@@ -542,39 +564,20 @@ still holds the site, says "km off" and covers under a third of the cone's area.
 fit-out's generator rides in the trailer, is found as a generator with an empty tank and goes with the
 fit-out; a Wayfarer's tea stove can be used.
 
-**Waiting**: the Thane's tracks are ported (Docs/Tracks.md), so her blade and spade now work on her too;
-wide tracks are built (below). Crew benches wait for a
+**Waiting**: crew benches wait for a
 way for a second player to ride in the back of a truck (there is none yet: only the cab's passenger
 view).
 
-### Wide tracks (V5)
+### Wide tracks (V5): removed
 
-`wideTracks` (family `running`, tier 4, £1,800, 1,100 kg) goes on the Thane only (`home`), at her new
-fitting point `tracks` (`upgrades.py` `points_of`: beside her left track's outer edge, the loop's height and
-length; 1,500 kg). Its edits are the only ones allowed under her `track` block (`Forbidden` lets
-`track.width`, `track.spread` and `track.sideMu` through; the rest of it is her build): width x1.4 (0.61 to
-0.85 m: her bearing area, `K.Bearing`, and where her marks press), spread x1.25 (sinking and drag), side
-grip x1.08 (she slews a little more heavily).
-
-Its model (`running.py` `wide_tracks`) is one plate's extension in that plate's own frame: a shoe as thick as
-the plate's ground side, a grouser and a painted bracket over the plate's end. vehicle.json marks the place
-`onPlates`: the game draws the place's own mesh as an instanced copy on every plate of her left track, and
-a child copy (turned round about the plate's y) on every plate of her right, each going round with its
-plate (`ADITruck::DrawTrackGear`, `PlateRiderL` / `PlateRiderR`). Its four bolts are where her left track's
-bottom run plates nearest her middle stand at rest (drawn there; after she has driven, the plates there
-are others).
-
-**Proved**: SimTest `wide_tracks_test`: on the Thane only and every other kind told why not; her tracks 40 %
-wider and spread, half that worn half way, her road wheels' places still refused; driven 20 s in second on
-soft earth she sinks 0.021 m against 0.037 m bare, her ruts 0.010 m against 0.016 m, and she is not slowed.
-`vehicle_upgrades_test` checks its place in her register (paint, bolts, not on her as she comes).
+The Thane-only wide tracks went with the Thane (14 Dec 2026).
 
 ## Balance and paths (V6)
 
 **Tiers.** Each row of `upgrades.json` has a `tier` (1 to 5): the contract tier that must be open
 (`DeadIronContracts::Book::TierOpen`, from reputation) before the parts book sells it. 28 upgrades are
 on sale from the start, 23 at tier 2, 19 at tier 3, 15 at tier 4 and 2 at tier 5 (the Drover's twin
-booms and the Thane's A-frame). The tool copies `tier` onto every upgrade place in vehicle.json;
+booms). The tool copies `tier` onto every upgrade place in vehicle.json;
 `Sim/Shop/Catalogue` reads it (`Item::Tier`), its details say "On sale: from the start" or "once tier N
 contracts are open", and `TierWhy` gives the refusal the book shows ("Not sold to you yet: …"). The
 book's Add button checks it on every machine (`UDIContractSubsystem::TierOpen` replicates), and the
@@ -627,8 +630,8 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
 - SimTest `engine_upgrades_test` (V2): the table above.
 - SimTest `cab_kit_test` (V4): each lamp set's light on the ground at night against her headlamps
   (spots reach furthest, floods widest, the work lamps behind her), their draw on her battery with the
-  engine off, air horns louder and lower only with the compressor and her engine running, the tyre
-  pressure kit letting a Ranger's tyres down from her seat only with the compressor, which kinds take
+  engine off, air horns louder and lower only with the compressor and her engine running, no tyre
+  pressure kit among the upgrades (nor written into any vehicle.json), which kinds take
   each and why not, a Ranger's console point ahead of and above her driver's eye within reach. (The tool
   itself refuses a V4 model cutting into her.)
 - SimTest `cab_comforts_test` (V4 part 2): the gauges' scales; on every kind that takes them a face that
@@ -641,7 +644,7 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
 - `Tools/cab_kit_test.ps1` (V4, PC): after the night pictures, the three gauges drawn on a Ranger's pods
   (tilt mid-scale, wading at nought), the heater switch and her own sim's heater, a sharper bearing, her
   glass misting with her driver in on a wet night, no pane drawn more opaque than the mist's cap.
-- SimTest `shop_test`: the Vehicle upgrades chapter, one line each, ordered from the purse.
+- SimTest `shop_test`: each vehicle's upgrades, a line per vehicle at the end of its chapter, ordered from the purse.
 - SimTest `recovery_gear_test`: every piece fits some kind and its edits apply there; her own
   `RecoverySpec`; a Drover bogged with her brakes locked, her own winch slipping at 110 kN and leaving
   her in the bog, the heavy winch dragging her onto firm ground; the electric winch winding her to a
@@ -649,10 +652,10 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
   `Retarget`; a tree's knock at 7 m/s denting a bare bumper 16 cm and, behind a bullbar, 2.4 cm, the
   bullbar bent; the sump guard's and sliders' zones.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
-  book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save;
+  book, fit them, her sim's rear stiffer on both machines, off again, the save;
   a heavy winch on her and the recovery world's numbers for her twice her kind's pull.
-- `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the tyre pressure kit idle without air, the
-  compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a
+- `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the compressor (air, and no tyre pressure valve:
+  tyres are the foot pump's, Docs/Fix.md), air horns, then at night each lamp set lit in turn with a
   picture of its reach (`cabkit_night_*.png`), and her battery draining with them.
 - SimTest `deck_test` (V5, Docs/Haul.md): each Carrier kit doing its job against her plain deck.
 - SimTest `tow_test` (V5, Docs/Haul.md "Towing"): the underlift, winch bar, tow pack, heavy drawbar,

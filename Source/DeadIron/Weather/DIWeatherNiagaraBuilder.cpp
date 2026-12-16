@@ -247,7 +247,8 @@ FString BodyCode(const TMap<FString, FString>& Sections, const FString& Name, co
 		else if (P.Type == FNiagaraTypeDefinition::GetVec4Def()) T = TEXT("float4");
 		Locals += FString::Printf(TEXT("%s U_%s = User.%s;\n"), T, *P.Name.ToString(), *P.Name.ToString());
 	}
-	return Locals + Prelude + Code->Replace(TEXT("//@cover"), **Cover);
+	const FString* Cab = Sections.Find(TEXT("CAB"));
+	return Locals + Prelude + Code->Replace(TEXT("//@cover"), **Cover).Replace(TEXT("//@cab"), Cab ? **Cab : TEXT(""));
 }
 
 UNiagaraSystem* NewSystem(const FString& Name, UPackage*& OutPackage)
@@ -462,13 +463,14 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	const FNiagaraTypeDefinition Depth(UNiagaraDataInterfaceCollisionQuery::StaticClass());
 	const TArray<FUserParam> Common = {
 		{TEXT("Eye"), Pos}, {TEXT("Lead"), V3}, {TEXT("EyeVel"), V3}, {TEXT("CoverEye"), V3}, {TEXT("Cover"), V4},
-		{TEXT("Tint"), V4}, {TEXT("CoverTex"), Tex}, {TEXT("Collision"), Depth}};
+		{TEXT("Tint"), V4}, {TEXT("Px"), F}, {TEXT("CoverTex"), Tex}, {TEXT("Collision"), Depth}};
 
-	// The rain: a near layer of streaks in a 26 m box round the camera and a far layer of soft sheets to 60 m.
+	// The rain: a near layer of drops in a 26 m box round the camera and a far layer, thinner, to 60 m.
 	{
 		TArray<FUserParam> P = Common;
 		P.Append({{TEXT("Wind"), V4}, {TEXT("Gust"), V4}, {TEXT("Shape"), V4}, {TEXT("Alpha"), V4}, {TEXT("Fall"), F}, {TEXT("Life"), F},
-			{TEXT("NearRate"), F}, {TEXT("FarRate"), F}});
+			{TEXT("NearRate"), F}, {TEXT("FarRate"), F},
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}, {TEXT("CabNose"), V3}, {TEXT("CabUp"), V3}});
 		FEmitterSpec Near;
 		Near.Name = TEXT("RainNear");
 		Near.Spawn = TEXT("RAIN_SPAWN");
@@ -480,7 +482,7 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Near.Most = 40000;
 		FEmitterSpec Far = Near;
 		Far.Name = TEXT("RainFar");
-		Far.Prelude = Prelude(6000.0, 800.0, 2500.0, 900.0, FVector4(900.0, 1700.0, 4500.0, 6000.0), 4.0, 1.6, 400.0 / 150.0, false, TEXT("U_Alpha.y"), 2.4, 60.0);
+		Far.Prelude = Prelude(6000.0, 800.0, 2500.0, 900.0, FVector4(900.0, 1700.0, 4500.0, 6000.0), 1.0, 1.0, 1.0, false, TEXT("U_Alpha.y"), 2.4, 60.0);
 		Far.Rate = TEXT("FarRate");
 		Far.Most = 16000;
 		Far.Reach = 9000.0;
@@ -512,7 +514,9 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	// The splashes: droplets thrown up where drops land, and rings spreading.
 	{
 		TArray<FUserParam> P = Common;
-		P.Append({{TEXT("Splash"), V4}, {TEXT("SplashRate"), F}, {TEXT("RingRate"), F}});
+		P.Append({{TEXT("Splash"), V4}, {TEXT("SplashRate"), F}, {TEXT("RingRate"), F}, {TEXT("PingRate"), F},
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("TruckVel"), V3},
+			{TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}, {TEXT("CabNose"), V3}, {TEXT("CabUp"), V3}});
 		FEmitterSpec Drops;
 		Drops.Name = TEXT("Droplets");
 		Drops.Spawn = TEXT("SPLASH_SPAWN");
@@ -522,6 +526,11 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Drops.Alignment = ENiagaraSpriteAlignment::VelocityAligned;
 		Drops.Most = 8000;
 		Drops.Reach = 2500.0;
+		// (The same droplets off the nearest truck's own metal: PING_SPAWN.)
+		FEmitterSpec Pings = Drops;
+		Pings.Name = TEXT("Pings");
+		Pings.Spawn = TEXT("PING_SPAWN");
+		Pings.Rate = TEXT("PingRate");
 		FEmitterSpec Rings;
 		Rings.Name = TEXT("Rings");
 		Rings.Spawn = TEXT("RING_SPAWN");
@@ -533,7 +542,7 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Rings.bFacing = true;
 		Rings.Most = 4000;
 		Rings.Reach = 2500.0;
-		BuildSystem(TEXT("NS_DIRainSplash"), P, {Drops, Rings}, Sections, Err);
+		BuildSystem(TEXT("NS_DIRainSplash"), P, {Drops, Pings, Rings}, Sections, Err);
 	}
 	// The ground mist: banks of lit mist drifting low over the ground in heavy rain and blizzards.
 	{
@@ -553,7 +562,8 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	// The runoff: streams pouring off the roofs' and the trucks' edges in the rain and while it drains.
 	{
 		TArray<FUserParam> P = Common;
-		P.Append({{TEXT("Runoff"), V4}, {TEXT("RunoffRate"), F}});
+		P.Append({{TEXT("Runoff"), V4}, {TEXT("RunoffRate"), F},
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}, {TEXT("CabRoof"), F}, {TEXT("CabNose"), V3}, {TEXT("CabUp"), V3}});
 		FEmitterSpec Streams;
 		Streams.Name = TEXT("Streams");
 		Streams.Spawn = TEXT("RUNOFF_SPAWN");
@@ -565,42 +575,10 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Streams.Reach = 2500.0;
 		BuildSystem(TEXT("NS_DIRunoff"), P, {Streams}, Sections, Err);
 	}
-	// The pressure washer's jet (Washer/ADIPressureWasher; 0.13.0, the person: "isn't using Niagara surely - its
-	// really bad"): the stream, its breakup into fine spray, the splash where it meets something and the mist off
-	// it. Water as the rain's water (M_DIRainDrop: refracting, lit per pixel), the mist as the ground mist's.
-	{
-		TArray<FUserParam> P = Common;
-		P.Append({{TEXT("Nozzle"), Pos}, {TEXT("Aim"), Pos}, {TEXT("Jet"), V4}, {TEXT("HitN"), V4}, {TEXT("Look"), V4},
-			{TEXT("CoreRate"), F}, {TEXT("SprayRate"), F}, {TEXT("SplashRate"), F}, {TEXT("MistRate"), F}});
-		auto Water = [](const TCHAR* Name, const TCHAR* Sec, const TCHAR* Rate, int32 Most) {
-			FEmitterSpec E;
-			E.Name = Name;
-			E.Spawn = FString::Printf(TEXT("WASH_%s_SPAWN"), Sec);
-			E.Update = FString::Printf(TEXT("WASH_%s_UPDATE"), Sec);
-			E.Rate = Rate;
-			E.Material = TEXT("M_DIRainDrop");
-			E.Alignment = ENiagaraSpriteAlignment::VelocityAligned;
-			E.Most = Most;
-			E.Reach = 1200.0;
-			return E;
-		};
-		FEmitterSpec Mist;
-		Mist.Name = TEXT("Mist");
-		Mist.Spawn = TEXT("WASH_MIST_SPAWN");
-		Mist.Update = TEXT("WASH_MIST_UPDATE");
-		Mist.Rate = TEXT("MistRate");
-		Mist.Material = TEXT("M_DIMist");
-		Mist.Sort = ENiagaraSortMode::ViewDepth;
-		Mist.Most = 200;
-		Mist.Reach = 1200.0;
-		BuildSystem(TEXT("NS_DIWasherJet"), P,
-			{Water(TEXT("Stream"), TEXT("CORE"), TEXT("CoreRate"), 600), Water(TEXT("Spray"), TEXT("SPRAY"), TEXT("SprayRate"), 2000),
-				Water(TEXT("Splash"), TEXT("SPLASH"), TEXT("SplashRate"), 1500), Mist},
-			Sections, Err);
-	}
+	// (The pressure washer's jet is the authored workshop system NS_DIWasher now: Docs/WorkshopFx.md.)
 	if (Err.IsEmpty())
 	{
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow, mist, runoff and the washer's jet built"));
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow, mist and runoff built"));
 	}
 	return Err;
 #else

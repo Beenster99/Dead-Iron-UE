@@ -134,7 +134,7 @@ int main()
 	SIMTEST_SECTION("Stood for years (any of the three)");
 	{
 		R.New("stop");
-		SIMTEST_CHECK(CoolantLevel(R.T) < 0.5, "coolant low at the start (the spec: always)");
+		SIMTEST_CHECK(CoolantLevel(R.T) < 0.85 && std::fabs(CoolantLevel(R.T) - R.Fix.CoolantStart) < 1e-9, "coolant low at the start (the spec: always; below the neck, 70% since 15 Dec)");
 		SIMTEST_NEAR(DipstickMark(R.T), R.Fix.OilStart, 1e-9, "oil on the dipstick at the old level");
 		SIMTEST_CHECK(R.T.Stop && R.T.Systems.StopLever > 0.99, "stopped by the knob: the lever over at stop");
 		SIMTEST_CHECK(R.T.Engine.Warm == 0, "cold");
@@ -280,8 +280,22 @@ int main()
 			Secs += 0.1;
 		}
 		SIMTEST_CHECK(!R.Has("flatTyre") && Secs > 5 && Secs < 15, "pumped up with the foot pump in about 9 s");
+		SIMTEST_CHECK(!Inflate(R.Fix, R.T, 2, 0.1), "at road pressure the pump does no more");
+		// Let down at the valve (the pump's release, right mouse) for soft ground, then back up for the road.
+		Secs = 0;
+		while (R.T.Wheels[2].Pressure > 0.3 && Secs < 30)
+		{
+			Deflate(R.Fix, R.T, 2, 0.1);
+			Secs += 0.1;
+		}
+		SIMTEST_CHECK(Secs > 8 && Secs < 15, "let down to 30% in about 12 s");
+		SIMTEST_CHECK(R.T.Wheels[0].Pressure == 1 && R.T.Wheels[3].Pressure > 0.99, "only that tyre");
+		while (Deflate(R.Fix, R.T, 2, 0.5)) {}
+		SIMTEST_CHECK(R.T.Wheels[2].Pressure == 0 && !Deflate(R.Fix, R.T, 2, 0.1), "all the way down to flat, and no further");
+		SIMTEST_CHECK(Inflate(R.Fix, R.T, 2, 0.1), "and it pumps back up");
 		R.T.SetFault("wheel1", "noTyre", 1);
 		SIMTEST_CHECK(!Inflate(R.Fix, R.T, 1, 0.5), "no tyre: nothing to pump up");
+		SIMTEST_CHECK(!Deflate(R.Fix, R.T, 1, 0.5), "nor to let down");
 	}
 
 	SIMTEST_SECTION("After a ford: a drowned engine, water in the fuel, a damp starter");

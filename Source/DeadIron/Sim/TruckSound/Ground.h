@@ -34,6 +34,8 @@ struct FChassisWheel
 {
 	double Length = 0, Load = 0, Slip = 0, Soft = 0;
 	bool bContact = true;
+	// Its hub's speed down toward the ground, m/s (up is below 0); read only with FChassisIn::bHubSpeed.
+	double Drop = 0;
 };
 // Her, this frame, as the machine that draws her sees her.
 struct FChassisIn
@@ -51,6 +53,10 @@ struct FChassisIn
 	double CargoKg = 0;    // on her load floor
 	double Loose = 0;      // how much of her is on but not bolted down, 0..1
 	double Moved = 0;      // m since the last frame (a teleport says nothing)
+	// Her wheels' Drop is known: a wheel coming back to the ground lands as hard as its hub came down. Without
+	// it, a wheel off the ground long enough is taken to have fallen that long. (A truck hung on her own legs
+	// with her tyres just kissing the ground banged every time one touched again, 0.18.0.)
+	bool bHubSpeed = false;
 };
 
 struct FFeel
@@ -70,7 +76,7 @@ public:
 	FFeel Update(const FChassisIn& T, double Dt);
 
 private:
-	std::vector<double> Length, Air, Share;
+	std::vector<double> Length, Air, Share, AirDrop;
 	std::vector<bool> Contact;
 	double LastTorque = 0, Clock = 0, RoughNow = 0, LeafFNow = 0, LeafRNow = 0, TwistNow = 0, LastTwist = 0, LoadFNow = 1, LoadRNow = 1;
 	double LastAt[6] = {-9, -9, -9, -9, -9, -9};

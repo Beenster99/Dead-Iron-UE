@@ -12,7 +12,7 @@
   {
    "name": "farmat",
    "spacing": 3.0,
-   "reach": 140.0,
+   "reach": 300.0,
    "min_draw_m": 30.0
   },
   {
@@ -24,7 +24,7 @@
   {
    "name": "farclump",
    "spacing": 2.1,
-   "reach": 140.0,
+   "reach": 300.0,
    "min_draw_m": 0.0
   },
   {
@@ -98,8 +98,8 @@
   {
    "name": "carpet_far_green",
    "mesh": "Data/Env/TorqueShed/Foliage/carpet_far_green.glb",
-   "cull_m": 130,
-   "cull_spread": 1.0,
+   "cull_m": 175,
+   "cull_spread": 1.7,
    "shadow": false,
    "scale": [
     0.9,
@@ -113,8 +113,8 @@
   {
    "name": "carpet_far_moor",
    "mesh": "Data/Env/TorqueShed/Foliage/carpet_far_moor.glb",
-   "cull_m": 130,
-   "cull_spread": 1.0,
+   "cull_m": 175,
+   "cull_spread": 1.7,
    "shadow": false,
    "scale": [
     0.9,
@@ -233,8 +233,8 @@
   {
    "name": "far_a",
    "mesh": "Data/Env/TorqueShed/Foliage/far_a.glb",
-   "cull_m": 150,
-   "cull_spread": 1.0,
+   "cull_m": 175,
+   "cull_spread": 1.7,
    "shadow": false,
    "scale": [
     0.8,
@@ -248,8 +248,8 @@
   {
    "name": "far_b",
    "mesh": "Data/Env/TorqueShed/Foliage/far_b.glb",
-   "cull_m": 150,
-   "cull_spread": 1.0,
+   "cull_m": 175,
+   "cull_spread": 1.7,
    "shadow": false,
    "scale": [
     0.8,
@@ -449,7 +449,7 @@
   },
   {
    "name": "pasture",
-   "share": 0.039,
+   "share": 0.0389,
    "layers": [
     {
      "layer": 0,
@@ -575,7 +575,7 @@
   },
   {
    "name": "moor_grass",
-   "share": 0.2361,
+   "share": 0.236,
    "layers": [
     {
      "layer": 0,
@@ -1015,7 +1015,7 @@
   },
   {
    "name": "bracken",
-   "share": 0.0159,
+   "share": 0.016,
    "layers": [
     {
      "layer": 0,
@@ -1385,7 +1385,7 @@
   },
   {
    "name": "burnside",
-   "share": 0.008,
+   "share": 0.0081,
    "layers": [
     {
      "layer": 0,
@@ -1477,7 +1477,7 @@
   },
   {
    "name": "crag",
-   "share": 0.0016,
+   "share": 0.0017,
    "layers": [
     {
      "layer": 2,

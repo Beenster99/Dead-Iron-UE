@@ -157,6 +157,34 @@ private:
 	uint8 Firing = 0;
 	UFUNCTION()
 	void OnRep_Firing();
+	// Bodywork with the filler (the person, 14 Dec 2026: "the filling and sanding of panels need their own sound
+	// effects and the tool in hand should change from a tub of filler to a sander"; "The sander should change the
+	// colour of the filled parts and there should be lots of dust created"): 0 nothing, 1 spreading filler, 2 sanding
+	// it. Everyone hears it (fill_spread_0, sand_0), sees the sander in hand while sanding, and sees its dust
+	// (NS_DISandDust) at BodyAt, where the pad meets the panel, along BodyNormal.
+	UPROPERTY(ReplicatedUsing = OnRep_Body)
+	uint8 Body = 0;
+	UPROPERTY(Replicated)
+	FVector_NetQuantize BodyAt = FVector::ZeroVector;
+	UPROPERTY(Replicated)
+	FVector_NetQuantizeNormal BodyNormal = FVector::UpVector;
+	UFUNCTION()
+	void OnRep_Body();
+	UFUNCTION(Server, Unreliable)
+	void ServerSetBody(uint8 B, FVector_NetQuantize At, FVector_NetQuantizeNormal N);
+	void SetBody(uint8 B, const FVector& At, const FVector& N);
+	bool bBodyTicked = false;
+	double BodySentAt = -1.0;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> BodyLoop;
+	UPROPERTY(Transient)
+	TObjectPtr<class UNiagaraComponent> SandDust;
+	bool bDustTried = false;
+	double DustQuiet = 1e9;
+	float DustFloorZ = -1e9f;
+	void TickDust(float Dt);
+	// What the filler in hand is drawn as: the tub, or the sander once its panel wants sanding.
+	void ShowBodyTool(bool bSanderOwn);
 	// The impact wrench hammering a bolt (everyone hears it: impact_run_0, Tools/bench/make_air_sounds.py).
 	UPROPERTY(ReplicatedUsing = OnRep_Hammer)
 	bool bHammer = false;
@@ -204,7 +232,7 @@ private:
 	// bShared: one press that is both Work and Interact (the left mouse, the pad's A): on a hinged part a
 	// click opens or shuts it (the person, 30 Nov 2026: "LClick should open and close doors, boot, bonnet"),
 	// or lifts it off once its fixings are out (one click takes a thing, the next puts it down).
-	void UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared);
+	void UseHands(float Dt, bool bUse, bool bUseHeld, bool bAltHeld, bool bE, bool bShared);
 	void UseBolts(float Dt, bool bUse, bool bOutHeld, bool bInHeld);
 	// The torque wrench (Sim/Workshop/TorqueWrench.h): its setting, this pull's reading, the LEDs left lit
 	// a moment after it reaches the target, a slack bolt being pulled up again.
@@ -229,6 +257,12 @@ private:
 	static constexpr float JackHold = 0.5f;   // the jack's handle held this long pumps; a tap takes it away
 	void UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bShared);
 	float JackClickHeld = -1.f;   // the shared press at a jack let right down: a click takes it away, a hold pumps
+	// A jack already set under her, worked from where they look at it: let down (right mouse), taken away once
+	// down (a left tap, or E), pumped up (left held) with the jack in hand only (bHands: empty hands). The rate asked.
+	float WorkSetJack(UDITeardownComponent* T, int32 Place, float Dt, bool bUp, bool bDown, bool bE, bool bShared, bool bHands);
+	void SendPump(UDITeardownComponent* T, int32 Place, float Rate);
+	// The set jack the look meets first (anywhere on its model), within MaxCm: false if none.
+	bool SetJackSeen(double MaxCm, UDITeardownComponent*& OutT, int32& OutPlace, double& OutDist) const;
 	// bHook: the hook key (H) pressed; bClick: left mouse (the pad's A), which hooks or unhooks when they
 	// look at the hook (or what hangs on it) and lets go of the handle anywhere else; bLetGo: E alone or G.
 	bool LooksAtHook(const FVector& Eye, const FVector& Dir) const;
@@ -245,6 +279,9 @@ private:
 	void SetTool(EDIWorkTool T);
 	bool Pressed(const FKey& K) const;
 	bool Down(const FKey& K) const;
+	// The scrap skip's words for a loose part carried or looked at ("   Right mouse: scrap it (45p)"), its right
+	// click passed on (Scrap/UDIScrapHands::ScrapLine). Empty: none.
+	FString ScrapWords(ADILoosePart* L);
 
 	// Bolt turning (held for the bolt's time).
 	TWeakObjectPtr<UDITeardownComponent> BoltOn;

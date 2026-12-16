@@ -83,6 +83,10 @@ void ADIFlungMud::Start(UTextureRenderTarget2D* Atlas)
 		}
 	}
 	Fx->Activate(true);
+	// The mud that strikes walls, posts and buildings sticks there (decals on this actor).
+	StuckMud.Start(this);
+	// The mud that gathers as lumps in her arches and treads (instanced on the trucks themselves).
+	ClumpMud.Start();
 	// For the log: what the system's rays are bound to (the trace interface only traces if it finds its calls in the scripts).
 	FString Calls;
 	const FNiagaraVariable TraceVar(FNiagaraTypeDefinition(UNiagaraDataInterfaceAsyncGpuTrace::StaticClass()), TEXT("User.Trace"));
@@ -102,6 +106,8 @@ void ADIFlungMud::Start(UTextureRenderTarget2D* Atlas)
 
 void ADIFlungMud::EndPlay(const EEndPlayReason::Type Reason)
 {
+	StuckMud.Clear();
+	ClumpMud.Clear();
 	if (RayGroup >= 0) UNiagaraFunctionLibrary::ReleaseNiagaraGPURayTracedCollisionGroup(this, RayGroup);
 	RayGroup = -1;
 	Super::EndPlay(Reason);
@@ -116,6 +122,7 @@ void ADIFlungMud::ReceiveParticleData_Implementation(const TArray<FBasicParticle
 		FMudJetHit& H = JetHits.AddDefaulted_GetRef();
 		H.At = D.Position + SimulationPositionOffset;
 		H.Normal = D.Velocity.GetSafeNormal(1e-4, FVector::UpVector);
+		H.Vel = D.Velocity;
 		H.Scrub = D.Size;
 	}
 }

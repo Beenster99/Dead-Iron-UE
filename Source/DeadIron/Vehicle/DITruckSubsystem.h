@@ -95,6 +95,9 @@ public:
 	// (Every kind of Dead Iron's has her tuning now: the Sixty's came with V5's hauling kits).
 	// Clients load it too, to draw her.
 	const DeadIronSim::TruckSim* SimOf(FName Kind);
+	// A kind taken out of the game (the Thane, 14 Dec 2026): an old save, job or commission naming one
+	// stands nothing, quietly.
+	static bool IsRetiredKind(FName Kind);
 	// A kind's hook and coupling (Sim/Vehicle/Hitch.h), loaded with her sim; null if she isn't loaded.
 	const DeadIronSim::HitchSpec* HitchOf(FName Kind);
 
@@ -146,8 +149,10 @@ public:
 	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw, FName Name = NAME_None);
 	// Whether a truck of a kind standing there (as Spawn takes it) would be clear of everything solid
 	// but the ground under her wheels: a box her length and width, from a hand's breadth over the
-	// ground to her roof.
-	bool ClearFor(FName Kind, const FVector& At, float Yaw);
+	// ground to her roof. Besides (and everything fitted to it) is left out: the truck a trailer is
+	// stood behind to couple to, whose tail her drawbar reaches over.
+	// Blocker, if given, is told what is in the way (for a log line).
+	bool ClearFor(FName Kind, const FVector& At, float Yaw, const AActor* Besides = nullptr, FString* Blocker = nullptr);
 
 	// The fixed tick (Dead Iron CONFIG.tick: 60 Hz, 4 small steps each).
 	int32 TickRate() const { return Tuning.TickRate > 0 ? Tuning.TickRate : 60; }
@@ -166,6 +171,7 @@ public:
 	FTickFunction& StepTickFunction() { return StepTick; }
 
 private:
+	double CoolLogIn = 30.0;   // (Frame: the next "DI COOL" log line)
 	void StepAll();
 	// Steps one hitch group (a truck, or a truck and her trailer) a small step of Dt: her pulls, then the
 	// step itself. bChaos: their bodies are Chaos's (forces handed to them), else the step moves them.

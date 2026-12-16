@@ -116,11 +116,11 @@
    "checks": []
   },
   "torch": {
-   "name": "LED hand torch (reflector: hot spot and spill)",
-   "source": "ANSI FL1 400 lm torch: peak beam intensity about 3,000 cd, hot spot 10 degrees, spill to 30",
+   "name": "LED hand torch, wide work beam (0.16.0: the person asked for a wider beam)",
+   "source": "ANSI FL1 400 lm wide-beam inspection torch (textured reflector): peak about 1,100 cd, half of it out to 13 degrees (a 26 degree beam, the old spot was 10), spill out past 40",
    "fogScatter": 0.3, "ratedLumens": 400, "tempK": 5500, "sourceRadiusCm": 1.0, "sourceLengthCm": 0, "reachCm": 3000, "aimDown": 0.0, "lensNits": 200000,
-   "beam": {"lobes": [{"share": 1.0, "h": 0.0, "v": 0.0, "hw": 5.0, "vw": 5.0}, {"share": 0.1, "h": 0.0, "v": 0.0, "hw": 22.0, "vw": 22.0}]},
-   "checks": [[0.0, 0.0, 2000, 5500, "peak beam intensity"]]
+   "beam": {"lobes": [{"share": 1.0, "h": 0.0, "v": 0.0, "hw": 13.0, "vw": 13.0}, {"share": 0.2, "h": 0.0, "v": 0.0, "hw": 28.0, "vw": 28.0}]},
+   "checks": [[0.0, 0.0, 800, 2000, "peak beam intensity"], [20.0, 0.0, 250, null, "20 degrees off: lit, not a spot"]]
   }
  }
 }

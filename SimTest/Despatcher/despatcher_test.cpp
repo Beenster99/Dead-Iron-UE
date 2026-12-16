@@ -1,5 +1,6 @@
 // The despatcher on the CB (Source/DeadIron/Sim/Radio/Despatcher.h; Docs/Despatcher.md). No estate is
 // loaded: a few landmarks and places stand in for it, so the checks are quick and about her alone.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <set>
@@ -258,6 +259,20 @@ int main()
 		SIMTEST_CHECK(Mono.size() == 16000 && std::abs(Mono[100] - 16384) < 2, "a stereo 48 kHz second becomes 16 kHz mono");
 		const std::vector<uint8_t> W = Wav(Mono, 16000);
 		SIMTEST_CHECK(W.size() == 44 + 32000 && W[0] == 'R' && W[8] == 'W', "a .wav file of it");
+		// (Co-op: a voice crosses the network as mu-law, a byte a sample.)
+		std::vector<int16_t> Tone(Rate);
+		for (int I = 0; I < Rate; ++I) Tone[size_t(I)] = int16_t(12000.0 * std::sin(I * 2 * 3.14159265 * 440.0 / Rate) + (I % 7 == 0 ? -31000 * (I % 2) : 0));
+		Tone[0] = 32767;
+		Tone[1] = -32768;
+		Tone[2] = 0;
+		const std::vector<uint8_t> U = MuLaw(Tone);
+		const std::vector<int16_t> Back = UnMuLaw(U.data(), U.size());
+		double Worst = 0;
+		for (size_t I = 0; I < Tone.size(); ++I)
+			Worst = std::max(Worst, std::abs(double(Back[I]) - Tone[I]) / std::max(256.0, std::abs(double(Tone[I]))));
+		SIMTEST_CHECK(U.size() == Tone.size() && Back.size() == Tone.size(), "mu-law is a byte a sample, and back");
+		SIMTEST_CHECK(Worst < 0.07, ("mu-law keeps every sample within its step (worst " + std::to_string(Worst) + ")").c_str());
+		SIMTEST_CHECK(Back[2] == 0 && Back[0] > 32000 && Back[1] < -32000, "silence stays silent and the peaks stay peaks");
 	}
 	return SimTest::Finish("despatcher_test");
 }

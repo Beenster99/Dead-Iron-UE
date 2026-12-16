@@ -48,6 +48,17 @@ bool HasClue(const ADIRadioState* S, int32 Deal, int32 Clue)
 	return false;
 }
 
+// Despatch's own call to a cab about a deal (Source::Chance), heard.
+bool HasDespatchCall(const ADIRadioState* S, int32 Deal)
+{
+	if (!S) return false;
+	TArray<const FDIRadioCall*> Calls;
+	S->CallsAbout(Deal, Calls);
+	for (const FDIRadioCall* C : Calls)
+		if (C && C->Clue == 0 && C->bDespatch && C->Text.Contains(TEXT("Despatch"))) return true;
+	return false;
+}
+
 bool HasMark(const ADIRadioState* S, float X, float Z)
 {
 	if (!S) return false;
@@ -227,25 +238,24 @@ void ADIDirectorTest::TickHost()
 		Next();
 		return;
 	}
-	case 6: // A chance encounter: dealt out ahead, come upon, and taken by stopping by her on foot.
+	case 6: // Despatch's call to a cab (the person, 2026-12-15: no more trucks come upon by the way): posted at
+	        // once over the CB, with a wedge from where the team is and the place kept off the map, in her words.
 	{
 		if (ChanceDeal == 0)
 		{
 			const int32 N = D->HostDealNow(DeadIronDirector::Source::Chance, FString());
 			if (N > 0) ChanceDeal = N;
+			else if (StageAge > 30.0) return Fail(TEXT("director:cab-call"), TEXT("no call to a cab could be dealt"));
 			return;
 		}
-		const ADITruck* T = D->TruckOf(ChanceDeal);
-		if (!T) return;
-		if (D->ContractOf(ChanceDeal) == 0)
-		{
-			if (Me && FVector::Dist2D(Me->GetActorLocation(), T->GetActorLocation()) > 1000.f) Me->TeleportTo(BesideHer(D, T, 8.0), Me->GetActorRotation(), false, true);
-			return;
-		}
+		if (D->ContractOf(ChanceDeal) == 0) return;
 		const FDIContractView* V = Con->Find(D->ContractOf(ChanceDeal));
-		if (!V || V->Stage != uint8(DeadIronContracts::Stage::Taken)) return;
-		if (V->Source != uint8(DeadIronContracts::Source::Chance)) return Fail(TEXT("director:chance"), TEXT("the encounter's card isn't a chance one"));
-		Pass(TEXT("director:chance"));
+		if (!V) return;
+		if (V->Source != uint8(DeadIronContracts::Source::Chance) || !V->bHasWedge) return Fail(TEXT("director:cab-call"), TEXT("the card isn't Despatch's call, or has no wedge"));
+		const FDIRadioJob* J = S ? S->Job(ChanceDeal) : nullptr;
+		if (!J || J->bPlaceKnown) return Fail(TEXT("director:cab-call"), TEXT("the job isn't on the radio, or its place is given away"));
+		if (!HasDespatchCall(S, ChanceDeal)) return;
+		Pass(TEXT("director:cab-call"));
 		FString Why;
 		if (!D->HostSaveRoundTrip(Why)) return Fail(TEXT("director:saved"), Why);
 		Pass(TEXT("director:saved"));
@@ -392,8 +402,8 @@ void ADIDirectorTest::TickGuest()
 	if (Phase == 9 && GuestDone == 3)
 	{
 		const FDIRadioJob* J = S->Job(ChanceDeal);
-		if (!J || !J->bTaken || !HasMark(S, MarkX, MarkZ)) return;
-		if (J->Source != uint8(DeadIronDirector::Source::Chance) || !J->bPlaceKnown) return Fail(TEXT("director:guest-done"), TEXT("the chance job reached the guest wrong"));
+		if (!J || !HasMark(S, MarkX, MarkZ) || !HasDespatchCall(S, ChanceDeal)) return;
+		if (J->Source != uint8(DeadIronDirector::Source::Chance) || J->bPlaceKnown) return Fail(TEXT("director:guest-done"), TEXT("Despatch's call to a cab reached the guest wrong"));
 		Pass(TEXT("director:guest-done"));
 		GuestDone = 4;
 		StageAge = 0.0;

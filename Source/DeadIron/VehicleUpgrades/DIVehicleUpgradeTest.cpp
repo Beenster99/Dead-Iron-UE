@@ -170,9 +170,6 @@ void ADIVehicleUpgradeTest::TickHost()
 	{
 		// (The guest watches her stiffen meanwhile.)
 		if (In < 15.0) return;
-		const FString No = UDIVehicleUpgradeSubsystem::WhyNotOn(TEXT("thane"), Part);
-		if (!No.Contains(TEXT("no axle"))) { Fail(TEXT("refused"), TEXT("a Thane wasn't told why: '") + No + TEXT("'")); return; }
-		Pass(TEXT("refused: ") + No);
 		ADILoosePart* Out = nullptr;
 		const FString Why = Tear->HostTakeOff(Part, false, Out);
 		if (!Why.IsEmpty() || !Out) { Fail(TEXT("removed"), TEXT("they wouldn't come off: ") + Why); return; }

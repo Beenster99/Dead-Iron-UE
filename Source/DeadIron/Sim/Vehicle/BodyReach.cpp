@@ -26,6 +26,30 @@ BodyCut CutBodyAtBay(const V3& BodyLo, const V3& BodyHi, const std::vector<Reach
 	return Out;
 }
 
+bool CutBodyAtFloor(BodyCut& Body, double X, double Z0, double Z1, double Y, const std::vector<ReachBox>& Parts, ReachBox& Under, bool& bWhole)
+{
+	bWhole = false;
+	if (X <= 0.0 || Z1 <= Z0) return false;
+	// (Not over her body box, or lower than its foot: nothing to cut.)
+	if (Y <= Body.Lo.y + 0.05 || Y >= Body.Hi.y || Z1 <= Body.Lo.z || Z0 >= Body.Hi.z) return false;
+	const double Mx = 0.0, Mz = 0.5 * (Z0 + Z1);
+	for (const ReachBox& B : Parts)
+		if (B.Part == "roof" && B.Lo.y > Y && Mx >= B.Lo.x && Mx <= B.Hi.x && Mz >= B.Lo.z && Mz <= B.Hi.z) return false;
+	Under.Part = "underFloor";
+	Under.Lo = V3(Body.Lo.x, Body.Lo.y, std::max(Z0, Body.Lo.z));
+	Under.Hi = V3(Body.Hi.x, Y, Body.Hi.z);
+	Under.bFloor = true;
+	if (Z0 <= Body.Lo.z + 0.05)
+	{
+		Body.Hi.y = Y;
+		Body.bFloor = true;
+		bWhole = true;
+		return true;
+	}
+	Body.Hi.z = Z0;
+	return true;
+}
+
 bool StandsClear(double X, double Z, double Radius, double Height, const BodyCut& Body, const std::vector<ReachBox>& Parts)
 {
 	// A standing cylinder against a box: the box's footprint within Radius of the axis, and overlapping in height.
@@ -112,6 +136,32 @@ std::vector<V3> LedgesAhead(const V3& Feet, const V3& Fwd, double Radius, double
 	return Out;
 }
 
+// Her open load floor's edge ahead of Feet on the ground (FClimb::MostOntoFloor): its face met ahead, and a
+// floor top a little past it, higher than a ledge is climbed, up to MostOntoFloor. Nothing if a ledge is
+// found the usual way first.
+bool FloorAhead(const V3& Feet, const V3& Fwd, double Radius, const ClimbRay& Ray, V3& Out)
+{
+	const V3 Up(0, 1, 0);
+	for (const double H : FClimb::SideAt)
+	{
+		const V3 A = Feet + Up * H;
+		ClimbHit Side;
+		if (!Ray(A, A + Fwd * (Radius + FClimb::Reach), Side) || !Side.bTruck || Side.bStartInside) continue;
+		for (const double In : FClimb::InAt)
+		{
+			const V3 Over = V3(Side.At.x, Feet.y, Side.At.z) + Fwd * In;
+			ClimbHit Top;
+			if (!Ray(Over + Up * (FClimb::MostOntoFloor + 0.2), Over + Up * (FClimb::MostRise - 0.05), Top)) continue;
+			if (!Top.bTruck || !Top.bFloor || Top.bStartInside || Top.Normal.y < 0.6) continue;
+			const double Rise = Top.At.y - Feet.y;
+			if (Rise <= FClimb::MostRise || Rise > FClimb::MostOntoFloor) continue;
+			Out = Top.At;
+			return true;
+		}
+	}
+	return false;
+}
+
 // Feet is where they stand now (Start on the ground, or a ledge on the way up: bRoom whether there is
 // room to stand on it).
 bool ClimbOn(const V3& Start, const V3& Feet, bool bRoom, const V3& Fwd, double Radius, int Step, const ClimbRay& Ray, const ClimbRoom& Room, ClimbPath& Out)
@@ -138,14 +188,20 @@ bool ClimbOn(const V3& Start, const V3& Feet, bool bRoom, const V3& Fwd, double 
 
 bool FindClimbPath(const V3& Feet, const V3& Fwd, double Radius, const ClimbRay& Ray, const ClimbRoom& Room, ClimbPath& Out)
 {
-	return ClimbOn(Feet, Feet, true, Fwd, Radius, 0, Ray, Room, Out);
+	if (ClimbOn(Feet, Feet, true, Fwd, Radius, 0, Ray, Room, Out)) return true;
+	// (Else straight up onto her bed's or deck's edge, higher than a ledge: FClimb::MostOntoFloor.)
+	V3 Top;
+	if (!FloorAhead(Feet, Fwd, Radius, Ray, Top) || !Room(Top)) return false;
+	Out.Feet = Top;
+	Out.Steps = 1;
+	return true;
 }
 
 bool RayBoxes(const V3& From, const V3& To, const BodyCut& Body, const std::vector<ReachBox>& Parts, ClimbHit& Hit)
 {
 	const V3 D = To - From;
 	double Best = 2.0;
-	auto Try = [&](const V3& Lo, const V3& Hi) {
+	auto Try = [&](const V3& Lo, const V3& Hi, bool bFloor) {
 		const double F[3] = {From.x, From.y, From.z}, Dd[3] = {D.x, D.y, D.z}, L[3] = {Lo.x, Lo.y, Lo.z}, H[3] = {Hi.x, Hi.y, Hi.z};
 		double T0 = 0.0, T1 = 1.0;
 		int Axis = -1;
@@ -170,9 +226,10 @@ bool RayBoxes(const V3& From, const V3& To, const BodyCut& Body, const std::vect
 		Hit.Normal = V3(Axis == 0 ? Sign : 0.0, Axis == 1 ? Sign : 0.0, Axis == 2 ? Sign : 0.0);
 		Hit.bTruck = true;
 		Hit.bStartInside = Axis < 0;
+		Hit.bFloor = bFloor;
 	};
-	Try(Body.Lo, Body.Hi);
-	for (const ReachBox& B : Parts) Try(B.Lo, B.Hi);
+	Try(Body.Lo, Body.Hi, Body.bFloor);
+	for (const ReachBox& B : Parts) Try(B.Lo, B.Hi, B.bFloor);
 	return Best <= 1.0;
 }
 } // namespace DeadIronSim

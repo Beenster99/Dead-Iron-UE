@@ -29,6 +29,7 @@
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/HandLevers.h"
 #include "Sim/Fix/Service.h"
+#include "Sim/Vehicle/RunningGear.h"
 #include "Misc/Paths.h"
 #include "Sim/V3/Arrival.h"
 #include "Sim/V3/Pilot.h"
@@ -415,6 +416,7 @@ void UDIFixComponent::HostPublish()
 	V.GaugeVolts = FMath::RoundToFloat(float(G.Volts) * 10.f) / 10.f;
 	V.GaugeFuel = FMath::RoundToFloat(float(G.Fuel) * 100.f) / 100.f;
 	V.GaugeOilTemp = FMath::RoundToFloat(float(S->Systems.OilTemp));
+	V.GaugeAir = FMath::RoundToFloat(float(DeadIronSim::RunningGear::AirGaugePsi(K->EngineSpec, *S)));
 	V.Lamps = (G.LampOil ? 1 : 0) | (G.LampTemp ? 2 : 0) | (G.LampCharge ? 4 : 0);
 	V.Rpm = FMath::RoundToFloat(float(std::fabs(S->Engine.Rpm)));
 	V.Rack = FMath::RoundToFloat(float(S->Engine.Fuel) * 50.f) / 50.f;
@@ -458,7 +460,7 @@ void UDIFixComponent::HostPublish()
 	V.OilDirt = FMath::RoundToFloat(float(DeadIronFix::OilDirt(*S)) * 20.f) / 20.f;
 	V.WaterDirt = FMath::RoundToFloat(float(DeadIronFix::CoolantDirt(*S)) * 20.f) / 20.f;
 	V.Tyres.SetNum(int32(S->Wheels.size()));
-	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 100.f) / 100.f;
+	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 500.f) / 500.f;
 	V.Treads.SetNum(V.Tyres.Num());
 	for (int32 i = 0; i < V.Treads.Num(); i++)
 		V.Treads[i] = FMath::RoundToFloat(float(S->FaultIn(TCHAR_TO_UTF8(*FString::Printf(TEXT("wheel%d"), i)), "tread")) * 20.f) / 20.f;
@@ -742,6 +744,16 @@ FString UDIFixComponent::HostInflate(int32 Wheel, float Seconds)
 	return FString();
 }
 
+FString UDIFixComponent::HostDeflate(int32 Wheel, float Seconds)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	const FDIKindFix* K = KindFix();
+	if (!S || !F || !K) return FString();
+	if (!DeadIronFix::Deflate(K->Spec, *S, Wheel, Seconds)) return FString();
+	HostPublish();
+	return FString();
+}
+
 // (V3 M6, Docs/V3.md) The research workbook, its fault map and how the pilot arrives: read once from Data/V3.
 namespace DIFixV3
 {
@@ -874,6 +886,24 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	if (Audio) Audio->SetV3(T->Pilot() && T->Pilot()->bAudio);   // (Docs/V3.md: the V3 pilot's own recorded engine)
 	// (11 Dec 2026: every kind's engine from the person's own recordings, Data/Sounds/Engines; the pilot keeps its own.)
 	if (Audio) Audio->SetRecorded(T->Kind.ToString(), float(K->Spec.Truck ? K->Spec.Truck->Engine.MaxRpm : 2400.0));
+	if (Audio)
+	{
+		// (15 Dec 2026) Her engine voice's seed, hers for life (ADITruck::VoiceSeed: the host's hash of her name, which a
+		// save keeps her by; a client hears the same once it arrives), and how hard she pulls: the host's model torque
+		// against her full torque at these revs; a client, the pedal while she is in gear.
+		ADITruck* MT = const_cast<ADITruck*>(T);
+		if (MT->VoiceSeed == 0 && MT->HasAuthority()) MT->VoiceSeed = int32(GetTypeHash(MT->GetName()) | 1u);
+		const uint32 VSeed = MT->VoiceSeed ? uint32(MT->VoiceSeed) : (GetTypeHash(MT->GetName()) | 1u);
+		float VLoad = 0.f;
+		if (const DeadIronSim::TruckState* S = T->SimState(); S && K->Spec.Truck)
+		{
+			const double Full = DeadIronSim::FullTorqueOf(*K->Spec.Truck, FMath::Max(double(Rpm), 1.0));
+			VLoad = S->Engine.Engaged && Full > 1.0 ? float(FMath::Clamp(S->Engine.Torque / Full, 0.0, 1.0)) : 0.f;
+		}
+		else
+			VLoad = T->ShownControls().Gear != 0 ? FMath::Clamp(Seen.Rack, 0.f, 1.f) : 0.f;
+		Audio->SetVoice(VSeed, VLoad);
+	}
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
 	// (After her voice: a beat it drops is the cough her exhaust shows, 10 Dec 2026.)
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);

@@ -7,7 +7,10 @@ through the bonnet of the kintail").
     python3 Tools/vehicles/bonnet_clearance.py --check   # fail if any does (CI)
 
 For every kind, each part Tools/vehicles/engine_parts.py put on her engine (vehicle.json "maker":
-"engine_parts": injectors, plug leads, filters, hoses...) is looked at from straight below its bonnet, lid or
+"engine_parts": injectors, plug leads, filters, hoses...) and each spark or glow plug Tools/vehicles/plugs.py
+stood on her head (`swap` "plug" or "glow"; the person, 15 Dec 2026: "the injectors on the kintail still stick
+out above the bonnet": the pins through the Wayfarer's bonnet were its glow plugs, which this didn't look at)
+is looked at from straight below its bonnet, lid or
 bonnet halves as they are shut: the highest point of the part under each of its top's points must sit at least
 CLEAR under the panel's underside there. One that doesn't is lowered (its pivot and box in vehicle.json, and its
 entry in Data/Vehicles/engine_parts.json, which engine_parts.py --check keeps vehicle.json to) by as much as
@@ -70,7 +73,7 @@ def poke(kind, v, lids):
     """{part id: how far (m) to lower it} for her engine parts that stand into a shut bonnet."""
     out = {}
     for e in v['parts']:
-        if e.get('maker') != 'engine_parts' or e.get('addon'):
+        if (e.get('maker') != 'engine_parts' and e.get('swap') not in ('plug', 'glow')) or e.get('addon'):
             continue
         t = tris_of(kind, e)
         if not len(t):

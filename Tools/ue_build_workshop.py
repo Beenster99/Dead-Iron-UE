@@ -578,8 +578,10 @@ if (wOn > 0.0)
 }
 float worked = max(bareHere, max(primedHere, paintedHere));
 // The part's finish as a whole counts too (a part blasted or primed all over before its map).
+// (Not where the work has since blasted it: as M_DIVehicleSurface, 15 Dec 2026.)
+float strippedHere = smoothstep(0.3, 0.6, lay.r - max(lay.g, lay.b)) * wOn;
 bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
-primedHere = max(primedHere, Primed * (1.0 - paintedHere));
+primedHere = max(primedHere, Primed * (1.0 - paintedHere) * (1.0 - strippedHere));
 // Rust, scale, holes and chips (Docs/Condition.md): Dead Iron's rust field (FDIRust, Tools/vehicle_look/
 // rust.hlsl, the same as the rules' Sim/Condition/RustField), in her design frame: lowest at panel
 // edges and seams, the lower lips of upright panels, floors that hold water and low on her, so surface
@@ -643,8 +645,14 @@ float solid = R.Solid(rf, OpenCut, Holey);
 // gone under primer and paint with the rest of the panel.
 float putty = (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? solid : 0.0;
 putty *= saturate(1.0 - primedHere - paintedHere);
-col = lerp(col, float3(0.42, 0.40, 0.34) * (0.92 + 0.16 * fine), putty);
-rough = lerp(rough, lerp(0.95, 0.7, Sanded), putty);
+// Spread, it is the mixed paste's khaki-pink grey (filler and its red hardener), lumpy and with a dull sheen; sanded, it
+// goes pale, chalky and dead flat in patches that spread as the sanding goes on (the person, 14 Dec 2026: "The sander
+// should change the colour of the filled parts").
+float sandHere = saturate(Sanded * 1.35 - 0.35 * fine);
+float3 wetPutty = float3(0.36, 0.31, 0.27) * (0.9 + 0.2 * fine);
+float3 dryPutty = float3(0.64, 0.62, 0.57) * (0.95 + 0.1 * fine);
+col = lerp(col, lerp(wetPutty, dryPutty, sandHere), putty);
+rough = lerp(rough, lerp(0.7, 0.96, sandHere), putty);
 metal = lerp(metal, 0.0, putty);
 // Grime: darker, duller, more of it in the noise's high places.
 float g = saturate(Grime * (0.5 + grimeN)) * 0.55 * (1.0 - worked);
@@ -887,10 +895,14 @@ else if (WorkOn > 0.5)
 float bareHere = smoothstep(0.3, 0.6, lay.r) * wOn;
 float primedHere = smoothstep(0.3, 0.6, lay.g) * wOn;
 float paintedHere = smoothstep(0.3, 0.6, lay.b) * wOn;
-// (A part painted all over: fresh paint everywhere, DIWorkshopLook's Refinished.)
-paintedHere = max(paintedHere, Refinished * (1.0 - Primed));
+// (A part painted all over: fresh paint everywhere, DIWorkshopLook's Refinished; primed all over, primer. Not where
+// the work has since blasted it: the brush strips primer and paint where it blasts, and the whole part's finish only
+// changes when the job finishes, so blasting a painted or primed part showed nothing until then. 0.17.0, the person:
+// "it also didnt work on a painted piece of wing", 15 Dec 2026.)
+float strippedHere = smoothstep(0.3, 0.6, lay.r - max(lay.g, lay.b)) * wOn;
+paintedHere = max(paintedHere, Refinished * (1.0 - Primed) * (1.0 - strippedHere));
 bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
-primedHere = max(primedHere, Primed * (1.0 - paintedHere));
+primedHere = max(primedHere, Primed * (1.0 - paintedHere) * (1.0 - strippedHere));
 // The rules' rust field in her design frame (as M_DIVehiclePaint).
 float3 U = P * 0.01;
 float3 G = float3(U.x, U.z, U.y);
@@ -964,8 +976,11 @@ return float4(solid, putty, 0.0, 0.0);
 
 # Body filler over the library's look where a hole has been filled (as M_DIVehiclePaint).
 VSURF_PUTTY_HLSL = """
-float3 col = lerp(Look.rgb, float3(0.42, 0.40, 0.34), Putty);
-float rough = lerp(Look.a, lerp(0.95, 0.7, Sanded), Putty);
+// (As M_DIVehiclePaint: khaki-pink paste spread, pale chalky grey sanded, in patches as it goes; the look's own
+// roughness stands in for the noise.)
+float sandHere = saturate(Sanded * 1.35 - 0.35 * Look.a);
+float3 col = lerp(Look.rgb, lerp(float3(0.36, 0.31, 0.27), float3(0.64, 0.62, 0.57), sandHere), Putty);
+float rough = lerp(Look.a, lerp(0.7, 0.96, sandHere), Putty);
 return float4(col, rough);
 """
 
@@ -1284,7 +1299,7 @@ def part_collision():
 
 LOOPS = ("blast_0", "spray_gun_0", "air_hiss_0", "oil_squirt_0", "washer_motor_0", "washer_jet_0", "washer_splash_0",
          "gen_small_run_0", "gen_field_run_0", "gen_rattle_0", "door_motor_0", "door_rattle_0", "hoist_lift_0", "hoist_travel_0",
-         "comp_run_0", "impact_run_0")
+         "comp_run_0", "impact_run_0", "weld_arc_0", "sand_0", "fill_spread_0")
 DEAD_IRON_TOOLS = ("ratchet-A_*", "clink-A_*", "pump-C_*", "hit-A_*", "hit-D_*", "drop-C")
 
 
@@ -1342,6 +1357,16 @@ def import_small(src, dest, name, what):
             unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(mesh, ns, True)
     except Exception as e:
         log("%s: couldn't turn Nanite off (%s)" % (what, e))
+    # (Drawn as instances: the glb's own materials need the instanced usage, or the game draws the default
+    # material on them. 0.17.0 logged it for wheel_nut/Materials/zinc_plated_steel.)
+    for sm in mesh.get_editor_property("static_materials") or []:
+        mi = sm.get_editor_property("material_interface")
+        base = mi.get_base_material() if mi else None
+        if base and not base.get_editor_property("used_with_instanced_static_meshes"):
+            try_set(base, "used_with_instanced_static_meshes", True)
+            unreal.MaterialEditingLibrary.recompile_material(base)
+            unreal.EditorAssetLibrary.save_loaded_asset(base)
+            log("%s: %s now used with instanced meshes" % (what, base.get_path_name()))
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     b = mesh.get_bounding_box()
     log("%s -> %s: %.1f x %.1f x %.1f cm" % (what, path, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z))

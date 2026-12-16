@@ -4,7 +4,8 @@
 // Each part that comes off gets a box of its own (its mesh's bounds), hung on the part so it opens,
 // swings and goes with it: a wing off, its box is gone and you stand nearer her engine. Her frame and
 // fittings that never come off are her old body box cut back to start behind her engine bay
-// (DeadIronSim::CutBodyAtBay). These block people on foot only (the Pawn channel); her Body box still
+// (DeadIronSim::CutBodyAtBay), and stopped at an open bed or deck, with a box under its floor to stand on
+// (DeadIronSim::CutBodyAtFloor). These block people on foot only (the Pawn channel); her Body box still
 // answers every other trace as before, and nothing of a truck's own wheels or ground uses them.
 #pragma once
 
@@ -37,11 +38,15 @@ public:
 	// under or beside her must keep clear of (Gear/DICarryPlace).
 	void PartBoxes(TArray<const UBoxComponent*>& Out) const;
 	bool IsCut() const { return bCut; }
+	// On a box whose top is her open load floor (FClimb::MostOntoFloor).
+	static const FName FloorTag;
 
 private:
 	ADITruck* Truck() const;
 	UPROPERTY(Transient)
 	TObjectPtr<UBoxComponent> Body;
+	UPROPERTY(Transient)
+	TObjectPtr<UBoxComponent> Under;   // (under her open load floor: CutBodyAtFloor)
 	struct FPartBox
 	{
 		TWeakObjectPtr<UStaticMeshComponent> Part;

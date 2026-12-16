@@ -86,6 +86,8 @@ public:
 	static UMaterialInterface* SmokeMaterial();
 	static FString MaterialProblem(UMaterialInterface* Mat, UWorld* World);
 	float HazeShown() const { return HazeNow; }
+	// The stack's mouth, as last fed (world, cm).
+	const FVector& StackMouth() const { return MouthAt; }
 
 	// Puffs at most in her stack's plume and her radiator's steam; fog volumes at most for each.
 	static constexpr int32 StackPuffs = 160, SteamPuffs = 24, StackFog = 4, SteamFog = 1;
@@ -104,6 +106,7 @@ private:
 	void LookForRoof(const FVector& Stack, float Dt);
 	int32 FogShown = 0;
 	float HazeNow = 0.f;
+	FVector MouthAt = FVector::ZeroVector;
 	float FogUnitCm = 0.f; // a fog volume's radius at scale 1 (read off its bounds)
 
 	UPROPERTY(Transient)

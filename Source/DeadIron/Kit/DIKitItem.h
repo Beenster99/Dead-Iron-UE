@@ -9,6 +9,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Sim/Physics/Breakage.h"
 #include "DIKitItem.generated.h"
 
 class APawn;
@@ -31,6 +32,7 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void OnRep_ReplicatedMovement() override;
 	virtual void OnRep_AttachmentReplication() override;
 
@@ -51,6 +53,9 @@ public:
 	// Fitted to a thing (a truck) at one of its places, shown at World; held there until taken.
 	void HostFit(AActor* To, FName Spot, const FTransform& World);
 	void HostSetAmount(float A);
+	// Host: what a hard knock did to it (Physics/DILooseFate; Docs/Physics.md "Breakage"): a battery pair's case
+	// cracked and charge lost, a can's seam split (it runs out). Returns what happened, in words, for the log.
+	virtual FString HostKnocked(const DeadIronPhysics::BreakResult& R, const FVector& At);
 
 	FName Kind() const { return KindId; }
 	float Amount() const { return ItemAmount; }

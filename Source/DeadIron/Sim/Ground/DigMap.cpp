@@ -58,7 +58,12 @@ FDigMap::FTile& FDigMap::Make(int TileI, int TileJ)
 	if (!T)
 	{
 		auto& Slot = Tiles[Key];
-		if (!Slot) Slot = std::make_unique<FTile>();
+		if (!Slot)
+		{
+			Slot = std::make_unique<FTile>();
+			// (Not Dead Iron's: a new tile starts as the worn ground, its ways' old ruts in it.)
+			Seed(*Slot, TileI, TileJ);
+		}
 		T = Slot.get();
 		LastKey = Key;
 		LastTile = T;
@@ -76,7 +81,7 @@ int FDigMap::DepthSteps(int I, int J) const
 	const int Ti = FloorDiv(I, N);
 	const int Tj = FloorDiv(J, N);
 	const FTile* T = Find(Ti, Tj);
-	return T ? T->Data[(J - Tj * N) * N + (I - Ti * N)] : 0;
+	return T ? T->Data[(J - Tj * N) * N + (I - Ti * N)] : (WornPtr ? std::max(0, -WornSteps(I, J, WornLevel)) : 0);
 }
 
 int FDigMap::BermSteps(int I, int J) const
@@ -84,7 +89,7 @@ int FDigMap::BermSteps(int I, int J) const
 	const int Ti = FloorDiv(I, N);
 	const int Tj = FloorDiv(J, N);
 	const FTile* T = Find(Ti, Tj);
-	return T ? T->Data[DigTilePoints + (J - Tj * N) * N + (I - Ti * N)] : 0;
+	return T ? T->Data[DigTilePoints + (J - Tj * N) * N + (I - Ti * N)] : (WornPtr ? std::max(0, WornSteps(I, J, WornLevel)) : 0);
 }
 
 int FDigMap::Change(int I, int J) const
@@ -92,14 +97,14 @@ int FDigMap::Change(int I, int J) const
 	const int Ti = FloorDiv(I, N);
 	const int Tj = FloorDiv(J, N);
 	const FTile* T = Find(Ti, Tj);
-	if (!T) return 0;
+	if (!T) return WornPtr ? WornSteps(I, J, WornLevel) : 0;
 	const int K = (J - Tj * N) * N + (I - Ti * N);
 	return static_cast<int>(T->Data[DigTilePoints + K]) - static_cast<int>(T->Data[K]);
 }
 
 double FDigMap::HeightAt(double X, double Z) const
 {
-	if (Tiles.empty()) return 0.0;
+	if (Tiles.empty() && !WornPtr) return 0.0;
 	// (Grid point i is at (i + 0.5) x cell.)
 	const double Fx = X / Cfg.Cell - 0.5;
 	const double Fz = Z / Cfg.Cell - 0.5;
@@ -112,7 +117,7 @@ double FDigMap::HeightAt(double X, double Z) const
 
 double FDigMap::DepthAt(double X, double Z) const
 {
-	if (Tiles.empty()) return 0.0;
+	if (Tiles.empty() && !WornPtr) return 0.0;
 	const double Fx = X / Cfg.Cell - 0.5;
 	const double Fz = Z / Cfg.Cell - 0.5;
 	const int I = static_cast<int>(std::floor(Fx));
@@ -124,6 +129,7 @@ double FDigMap::DepthAt(double X, double Z) const
 
 bool FDigMap::AnyIn(double X0, double Z0, double X1, double Z1) const
 {
+	if (WornPtr && WornPtr->AnyIn(X0, Z0, X1, Z1)) return true;
 	if (Tiles.empty()) return false;
 	const double Span = N * Cfg.Cell;
 	const int Tj0 = static_cast<int>(std::floor(Z0 / Span - 0.5 / N));
@@ -154,7 +160,9 @@ void FDigMap::SampleChange(int I0, int J0, int W, int H, float* Out) const
 				float* Row = Out + static_cast<size_t>(J - J0) * W;
 				if (!T)
 				{
-					for (int I = Ia; I <= Ib; ++I) Row[I - I0] = 0.f;
+					// (Untouched: the worn ground, where a way crosses this tile.)
+					const bool bWorn = WornPtr && WornPtr->AnyIn(Ia * Cfg.Cell, J * Cfg.Cell, (Ib + 1) * Cfg.Cell, (J + 1) * Cfg.Cell);
+					for (int I = Ia; I <= Ib; ++I) Row[I - I0] = bWorn ? WornSteps(I, J, WornLevel) * Unit : 0.f;
 					continue;
 				}
 				const uint16_t* D = T->Data.data() + (J - Tj * N) * N - Ti * N;
@@ -247,6 +255,7 @@ bool FDigMap::ApplyOp(const FDigOp& Op)
 	case FDigOp::EKind::Settle: return ApplySettle(Op.Code);
 	case FDigOp::EKind::Plough: return ApplyPlough(Op.Xc, Op.Zc, Op.Code, Op.Key);
 	case FDigOp::EKind::Slump: return ApplySlump(Op.Key, Op.Code & 255, Op.Code >> 8);
+	case FDigOp::EKind::Wear: return ApplyWear(std::clamp(static_cast<int>(Op.Code), 0, IWornGround::Levels - 1));
 	case FDigOp::EKind::Forget:
 	{
 		const bool bHad = Tiles.count(Op.Key) != 0;
@@ -415,6 +424,100 @@ void FDigMap::Forget(int64_t Key)
 	WipeRev = ++Rev;
 }
 
+// ---- Worn ways (not Dead Iron's; WornGround.h, Docs/Ground.md "Worn ways") ------------------------------
+// The worn ground is read at the grid's own points, in whole steps, so a tile seeded from it and ground read
+// straight from it agree point for point, and so do every machine's copies.
+
+int FDigMap::WornSteps(int I, int J, int Level) const
+{
+	if (!WornPtr) return 0;
+	const double W = WornPtr->Change((I + 0.5) * Cfg.Cell, (J + 0.5) * Cfg.Cell, Level);
+	return std::clamp(JsRound(W / Cfg.Unit), -Cfg.MaxSteps, Cfg.MaxSteps);
+}
+
+void FDigMap::Seed(FTile& T, int TileI, int TileJ) const
+{
+	if (!WornPtr) return;
+	const double Span = N * Cfg.Cell;
+	if (!WornPtr->AnyIn(TileI * Span, TileJ * Span, (TileI + 1) * Span, (TileJ + 1) * Span)) return;
+	for (int J = 0; J < N; ++J)
+		for (int I = 0; I < N; ++I)
+		{
+			const int W = WornSteps(TileI * N + I, TileJ * N + J, WornLevel);
+			T.Data[J * N + I] = static_cast<uint16_t>(std::max(0, -W));
+			T.Data[DigTilePoints + J * N + I] = static_cast<uint16_t>(std::max(0, W));
+		}
+}
+
+void FDigMap::SetWorn(const IWornGround* InWorn)
+{
+	WornPtr = InWorn;
+	LastKey = INT64_MIN;
+	LastTile = nullptr;
+	bWiped = true;
+	WipeRev = ++Rev;
+}
+
+int FDigMap::WornLevelOf(double Wetness, int Now)
+{
+	// "Very wet" (the weather's words) from 0.65, a level each 0.1 wetter; a level is left only 0.015 past its edge.
+	const auto Of = [](double W) { return std::clamp(static_cast<int>(std::floor((W - 0.55) / 0.1)), 0, IWornGround::Levels - 1); };
+	const int To = Of(Wetness);
+	if (Now < 0 || To == Now) return To;
+	return Of(Wetness + (To > Now ? -0.015 : 0.015)) == To ? To : Now;
+}
+
+void FDigMap::SetWornWet(int Level)
+{
+	Level = std::clamp(Level, 0, IWornGround::Levels - 1);
+	if (!ApplyWear(Level)) return;
+	FDigOp Op;
+	Op.Kind = FDigOp::EKind::Wear;
+	Op.Code = static_cast<uint16_t>(Level);
+	Emit(Op);
+}
+
+void FDigMap::LoadWornWet(int Level)
+{
+	ApplyWear(std::clamp(Level, 0, IWornGround::Levels - 1));
+}
+
+bool FDigMap::ApplyWear(int Level)
+{
+	if (Level == WornLevel) return false;
+	const int Old = WornLevel;
+	WornLevel = Level;
+	if (WornPtr)
+	{
+		// Worn ground no wheel has touched since (in its tile still exactly as it was seeded) takes the new level;
+		// ruts pressed into it stay as they were.
+		const double Span = N * Cfg.Cell;
+		for (auto& KV : Tiles)
+		{
+			int Ti = 0, Tj = 0;
+			TileOfKey(KV.first, Ti, Tj);
+			if (!WornPtr->AnyIn(Ti * Span, Tj * Span, (Ti + 1) * Span, (Tj + 1) * Span)) continue;
+			FTile& T = *KV.second;
+			bool bAny = false;
+			for (int J = 0; J < N; ++J)
+				for (int I = 0; I < N; ++I)
+				{
+					const int K = J * N + I;
+					const int Was = WornSteps(Ti * N + I, Tj * N + J, Old);
+					if (T.Data[K] != std::max(0, -Was) || T.Data[DigTilePoints + K] != std::max(0, Was)) continue;
+					const int Now = WornSteps(Ti * N + I, Tj * N + J, Level);
+					T.Data[K] = static_cast<uint16_t>(std::max(0, -Now));
+					T.Data[DigTilePoints + K] = static_cast<uint16_t>(std::max(0, Now));
+					bAny = true;
+				}
+			if (bAny) T.Rev = Rev + 1;
+		}
+		bWiped = true;
+		WipeRev = ++Rev;
+	}
+	return true;
+}
+
 void FDigMap::Clear()
 {
 	Tiles.clear();
@@ -573,7 +676,13 @@ const uint8_t* FDigMap::WorkData(int64_t Key) const
 void FDigMap::LoadWork(int64_t Key, const uint8_t* Data)
 {
 	auto& Slot = Tiles[Key];
-	if (!Slot) Slot = std::make_unique<FTile>();
+	if (!Slot)
+	{
+		Slot = std::make_unique<FTile>();
+		int Ti = 0, Tj = 0;
+		TileOfKey(Key, Ti, Tj);
+		Seed(*Slot, Ti, Tj);
+	}
 	Slot->Work.assign(Data, Data + size_t(WorkN) * WorkN);
 	Slot->WorkHost.resize(Slot->Work.size());
 	for (size_t K = 0; K < Slot->Work.size(); ++K) Slot->WorkHost[K] = Slot->Work[K] / 255.0f;

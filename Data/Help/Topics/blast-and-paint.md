@@ -4,8 +4,8 @@ title: Blasting, priming and painting
 section: The workshop
 order: 20
 keys: 8, 9, 0, 1, G, Left mouse, Right mouse, Mouse wheel, Arrow keys, E, Comma, Period, B, N
-keywords: ring, cursor, reticle, aim, fine, millimetre, detail, surface, cone, close, focus, blur, grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, arrow keys, further away, distance, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
-covers: Docs/Workshop.md
+keywords: ring, cursor, reticle, aim, fine, millimetre, detail, surface, cone, close, focus, blur, grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 90, ninety, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, arrow keys, further away, distance, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
+covers: Docs/Workshop.md, Docs/WorkshopFx.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Do it anywhere in the shed (or out of it): hold a part up in front of you and turn it in your hands, or work a big part where it stands.
 
@@ -34,7 +34,7 @@ A cab, a chassis, a part still on the truck, or one too heavy to pick up: point 
 
 All three work the same way: no sweet spot to find, no runs, no dry spray. Each pass over a patch builds the coat up.
 
-- Each job **finishes by itself** once enough of the part is done (**90 %** blasted, **80 %** primed or painted): the rest comes with it, so the whole part is bare steel with no rust left, or evenly primed, or evenly painted. You don't need to chase the last corners.
+- Each job **finishes by itself** once enough of the part is done (**90 %** blasted, primed or painted): the rest comes with it, so the whole part is bare steel with no rust left, or evenly primed, or evenly painted. You don't need to chase the last corners.
 - **E** says "that'll do" a little before the mark, if you'd rather stop there: the whole part is done all the same, but it counts as a poorer job.
 
 ## Primer and paint run out, grit never does

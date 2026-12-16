@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Jet/DIJetFx.h"
+#include "Leak/DIOilSpots.h"
 #include "Sound/SoundBase.h"
 
 namespace DIOilSquirtDetail
@@ -26,6 +27,13 @@ USoundBase* SoundOf(const TCHAR* Name)
 }
 } // namespace DIOilSquirtDetail
 using namespace DIOilSquirtDetail;
+
+FLinearColor FDIOilSquirt::OilColour()
+{
+	// Penetrating oil in the light: a clear deep amber (linear). It was the jet's default sand colour, which
+	// vanished against rust.
+	return FLinearColor(0.16f, 0.075f, 0.012f);
+}
 
 bool FDIOilSquirt::NozzleOf(const UDIKitComponent* Kit, FVector& OutAt, FVector& OutDir)
 {
@@ -104,6 +112,7 @@ void FDIOilSquirt::Tick(UDIKitComponent* Kit, bool bOn, float Dt)
 	A.bFiring = bOn;
 	A.bGrit = false;
 	A.bOil = true;
+	A.Colour = OilColour().ToFColor(true);
 	if (bOn)
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIOilSquirt), false);
@@ -114,6 +123,8 @@ void FDIOilSquirt::Tick(UDIKitComponent* Kit, bool bOn, float Dt)
 			A.bHit = true;
 			A.At = Hit.ImpactPoint;
 			A.Normal = Hit.ImpactNormal;
+			// Where it lands, the part is wetted (Leak/DIOilSpots): dark, deep and glossy on rust.
+			if (UDIOilSpots* Spots = UDIOilSpots::Get(W)) Spots->Land(Hit.GetComponent(), Hit.ImpactPoint, Hit.ImpactNormal, MlPerSecond * Dt);
 		}
 	}
 	J->Feed(A, Dt);

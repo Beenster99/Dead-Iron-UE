@@ -876,6 +876,11 @@ def body_detail(P):
 
 
 ROOF_TOP = 1.951        # the rebuilt roof's top skin (build_roof)
+ROLL_CAGE_MAIN_Z = -0.79   # the roll cage's main hoop, just behind the front seats' backs (-0.712)
+# The rear work lamps on the roof's back edge (lens centres; each faces back, tipped 30 degrees down).
+WORK_LAMP_XS = (-0.5, 0.5)
+WORK_LAMP_Y, WORK_LAMP_Z = ROOF_TOP + 0.115, -1.77
+WORK_LAMP_AXIS = (0.0, -math.sin(math.radians(30)), -math.cos(math.radians(30)))
 BUMPER_FACE, BUMPER_TOP = 1.90, 0.6024
 
 
@@ -948,18 +953,21 @@ def build_upgrades():
         lo, hi = old_box(pid)
         ku.front_lamps(P, lo, hi, BUMPER_TOP, 1.878, n=n)
         out.append(P)
-    # Work lamps on the tail door: wall brackets on its face, the lamps facing back.
+    # Work lamps on the roof's back edge, facing back and tipped down (the person, 15 Dec 2026: "the rear
+    # worklamps on the scout should be mounted on the roof facing rearwards not half way through the spare
+    # wheel"; they were on the tail door, where the spare wheel stands). Each square lamp stands on its
+    # U-bracket on a foot plate bolted through the roof's top skin, behind the rear hoop and inboard of the
+    # amber beacons; their lead runs in clips across the roof between them.
     P = Part("upg_workLamps", pivot("upg_workLamps"), tags("upg_workLamps") + ["chrome"])
-    lo, hi = old_box("upg_workLamps")
-    face = -2.104        # the tail door's panel (its frame stands out to -2.12)
-    for x in (lo[0] + 0.08, hi[0] - 0.08):
-        P.box((x - 0.04, 0.84, face - 0.008), (x + 0.04, 0.94, face + 0.004), "paint_frame", 0.002)   # into the door skin
-        for y in (0.855, 0.925):
-            P.bolt((x, y, face - 0.008), (0, 0, -1), "raw_steel", s=0.011, h=0.005, washer=False, stud=0.0)
-        P.beam((x, 0.89, face - 0.008), (x, 0.89, face - 0.06), 0.03, 0.008, "paint_frame")
-        ku.round_lamp(P, (x, 0.95, face - 0.11), (0, 0, -1), 0.06, 0.06, "black_metal", "lamp_lens", "chrome")
-        P.beam((x, 0.89, face - 0.06), (x, 0.95 - 0.055, face - 0.08), 0.02, 0.006, "black_metal")
-    P.cyl((0.0, 0.84, face - 0.012), (1, 0, 0), 0.007, hi[0] - lo[0] - 0.16, "black_metal", n=10)
+    for x in WORK_LAMP_XS:
+        ku.square_lamp(P, (x, WORK_LAMP_Y, WORK_LAMP_Z), WORK_LAMP_AXIS, 0.15, 0.11, 0.08, "black_metal",
+                       "lamp_lens", "chrome", bracket=(x, ROOF_TOP, 0.0), bolt="raw_steel")
+        P.box((x - 0.145, ROOF_TOP, -1.752), (x + 0.145, ROOF_TOP + 0.004, -1.712), "paint_frame", 0.001)
+        for dx in (-0.125, 0.125):
+            P.bolt((x + dx, ROOF_TOP + 0.004, -1.732), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.0)
+    P.cyl((0.0, ROOF_TOP + 0.008, -1.70), (1, 0, 0), 0.006, 2 * WORK_LAMP_XS[1] - 0.06, "black_metal", n=10)
+    for x in (-0.25, 0.0, 0.25):
+        P.box((x - 0.008, ROOF_TOP, -1.712), (x + 0.008, ROOF_TOP + 0.016, -1.688), "paint_frame", 0.001)
     out.append(P)
     P = Part("upg_rearWinch", pivot("upg_rearWinch"), tags("upg_rearWinch"))
     lo, hi = old_box("upg_rearWinch")
@@ -975,10 +983,12 @@ def build_upgrades():
     lo, hi = old_box("upg_bullbar")
     ku.bullbar(P, lo, hi, BUMPER_FACE, [tuple(b) for b in bolt_points("upg_bullbar")])
     out.append(P)
-    # Roll cage: round tube on four foot plates bolted to the body, its top under the new roof's bows.
+    # Roll cage: round tube on six foot plates bolted to the body, its top under the new roof's bows; the main
+    # hoop and its cross brace stand behind the front seats (their back frames at z -0.712), the rear hoop open
+    # (the person, 15 Dec 2026: no cross brace at the back, it goes behind the driver and passenger).
     P = Part("upg_rollCage", pivot("upg_rollCage"), tags("upg_rollCage") + ["raw_steel"])
     lo, hi = old_box("upg_rollCage")
-    ku.roll_cage(P, lo, hi, (0.99, 1.027), hi[1] - 0.04)
+    ku.roll_cage(P, lo, hi, (0.99, 1.027), hi[1] - 0.04, main_z=ROLL_CAGE_MAIN_Z)
     out.append(P)
     return out
 

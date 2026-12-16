@@ -17,9 +17,9 @@
 //
 // Byte layout (little-endian, "var" = LEB128 unsigned, "zig" = zig-zag then LEB128):
 //   delta:    u8 'D', u8 version, var epoch, var firstSeq, var count, ops...
-//             op: u8 kind; Press/Dig/Fill: zig dXc, zig dZc (from the previous positioned op in this
+//             op: u8 kind; Press/Dig/Fill (and the rest, Wear's position 0): zig dXc, zig dZc (from the previous positioned op in this
 //             message, the first from 0), var code; Forget: zig key
-//   snapshot: u8 'S', u8 version, var epoch, var seq, var chunkIndex, var chunkCount, var tiles,
+//   snapshot: u8 'S', u8 version, var epoch, var wear level, var seq, var chunkIndex, var chunkCount, var tiles,
 //             tiles...; tile: zig key, then runs until 8192 bytes are covered: var zeros, var literal
 //             count, literal bytes
 #pragma once
@@ -34,7 +34,7 @@ namespace DeadIronSim
 {
 namespace DigWire
 {
-constexpr uint8_t Version = 3; // 2: worked ground (Work/Settle ops, a tile's work cells in the snapshot); 3: deep mud (16-bit steps, Plough/Slump ops)
+constexpr uint8_t Version = 4; // 2: worked ground (Work/Settle ops, a tile's work cells in the snapshot); 3: deep mud (16-bit steps, Plough/Slump ops); 4: worn ways (Wear op, the wear level in the snapshot)
 
 /** Encodes the host's Outbox as one delta and empties it. Empty result: nothing to send. */
 std::vector<uint8_t> TakeDelta(FDigMap& Host);

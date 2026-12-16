@@ -128,6 +128,7 @@ bool Radio::Read(const DeadIronSim::Json& TuneJson, const DeadIronSim::Json& Lin
 	ByKey(LinesJson.Get("spot"), L.Spot);
 	Strings(LinesJson.Get("opening"), L.Opening);
 	Strings(LinesJson.Get("again"), L.Again);
+	Strings(LinesJson.Get("relay"), L.Relay);
 	if (L.Callers.empty())
 	{
 		if (Error) *Error = "radio: no callers in the lines";
@@ -216,9 +217,14 @@ bool Plot(const std::vector<Wedge>& All, Point& At, double& Radius, int Grid)
 		Sz += P.Z;
 	}
 	At = {Sx / double(In.size()), Sz / double(In.size())};
-	Radius = 0;
-	for (const Point& P : In) Radius = std::max(Radius, DistanceTo(P.X, P.Z, At.X, At.Z));
-	Radius += 0.75 * std::max(Dx, Dz);   // (the grid's own coarseness)
+	// The ring takes in nine in ten of the agreeing points: a long thin sliver where two bearings cross
+	// nearly in line would otherwise draw a ring wider than the call-in's own wedge.
+	std::vector<double> Off;
+	Off.reserve(In.size());
+	for (const Point& P : In) Off.push_back(DistanceTo(P.X, P.Z, At.X, At.Z));
+	const size_t K = std::min(Off.size() - 1, size_t(std::ceil(0.9 * double(Off.size()))) - 1);
+	std::nth_element(Off.begin(), Off.begin() + K, Off.end());
+	Radius = Off[K] + 0.75 * std::max(Dx, Dz);   // (the grid's own coarseness)
 	return true;
 }
 
@@ -299,6 +305,16 @@ Call Radio::First(const Deal& D, const Site& S, const Features& F, Point Yard, d
 	const double Up = S.Y - YardY;
 	const std::string Height = Up > 60 ? ", well up the hill" : Up < -30 ? (bAway ? ", down below you" : ", down below your yard") : "";
 	const std::vector<std::string> Clue = Clues(D, S, F);
+	if (D.From == DeadIronDirector::Source::Chance)
+	{
+		// Despatch to a cab out on the estate: who rang, their words, and where from the truck.
+		const std::string Relay = PickOf(L.Relay, R);
+		C.bDespatch = true;
+		C.Text = (Relay.empty() ? std::string("Despatch to the truck, come in.") : Relay) + " " + C.Caller + " has been on, not far from you: \"" + Trouble + "\" By their reckoning that's " +
+			Roughly(Dist) + " " + Compass(Deg) + " of where you are now" + Height + "." + (Clue.empty() ? "" : " They said: \"" + Clue[0] + "\"") + " Can you look in on it?";
+		C.Title = BearingTitle(Deg, Dist, true);
+		return C;
+	}
 	const std::string Opening = PickOf(L.Opening, R);
 	C.Text = (Opening.empty() ? "" : Opening + " ") + "It's " + C.Caller + ". " + Trouble + " I'm " + Roughly(Dist) + " " + Compass(Deg) + (bAway ? " of where you are" : " of your yard") + Height + ", I'd say." +
 		(Clue.empty() ? "" : " " + Clue[0]);

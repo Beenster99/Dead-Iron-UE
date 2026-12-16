@@ -97,10 +97,6 @@
    "name": "Cromarty Sixty",
    "about": "Drawbar low trailer for moving heavy machines"
   },
-  "kind:thane": {
-   "name": "Torridon Thane",
-   "about": "Tracked tank: steered by its two levers"
-  },
   "kind:boxtrailer": {
    "name": "Box trailer",
    "about": "Four-wheeled box trailer: hitch it to a truck's tow ball, open its rear doors to load it"
@@ -440,10 +436,6 @@
   "prop:manual_book": {
    "name": "Workshop manual",
    "about": "One vehicle's book: how to take every part off, mend it and put it back"
-  },
-  "prop:order_book": {
-   "name": "Order book",
-   "about": "Shed upgrades to buy, and reports"
   },
   "prop:parts_book": {
    "name": "Parts book",

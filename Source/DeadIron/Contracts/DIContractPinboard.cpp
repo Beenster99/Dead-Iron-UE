@@ -194,6 +194,7 @@ void ADIContractPinboard::Draw()
 			P.At = DeadIronContracts::Stage(V.Stage);
 			P.Tier = V.Tier;
 			P.Pay = V.Pay;
+			P.Parts = V.Parts;
 			P.Title = TCHAR_TO_UTF8(*V.Title);
 			// (L1: what the job needs leads, so it isn't cut off the bottom of a long brief.)
 			P.Brief = TCHAR_TO_UTF8(*(V.NeedsLine.IsEmpty() ? V.Brief : V.NeedsLine + TEXT(" ") + V.Brief));

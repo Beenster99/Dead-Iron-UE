@@ -107,8 +107,21 @@ public:
 
 	// ---- the jet ----
 	bool IsSpraying() const { return bSpraying; }
-	// Its water drawn now: NS_DIWasherJet (Tools/ue_build_weather.py) loaded and running.
+	// Its water drawn now: the authored NS_DIWasher (/Game/Authored/Niagara/Workshop, Docs/WorkshopFx.md) running.
 	bool JetDrawn() const;
+	// The jet's numbers as NS_DIWasher is fed them (User.Speed, Rate, Cone, Fan, Reach): one place, so the
+	// effects check feeds it as the game does.
+	struct FJetLook
+	{
+		double SpeedCm = 0, Rate = 0, Cone = 0, Fan = 0, ReachCm = 0;
+	};
+	static FJetLook JetLook();
+	// The water's colour where it bounces off: clear, browned by how thick the mud is there (0..1).
+	static FLinearColor WaterColour(double Mud);
+	// The wash test's cost breakdown (-DIWashTest): parts of the jet switched off, every machine. Bits: 1 the
+	// washer's Niagara water, 2 the scrubbing drops (NS_DIMudFling's: UDIMudSubsystem::JetWater), 4 her coat read
+	// back while the jet is on her.
+	static uint8 ProfileOff;
 	// Host: the trigger held a moment more (each word from the hands keeps it running SprayHold).
 	void HostSpray();
 	// Where the jet from Nozzle along Dir meets something within its reach (this machine's view).
@@ -154,9 +167,15 @@ private:
 	TObjectPtr<UAudioComponent> JetVoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> SplashVoice;
-	// The jet's water: the stream, its spray, the splash and the mist (NS_DIWasherJet).
+	// The jet's water: the fan, its spray, the bounce and splash off what it meets, the mist (NS_DIWasher).
 	UPROPERTY(Transient)
 	TObjectPtr<UNiagaraComponent> JetFx;
+	// (Every machine that draws) the trigger eased, how long the jet's been off (it lingers while its mist hangs),
+	// the mud where it meets (looked up a few times a second) and the floor under it.
+	float Firing = 0.f;
+	double FxQuiet = 0.0, MudAge = 1.0, MudThere = 0.0, JetFloorZ = 0.0;
+	FVector LastAim = FVector::ZeroVector, LastNormal = FVector::UpVector;
+	bool bLastHit = false, bFxTried = false;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Machine)
 	TObjectPtr<AActor> Machine;
@@ -208,5 +227,5 @@ private:
 	void Spraying(float Dt);
 	void Sounds(bool bJet, const FDIWasherHit& Hit);
 	// The jet's water drawn from the nozzle to where it meets (every machine that draws).
-	void DrawJet(bool bJet, const FVector& From, const FDIWasherHit& Hit);
+	void DrawJet(bool bJet, const FVector& From, const FDIWasherHit& Hit, float Dt);
 };

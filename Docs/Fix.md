@@ -57,16 +57,40 @@ carries `bCracked`, `bDrainOpen`, `DrainOut`, `Spit`, `BowlWater`, `StarterDamp`
 |---|---|
 | `Faults.h/.cpp` | The fault list, the conditions, `DealCondition` (newSystems + faultsAtStart), `FaultsOf` |
 | `Dipstick.h/.cpp` | The dipstick as drawn (the person, 1 Dec 2026): `WetLength` (the sump's level against LOW 3 cm and FULL 9 cm), `MarkWords`, `OilColour` (fresh amber to old black), `OilOpacity` (fresh see-through, old hiding the steel), `StepOut` and `PoseAt` (straight up out of the tube until its tip is 4 cm clear, upright, its flat side to the viewer, and straight back down, 0.7 s; 0.9.0 had it go diagonal), `AimsAt` (drawn out, looking at the stick puts it back, not only at its tube), `StickShape` (a thin steel blade with a pointed tip, LOW and FULL rings and hatching between them, a yellow collar and ring, like the person's photos of a real one) and `OilShape` (a wet film over the blade thinning at its top, a drop at the tip). Drawn by `UDIFillerLook` (the film in M_FluidShell, see-through and glossy); `StepFix` sends it home when her bonnet shuts. Each kind's own model had a dipstick head baked into `fixtures` (a second head on the tube: 0.9.0, "The scout has two head to the dipstick!"), taken out by `Tools/vehicles/baked_parts.py`. `SimTest/Fix/dipstick_test`, fix_test steps `dipstick-up`, `dipstick-home` and `dipstick-bonnet` |
-| `Service.h/.cpp` | `FixState` (bleed screw strokes and flow, the stop lever's oil and freeing, the stuck sender, caps, locker, dipstick, booster, bonnet open); `PrimerStroke`, `SetBleed`, `OilStopLever`, `WorkStopLever`, `Pour`, `SetBooster`, `FitBatteries`, `Inflate`, `SetCap`, `StepFix`; readings: `MultimeterVolts`, `GaugeReadings`, `DipstickMark`, `CoolantLevel`, `ExhaustSmoke`, `CompressionAt` |
+| `Service.h/.cpp` | `FixState` (bleed screw strokes and flow, the stop lever's oil and freeing, the stuck sender, caps, locker, dipstick, booster, bonnet open); `PrimerStroke`, `SetBleed`, `OilStopLever`, `WorkStopLever`, `Pour`, `SetBooster`, `FitBatteries`, `Inflate`, `Deflate`, `SetCap`, `StepFix`; readings: `MultimeterVolts`, `GaugeReadings`, `DipstickMark`, `CoolantLevel`, `ExhaustSmoke`, `CompressionAt` |
 | `HandLevers.h/.cpp` | Her levers worked by hand outside the cab as drawn turning: the primer's stroke (`PrimerSwing`), the stop lever lying at run or stop and rocking as it is worked (`StopSwing`), the winch box lever's tilt (`WinchBoxTilt`), the way it leans to wind in (`WinchBoxWindIn`: toward her cab along her length, so the Carrier's box on her side swings fore and aft, not in and out; 0.8.0), and the box's facing. The game draws them in `Fix/DIHandLevers` (a rod and knob each, about the pivot in `Data/Fix/works.json`; the winch box at its `winchBox`). Checked by `SimTest/Fix/hand_levers_test.cpp` and the bay test's `bay:primer-moves`, `bay:stop-moves`, `bay:winch-box` |
 | `FixSpec.h/.cpp` | The numbers: the kind's own (from `Data/Sim/Vehicles/<kind>.json`, Dead Iron's key names) and the tools' (`Data/Fix/fix.json`) |
+
+## The foot pump
+
+The tyre pressure tool (the person, 15 Dec 2026: "the tyre pressure kit should not be a vehicle upgrade it
+should be a tool"; the cab-console kit upgrade is gone). With the foot pump (hot bar 7) look at a tyre's valve
+(`Tyre0..5` in `Data/Fix/works.json`): its gauge is drawn round the reticle (`UDIFixHands::DrawGauge`), a dial
+from 0 to a quarter over her road pressure with a green mark at road pressure and the reading under it, live
+(the host publishes the pressure in 500ths; the needle eases to it). Hold **left mouse** to pump it up
+(`Inflate`, `fix.json` `pump.perSecond`, four times as fast near the shed's compressor) and **right mouse**
+(`AltWork`) to hold the chuck's release and let it down (`Deflate`, `pump.letDownPerSecond`, all the way to
+flat), each sent to the host every tenth of a second (`ServerInflate`, `ServerDeflate`). Each stroke of the pump is a
+whoosh of air down its hose (`EShot::PumpWhoosh`, `sc_pump_whoosh_0..3`; 16 Dec 2026, the person: "an air
+whoosh noise rather than the squeak"). Letting down hisses: one steady looping voice at the valve
+(`UDIFixHands::UpdateHiss`, `sc_tyre_hiss_loop`), its level, note and brightness following the square root of
+the pressure left, so a hard bright jet dies smoothly to a dull weak sigh as the tyre goes flat (the person:
+"this hiss gets less intense as the air pressure reduces"; an earlier build laid short pieces over each other,
+which "cycled": "the sounds should not have oscillation"). Both are ElevenLabs takes (`make_elevenlabs.py`
+`pump_whoosh`, `tyre_hiss_loop`, the loop held level with `steady=True`). Before the loop is imported the hiss is
+the computed `EShot::TyreHiss`. Pressures are a share
+of road pressure in the sim; the gauge reads psi from each kind's own `tyre.roadPsi` in
+`Data/Sim/Vehicles/<kind>.json` (a Land Rover's 30 to a heavy tractor's 75). What a soft tyre does: the sim
+stands it lower on its rim, spreads its footprint (less sinking in mud), loses grip on its rim and drags
+(`Truck.cpp`); it is drawn squashed by a real tyre's deflection (Docs/VehicleLook.md "Tyre squash").
 
 ## Tests
 
 `SimTest/Fix/fix_test.cpp` runs the real truck sim on flat ground: each of the three faults is
 dealt, tried (it won't start, with the right symptom), checked (meter, bleed screw), fixed by the
 rules and started; fault 2 and 3 are told apart at the bleed screw; the old truck's water and oil;
-the booster pulled off by driving away; the foot pump; the kit's table.
+the booster pulled off by driving away; the foot pump (up in about 9 s, let down to 30% in about 12 s and
+to flat, refused with no tyre); the kit's table.
 
 ```
 cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release

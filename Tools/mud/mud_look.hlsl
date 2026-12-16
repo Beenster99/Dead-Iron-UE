@@ -138,8 +138,21 @@ struct FMudLook
 		// flicks, and the wheels' band mud all round, are gone. Her replicated dirt bands only limit the coat.)
 		// The flung coat: its own thickness, ragged by grain (more for globs), edged as crisply.
 		float grain = lerp(0.5, N(p * 0.55 + float3(7.1, 7.1, 7.1)) * 0.6 + N(p * 1.9 + float3(2.3, 2.3, 2.3)) * 0.4, fine);
-		float eC = ct + (grain - 0.5) * (0.08 + 0.22 * lump);
+		// (Ragged by its grain in proportion to how thick it is: 0.17.0 added the grain on top, so a faint film of
+		// spray, far under the 0.07 that reads as mud, passed it wherever the grain was high, in 15 cm camouflage
+		// blotches with pale dry rims all over her cab door: "far too low def".)
+		float eC = ct * (1.0 + (grain - 0.5) * (0.6 + 1.2 * lump));
 		float covC = ct > 0.0 ? smoothstep(0.07, 0.07 + max(0.012, px * 0.02), eC) : 0.0;
+		// A film thinner than that: fine specks of spray, a mm or few across, more of them the thicker the film,
+		// each a pixel-sharp drop (the drops are the shader's: her coat's few-cm texels only say how many).
+		if (covC < 1.0 && ct > 0.004)
+		{
+			float sp = N(p * 2.7 + float3(3.3, 1.1, 5.5)) * 0.65 + N(p * 6.1 + float3(8.8, 2.2, 4.4)) * 0.35;
+			float want = 1.0 - saturate(ct / 0.07) * 0.32;
+			float spe = smoothstep(want, want + max(0.015, px * 0.08), sp) * fine;
+			// (Far off, past the specks' own size: their share, as a faint film.)
+			covC = max(covC, max(spe * 0.9, (1.0 - fine) * saturate(ct / 0.07) * 0.3));
+		}
 		float thickC = saturate((ct - 0.08) * 1.8);
 		float height = covC * (0.04 + 0.5 * thickC * (0.5 + lump * grain));
 		// A tyre's tread packs from the bottom of its grooves up: the coat is the fill's level, so a little
@@ -147,9 +160,13 @@ struct FMudLook
 		// (slick). Packed mud is flat and smooth (pressed in), not lumpy.
 		if (groove >= 0.0)
 		{
-			float level = saturate(ct * 1.15);
+			// (Its level reaches over the lugs' tops well before the coat is thickest: rolling through the bog smears
+			// them as it packs the grooves. At ct x 1.5 the tops stayed bare to the end, a fully loaded tread read as
+			// pale dusty lugs over dark grooves, the mud that was there taken for empty gaps: Si-Beast rounds 26-27,
+			// and the person's 0.18.0 "why is the mud on the tread such a different colour from the tyre wall".)
+			float level = saturate(ct * 2.2);
 			float top = 1.0 - groove + (grain - 0.5) * 0.12;
-			covC = ct > 0.0 ? 1.0 - smoothstep(level - 0.06, level + 0.02, top) : 0.0;
+			covC = ct > 0.0 ? 1.0 - smoothstep(level * 1.12 - 0.06, level * 1.12 + 0.02, top) : 0.0;
 			thickC = covC * (0.5 + 0.5 * level);
 			height = covC * 0.05;
 		}
@@ -230,8 +247,12 @@ if (Mode < 0.5)
 	float wet = wet0 > 0.0 ? smoothstep(0.3, 0.7, wet0 * 1.5 - 0.3 + (m0.y - 0.35) * 0.7 + (blotch - 0.5) * 0.9) : 0.0;
 	// (Fresh, wet mud keeps a little of its wet where it is thinnest: not a sudden change.)
 	wet = max(wet, saturate(wet0 * 2.0 - 1.0));
+	// (In a tyre's tread the packed mud is as wet as the mud on its walls: dark and wet, not lighter for being thick
+	// and pressed (the person, 0.18.0).)
+	if (M.groove >= 0.0) wet = max(wet, saturate(wet0 * 1.6));
 	float tone = M.N(P * 0.012 + float3(9.1, 9.1, 9.1)) * 0.55 + M.N(P * 0.16 + float3(1.7, 1.7, 1.7)) * 0.25 + M.N(P * 0.9 + float3(6.4, 6.4, 6.4)) * 0.2;
-	return float4(m0.x, wet, m0.y, tone);
+	// (Its tone, 0..1, + 2 on a wheel: Tools/mud/mud_tint.hlsl darkens a tyre's wet mud further.)
+	return float4(m0.x, wet, m0.y, tone + (Whl > 0.5 ? 2.0 : 0.0));
 }
 // Mode 1: the surface's normal, flattened under mud and bent by its relief (heights' slope across it).
 float3 nb = normalize(Bent);

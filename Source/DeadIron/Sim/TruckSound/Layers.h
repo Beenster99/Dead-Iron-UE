@@ -48,6 +48,7 @@ struct FLayerFeed
 	int Cylinders = 6;
 	double Speed = 0;              // m/s along her
 	double ShaftPerMetre = 0;      // her propeller shaft's turns a metre (axle ratio / the wheel's circumference)
+	double WhineLevel = 1;         // her gear whine against the usual (engines.json kinds' whine_db: louder on the military trucks)
 	double Temp = 20;              // her coolant, deg C
 	FSqueal Squeal;
 	double Horn = 0;               // HornShare
@@ -84,6 +85,8 @@ enum class EShot : uint8_t
 {
 	Click, Clunk, Lever, Stall, WinchSlip, Crunch, Hook, Crack, Dig, Tick,
 	Ratchet, Clink, Squeal, Tink, Squirt, Wheeze, Probe, Scrub, Spray, Prime, Take, SpitAir, SpitFroth, SpitFuel,
+	PumpWhoosh,   // a stroke of the foot pump: the puff of air down its hose (16 Dec 2026: a whoosh, not the squeak)
+	TyreHiss,     // a tyre's air escaping past its valve as it is let down; Mag: how hard (from its pressure)
 };
 
 class FTruckLayers

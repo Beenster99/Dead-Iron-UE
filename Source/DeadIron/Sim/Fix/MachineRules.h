@@ -10,7 +10,7 @@
 // each is dealt, and whether she has it) are Sim/Fix/MachineFaults.inl, part of Faults().
 //
 // Where each lives (TruckState::Fit, by slot):
-//   tracks (the Thane)   trackL/trackR: thrown, broken, seized (Dead Iron's own; Truck.cpp steps them)
+//   tracks (none now)    trackL/trackR: thrown, broken, seized (Dead Iron's own; Truck.cpp steps them)
 //                        tensionerL/R: leaking (its grease ram won't hold: the track goes slack)
 //                        sprocketL/R: worn (hooked teeth: the track jumps them pulling hard)
 //   winch (front)        winch: shearPin, clutch (its safety clutch slips early), frayed (the cable),
@@ -49,7 +49,7 @@ inline const char* SprocketSlot(int S) { return Side("sprocketL", "sprocketR", S
 // whichever of these is on her (Data/VehicleUpgrades/upgrades.json, "crane" and "legs" blocks).
 inline const std::vector<std::string>& CranePlaces()
 {
-	static const std::vector<std::string> L = {"upg_loadingCrane", "upg_heavyCrane", "upg_partsDavit", "upg_surveyorJib", "upg_longBoom", "upg_twinBoom", "upg_aFrame"};
+	static const std::vector<std::string> L = {"upg_loadingCrane", "upg_heavyCrane", "upg_partsDavit", "upg_longBoom", "upg_twinBoom"};
 	return L;
 }
 inline const std::vector<std::string>& LegPlaces()
@@ -193,7 +193,7 @@ inline bool PlugGreen(const TruckState& T) { return T.FaultIn("trailerPlug", "co
 // FITTED UPGRADES
 
 // The compressor's tank (share of full it reaches, running): a split palm coupling lets it out as fast as
-// it comes in (a hiss at the coupling), so air horns, the tyre pressure kit and trailer air brakes starve.
+// it comes in (a hiss at the coupling), so air horns and trailer air brakes starve.
 inline double AirTankFull(const TruckState& T) { return T.FaultIn(CompressorPlace, "airLeak") > 0 ? 0.15 : 1.0; }
 inline bool AirHiss(const TruckState& T) { return T.Engine.Running && T.FaultIn(CompressorPlace, "airLeak") > 0; }
 // Whether a lamp kit lights on its switch: its in-line fuse blown, not (her own lamps are not on it).

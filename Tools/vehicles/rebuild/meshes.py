@@ -1,7 +1,7 @@
 """A truck's meshes in its own frame, read from Data/Vehicles/<kind>/ with plain Python and numpy.
 
 Every part's .glb has its origin at the part's pivot (Docs/VEHICLES.md), so a part sits on the truck at
-its vehicle.json `pivot`; a part drawn as many copies (the Thane's road wheels and track plates) sits at
+its vehicle.json `pivot`; a part drawn as many copies (a tracked kind's road wheels and track plates) sits at
 each of its `instances` matrices instead. The frame is glTF's: metres, x left, y up, z forward.
 """
 import json
@@ -26,9 +26,9 @@ def _kinds_of(classes):
     return tuple(k for k, v in kinds.items() if v.get("class") in classes)
 
 
-# The nine rebuilt in Blender (the Sixty is a trailer in kinds.json but was rebuilt and is checked as one of
+# The eight rebuilt in Blender (the Thane, the ninth, was taken out of the game 14 Dec 2026) (the Sixty is a trailer in kinds.json but was rebuilt and is checked as one of
 # them), then any new kind the kit has added since.
-_NINE = ("ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane")
+_NINE = ("ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty")
 KINDS = _NINE + tuple(k for k in _kinds_of(("truck", "tracked", "swimmer")) if k not in _NINE)
 TRAILERS = tuple(k for k in _kinds_of(("trailer",)) if k not in _NINE)
 

@@ -37,11 +37,15 @@
   "lift": 0,
   "front": {
    "stiffness": 40000,
-   "damping": 2600
+   "damping": 2600,
+    "second": 0,
+    "secondFrom": 0
   },
   "rear": {
    "stiffness": 38000,
-   "damping": 2400
+   "damping": 2400,
+    "second": 0,
+    "secondFrom": 0
   },
   "bumpStiffness": 200000,
   "bumpDamping": 5000
@@ -309,8 +313,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -319,7 +324,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,
@@ -355,6 +360,8 @@
   "brakeOut": 0.25
  },
  "gearbox": {
+  "shiftTime": 0.7,
+  "synchro": true,
   "gears": [
    -6.3,
    0,
@@ -387,6 +394,7 @@
   ]
  },
  "tyre": {
+  "roadPsi": 30,
   "mu": 0.8,
   "slipPeak": 0.12,
   "anglePeak": 0.14,

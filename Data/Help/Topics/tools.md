@@ -21,20 +21,20 @@ Every player carries the same nine tools. Take one in hand with its hot bar key;
 | **9** | Primer gun | A gun with a pot of primer under it | Priming bare metal ([[blast-and-paint]]) |
 | **0** | Spray gun | A gun with a cup of paint on top | Painting the colour ([[blast-and-paint]]) |
 
-The jack and the foot pump are carried low in front of you, on your right; the rest are held up in front of you. The **torch** (in your backpack, **Tab**) is held in your **left** hand and is on while you hold it, so your right hand stays free: work switches, pick things up and use another tool with the torch still shining where you look. Its hot bar key again puts it away, or **1** when your right hand is already empty. Where the jack goes under her: [[teardown]]. A tool you put down lies where it falls; pick it up again with **Left mouse** ([[hot-bar]]).
+The jack and the foot pump are carried low in front of you, on your right; the rest are held up in front of you. The **torch** (in your backpack, **Tab**) is held in your **left** hand and is on while you hold it, so your right hand stays free: work switches, pick things up and use another tool with the torch still shining where you look. Its hot bar key again puts it away, or **1** when your right hand is already empty. Where the jack goes under it: [[teardown]]. A tool you put down lies where it falls; pick it up again with **Left mouse** ([[hot-bar]]).
 
 ## Test tools
 
-For finding what's wrong with an engine ([[board]]) the shop's kit page sells seven test tools. Each goes in your backpack (**Tab**); point at one there and press **2** to **0** to put it on that key. Hold one on a part of her engine, bonnet up, for a moment and what it shows goes on her job card by itself.
+For finding what's wrong with an engine ([[board]]) the shop's kit page sells seven test tools. Each goes in your backpack (**Tab**); point at one there and press **2** to **0** to put it on that key. Hold one on a part of its engine, bonnet up, for a moment and what it shows goes on its job card by itself.
 
 | Tool | What it is | Hold it on | What it tells you |
 |---|---|---|---|
-| Test oil gauge | A dial gauge on a grip, a braided hose and a brass union | Her oil pump, oil filter or relief valve, running | Her oil pressure at tick-over and revved ([[diagnose-oil]]) |
-| Spark tester | A clear barrel with a neon in it, an earth lead | A plug lead, a plug, her coil or her distributor cap, cranking | Strong, weak or no spark ([[diagnose-ignition]]) |
-| Timing light | A strobe in a black barrel, its leads and clamp | Her distributor, running | Whether her timing mark is on the pointer or late ([[diagnose-ignition]]) |
-| Feeler gauges | Twelve steel blades in a holder | Her points, cap and rotor off | Whether her points are clean or burnt and pitted ([[diagnose-ignition]]) |
-| Compression tester | A dial gauge on a hose with a rubber cone | Her cylinder head (a plug or injector out), cranking | Whether her cylinders hold their squeeze ([[diagnose-engine-health]]) |
-| Listening rod | A steel rod with a wooden handle and an ear cup | Her block, her head or her water pump, running | A knock from the bottom, a tap from the top, a whine from the pump ([[diagnose-engine-health]], [[diagnose-cooling]]) |
-| Thermometer | A probe thermometer with a display | Her top or bottom hose, her thermostat or her radiator | Whether her water warms and goes round ([[diagnose-cooling]]) |
+| Test oil gauge | A dial gauge on a grip, a braided hose and a brass union | Its oil pump, oil filter or relief valve, running | Its oil pressure at tick-over and revved ([[diagnose-oil]]) |
+| Spark tester | A clear barrel with a neon in it, an earth lead | A plug lead, a plug, its coil or its distributor cap, cranking | Strong, weak or no spark ([[diagnose-ignition]]) |
+| Timing light | A strobe in a black barrel, its leads and clamp | Its distributor, running | Whether its timing mark is on the pointer or late ([[diagnose-ignition]]) |
+| Feeler gauges | Twelve steel blades in a holder | Its points, cap and rotor off | Whether its points are clean or burnt and pitted ([[diagnose-ignition]]) |
+| Compression tester | A dial gauge on a hose with a rubber cone | Its cylinder head (a plug or injector out), cranking | Whether its cylinders hold their squeeze ([[diagnose-engine-health]]) |
+| Listening rod | A steel rod with a wooden handle and an ear cup | Its block, its head or its water pump, running | A knock from the bottom, a tap from the top, a whine from the pump ([[diagnose-engine-health]], [[diagnose-cooling]]) |
+| Thermometer | A probe thermometer with a display | Its top or bottom hose, its thermostat or its radiator | Whether its water warms and goes round ([[diagnose-cooling]]) |
 
-Some looks need nothing in your hands: a hand on her fan belt, an eye along her hoses or intake hose, a look in her radiator's neck. A part you take off shows its own fault in your hand: a clogged air filter, a blocked gauze, a split hose, a bad plug lead, a dribbling injector ([[diagnose-air-fuel]]).
+Some looks need nothing in your hands: a hand on its fan belt, an eye along its hoses or intake hose, a look in its radiator's neck. A part you take off shows its own fault in your hand: a clogged air filter, a blocked gauze, a split hose, a bad plug lead, a dribbling injector ([[diagnose-air-fuel]]).

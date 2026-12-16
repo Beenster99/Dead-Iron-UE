@@ -102,9 +102,8 @@ private:
 	float ExposureBias = 0.9f, ExposureMin = 8.5f, ExposureMax = 13.5f, ExposureBiasMost = 1.2f;   // (1.5 put build 17's overcast at mean 0.68)
 	// The volumetric fog's look (0.2.0's estate builder saved 0.7: a near-white veil toward the sun).
 	float FogForward = 0.2f, FogAlbedo = 0.85f;
-	// By day under a roof (the shed), how many stops below the level's lowest the camera may open: 0.2.0's
-	// shed stayed near black at 8.5 EV, lit only by the doorway and its lamps.
-	float RoofOpenStops = 2.0f;   // (3 burnt the doorway out from the yard's start: 15.7% of build 17's view)
+	// (By day under a roof the camera's lowest is night_ev_roof's low, as at night: see Apply. The old
+	// RoofOpenStops, 2 stops under the open sky's lowest, left the shed's corners black under the real sun.)
 
 	// (Q2, Docs/Lighting.md "Physical units") The light is real: Data/Sky/sky_looks.json "physical" sets the sun
 	// (lux above the air: the atmosphere takes its share), the full moon's lux on the ground, the camera's range
@@ -115,10 +114,20 @@ private:
 	static constexpr float TunedLux = 4700.f;
 	float PhysStops = 0.f;            // log2(SunLux / TunedLux)
 	float MoonFullLux = 0.25f;        // a full moon high up, on the ground
-	float NightOpenEv[2] = {-3.f, 4.5f}, NightRoofEv[2] = {1.f, 9.f};
+	float NightOpenEv[2] = {-3.f, 3.5f}, NightRoofEv[2] = {1.f, 9.f};
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
+	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
+	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
 	float NightLocalShadow = -1.f;    // local exposure's shadow contrast at night (-1: the day's), the eye's range
+	// (0.16.0) Lamps by you at night (your headlamps, a work light, the torch): the eye adapts to what they light,
+	// so the camera's night floor rises to NightLampEv (physical.night_lamp_ev_floor) and a lamp-lit foreground
+	// no longer burns white; NightHighlight is local exposure's highlight contrast at night (-1: the day's).
+	float NightLampEv = 0.5f, NightHighlight = 0.5f, LampNearCm = 3000.f, LampNearCd = 1000.f;
+	float LampShare = 0.f;            // eased 0..1: lit lamps near the camera
+	double LampCheckAt = -1.0, LampEasedAt = -1.0;
+	bool bLampNear = false;
+	float LampsNear();
 	TArray<FVector2f> ExposureCurveKeys;
 	UPROPERTY(Transient) TObjectPtr<UCurveFloat> ExposureCurve = nullptr;
 	void LoadPhysical(const FString& LooksPath);

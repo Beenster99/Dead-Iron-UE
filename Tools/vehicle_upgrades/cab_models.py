@@ -1,6 +1,6 @@
 """
 Vehicle upgrades, stage V4 (cab, lights and air): the models of the lamp sets, the air horns, the
-onboard compressor and the tyre pressure kit, and where her cab's console is (the "cab" fitting point).
+onboard compressor, and where her cab's console is (the "cab" fitting point).
 Used by Tools/vehicle_upgrades/upgrades.py (Docs/VehicleUpgrades.md).
 
 Every model is made in the upgrade part's own frame (vehicle.json's: metres, y up, x her left, z forward;
@@ -38,7 +38,7 @@ def variants(uid):
         return grid([0], [round(x, 2) for x in np.arange(0, 0.71, 0.05)], [0], [round(-z, 2) for z in np.arange(0, 1.01, 0.05)])
     if uid == 'airHorns':
         return grid([0], [0, 0.1, 0.2, 0.3, 0.45], [0, 0.03, 0.08], [0, -0.2, -0.4, 0.2, -0.6])
-    if uid == 'tyrePressureKit' or uid in GAUGES or uid == 'heaterDemister':
+    if uid in GAUGES or uid == 'heaterDemister':
         # (On her console each keeps across to its own lane: it moves only up, down, forward and back.)
         return grid([0], [0], [0, 0.02, -0.02, 0.04, -0.04], [0, -0.02, 0.02, -0.04, 0.04])
     if uid == 'wirelessSet':
@@ -231,7 +231,7 @@ def roof_bar(m, u, p, at):
         z = hi[2] - at[2] - 0.16
         y0 = hi[1] - at[1]
         w = hi[0] - lo[0]
-    else:   # (the Thane: across her turret's top)
+    else:   # (a kind with no roof part: across her top)
         z, y0, w = 0.6, 0.0, 1.6
     half = min(0.62, w / 2 - 0.12) + _spread()
     bolts = []
@@ -458,23 +458,6 @@ def shift(m, u, p):
     return (0.0, 0.0, 0.0)
 
 
-def tyre_kit(m, u, p, at):
-    """The tyre pressure kit's panel on her cab's console: a black box with its pressure gauge and the
-    three-way valve lever (DOWN / HOLD / UP), its face to the driver."""
-    md = _new()
-    w, h, d = 0.16, 0.09, 0.05
-    block(md, 'black_metal', (-w / 2, -h / 2, -d / 2), (w / 2, h / 2, d / 2))
-    # (The face is the back, -z: the driver sits behind it.)
-    cyl(md, 'raw_steel', 0.028, 0, 0.008, 18, rot(yaw=180), (0.035, 0, -d / 2 - GAP))
-    cyl(md, 'paint_trim', 0.022, 0.008, 0.011, 18, rot(yaw=180), (0.035, 0, -d / 2 - GAP))
-    block(md, 'raw_steel', (-0.05, -0.012, -d / 2 - GAP - 0.012), (-0.02, 0.012, -d / 2 - GAP))
-    cyl(md, 'raw_steel', 0.005, 0, 0.05, 8, rot(yaw=180), (-0.035, 0, -d / 2 - GAP - 0.012))
-    cyl(md, 'black_metal', 0.011, 0.05, 0.075, 10, rot(yaw=180), (-0.035, 0, -d / 2 - GAP - 0.012))
-    bolts = [(sx * (w / 2 - 0.015), sy * (h / 2 - 0.015), d / 2 + 0.002) for sx in (-1, 1) for sy in (-1, 1)]
-    hang_from(md, p, u, w, h, d)
-    return md, bolts, []
-
-
 def hang_from(md, p, u, w, h, d):
     """Two straps from a console piece (w x h x d about its middle) up to her roof's lining, or down to
     what it stands on, stopping 2 mm short (p['mount']: from the console's middle; its shift moves it)."""
@@ -498,7 +481,7 @@ def models(Model):
     global _new
     _new = Model
     return {'spotLamps': spot_lamps, 'floodLamps': flood_lamps, 'roofLampBar': roof_bar, 'workLamps': work_lamps,
-            'airHorns': air_horns, 'compressor': compressor, 'tyrePressureKit': tyre_kit,
+            'airHorns': air_horns, 'compressor': compressor,
             'tiltGauge': gauge_pod, 'oilTempGauge': gauge_pod, 'wadeGauge': gauge_pod, 'heaterDemister': heater,
             'wirelessSet': wireless, 'lockers': lockers, 'roofRack': roof_rack}
 
@@ -523,8 +506,6 @@ def beams(m, u, p, at):
 
 def controls(m, u, p, at):
     """Each of the upgrade's cab controls' place on the part (m from its pivot)."""
-    if u['id'] == 'tyrePressureKit':
-        return [(-0.035, 0.0, -0.025 - GAP - 0.012 - 0.065)]
     if u['id'] == 'heaterDemister':
         return [(0.0, 0.036, -0.04 - 0.012)]
     return []

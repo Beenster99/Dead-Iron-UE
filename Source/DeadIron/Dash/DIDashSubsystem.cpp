@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Dash/DICabPanTest.h"
 #include "Dash/DIDashTest.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixTypes.h"
@@ -83,6 +84,7 @@ void UDIDashSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIDashSubsystem::DrawPanel);
 	// The hands-off check (-DIDashTest).
 	ADIDashTest::StartIfAsked(&InWorld);
+	ADICabPanTest::StartIfAsked(&InWorld);   // (-DICabPanTest=<kind>: her engine's left and right in the cab)
 }
 
 void UDIDashSubsystem::Deinitialize()
@@ -216,10 +218,18 @@ void UDIDashSubsystem::Fit(ADITruck* T)
 			{
 				if (Q.bLamp != (Section == 1)) continue;
 				const int32 B = Pos.Num();
+				// (The speedometer's bezel: each quad its own way out; the faces and lamps look at the driver.)
+				FVector QN = N;
+				if (Q.bBezel)
+				{
+					const DeadIronSim::V3 Qn = (Q.P[1] - Q.P[0]).Cross(Q.P[3] - Q.P[0]);
+					const DeadIronSim::V3 Mid = (Q.P[0] + Q.P[2]) * 0.5 - L.Faces[DeadIronDash::Speed].Middle;
+					QN = LocalDir(Qn.Dot(Mid) + Qn.Dot(L.Out) * 1e-3 >= 0.0 ? Qn : Qn * -1.0).GetSafeNormal();
+				}
 				for (int32 c = 0; c < 4; c++)
 				{
 					Pos.Add(Local(T, Q.P[c]));
-					Nrm.Add(N);
+					Nrm.Add(QN);
 					Uv.Add(FVector2D(Q.U[c], Q.V[c]));
 					Col.Add(Section == 0 ? FLinearColor::White : FLinearColor(0.f, 0.f, 0.f, 0.35f));   // (rgb: glow; a: how light its picture is lit)
 					Tan.Add(FProcMeshTangent(Tangent, false));
@@ -326,6 +336,8 @@ void UDIDashSubsystem::Readings(const ADITruck* T, float Out[DeadIronDash::DialC
 {
 	bMaster = T->ShownControls().bMaster;
 	Out[DeadIronDash::Revs] = FMath::Abs(T->ShownRpm());
+	// The speedometer, off its cable (no electrics): her back axle's turning (Sim/Dash SpeedoMph).
+	Out[DeadIronDash::Speed] = float(SpeedoOf(T));
 	const UDIFixComponent* F = T->FindComponentByClass<UDIFixComponent>();
 	if (F)
 	{
@@ -345,6 +357,24 @@ void UDIDashSubsystem::Readings(const ADITruck* T, float Out[DeadIronDash::DialC
 		Out[DeadIronDash::Fuel] = 0.f;
 		Lamps = 0;
 	}
+}
+
+double UDIDashSubsystem::SpeedoOf(const ADITruck* T)
+{
+	if (!T || !T->Sim()) return 0.0;
+	const DeadIronSim::TruckSim& Sim = *T->Sim();
+	const FDITruckSnap& S = T->ShownSnap();
+	std::vector<double> Spin;
+	std::vector<bool> Front;
+	const size_t N = FMath::Min(size_t(S.Spin.Num()), Sim.Kit().Mounts.size());
+	Spin.reserve(N);
+	Front.reserve(N);
+	for (size_t i = 0; i < N; i++)
+	{
+		Spin.push_back(double(S.Spin[int32(i)]));
+		Front.push_back(Sim.Kit().Mounts[i].Front);
+	}
+	return DeadIronDash::SpeedoMph(Spin, Front, Sim.Spec().Wheel.Radius);
 }
 
 void UDIDashSubsystem::Update(ADITruck* T, FRig& R, float Dt)
@@ -416,9 +446,8 @@ void UDIDashSubsystem::FitGauges(ADITruck* T, FRig& R, const TArray<FName>& Part
 	UTexture2D* Tex = FacesOf(R.Kind);
 	UTexture2D* NeedleTexNow = NeedlePaint();
 	if (!FaceMaterial || !Tex || !NeedleTexNow) return;
-	// Its face looks back at the driver: in her design frame right is +x, up +y, out at him +z.
-	const FVector X = LocalDir(V3(1, 0, 0)), Y = LocalDir(V3(0, 0, 1)), Z = LocalDir(V3(0, 1, 0));
-	const FQuat Base = FQuat(FMatrix(X, Y, Z, FVector::ZeroVector));
+	// Each face looks back at the driver: in her design frame right is +x, up +y, out at him +z (unless its
+	// place gives it a facing).
 	DeadIronDash::Atlas Size;   // (only its tile layout)
 	TArray<FVector> Pos, Nrm;
 	TArray<FVector2D> Uv;
@@ -435,24 +464,28 @@ void UDIDashSubsystem::FitGauges(ADITruck* T, FRig& R, const TArray<FName>& Part
 		Spot.Id = Id;
 		Spot.Middle = V3(-G.At.x, G.At.y, -G.At.z);   // (vehicle.json's frame to her design frame)
 		Spot.Radius = G.Radius;
+		// (A gauge set in a leaning dash panel, the Surveyor III's air gauge, faces along its panel.)
+		if (G.bFacing) DeadIronDash::FaceAlong(Spot, V3(-G.Facing.x, G.Facing.y, -G.Facing.z));
+		const FVector GX = LocalDir(Spot.Right), GY = LocalDir(Spot.Out), GZ = LocalDir(Spot.Up);
+		const FQuat GBase = FQuat(FMatrix(GX, GY, GZ, FVector::ZeroVector));
 		const DeadIronDash::Quad Q = DeadIronDash::GaugeQuad(Spot, Size, Tuning);
 		const int32 B = Pos.Num();
 		for (int32 c = 0; c < 4; c++)
 		{
 			Pos.Add(Local(T, Q.P[c]));
-			Nrm.Add(Y);
+			Nrm.Add(GY);
 			Uv.Add(FVector2D(Q.U[c], Q.V[c]));
 			Col.Add(FLinearColor::White);
-			Tan.Add(FProcMeshTangent(X, false));
+			Tan.Add(FProcMeshTangent(GX, false));
 		}
 		Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3, B, B + 2, B + 1, B, B + 3, B + 2});
 		FRig::FGauge Rig;
 		Rig.Part = G.Part;
 		Rig.Id = Id;
-		Rig.Base = Base;
+		Rig.Base = GBase;
 		USceneComponent* P = NewObject<USceneComponent>(T, MakeUniqueObjectName(T, USceneComponent::StaticClass(), FName(*FString::Printf(TEXT("UpGaugePivot_%s"), *G.Part.ToString()))));
 		P->SetupAttachment(Root);
-		P->SetRelativeLocationAndRotation(Local(T, DeadIronDash::GaugePivot(Spot, Tuning)), Base);
+		P->SetRelativeLocationAndRotation(Local(T, DeadIronDash::GaugePivot(Spot, Tuning)), GBase);
 		P->RegisterComponent();
 		Rig.Pivot = P;
 		R.GaugeBits.Add(P);
@@ -497,8 +530,9 @@ void UDIDashSubsystem::UpdateGauges(ADITruck* T, FRig& R, float Dt, bool bMaster
 	const DeadIronDash::DialTuning& K = Tuning.For(DashStd(R.Kind));
 	for (FRig::FGauge& G : R.Gauges)
 	{
-		// The tilt gauge is a pendulum (no wire); the others are electric, dead with her master off.
-		const bool bWorks = R.GaugeWorking.Contains(G.Part) && (G.Id == DeadIronDash::Tilt || bMaster);
+		// The tilt gauge is a pendulum (no wire) and the air gauge a Bourdon tube on her air line (V3 M7b, a part
+		// of her own, not an upgrade); the others are electric, dead with her master off.
+		const bool bWorks = G.Id == DeadIronDash::Air || (R.GaugeWorking.Contains(G.Part) && (G.Id == DeadIronDash::Tilt || bMaster));
 		double Reading = 0.0;
 		if (G.Id == DeadIronDash::Tilt)
 		{
@@ -510,6 +544,11 @@ void UDIDashSubsystem::UpdateGauges(ADITruck* T, FRig& R, float Dt, bool bMaster
 		{
 			const UDIFixComponent* F = T->FindComponentByClass<UDIFixComponent>();
 			Reading = bWorks && F ? F->View().GaugeOilTemp : 40.0;
+		}
+		else if (G.Id == DeadIronDash::Air)
+		{
+			const UDIFixComponent* F = T->FindComponentByClass<UDIFixComponent>();
+			Reading = F ? F->View().GaugeAir : 0.0;
 		}
 		else if (G.Id == DeadIronDash::Wade)
 		{
@@ -609,6 +648,7 @@ void UDIDashSubsystem::DrawPanel(AHUD* Hud, UCanvas* Canvas)
 	In.bHandbrake = C.bHandbrake;
 	In.Wheels = int32(Sim.Kit().Mounts.size());
 	In.bTracked = Sim.Spec().Tracked;
+	In.Mph = int32(FMath::RoundToInt(SpeedoOf(T)));
 	const std::vector<DeadIronDash::Cell> Cells = DeadIronDash::Cells(In);
 	const float CellW = 96.f * K, CellH = 50.f * K, CellGap = 8.f * K;
 	const float RowW = Cells.size() * CellW + (Cells.size() - 1) * CellGap;
@@ -641,7 +681,8 @@ void UDIDashSubsystem::DrawPanel(AHUD* Hud, UCanvas* Canvas)
 		Canvas->DrawItem(V);
 	}
 
-	// The dials over the cells, as her cab's (the same faces), centred: the four small ones, then her revs.
+	// The dials over the cells, as her cab's (the same faces), centred: the four small ones, then her revs
+	// and her speedometer.
 	float Read[DeadIronDash::DialCount];
 	uint8 Lamps = 0;
 	bool bMaster = false;
@@ -649,21 +690,22 @@ void UDIDashSubsystem::DrawPanel(AHUD* Hud, UCanvas* Canvas)
 	const DeadIronDash::DialTuning& Kt = Tuning.For(DashStd(T->Kind.ToString().ToLower()));
 	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 1.f / 60.f;
 	const float Rs = 30.f * K, Rb = 42.f * K, DGap = 10.f * K;
-	const float DialsW = 4.f * 2.f * Rs + 2.f * Rb + 4.f * DGap;
+	const float DialsW = 4.f * 2.f * Rs + 2.f * 2.f * Rb + 5.f * DGap;
 	const float Mid = CellTop - 10.f * K - Rb;
 	UTexture2D* Tex = FacesOf(T->Kind.ToString().ToLower());
 	float X = Cx - DialsW * 0.5f;
 	for (int32 d = 0; d < DeadIronDash::DialCount; d++)
 	{
-		const float R = d == DeadIronDash::Revs ? Rb : Rs;
-		const FVector2D At(X + R, d == DeadIronDash::Revs ? Mid : Mid + (Rb - Rs));
+		const bool bBig = d == DeadIronDash::Revs || d == DeadIronDash::Speed;
+		const float R = bBig ? Rb : Rs;
+		const FVector2D At(X + R, bBig ? Mid : Mid + (Rb - Rs));
 		X += 2.f * R + DGap;
 		HudNow[d] = float(DeadIronDash::Ease(HudNow[d], DeadIronDash::Share(DeadIronDash::EDial(d), Read[d], Kt), Dt, Tuning.Ease));
 		if (Tex && Tex->GetResource())
 		{
 			double U0 = 0, V0 = 0, U1 = 1, V1 = 1;
 			DeadIronDash::Atlas Layout;
-			Layout.TileUv(d, U0, V0, U1, V1);
+			Layout.TileUv(DeadIronDash::TileOf(DeadIronDash::EDial(d)), U0, V0, U1, V1);
 			FCanvasTileItem Face(At - FVector2D(R, R), Tex->GetResource(), FVector2D(2.f * R, 2.f * R), FVector2D(U0, V0), FVector2D(U1, V1),
 				bMaster ? FLinearColor::White : FLinearColor(0.75f, 0.75f, 0.75f));
 			Face.BlendMode = SE_BLEND_Translucent;

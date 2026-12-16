@@ -1,7 +1,7 @@
 // Pushing a vehicle by hand (Sim/Push, Docs/Push.md): a Scout pushed by one person over a shed's floor
 // rolls off at a walk; with her handbrake on she doesn't; on the flat yard outside she goes about as well;
 // on soft grass she goes a little, slowly; a Ranger wants two of them and goes with two, a little on grass
-// too; the Colossus goes with two; the Thane and a trailer never.
+// too; the Colossus goes with two; anything past 25 t and a trailer never.
 #include <cmath>
 #include <cstdio>
 #include <memory>
@@ -101,11 +101,7 @@ int main()
 	SIMTEST_CHECK(Needed(Ranger.Spec, Ranger.Spec.Mass) == 2, "a Ranger wants two");
 	SIMTEST_CHECK(Needed(Colossus.Spec, Colossus.Spec.Mass) == 2, "the Colossus wants two");
 	SIMTEST_CHECK(Needed(Box.Spec, Box.Spec.Mass) == 0, "a trailer is walked by her drawbar, not pushed");
-	{
-		VehicleSpec Thane;
-		const bool bThane = VehicleSpec::LoadFile("Data/Sim/Vehicles/thane.json", Thane, &Err);
-		SIMTEST_CHECK(!bThane || Needed(Thane, Thane.Mass) == 0, "nobody pushes the Thane");
-	}
+	SIMTEST_CHECK(Needed(Colossus.Spec, 55000) == 0, "nobody pushes 55 t");
 	SIMTEST_CHECK(PlaceAt(true, 0.5) == EPlace::Shed && PlaceAt(false, 0.0) == EPlace::Yard && PlaceAt(false, 0.1) == EPlace::Yard && PlaceAt(false, 0.45) == EPlace::Soft,
 		"the shed's floor, firm ground outside (the yard), soft ground");
 	SIMTEST_CHECK(DigIn(0.0) == 1.0 && DigIn(0.45) > DigIn(0.1) && DigIn(2.0) == DigIn(1.0), "they shove harder on softer ground");

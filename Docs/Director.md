@@ -31,8 +31,17 @@ estate that is about 1,560 places. Tuning: `Data/Director/director.json` "sites"
 
 - **Board**: three cards up at the start, a new one about five minutes of play after one goes.
 - **CB**: the first call-in about three minutes in, then one about every eight minutes, at most two live.
-- **Chance**: dealt 350 to 900 m from someone out on the estate, posted when someone comes within 80 m, taken when
-  someone walks up to her (12 m, on foot). Gone after ten minutes if everyone is 1.5 km away.
+- **Despatch's call to a cab** (`Source::Chance`; the person, 2026-12-15: "The chance jobs should not appear as a
+  truck on the side of the road they should be a CB radio into the cab with the dispatcher giving instructions for
+  the find/wreck"): dealt only for someone in a truck's cab away from the yard (`UDIDirectorSubsystem::CabsAway`,
+  `Director::Step`'s Cabs), 400 to 1,200 m from that cab, one at a time and about every 25 minutes of play (times
+  0.6 to 1.4). It is posted at once like a call-in (goal `found` first, a wedge, the place kept off the map), but
+  the wedge is **from the cab** (`Deal::bHeardAway`, `FromX/Z`) and the words are Despatch's (`Radio::First`,
+  `Call::bDespatch`, `lines.json` "relay"): "Despatch to the truck, are you receiving? Donald from the forestry has
+  been on, not far from you: ... By their reckoning that's about half a mile north-east of where you are now."
+  Call backs, bearings and taking it work as for any call-in. Types dealt this way: jump starts, fuel, pull outs,
+  tows, fixes on site, right-hers, ford rescues and rumoured wrecks. (Until then a chance deal was a truck stood by
+  the way, posted when someone came within 80 m and taken by walking up to her; the person found them too common.)
 
 Each type (`director.json` "types") says its tier, spots, sources, the caller's truck kinds, her condition
 (`Sim/Fix` conditions) or recovery job (`bogged`, `edge`, `hill`), and her goals. A tier reaches only so far from
@@ -66,6 +75,24 @@ lit from the north-west, contours every 10 m (every fifth heavier), plantations,
 road. `Chart/SDIChart` draws it with the kilometre grid, named places, the wedges, bearings, found trucks, board
 places, pencil marks and the players over it. The compass (the way you face in degrees) is in the panel's side.
 
+### Grid references and the ruler
+
+The map is drawn on the Ordnance Survey's **National Grid** (`Sim/Chart/Grid`, SimTest `chart_grid_test`). Every
+pack's `estate_ground.json` names its `origin` (National Grid metres of sim 0, 0); a place's easting is `e + x` and
+its northing `n - z`, in the game's metres (so on a shortened baked map the squares are the kilometres you drive,
+not the real ones). The estate is square NR: the field's middle is NR 740 320, the yard NR 770 338. A pack with
+no origin gets a plain grid from 0, 0 and no letters.
+
+- Kilometre lines are numbered on all four edges with their two figures, as on an OS sheet (69 to 79 across the
+  estate, 27 to 37 up it); zoomed in to under about 2 km across, the 100 m lines show faintly between them
+  (`LineStep`). The 100 km square's letters sit in the bottom-left corner.
+- Under the map: the 8-figure reference under the pointer. In the side panel: where you stand.
+- **Measure** turns clicks on the map into a ruler (each player's own, not shared like pencil marks): each click
+  adds a point, each leg is labelled with its length and grid bearing, the whole line with its total; right click
+  takes the last point off, **Measure from me** starts a new line where you stand, **Clear ruler** rubs it out.
+  While measuring, a faint line runs on to the pointer and the readout gives the length to there. Drag and wheel
+  still move and zoom the map. Lengths read in metres, kilometres past 1 km, and miles in brackets past 400 m.
+
 ## Other channels
 
 Other areas put a page of their own on the CB through `Radio/DIRadioPages.h` (as the noticeboard's pages go through
@@ -96,7 +123,8 @@ baked to one texture set each, LODs at a half and a fifth, a z-fighting check) a
   to, clear of every cab control's reach and of the driver's view of them, on the passenger's side of the wheel and
   turned toward the driver. The Scout and the Wayfarer have no room under their dashes (their controls run all along
   them), so theirs hangs overhead from the screen's top rail, out of the driver's view ahead. Every machine hangs one
-  in each truck as she comes, shown (and used) once the team has bought the trucks' CB sets (Docs/Upgrades.md).
+  in each truck as she comes: every truck has a working CB (the person, 2026-12-15; it was the "CB set for each
+  truck" shed upgrade until then).
 
 If a model is missing the game says so in its log ("[DeadIron] radio: ... is missing") and puts up nothing in its
 place (nothing ships as a placeholder); the director's check fails at `director:cb-sets`, saying which need is
@@ -106,13 +134,15 @@ stood (not on the next second's round), and the check gives it 10 s before faili
 ## Checks
 
 - `SimTest/Director` on the real estate: the pool (reachable, dry, clear, goals that fit), dealing (same seed, same
-  work; tiers and reach; refills; a save restores exactly), chance encounters, every wedge holding the truck, call
+  work; tiers and reach; refills; a save restores exactly), Despatch's calls to a cab (only for a cab away, rare,
+  near it, the wedge from it), every wedge holding the truck, call
   backs narrowing, cab bearings crossing, the printed map.
 - `-DIDirectorTest=host|guest` (`Tools/director_test.ps1`, `Director/DIDirectorTest.h`), on the estate: the
   paper map is printed and the shed has its set; a CB jump start is dealt, her truck stood inside her own wedge and
   her place kept off the map; the shed's set and her cab's set are up with their models; the guest, stood by the shed's set, hears it, calls back from its own machine (the
   wedge narrows and still holds her, the pay drops) and takes it over the air; the host walks out to her and she is
-  found (her place goes on everyone's map); the guest pencils a cross and the host has it; a chance encounter is
-  dealt, come upon and taken by stopping by her on foot; the director saves and loads the same. The director deals
+  found (her place goes on everyone's map); the guest pencils a cross and the host has it; Despatch calls a job to
+  the team (`director:cab-call`: a wedge, its place kept off the map, her call heard by the guest); the director
+  saves and loads the same. The director deals
   nothing by itself while the check runs. If the host quits early the guest quits too (`director:guest-lost-host`),
 and the script gives the guest 90 s after the host has gone, so a failed run ends in minutes. Not yet in it: a bearing from a cab (the Sim checks cover the crossing).

@@ -18012,7 +18012,7 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns and a tyre pressure kit away from the shed. It takes a little of her engine's power all the while she runs.",
+    "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns away from the shed. It takes a little of her engine's power all the while she runs.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -18190,133 +18190,6 @@
     }
    },
    "triangles": 256
-  },
-  "upg_tyrePressureKit": {
-   "contract": {
-    "id": "upg_tyrePressureKit",
-    "group": "part",
-    "label": "Tyre pressure kit",
-    "pivot": [
-     0.09,
-     1.74,
-     0.2
-    ],
-    "pivotUE": [
-     20.0,
-     -9.0,
-     174.0
-    ],
-    "fixing": "bolts",
-    "drawn": "body",
-    "mass": 9,
-    "grip": [
-     0,
-     0,
-     0
-    ],
-    "bolts": [
-     [
-      -0.065,
-      -0.03,
-      0.027000000000000003
-     ],
-     [
-      -0.065,
-      0.03,
-      0.027000000000000003
-     ],
-     [
-      0.065,
-      -0.03,
-      0.027000000000000003
-     ],
-     [
-      0.065,
-      0.03,
-      0.027000000000000003
-     ]
-    ],
-    "on": [],
-    "under": [],
-    "open": false,
-    "addon": true,
-    "upgrade": "tyrePressureKit",
-    "point": "cab",
-    "pointLabel": "cab console",
-    "price": 340,
-    "tier": 3,
-    "family": "cab",
-    "familyName": "Cab, lights and air",
-    "about": "A valve and gauge on her cab's console piped to every wheel: let her tyres down for soft ground and pump them back up for the road without getting out, as the big trucks do. Needs the onboard compressor; pumping up needs her engine running.",
-    "controls": [
-     {
-      "id": "ctis",
-      "label": "Tyre pressure valve",
-      "at": [
-       0.055,
-       1.74,
-       0.096
-      ]
-     }
-    ],
-    "requires": "compressor",
-    "tags": [
-     "black_metal",
-     "paint_trim",
-     "raw_steel"
-    ],
-    "paintable": [
-     "paint_trim"
-    ]
-   },
-   "bounds": {
-    "min": [
-     0.01,
-     1.695,
-     0.086
-    ],
-    "max": [
-     0.17,
-     1.978,
-     0.225
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.13,
-     -0.095,
-     -0.164
-    ],
-    "hi": [
-     0.13,
-     0.288,
-     0.075
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       25,
-       39
-      ],
-      "bits": "eNpjYMAEfCBCBkRYgIgCEOEAIhqAmBHEYAIR9kAu4/8DDAzM/4Es9v///z/gBxIH5IFEg/0PBgIAAGnnEho="
-     },
-     "front": {
-      "shape": [
-       27,
-       39
-      ],
-      "bits": "eNpjYMAOGP8fYGBg/v///wd2IPGA/x9QTP4PkLD/ASTqPwCJ/w/gyhoYGNj/A4WQlAF1MdT///8PrAw/AACcjB9I"
-     },
-     "top": {
-      "shape": [
-       27,
-       25
-      ],
-      "bits": "eNpjYEAD9gwM8g0M8gf4+R+w///A/P8HA+MfBoY6BoZ6oBxIgoH/AQP7BwZmuAQmAACOWQ6g"
-     }
-    }
-   },
-   "triangles": 264
   },
   "upg_tiltGauge": {
    "contract": {

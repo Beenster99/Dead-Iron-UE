@@ -180,6 +180,17 @@ bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds)
 	return true;
 }
 
+bool Deflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds)
+{
+	if (Wheel < 0 || Wheel >= int(T.Wheels.size())) return false;
+	const std::string Slot = "wheel" + std::to_string(Wheel);
+	if (T.IsGone(Slot.c_str()) || T.FaultIn(Slot.c_str(), "noTyre") >= 0.5 || T.FaultIn(Slot.c_str(), "broken") >= 0.5) return false;
+	auto& W = T.Wheels[Wheel];
+	if (W.Pressure <= 0) return false;
+	W.Pressure = ServiceDetail::Clamp01(W.Pressure - S.Tools.LetDownPerSecond * ServiceDetail::ClampTo(Seconds, 0, 0.5));
+	return true;
+}
+
 bool SetInjectors(const FixSpec& S, TruckState& T, FixState& F, bool bOpen)
 {
 	if (!S.Truck || S.Truck->Engine.Petrol || !F.bBonnetOpen || T.IsGone("engine") || T.Systems.Cracked == bOpen) return false;
@@ -322,7 +333,10 @@ Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T)
 	const double Unburnt = std::max(0.0, e.Fuel - Air);
 	const double From = 0.8 - O.Early * Old;
 	const double Black = std::max({ServiceDetail::Clamp01((e.Fuel - From) / 0.2) * Lug * (O.Sound + (1 - O.Sound) * Old) * Kind,
-		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff, EngineFaultSmokeBlack(S, T)});
+		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff, EngineFaultSmokeBlack(S, T),
+		// (Engine plan E5, Starting.inl) A petrol engine just caught on the wet side of a flood: the neat fuel in her
+		// goes out black for the second or two it takes to burn off.
+		bPetrol ? ServiceDetail::Clamp01(T.Systems.Wet / std::max(1e-6, DeadIronSim::MixtureNeed(K, T)) - 1.2) * 0.9 : 0.0});
 	// (D3: a blown head gasket's steam.)
 	return {std::max(White, EngineFaultSmokeWhite(S, T)), Black};
 }

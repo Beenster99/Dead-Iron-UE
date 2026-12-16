@@ -15,74 +15,67 @@
    "cloth": "#5a2a22"
   },
   {
-   "kind": "gunner",
-   "name": "Morvern Gunner: one-tonne forward-control gun tractor, V8 petrol",
-   "pages": 200,
-   "trailer": false,
-   "cloth": "#24344a"
-  },
-  {
    "kind": "ranger",
    "name": "Tarbert Ranger",
    "pages": 184,
    "trailer": false,
-   "cloth": "#4a3f24"
+   "cloth": "#24344a"
   },
   {
    "kind": "carrier",
    "name": "Lomond Carrier",
    "pages": 186,
    "trailer": false,
-   "cloth": "#3b2a44"
+   "cloth": "#4a3f24"
   },
   {
    "kind": "surveyor",
    "name": "Carrick Surveyor",
-   "pages": 186,
+   "pages": 190,
    "trailer": false,
-   "cloth": "#2d4a46"
+   "cloth": "#3b2a44"
   },
   {
    "kind": "drover",
    "name": "Wetherby Drover",
    "pages": 186,
    "trailer": false,
-   "cloth": "#4f4f4a"
+   "cloth": "#2d4a46"
   },
   {
    "kind": "colossus",
    "name": "Strathmore Colossus",
    "pages": 183,
    "trailer": false,
-   "cloth": "#5b3a1e"
+   "cloth": "#4f4f4a"
   },
   {
-   "kind": "thane",
-   "name": "Torridon Thane",
-   "pages": 52,
+   "kind": "gunner",
+   "name": "Morvern Gunner",
+   "pages": 184,
    "trailer": false,
-   "cloth": "#23372d"
+   "cloth": "#24344a"
   },
   {
    "kind": "boxtrailer",
    "name": "Kilbrannan box trailer",
    "pages": 43,
    "trailer": true,
-   "cloth": "#5a2a22"
+   "cloth": "#23372d"
   },
   {
    "kind": "cartrailer",
    "name": "Carradale car transporter",
    "pages": 35,
    "trailer": true,
-   "cloth": "#24344a"
+   "cloth": "#5a2a22"
   },
   {
    "kind": "sixty",
    "name": "Cromarty Sixty",
    "pages": 23,
    "trailer": true,
-   "cloth": "#4a3f24"
+   "cloth": "#24344a"
   }
  ]
 }

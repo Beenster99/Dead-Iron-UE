@@ -1023,8 +1023,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				TEXT("Keeps tracks and the yard's floor sharp at a slant"), [&S](int32 D) { S.Anisotropy = FMath::Clamp(S.Anisotropy + D, -1, 4); });
 		}
 		SettingF(TEXT("Draw distance"), Pct(S.DrawDistance),
-			TEXT("50% to 150% of the preset's: how far away plants, props and the trees' full detail are drawn. Above 100% costs frames in the forest"),
-			S.DrawDistance, 0.5f, 1.5f, 0.05f);
+			TEXT("50% to 200% of the preset's: how far away plants, props and the trees' full detail are drawn. Above 100% costs frames in the forest"),
+			S.DrawDistance, 0.5f, 2.0f, 0.05f);
 		Level(TEXT("Shading"), S.Shading, TEXT("How finely materials are lit: paint, rust, rubber, mud"));
 		Level(TEXT("Global illumination"), S.GlobalIllumination, TEXT("Lumen's bounce light, the light that fills the workshop and the forest"));
 		Level(TEXT("Reflections"), S.Reflections, TEXT("Lumen's reflections: paint, glass, puddles, the burns"));
@@ -1032,6 +1032,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Level(TEXT("Effects"), S.Effects, TEXT("Rain, spray, mud, exhaust smoke and dust"));
 		Level(TEXT("Rain and snow"), S.RainSnow, TEXT("How many raindrops and snowflakes fall round you: Low draws a quarter of them, Epic all. Preset follows Effects"));
 		Level(TEXT("Foliage"), S.Foliage, TEXT("How thick the grass, bracken and heather are, and how far away"));
+		Toggle(TEXT("Scanned trees and plants"), S.bScannedPlants,
+			TEXT("Photo-scanned trees, heather and bracken. Off draws the game's own lighter models: faster in the forest"));
 		{
 			static const TCHAR* Fogs[] = {TEXT("Off"), TEXT("Low"), TEXT("High")};
 			Setting(TEXT("Volumetric fog"), S.Fog < 0 ? FString(TEXT("Preset")) : FString(Fogs[S.Fog]), TEXT("Light shafts and the haze you can see"),
@@ -1066,6 +1068,16 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		SettingF(TEXT("Sound effects"), Pct(S.Sfx), TEXT("Tools, knocks, the blaster and spray gun, the winch, doors and parts"), S.Sfx, 0.0f, 1.0f, 0.05f);
 		SettingF(TEXT("World"), Pct(S.Ambience), TEXT("The weather and the world round you: rain, wind, thunder"), S.Ambience, 0.0f, 1.0f, 0.05f);
 		SettingF(TEXT("Radio"), Pct(S.Radio), TEXT("The workshop radio's music and the forecast"), S.Radio, 0.0f, 1.0f, 0.05f);
+		Heading(TEXT("ENGINES"));
+		{
+			// (15 Dec 2026) Every truck's engine from the person's recordings or Engine Simulator's renders, changed live.
+			static const TCHAR* Kinds[] = {TEXT("Real recordings"), TEXT("Simulated")};
+			const int32 E = FMath::Clamp(S.EngineSounds, 0, 1);
+			Setting(TEXT("Engine sounds"), Kinds[E],
+				E == 0 ? TEXT("Every engine made from recordings of real engines: each truck its own, every start its own")
+					   : TEXT("Every engine made from Engine Simulator's simulated engines: each truck its own, every start its own"),
+				[&S](int32 D) { S.EngineSounds = Wrap(FMath::Clamp(S.EngineSounds, 0, 1) + D, 2); });
+		}
 		Back();
 		break;
 	case EPage::Gameplay:
@@ -1233,6 +1245,21 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			FString::Printf(TEXT("Where you see from in a truck's seat: her driver's own eyes in the cab, where her switches and levers are clicked, or from behind her. %s (%s on a controller) switches it while driving"),
 				*FDIKeys::Text(EDIKey::View), *FDIKeys::PadText(EDIKey::View)),
 			[&S](int32 D) { S.DrivingView = Wrap(S.DrivingView + D, 2); });
+		{
+			// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md)
+			static const TCHAR* Modes[] = {TEXT("Automatic"), TEXT("Clutch button"), TEXT("Full pedal")};
+			const FString Key = FDIKeys::Text(EDIKey::Clutch), Pad = FDIKeys::PadText(EDIKey::Clutch);
+			const int32 M = FMath::Clamp(S.ClutchMode, 0, 2);
+			FString Hint;
+			if (M == 0)
+				Hint = TEXT("Change gear with the gear keys alone: the clutch goes down, the gear goes through and the clutch comes up for you, in each truck's own time");
+			else if (M == 1)
+				Hint = FString::Printf(TEXT("Hold %s (%s on a controller) to press the clutch, change gear, let go: the drive is taken up gently for you. Without it a gear grinds and won't go in"), *Key, *Pad);
+			else
+				Hint = FString::Printf(TEXT("Your foot is the clutch: %s (%s; bound to a trigger or a pedal, its travel) held down, eased up to the bite. Let it up too fast and the engine stalls; hold it at the bite to creep; roll the truck and let it up to bump-start it. A heavy truck's gears grind if rushed"), *Key, *Pad);
+			Setting(TEXT("Clutch"), Modes[M], Hint,
+				[&S](int32 D) { S.ClutchMode = Wrap(FMath::Clamp(S.ClutchMode, 0, 2) + D, 3); });
+		}
 		Heading(TEXT("CONTROLS"));
 		Action(TEXT("Key bindings"), TEXT("Every action and its keys: pick one and press the new key"), [this]() { KeySlot = 0; GoTo(EPage::Keys); });
 		Action(TEXT("Controller check"), TEXT("The sticks, triggers and buttons as the game reads them"), [this]() { GoTo(EPage::PadCheck); });

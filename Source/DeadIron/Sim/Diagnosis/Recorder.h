@@ -91,12 +91,14 @@ const std::vector<AimTest>& AimTests();
 //   pedal-feel      stood still, the brake pedal pushed hard
 //   wheel-play      stood still, the steering wheel rocked to and fro
 //   range-select    (V3 M7) stood still and running, the range lever to low or the front drive in
+//   air-build       (V3 M7b) brakes plumbed for air, running stood still at a fast idle two minutes
+//   air-hold        (V3 M7b) the same, stopped two minutes with air in her tank
 struct DriveWatch
 {
 	void Step(const Bench& Now, double Dt, std::vector<Recorded>& Out);
 
 private:
-	static constexpr int NDriveTests = 9;
+	static constexpr int NDriveTests = 11;
 	double Held[NDriveTests] = {};
 	bool Done[NDriveTests] = {};
 	bool bWasHandbrake = true, bThrottleWasDown = false;

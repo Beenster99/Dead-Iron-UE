@@ -63,6 +63,8 @@ public:
 	// What the deck last said ("Too heavy for her deck ..."), and a count that goes up each time.
 	const FString& Line() const { return Said; }
 	int32 LineCount() const { return SaidCount; }
+	// Her ramp and bed boxes as they stand (welded, collision, world centre, half size), for a test's log.
+	FString DescribeDecks() const;
 
 private:
 	UPROPERTY(Replicated)

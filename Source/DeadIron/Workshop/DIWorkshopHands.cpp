@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Scrap/DIScrapHands.h"
 
 #include "Loop/DITruckLoop.h"
 #include "DeadIron.h"
@@ -37,7 +38,9 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Fx/DIAuthoredFx.h"
 #include "Kit/DIKitComponent.h"
+#include "NiagaraComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Shop/DIShopSubsystem.h"
@@ -195,6 +198,9 @@ void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	// the loop again after they had let go.)
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Firing, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, bHammer, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Body, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, BodyAt, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, BodyNormal, COND_SkipOwner);
 	DOREPLIFETIME(UDIWorkshopHands, JetColour);
 	DOREPLIFETIME(UDIWorkshopHands, JetOn);
 	DOREPLIFETIME(UDIWorkshopHands, JetPart);
@@ -233,6 +239,11 @@ void UDIWorkshopHands::BeginPlay()
 	Loop->AttenuationOverrides.AttenuationShapeExtents = FVector(400.f, 0.f, 0.f);
 	Loop->AttenuationOverrides.FalloffDistance = 2600.f;
 	Loop->RegisterComponent();
+	BodyLoop = NewObject<UAudioComponent>(GetOwner());
+	BodyLoop->bAutoActivate = false;
+	DISoundReach::Apply(BodyLoop, DeadIronSim::EReach::Tool);
+	BodyLoop->SetupAttachment(GetOwner()->GetRootComponent());
+	BodyLoop->RegisterComponent();
 	HammerLoop = NewObject<UAudioComponent>(GetOwner());
 	HammerLoop->bAutoActivate = false;
 	DISoundReach::Apply(HammerLoop, DeadIronSim::EReach::Tool);
@@ -261,6 +272,7 @@ void UDIWorkshopHands::EndPlay(const EEndPlayReason::Type Reason)
 void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	TickDust(DeltaTime);
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		// A jack being pumped or let down.
@@ -292,6 +304,11 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		{
 			Firing = 0;
 			OnRep_Firing();
+		}
+		if (Body && InHand != EDIWorkTool::Filler)
+		{
+			Body = 0;
+			OnRep_Body();
 		}
 		if (bHammer && InHand != EDIWorkTool::Impact)
 		{
@@ -470,9 +487,15 @@ void UDIWorkshopHands::Local(float Dt)
 	GlowWant = EGlow::None;
 	bSprayTicked = false;
 	bHammerTicked = false;
+	bBodyTicked = false;
 	FitTo = nullptr;
 	LocalBody(Dt);
 	if (!bSprayTicked && Firing) StopFiring();
+	if (!bBodyTicked)
+	{
+		if (Body) SetBody(0, BodyAt, BodyNormal);
+		ShowBodyTool(false);
+	}
 	if (!bHammerTicked && bHammer) SetHammer(false);
 	ApplyGlow();
 }
@@ -514,7 +537,17 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	// or beside it (a service point's claim leads its own distance by 30 cm, Fix/DIFixHands ClaimLead): 0.9.0's
 	// torque check held the right mouse on a bed side's bolt and it never went in. A claim at 0 (hands busy
 	// with something) still wins.
-	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist && !FixingWins(Kit->ClaimedAim())) return;
+	// A jack set under her that the look meets is the workshop's, whatever else claims the wheel or the panel
+	// behind it: its model has no collision, so the look went through it to her tyre, and the wheel's own
+	// service point (Fix/DIFixHands, 30 cm lead) or a bend there (Repair/) took the aim; the jack offered nothing,
+	// with the jack in hand or none (the person, 2026-12-15: "I WAS NOT ABLE TO UNSTICK THIS JACK FROM UNDER THE
+	// SCOUT"; "it seemed to connect to the car permanently").
+	UDITeardownComponent* JackT = nullptr;
+	int32 JackPlace = -1;
+	double JackD = 0.0;
+	const bool bJackSeen = !Held && !Crane && SetJackSeen(double(Reach) + 60.0, JackT, JackPlace, JackD);
+	const bool bJackTool = InHand == EDIWorkTool::Jack || InHand == EDIWorkTool::Hands;
+	if (Kit && !Held && !Crane && Kit->ClaimedAim() < Aim.Dist && !FixingWins(Kit->ClaimedAim()) && !(bJackSeen && bJackTool)) return;
 	const bool bUse = DI_PRESSED(Work);
 	const bool bUseHeld = DI_DOWN(Work);
 	const bool bAltHeld = DI_DOWN(AltWork);
@@ -575,7 +608,15 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	const ADILoosePart* HeldBefore = Held;
 	switch (InHand)
 	{
-	case EDIWorkTool::Hands: UseHands(Dt, bUse, bUseHeld, bE, bShared); break;
+	case EDIWorkTool::Hands:
+		// (Empty hands at a set jack nearer than her part behind it: the jack's release and taking it away.)
+		if (bJackSeen && JackD <= double(Aim.Dist) + 5.0) SendPump(JackT, JackPlace, WorkSetJack(JackT, JackPlace, Dt, bUseHeld, bAltHeld, bE || bUse, bShared, true));
+		else
+		{
+			if (PumpSent != 0.f) SendPump(PumpOn.Get(), PumpWheel, 0.f);
+			UseHands(Dt, bUse, bUseHeld, bAltHeld, bE, bShared);
+		}
+		break;
 	case EDIWorkTool::Spanner:
 	case EDIWorkTool::Screwdriver:
 	case EDIWorkTool::Impact: UseBolts(Dt, bUse, bUseHeld, bAltHeld); break;
@@ -584,6 +625,10 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	case EDIWorkTool::Other: break;
 	default: UseSpray(Dt, bUseHeld, bPureE); break;
 	}
+	// Another tool in hand at a set jack: say what works it.
+	if (bJackSeen && !bJackTool && Prompt.IsEmpty() && JackD <= double(Aim.Dist) + 5.0)
+		Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   (take the jack in hand, or empty your hands, to let it down or take it away)"),
+			*JackT->JackPlaceName(JackPlace), JackT->JackLift(JackPlace) * 100.f);
 	// Carrying a part: left mouse (not used to fit or hang it) or G puts it down at the square.
 	// (Held up to work on, left mouse sprays: only G puts it down, in front of you.)
 	// A click the workshop used (a part taken off or picked up) is nobody else's this frame: 0.11.0 took the axle
@@ -608,6 +653,7 @@ void UDIWorkshopHands::LocalBody(float Dt)
 
 void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 {
+	bBodyTicked = true;
 	// The panel looked at, on her or loose, and where its holes have got to.
 	UDITeardownComponent* T = Aim.Truck.Get();
 	ADILoosePart* L = Aim.Loose.Get();
@@ -618,6 +664,8 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	{
 		Prompt = TEXT("Body filler: look at a panel that has rusted through, close up");
 		FillHeld = 0.f;
+		SetBody(0, BodyAt, BodyNormal);
+		ShowBodyTool(false);
 		return;
 	}
 	const DeadIronWorkshop::PartFinish S = F->ToSim();
@@ -627,12 +675,24 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	{
 		Prompt = FString::Printf(TEXT("The %s: %s"), *What, UTF8_TO_TCHAR(Why.c_str()));
 		FillHeld = 0.f;
+		SetBody(0, BodyAt, BodyNormal);
+		ShowBodyTool(false);
 		return;
 	}
 	const bool bFill = DeadIronCondition::FillStage(S) == DeadIronCondition::EFillStage::Fill;
+	// (Filled: the tub goes away and the sander comes out.)
+	ShowBodyTool(!bFill);
 	const float Done = float(bFill ? S.Filled : S.Sanded);
-	Prompt = FString::Printf(TEXT("The %s: %s %.0f %%   Hold Left mouse"), *What, bFill ? TEXT("filling its holes") : TEXT("sanding the filler smooth"), Done * 100.f);
-	if (!bHeld) return;
+	Prompt = bFill ? FString::Printf(TEXT("The %s: filling its holes %.0f %%   Hold Left mouse: spread the filler"), *What, Done * 100.f)
+				   : FString::Printf(TEXT("The %s: sanding the filler smooth %.0f %%   Hold Left mouse: sand it"), *What, Done * 100.f);
+	// Where the work is: the look on the panel (the dust comes off there).
+	const FVector At = Aim.Eye + Aim.Dir * Aim.Dist;
+	if (!bHeld)
+	{
+		SetBody(0, At, -Aim.Dir);
+		return;
+	}
+	SetBody(bFill ? 1 : 2, At, -Aim.Dir);
 	// (What's held goes to the host a few times a second; the host's finish comes back to everyone.)
 	// (An upgrade boosting "fill" would speed it here: Upgrades/, Docs/Upgrades.md. The welder doesn't: it welds plates, Weld/.)
 	FillHeld += Dt * UDIUpgradeSubsystem::Boost(this, TEXT("fill"), GetOwner()->GetActorLocation());
@@ -643,7 +703,97 @@ void UDIWorkshopHands::UseFiller(float Dt, bool bHeld)
 	}
 }
 
-void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, bool bShared)
+void UDIWorkshopHands::SetBody(uint8 B, const FVector& At, const FVector& N)
+{
+	const double Now = GetWorld() ? GetWorld()->GetRealTimeSeconds() : 0.0;
+	const bool bChanged = B != Body;
+	const bool bMoved = B && FVector::DistSquared(At, FVector(BodyAt)) > 4.0 && Now - BodySentAt > 0.15;
+	if (!bChanged && !bMoved) return;
+	Body = B;
+	BodyAt = At;
+	BodyNormal = N.GetSafeNormal();
+	BodySentAt = Now;
+	if (bChanged) OnRep_Body();
+	if (GetOwnerRole() != ROLE_Authority) ServerSetBody(B, At, BodyNormal);
+}
+
+void UDIWorkshopHands::ServerSetBody_Implementation(uint8 B, FVector_NetQuantize At, FVector_NetQuantizeNormal N)
+{
+	const uint8 Want = InHand == EDIWorkTool::Filler ? FMath::Min<uint8>(B, 2) : 0;
+	const bool bChanged = Want != Body;
+	Body = Want;
+	BodyAt = At;
+	BodyNormal = N;
+	if (bChanged) OnRep_Body();
+}
+
+void UDIWorkshopHands::OnRep_Body()
+{
+	// The sander shown in their hand while they sand (their own machine shows it from the panel looked at).
+	if (!LocalPC()) ShowBodyTool(Body == 2);
+	if (!BodyLoop) return;
+	USoundBase* Want = Body == 1 ? SoundOf(TEXT("fill_spread_0")) : (Body == 2 ? SoundOf(TEXT("sand_0")) : nullptr);
+	if (!Want)
+	{
+		if (Body)
+		{
+			static bool bSaid = false;
+			if (!bSaid)
+			{
+				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] workshop: no %s sound (Tools/ue_build_workshop.py)"), Body == 1 ? TEXT("fill_spread_0") : TEXT("sand_0"));
+			}
+			bSaid = true;
+		}
+		if (BodyLoop->IsPlaying()) BodyLoop->FadeOut(0.15f, 0.f);
+		return;
+	}
+	if (BodyLoop->Sound != Want || !BodyLoop->IsPlaying() || BodyLoop->GetPlayState() == EAudioComponentPlayState::FadingOut)
+	{
+		BodyLoop->SetSound(Want);
+		BodyLoop->FadeIn(Body == 2 ? 0.25f : 0.08f);   // (the sander's motor runs up)
+	}
+}
+
+void UDIWorkshopHands::ShowBodyTool(bool bSander)
+{
+	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	if (!K) return;
+	const FName Want = bSander && InHand == EDIWorkTool::Filler ? FName(TEXT("sander")) : NAME_None;
+	if (K->ShownAs() != Want) K->SetShownAs(Want);
+}
+
+void UDIWorkshopHands::TickDust(float Dt)
+{
+	// The sanding dust (the person: "there should be lots of dust created"): the hand-authored NS_DISandDust
+	// (Docs/WorkshopFx.md), fed where the pad meets the panel, on every machine that draws.
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_DedicatedServer) return;
+	const bool bSanding = Body == 2;
+	if (!SandDust && !bSanding) return;
+	if (!SandDust && !bDustTried)
+	{
+		bDustTried = true;
+		SandDust = DIAuthoredFx::Make(GetOwner(), TEXT("NS_DISandDust"), TEXT("SandDust"));
+	}
+	if (!SandDust) return;
+	const FVector At = BodyAt;
+	if (bSanding)
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DISandDustFloor), false, GetOwner());
+		FHitResult Floor;
+		DustFloorZ = World->LineTraceSingleByChannel(Floor, At, At - FVector(0, 0, 400.0), ECC_Visibility, Q) ? float(Floor.ImpactPoint.Z) : float(At.Z - 100.0);
+	}
+	SandDust->SetVariablePosition(TEXT("User.At"), At);
+	SandDust->SetVariableVec3(TEXT("User.Normal"), FVector(BodyNormal));
+	SandDust->SetVariableFloat(TEXT("User.Sanding"), bSanding ? 1.f : 0.f);
+	SandDust->SetVariableLinearColor(TEXT("User.Colour"), FLinearColor(0.64f, 0.62f, 0.57f));   // (the sanded filler's: ue_build_workshop.py dryPutty)
+	SandDust->SetVariableFloat(TEXT("User.FloorZ"), DustFloorZ);
+	// Dust drifts a metre or two and settles on the floor below.
+	DIAuthoredFx::Cover(SandDust, FBox(FVector(At.X - 200.0, At.Y - 200.0, FMath::Min<double>(DustFloorZ, At.Z) - 20.0), FVector(At.X + 200.0, At.Y + 200.0, At.Z + 150.0)));
+	DIAuthoredFx::Wake(SandDust, bSanding, DustQuiet, Dt, 6.0);
+}
+
+void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bAltHeld, bool bE, bool bShared)
 {
 	UDITeardownComponent* T = Aim.Truck.Get();
 	if (Held)
@@ -703,19 +853,24 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 							   : FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s"), *Held->Label(), Held->Mass(), *Carry.Note);
 		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
 			Why.IsEmpty() ? TEXT("") : *FString::Printf(TEXT("   %s"), *Why));
+		// (Right mouse: into the yard's scrap skip, from wherever you are: Scrap/UDIScrapHands.)
+		Prompt += ScrapWords(Held);
 		return;
 	}
 	if (ADILoosePart* L = Aim.Loose.Get())
 	{
-		if (L->Hook())
+		FString OnLorry;
+		if (UDIScrapHands::OnLorry(L, &OnLorry))
+			Prompt = OnLorry;
+		else if (L->Hook())
 			Prompt = FString::Printf(TEXT("The %s, on the hook"), *L->Label());
 		else if (L->Holder())
 			Prompt = FString::Printf(TEXT("The %s: someone has it"), *L->Label());
 		else if (L->Mass() > DeadIronWorkshop::Tuning().HandMost)
-			Prompt = FString::Printf(TEXT("The %s (%.0f kg): too heavy to lift, a crane's job"), *L->Label(), L->Mass());
+			Prompt = FString::Printf(TEXT("The %s (%.0f kg): too heavy to lift, a crane's job"), *L->Label(), L->Mass()) + ScrapWords(L);
 		else
 		{
-			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *L->Label(), L->Mass());
+			Prompt = FString::Printf(TEXT("Left mouse: pick up the %s (%.0f kg)"), *L->Label(), L->Mass()) + ScrapWords(L);
 			if (bUse)
 			{
 				bWorkUsed = true;
@@ -1129,12 +1284,39 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 				FVector At, Along;
 				if (!T->JackPlaceAt(i, At, Along)) continue;
 				double Ahead = 0;
-				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
+				// A jack already set wins over the bare points beside it, and pointing at the jack itself counts:
+				// in 0.17.0 one set under a back axle end showed only "set the jack there" for the axle's middle,
+				// with no way to let it down or take it away (the person, 2026-12-15).
+				// Anywhere on a set jack is its click spot (the person, 2026-12-15): the look line through the
+				// jack's box, a few cm grown, takes it whatever point is nearer the line.
+				bool bSet = false;
+				if (T->HasJack(i))
+				{
+					bSet = true;
+					if (const UStaticMeshComponent* M = T->JackMeshAt(i))
+					{
+						const FBox Box = M->Bounds.GetBox().ExpandBy(8.0);
+						const FVector End = Aim.Eye + Aim.Dir * (Reach + 150.0);
+						FVector HitAt, HitNormal;
+						float HitTime = 0.f;
+						if (Box.IsInside(Aim.Eye) || FMath::LineExtentBoxIntersection(Box, Aim.Eye, End, FVector::ZeroVector, HitAt, HitNormal, HitTime))
+						{
+							Best = T;
+							BestW = i;
+							BestScore = -1e6;   // (nothing beats pointing at the jack itself)
+							continue;
+						}
+						double AheadM = 0;
+						const double OffM = OffLine(M->Bounds.Origin, Aim.Eye, Aim.Dir, AheadM);
+						if (OffM < Off) { Off = OffM; Ahead = AheadM; }
+					}
+				}
 				// (The nearer of two points on the line you look along: from her side, her near sill and her far
 				// one are in line, and with her rocked on the jack the far one could come out a few cm nearer the
 				// line: b26's stand:holds let down nothing, the far sill offered instead.)
-				const double Score = Off + 0.1 * Ahead;
-				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < BestOff && Score < BestScore)
+				const double Score = Off + 0.1 * Ahead - (bSet ? 60.0 : 0.0);
+				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < (bSet ? BestOff + 40.0 : BestOff) && Score < BestScore)
 				{
 					BestScore = Score;
 					Best = T;
@@ -1156,37 +1338,95 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 			if (bE) ServerJack(Best, BestW, true);
 			JackClickHeld = -1.f;   // (the same press, held on, pumps it: not a click to take it away)
 		}
-		else
-		{
-			Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Hold Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
-				Lift <= 0.01f ? TEXT("   Left mouse (tapped): take it away") : TEXT(""));
-			// Right down, a click takes it away and a hold pumps (E alone takes it away too).
-			if (bE && !bShared && Lift <= 0.01f) ServerJack(Best, BestW, false);
-			else if (bShared && Lift <= 0.01f) JackClickHeld = 0.f;
-			bool bPump = bUp;
-			if (JackClickHeld >= 0.f)
-			{
-				if (bUp) JackClickHeld += Dt;
-				bPump = bUp && JackClickHeld >= JackHold;
-				if (!bUp)
-				{
-					if (JackClickHeld < JackHold && Lift <= 0.01f) ServerJack(Best, BestW, false);
-					JackClickHeld = -1.f;
-				}
-				else if (bPump) JackClickHeld = -1.f;
-			}
-			Rate = bPump ? 1.f : (bDown ? -1.f : 0.f);
-		}
+		else Rate = WorkSetJack(Best, BestW, Dt, bUp, bDown, bE, bShared, false);
 	}
 	else if (bTruckNear)
 		Prompt = TEXT("The jack: look under her at an axle end (inside a wheel), an axle's middle or a sill, behind a front wheel or ahead of a back one");
-	if (Rate != PumpSent || (Rate != 0.f && (PumpOn.Get() != Best || PumpWheel != BestW)))
+	SendPump(Best, BestW, Rate);
+}
+
+float UDIWorkshopHands::WorkSetJack(UDITeardownComponent* T, int32 Place, float Dt, bool bUp, bool bDown, bool bE, bool bShared, bool bHands)
+{
+	const float Lift = T->JackLift(Place);
+	const FString Where = T->JackPlaceName(Place);
+	const bool bDown0 = Lift <= 0.01f;
+	if (bHands)
+		// With empty hands: let down by its release, taken away once down; pumping wants its handle (the jack in
+		// hand). (The person, 2026-12-15: a jack set under the Scout couldn't be let down or picked up at all.)
+		Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   %s%s"), *Where, Lift * 100.f,
+			bDown0 ? TEXT("Left mouse: take it away") : TEXT("Hold Right mouse: let it down"),
+			bDown0 ? TEXT("") : TEXT("   (the jack in hand pumps it up)"));
+	else
+		Prompt = FString::Printf(TEXT("The jack under %s: up %.0f cm   Hold Left mouse: pump it up   Right mouse: let it down%s"), *Where, Lift * 100.f,
+			bDown0 ? TEXT("   Left mouse (tapped): take it away") : TEXT(""));
+	// Right down, a click takes it away and a hold pumps (E alone takes it away too).
+	if (bE && (!bShared || bHands) && bDown0)
+	{
+		ServerJack(T, Place, false);
+		JackClickHeld = -1.f;
+		if (bHands) bWorkUsed = true;   // (the click was the jack's: not a part picked up behind it)
+		return 0.f;
+	}
+	if (bHands) return bDown ? -1.f : 0.f;
+	if (bShared && bDown0) JackClickHeld = 0.f;
+	bool bPump = bUp;
+	if (JackClickHeld >= 0.f)
+	{
+		if (bUp) JackClickHeld += Dt;
+		bPump = bUp && JackClickHeld >= JackHold;
+		if (!bUp)
+		{
+			if (JackClickHeld < JackHold && bDown0) ServerJack(T, Place, false);
+			JackClickHeld = -1.f;
+		}
+		else if (bPump) JackClickHeld = -1.f;
+	}
+	return bPump ? 1.f : (bDown ? -1.f : 0.f);
+}
+
+void UDIWorkshopHands::SendPump(UDITeardownComponent* T, int32 Place, float Rate)
+{
+	if (Rate != PumpSent || (Rate != 0.f && (PumpOn.Get() != T || PumpWheel != Place)))
 	{
 		PumpSent = Rate;
-		PumpOn = Best;
-		PumpWheel = BestW;
-		ServerPump(Best, BestW, Rate);
+		PumpOn = T;
+		PumpWheel = Place;
+		ServerPump(T, Place, Rate);
 	}
+}
+
+bool UDIWorkshopHands::SetJackSeen(double MaxCm, UDITeardownComponent*& OutT, int32& OutPlace, double& OutDist) const
+{
+	OutT = nullptr;
+	OutPlace = -1;
+	OutDist = MaxCm;
+	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+		{
+			UDITeardownComponent* T = WT.Get();
+			if (!T || !T->Truck() || !T->Truck()->Sim()) continue;
+			for (int32 i = 0; i < T->JackPlaceCount(); i++)
+			{
+				const UStaticMeshComponent* M = T->HasJack(i) ? T->JackMeshAt(i) : nullptr;
+				if (!M) continue;
+				// (Its world box, 8 cm grown, as UseJack's own pick: the model's handle and its foot count.)
+				const FBox Box = M->Bounds.GetBox().ExpandBy(8.0);
+				double D = 0.0;
+				if (Box.IsInside(Aim.Eye)) D = 0.0;
+				else
+				{
+					FVector HitAt, HitNormal;
+					float HitTime = 0.f;
+					if (!FMath::LineExtentBoxIntersection(Box, Aim.Eye, Aim.Eye + Aim.Dir * MaxCm, FVector::ZeroVector, HitAt, HitNormal, HitTime)) continue;
+					D = FVector::Dist(Aim.Eye, HitAt);
+				}
+				if (D >= OutDist) continue;
+				OutDist = D;
+				OutT = T;
+				OutPlace = i;
+			}
+		}
+	return OutT != nullptr;
 }
 
 void UDIWorkshopHands::UseCrane(bool bHookKey, bool bClick, bool bPumpHeld, bool bReleaseHeld, bool bLetGo)
@@ -1467,7 +1707,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		// anywhere they reach too. Just how far it has got.)
 		Lines.Add(FString::Printf(TEXT("%s the %s: %.0f%% %s"), Doing, *On, Done * 100.0, Want.Act == DeadIronWorkshop::EAct::Blast ? TEXT("bare") : TEXT("covered")));
 		if (Job->Ready()) Lines.Add(TEXT("E: that'll do"));
-		// (A blast, primer or paint finishes by itself at 80 %, Finish.h AutoDoneShare; a lacquer coat when the
+		// (A blast, primer or paint finishes by itself at 90 %, Finish.h AutoDoneShare; a lacquer coat when the
 		// coverage is full.)
 		const bool bAuto = Want.Act != DeadIronWorkshop::EAct::Coat ? Done >= DeadIronWorkshop::AutoDoneShare(Want.Act) : Job->Complete();
 		if (bAuto || (bE && Job->Ready())) SendJob();
@@ -2007,7 +2247,7 @@ void UDIWorkshopHands::HostSound(ESound S, const FVector& At) { MulticastSound(u
 void UDIWorkshopHands::ServerSetTool_Implementation(EDIWorkTool T)
 {
 	if (T < EDIWorkTool::Count) InHand = T;
-	if (InHand != EDIWorkTool::Jack) PumpRate = 0.f;
+	if (InHand != EDIWorkTool::Jack && !(InHand == EDIWorkTool::Hands && PumpRate < 0.f)) PumpRate = 0.f;
 }
 
 void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FName Part)
@@ -2042,6 +2282,8 @@ void UDIWorkshopHands::ServerTakeOff_Implementation(UDITeardownComponent* T, FNa
 void UDIWorkshopHands::ServerPickUp_Implementation(ADILoosePart* L)
 {
 	if (Held || Crane || !L || L->Holder() || L->Hook() || !HostNearTo(L->GetActorLocation())) return;
+	// (Riding in Mr Hughes's skip on his lorry: it's his now.)
+	if (UDIScrapHands::OnLorry(L)) return;
 	if (L->Mass() > DeadIronWorkshop::Tuning().HandMost)
 	{
 		ClientSay(TEXT("Too heavy to lift: a crane's job"));
@@ -2084,6 +2326,14 @@ void UDIWorkshopHands::ServerPutDown_Implementation(FVector_NetQuantize10 At, fl
 	L->HostPutDown(FTransform(FRotator(0.0, Yaw, 0.0), At));
 	HostSound(ESound::Drop, At);
 	Held = nullptr;
+}
+
+FString UDIWorkshopHands::ScrapWords(ADILoosePart* L)
+{
+	UDIScrapHands* S = UDIScrapHands::Of(GetOwner());
+	if (!S || !L) return FString();
+	const FString W = S->ScrapLine(L, DI_PRESSED(AltWork));
+	return W.IsEmpty() ? W : TEXT("   ") + W;
 }
 
 ADILoosePart* UDIWorkshopHands::HostHandOver()
@@ -2178,7 +2428,8 @@ void UDIWorkshopHands::ServerTighten_Implementation(UDITeardownComponent* T, FNa
 
 void UDIWorkshopHands::ServerJack_Implementation(UDITeardownComponent* T, int32 Wheel, bool bOn)
 {
-	if (!HostNearTruck(T, NAME_None) || InHand != EDIWorkTool::Jack) return;
+	// (Let down and taken away with empty hands too; only the jack in hand sets one.)
+	if (!HostNearTruck(T, NAME_None) || !(InHand == EDIWorkTool::Jack || (!bOn && InHand == EDIWorkTool::Hands && !Held))) return;
 	ClientSay(T->HostJack(Wheel, bOn));
 }
 
@@ -2186,7 +2437,7 @@ void UDIWorkshopHands::ServerPump_Implementation(UDITeardownComponent* T, int32 
 {
 	PumpOn = T;
 	PumpWheel = Wheel;
-	PumpRate = InHand == EDIWorkTool::Jack ? FMath::Clamp(Rate, -1.f, 1.f) : 0.f;
+	PumpRate = InHand == EDIWorkTool::Jack ? FMath::Clamp(Rate, -1.f, 1.f) : InHand == EDIWorkTool::Hands && !Held ? FMath::Clamp(Rate, -1.f, 0.f) : 0.f;
 	PumpClock = 0.f;
 }
 
@@ -2326,7 +2577,7 @@ bool UDIWorkshopHands::HostFinishJob(UDITeardownComponent* T, FName Part, ADILoo
 	// (Already given: the map filled up, then "that'll do" came, or the other way round.)
 	if (J.Act != DeadIronWorkshop::EAct::Coat && Maps->HostIsDone(Key, J)) return true;
 	const UObject* Ctx = L ? static_cast<const UObject*>(L) : static_cast<const UObject*>(T);
-	// A blast, primer or paint that reached its mark (80 %) counts as all of it: its score as if whole, and
+	// A blast, primer or paint that reached its mark (90 %) counts as all of it: its score as if whole, and
 	// the rest of the part shown done too (its map filled), so nothing is left in patches. The part said
 	// "that'll do" short of it is finished as a whole all the same, so its map fills too: the look never
 	// shows less than the part says it has.

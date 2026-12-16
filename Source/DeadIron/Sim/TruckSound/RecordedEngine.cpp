@@ -94,6 +94,10 @@ RecordedEngines ReadRecordedEngines(const Json& J, std::vector<std::string>* Err
 			K.Body = std::clamp(KJ.Num("body", 0.4), 0.0, 1.5);
 			K.CrankPitch = std::clamp(KJ.Num("crank_pitch", 1), 0.5, 1.5);
 			K.Seed = uint32_t(KJ.Num("seed", 1));
+			K.Grains = KJ.Str("grains", "");
+			K.GrainIdle = KJ.Num("grain_idle", 0);
+			K.GrainPitch = std::clamp(KJ.Num("grain_pitch", 1), 0.7, 1.3);
+			K.Whine = std::pow(10.0, std::clamp(KJ.Num("whine_db", 0), -20.0, 15.0) / 20);
 			if (!E.Sets.count(K.Set))
 			{
 				Say(Name + ": no set \"" + K.Set + "\"");

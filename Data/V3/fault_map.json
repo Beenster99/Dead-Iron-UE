@@ -144,12 +144,14 @@
    "fit": "same"
   },
   "F068": {
-   "new": "weakAirCompressor",
-   "plan": "the brake air compressor tired: air gauge slow to build, the brakes weak until it does"
+   "game": "weakAirCompressor",
+   "fit": "same",
+   "built": "V3 M7b: the brake air compressor worn: the AIR gauge creeps up after a start, the brakes heavy till it's up; air-build check"
   },
   "F069": {
-   "new": "leakingBrakeAirLine",
-   "plan": "the brake air line leaks: the air gauge falls when stopped, a hiss under the cab, weak brakes (M7 air-assisted brakes; the game's leakingAirLine is the upgrades' compressor coupling, not the brakes)"
+   "game": "leakingBrakeAirLine",
+   "fit": "same",
+   "built": "V3 M7b: the brake air line cracked: hiss under the cab, the gauge slow to build and falling once stopped; air-build, air-hold, air-listen checks"
   },
   "F070": {
    "game": "brakeFluidLeak",

@@ -2,6 +2,7 @@
 # place, the yard, tracks and burns, the weather's softening, and a truck driving out of the yard.
 di_sim_test(map_test map_test.cpp
   ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp
   ${DI_SIM}/Vehicle/VehicleSpec.cpp
   ${DI_SIM}/Vehicle/Driveline.cpp
@@ -19,6 +20,7 @@ di_sim_test(map_pack_test map_pack_test.cpp
 di_sim_test(ground_mesher_test ground_mesher_test.cpp
   ${DI_SIM}/Map/GroundMesher.cpp
   ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
 
 # The ground view check's judge (Sim/Map/GroundView, behind Map/DIGroundViewTest in the packaged game): holes
@@ -27,6 +29,7 @@ di_sim_test(ground_view_test ground_view_test.cpp
   ${DI_SIM}/Map/GroundView.cpp
   ${DI_SIM}/Map/GroundMesher.cpp
   ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
 
 # The yard rig (Sim/Map/YardRig, map baker): the estate's starts, bay and title camera carried to a baked
@@ -51,3 +54,17 @@ di_sim_test(map_picker_test map_picker_test.cpp
 # bake's bar and one per stage, bars that never go back, and the bake screen's fixed layout.
 di_sim_test(bake_progress_test bake_progress_test.cpp
   ${DI_SIM}/Map/BakeProgress.cpp)
+
+# The ways as years of traffic wore them (Sim/Map/WornWays, Docs/Ground.md "Worn ways"): several wheel lines, a
+# crown, gulleys and potholes on every estate way, none in the yard, on decks or in fords, the same everywhere, and
+# a truck rides them bumpier than a smooth way, less so really wet.
+di_sim_test(worn_ways_test worn_ways_test.cpp
+  ${DI_SIM}/Wet/WetTracks.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
+  ${DI_SIM}/Ground/DigMap.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp)

@@ -51,6 +51,38 @@ needs torque-shed-ue's tree generator, which is in `Tools/env/torque_shed`.
 - **Actor.** `ADIFoliageCover` ("GroundPlants") keeps 64 m squares filled around the camera on worker
   threads, nearest first, each layer to its own reach; each species thins out over three distance bands.
 
+## Scanned trees and plants (14 Dec 2026)
+
+A second, photo-scanned set (Megaplants and Megascans from Fab, the person's own library from Torque Shed,
+copied by `Tools/release/install_scans.ps1` into Content at the same `/Game/Megaplant_Library` and
+`/Game/Fab/Megascans` paths; Fab Standard License, so never in git, only cooked into the package) stands in for the game's own models, entry for
+entry: `Data/Foliage/scanned.json` names, per tree kind and plant species, the words to find in the scans'
+asset names. `Tools/map/ue_foliage.py` fills `ADIFoliage::ScannedModels` and each `FDICoverSpecies::Scanned`,
+with a `Fit` scale so a scan stands as tall as the model it replaces (scans are Unreal assets: no glb frame).
+
+A Megaplants tree is a skeletal mesh of the bare trunk, with its branches (up to a few thousand) held as a Nanite
+Assembly. The instanced trees need a static mesh, so `static_copy` copies the trunk and each kind of branch to
+static meshes and joins them again at the same places (`NaniteAssemblyStaticMeshBuilder`). The first
+`SCAN_VARIANTS` (2) whole plants of each kind are used. The copies go in `/Game/Megaplant_Library/_DIStatic`
+(git-ignored: Fab and Epic assets), with our own copy of the scans' master material, which is the Procedural
+Vegetation Editor plugin's and draws as the engine's grid without it. They are made once: about a quarter of
+an hour for all, before the level opens (`prepare_scans`). The editor grows to some 35 GB doing it, so make them
+in a run of their own first (`DI_SCANS=only`, then `Tools/map/ue_foliage.py`; a run cut short carries on where it
+stopped). Delete `_DIStatic` to make them again.
+All this needs `r.Nanite.Foliage=1` (`Config/DefaultEngine.ini`) and the plugins `NaniteAssemblyEditorUtils`
+(editor only) and `ProceduralVegetationEditor` (the game too: the master uses its functions and textures). A tree
+that can't be copied is warned about and keeps the game's own model. So does a scan with no material of its own
+(Megascans' wild grass, grass clumps and tundra grass come from Fab without one).
+
+A kind with no scan keeps the game's own; far chunks keep the game's far models unless a scan has its own;
+a broadleaf scan with no bare model leaves winter to the game's bare one.
+
+Settings > Graphics > **Scanned trees and plants** (`di.ScannedPlants`, live) switches between the two sets;
+the game's own are the lighter backup (the person, 8 Dec: measure fps in the densest spruce before making
+scans the default). Larch, hawthorn, ash and holly have no free scan: to be shaped in the Procedural
+Vegetation Editor. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
+bounce turns the woods green at night.
+
 ## Performance (60 fps)
 
 - All plants and trees are Nanite (preserve area); no foliage is in Lumen's distance fields or the ray
@@ -64,8 +96,8 @@ needs torque-shed-ue's tree generator, which is in `Tools/env/torque_shed`.
 ## Unreal build
 
 `Tools/map/ue_foliage.py` imports the models, makes the tree and plant materials (ground colour from the
-estate's runtime virtual texture, wetness and seasons from `MPC_Weather`) and places both actors. The
-map's builder calls `ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)`; run on its own it opens
+ground's weight pictures, wetness and seasons from `MPC_Weather`) and places both actors. The
+map's builder calls `ue_foliage.place(frame)`; run on its own it opens
 `/Game/Maps/Estate`, places and saves. `DI_TREES=off` skips the trees, `DI_FOLIAGE_REIMPORT=1` reimports.
 
 ## Tests
@@ -73,3 +105,28 @@ map's builder calls `ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)`; run on it
 `SimTest/Foliage/foliage_test.cpp`: the files load and match `trees.json`, no tree on a way or in the
 yard, no floating feet, trunks reach the ground's obstacles and leave again, anchors, the scatter is
 deterministic, seamless, subset by density, off the ways and on the ground.
+
+## Rocks (14 Dec 2026)
+
+`python Tools/map/make_rocks.py` places the estate's rocks from its own ground (about 8,700: outcrops and
+boulders on the crags, scree below them, boulders on burn banks, lone erratics on the moor, a few mossy
+ones in the woods, beach boulders on the shore; never on ways, beds, bridges, sites or the trucks' way
+out of the yard) and writes them as the trees' DIT1 chunk files into `Data/Maps/Estate/Rocks`
+(`rocks.json`, and the same spec as `trees.json` for the reader). `ue_foliage.py` (`place_rocks`) adds a
+second `ADIFoliage` ("Rocks": `TreesDir` Rocks, `bIsTrees` false so `ADIFoliage::Find`, the winch, the
+director and the birdsong still mean the trees, `bColliderFitsHeight` so each solid rock's collider is
+its own height). Our own rocks are the HouseBuilder set (`/Game/Env/FredDibnah/landscape`,
+`Tools/env/ue_import_env.py landscape.rock`); the person's Megascans boulders stand in for them by the
+same Settings switch as the scanned trees (`Data/Foliage/scanned.json` "rocks", Megascans ids with
+"any"). Each is our own copy in the git-ignored scan folder (`_DIStatic/Rocks`), with the mossy ones' fuzz
+texture connected (Fab leaves it unconnected), sized to fill the place of ours; a scan that is really a patch
+of stony ground (under a fifth as tall as it's wide) is left out, so the scree keeps our own models. The
+boulders have eight slots so all eight scans are used. Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: not yet.
+
+## Scanned grasses (14 Dec 2026)
+
+The wild grass, tundra grass and grass clumps come from Fab with their pictures but no material, so until now
+they were never drawn. `ue_foliage.py` (`grass_material`, `grass_copy`) makes each one at build time in the
+git-ignored scan folder (`_DIStatic/Grass`): colour cut out by its opacity, and the ground's colour at the
+roots, wind, wet and energy cap as our own plants have. While it wires the nodes the log says "Failed to
+compile"; only the instruction count after it matters (`must_compile`).

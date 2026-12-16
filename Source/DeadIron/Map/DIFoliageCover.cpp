@@ -27,7 +27,7 @@ static TAutoConsoleVariable<float> CVarFoliageCull(
 
 namespace
 {
-constexpr int32 NumBands = 3;
+constexpr int32 NumBands = 6;   // a species thins out evenly over these, Cull .. Cull x CullSpread
 }
 
 ADIFoliageCover::ADIFoliageCover()
@@ -121,6 +121,13 @@ int32 ADIFoliageCover::LayersFor(float DistM) const
 	return Bits;
 }
 
+bool ADIFoliageCover::ScannedOn()
+{
+	// (di.ScannedPlants lives with the trees, Map/DIFoliage.cpp.)
+	static IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("di.ScannedPlants"));
+	return !V || V->GetInt() != 0;
+}
+
 void ADIFoliageCover::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -128,6 +135,19 @@ void ADIFoliageCover::Tick(float DeltaSeconds)
 	// Settings > Graphics > Draw distance (di.FoliageCull) changed: the reaches again, and every built
 	// square dropped so it comes back with the new cull distances (nearest first, as on arrival).
 	const float Mul = FMath::Clamp(CullScale * CVarFoliageCull.GetValueOnGameThread(), 0.1f, 4.0f);
+	const bool bScan = ScannedOn();
+	if (bScan != bScannedShown)
+	{
+		// Scanned plants or the game's own (Settings > Graphics): every built square again.
+		UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: %s models"), bScan ? TEXT("scanned") : TEXT("the game's own"));
+		bScannedShown = bScan;
+		for (auto It = Cells.CreateIterator(); It; ++It)
+			if (!It.Value().bPending)
+			{
+				Drop(It.Value());
+				It.RemoveCurrent();
+			}
+	}
 	if (!FMath::IsNearlyEqual(Mul, CullMul, 0.01f))
 	{
 		UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: draw distance x%.2f (was x%.2f)"), Mul, CullMul);
@@ -265,6 +285,9 @@ void ADIFoliageCover::Build(FResult& R)
 	auto Height = [Ground](double X, double Z) { return Ground->SurveyHeight(X, Z); };
 	// Per species and distance band.
 	const int32 NS = int32(Cv.Species.size());
+	// Scanned plants (di.ScannedPlants, Settings > Graphics) where the species has one.
+	const bool bScanOn = ScannedOn();
+	auto Scan = [this, bScanOn](int32 Si) { return bScanOn && Species.IsValidIndex(Si) && Species[Si].Scanned; };
 	TArray<TArray<FTransform>> Xf;
 	Xf.SetNum(NS * NumBands);
 	for (DeadIronSim::FPlant& P : R.Plants)
@@ -272,16 +295,17 @@ void ADIFoliageCover::Build(FResult& R)
 		if (P.Species >= NS) continue;
 		Cv.Settle(P, Height);
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
-		const int32 Band = S.CullSpread > 1.01 ? (P.Band < 0.5f ? 0 : P.Band < 0.8f ? 1 : 2) : 0;
-		FQuat Rot(FVector::UpVector, FMath::DegreesToRadians(FrameYaw + P.Yaw));
+		const int32 Band = S.CullSpread > 1.01 ? FMath::Clamp(int32(P.Band * NumBands), 0, NumBands - 1) : 0;
+		const bool bScan = Scan(P.Species);
+		FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? 0.0f : FrameYaw) + P.Yaw));
 		if (P.Nx != 0.0f || P.Nz != 0.0f)
 		{
 			// The ground's normal in Unreal's frame: sim (x, y, z) is Unreal (x, z, y).
 			const FVector N(P.Nx, P.Nz, FMath::Sqrt(FMath::Max(0.0f, 1.0f - P.Nx * P.Nx - P.Nz * P.Nz)));
 			Rot = FQuat::FindBetweenNormals(FVector::UpVector, N.GetSafeNormal()) * Rot;
 		}
-		const float Sc = P.Scale * FrameScale;
-		Xf[P.Species * NumBands + Band].Add(FTransform(Rot, FVector(P.X * 100.0, P.Z * 100.0, P.Y * 100.0), FVector(Sc, Sc * FrameMirror, Sc)));
+		const float Sc = P.Scale * (bScan ? Species[P.Species].Fit : FrameScale);
+		Xf[P.Species * NumBands + Band].Add(FTransform(Rot, FVector(P.X * 100.0, P.Z * 100.0, P.Y * 100.0), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
 	}
 	for (int32 V = 0; V < Xf.Num(); ++V)
 	{
@@ -290,13 +314,19 @@ void ADIFoliageCover::Build(FResult& R)
 		if (!Species.IsValidIndex(Si) || !Species[Si].Mesh) continue;
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[Si];
 		const float Spread = float(S.CullSpread);
-		const float BandCull[NumBands] = {1.0f, 0.5f * (1.0f + Spread), Spread};
-		const float Cull = float(S.Cull) * 100.0f * CullMul * BandCull[Band];
+		// Each band ends a step further out, so a species thins out evenly to nothing at Cull x CullSpread
+		// (15 Dec: three bands, half the plants at the first, drew a ring the person could see at 150%).
+		const float BandCull = 1.0f + (Spread - 1.0f) * float(Band + 1) / float(NumBands);
+		const float Cull = float(S.Cull) * 100.0f * CullMul * BandCull;
 		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 		Ism->SetMobility(EComponentMobility::Static);
 		Ism->SetupAttachment(RootComponent);
-		Ism->SetStaticMesh(Species[Si].Mesh);
-		if (Species[Si].Material) Ism->SetMaterial(0, Species[Si].Material);
+		if (Scan(Si)) Ism->SetStaticMesh(Species[Si].Scanned);   // (its own materials)
+		else
+		{
+			Ism->SetStaticMesh(Species[Si].Mesh);
+			if (Species[Si].Material) Ism->SetMaterial(0, Species[Si].Material);
+		}
 		Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Ism->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
 		Ism->SetCanEverAffectNavigation(false);

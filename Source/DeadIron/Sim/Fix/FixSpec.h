@@ -26,8 +26,9 @@ struct ToolSpec
 	// how long the spanner held on a bleed nipple takes to push every bubble out of her pipes (s).
 	double PourGearOil = 0.25, PourBrakeFluid = 0.12, BleedFull = 8.0;
 	double Radiator = 18, Sump = 12;
-	// The foot pump: a tyre's pressure gained per second of pumping (0 flat .. 1 right).
-	double PumpPerSecond = 0.11;
+	// The foot pump: a tyre's pressure gained per second of pumping (0 flat .. 1 right), and lost per second
+	// with the chuck's release button held (the tyre let down at its valve).
+	double PumpPerSecond = 0.11, LetDownPerSecond = 0.06;
 	// Driven off faster than this (m/s) with the booster's leads on, they pull off.
 	double BoosterSlipSpeed = 1.5;
 	// The dash's warning lamps: oil below this (bar), water at or above this (deg C).

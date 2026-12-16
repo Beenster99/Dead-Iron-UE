@@ -13,6 +13,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "NiagaraDataInterfaceExport.h"
+#include "Mud/DIMudStuck.h"
+#include "Mud/DIMudClumps.h"
 #include "DIFlungMud.generated.h"
 
 class UNiagaraComponent;
@@ -39,6 +41,9 @@ struct FMudJetHit
 	FVector At = FVector::ZeroVector;     // world
 	FVector Normal = FVector::UpVector;   // the face it met, looking back at the drop
 	float Scrub = 0.f;                    // the share of the coat it took off there; 0: it struck no truck
+	// (A bit of mud's strike: Scrub -1 - what it met (0 anything, 1 a truck, 2 a wheel); or, struck on something to
+	// stick to (a wall, a post), Scrub -10 - its kind - its size m x 5 and Vel its velocity, cm/s: FDIMudStuck.)
+	FVector Vel = FVector::ZeroVector;
 };
 
 UCLASS(NotPlaceable, Transient)
@@ -67,6 +72,12 @@ public:
 	/** Triangles in glob shape 0..GlobShapes-1, or the fleck (GlobShapes). */
 	int32 Triangles(int32 Which) const;
 	bool DrawnByNiagara() const { return Fx != nullptr; }
+	/** The mud stuck on walls, posts and buildings (decals on this actor). */
+	FDIMudStuck& Stuck() { return StuckMud; }
+	const FDIMudStuck& Stuck() const { return StuckMud; }
+	/** The mud that gathers as lumps: in her arches and packed in her treads (instanced on the trucks). */
+	FDIMudClumps& Clumps() { return ClumpMud; }
+	const FDIMudClumps& Clumps() const { return ClumpMud; }
 
 private:
 	UPROPERTY(Transient)
@@ -75,4 +86,6 @@ private:
 	bool bSaidErrors = false;
 	int32 RayGroup = -1;          // its ray tracing collision group: its own bits, which its rays pass
 	TArray<FMudJetHit> JetHits;
+	FDIMudStuck StuckMud;
+	FDIMudClumps ClumpMud;
 };

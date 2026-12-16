@@ -69,7 +69,7 @@ int main()
 		SIMTEST_NEAR(R.UpgradeAllowanceKg, A, 0.5, (Kind + ": her register knows her allowance").c_str());
 
 		// Every upgrade: a place on her exactly where the rules say it fits, at that point.
-		bool bHasEngine = R.Find("engine") != nullptr || Kind == "thane";
+		bool bHasEngine = R.Find("engine") != nullptr;
 		for (const Upgrade& U : B.List)
 		{
 			const FitResult F = Fits(U, Kind, P, bHasEngine, bSim ? &Sim : nullptr);
@@ -77,22 +77,26 @@ int main()
 			SIMTEST_CHECK(bool(F) == (Pl != nullptr), (Kind + ": " + U.Id + (F ? " fits and has its place" : " doesn't fit and has no place (" + F.Why + ")")).c_str());
 			if (F && Pl)
 			{
-				SIMTEST_CHECK(Pl->Upgrade == U.Id && Pl->Point == F.At->Id && Pl->bAddon, (Kind + ": " + U.Id + " is an add-on at her " + F.At->Label).c_str());
+				SIMTEST_CHECK(Pl->Upgrade == U.Id && Pl->Point == F.At->Id && Pl->bAddon == !U.StandardOn(Kind), (Kind + ": " + U.Id + (U.StandardOn(Kind) ? " is standard" : " is an add-on") + " at her " + F.At->Label).c_str());
 				SIMTEST_NEAR(Pl->Mass, U.Mass, 1e-9, (Kind + ": " + U.Id + " weighs what the list says").c_str());
 				bool bPaint = false;
 				for (const auto& S : Pl->Surfaces) bPaint = bPaint || (S.bPaintable && S.Tag.rfind("paint", 0) == 0);
 				// (A tread or chains over her tyres is all rubber or bare steel: nothing on them to paint.)
 				SIMTEST_CHECK((bPaint || U.Slot == "tyres" || U.Slot == "chains") && !Pl->Bolts.empty(), (Kind + ": " + U.Id + " has paint slots and bolts").c_str());
-				SIMTEST_CHECK(Has(R.GoneAtStart(), Pl->Id), (Kind + ": " + U.Id + " is not on her as she comes").c_str());
+				SIMTEST_CHECK(Has(R.GoneAtStart(), Pl->Id) == !U.StandardOn(Kind), (Kind + ": " + U.Id + (U.StandardOn(Kind) ? " is on her as she comes" : " is not on her as she comes")).c_str());
 			}
 		}
 	}
 
+	{
+		const Upgrade* L = B.Find("lashingPoints");
+		SIMTEST_CHECK(L && L->StandardOn("carrier"), "the Carrier comes with its lashing points (the person, 15 Dec 2026)");
+	}
+
 	SIMTEST_SECTION("Refused, with the reason");
 	{
-		Points Ranger, Thane;
+		Points Ranger;
 		Ranger.LoadFile("Data/Vehicles/ranger/points.json");
-		Thane.LoadFile("Data/Vehicles/thane/points.json");
 		Upgrade Heavy = *B.Find("helperSprings");
 		Heavy.Mass = 900;
 		FitResult F = Fits(Heavy, "ranger", Ranger, true);
@@ -101,8 +105,6 @@ int main()
 		Big.Size[0] = 3.0;
 		F = Fits(Big, "ranger", Ranger, true);
 		SIMTEST_CHECK(!F && F.Why == "too big for her rear axle", ("too big: \"" + F.Why + "\"").c_str());
-		F = Fits(*B.Find("helperSprings"), "thane", Thane, true);
-		SIMTEST_CHECK(!F && F.Why == "she has no axle to bolt it to", ("the tank has no axles: \"" + F.Why + "\"").c_str());
 		Upgrade Home = *B.Find("helperSprings");
 		Home.Home = {"carrier"};
 		SIMTEST_CHECK(!Fits(Home, "ranger", Ranger, true) && Fits(Home, "ranger", Ranger, true).Why == "only for carrier", "a home upgrade is only for its own trucks");

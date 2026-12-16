@@ -286,7 +286,7 @@ int main()
 	{
 		const EShot All[] = {EShot::Click, EShot::Clunk, EShot::Lever, EShot::Stall, EShot::WinchSlip, EShot::Crunch, EShot::Hook, EShot::Crack, EShot::Dig, EShot::Tick,
 			EShot::Ratchet, EShot::Clink, EShot::Squeal, EShot::Tink, EShot::Squirt, EShot::Wheeze, EShot::Probe, EShot::Scrub, EShot::Spray, EShot::Prime,
-			EShot::Take, EShot::SpitAir, EShot::SpitFroth, EShot::SpitFuel};
+			EShot::Take, EShot::SpitAir, EShot::SpitFroth, EShot::SpitFuel, EShot::PumpWhoosh, EShot::TyreHiss};
 		bool bEach = true, bDies = true, bFinite = true;
 		for (EShot K : All)
 		{
@@ -331,6 +331,35 @@ int main()
 		bool bLand = false;
 		for (const FBlow& B : F.Blows) bLand = bLand || B.Kind == EBlow::Landing;
 		SIMTEST_CHECK(bLand, "a wheel coming back down is a landing");
+		// Up on her own legs: a hanging tyre that keeps touching the ground again (its hub not coming down) is
+		// no bang; the same wheel dropped onto the ground is (0.18.0: the Drover banged on its legs).
+		auto Lands = [](double Drop, bool bHub = true) {
+			FChassisTracker Th;
+			FChassisIn H = Standing();
+			H.bHubSpeed = bHub;
+			H.Wheels[1].Length = H.MaxLength - 0.002;   // (hanging, its tyre just on the ground)
+			H.Wheels[1].Load = 200;
+			Th.Update(H, 1.0 / 60);
+			int N = 0;
+			for (int k = 0; k < 6; k++)
+			{
+				H.Wheels[1].bContact = false;
+				H.Wheels[1].Length = H.MaxLength;
+				H.Wheels[1].Drop = Drop;
+				for (int i = 0; i < 12; i++)
+					for (const FBlow& B : Th.Update(H, 1.0 / 60).Blows) N += B.Kind == EBlow::Landing || B.Kind == EBlow::Topout;
+				H.Wheels[1].bContact = true;
+				H.Wheels[1].Length = H.MaxLength - 0.002;
+				for (const FBlow& B : Th.Update(H, 1.0 / 60).Blows) N += B.Kind == EBlow::Landing;
+				H.Wheels[1].Drop = 0;
+				for (int i = 0; i < 3; i++)
+					for (const FBlow& B : Th.Update(H, 1.0 / 60).Blows) N += B.Kind == EBlow::Landing;
+			}
+			return N;
+		};
+		SIMTEST_CHECK(Lands(0.003, false) >= 5, "without its hub's speed, a wheel off the ground that long is taken to have fallen");
+		SIMTEST_CHECK(Lands(0.003) == 0, "a hanging tyre touching the ground again is no landing");
+		SIMTEST_CHECK(Lands(2.5) >= 5, "a wheel dropped onto the ground still lands");
 		// The clutch taking up hard.
 		FChassisTracker Tc;
 		FChassisIn C = Standing();

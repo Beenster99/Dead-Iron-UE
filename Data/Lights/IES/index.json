@@ -57,9 +57,9 @@
    "spreadDeg": 59.0
   },
   "torch": {
-   "peakCd": 4495.1,
+   "peakCd": 1122.0,
    "ratedLumens": 400,
-   "spreadDeg": 45.0
+   "spreadDeg": 62.0
   },
   "work_flood": {
    "peakCd": 1211.7,

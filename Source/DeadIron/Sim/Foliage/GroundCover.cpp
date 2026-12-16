@@ -109,6 +109,24 @@ bool FGroundCover::Load(const std::string& Dir, std::string* Error)
 				}
 			Communities.push_back(M);
 		}
+	// (15 Dec) No circle at the edge of the plants: each species thins out over its bands (Cull .. Cull x
+	// CullSpread) and must have done so before its layer's lattice ends, or every one of it stops at once at
+	// the reach. Where a species' tail runs past the furthest layer it grows in, the tail ends at that reach.
+	{
+		std::vector<double> Most(Species.size(), 0.0);
+		for (const FCoverCommunity& M : Communities)
+			for (size_t Li = 0; Li < M.Pick.size(); ++Li)
+				for (const auto& P : M.Pick[Li])
+					if (P.first < Most.size()) Most[P.first] = std::max(Most[P.first], Layers[Li].Reach);
+		for (size_t Si = 0; Si < Species.size(); ++Si)
+		{
+			FCoverSpecies& C = Species[Si];
+			if (Most[Si] <= 0.0) continue;
+			const double Tail = std::min(C.Cull * C.CullSpread, Most[Si]);
+			if (C.Cull > 0.7 * Tail) C.Cull = 0.7 * Tail;
+			C.CullSpread = std::max(1.0, Tail / std::max(1.0, C.Cull));
+		}
+	}
 	if (Layers.empty() || Species.empty() || Communities.empty())
 	{
 		if (Error) *Error = Dir + "/foliage.json has no layers, species or communities";

@@ -15,7 +15,8 @@
 // in her surfaces' own colour (the scene's base colour, so the light doesn't count), each pixel of her placed
 // by its depth into her tyre, her rim, her arch, her sill or her cab: the share of each turned to mud against
 // a least share (none in her cab), mud_look_<view>.png. "DI TEST PASS|FAILED muddrive:<step>" for start,
-// niagara, fling (clods, globs and spray flew), coat (mud stuck to her, where), look and moved; the run quits
+// niagara, fling (clods, globs and spray flew), coat (mud stuck to her, where), wall (a wall put up along her far side
+// at 13 s kept her mud: FDIMudStuck's decals), look and moved; the run quits
 // when done.
 #pragma once
 
@@ -42,8 +43,11 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	static constexpr double BogSoft = 0.85, BogRadius = 40.0;
+	FName Kind = TEXT("ranger"); // the truck driven (-DIMudDriveKind=)
 	double DriveFor = 18.0;      // s in the bog (-DIMudDriveFor=; past 18 s she drives round in a circle)
 	int32 CoverMarks = 0;
+	int32 EndShots = 0;
+	bool bFast = false;          // -DIMudDriveFast: high gears, foot down, straight on (her mud at speed)          // her body and close shots once she has stopped
 	int32 SeqShot = -1, SeqFrame = 0; // the slow-motion frame sequence of a glob off the tread (mud_drive_seq_NN)        // of the cover timeline (0, 30, 60, 120 s) logged
 
 private:
@@ -77,6 +81,8 @@ private:
 	int32 Staged = -1;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Cam;
+	UPROPERTY(Transient)
+	TObjectPtr<class UStaticMeshComponent> Wall; // along her far side from 13 s: her mud must stick to it
 	// The look check: one view of her, taken clean and again muddy.
 	struct FLookShot
 	{

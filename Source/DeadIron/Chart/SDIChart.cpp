@@ -1,7 +1,10 @@
 #include "Chart/SDIChart.h"
 
+#include "Shed/DIBoardPages.h"
 #include "Director/DIDirectorSubsystem.h"
 #include "Engine/Texture2D.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Fonts/FontMeasure.h"
 #include "Game/DIKeys.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -17,6 +20,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SSpacer.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -136,16 +140,50 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	};
 	auto Local = [&](double X, double Z) { const FVector2D P = ToLocal(X, Z, Size); return FVector2f(float(P.X), float(P.Y)); };
 
-	// The kilometre grid, numbered along the top and left.
-	const DeadIronChart::Sheet& Sh = D->Sheet();
-	for (int32 K = 0; K <= 10; ++K)
+	// The National Grid (Sim/Chart/Grid): kilometre lines numbered on the edges as on an OS sheet, and the
+	// 100 m lines between them once you're close enough in to read them.
 	{
-		const double X = Sh.X0 + K * 1000.0, Z = Sh.Z0 + K * 1000.0;
-		Line({Local(X, Sh.Z0), Local(X, Sh.Z0 + Sh.Size)}, FLinearColor(0.16f, 0.18f, 0.23f, 0.35f), 1.f);
-		Line({Local(Sh.X0, Z), Local(Sh.X0 + Sh.Size, Z)}, FLinearColor(0.16f, 0.18f, 0.23f, 0.35f), 1.f);
-		const FVector2f Top = Local(X, Sh.Z0), Left = Local(Sh.X0, Z);
-		if (Top.X > 2 && Top.X < Size.X - 10) Text(FString::FromInt(K), FVector2D(Top.X + 3, 3), 9, Faint);
-		if (Left.Y > 2 && Left.Y < Size.Y - 10) Text(FString::FromInt(10 - K), FVector2D(3, Left.Y + 2), 9, Faint);
+		const DeadIronChart::Grid& Gr = D->MapGrid();
+		double Xa, Za, Xb, Zb;
+		ToSim(FVector2D(0, 0), Size, Xa, Za);
+		ToSim(Size, Size, Xb, Zb);
+		double Ea, Na, Eb, Nb;
+		Gr.ToGrid(Xa, Za, Ea, Na);   // the view's north-west corner
+		Gr.ToGrid(Xb, Zb, Eb, Nb);   // and its south-east
+		const double Step = DeadIronChart::LineStep(Xb - Xa, Size.X);
+		const FLinearColor Major(0.16f, 0.18f, 0.23f, 0.45f), Minor(0.16f, 0.18f, 0.23f, 0.16f);
+		auto IsKm = [](double M) { return FMath::Abs(M / 1000.0 - FMath::RoundToDouble(M / 1000.0)) < 1e-6; };
+		for (double E = FMath::CeilToDouble(Ea / Step) * Step; E <= Eb; E += Step)
+		{
+			double X, Z;
+			Gr.ToSim(E, Na, X, Z);
+			const bool bKm = IsKm(E);
+			const FVector2f P = Local(X, Z);
+			Line({FVector2f(P.X, 0.f), FVector2f(P.X, float(Size.Y))}, bKm ? Major : Minor, bKm ? 1.f : 0.5f);
+			if (bKm && P.X > 16 && P.X < Size.X - 24)
+			{
+				const FString L = FString::Printf(TEXT("%02d"), DeadIronChart::Grid::KmLabel(E));
+				Text(L, FVector2D(P.X + 2, 3), 9, Faint);
+				Text(L, FVector2D(P.X + 2, Size.Y - 16), 9, Faint);
+			}
+		}
+		for (double N = FMath::CeilToDouble(Nb / Step) * Step; N <= Na; N += Step)
+		{
+			double X, Z;
+			Gr.ToSim(Ea, N, X, Z);
+			const bool bKm = IsKm(N);
+			const FVector2f P = Local(X, Z);
+			Line({FVector2f(0.f, P.Y), FVector2f(float(Size.X), P.Y)}, bKm ? Major : Minor, bKm ? 1.f : 0.5f);
+			if (bKm && P.Y > 16 && P.Y < Size.Y - 24)
+			{
+				const FString L = FString::Printf(TEXT("%02d"), DeadIronChart::Grid::KmLabel(N));
+				Text(L, FVector2D(3, P.Y - 14), 9, Faint);
+				Text(L, FVector2D(Size.X - 18, P.Y - 14), 9, Faint);
+			}
+		}
+		// The 100 km square's letters, bottom left, as on a sheet's margin.
+		const FString Sq = UTF8_TO_TCHAR(Gr.Square((Xa + Xb) * 0.5, (Za + Zb) * 0.5).c_str());
+		if (!Sq.IsEmpty()) Text(Sq, FVector2D(6, Size.Y - 34), 14, Ink);
 	}
 	// North.
 	Text(TEXT("N ^"), FVector2D(Size.X - 40, 6), 12, Ink);
@@ -221,7 +259,7 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 				Line({P + FVector2f(0, -4), P + FVector2f(0, 4)}, PlotInk, 2.f);
 				Text(FString::Printf(TEXT("%d?"), KV.Key), FVector2D(P.X + Rpx * 0.7f + 3, P.Y - Rpx * 0.7f - 10), 11, PlotInk);
 			}
-		// Known places: a board card's, a chance job's, a found truck's.
+		// Known places: a board card's, a found truck's.
 		for (const FDIRadioJob& J : State->Jobs())
 		{
 			if (!J.bPlaceKnown) continue;
@@ -240,6 +278,48 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		}
 	}
 
+	// The ruler: its points, each leg's length and bearing, and on to the pointer while measuring.
+	if (!Ruler.Points.empty())
+	{
+		// Strong enough to read over any ground: a dark brown line with a pale edge, and every figure in
+		// bold on a paper label edged in ink.
+		const FLinearColor RulerInk(0.45f, 0.13f, 0.02f, 1.f), RulerEdge(0.98f, 0.96f, 0.88f, 0.9f);
+		auto Label = [&](const FString& S, const FVector2D& At, int32 Sz) {
+			const FSlateFontInfo F = Font(Sz, true);
+			const FVector2D Tx = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(S, F);
+			const FVector2f Pad(5.f, 2.f), Box = FVector2f(float(Tx.X), float(Tx.Y)) + Pad * 2.f;
+			const FVector2f TopLeft = FVector2f(At) - Pad;
+			FSlateDrawElement::MakeBox(Out, LayerId + 1, G.ToPaintGeometry(Box, FSlateLayoutTransform(TopLeft)), FCoreStyle::Get().GetBrush("WhiteBrush"), ESlateDrawEffect::None, RulerEdge);
+			const TArray<FVector2f> Edge = {TopLeft, TopLeft + FVector2f(Box.X, 0.f), TopLeft + Box, TopLeft + FVector2f(0.f, Box.Y), TopLeft};
+			FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Edge, ESlateDrawEffect::None, RulerInk, true, 1.5f);
+			FSlateDrawElement::MakeText(Out, LayerId + 2, G.ToPaintGeometry(FVector2f(float(Tx.X) + 4.f, float(Tx.Y) + 2.f), FSlateLayoutTransform(FVector2f(At))), S, F, ESlateDrawEffect::None, RulerInk);
+		};
+		const std::vector<DeadIronChart::RulerPoint>& Pts = Ruler.Points;
+		TArray<FVector2f> Path;
+		for (const DeadIronChart::RulerPoint& P : Pts) Path.Add(Local(P.X, P.Z));
+		Line(Path, RulerEdge, 5.f);
+		Line(Path, RulerInk, 2.5f);
+		for (const FVector2f& P : Path)
+		{
+			TArray<FVector2f> Dot;
+			for (int32 K = 0; K <= 10; ++K) Dot.Add(P + FVector2f(FMath::Cos(K * PI / 5.f), FMath::Sin(K * PI / 5.f)) * 3.5f);
+			Line(Dot, RulerInk, 2.f);
+		}
+		for (size_t I = 0; I + 1 < Pts.size(); ++I)
+		{
+			const FVector2f M = (Path[int32(I)] + Path[int32(I) + 1]) * 0.5f;
+			const double B = DeadIronChart::BearingTo(Pts[I].X, Pts[I].Z, Pts[I + 1].X, Pts[I + 1].Z);
+			Label(FString::Printf(TEXT("%s, %03d"), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.Leg(I)).c_str()), int32(FMath::RoundToInt(B)) % 360), FVector2D(M.X + 10, M.Y - 10), 11);
+		}
+		// On to the pointer, faint, while measuring.
+		if (bMeasure && bHover)
+		{
+			const FVector2f Q(float(HoverAt.X), float(HoverAt.Y));
+			Line({Path.Last(), Q}, RulerInk * FLinearColor(1, 1, 1, 0.45f), 1.f);
+		}
+		if (Pts.size() >= 2)
+			Label(FString::Printf(TEXT("Total %s"), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.Length()).c_str())), FVector2D(Path.Last().X + 10, Path.Last().Y + 8), 13);
+	}
 	// You: a red arrow the way you face. The rest of the team: red dots.
 	if (const APawn* Me = H->Pawn())
 	{
@@ -259,7 +339,7 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 							Line({Q + FVector2f(-3, 0), Q + FVector2f(3, 0)}, RedInk, 5.f);
 						}
 	}
-	return LayerId + 2;
+	return LayerId + 3;
 }
 
 FReply SDIChartView::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
@@ -279,6 +359,12 @@ FReply SDIChartView::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEve
 
 FReply SDIChartView::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	// Right click while measuring: the ruler's last point off.
+	if (MouseEvent.GetEffectingButton() == EKeys::RightMouseButton && bMeasure)
+	{
+		Ruler.Undo();
+		return FReply::Handled();
+	}
 	if (MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
 	bDown = true;
 	bDragged = false;
@@ -288,8 +374,11 @@ FReply SDIChartView::OnMouseButtonDown(const FGeometry& MyGeometry, const FPoint
 
 FReply SDIChartView::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
-	if (!bDown) return FReply::Unhandled();
 	const FVector2D L = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
+	ViewSize = MyGeometry.GetLocalSize();
+	HoverAt = L;
+	bHover = L.X >= 0 && L.Y >= 0 && L.X <= ViewSize.X && L.Y <= ViewSize.Y;
+	if (!bDown) return FReply::Handled();
 	if ((L - DownAt).Size() > 5.0) bDragged = true;
 	if (bDragged)
 	{
@@ -302,18 +391,65 @@ FReply SDIChartView::OnMouseMove(const FGeometry& MyGeometry, const FPointerEven
 	return FReply::Handled();
 }
 
+void SDIChartView::OnMouseLeave(const FPointerEvent& MouseEvent)
+{
+	SLeafWidget::OnMouseLeave(MouseEvent);
+	if (!bDown) bHover = false;
+}
+
 FReply SDIChartView::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
-	if (!bDown) return FReply::Unhandled();
+	if (!bDown || MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
 	bDown = false;
 	if (!bDragged)
-		if (UDIRadioHands* H = Hands.Get())
-		{
-			double X, Z;
-			ToSim(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()), MyGeometry.GetLocalSize(), X, Z);
+	{
+		double X, Z;
+		ToSim(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()), MyGeometry.GetLocalSize(), X, Z);
+		if (bMeasure)
+			Ruler.Add(X, Z);
+		else if (UDIRadioHands* H = Hands.Get())
 			H->Pencil(float(X), float(Z));
-		}
+	}
 	return FReply::Handled().ReleaseMouseCapture();
+}
+
+const DeadIronChart::Grid* SDIChartView::MapGrid() const
+{
+	const UDIDirectorSubsystem* D = Hands.IsValid() ? UDIDirectorSubsystem::Get(Hands.Get()) : nullptr;
+	return D && D->IsReady() ? &D->MapGrid() : nullptr;
+}
+
+void SDIChartView::RulerFromMe()
+{
+	const UDIRadioHands* H = Hands.Get();
+	if (!H || !H->Pawn()) return;
+	const DeadIronDirector::Point P = UDIDirectorSubsystem::ToSim(H->Pawn()->GetActorLocation());
+	Ruler.Clear();
+	Ruler.Add(P.X, P.Z);
+	bMeasure = true;
+}
+
+FString SDIChartView::ReadoutText() const
+{
+	const DeadIronChart::Grid* Gr = MapGrid();
+	if (!Gr) return FString();
+	FString S;
+	if (bHover)
+	{
+		double X, Z;
+		ToSim(HoverAt, ViewSize, X, Z);
+		S = FString::Printf(TEXT("Pointer  %s"), UTF8_TO_TCHAR(Gr->Ref(X, Z, 8).c_str()));
+		if (bMeasure && !Ruler.Points.empty())
+		{
+			const DeadIronChart::RulerPoint& Last = Ruler.Points.back();
+			S += FString::Printf(TEXT("    to here %s, bearing %03d"), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.LengthTo(X, Z)).c_str()),
+				int32(FMath::RoundToInt(DeadIronChart::BearingTo(Last.X, Last.Z, X, Z))) % 360);
+		}
+	}
+	if (Ruler.Points.size() >= 2)
+		S += FString::Printf(TEXT("%sRuler  %s, %d leg%s"), S.IsEmpty() ? TEXT("") : TEXT("    "), UTF8_TO_TCHAR(DeadIronChart::DistanceWords(Ruler.Length()).c_str()),
+			int32(Ruler.Points.size()) - 1, Ruler.Points.size() == 2 ? TEXT("") : TEXT("s"));
+	return S;
 }
 
 // ---- the panel ----
@@ -323,7 +459,7 @@ void SDIChart::Construct(const FArguments& InArgs)
 	Hands = InArgs._Hands;
 	auto Btn = [this](const FString& Label, TFunction<void()> Do) {
 		return SNew(SButton)
-			.ButtonColorAndOpacity(Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(8.f, 3.f))
 			.OnClicked_Lambda([Do]() {
 				Do();
@@ -344,11 +480,26 @@ void SDIChart::Construct(const FArguments& InArgs)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).WidthOverride(760.f).HeightOverride(760.f)[SAssignNew(View, SDIChartView).Hands(Hands)]]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
+				[SAssignNew(ReadoutText, STextBlock).Font(Font(11, true)).ColorAndOpacity(FLinearColor(1.f, 0.85f, 0.55f))]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f)
+				[SAssignNew(HintText, STextBlock).Font(Font(10)).ColorAndOpacity(Paper)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-					[SNew(STextBlock).Text(FText::FromString(TEXT("Wheel: zoom.  Drag: move the map.  Click: a pencil cross for the team (again to rub it out)."))).Font(Font(10)).ColorAndOpacity(Paper)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 4.f, 0.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&DIBoardPages::ButtonStyle(false))
+						.ContentPadding(FMargin(8.f, 3.f))
+						.OnClicked_Lambda([this]() {
+							if (View) View->SetMeasuring(!View->IsMeasuring());
+							return FReply::Handled();
+						})[SAssignNew(MeasureLabel, STextBlock).Text(FText::FromString(TEXT("Measure"))).Font(Font(11, true)).ColorAndOpacity(Ink)]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Measure from me"), [this]() { if (View) View->RulerFromMe(); })]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Clear ruler"), [this]() { if (View) View->ClearRuler(); })]
+					+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(SSpacer)]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("+"), [this]() { if (View) View->ZoomBy(1.5); })]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("-"), [this]() { if (View) View->ZoomBy(1.0 / 1.5); })]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Where am I"), [this]() {
@@ -371,6 +522,7 @@ void SDIChart::Construct(const FArguments& InArgs)
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("MAP AND CB"))).Font(Font(20, true)).ColorAndOpacity(Paper)]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f)[SAssignNew(CompassText, STextBlock).Font(Font(14, true)).ColorAndOpacity(Paper)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)[SAssignNew(WhereText, STextBlock).Font(Font(12, true)).ColorAndOpacity(Paper)]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f)[SAssignNew(SetText, STextBlock).Font(Font(11)).ColorAndOpacity(Paper).AutoWrapText(true)]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 8.f)[SAssignNew(SaidText, STextBlock).Font(Font(11, true)).ColorAndOpacity(FLinearColor(1.f, 0.85f, 0.55f)).AutoWrapText(true)]
 					+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]]
@@ -391,6 +543,26 @@ void SDIChart::Tick(const FGeometry& AllottedGeometry, const double InCurrentTim
 	{
 		const double B = BearingOf(H->Pawn());
 		CompassText->SetText(FText::FromString(FString::Printf(TEXT("Compass: %03d degrees, facing %s"), int32(FMath::RoundToInt(B)) % 360, UTF8_TO_TCHAR(DeadIronRadio::Compass(B).c_str()))));
+	}
+	if (WhereText)
+	{
+		const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(H);
+		FString W;
+		if (D && D->IsReady() && H->Pawn())
+		{
+			const DeadIronDirector::Point P = UDIDirectorSubsystem::ToSim(H->Pawn()->GetActorLocation());
+			W = FString::Printf(TEXT("You are at %s"), UTF8_TO_TCHAR(D->MapGrid().Ref(P.X, P.Z, 8).c_str()));
+		}
+		WhereText->SetText(FText::FromString(W));
+	}
+	if (View)
+	{
+		if (ReadoutText) ReadoutText->SetText(FText::FromString(View->ReadoutText()));
+		const bool bM = View->IsMeasuring();
+		if (HintText)
+			HintText->SetText(FText::FromString(bM ? TEXT("Measuring.  Click: add a point.  Right click: take the last one off.  Drag: move the map.  Wheel: zoom.") :
+				TEXT("Wheel: zoom.  Drag: move the map.  Click: a pencil cross for the team (again to rub it out).")));
+		if (MeasureLabel) MeasureLabel->SetText(FText::FromString(bM ? TEXT("Stop measuring") : TEXT("Measure")));
 	}
 	if (SaidText) SaidText->SetText(FText::FromString(H->LastSaid()));
 	const ADIRadioState* S = ADIRadioState::Find(H);
@@ -427,7 +599,7 @@ void SDIChart::Rebuild()
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
 			SNew(SButton)
-			.ButtonColorAndOpacity(Paper)
+			.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 			.ContentPadding(FMargin(8.f, 3.f))
 			.OnClicked_Lambda([this]() {
 				OpenPage = NAME_None;
@@ -449,7 +621,7 @@ void SDIChart::Rebuild()
 			Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
 			[
 				SNew(SButton)
-				.ButtonColorAndOpacity(Paper)
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(8.f, 3.f))
 				.OnClicked_Lambda([this, Id]() {
 					OpenPage = Id;
@@ -486,12 +658,12 @@ void SDIChart::Rebuild()
 			[
 				SNew(SButton)
 				.IsEnabled(bOn)
-				.ButtonColorAndOpacity(FLinearColor(0.80f, 0.76f, 0.66f))
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(8.f, 3.f))
 				.OnClicked_Lambda([Do]() {
 					Do();
 					return FReply::Handled();
-				})[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(11, true)).ColorAndOpacity(Ink)]
+				})[SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(11, true)).ColorAndOpacity(bOn ? Ink : FLinearColor(0.45f, 0.44f, 0.42f))]
 			];
 		};
 		if (J.Source == 1)

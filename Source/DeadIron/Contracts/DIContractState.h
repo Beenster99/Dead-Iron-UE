@@ -32,6 +32,8 @@ struct FDIContractView
 	UPROPERTY() float DistMin = 0.f;
 	UPROPERTY() float DistMax = 0.f;
 	UPROPERTY() int32 Pay = 0;
+	// The parts the customer pays for at book price, on the game's level (0: none; Docs/Contracts.md).
+	UPROPERTY() int32 Parts = 0;
 	UPROPERTY() int32 Paid = 0;
 	// Seconds of play on the book's clock (ADIContractState::Now is the same clock).
 	UPROPERTY() double Posted = 0.0;

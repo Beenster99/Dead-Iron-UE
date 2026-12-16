@@ -151,12 +151,15 @@ def build_roof():
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Body sides: the station wagon's side from the A post back: the rear passenger door (fixed to the side, as
-# Dead Iron drew it) with its window, the faceted rear wheel arch with its edge folded in and a bolted flare,
-# the rear quarter, swage line, belt capping, sills as channel, pillars and rails round the windows (the rear
-# quarter in two panes), the gutter, rivet lines at every seam, and the rear lamps on a bolted bracket.
+# Body sides: the station wagon's side from the A post back: the faceted rear wheel arch with its edge folded
+# in and a bolted flare, the rear quarter, swage line, belt capping, sills as channel, pillars and rails round
+# the windows (the rear quarter in two panes), the gutter, rivet lines at every seam, the rear corner panels
+# with the lamps bolted on, and on the left the tank's filler neck. The rear passenger door is a part of its
+# own on hinges (build_rear_door; the person, 15 Dec 2026: "The rear passenger doors should work").
 # ---------------------------------------------------------------------------------------------------------
 AZ0, AZ1, ATOP, AC = -1.865, -0.865, 0.98, 0.06     # the rear arch (Dead Iron's box arch, corners cut)
+TAIL_X = 0.72                                        # the tail door's half width: the tub's corners outside it
+LAMP_X = 0.80                                        # the rear lamps' column on the corners
 FZ0, FZ1 = 0.865, 1.865                              # the front arch (wings)
 
 
@@ -169,28 +172,15 @@ def build_side(P, s):
     # The arch edge folded in (45 mm return) on the body's part of the arch.
     arch_return(P, s, [(AZ0, 0.622), (AZ0, ATOP - AC), (AZ0 + AC, ATOP), (-1.115, ATOP)], sk1, 0.85, "paint")
     P.box((X(0.85), 0.622, -2.616), (X(sk1), 0.625, AZ0), "paint", 0.0)
-    # Rear door (fixed: it is part of the side): skin cut round the arch, rim, hinges on the B post, handle.
-    rd = [(-0.479, 0.632), (AZ1, 0.632), (AZ1, ATOP - AC), (AZ1 - AC, ATOP), (-1.113, ATOP), (-1.113, BELT - 0.002), (-0.479, BELT - 0.002)]
-    P.prism(rd, "x", X(0.899), X(0.903), "paint", 0.0012)
-    arch_return(P, s, [(AZ1, 0.632), (AZ1, ATOP - AC), (AZ1 - AC, ATOP), (-1.113, ATOP)], 0.903, 0.86, "paint")
-    P.box((X(0.86), 0.632, AZ1), (X(0.903), 0.636, -0.479), "paint", 0.0)
-    for y in (0.80, 1.06):
-        P.hull([(X(0.903), y - 0.016, -0.52), (X(0.906), y - 0.011, -0.52), (X(0.906), y + 0.011, -0.52), (X(0.903), y + 0.016, -0.52),
-                (X(0.903), y - 0.016, AZ1 - 0.04 if y > 1.0 else AZ1 + 0.03), (X(0.906), y - 0.011, AZ1 - 0.04 if y > 1.0 else AZ1 + 0.03),
-                (X(0.906), y + 0.011, AZ1 - 0.04 if y > 1.0 else AZ1 + 0.03), (X(0.903), y + 0.016, AZ1 - 0.04 if y > 1.0 else AZ1 + 0.03)], "paint", 0.0)
-    for (y0, y1) in ((0.78, 0.84), (1.06, 1.12)):
-        P.box((X(0.903), y0, -0.53), (X(0.907), y1, -0.478), "raw_steel", 0.001)
-        P.cyl((X(0.909), (y0 + y1) / 2, -0.473), (0, 1, 0), 0.006, y1 - y0, "raw_steel", n=24)
-        for y in (y0 + 0.015, y1 - 0.015):
-            P.bolt((X(0.907), y, -0.51), (s, 0, 0), "raw_steel", s=0.009, h=0.0035, stud=0, washer=False)
-    P.box((X(0.903), 1.115, -1.075), (X(0.906), 1.15, -0.955), "raw_steel", 0.001)
-    P.beam((X(0.912), 1.132, -1.065), (X(0.912), 1.132, -0.985), 0.011, 0.004, "raw_steel", up=(s, 0, 0))
-    for z in (-1.065, -0.985):
-        P.box((X(0.905), 1.127, z - 0.005), (X(0.914), 1.137, z + 0.005), "raw_steel", 0.001)
-    P.cyl((X(0.905), 1.132, -0.94), (s, 0, 0), 0.007, 0.006, "raw_steel", n=24)
+    # The rear door's opening: its frame (the B post's face and the sill's flange it shuts on) and, behind the
+    # arch, only down to the arch's top: nothing stands across the arch (the person, 15 Dec 2026: "There is
+    # some framework parts in the rear wheel arches - please remove these").
+    P.box((X(0.86), 0.632, -0.479), (X(0.899), 0.636, AZ1), "paint", 0.0)
+    P.box((X(0.86), 0.636, -0.479), (X(0.899), BELT - 0.004, -0.475), "paint", 0.0)
+    P.box((X(0.86), ATOP, -1.117), (X(0.899), BELT - 0.004, -1.113), "paint", 0.0)
     # Seams between the doors and the body (Dead Iron's strips): folded edges standing 5 mm proud.
-    for (za, zb) in ((-0.477, -0.465), (-1.126, -1.114)):
-        P.box((X(0.899), 0.632, za), (X(0.906), BELT - 0.004, zb), "paint", 0.001)
+    P.box((X(0.899), 0.632, -0.477), (X(0.906), BELT - 0.004, -0.465), "paint", 0.001)
+    P.box((X(0.899), ATOP, -1.126), (X(0.906), BELT - 0.004, -1.117), "paint", 0.001)
     # A post (front of the front door) to the belt.
     P.box((X(0.88), 0.62, 0.47), (X(0.90), BELT, 0.515), "paint")
     P.rivets((X(0.9003), 0.66, 0.50), (X(0.9003), 1.19, 0.50), 0.065, (s, 0, 0), "paint")
@@ -204,13 +194,14 @@ def build_side(P, s):
         P.hull([(X(x), y + nrm.y * r, z + nrm.z * r) for x in (0.903, 0.933) for (z, y) in ((z0, y0), (z1, y1)) for r in (0.0, 0.03)], "paint", 0.0015)
     for (z, y) in ((AZ0 - 0.045, 0.75), (AZ0 - 0.045, 0.88), (-1.62, ATOP + 0.015), (-1.365, ATOP + 0.015), (-1.11, ATOP + 0.015), (AZ1 + 0.045, 0.75), (AZ1 + 0.045, 0.88)):
         P.bolt((X(0.933), y, z), (s, 0, 0), "raw_steel", s=0.010, h=0.004, stud=0, washer=False)
-    # Swage line (Dead Iron's strip at 0.90-0.92) pressed out along the quarter and rear door.
-    for (z0, z1) in ((-2.59, AZ0 - 0.035), (-1.11, -0.48)):
+    # Swage line (Dead Iron's strip at 0.90-0.92) pressed out along the quarter (the rear door has its own).
+    for (z0, z1) in ((-2.59, AZ0 - 0.035),):
         P.hull([(X(sk1), 0.898, z0), (X(0.905), 0.903, z0), (X(0.905), 0.917, z0), (X(sk1), 0.922, z0),
                 (X(sk1), 0.898, z1), (X(0.905), 0.903, z1), (X(0.905), 0.917, z1), (X(sk1), 0.922, z1)], "paint", 0.0)
-    # Belt capping: a top-hat strip along the waist, riveted.
-    P.box((X(0.85), BELT - 0.008, -2.616), (X(0.896), BELT + 0.002, -0.425), "paint", 0.002)
-    P.rivets((X(0.873), BELT + 0.002, -2.59), (X(0.873), BELT + 0.002, -0.45), 0.09, (0, 1, 0), "paint", r=0.0038)
+    # Belt capping: a top-hat strip along the waist, riveted (the rear door carries its own length).
+    for (z0, z1) in ((-2.616, -1.115), (-0.477, -0.425)):
+        P.box((X(0.85), BELT - 0.008, z0), (X(0.896), BELT + 0.002, z1), "paint", 0.002)
+    P.rivets((X(0.873), BELT + 0.002, -2.59), (X(0.873), BELT + 0.002, -1.14), 0.09, (0, 1, 0), "paint", r=0.0038)
     # Sills: channel section, open side in, bolted, from the A post to the rear.
     for (z0, z1) in ((-2.57, AZ0 - 0.04), (AZ1 + 0.02, 0.765)):
         P.box((X(0.86), 0.55, z0), (X(0.90), 0.554, z1), "paint", 0.001)
@@ -219,38 +210,128 @@ def build_side(P, s):
         for z in [z0 + 0.05 + i * 0.13 for i in range(int((z1 - z0 - 0.08) / 0.13) + 1)]:
             P.bolt((X(0.90), 0.585, z), (s, 0, 0), "paint", s=0.010, h=0.0045, stud=0)
     # Pillars, window rails, top rail and gutter (Dead Iron's at its original height).
-    for (za, zb) in ((-0.51, -0.43), (-1.21, -1.09), (-2.618, -2.52)):
+    for (za, zb) in ((-0.477, -0.43), (-1.21, -1.115), (-2.618, -2.52)):
         P.box((X(0.832), BELT, za), (X(0.848), RAIL_TOP - 0.002, zb), "paint")
     P.box((X(0.83), RAIL_BOT, -2.616), (X(0.85), RAIL_TOP, 0.47), "paint")
     P.box((X(0.85), 1.75, -2.614), (X(0.862), 1.754, 0.30), "paint", 0.0008)
     P.box((X(0.862), 1.75, -2.614), (X(0.875), 1.753, 0.30), "paint", 0.0008)
     P.box((X(0.871), 1.753, -2.614), (X(0.875), 1.766, 0.30), "paint", 0.0008)
     P.box((X(0.85), 1.754, -2.614), (X(0.854), 1.77, 0.30), "paint", 0.0008)
-    # Window channels and the glass: the rear door's pane and the quarter's two panes (a divider over the arch).
-    for (za, zb) in ((-1.09, -0.51), (-2.52, -1.21)):
+    # Window channels and the glass: the quarter's two panes (a divider over the arch; the rear door has its own).
+    for (za, zb) in ((-2.52, -1.21),):
         P.box((X(0.834), BELT, za), (X(0.846), BELT + 0.012, zb), "raw_steel", 0.0008)
         P.box((X(0.834), RAIL_BOT - 0.012, za), (X(0.846), RAIL_BOT, zb), "raw_steel", 0.0008)
     P.box((X(0.833), BELT + 0.012, -1.885), (X(0.847), RAIL_BOT - 0.012, -1.845), "paint")
-    for (za, zb) in ((-1.08, -0.52), (-2.51, -1.885), (-1.845, -1.22)):
+    for (za, zb) in ((-2.51, -1.885), (-1.845, -1.22)):
         P.box((X(0.836), BELT + 0.012, za), (X(0.840), RAIL_BOT - 0.012, zb), "glass", 0.0005)
     P.box((X(0.840), 1.44, -1.55), (X(0.846), 1.47, -1.53), "raw_steel", 0.001)   # the sliding pane's catch
     # Rivet lines: pillar seams and corners, the top rail.
-    for z in (-2.60, -2.53, -1.20, -1.10):
+    for z in (-2.60, -2.53, -1.20, -0.445):
         P.rivets((X(0.8483), 1.25, z), (X(0.8483), 1.68, z), 0.075, (s, 0, 0), "paint", r=0.0038)
     P.rivets((X(0.8503), 1.728, -2.59), (X(0.8503), 1.728, 0.45), 0.09, (s, 0, 0), "paint", r=0.0038)
     for z in (-2.605, -1.91):
         P.rivets((X(sk1 + 0.0003), 0.65, z), (X(sk1 + 0.0003), 1.19, z), 0.065, (s, 0, 0), "paint")
-    # Rear corner: a lamp bracket plate bolted to the tub's rear edge, the three round lamps on it.
-    P.box((X(0.70), 0.70, -2.626), (X(0.86), 1.135, -2.618), "paint", 0.0012)
-    P.box((X(0.852), 0.70, -2.618), (X(0.86), 1.135, -2.612), "paint", 0.0008)
+    # Rear corner: the tub's corner panel folded in from the side to the tail door's opening (the tail door is
+    # narrower than the tub, between the corners), and the lamp bracket plate bolted flat on it with the three
+    # round lamps (the person, 15 Dec 2026: "The rear tail lights should be attached to the body work
+    # properly - they seem to hang in the air at the moment").
+    P.box((X(TAIL_X), 0.622, -2.62), (X(0.899), BELT - 0.002, -2.616), "paint", 0.0012)
+    P.box((X(TAIL_X), 0.622, -2.616), (X(TAIL_X + 0.004), BELT - 0.002, -2.58), "paint", 0.0008)    # its edge folded in
+    P.rivets((X(0.888), 0.65, -2.6203), (X(0.888), 1.19, -2.6203), 0.065, (0, 0, -1), "paint", r=0.0038)
+    P.box((X(LAMP_X - 0.075), 0.70, -2.628), (X(LAMP_X + 0.075), 1.135, -2.62), "paint", 0.0012)
     for y in (0.715, 1.12):
-        for x in (0.72, 0.84):
-            P.bolt((X(x), y, -2.626), (0, 0, -1), "paint", s=0.009, h=0.004, stud=0, washer=False)
+        for x in (LAMP_X - 0.058, LAMP_X + 0.058):
+            P.bolt((X(x), y, -2.628), (0, 0, -1), "paint", s=0.009, h=0.004, stud=0, washer=False)
     for (y, tg, r) in ((0.78, "lamp_red", 0.042), (0.97, "lamp_amber", 0.042), (1.07, "lamp_red", 0.034)):
-        P.cyl((X(0.78), y, -2.628), (0, 0, -1), r + 0.004, 0.004, "raw_steel", n=48, bevel=0.0008)
-        P.cyl((X(0.78), y, -2.632), (0, 0, -1), r, 0.004, tg, n=48, bevel=0.0012)
+        P.cyl((X(LAMP_X), y, -2.630), (0, 0, -1), r + 0.004, 0.004, "raw_steel", n=48, bevel=0.0008)
+        P.cyl((X(LAMP_X), y, -2.634), (0, 0, -1), r, 0.004, tg, n=48, bevel=0.0012)
         for k in range(4):
-            P.box((X(0.78) - r * 0.7, y - r * 0.55 + k * r * 0.36, -2.6345), (X(0.78) + r * 0.7, y - r * 0.5 + k * r * 0.36, -2.634), tg, 0.0)
+            P.box((X(LAMP_X) - r * 0.7, y - r * 0.55 + k * r * 0.36, -2.6365), (X(LAMP_X) + r * 0.7, y - r * 0.5 + k * r * 0.36, -2.636), tg, 0.0)
+    if s > 0:
+        filler_neck(P)
+
+
+# The tank's filler on the left, behind the arch: a neck stood 9 cm off the side on a feed pipe through the skin,
+# so the cap (drawn by the game at Data/Fix/works.json "filler") sits on it clear of the body (the person,
+# 15 Dec 2026: "The petrol cap should come away from the vehicle slightly rather than clip across the body").
+FILLER = Vector((0.99, 1.06, -1.85))       # (works.json "filler", in this frame)
+
+
+def filler_neck(P):
+    c = FILLER
+    top = c.y - 0.003
+    P.tube(Vector((c.x, (top + 0.995) / 2, c.z)), (0, 1, 0), 0.040, 0.031, top - 0.995, "raw_steel", n=40)
+    P.cyl(Vector((c.x, top - 0.006, c.z)), (0, 1, 0), 0.043, 0.006, "raw_steel", n=40, bevel=0.001)     # the mouth's lip
+    P.cyl(Vector((c.x, 1.0, c.z)), (0, 1, 0), 0.031, 0.006, "black_metal", n=40, bevel=0.0)              # deep in the bore
+    P.cyl(Vector((c.x, 0.992, c.z)), (0, 1, 0), 0.040, 0.016, "raw_steel", n=40, bevel=0.002)            # the elbow's foot
+    P.cyl(Vector(((0.899 + c.x) / 2, 1.0, c.z)), (1, 0, 0), 0.026, c.x - 0.899, "raw_steel", n=32)    # the feed through the skin
+    P.box((0.899, 0.955, c.z - 0.05), (0.903, 1.045, c.z + 0.05), "raw_steel", 0.001)               # its flange on the skin
+    for (y, z) in ((0.967, c.z - 0.038), (0.967, c.z + 0.038), (1.033, c.z - 0.038), (1.033, c.z + 0.038)):
+        P.bolt((0.903, y, z), (1, 0, 0), "raw_steel", s=0.009, h=0.0035, stud=0, washer=False)
+    P.beam((0.903, 0.962, c.z), (c.x - 0.02, 0.984, c.z), 0.03, 0.004, "raw_steel", up=(0, 0, 1))      # a stay under it
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Rear doors (the person, 15 Dec 2026: "The rear passenger doors should work and I should be able to sit in the
+# back seats"): Dead Iron drew the rear door as part of the side; it is a part of its own now (doorRL, doorRR),
+# hung on two hinges on the B post and swinging out as the front doors do. Its skin cut round the arch with
+# the edge folded in, rim and inner panel with a canvas trim card, two pressed ribs, the swage line, the belt
+# capping, its window frame with the glass, its seals, and the pull handle with its lock.
+# ---------------------------------------------------------------------------------------------------------
+RD_Z0, RD_Z1 = -1.111, -0.481        # the rear door's back and front edges
+
+
+def build_rear_door(P, s):
+    X = X_(s)
+    z0, z1 = RD_Z0, RD_Z1
+    rd = [(z1, 0.632), (AZ1, 0.632), (AZ1, ATOP - AC), (AZ1 - AC, ATOP), (z0, ATOP), (z0, BELT - 0.002), (z1, BELT - 0.002)]
+    P.prism(rd, "x", X(0.899), X(0.903), "paint", 0.0012)
+    arch_return(P, s, [(AZ1, 0.632), (AZ1, ATOP - AC), (AZ1 - AC, ATOP), (z0, ATOP)], 0.903, 0.875, "paint")
+    # Rim (folded box round the edges, open over the arch) and the inner panel.
+    P.box((X(0.875), 0.632, AZ1), (X(0.899), 0.636, z1), "paint", 0.001)
+    P.box((X(0.875), BELT - 0.004, z0), (X(0.899), BELT, z1), "paint", 0.001)
+    P.box((X(0.875), 0.636, z1 - 0.004), (X(0.899), BELT - 0.004, z1), "paint", 0.001)
+    P.box((X(0.875), ATOP, z0), (X(0.899), BELT - 0.004, z0 + 0.004), "paint", 0.001)
+    P.prism([(z1 - 0.004, 0.636), (AZ1 + 0.004, 0.636), (AZ1 + 0.004, ATOP - AC), (AZ1 - AC + 0.004, ATOP + 0.004), (z0 + 0.004, ATOP + 0.004),
+             (z0 + 0.004, BELT - 0.004), (z1 - 0.004, BELT - 0.004)], "x", X(0.875), X(0.879), "paint", 0.001)
+    P.box((X(0.866), 1.02, z0 + 0.03), (X(0.875), 1.17, z1 - 0.03), "canvas", 0.002)
+    P.box((X(0.866), 0.68, AZ1 + 0.03), (X(0.875), 1.02, z1 - 0.03), "canvas", 0.002)
+    # Pressed ribs, the swage line, the belt capping.
+    for y in (0.80, 1.06):
+        za = AZ1 + 0.03 if y < ATOP else z0 + 0.04
+        P.hull([(X(0.903), y - 0.016, z1 - 0.04), (X(0.906), y - 0.011, z1 - 0.04), (X(0.906), y + 0.011, z1 - 0.04), (X(0.903), y + 0.016, z1 - 0.04),
+                (X(0.903), y - 0.016, za), (X(0.906), y - 0.011, za), (X(0.906), y + 0.011, za), (X(0.903), y + 0.016, za)], "paint", 0.0)
+    P.hull([(X(0.899), 0.898, AZ1 + 0.035), (X(0.905), 0.903, AZ1 + 0.035), (X(0.905), 0.917, AZ1 + 0.035), (X(0.899), 0.922, AZ1 + 0.035),
+            (X(0.899), 0.898, z1 - 0.004), (X(0.905), 0.903, z1 - 0.004), (X(0.905), 0.917, z1 - 0.004), (X(0.899), 0.922, z1 - 0.004)], "paint", 0.0)
+    P.box((X(0.85), BELT - 0.008, z0), (X(0.896), BELT + 0.002, z1), "paint", 0.002)
+    P.rivets((X(0.873), BELT + 0.002, z0 + 0.02), (X(0.873), BELT + 0.002, z1 - 0.02), 0.09, (0, 1, 0), "paint", r=0.0038)
+    # Window frame: front and back posts, the top rail (under the side's rail), channels, the glass.
+    gt = RAIL_BOT - 0.004
+    P.box((X(0.832), BELT, z1 - 0.03), (X(0.848), gt, z1), "paint")
+    P.box((X(0.832), BELT, z0), (X(0.848), gt, z0 + 0.022), "paint")
+    P.box((X(0.830), gt - 0.026, z0), (X(0.850), gt, z1), "paint")
+    for (zz0, zz1) in ((z0 + 0.022, z0 + 0.03), (z1 - 0.038, z1 - 0.03)):
+        P.box((X(0.834), BELT, zz0), (X(0.846), gt - 0.026, zz1), "raw_steel", 0.0008)
+    P.box((X(0.834), BELT, z0 + 0.022), (X(0.846), BELT + 0.012, z1 - 0.03), "raw_steel", 0.0008)
+    P.box((X(0.836), BELT + 0.012, z0 + 0.03), (X(0.840), gt - 0.026, z1 - 0.038), "glass", 0.0005)
+    P.rivets((X(0.8483), 1.25, z0 + 0.011), (X(0.8483), 1.64, z0 + 0.011), 0.075, (s, 0, 0), "paint", r=0.0038)
+    # Hinges on the B post: a leaf on the door, the knuckle on the pin (its line is the door's pivot), bolts.
+    for (y0, y1) in ((0.78, 0.84), (1.06, 1.12)):
+        P.box((X(0.903), y0, -0.53), (X(0.907), y1, -0.478), "raw_steel", 0.001)
+        P.cyl((X(0.909), (y0 + y1) / 2, -0.473), (0, 1, 0), 0.006, y1 - y0, "raw_steel", n=24)
+        P.cyl((X(0.909), (y0 + y1) / 2, -0.473), (0, 1, 0), 0.003, y1 - y0 + 0.01, "raw_steel", n=8)
+    for b in T.bolts(P.id):
+        P.bolt((X(0.907), b.y, b.z), (s, 0, 0), "raw_steel", s=0.009, h=0.0035, stud=0, washer=False)
+    # Outside pull and lock, inside pull bar.
+    pull_handle(P, 0.903, s, 1.132, -1.065, -0.985, s)
+    P.box((X(0.852), 1.091, -1.06), (X(0.858), 1.109, -0.90), "paint_frame", 0.002)
+    for z in (-1.04, -0.92):
+        P.box((X(0.858), 1.093, z - 0.008), (X(0.866), 1.107, z + 0.008), "paint_frame", 0.001)
+    # Seals: round the pane, and round the door's inner rim (the shut line on the body's flanges).
+    seal(P, [(X(0.838), BELT + 0.012, z0 + 0.03), (X(0.838), BELT + 0.012, z1 - 0.038), (X(0.838), gt - 0.026, z1 - 0.038), (X(0.838), gt - 0.026, z0 + 0.03)], (s, 0, 0))
+    P.box((X(0.871), 0.64, z1 - 0.006), (X(0.875), BELT - 0.01, z1 - 0.002), "rubber", 0.0)
+    P.box((X(0.871), ATOP + 0.01, z0 + 0.002), (X(0.875), BELT - 0.01, z0 + 0.006), "rubber", 0.0)
+    P.rivets((X(0.9033), 0.65, z1 - 0.012), (X(0.9033), 1.20, z1 - 0.012), 0.07, (s, 0, 0), "paint", r=0.0038)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -319,7 +400,7 @@ def build_door(P, s):
 def build_tailgate():
     P = T.part("tailgate")
     zo, zi = -2.62, -2.60
-    xw = 0.892
+    xw = TAIL_X - 0.002     # between the tub's corner panels, which carry the rear lamps (15 Dec 2026)
     P.box((-xw, 0.622, zo), (xw, 1.214, zo + 0.003), "paint", 0.0012)
     P.box((-xw, 0.622, zi - 0.003), (xw, 1.214, zi), "paint", 0.001)
     P.box((-xw, 0.622, zo), (xw, 0.626, zi), "paint", 0.001)
@@ -327,20 +408,20 @@ def build_tailgate():
         P.box((x, 0.622, zo), (x + 0.004, 1.214, zi), "paint", 0.001)
     P.box((-xw, 1.198, zo), (xw, 1.218, zi), "paint", 0.0015)     # top capping (folded box)
     for s in (1, -1):
-        P.hull([(s * 0.05, 0.68, zo), (s * 0.84, 0.68, zo), (s * 0.05, 1.15, zo), (s * 0.84, 1.15, zo),
-                (s * 0.06, 0.69, zo - 0.004), (s * 0.83, 0.69, zo - 0.004), (s * 0.06, 1.14, zo - 0.004), (s * 0.83, 1.14, zo - 0.004)], "paint", 0.0)
+        P.hull([(s * 0.05, 0.68, zo), (s * (xw - 0.05), 0.68, zo), (s * 0.05, 1.15, zo), (s * (xw - 0.05), 1.15, zo),
+                (s * 0.06, 0.69, zo - 0.004), (s * (xw - 0.06), 0.69, zo - 0.004), (s * 0.06, 1.14, zo - 0.004), (s * (xw - 0.06), 1.14, zo - 0.004)], "paint", 0.0)
     P.box((-0.012, 0.65, zo - 0.004), (0.012, 1.19, zo), "paint", 0.001)
-    P.rivets((-0.87, 0.64, zo - 0.0003), (0.87, 0.64, zo - 0.0003), 0.08, (0, 0, -1), "paint", r=0.0038)
-    P.rivets((-0.87, 1.18, zo - 0.0003), (0.87, 1.18, zo - 0.0003), 0.08, (0, 0, -1), "paint", r=0.0038)
+    P.rivets((-xw + 0.02, 0.64, zo - 0.0003), (xw - 0.02, 0.64, zo - 0.0003), 0.08, (0, 0, -1), "paint", r=0.0038)
+    P.rivets((-xw + 0.02, 1.18, zo - 0.0003), (xw - 0.02, 1.18, zo - 0.0003), 0.08, (0, 0, -1), "paint", r=0.0038)
     # Grab bar (Dead Iron's) on two feet.
     P.box((-0.40, 1.012, -2.628), (0.40, 1.028, -2.624), "raw_steel", 0.0015)
     for x in (-0.40, 0.40):
         P.box((x - 0.015, 1.005, -2.628), (x + 0.015, 1.035, zo), "raw_steel", 0.001)
         P.bolt((x, 1.02, -2.628), (0, 0, -1), "raw_steel", s=0.009, h=0.0035, stud=0, washer=False)
     # Strap hinges at the foot, and the bolts.
-    for x in (-0.70, 0.70):
-        P.box((x - 0.03, 0.64, zo - 0.005), (x + 0.03, 0.80, zo), "raw_steel", 0.0012)
-        P.cyl((x, 0.632, zo - 0.004), (1, 0, 0), 0.008, 0.07, "raw_steel", n=24)
+    for sx in (-1, 1):      # (the straps inside the door's edge, on the bolts at 0.70)
+        P.box((sx * 0.66, 0.64, zo - 0.005), (sx * 0.712, 0.80, zo), "raw_steel", 0.0012)
+        P.cyl((sx * 0.686, 0.632, zo - 0.004), (1, 0, 0), 0.008, 0.05, "raw_steel", n=24)
     for b in T.bolts("tailgate"):
         P.bolt((b.x, b.y + 0.04, zo - 0.005), (0, 0, -1), "raw_steel", s=0.011, h=0.0045, stud=0, washer=True)
         P.bolt((b.x, b.y + 0.12, zo - 0.005), (0, 0, -1), "raw_steel", s=0.011, h=0.0045, stud=0, washer=True)
@@ -569,15 +650,49 @@ def build_screen_frame():
                 P.beam(on_scr(a[0], a[1], off), on_scr(b[0], b[1], off), 0.008, 0.004, "paint_frame", up=SCR_N)
             for x in (xa + 0.004 * s, xb - 0.004 * s):
                 P.beam(on_scr(x, 1.27, off), on_scr(x, 1.655, off), 0.008, 0.004, "paint_frame", up=SCR_N)
-        # Wiper parked along the foot (Dead Iron's): spindle boss, arm, blade.
-        xs = 0.14 if s > 0 else -0.05
+        # Wiper parked along the foot, its own side of the post: spindle boss, arm, blade.
+        xs = 0.14 * s
         P.cyl(on_scr(xs, 1.262, 0.018), SCR_N, 0.012, 0.02, "paint_frame", n=12)
-        P.beam(on_scr(xs, 1.29, 0.03), on_scr(xs + 0.36, 1.29, 0.03), 0.010, 0.005, "paint_frame", up=SCR_N)
-        P.beam(on_scr(xs + 0.02, 1.30, 0.022), on_scr(xs + 0.36, 1.30, 0.022), 0.014, 0.008, "paint_frame", up=SCR_N)
+        P.beam(on_scr(xs, 1.29, 0.03), on_scr(xs + 0.36 * s, 1.29, 0.03), 0.010, 0.005, "paint_frame", up=SCR_N)
+        P.beam(on_scr(xs + 0.02 * s, 1.30, 0.022), on_scr(xs + 0.36 * s, 1.30, 0.022), 0.014, 0.008, "paint_frame", up=SCR_N)
         P.beam(on_scr(xs, 1.262, 0.026), on_scr(xs, 1.29, 0.03), 0.010, 0.005, "paint_frame", up=SCR_N)
     for s in (1, -1):
         P.rivets(on_scr(s * 0.814, 1.30, 0.015), on_scr(s * 0.814, 1.65, 0.015), 0.06, SCR_N, "paint", r=0.0035)
+        quarter_light(P, s)
     return [P]
+
+
+def quarter_light(P, s):
+    """The fixed quarter light filling the triangle between the screen's side post and the door's window frame (the
+    person, 15 Dec 2026: "the Side windows need to be completed with a triangle - there is currently a gap there"):
+    a folded steel frame in the door glass's plane, its back edge just ahead of the door's front post, its front
+    edge along the screen post, its foot on the belt and the scuttle; the glass in a rubber seal."""
+    X = X_(s)
+    zb = 0.405                                       # its back edge (the door's frame post ends at 0.402)
+    def post(y):                                     # the screen post's back face, in z, at height y
+        return scr(y) - 0.016
+    y_top = 1.27 + (0.652 - 0.016 - zb) / 0.754      # where the post meets the back edge
+    y_sc = 1.283                                     # just over the scuttle's top
+    outline = [(zb, BELT + 0.012), (0.512, BELT + 0.012), (0.512, y_sc), (post(y_sc), y_sc), (zb, y_top)]
+    xa, xb = 0.833, 0.851
+    w = 0.016                                        # the frame's face
+    # The frame: a strip along each edge, the glass inside it.
+    for (z0, y0), (z1, y1) in zip(outline, outline[1:] + outline[:1]):
+        a, b = Vector((0, y0, z0)), Vector((0, y1, z1))
+        d = (b - a).normalized()
+        P.beam((X((xa + xb) / 2), a.y - d.y * 0.004, a.z - d.z * 0.004), (X((xa + xb) / 2), b.y + d.y * 0.004, b.z + d.z * 0.004),
+               xb - xa, w, "paint", up=(0, -d.z, d.y), bevel=0.001)
+    # The glass: the outline drawn in by the frame's face (to the middle of each strip and a little under it).
+    cy = sum(y for _, y in outline) / len(outline)
+    cz = sum(z for z, _ in outline) / len(outline)
+    gl = []
+    for (z, y) in outline:
+        v = Vector((0, cy - y, cz - z))
+        k = min(0.5, 0.012 / max(v.length, 1e-6))
+        gl.append((z + (cz - z) * k, y + (cy - y) * k))
+    P.prism(gl, "x", X(0.840), X(0.844), "glass", 0.0)
+    for (z, y) in outline[:3]:
+        P.bolt((X(xb), y + (0.012 if y < 1.25 else -0.012), z + (0.012 if z < 0.45 else -0.012)), (s, 0, 0), "paint", s=0.008, h=0.003, stud=0, washer=False)
 
 
 def build_screen():
@@ -620,26 +735,39 @@ def build_bumper():
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Wing mirrors: rectangular heads (the person, 2 Dec: rugged and industrial): a pressed steel back, the glass
-# in a steel rim facing back, a flat-bar stalk from a foot plate bolted to the wing top (bolts as vehicle.json).
+# Door mirrors: rectangular heads (the person, 2 Dec: rugged and industrial) on the scuttle's side by the door's
+# window sill, beside the driver and the passenger (the person, 15 Dec 2026: "The wing mirrors need to be fitted
+# to the sill next to the driver and passenger"; they stood out on the wings). A pressed steel back, the glass
+# in a steel rim facing back, a cranked flat-bar arm from a foot plate bolted to the scuttle's side.
 # ---------------------------------------------------------------------------------------------------------
+MIRROR_C = (1.0, 1.33, 0.60)          # the head's middle (left; the pivot)
+MIRROR_HW, MIRROR_HH = 0.058, 0.058
+MIRROR_BACK = 0.60                    # its back skin's z; the glass faces -z
+
+
 def build_mirror(P, s):
     X = X_(s)
-    hc = Vector((X(0.90), 1.38, 1.14))
-    hw, hh = 0.058, 0.058
-    P.hull([Vector((hc.x + sx * hw, hc.y + sy * hh, z)) for sx in (-1, 1) for sy in (-1, 1) for z in (1.128, 1.148)]
-           + [Vector((hc.x + sx * (hw - 0.012), hc.y + sy * (hh - 0.012), 1.156)) for sx in (-1, 1) for sy in (-1, 1)], "paint_frame", 0.002)
+    hc = Vector((X(MIRROR_C[0]), MIRROR_C[1], MIRROR_C[2]))
+    hw, hh = MIRROR_HW, MIRROR_HH
+    zf = hc.z - 0.012                 # the rim's face (back of the head is hc.z + 0.008)
+    P.hull([Vector((hc.x + sx * hw, hc.y + sy * hh, z)) for sx in (-1, 1) for sy in (-1, 1) for z in (zf + 0.004, hc.z + 0.008)]
+           + [Vector((hc.x + sx * (hw - 0.012), hc.y + sy * (hh - 0.012), hc.z + 0.016)) for sx in (-1, 1) for sy in (-1, 1)], "paint_frame", 0.002)
     for (a, b) in (((-hw, -hh), (hw, -hh + 0.006)), ((-hw, hh - 0.006), (hw, hh)), ((-hw, -hh), (-hw + 0.006, hh)), ((hw - 0.006, -hh), (hw, hh))):
-        P.box((hc.x + a[0], hc.y + a[1], 1.124), (hc.x + b[0], hc.y + b[1], 1.128), "raw_steel", 0.0005)
-    P.box((hc.x - hw + 0.006, hc.y - hh + 0.006, 1.1255), (hc.x + hw - 0.006, hc.y + hh - 0.006, 1.128), "raw_steel", 0.0)
+        P.box((hc.x + a[0], hc.y + a[1], zf), (hc.x + b[0], hc.y + b[1], zf + 0.004), "raw_steel", 0.0005)
+    P.box((hc.x - hw + 0.006, hc.y - hh + 0.006, zf + 0.0015), (hc.x + hw - 0.006, hc.y + hh - 0.006, zf + 0.004), "raw_steel", 0.0)
+    # The foot plate on the scuttle's side, its two bolts (vehicle.json), the arm out and up to the head's pivot boss.
     bolts = T.bolts(P.id)
-    P.box((X(0.884) if s > 0 else X(0.916), 1.12, 1.112), (X(0.916) if s > 0 else X(0.884), 1.126, 1.172), "black_metal", 0.0012)
+    P.box((X(0.880), 1.145, 0.565), (X(0.886), 1.235, 0.635), "black_metal", 0.0012)
     for b in bolts:
-        P.bolt((b.x, 1.126, b.z), (0, 1, 0), "black_metal", s=0.009, h=0.0035, stud=0, washer=False)
-    P.box((X(0.893) if s > 0 else X(0.907), 1.126, 1.135), (X(0.907) if s > 0 else X(0.893), 1.33, 1.149), "paint_frame", 0.0015)
-    P.box((X(0.888) if s > 0 else X(0.912), 1.126, 1.130), (X(0.912) if s > 0 else X(0.888), 1.15, 1.154), "paint_frame", 0.0015)
-    P.cyl((X(0.90), 1.334, 1.142), (0, 0, 1), 0.01, 0.018, "paint_frame", n=12)
-    P.bolt((X(0.90), 1.334, 1.151), (0, 0, 1), "raw_steel", s=0.008, h=0.003, stud=0, washer=False)
+        P.bolt((X(0.886), b.y, b.z), (s, 0, 0), "black_metal", s=0.009, h=0.0035, stud=0, washer=False)
+    root = Vector((X(0.886), 1.19, 0.60))
+    knee = Vector((X(0.93), 1.21, 0.60))
+    top = Vector((hc.x, hc.y - hh - 0.02, hc.z + 0.004))
+    for (a, b) in ((root, knee), (knee, top)):
+        P.beam(a, b, 0.028, 0.008, "paint_frame", up=(0, 0, 1), bevel=0.0015)
+    P.beam(top, Vector((hc.x, hc.y - hh + 0.004, hc.z + 0.004)), 0.018, 0.008, "paint_frame", up=(0, 0, 1), bevel=0.0015)
+    P.cyl(Vector((hc.x, hc.y - hh - 0.004, hc.z + 0.004)), (0, 1, 0), 0.011, 0.016, "paint_frame", n=16)
+    P.bolt(Vector((hc.x, hc.y - hh - 0.012, hc.z + 0.004)), (0, -1, 0), "raw_steel", s=0.008, h=0.003, stud=0, washer=False)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -800,20 +928,18 @@ def detail_roof(P):
 
 def detail_side(P, s):
     X = X_(s)
-    # Rubber seals round the three panes (outside and in).
-    for (za, zb) in ((-1.08, -0.52), (-2.51, -1.885), (-1.845, -1.22)):
+    # Rubber seals round the quarter's two panes (outside and in).
+    for (za, zb) in ((-2.51, -1.885), (-1.845, -1.22)):
         ya, yb = BELT + 0.012, RAIL_BOT - 0.012
         seal(P, [(X(0.838), ya, za), (X(0.838), ya, zb), (X(0.838), yb, zb), (X(0.838), yb, za)], (s, 0, 0))
     # The rear lamps' rings in chrome.
     for (y, r) in ((0.78, 0.042), (0.97, 0.042), (1.07, 0.034)):
-        P.tube(Vector((X(0.78), y, -2.6335)), (0, 0, 1), r + 0.006, r - 0.002, 0.004, "chrome", n=48)
+        P.tube(Vector((X(LAMP_X), y, -2.6355)), (0, 0, 1), r + 0.006, r - 0.002, 0.004, "chrome", n=48)
         for t in (0.8, 3.94):
-            screw(P, (X(0.78) + (r + 0.003) * math.cos(t), y + (r + 0.003) * math.sin(t), -2.6355), (0, 0, -1), r=0.0022)
-    # Rear door's handle: chrome escutcheon, pull, lock.
-    pull_handle(P, 0.903, s, 1.132, -1.065, -0.985, s)
-    # A rubber seal round the rear door's edges (the shut line).
-    for (za, zb) in ((-0.481, -0.478), (-1.117, -1.114)):
-        P.box((X(0.899), 0.64, za), (X(0.904), BELT - 0.01, zb), "rubber", 0.0)
+            screw(P, (X(LAMP_X) + (r + 0.003) * math.cos(t), y + (r + 0.003) * math.sin(t), -2.6375), (0, 0, -1), r=0.0022)
+    # A rubber seal round the rear door's opening (the shut line), behind the arch only above it.
+    P.box((X(0.896), 0.64, -0.481), (X(0.899), BELT - 0.01, -0.478), "rubber", 0.0)
+    P.box((X(0.896), ATOP, -1.117), (X(0.899), BELT - 0.01, -1.114), "rubber", 0.0)
 
 
 def detail_door(P, s):
@@ -846,7 +972,7 @@ def detail_tail_window(P):
 def detail_tailgate(P):
     # The grab bar and its feet in chrome over the old steel bar; the number plate lamp hood; rubber buffers.
     P.beam((-0.40, 1.02, -2.636), (0.40, 1.02, -2.636), 0.018, 0.010, "chrome", up=(0, 0, -1), bevel=0.003)
-    for x in (-0.78, 0.78):
+    for x in (-0.64, 0.64):
         P.box((x - 0.03, 1.19, -2.626), (x + 0.03, 1.215, -2.62), "rubber", 0.003)
     P.box((-0.08, 1.14, -2.636), (0.08, 1.17, -2.62), "chrome", 0.002)
     P.box((-0.06, 1.143, -2.6365), (0.06, 1.155, -2.6355), "lamp_red", 0.0)
@@ -933,11 +1059,11 @@ def detail_screen_frame(P):
     for (xa, xb) in ((0.02, 0.781), (-0.781, -0.02)):
         seal(P, [on_scr(xa, 1.27), on_scr(xb, 1.27), on_scr(xb, 1.655), on_scr(xa, 1.655)], SCR_N, w=0.012, t=0.006)
     for s in (1, -1):
-        xs = 0.14 if s > 0 else -0.05
+        xs = 0.14 * s
         P.cyl(on_scr(xs, 1.262, 0.03), SCR_N, 0.007, 0.012, "chrome", n=32)
-        P.beam(on_scr(xs + 0.02, 1.30, 0.012), on_scr(xs + 0.36, 1.30, 0.012), 0.006, 0.008, "rubber", up=SCR_N, bevel=0.0012)
+        P.beam(on_scr(xs + 0.02 * s, 1.30, 0.012), on_scr(xs + 0.36 * s, 1.30, 0.012), 0.006, 0.008, "rubber", up=SCR_N, bevel=0.0012)
         for k in range(5):     # the blade's carrier claws
-            xk = xs + 0.04 + k * 0.075
+            xk = xs + (0.04 + k * 0.075) * s
             P.beam(on_scr(xk, 1.30, 0.03), on_scr(xk, 1.30, 0.016), 0.012, 0.004, "paint_frame", up=Vector((0, 1, 0)))
 
 
@@ -948,19 +1074,22 @@ def detail_bumper(P):
         P.box((x - 0.025, 0.50, 2.15), (x + 0.025, 0.63, 2.158), "rubber", 0.003)
         for y in (0.49, 0.64):
             screw(P, (x, y, 2.15), (0, 0, 1), r=0.003)
+    # (Under the bumper and behind its face, not out past it: the person, 15 Dec 2026, "these sort of hooks
+    # (the circular ones) need to not overhang the bumper".)
     for x in (-0.76, 0.76):
-        P.box((x - 0.02, 0.475, 2.10), (x + 0.02, 0.48, 2.17), "raw_steel", 0.0015)
-        P.tube(Vector((x, 0.455, 2.15)), (1, 0, 0), 0.025, 0.013, 0.016, "raw_steel", n=32)
+        P.box((x - 0.02, 0.475, 2.06), (x + 0.02, 0.48, 2.128), "raw_steel", 0.0015)
+        P.tube(Vector((x, 0.455, 2.10)), (1, 0, 0), 0.025, 0.013, 0.016, "raw_steel", n=32)
 
 
 def detail_mirror(P, s):
     X = X_(s)
-    hc = Vector((X(0.90), 1.38, 1.14))
-    hw, hh = 0.058, 0.058
-    # A chrome rim over the steel one, the glass face (raw steel, polished) proud of the back.
+    hc = Vector((X(MIRROR_C[0]), MIRROR_C[1], MIRROR_C[2]))
+    hw, hh = MIRROR_HW, MIRROR_HH
+    zf = hc.z - 0.012
+    # A chrome rim over the steel one.
     for (a, b) in (((-hw - 0.002, -hh - 0.002), (hw + 0.002, -hh + 0.004)), ((-hw - 0.002, hh - 0.004), (hw + 0.002, hh + 0.002)),
                    ((-hw - 0.002, -hh), (-hw + 0.004, hh)), ((hw - 0.004, -hh), (hw + 0.002, hh))):
-        P.box((hc.x + a[0], hc.y + a[1], 1.1215), (hc.x + b[0], hc.y + b[1], 1.1245), "chrome", 0.0008)
+        P.box((hc.x + a[0], hc.y + a[1], zf - 0.0025), (hc.x + b[0], hc.y + b[1], zf + 0.0005), "chrome", 0.0008)
 
 
 def detail_fixed(P):
@@ -1017,6 +1146,9 @@ def add_detail(P):
 # Wheels: truly round (the person, 2 Dec 17:49), the shared kit_running wheel: a turned tyre with chunky lugs
 # and sidewall ribs, a steel disc with hand holes, studs where vehicle.json has the nuts, a brass valve.
 # ---------------------------------------------------------------------------------------------------------
+TYRE_W = 0.25     # Data/Sim/Vehicles/wayfarer.json wheel.width and vehicle.json wheelWidth (was 0.21)
+
+
 def build_wheels():
     out = []
     for i in range(4):
@@ -1028,6 +1160,7 @@ def build_wheels():
         w = b["max"][0] - b["min"][0]
         d = T.parts["drum%d" % i]["bounds"]
         face = max(abs(d["min"][0]), abs(d["max"][0])) - abs(piv[0])      # the brake drum's face, from the wheel's centre
+        w = TYRE_W     # wider tyres (the person, 15 Dec 2026: "The tyres need to be wider"), on the same centre
         kr.build_wheel(P, (piv[0], (b["max"][1] + b["min"][1]) / 2, piv[2]), 1 if piv[0] > 0 else -1, r, w - 0.004, studs=T.bolts(pid),
                        hub_face=face, rim_tag="raw_steel")   # (its rims are bare steel, as Dead Iron had them)
         out.append(P)
@@ -1228,6 +1361,7 @@ def main():
     parts += build_roof()
     parts += T.pair("sideL", "sideR", build_side)
     parts += T.pair("doorL", "doorR", build_door)
+    parts += T.pair("doorRL", "doorRR", build_rear_door)
     parts += build_tailgate()
     parts += build_tail_window()
     parts += T.pair("wingL", "wingR", build_wing)

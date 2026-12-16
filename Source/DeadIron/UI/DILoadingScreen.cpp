@@ -1,5 +1,6 @@
 #include "UI/DILoadingScreen.h"
 #include "UI/Front/DIStyle.h"
+#include "Net/DINetVersion.h"
 
 #include "DeadIron.h"
 #include "Game/DIPlayerController.h"
@@ -39,15 +40,25 @@ namespace DILoadingDetail
 // How long each wait may hold the player at most (seconds): a slow PC still gets in.
 constexpr double PlayerCap = 20.0;    // a joined game's character from the host
 constexpr double WorldCap = 60.0;     // the cells around the player streamed and shown
-constexpr double ShadersCap = 60.0;   // the PSOs compiled
+// The shaders are waited for to the last one (the person, 15 Dec 2026: "this screen disappears when the game
+// and all shaders have completed", so the menus and the first minute never stutter). The long limits below are
+// only there so a count that never reaches nothing can't keep a player out for good: StallCap hands over if
+// the count hasn't come down at all for that long.
+constexpr double ShadersCap = 600.0;  // the PSOs compiled
+constexpr double StallCap = 45.0;     // no PSO finished in this long: stuck, not slow
 constexpr double TexturesCap = 15.0;  // textures up to the mips the view wants
-constexpr double SettleCap = 8.0;     // the frame rate steady (Lumen, distance fields, shadows built)
-constexpr double TotalCap = 150.0;
+// The frame rate steady: Lumen, distance fields, shadows built, AND the game's own start-up work done (0.18.0,
+// 16 Dec: the estate's far recovery jobs spawn their wrecks and cut their rust holes over the first 30-60
+// frames, 1-2 s a frame; the old 8 s limit handed the person a title menu at 4 fps). Waited for, not timed out.
+constexpr double SettleCap = 120.0;
+constexpr double TotalCap = 720.0;
 constexpr double MinShown = 1.0;      // never just a flicker
 constexpr double FadeSeconds = 0.35;
 // Settled: this many frames in a row faster than 50 fps, all else ready for a second.
-constexpr int32 SettleFrames = 30;
+constexpr int32 SettleFrames = 90;    // ~1.5 s of smooth frames in a row
 constexpr float SettleMs = 20.f;
+constexpr int32 MinFrames = 30;       // frames drawn before any wait can pass (the first ones run BeginPlay)
+constexpr double PsosQuietFor = 2.0;  // no PSO waiting for this long (they come back as things spawn)
 
 const FLinearColor Back(0.035f, 0.032f, 0.028f, 1.f);
 const FLinearColor Ink(0.92f, 0.90f, 0.84f);
@@ -68,11 +79,14 @@ FSlateFontInfo Font(int32 Size, bool bBold = false)
 class SDILoadingSplash : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SDILoadingSplash) : _Progress(0.f), _Opacity(1.f) {}
+	SLATE_BEGIN_ARGS(SDILoadingSplash) : _Progress(0.f), _Opacity(1.f), _ShowPercent(true) {}
 		SLATE_ATTRIBUTE(FText, Status)
 		SLATE_ATTRIBUTE(FText, Detail)
 		SLATE_ATTRIBUTE(float, Progress)
 		SLATE_ATTRIBUTE(float, Opacity)
+		// The bar's figure ("42%"); off for the movie player's splash, where how far a blocking load has got
+		// isn't known.
+		SLATE_ARGUMENT(bool, ShowPercent)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& In)
@@ -82,15 +96,25 @@ public:
 		Opacity = In._Opacity;
 		const float Bar = 420.f;
 		TAttribute<float> Op = Opacity;
+		const bool bPercent = In._ShowPercent;
+		// The build, bottom right, as on the title menu: "Version 0.18.0 (build 39)".
+		const FText Version = FText::FromString(DINetVersion::BuildName());
 		ChildSlot
 		[
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 			.BorderBackgroundColor_Lambda([Op]() { FLinearColor C = Back; C.A = Op.Get(); return FSlateColor(C); })
 			.ColorAndOpacity_Lambda([Op]() { return FLinearColor(1.f, 1.f, 1.f, Op.Get()); })
-			.HAlign(HAlign_Center)
-			.VAlign(VAlign_Center)
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Fill)
 			[
+				SNew(SOverlay)
+				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 28.f, 22.f)
+				[
+					SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Dim).Text(Version)
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 4.f)
 				[
@@ -106,6 +130,9 @@ public:
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
 					SNew(SBox).WidthOverride(Bar).HeightOverride(6.f)
 					[
 						SNew(SOverlay)
@@ -122,10 +149,21 @@ public:
 							]
 						]
 					]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f)
+					[
+						SNew(SBox).WidthOverride(56.f)
+						[
+							SNew(STextBlock).Font(Font(16, false)).ColorAndOpacity(Ink)
+							.Visibility(bPercent ? EVisibility::Visible : EVisibility::Collapsed)
+							.Text_Lambda([this]() { return FText::FromString(FString::Printf(TEXT("%d%%"), FMath::FloorToInt(100.f * FMath::Clamp(Progress.Get(), 0.f, 1.f)))); })
+						]
+					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f, 0.f, 0.f)
 				[
 					SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Dim).Text(In._Detail)
+				]
 				]
 			]
 		];
@@ -204,9 +242,10 @@ void UDILoadingScreen::PrepareForLoad()
 	A.MinimumLoadingScreenDisplayTime = 0.f;
 	// (Drawn on the movie player's thread: fixed text, nothing bound to the game.)
 	A.WidgetLoadingScreen = SNew(SDILoadingSplash)
-		.Status(FText::FromString(TEXT("Loading the estate")))
+		.Status(FText::FromString(TEXT("Loading the game files")))
 		.Detail(FText::GetEmpty())
-		.Progress(0.05f);
+		.Progress(0.03f)
+		.ShowPercent(false);
 	GetMoviePlayer()->SetupLoadingScreen(A);
 }
 
@@ -240,6 +279,12 @@ void UDILoadingScreen::Begin(const FText& What)
 	MostPsos = 0;
 	MostTextures = 0;
 	Shown = 0.f;
+	FramesSeen = 0;
+	PsosSeenAt = Now;
+	LastPsos = MAX_uint32;
+	PsosFellAt = Now;
+	// The menus' fonts, plate and card scans and click sounds, read now rather than on the first hover.
+	FDIStyle::Warm();
 	// The bundled PSO cache (if this build has one) compiles flat out while nobody is playing.
 	FShaderPipelineCache::SetBatchMode(FShaderPipelineCache::BatchMode::Fast);
 	Show();
@@ -347,6 +392,16 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 	const uint32 Psos = FShaderPipelineCache::NumPrecompilesRemaining() + uint32(PipelineStateCache::NumActivePrecacheRequests());
 	const int32 Textures = IStreamingManager::Get().GetNumWantingResources();
 	MostPsos = FMath::Max(MostPsos, Psos);
+	if (Psos < LastPsos || Psos == 0) PsosFellAt = Now;
+	LastPsos = Psos;
+	// Stuck, not slow: the count hasn't come down at all for StallCap (some never reach nothing).
+	const bool bPsosStuck = Psos > 0 && Now - PsosFellAt > StallCap;
+	++FramesSeen;
+	if (Psos > 0) PsosSeenAt = Now;
+	// (The counts read nothing before the world's first frames have spawned its things, so nothing passes
+	// before MinFrames, and the shaders only once none has been waiting for PsosQuietFor.)
+	const bool bWarm = FramesSeen >= MinFrames;
+	const bool bPsosDone = bWarm && ((Psos == 0 && Now - PsosSeenAt >= PsosQuietFor) || bPsosStuck);
 	MostTextures = FMath::Max(MostTextures, Textures);
 
 	// The first wait not yet done (one held past its limit counts as done).
@@ -354,8 +409,8 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 	auto Done = [&](EStage S, bool bReady, double Cap) { return bReady || (Stage == S && InStage > Cap) || Stage > S; };
 	EStage Want = EStage::Settle;
 	if (!Done(EStage::Player, bPlayer, PlayerCap)) Want = EStage::Player;
-	else if (!Done(EStage::World, bWorld, WorldCap)) Want = EStage::World;
-	else if (!Done(EStage::Shaders, Psos == 0, ShadersCap)) Want = EStage::Shaders;
+	else if (!Done(EStage::World, bWorld && bWarm, WorldCap)) Want = EStage::World;
+	else if (!Done(EStage::Shaders, bPsosDone, ShadersCap)) Want = EStage::Shaders;
 	else if (!Done(EStage::Textures, Textures == 0, TexturesCap)) Want = EStage::Textures;
 	// (Past a stage it isn't gone back to, so a limit holds; new work shows in the bar's detail.)
 	if (Want > Stage)
@@ -373,8 +428,10 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 	{
 		if (AllReadySince < 0.0) AllReadySince = Now;
 		GoodFrames = Ms < SettleMs ? GoodFrames + 1 : 0;
-		const bool bSettled = GoodFrames >= SettleFrames && Now - AllReadySince >= 1.0 && Psos == 0;
-		if ((bSettled || Now - StageSince > SettleCap || Now - Began > TotalCap) && Now - Began >= MinShown)
+		const bool bSettled = GoodFrames >= SettleFrames && Now - AllReadySince >= 1.0 && bPsosDone;
+		// (The settle limit never hands over with shaders still compiling: they'd stutter the menus.)
+		const bool bShadersDone = bPsosDone;
+		if ((bSettled || (Now - StageSince > SettleCap && bShadersDone) || Now - Began > TotalCap) && Now - Began >= MinShown)
 		{
 			if (!bSettled) { UE_LOG(LogDeadIron, Log, TEXT("Loading: handed over before the frame rate settled (%.1f ms)"), Ms); }
 			Finish();
@@ -393,28 +450,29 @@ bool UDILoadingScreen::Tick(float DeltaTime)
 	switch (Stage)
 	{
 	case EStage::Player:
-		StatusText = FText::FromString(World->GetNetMode() == NM_Client ? TEXT("Joining the game") : TEXT("Getting ready"));
+		StatusText = FText::FromString(World->GetNetMode() == NM_Client ? TEXT("Step 1 of 5: joining the game") : TEXT("Step 1 of 5: getting the player ready"));
 		DetailText = FText::GetEmpty();
 		Frac = float(FMath::Min(1.0, InStage / 4.0));
 		break;
 	case EStage::World:
-		StatusText = FText::FromString(TEXT("Loading the land around you"));
+		StatusText = FText::FromString(TEXT("Step 2 of 5: loading the land around you"));
 		DetailText = FText::GetEmpty();
 		Frac = 1.f - FMath::Exp(-float(InStage) / 4.f);
 		break;
 	case EStage::Shaders:
-		StatusText = FText::FromString(TEXT("Preparing shaders"));
-		DetailText = FText::FromString(FString::Printf(TEXT("%u left"), Psos));
+		StatusText = FText::FromString(TEXT("Step 3 of 5: compiling shaders"));
+		DetailText = FText::FromString(FString::Printf(TEXT("%u of %u left"), Psos, MostPsos));
 		Frac = MostPsos ? 1.f - float(Psos) / float(MostPsos) : 1.f;
 		break;
 	case EStage::Textures:
-		StatusText = FText::FromString(TEXT("Bringing in the textures"));
+		StatusText = FText::FromString(TEXT("Step 4 of 5: loading textures"));
 		DetailText = FText::FromString(FString::Printf(TEXT("%d left"), Textures));
 		Frac = MostTextures ? 1.f - float(Textures) / float(MostTextures) : 1.f;
 		break;
 	default:
-		StatusText = FText::FromString(TEXT("Settling the light"));
-		DetailText = Psos > 0 ? FText::FromString(FString::Printf(TEXT("%u shaders left"), Psos)) : FText::GetEmpty();
+		StatusText = FText::FromString(Psos > 0 ? TEXT("Step 5 of 5: finishing the last shaders") : TEXT("Step 5 of 5: setting out the estate"));
+		DetailText = Psos > 0 ? FText::FromString(FString::Printf(TEXT("%u shaders left"), Psos))
+							  : FText::FromString(FString::Printf(TEXT("waiting for a smooth frame rate (%.0f fps now)"), Ms > 0.f ? 1000.f / Ms : 0.f));
 		Frac = FMath::Min(1.f, float(GoodFrames) / float(SettleFrames));
 		break;
 	}

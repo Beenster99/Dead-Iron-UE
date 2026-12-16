@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "Ground/GroundSurvey.h"
+#include "Map/WornWays.h"
 #include "Vehicle/Ground.h"
 
 namespace DeadIronSim
@@ -173,6 +174,10 @@ public:
 	// The surface each class gives the sim (ESurface), from the json (the builder's table).
 	int ClassSurface[ClassCount] = {0};
 	bool ClassForest[ClassCount] = {false};
+
+	// The ways as years of traffic wore them (Map/WornWays.h): built by Load from features.json; the dig map
+	// reads it (UDIGroundMemorySubsystem::SetWorn), so ruts, trucks and the drawing all see it.
+	FWornWays Worn;
 
 	// Raw grids, row by row from the north-west (z outer). Public for the mesh builders and tests.
 	std::vector<uint16_t> Heights;

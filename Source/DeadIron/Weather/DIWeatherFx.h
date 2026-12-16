@@ -151,7 +151,7 @@ private:
 	TArray<FBit> Bits;
 	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Puffs = nullptr;
 	int32 PuffPool = 0, PuffsDrawn = 0;
-	double SplashDebt = 0.0, DripDebt = 0.0, SprayDebt = 0.0;
+	double SplashDebt = 0.0, DripDebt = 0.0;
 	// The roofs and sills dripping round the camera (from the cover picture, looked for twice a second),
 	// and how wet they still are once the rain stops (they drip on for a few minutes).
 	TArray<DeadIronSim::FCoverGrid::FEdge> Eaves;
@@ -166,6 +166,12 @@ private:
 	// Where the camera is and how it's moving; and how open to the sky it is.
 	FVector Eye = FVector::ZeroVector, EyeVel = FVector::ZeroVector, LastEye = FVector::ZeroVector;
 	bool bHaveEye = false;
+	float PxAngle = 0.0006f;   // one drawn pixel's width at 1 cm
+	// The nearest truck (the drops pinging off her): her body's middle and half size, her own frame.
+	TWeakObjectPtr<class ADITruck> NearTruck;
+	FVector NearMid = FVector::ZeroVector, NearHalf = FVector::ZeroVector;
+	double TruckIn = 0.0;
+	void FindTruck(float Dt);
 	float Open = 1.0f, OpenTarget = 1.0f;
 	double ShelterCheckIn = 0.0;
 

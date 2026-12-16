@@ -63,6 +63,24 @@ const UDICargoSubsystem::FKindFloor& UDICargoSubsystem::Kind(FName K)
 		Out.Roof.Word = UTF8_TO_TCHAR(R->Str("word", "her roof").c_str());
 		Out.bRoof = Out.Roof.X > 0 && Out.Roof.Z1 > Out.Roof.Z0;
 	}
+	// Her locker bays (Gear/DILoadSpace: each a space while its door is open).
+	if (const DeadIronSim::Json* Ls = J.Get("lockers"); Ls && Ls->IsArray())
+		for (const DeadIronSim::Json& B : Ls->A)
+		{
+			const DeadIronSim::Json* X = B.Get("x");
+			const DeadIronSim::Json* Z = B.Get("z");
+			const std::string Door = B.Str("door", "");
+			if (!X || !Z || !X->IsArray() || !Z->IsArray() || Door.empty()) continue;
+			FDILocker K;
+			K.Door = FName(UTF8_TO_TCHAR(Door.c_str()));
+			K.X0 = X->At(0);
+			K.X1 = X->At(1);
+			K.Z0 = Z->At(0);
+			K.Z1 = Z->At(1);
+			K.Y = B.Num("y");
+			K.Word = UTF8_TO_TCHAR(B.Str("word", "the locker").c_str());
+			Out.Lockers.Add(K);
+		}
 	const DeadIronSim::Json* L = J.Get("loadFloor");
 	if (!L || !L->IsObject()) return Out;
 	DeadIronCargo::Floor& F = Out.Floor.F;
@@ -93,6 +111,8 @@ const FDICargoFloor* UDICargoSubsystem::FloorOf(FName K)
 }
 
 FString UDICargoSubsystem::WordOf(FName K) { return Kind(K).Word; }
+
+const TArray<FDILocker>& UDICargoSubsystem::LockersOf(FName K) { return Kind(K).Lockers; }
 
 const FDIRoofLoad* UDICargoSubsystem::RoofOf(FName K)
 {

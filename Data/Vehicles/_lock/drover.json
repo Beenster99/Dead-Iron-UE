@@ -19752,7 +19752,7 @@
     "tier": 2,
     "family": "cab",
     "familyName": "Cab, lights and air",
-    "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns and a tyre pressure kit away from the shed. It takes a little of her engine's power all the while she runs.",
+    "about": "A compressor and its air tank on a base plate at the front of her bed (or her load space) on her right, run off her dynamo. Air for air horns away from the shed. It takes a little of her engine's power all the while she runs.",
     "tags": [
      "black_metal",
      "paint_engine",
@@ -22476,7 +22476,7 @@
     "tier": 4,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Thane, the Colossus and the Drover.",
+    "about": "A push blade on two arms ahead of her, raised and lowered from a switch in her cab. Down, it scrapes the ruts and the mud pushed up beside them level as she drives on, so a churned track is fit for wheels again; it drags hard while it cuts. For the heavy trucks: the Colossus and the Drover.",
     "controls": [
      {
       "id": "blade",
@@ -22622,7 +22622,7 @@
     "tier": 4,
     "family": "role",
     "familyName": "Role kits",
-    "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Thane, the Colossus and the Drover.",
+    "about": "A hinged spade behind her tail, let down from a switch in her cab to dig its teeth in: she becomes the anchor, and holds against a winch's pull that would drag her across the ground without it. For the heavy trucks: the Colossus and the Drover.",
     "controls": [
      {
       "id": "spade",

@@ -35,16 +35,25 @@
  },
  "suspension": {
   "sideways": 0.25,
-  "maxLength": 0.45,
+  "maxLength": 0.5,
+  "hang": 0.45,
   "minLength": 0.1,
   "lift": 0,
   "front": {
-   "stiffness": 320000,
-   "damping": 16500
+   "stiffness": 176000,
+   "damping": 10700,
+    "second": 176000,
+    "secondFrom": 0.09,
+    "antiRoll": 115000,
+    "antiRollDamping": 10700
   },
   "rear": {
-   "stiffness": 255000,
-   "damping": 13000
+   "stiffness": 166000,
+   "damping": 9300,
+    "second": 249000,
+    "secondFrom": 0.07,
+    "antiRoll": 71000,
+    "antiRollDamping": 9300
   },
   "bumpStiffness": 2200000,
   "bumpDamping": 45000
@@ -304,8 +313,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -314,7 +324,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,
@@ -350,6 +360,8 @@
   "brakeOut": 0.25
  },
  "gearbox": {
+  "shiftTime": 1.8,
+  "synchro": false,
   "gears": [
    -9.5,
    0,
@@ -383,6 +395,7 @@
   ]
  },
  "tyre": {
+  "roadPsi": 65,
   "mu": 0.8,
   "slipPeak": 0.12,
   "anglePeak": 0.14,
@@ -721,5 +734,13 @@
   ],
   "mass": 14
  },
-  "loadFloor": {"x": 0.62, "z": [2.5, 4.6], "y": 1.5, "word": "her deck"}
+  "loadFloor": {"x": 0.62, "z": [2.5, 4.6], "y": 1.5, "word": "her deck"},
+  "lockers": [
+   {"door": "lockerDoorL0", "x": [-1.236, -0.735], "z": [1.605, 2.3], "y": 1.531, "word": "the left back locker"},
+   {"door": "lockerDoorL1", "x": [-1.236, -0.735], "z": [0.845, 1.555], "y": 1.531, "word": "the left middle locker"},
+   {"door": "lockerDoorL2", "x": [-1.236, -0.735], "z": [0.1, 0.795], "y": 1.531, "word": "the left front locker"},
+   {"door": "lockerDoorR0", "x": [0.735, 1.236], "z": [1.605, 2.3], "y": 1.531, "word": "the right back locker"},
+   {"door": "lockerDoorR1", "x": [0.735, 1.236], "z": [0.845, 1.555], "y": 1.531, "word": "the right middle locker"},
+   {"door": "lockerDoorR2", "x": [0.735, 1.236], "z": [0.1, 0.795], "y": 1.531, "word": "the right front locker"}
+  ]
 }

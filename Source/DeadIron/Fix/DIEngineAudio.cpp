@@ -1,6 +1,7 @@
 #include "Fix/DIEngineAudio.h"
 #include "Game/DISoundBank.h"
 #include "Game/DISoundReach.h"
+#include "Game/DISettings.h"
 
 #include "Components/AudioComponent.h"
 #include "DeadIron.h"
@@ -8,6 +9,7 @@
 #include "Misc/Paths.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Vehicle/DITruck.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundWave.h"
 
@@ -180,7 +182,19 @@ UAudioComponent* UDIEngineAudio::MakeVoice(USoundBase* Sound, FName Name)
 	A->Priority = 4.f;
 	A->RegisterComponent();
 	A->SetVolumeMultiplier(0.001f);
+	if (bInCab) DISoundReach::SetInCab(A, DeadIronSim::EReach::Engine, true);
 	return A;
+}
+
+void UDIEngineAudio::UpdateInCab()
+{
+	const ADITruck* T = Cast<ADITruck>(GetOwner());
+	const bool bNow = T && T->IsLocallyControlled() && T->InCabView();
+	if (bNow == bInCab) return;
+	bInCab = bNow;
+	// Every voice of hers hangs on this component (MakeVoice): the engine voice, its old loops, starter, knock and tap.
+	for (USceneComponent* C : GetAttachChildren())
+		if (UAudioComponent* A = Cast<UAudioComponent>(C)) DISoundReach::SetInCab(A, DeadIronSim::EReach::Engine, bInCab);
 }
 
 void UDIEngineAudio::KeepAlive(UAudioComponent* A, float Want)
@@ -194,7 +208,9 @@ void UDIEngineAudio::KeepAlive(UAudioComponent* A, float Want)
 
 int32 UDIEngineAudio::LoopsWanted() const
 {
+	if (Voice) return VoiceWant ? 1 : 0;
 	if (Meta) return 1;
+	if (Gran) return GranVol > 0.02f ? 1 : 0;
 	int32 N = 0;
 	for (int32 I = 0; I < NumLoops && I < Voices.Num(); ++I) N += Vol[I] > 0.02f ? 1 : 0;
 	return N;
@@ -202,7 +218,9 @@ int32 UDIEngineAudio::LoopsWanted() const
 
 int32 UDIEngineAudio::LoopsSounding() const
 {
+	if (Voice) return VoiceWant && Voice->IsPlaying() && !Voice->IsVirtualized() ? 1 : 0;
 	if (Meta) return Meta->IsPlaying() && !Meta->IsVirtualized() ? 1 : 0;
+	if (Gran) return GranVol > 0.02f && Gran->IsPlaying() && !Gran->IsVirtualized() ? 1 : 0;
 	int32 N = 0;
 	for (int32 I = 0; I < NumLoops && I < Voices.Num(); ++I)
 		if (Vol[I] > 0.02f && Voices[I] && Voices[I]->IsPlaying() && !Voices[I]->IsVirtualized()) ++N;
@@ -221,7 +239,10 @@ void UDIEngineAudio::Build()
 	bBuilt = true;
 	Rng = DeadIronV3::Rand(uint32(FMath::Rand()) * 2654435761u + 1u);   // (each truck her own rolls)
 	const DeadIronSim::RecordedKind* RK = Recorded().KindOf(TCHAR_TO_UTF8(*RecKind));
-	USoundBase* M = bV3 || RK ? nullptr : SoundOf(TEXT("Fix"), TEXT("MS_Engine"));
+	// (15 Dec 2026) Her engine voice, where it can play her: the rest below is still built for what stays (knock and
+	// tap), its engine voices held quiet in Feed.
+	BuildVoice();
+	USoundBase* M = bV3 || RK || Voice ? nullptr : SoundOf(TEXT("Fix"), TEXT("MS_Engine"));
 	if (M)
 	{
 		Meta = MakeVoice(M, TEXT("EngineMeta"));
@@ -271,6 +292,97 @@ void UDIEngineAudio::Build()
 	}
 }
 
+int32 UDIEngineAudio::EngineSoundsNow()
+{
+	// (Test runs keep the project's settings, DISettings.h: -DIEngineSounds=0|1 picks the source for one, so the drive and
+	// sound checks can be run on each.)
+	static const int32 Forced = []() {
+		int32 V = -1;
+		return FParse::Value(FCommandLine::Get(), TEXT("-DIEngineSounds="), V) ? FMath::Clamp(V, 0, 1) : -1;
+	}();
+	return Forced >= 0 ? Forced : FMath::Clamp(FDISettings::Get().EngineSounds, 0, 1);
+}
+
+const TSet<FString>& UDIEngineAudio::VoiceKinds()
+{
+	static TSet<FString> Kinds;
+	static bool bRead = false;
+	if (bRead) return Kinds;
+	bRead = true;
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Engines/voice/voice.json"));
+	DeadIronSim::Json J;
+	std::string Err;
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err))
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] engine voice: %s didn't read (%s): every engine plays as before"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+		return Kinds;
+	}
+	if (const DeadIronSim::Json* K = J.Get("kinds"))
+		for (const auto& Pair : K->O) Kinds.Add(UTF8_TO_TCHAR(Pair.first.c_str()));
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] engine voice: %d kind(s) in Data/Sounds/Engines/voice/voice.json"), Kinds.Num());
+	return Kinds;
+}
+
+void UDIEngineAudio::SetVoice(uint32 Seed, float InLoad)
+{
+	VoiceLoad = FMath::Clamp(InLoad, 0.f, 1.f);
+	if (Seed == VoiceSeed) return;
+	VoiceSeed = Seed;
+	if (Voice) Voice->SetIntParameter(TEXT("Seed"), int32(VoiceSeed));
+}
+
+void UDIEngineAudio::BuildVoice()
+{
+	// Her kind in voice.json and the MetaSound that plays it (Tools/ue_build_engine_metasound.py), both there; the V3
+	// pilot's own recorded engine (Docs/V3.md) keeps its bed.
+	if (bV3 || RecKind.IsEmpty() || !VoiceKinds().Contains(RecKind)) return;
+	USoundBase* MS = SoundOf(TEXT("Fix"), TEXT("MS_DIEngineVoice"));
+	if (!MS)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] engine voice: MS_DIEngineVoice missing (Tools/ue_build_engine_metasound.py): %s plays as before"), *RecKind);
+		return;
+	}
+	Voice = MakeVoice(MS, FName(*FString::Printf(TEXT("Engine_%s_voice"), *RecKind)));
+	if (!Voice) return;
+	Voice->bOverridePriority = true;
+	Voice->Priority = 4.f;
+	VoiceSource = EngineSoundsNow();
+	Voice->SetStringParameter(TEXT("Kind"), RecKind);
+	Voice->SetIntParameter(TEXT("Seed"), int32(VoiceSeed ? VoiceSeed : 1u));
+	Voice->SetIntParameter(TEXT("Source"), VoiceSource);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] engine voice: %s (seed %u) plays her engine from %s"), *RecKind, VoiceSeed,
+		VoiceSource == 1 ? TEXT("Engine Simulator's renders") : TEXT("the person's recordings"));
+}
+
+void UDIEngineAudio::BuildGrains()
+{
+	// Her kind's grain bank (Data/Sounds/Engines/<bank>_grains.wav/.json, cut by Tools/sound/engine_extract.py from a
+	// recording of an engine of her family: the same cylinder count) and the MetaSound that plays it, both there.
+	if (RecK.Grains.empty() || !RecSet) return;
+	const FString Bank = UTF8_TO_TCHAR(RecK.Grains.c_str());
+	const FString Json = FPaths::ProjectDir() / TEXT("Data/Sounds/Engines") / (Bank + TEXT("_grains.json"));
+	USoundBase* MS = SoundOf(TEXT("Fix"), TEXT("MS_DIGranularEngine"));
+	if (!FPaths::FileExists(Json) || !MS)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] granular engine: %s's bank %s or MS_DIGranularEngine missing (Tools/ue_build_engine_metasound.py): her loops play"), *RecKind, *Bank);
+		return;
+	}
+	Gran = MakeVoice(MS, FName(*FString::Printf(TEXT("Engine_%s_grains"), *Bank)));
+	if (!Gran) return;
+	Gran->SetStringParameter(TEXT("Bank"), Bank);
+	Gran->SetIntParameter(TEXT("Seed"), int32(RecK.Seed));
+	DeadIronSim::Json J;
+	std::string Err;
+	GranIdle = GranTop = 0.f;
+	if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Json), J, &Err))
+	{
+		GranIdle = float(J.Num("idle_rpm", RecK.GrainIdle));
+		GranTop = float(J.Num("top_rpm", 0));
+	}
+	if (RecK.GrainIdle > 0) GranIdle = float(RecK.GrainIdle);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] granular engine: %s plays bank %s (%.0f-%.0f rpm recorded)"), *RecKind, *Bank, GranIdle, GranTop);
+}
+
 void UDIEngineAudio::BuildLoops()
 {
 	// The petrol's own loops where all of them are imported (Tools/ue_build_fix.py), else the recorded diesel's.
@@ -292,6 +404,7 @@ void UDIEngineAudio::BuildLoops()
 			RecSet = RS;
 			RecK = *RK;
 			bRecOn = true;
+			BuildGrains();
 		}
 		else
 		{
@@ -393,7 +506,12 @@ void UDIEngineAudio::Teardown()
 	if (Load) Load->DestroyComponent();
 	if (Starter) Starter->DestroyComponent();
 	if (Meta) Meta->DestroyComponent();
-	Load = Starter = Meta = nullptr;
+	if (Gran) Gran->DestroyComponent();
+	if (Voice) Voice->DestroyComponent();
+	Load = Starter = Meta = Gran = Voice = nullptr;
+	VoiceSource = -1;
+	VoiceWant = false;
+	GranVol = 0.f;
 	bBuilt = false;
 }
 
@@ -402,7 +520,31 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 	using namespace DIEngineAudioDetail;
 	if (Dt <= 0.f) return;
 	if (!bBuilt && GetWorld() && GetWorld()->IsGameWorld()) Build();
+	UpdateInCab();
 	Rpm = FMath::Abs(Rpm);
+	// (15 Dec 2026) Her engine voice: the model's numbers as they are, every frame; the voice makes her starter, catch,
+	// running and dying from them on the audio thread. Played while she turns at all, stopped once she is still.
+	const bool bVoiced = Voice != nullptr;
+	if (bVoiced)
+	{
+		const int32 Src = EngineSoundsNow();
+		if (Src != VoiceSource)
+		{
+			VoiceSource = Src;
+			Voice->SetIntParameter(TEXT("Source"), Src);   // (Settings, live: the voice crossfades)
+		}
+		Voice->SetFloatParameter(TEXT("Rpm"), Rpm);
+		Voice->SetFloatParameter(TEXT("Throttle"), FMath::Clamp(Rack, 0.f, 1.f));
+		Voice->SetFloatParameter(TEXT("Load"), bRunning ? VoiceLoad : 0.f);
+		Voice->SetFloatParameter(TEXT("CrankRpm"), bCranking ? Rpm : 0.f);
+		Voice->SetFloatParameter(TEXT("Coolant"), Temp);
+		Voice->SetFloatParameter(TEXT("Rough"), FMath::Clamp(Rough, 0.f, 1.f));
+		Voice->SetBoolParameter(TEXT("Cranking"), bCranking);
+		Voice->SetBoolParameter(TEXT("Running"), bRunning);
+		VoiceWant = bCranking || bRunning || Rpm > 5.f;
+		KeepAlive(Voice, VoiceWant ? 1.f : 0.f);
+		Voice->SetVolumeMultiplier(DIEngineAudioDetail::Volume);
+	}
 	// (11 Dec 2026) Her recorded engine: each start rolls its own small difference as the starter goes in; her revs are
 	// put in the recording's terms (her idle its idle, her top past its top loop).
 	const bool bRec = bRecOn && RecSet;
@@ -481,7 +623,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 					Shot = UTF8_TO_TCHAR(Plan.Catch.c_str());
 					CatchSecs = float(Plan.CatchSeconds);
 				}
-				if (!Shot.IsEmpty())
+				if (!Shot.IsEmpty() && !bVoiced)   // (her voice makes her catch from the model)
 				{
 					CatchAt = 0.f;
 					PlayShot(TEXT("Fix"), Shot, DeadIronSim::EReach::Engine, Volume * Gain, Pitch);
@@ -495,7 +637,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			// Dying: her fuel cut (the stop) or the load too much for her (a stall). A governed engine never sits
 			// this far under its idle, so it is her running down: the recording takes her from here.
 			const bool bFalling = Rpm < LastRpm - 0.5f;
-			if (bRunning && CatchAt < 0.f && !bDown && Rpm < 0.6f * IdleRpm && bFalling) PlayDown(Rack > 0.5f);
+			if (bRunning && CatchAt < 0.f && !bDown && !bVoiced && Rpm < 0.6f * IdleRpm && bFalling) PlayDown(Rack > 0.5f);
 			if (bRunning && bDown && Rpm > 0.85f * IdleRpm) bDown = false;   // (she pulled through: a deep lug, not a stall)
 			if (bDown || (!bRunning && !bCranking)) Alive = 0.f;
 			if (!bRunning && !bCranking && Rpm < 1.f) bDown = false;
@@ -536,7 +678,8 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		}
 		for (int32 I = 0; I < NumLoops && I < Voices.Num(); ++I)
 		{
-			const float Want = Volume * Share * LoopSet[I].Gain * Alive * W[I] * (bRec ? float(Jit.Gain) : 1.f);
+			// (Her grain bank playing: the loops give way to it.)
+			const float Want = Gran || bVoiced ? 0.f : Volume * Share * LoopSet[I].Gain * Alive * W[I] * (bRec ? float(Jit.Gain) : 1.f);
 			UAudioComponent* B = I < HeadsB.Num() ? HeadsB[I].Get() : nullptr;
 			Vol[I] = Toward(Vol[I], B ? Want * float(Mix[I].GainA()) : Want, Tau, Dt);
 			const float WantRate = bRec ? float(DeadIronSim::LoopRate(*RecSet, RecK, size_t(I), SR, RateMin, RateMax) * Jit.Pitch)
@@ -565,9 +708,31 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 				Bd->SetPitchMultiplier(FMath::Max(Rate[I] * Hunt * BodyPitch, 0.2f));
 			}
 		}
+		// (Engine plan) Her grain bank: one voice for all her revs, her real engine's cycles at the model's speed and
+		// load (pulling or coasting), at the loops' level; her depth within the family (GrainPitch) and this start's own
+		// difference with it.
+		if (Gran)
+		{
+			GranVol = Toward(GranVol, bVoiced ? 0.f : Volume * Share * Alive * float(Jit.Gain), Tau, Dt);
+			KeepAlive(Gran, GranVol);
+			Gran->SetVolumeMultiplier(FMath::Max(GranVol, 0.001f));
+			// Her revs onto the recording's: her idle its idle, her governed top its top, on a scale of ratios (the
+			// recordings rarely reach a governor; beyond its top the bank would only stretch).
+			float BankRpm = Rpm;
+			if (GranIdle > 0.f && GranTop > GranIdle && IdleRpm > 0.f)
+			{
+				const float TopRpm = FMath::Max(RecMax, IdleRpm * 1.5f);
+				const float U = FMath::Loge(FMath::Max(Rpm, 1.f) / IdleRpm) / FMath::Loge(TopRpm / IdleRpm);
+				BankRpm = GranIdle * FMath::Pow(GranTop / GranIdle, FMath::Max(U, -0.5f));
+			}
+			Gran->SetFloatParameter(TEXT("Rpm"), BankRpm);
+			Gran->SetFloatParameter(TEXT("Load"), bRunning ? FMath::Clamp(Rack, 0.f, 1.f) : 0.f);
+			Gran->SetPitchMultiplier(float(RecK.GrainPitch * Jit.Pitch) * Hunt);
+			Gran->SetLowPassFilterFrequency(Tone);
+		}
 		// Working hard: the roar that comes with the fuel; mostly noise, so its pitch follows the revs part of the way.
 		// (Under her recorded engine, half as much: the recordings carry her working; this only adds the strain.)
-		Vol[4] = Toward(Vol[4], bRunning ? Volume * Roar * LoadGain * (bRec ? 0.5f : 1.f) * FMath::Pow(FMath::Clamp(Rack, 0.f, 1.f), LoadCurve) : 0.f, 0.08f, Dt);
+		Vol[4] = Toward(Vol[4], bRunning && !bVoiced ? Volume * Roar * LoadGain * (bRec ? 0.5f : 1.f) * FMath::Pow(FMath::Clamp(Rack, 0.f, 1.f), LoadCurve) : 0.f, 0.08f, Dt);
 		Rate[4] = Toward(Rate[4], FMath::Clamp(FMath::Pow(FMath::Max(Rpm, 1.f) / LoadRpm, LoadFollow), 0.6f, 1.6f), 0.05f, Dt);
 		if (Load)
 		{
@@ -606,7 +771,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		DeadIronSim::CrankWeights(*RecSet, Speed, CW);
 		for (int32 I = 0; I < Cranks.Num() && I < 5 && I < int32(CW.size()); ++I)
 		{
-			const float Want = bCranking ? Volume * float(Jit.Gain * CW[I]) : 0.f;
+			const float Want = bCranking && !bVoiced ? Volume * float(Jit.Gain * CW[I]) : 0.f;
 			CrankVol[I] = Toward(CrankVol[I], Want, bCranking ? 0.015f : 0.05f, Dt);
 			if (UAudioComponent* V = Cranks[I])
 			{
@@ -618,11 +783,11 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 	}
 	else if (!Meta)
 	{
-		Vol[5] = Toward(Vol[5], bCranking ? Volume * StarterGain : 0.f, bCranking ? 0.015f : 0.04f, Dt);
+		Vol[5] = Toward(Vol[5], bCranking && !bVoiced ? Volume * StarterGain : 0.f, bCranking ? 0.015f : 0.04f, Dt);
 		Rate[5] = Toward(Rate[5], FMath::Clamp(Rpm / StarterRpm, StarterMin, StarterMax), 0.05f, Dt);
 		if (Starter)
 		{
-			if (bCranking && !Starter->IsPlaying()) Starter->Play(FMath::FRandRange(0.f, 0.5f));
+			if (bCranking && !bVoiced && !Starter->IsPlaying()) Starter->Play(FMath::FRandRange(0.f, 0.5f));
 			Starter->SetVolumeMultiplier(FMath::Max(Vol[5], 0.001f));
 			Starter->SetPitchMultiplier(Rate[5]);
 			if (!bCranking && Vol[5] < 0.002f && Starter->IsPlaying()) Starter->Stop();
@@ -647,6 +812,24 @@ void UDIEngineAudio::OnTruckEvents(int32 Events)
 	if (bBedOn && !bDown && (Events & (DeadIronSim::EvStall | DeadIronSim::EvStop))) PlayDown((Events & DeadIronSim::EvStall) != 0);
 	if (Events & DeadIronSim::EvKnock)
 		PlayShot(TEXT("Fix"), FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)), DeadIronSim::EReach::Loud, 0.8f, 0.7f);
+	// (Engine plan E4/E6, Shift.inl) The gear going in when her gearbox takes it (not when the lever moves: the change
+	// takes its time), and a grind when it is pushed at with the clutch in or rushed without synchromesh.
+	if (Events & DeadIronSim::EvGearIn) PlayGear(1.f);
+	if (Events & DeadIronSim::EvCrunch) PlayGrind();
+}
+
+void UDIEngineAudio::PlayGrind()
+{
+	using namespace DIEngineAudioDetail;
+	// The person's recorded grind where it is imported (Tools/sound/make_recorded_engines.py, gear_grind); until then a
+	// gear clunk pitched down, twice, as teeth skipping.
+	if (SoundOf(TEXT("Fix"), TEXT("gear_grind")))
+	{
+		PlayShot(TEXT("Fix"), TEXT("gear_grind"), DeadIronSim::EReach::Cab, GearClunk, FMath::FRandRange(0.92f, 1.08f));
+		return;
+	}
+	for (int32 I = 0; I < 2; ++I)
+		PlayShot(TEXT("Fix"), FString::Printf(TEXT("gear%d"), FMath::RandRange(1, 4)), DeadIronSim::EReach::Cab, GearClunk * 0.7f, FMath::FRandRange(0.6f, 0.75f));
 }
 
 void UDIEngineAudio::PlayDown(bool bStall)

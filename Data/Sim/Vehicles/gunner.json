@@ -36,15 +36,23 @@
   "minLength": 0.1,
   "lift": 0,
   "front": {
-   "stiffness": 160000,
-   "damping": 9000
+   "stiffness": 57000,
+   "damping": 3400,
+    "second": 0,
+    "secondFrom": 0,
+    "antiRoll": 26000,
+    "antiRollDamping": 3400
   },
   "rear": {
-   "stiffness": 145000,
-   "damping": 7200
+   "stiffness": 40000,
+   "damping": 2400,
+    "second": 0,
+    "secondFrom": 0,
+    "antiRoll": 26000,
+    "antiRollDamping": 2400
   },
-  "bumpStiffness": 900000,
-  "bumpDamping": 20000
+  "bumpStiffness": 230000,
+  "bumpDamping": 5500
  },
  "steering": {
   "maxDeg": 34,
@@ -305,8 +313,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -315,7 +324,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,
@@ -383,6 +392,7 @@
   ]
  },
  "tyre": {
+  "roadPsi": 40,
   "mu": 0.8,
   "slipPeak": 0.12,
   "anglePeak": 0.14,

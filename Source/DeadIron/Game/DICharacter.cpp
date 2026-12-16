@@ -13,6 +13,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckRighting.h"
 #include "Sim/Vehicle/BodyReach.h"
+#include "Vehicle/DITruckReach.h"
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -332,6 +333,7 @@ bool ADICharacter::FindClimb(FVector& OutTo) const
 		Out.Normal = V3(H.ImpactNormal.X, H.ImpactNormal.Z, H.ImpactNormal.Y);
 		Out.bTruck = Cast<ADITruck>(H.GetActor()) != nullptr;
 		Out.bStartInside = H.bStartPenetrating;
+		Out.bFloor = H.GetComponent() && H.GetComponent()->ComponentHasTag(UDITruckReach::FloorTag);
 		return true;
 	};
 	const DeadIronSim::ClimbRoom Room = [&](const V3& On) { return RoomAt(ToUE(On) + FVector(0.f, 0.f, Half + 2.f)); };
@@ -652,6 +654,32 @@ void ADICharacter::ServerBoard_Implementation()
 			Best = *It;
 			BestDist = D;
 			bPassengerSide = bPassenger;
+		}
+	}
+	// A back door (the Wayfarer's; the person, 15 Dec 2026: "The rear passenger doors should work and I should be
+	// able to sit in the back seats"): the back seat on that side, else any passenger seat, else the driver's;
+	// when it is nearer than the front door found above.
+	ADITruck* Rear = nullptr;
+	int32 RearSeat = -1;
+	double RearDist = TNumericLimits<double>::Max();
+	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+	{
+		double D = 0.0;
+		const int32 I = It->NearRearDoor(GetActorLocation(), D);
+		if (I >= 0 && D < RearDist)
+		{
+			Rear = *It;
+			RearSeat = I;
+			RearDist = D;
+		}
+	}
+	if (Rear)
+	{
+		const FVector Front = Best ? (bPassengerSide ? Best->PassengerDoorPoint() : Best->DoorPoint()) : FVector::ZeroVector;
+		if (!Best || RearDist < FVector::Dist2D(Front, GetActorLocation()))
+		{
+			if (!Rear->HostRide(this, RearSeat) && !Rear->HostRide(this)) Rear->Board(this);
+			return;
 		}
 	}
 	if (!Best) return;

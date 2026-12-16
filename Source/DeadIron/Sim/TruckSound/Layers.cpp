@@ -356,7 +356,13 @@ void FTruckLayers::Shot(EShot Kind, double Mag)
 		Hiss(3200, 1900, 0.35 * G, 0.11, 1.5);
 		Thump(700, 0.15 * G, 0.04);
 		break;
-	case EShot::Wheeze:   // a stroke of the foot pump, or the jack's valve letting down
+	case EShot::PumpWhoosh:   // a stroke of the foot pump: a soft breathy rush of air, no squeak
+		Hiss(900, 1400, 0.4 * G, 0.45, 1.6);
+		break;
+	case EShot::TyreHiss:   // a tyre's air hissing out past its valve: brighter and louder the more pressure is in it
+		Hiss(1800 + 2600 * std::min(Mag, 1.2), 2200, 0.25 * G, 0.4, 1.4);
+		break;
+	case EShot::Wheeze:   // the jack's valve letting down
 		Hiss(700, 2100, 0.45 * G, 0.3, 1.2);
 		Thump(240, 0.25 * G, 0.08);
 		break;
@@ -512,7 +518,7 @@ void FTruckLayers::Render(float* Out, int N)
 	// This block's targets (Dead Iron sets them each frame; a block of a few ms is finer).
 	const double Shaft = std::fabs(F.Speed) * F.ShaftPerMetre;
 	const double WhineHzT = std::max(30.0, Shaft * L::WhineTeeth);
-	const double WhineGT = L::WhineGain * std::min(1.0, std::fabs(F.Speed) / 2) * (0.25 + 0.75 * std::min(1.0, std::fabs(F.Torque) / 400));
+	const double WhineGT = L::WhineGain * F.WhineLevel * std::min(1.0, std::fabs(F.Speed) / 2) * (0.25 + 0.75 * std::min(1.0, std::fabs(F.Torque) / 400));
 	const double Hot = Clamp01((F.Temp - L::FanFrom) / (L::FanFull - L::FanFrom));
 	const double FanHzT = 250 + Rpm * 0.35;
 	const double FanGT = F.bRunning ? L::FanGain * Hot * std::min(1.0, Rpm / 1600 + 0.3) : 0;

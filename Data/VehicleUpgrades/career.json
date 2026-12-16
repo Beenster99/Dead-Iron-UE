@@ -22,24 +22,19 @@
    "partsDavit",
    "loadingCrane",
    "heavyCrane",
-   "surveyorJib",
    "longBoom",
-   "twinBoom",
-   "aFrame"
+   "twinBoom"
   ],
   "bigCrane": [
    "loadingCrane",
    "heavyCrane",
-   "surveyorJib",
    "longBoom",
-   "twinBoom",
-   "aFrame"
+   "twinBoom"
   ],
   "boom": [
    "heavyCrane",
    "longBoom",
-   "twinBoom",
-   "aFrame"
+   "twinBoom"
   ]
  },
  "needs": {
@@ -84,17 +79,6 @@
     "cap:crane"
    ]
   ],
-  "tankRecovery": [
-   [
-    "upg:twinWinch"
-   ],
-   [
-    "upg:aFrame"
-   ],
-   [
-    "upg:twinBoom"
-   ]
-  ],
   "abnormalLoad": [
    [
     "kind:sixty"
@@ -137,7 +121,6 @@
   "upg:hydraulicRamps",
   "shed:overhead_hoist",
   "kind:surveyor",
-  "upg:surveyorJib",
   "shed:inspection_pit",
   "kind:drover",
   "upg:longBoom",
@@ -149,8 +132,7 @@
   "upg:twinWinch",
   "upg:heavyCrane",
   "upg:workshopFitOut",
-  "kind:thane",
-  "upg:aFrame",
+  "kind:gunner",
   "upg:twinBoom",
   "upg:extraAxle"
  ],

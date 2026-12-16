@@ -354,7 +354,31 @@ static V3 HitchCouplingForce(const HitchMember& T, const HitchMember& O, V3& OnT
 		Stretch -= Stretch > 0 ? Play : -Play;
 	}
 	const double f = HitchClamp(Sp.Stiffness * Stretch + Sp.Damping * Closing, -Sp.Most, Sp.Most) / Len;
-	return D * f;
+	V3 F = D * f;
+	// The turntable's stops: her bar swings with her front axle only as far as its steering lock. Past
+	// it the bar binds, and the hook is held on the line of the bar at full lock by a stiff spring
+	// across it, both ways: the trailer is turned after the truck, and the truck feels her catch on
+	// its side in too tight a turn (0.17.0, the person: the Sixty's bar stood out sideways from the
+	// Drover's pintle; "it should move properly behind the truck and catch on the side if too tight an
+	// angle is taken"). Within the lock the rod alone, as Dead Iron's.
+	const double MaxRad = T.S->Spec ? T.S->Spec->Steering.MaxDeg * 3.14159265358979323846 / 180 : 0;
+	if (MaxRad > 0)
+	{
+		const V3 Fwd = V3(0, 0, -1).Rotated(T.S->Rot), Right = V3(1, 0, 0).Rotated(T.S->Rot);
+		const double Ang = std::atan2(D.Dot(Right), D.Dot(Fwd));
+		if (std::fabs(Ang) > MaxRad)
+		{
+			const double Lock = Ang > 0 ? MaxRad : -MaxRad;
+			// (Across the bar at full lock, in her own plane; positive where the hook has swung past it.)
+			const V3 Across = Right * std::cos(Lock) - Fwd * std::sin(Lock);
+			const double Past = D.Dot(Across), Rate = (Vb - Va).Dot(Across);
+			double g = Sp.Stiffness * Past + Sp.Damping * Rate;
+			// (A stop only pushes back: it never holds the bar to it as the turn opens again.)
+			if (g * Past < 0) g = 0;
+			F = F + Across * HitchClamp(g, -Sp.Most, Sp.Most);
+		}
+	}
+	return F;
 }
 
 void HitchForces(const std::vector<HitchMember>& M, size_t I, const ITerrain& Ground, std::vector<OutsideForce>& Out)

@@ -62,7 +62,7 @@ di_sim_test(recovery_gear_test recovery_gear_test.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
 
 # Stage V4, cab, lights and air: the lamp sets' night reach against her headlamps, their load on her
-# batteries, air horns and the compressor, the tyre pressure kit worked from a Ranger's seat.
+# batteries, air horns and the compressor, and no tyre pressure kit (the foot pump's job now).
 di_sim_test(cab_kit_test cab_kit_test.cpp
   ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
   ${DI_SIM}/VehicleUpgrades/Lamps.cpp
@@ -138,6 +138,7 @@ di_sim_test(economy_test economy_test.cpp
   ${DI_SIM}/Contracts/Contracts.cpp
   ${DI_SIM}/Contracts/Economy.cpp
   ${DI_SIM}/Upgrades/Upgrades.cpp
+  ${DI_SIM}/Shop/Catalogue.cpp ${DI_SIM}/Loop/Scarcity.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
 
 # V6: the build sheet reads every upgrade in words, and a truck's state (sound, worn, idle for want of another).
@@ -145,14 +146,3 @@ di_sim_test(build_sheet_test build_sheet_test.cpp
   ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
   ${DI_SIM}/VehicleUpgrades/BuildSheet.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
-
-# Stage V5: wide tracks on the Thane, against her bare tracks on soft ground.
-di_sim_test(wide_tracks_test wide_tracks_test.cpp
-  ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
-  ${DI_SIM}/Vehicle/SimJson.cpp
-  ${DI_SIM}/Vehicle/VehicleSpec.cpp
-  ${DI_SIM}/Vehicle/Driveline.cpp
-  ${DI_SIM}/Vehicle/Engine.cpp
-  ${DI_SIM}/Vehicle/Truck.cpp
-  ${DI_SIM}/Vehicle/JackPlaces.cpp
-  ${DI_SIM}/Ground/DigMap.cpp)

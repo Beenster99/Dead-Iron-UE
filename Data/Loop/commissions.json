@@ -41,7 +41,6 @@
    "roadTyres",
    "allTerrainTyres",
    "mudTyres",
-   "tyrePressureKit",
    "frontLocker",
    "lockers",
    "rockSliders",
@@ -65,8 +64,7 @@
   "surveyor": 3,
   "drover": 4,
   "colossus": 4,
-  "sixty": 4,
-  "thane": 5
+  "sixty": 4
  },
  "collect": {
   "about": "Kinds a customer may come to the yard for, and with what: 'cartrailer' (their own Scout towing a car transporter trailer: light trucks) or 'carrier' (their own Lomond Carrier: winched up the deck and home at the headboard). Any other kind is always delivered.",
@@ -215,8 +213,7 @@
     "wayfarer",
     "ranger",
     "surveyor",
-    "colossus",
-    "thane"
+    "colossus"
    ],
    "people": [
     {

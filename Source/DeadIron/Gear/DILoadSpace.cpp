@@ -41,7 +41,7 @@ FBox PartBox(const ADITruck* T, FName Part)
 } // namespace DILoadSpaceDetail
 using namespace DILoadSpaceDetail;
 
-void FDILoadSpace::Of(ADITruck* T, TArray<FDILoadSpace>& Out)
+void FDILoadSpace::Of(ADITruck* T, TArray<FDILoadSpace>& Out, bool bShutToo)
 {
 	if (!IsValid(T) || !T->Sim() || T->IsOver()) return;
 	// The box trailer: its floor while a rear door is open, nothing on its roof (the person, 0.11.0: "when I
@@ -65,6 +65,21 @@ void FDILoadSpace::Of(ADITruck* T, TArray<FDILoadSpace>& Out)
 		S.bRoof = false;
 		S.Rect = {FMath::Min(A.X, B.X), FMath::Max(A.X, B.X), FMath::Min(A.Y, B.Y), FMath::Max(A.Y, B.Y), A.Z};
 		S.Word = Sub->WordOf(T->Kind);
+		Out.Add(S);
+	}
+	// Her locker bays (the Drover's side lockers, 15 Dec 2026: "open them independently, put stuff in and close
+	// them"): each a floor space while its door is open; shut, what is in it stays (Holds).
+	const UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+	for (const FDILocker& L : Sub->LockersOf(T->Kind))
+	{
+		if (!bShutToo && (!Td || !Td->IsOpen(L.Door))) continue;
+		const FVector A = DITruckFrame::ToUnreal(DeadIronSim::V3(L.X0, L.Y, L.Z0) - Com);
+		const FVector B = DITruckFrame::ToUnreal(DeadIronSim::V3(L.X1, L.Y, L.Z1) - Com);
+		FDILoadSpace S;
+		S.Truck = T;
+		S.bRoof = false;
+		S.Rect = {FMath::Min(A.X, B.X), FMath::Max(A.X, B.X), FMath::Min(A.Y, B.Y), FMath::Max(A.Y, B.Y), A.Z};
+		S.Word = L.Word;
 		Out.Add(S);
 	}
 	// Her roof: her roof rack's top if one is fitted, else her roof's own (its model: a raised roof is higher),
@@ -124,7 +139,7 @@ bool FDILoadSpace::Holds(ADITruck* T, const AActor* A)
 {
 	if (!IsValid(T) || !A) return false;
 	TArray<FDILoadSpace> All;
-	Of(T, All);
+	Of(T, All, true);
 	const FVector Foot = FootOf(A);
 	for (const FDILoadSpace& S : All)
 	{
@@ -193,7 +208,7 @@ bool FDILoadSpace::CanReach(const APawn* Who, FString& Why, float Slack) const
 	return false;
 }
 
-FString FDILoadSpace::OnWords() const { return (Word.StartsWith(TEXT("the trailer")) ? TEXT("in ") : TEXT("on ")) + Word; }
+FString FDILoadSpace::OnWords() const { return (Word.StartsWith(TEXT("the trailer")) || Word.EndsWith(TEXT("locker")) ? TEXT("in ") : TEXT("on ")) + Word; }
 
 ADITruck* FDILoadSpace::RidesOn(const AActor* A)
 {

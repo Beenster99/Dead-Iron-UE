@@ -20,7 +20,7 @@ using namespace DeadIronSim;
 
 namespace
 {
-const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus"};
 // The water gauge's warning mark (Data/Dash/dash.json tempWarn): the needle past it reads as running hot.
 constexpr double TempWarn = 98;
 
@@ -38,16 +38,27 @@ struct Run
 	bool Running = false;
 	double BoiledAt = -1; // seconds to her boiling point, -1 never
 	double HotAt = -1;    // seconds to the gauge's warning mark, -1 never
+	double CoolantEnd = 1;
 };
 
+// A truck as the player finds her (Sim/Fix/Faults.cpp DealCondition, every stood-for-years deal): low on coolant
+// and oil, both old (FixSpec CoolantStart/OilStart, Faults OilAgeOther).
+constexpr double FoundCoolant = 0.7, FoundOil = 0.55, FoundAge = 0.8;
+
 // Minutes of her model at 60 Hz (4 small steps a tick, as the game's), started first.
-Run Work(const TruckSim& Sim, const VehicleSpec& Spec, double Minutes, int Gear, double Throttle, double Soft, const char* Fault = nullptr, const char* Part = nullptr, double Coolant = 1)
+Run Work(const TruckSim& Sim, const VehicleSpec& Spec, double Minutes, int Gear, double Throttle, double Soft, const char* Fault = nullptr, const char* Part = nullptr, double Coolant = 1, bool bFound = false)
 {
 	Flat G;
 	G.Soft = Soft;
 	TruckState t = Sim.NewTruck("t", 0, 0, 0, G);
 	if (Fault && Part) t.SetFault(Part, Fault, 1);
 	t.Systems.Coolant = Coolant;
+	if (bFound)
+	{
+		t.Systems.Coolant = FoundCoolant;
+		t.Systems.OilLevel = FoundOil;
+		t.Systems.OilAge = t.Systems.FilterAge = t.Systems.CoolantAge = FoundAge;
+	}
 	Run R;
 	const int Ticks = int(Minutes * 3600);
 	for (int i = 0; i < Ticks; i++)
@@ -67,6 +78,7 @@ Run Work(const TruckSim& Sim, const VehicleSpec& Spec, double Minutes, int Gear,
 		if (R.HotAt < 0 && t.Systems.Temp >= TempWarn) R.HotAt = i / 60.0;
 	}
 	R.End = t.Systems.Temp;
+	R.CoolantEnd = t.Systems.Coolant;
 	R.Running = t.Engine.Running;
 	return R;
 }
@@ -103,6 +115,29 @@ int main(int argc, char** argv)
 		if (Verbose) std::printf("  %s: hottest healthy %.1f C (%s)\n", K, Hottest, Where.c_str());
 		SIMTEST_CHECK(Hottest > Spec.Cooling.Thermostat0, (P + "worked, she warms past her thermostat's opening").c_str());
 		SIMTEST_CHECK(Hottest < TempWarn - 3, (P + "healthy, worked as hard as she can be for ten minutes, she stays in the green (" + Where + ")").c_str());
+
+		// As found (low, old coolant and oil), worked hard for ten minutes: she may run hot enough to warn and lose
+		// some power (the gauge past its mark tells the player to top her up), but her pressure cap holds her water in: she doesn't boil dry
+		// and seize on a player who hasn't yet looked under her bonnet (0.17.0 playtest: a found Scout boiled dry).
+		{
+			double FoundHottest = 0, FoundLeft = 1;
+			std::string FoundWhere;
+			auto TakeFound = [&](const char* What, const Run& R) {
+				if (Verbose) std::printf("  found, %-21s hottest %.1f, coolant left %.2f%s\n", What, R.Hottest, R.CoolantEnd, R.Running ? "" : " (stalled)");
+				// (A stall from bogging down doesn't count; one from seizing hot does.)
+				if (!R.Running && R.Hottest < Spec.Cooling.Thermostat1) return;
+				if (R.Hottest > FoundHottest) FoundHottest = R.Hottest, FoundWhere = What;
+				FoundLeft = std::min(FoundLeft, R.CoolantEnd);
+			};
+			TakeFound("revved standing", Work(Sim, Spec, 10, 0, 1, 0.05, nullptr, nullptr, 1, true));
+			TakeFound("flat out, 2nd, hard", Work(Sim, Spec, 10, 2, 1, 0.05, nullptr, nullptr, 1, true));
+			TakeFound("flat out, 5th, hard", Work(Sim, Spec, 10, 5, 1, 0.05, nullptr, nullptr, 1, true));
+			for (int Gear = 1; Gear <= 3; Gear++)
+				TakeFound((std::string("flat out, ") + std::to_string(Gear) + ", deep mud").c_str(), Work(Sim, Spec, 10, Gear, 1, 0.9, nullptr, nullptr, 1, true));
+			if (Verbose) std::printf("  %s: found, hottest %.1f C (%s), least coolant left %.2f\n", K, FoundHottest, FoundWhere.c_str(), FoundLeft);
+			SIMTEST_CHECK(FoundLeft > FoundCoolant - 0.05, (P + "as found, worked hard for ten minutes, she keeps her water (no boiling dry before she's topped up)").c_str());
+			SIMTEST_CHECK(FoundHottest < Spec.Cooling.SeizeAt - 5, (P + "as found, worked hard for ten minutes, she never comes near seizing (" + FoundWhere + ")").c_str());
+		}
 
 		// Her cooling's faults still boil her, flogged in deep mud in low gear.
 		struct F { const char* Part; const char* Fault; double Coolant; const char* Name; };

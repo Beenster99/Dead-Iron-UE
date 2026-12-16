@@ -24,6 +24,7 @@
 #include "Sim/Shop/Trade.h"
 #include "Fix/DIFixComponent.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DIEngineCrane.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
@@ -173,7 +174,9 @@ void ADIShopTest::TickHost()
 		// It opens at its contents: a line for every chapter and section. The Ranger's line opens her chapter
 		// on page 2, a page of it at a time; her drivetrain is a section of it.
 		// (One more line before the chapters: the vehicles' order sheet.)
+		// (And since 15 Dec 2026 a line for each page of the old order book: the shed upgrades, the reports.)
 		int32 ContentsWant = 1;
+		for (const FDIBoardPage& P : DIBoardPages::All()) ContentsWant += P.Id == DIBoardPages::ContractsPage ? 0 : 1;
 		for (const DeadIronShop::Chapter& Ch : C.Contents(SDIShopBook::LinesPerPage)) ContentsWant += 1 + int32(Ch.Sections.size());
 		if (!Page->AtContents() || Page->ContentsLines() != ContentsWant || ContentsWant < 30) { Fail(TEXT("contents"), FString::Printf(TEXT("the book opens %s with %d lines (%d chapters and sections)"), Page->AtContents() ? TEXT("at its contents") : TEXT("past its contents"), Page->ContentsLines(), ContentsWant)); return; }
 		// The vehicles' order sheet: a line for everything the shed can have brought to the yard.
@@ -204,6 +207,19 @@ void ADIShopTest::TickHost()
 		}
 		Page->TurnPage(1);
 		if (Page->SheetOpen() != 1 || Page->PageNumber() != 3) { Fail(TEXT("contents"), FString::Printf(TEXT("a page turned: sheet %d, page %d (3)"), Page->SheetOpen() + 1, Page->PageNumber())); return; }
+		// (15 Dec 2026) The Scout's chapter ends with the upgrades that fit it, on their own page: only the Scout's.
+		{
+			const int32 UpPage = C.PageOf(DeadIronShop::EAisle::Upgrades, "scout", "", SDIShopBook::LinesPerPage);
+			DeadIronShop::Filter Ups;
+			Ups.Aisle = DeadIronShop::EAisle::Upgrades;
+			Ups.Kinds = {"scout"};
+			Page->OpenSection(DeadIronShop::EAisle::Upgrades, TEXT("scout"), FString());
+			if (UpPage < 3 || Page->PageNumber() != UpPage || Page->Rows() != int32(C.List(Ups).size()) || Page->Rows() < 10)
+			{
+				Fail(TEXT("contents"), FString::Printf(TEXT("the Scout's upgrades: page %d (the contents say %d), %d lines (the catalogue has %d)"), Page->PageNumber(), UpPage, Page->Rows(), int32(C.List(Ups).size())));
+				return;
+			}
+		}
 		const int32 DrivePage = C.PageOf(DeadIronShop::EAisle::Parts, "ranger", "drivetrain", SDIShopBook::LinesPerPage);
 		Page->OpenSection(DeadIronShop::EAisle::Parts, TEXT("ranger"), TEXT("drivetrain"));
 		if (Page->PageNumber() != DrivePage || DrivePage < 2 || Page->Rows() < 3) { Fail(TEXT("contents"), FString::Printf(TEXT("the Ranger's drivetrain: page %d (the contents say %d), %d lines"), Page->PageNumber(), DrivePage, Page->Rows())); return; }
@@ -238,7 +254,7 @@ void ADIShopTest::TickHost()
 		Page->RemoveLine(0);
 		Page->RemoveLine(0);
 		if (Page->Basket().Num() != 0) { Fail(TEXT("page"), TEXT("the slip didn't empty")); return; }
-		if (!Page->Pick(TEXT("thane/trackPlate")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("a track plate, not sold yet, went on the slip")); return; }
+		if (!Page->Pick(TEXT("use/filler")) || Page->AddPicked()) { Fail(TEXT("page"), TEXT("body filler, not sold yet, went on the slip")); return; }
 		// A used bumper on the slip at the used price; kit only comes new.
 		const int32 UsedBumper = C.Price(*C.Find("ranger/bumper"), DeadIronShop::EGrade::Used);
 		if (!Page->Pick(TEXT("ranger/bumper"))) { Fail(TEXT("page"), TEXT("no Ranger bumper to pick")); return; }
@@ -296,7 +312,7 @@ void ADIShopTest::TickHost()
 		PurseBefore = Money->Purse();
 		FString Say;
 		// Refused, with nothing charged: what isn't sold yet, and what the purse can't pay.
-		if (Shop->HostOrder({Line(TEXT("thane/trackPlate"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("a track plate, not sold yet, was ordered")); return; }
+		if (Shop->HostOrder({Line(TEXT("use/filler"), 1)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("body filler, not sold yet, was ordered")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/engine"), 30)}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("thirty engines were ordered on this purse")); return; }
 		if (Shop->HostOrder({Line(TEXT("ranger/wheel"), 1, TEXT("doorL"))}, Me, Say) || Money->Purse() != PurseBefore) { Fail(TEXT("refused"), TEXT("a wheel was ordered for a door's place")); return; }
 		Pass(TEXT("refused unsold, unaffordable, wrong place"));
@@ -348,6 +364,30 @@ void ADIShopTest::TickHost()
 			return;
 		}
 		Pass(TEXT("sent back: ") + Say);
+		// (0.17.0) The engine crane and ratchet straps on one slip, as the person ordered them: the crane stands
+		// by the truck bay, the straps lie by the spot; and the crane's line has its plate.
+		{
+			const DeadIronShop::Item* CraneItem = C.Find("kit/engineCrane");
+			if (!CraneItem || !ADIShopPreview::HasModel(*CraneItem)) { Fail(TEXT("crane"), TEXT("the engine crane has no plate (Tools/crane/ue_import_crane.py)")); return; }
+			if (View)
+			{
+				View->Show(CraneItem);
+				const int32 Pieces = View->MeshCount();
+				View->Show(nullptr);
+				if (Pieces < 8) { Fail(TEXT("crane"), FString::Printf(TEXT("the crane's plate shows %d pieces (14)"), Pieces)); return; }
+			}
+			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) It->Destroy();
+			Money->HostAward(TEXT("shop-test"), TEXT("Shop check"), 2000);
+			if (!Shop->HostOrder({Line(TEXT("kit/ratchetStrap"), 2), Line(TEXT("kit/engineCrane"), 1)}, Me, Say)) { Fail(TEXT("crane"), TEXT("the crane and two straps: ") + Say); return; }
+			int32 Cranes = 0, Straps = 0;
+			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) ++Cranes;
+			for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
+				if (const ADIKitItem* K = Cast<ADIKitItem>(G.Thing.Get())) Straps += K->Kind() == FName(TEXT("ratchetStrap")) ? 1 : 0;
+			if (Cranes != 1 || Straps != 2) { Fail(TEXT("crane"), FString::Printf(TEXT("%d crane(s) stood, %d of 2 straps by the spot: %s"), Cranes, Straps, *Say)); return; }
+			Pass(TEXT("crane and straps on one slip: ") + Say);
+			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) It->Destroy();
+			Shop->HostSendBack(Me, Say);
+		}
 		// A door again, kept by the save.
 		if (!Shop->HostOrder({Line(TEXT("ranger/doorL"), 1)}, Me, Say)) { Fail(TEXT("save"), Say); return; }
 		Next();

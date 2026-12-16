@@ -675,7 +675,17 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		Drive(Tg, 0.f, 1.f, true, false);
 		UDITrailerSubsystem* TS = UDITrailerSubsystem::Get(this);
 		CarTrailer = TS ? TS->HostStandHitched(Tg, TEXT("cartrailer")) : nullptr;
-		if (!CarTrailer.IsValid()) { Fail(TEXT("car-hitched"), TEXT("no room behind the Scout for the car transporter")); return; }
+		if (!CarTrailer.IsValid())
+		{
+			// (Something behind this Scout, the Sixty's ramps or the estate's own: another spot, as a player
+			// would back up somewhere with room. 15 Dec: stood beside instead, it never coupled.)
+			Tg->Destroy();
+			CarTug.Reset();
+			if (++CarSpots >= 6) { Fail(TEXT("car-hitched"), TEXT("no room behind a Scout for the car transporter in 6 spots")); return; }
+			Step = 60;
+			StepAt = Age;
+			return;
+		}
 		Next();
 		return;
 	}
@@ -763,6 +773,17 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		if (Along > 380.0) bCarStopping = true;
 		if (bCarStopping) Drive(S, 0.f, 1.f, true, false);
 		else RunUp(S, In, 0.45f, true);
+		// (Once a second: its wheels and the bed's boxes, to see why a car stays low. 15 Dec: 19 cm up 4 m past the foot.)
+		if (FMath::FloorToInt(In) != CarLogged)
+		{
+			CarLogged = FMath::FloorToInt(In);
+			FString Wheels;
+			for (const DeadIronSim::WheelState& Wh : S->SimState()->Wheels)
+				Wheels += FString::Printf(TEXT(" [%s%s len %.2f load %.0f]"), Wh.Contact ? TEXT("on") : TEXT("off"), Wh.OnMade ? TEXT(" made") : TEXT(""), Wh.Length, Wh.Load);
+			const UDITruckRamps* R = UDITruckRamps::Of(Ct);
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: car-drive-on %d s: %s at %s pitch %.1f; wheels%s; bed %s"), CarLogged, *Seen, *P.ToCompactString(),
+				S->GetActorRotation().Pitch, *Wheels, R ? *R->DescribeDecks() : TEXT("none"));
+		}
 		if (Along > 150.0 && CarBestRise < 10.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("car-drive-on"), TEXT("it drove through the bed: ") + Seen); return; }
 		if (Haul->CarriedOn(S) == Ct)
 		{
@@ -810,7 +831,7 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		if (!S || !Ct) { Fail(TEXT("car-level"), TEXT("a truck went")); return; }
 		if (Haul->RampsOpen(Ct) > 0.0)
 		{
-			if (In > 30.0) Fail(TEXT("car-level"), FString::Printf(TEXT("its bed still %.0f %% down after 30 s"), Haul->RampsOpen(Ct) * 100.0));
+			if (In > 30.0) Fail(TEXT("car-level"), FString::Printf(TEXT("its bed still %.3f %% down after 30 s"), Haul->RampsOpen(Ct) * 100.0));
 			return;
 		}
 		if (In < 2.0) return;

@@ -17,7 +17,7 @@
 // (Sim/Leak) still match the level falling. The rear seal's oil reaches her clutch (it slips more each hour
 // it runs) and the head gasket's mixes into her coolant (sludge under her radiator cap). The rates are her
 // kind's own leak tuning (oil.leakStanding, oil.leakRunning) times each rule. A kind with no engine split
-// (the Thane, the Sixty) keeps Dead Iron's single `leak` on her engine, and her sump plug.
+// (the Sixty) keeps Dead Iron's single `leak` on her engine, and her sump plug.
 #pragma once
 
 #include <algorithm>

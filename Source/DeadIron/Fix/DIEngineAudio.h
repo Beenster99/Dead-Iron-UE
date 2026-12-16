@@ -51,6 +51,8 @@ public:
 	void OnTruckEvents(int32 Events);
 	// Her gear lever moved (Mag 0.4 into neutral, 1 into a gear): one of the recorded clunks.
 	void PlayGear(float Mag);
+	// (Engine plan E6) A gear grinding (EvCrunch).
+	void PlayGrind();
 	// Her computed pipes are playing over these (TruckSound/DITruckSound): the recordings then lie under them,
 	// quieter (Dead Iron's "blend", config.audio.engine.pipes.loops and .roar), and fade above their top speed.
 	void SetPiped(bool bOn) { bPiped = bOn; }
@@ -66,9 +68,24 @@ public:
 	// recordings where engines.json has her kind and its sounds are imported (the V3 pilot keeps its own). A change
 	// builds her voices again at the next frame.
 	void SetRecorded(const FString& Kind, float MaxRpm);
+	// (15 Dec 2026, after the 0.17.0 playtest) Her engine voice (Sim/TruckSound/EngineVoice, played by the MetaSound
+	// MS_DIEngineVoice and its "DI Engine Voice" node, Fix/DIEngineVoiceNode.cpp): her whole engine made live from the
+	// model's numbers, from the person's recordings or Engine Simulator's renders (Settings > Sound > Engine sounds),
+	// where the asset is there and Data/Sounds/Engines/voice/voice.json has her kind. Her loops, starter, catches and
+	// run-down then stay quiet (knock and tap, the gear's clunks and the starter's clunk off stay). Seed: hers for life
+	// (ADITruck::VoiceSeed). Load: how hard she pulls, 0 coasting or free in neutral .. 1 full (the model's torque
+	// against her full torque at these revs). Both set every frame before Feed.
+	void SetVoice(uint32 Seed, float Load);
+	bool IsVoiced() const { return Voice != nullptr; }
+	// Data/Sounds/Engines/voice/voice.json's kinds, read once (empty if missing or bad).
+	static const TSet<FString>& VoiceKinds();
+	// The source every voice plays now: Settings > Sound > Engine sounds (0 recordings, 1 simulated), or -DIEngineSounds=.
+	static int32 EngineSoundsNow();
 	// Data/Sounds/Engines/engines.json, read once (empty if missing or bad).
 	static const DeadIronSim::RecordedEngines& Recorded();
 	bool IsSampleLed() const { return bBedOn; }
+	// Her engine is playing from a grain bank (engine cycles of a real recording) now.
+	bool IsGranular() const { return Gran != nullptr; }
 	// A beat was dropped this frame (a misfire heard): her exhaust coughs on it.
 	bool MissedNow() const { return bMissedNow; }
 	// Data/V3/audio.json, read once (an empty bed if missing or bad).
@@ -138,6 +155,21 @@ private:
 	TObjectPtr<UAudioComponent> Starter;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Meta;
+	// (Engine plan, 14 Dec 2026) Her running engine as real engine cycles (MetaSound MS_DIGranularEngine and its
+	// "DI Granular Engine" node, Fix/DIGranularNode.cpp) where her kind has a grain bank: the loops then stay quiet.
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Gran;
+	// (15 Dec 2026) Her engine voice (SetVoice), its seed and load as last given, and the source it was told.
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Voice;
+	uint32 VoiceSeed = 0;
+	float VoiceLoad = 0.f;
+	int32 VoiceSource = -1;
+	bool VoiceWant = false;   // she is cranked, running or still turning: her voice wanted
+	void BuildVoice();
+	float GranVol = 0.f;
+	float GranIdle = 0.f, GranTop = 0.f;   // the bank's own idle and top revs: her idle..top mapped onto them
+	void BuildGrains();
 
 	// Each voice's volume and rate as heard now (eased toward what the model says, as Dead Iron's setTargetAtTime).
 	float Vol[6] = {0, 0, 0, 0, 0, 0};
@@ -146,6 +178,9 @@ private:
 	bool bPiped = false;
 	float Tone = 3200.f;
 	bool bBuilt = false;
+	// The local player sits in her cab: her voices play unpanned (DISoundReach::SetInCab).
+	bool bInCab = false;
+	void UpdateInCab();
 	// A missed beat: how long her voice is dipped for.
 	float MissFor = 0.f;
 	bool bMissedNow = false;

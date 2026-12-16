@@ -153,6 +153,9 @@ void ADIPropCheck::Run()
 			// (In a game, IsVisible is false when hidden in game too; what is shown later is judged by its own flag.)
 			if (bLater ? !C->GetVisibleFlag() : !C->IsVisible()) continue;
 			if (C->bOwnerNoSee && Me && (A == Me || A->GetOwner() == Me)) continue;   // only the others see it
+			// The Water plugin's own helper meshes (WaterInfoMeshComponent, DilatedWaterInfoMeshComponent) only
+			// draw into its water-info pass and are given their mesh by the plugin as the zone rebuilds: not props.
+			if (C->GetClass()->GetName().Contains(TEXT("WaterInfoMeshComponent"))) continue;
 			++Meshes;
 			const FString Why = Verdict(C);
 			if (Why.IsEmpty()) continue;

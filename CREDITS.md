@@ -78,7 +78,7 @@ their authors and licences, any Fab or Megascans assets used, which stay out of 
 ### Vehicle models (`Data/Vehicles/`)
 
 - Dead Iron's vehicles (Ranger, Surveyor, Lomond Carrier, Wetherby Drover, Lochaber Scout, Kintail
-  Wayfarer, Strathmore Colossus, Cromarty Sixty, Torridon Thane), drawn in code in Dead Iron's
+  Wayfarer, Strathmore Colossus, Cromarty Sixty; Dead Iron's Torridon Thane is not in the port), drawn in code in Dead Iron's
   `src/view/truck/` by tartanski-cpu and exported as part meshes by `Tools/vehicles/`. Used with the
   author's permission; all rights remain with the author.
 

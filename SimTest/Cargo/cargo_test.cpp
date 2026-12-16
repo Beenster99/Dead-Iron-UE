@@ -82,7 +82,7 @@ int main()
 	{
 		Floor F;
 		std::vector<Room> Fx;
-		SIMTEST_CHECK(!FloorOf("thane", F, Fx) && !FloorOf("surveyor", F, Fx), "the Thane and the Surveyor have none (shut bodies)");
+		SIMTEST_CHECK(!FloorOf("surveyor", F, Fx), "the Surveyor has none (a shut body)");
 	}
 
 	SIMTEST_SECTION("Families that nest");

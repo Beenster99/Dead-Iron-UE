@@ -32,7 +32,7 @@ namespace
 // (D3L, Docs/OilLeaks.md: her engine's pieces that seal oil come off it too, the rocker cover first.)
 const char* const EngineFittings[] = {"injection", "fuelPump", "fuelFilter", "charging", "fan", "glow0", "glow1", "glow2", "glow3", "glow4", "glow5", "sumpPlug",
 	"rockerCover", "cylinderHead", "oilFilter", "sump"};
-const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane"};
+const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty"};
 
 bool Has(const std::vector<std::string>& L, const std::string& S) { return std::find(L.begin(), L.end(), S) != L.end(); }
 
@@ -424,17 +424,16 @@ void FinishTests()
 	SIMTEST_NEAR(L.Colour.G, 0.117, 1e-9, "as she came she wears her own paint");
 	SIMTEST_CHECK(JobWord(0.97) == "a perfect coat" && JobWord(0.6, 0.2) == "patchy, with runs", "Torque Shed's words");
 
-	SIMTEST_SECTION("Finish: a blast finishes by itself at 90 % covered (the person, 0.13.0: it was 80 %)");
+	SIMTEST_SECTION("Finish: blasting, priming and painting finish by themselves at 90 % covered (the person, 0.13.0: they were 80 %)");
 	SIMTEST_NEAR(AutoDoneShare(EAct::Blast), 0.9, 1e-12, "blasting finishes the part at 90 %");
-	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), 0.8, 1e-12, "priming finishes the part at 80 % (the person, 1 Dec 2026)");
-	SIMTEST_NEAR(AutoDoneShare(EAct::Paint), 0.8, 1e-12, "painting finishes the part at 80 %");
-	SIMTEST_CHECK(AutoDoneShare(EAct::Blast) > AutoDoneShare(EAct::Prime), "a blast goes further than a coat before it finishes by itself");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), 0.9, 1e-12, "priming finishes the part at 90 % (the person's rule since 0.13.0)");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Paint), 0.9, 1e-12, "painting finishes the part at 90 %");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.9, 0.9), 1.0, 1e-12, "a blast at the 90 % mark scores as whole");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.85, 0.85), 0.85, 1e-12, "short of the mark it keeps its own score");
-	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.8, 0.8), 1.0, 1e-12, "a clean paint coat at the 80 % mark scores as whole");
-	SIMTEST_NEAR(AutoDoneQuality(EAct::Prime, 0.8, 0.8), 1.0, 1e-12, "a clean primer coat at the mark scores as whole");
-	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.8, 0.64), 0.8, 1e-12, "a coat with runs keeps what they cost it");
-	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.79, 0.79), 0.79, 1e-12, "paint short of the mark keeps its own score");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.9, 0.9), 1.0, 1e-12, "a clean paint coat at the 90 % mark scores as whole");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Prime, 0.9, 0.9), 1.0, 1e-12, "a clean primer coat at the mark scores as whole");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.9, 0.72), 0.8, 1e-12, "a coat with runs keeps what they cost it");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.85, 0.85), 0.85, 1e-12, "paint short of the mark keeps its own score");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Coat, 0.9, 0.85), 0.85, 1e-12, "lacquer keeps its own score");
 	PartFinish Rusty;
 	Rusty.Rust = 0.7;
@@ -564,7 +563,7 @@ void TorqueTests()
 				SIMTEST_CHECK(Off(Td, K, Id, 0) && Td.IsGone(Id), (Of + ": comes off once what's in its way is off").c_str());
 			}
 		}
-		SIMTEST_CHECK(Grilles >= 8, "a grille or front panel on every machine but the Sixty and the Thane");
+		SIMTEST_CHECK(Grilles >= 8, "a grille or front panel on every machine but the Sixty");
 		Register Wf;
 		Wf.LoadFile("Data/Vehicles/wayfarer/vehicle.json");
 		Teardown Td;
@@ -578,7 +577,7 @@ void TorqueTests()
 		// (The person, 3 Dec 2026: "A bonnet should be removable without the need to remove anything else".)
 		int Bonnets = 0;
 		for (const char* Root : {"Data/Vehicles/"})
-			for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer", "thane", "sixty"})
+			for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer", "sixty"})
 			{
 				Register K;
 				if (!K.LoadFile(std::string(Root) + Kind + "/vehicle.json")) continue;
@@ -668,7 +667,7 @@ void TorqueTests()
 				if (Q.bHinged) Td.SetOpen(Q.Id, true);
 		};
 		int Kinds = 0, Removes = 0, Fits = 0;
-		for (const char* Kind : {"boxtrailer", "carrier", "colossus", "drover", "ranger", "scout", "sixty", "surveyor", "thane", "wayfarer"})
+		for (const char* Kind : {"boxtrailer", "carrier", "colossus", "drover", "ranger", "scout", "sixty", "surveyor", "wayfarer"})
 		{
 			Register K;
 			if (!K.LoadFile(std::string("Data/Vehicles/") + Kind + "/vehicle.json")) continue;

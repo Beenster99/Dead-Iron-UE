@@ -673,7 +673,7 @@ FString UDIVehicleUpgradeSubsystem::WhyNotOn(FName Kind, FName Part)
 	const DeadIronVehicleUpgrades::Points* P = PointsOf(Kind);
 	if (!P) return TEXT("Won't go on her: she has no fitting points");
 	const DeadIronWorkshop::Register* R = DIPartShapes::RegisterOf(Kind);
-	const bool bEngine = (R && R->Find("engine")) || Low(Kind) == TEXT("thane");
+	const bool bEngine = R && R->Find("engine");
 	// (Her kind's tuning, for one that would only set what she has already.)
 	static TMap<FString, TUniquePtr<DeadIronSim::Json>> Tunings;
 	TUniquePtr<DeadIronSim::Json>* Tn = Tunings.Find(Low(Kind));
@@ -694,7 +694,7 @@ FString UDIVehicleUpgradeSubsystem::HostArrival(ADITruck* Truck, float Age)
 	if (!R) return FString();
 	std::vector<std::string> Takes;
 	for (const DeadIronWorkshop::Place& P : R->Places)
-		if (!P.Upgrade.empty()) Takes.push_back(P.Upgrade);
+		if (!P.Upgrade.empty() && P.bAddon) Takes.push_back(P.Upgrade);   // (not one her kind comes with: the Carrier's lashing points)
 	const std::string Id = DeadIronVehicleUpgrades::Arrival(Upgrades(), Takes, Age, uint32(GetTypeHash(Truck->GetName())));
 	if (Id.empty()) return FString();
 	C->HostPutOn(FName(S("upg_" + Id)));

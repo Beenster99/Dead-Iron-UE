@@ -213,7 +213,7 @@ def build_cab_back():
 
 # ---------------------------------------------------------------------------------------------------------
 # Doors: a box door (outer skin, folded edges, inner panel with a canvas trim card), a pressed swage rib, the
-# window frame in folded section with its glass wound down, two strap hinges with knuckles on the pin line
+# window frame in folded section with its glass wound up, two strap hinges with knuckles on the pin line
 # (the pivot), the outside pull handle with its lock and escutcheon, the inside lever, armrest and winder.
 # ---------------------------------------------------------------------------------------------------------
 def build_door(P, s):
@@ -253,9 +253,9 @@ def build_door(P, s):
     # Rubber glazing channel round the window opening, and the felt at the waist.
     a, b = xs(1.080, 1.096)
     seal(P, a, b, 1.962, 2.52, za + 0.037, zb - 0.037, 0.010)
-    # Glass (as in Dead Iron, the driver's wound down into the door, its top edge in the felt; the passenger's
-    # wound up into the top channel), a steel strip on its edge.
-    gt = 2.01 if s > 0 else 2.513
+    # Glass: both wound up into the top channel (the person, 16 Dec 2026: the driver's wound down, as in Dead
+    # Iron, read as a gap between the door and the windscreen pillar), a steel strip on its edge.
+    gt = 2.513
     a, b = xs(1.086, 1.090)
     P.box((a, 1.962, 0.045), (b, gt, 1.155), "glass", 0.0005)
     a, b = xs(1.0855, 1.0905)
@@ -1355,7 +1355,7 @@ KIT = {
 KIT_TAGS = {"upg_floodLamps": ("chrome",), "upg_spotLamps": ("chrome",), "upg_airHorns": ("chrome",)}
 ROUND2 = list(KIT) + [
     "upg_cableLong", "upg_ropeSynthetic", "upg_winchElectric", "upg_winchHeavy", "upg_winchUprated", "upg_oilCooler",
-    "upg_longRangeTank", "upg_jerryRack", "upg_surveyorJib", "upg_plankMounts", "upg_secondBattery", "upg_workLamps",
+    "upg_longRangeTank", "upg_jerryRack", "upg_plankMounts", "upg_secondBattery", "upg_workLamps",
     "upg_partsDavit", "upg_crawlerBox", "upg_overdrive", "upg_exhaustBrake", "upg_stabiliserLegs",
     "reliefValve", "charging", "shaft1"] + ["glow%d" % i for i in range(5)] + ["damper%d" % i for i in range(1, 6)]
 

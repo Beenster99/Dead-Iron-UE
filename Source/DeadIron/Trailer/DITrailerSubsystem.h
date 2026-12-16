@@ -44,7 +44,8 @@ public:
 
 	// Host: stands a trailer of a kind behind a truck, her coupling Gap m behind its tow hook, square to
 	// it, on her jockey wheel. Null if there is no room or the kind isn't a trailer.
-	ADITruck* StandBehind(ADITruck* Truck, FName Kind = TEXT("boxtrailer"), float Gap = 1.5f);
+	// bBehindOnly: no standing her beside the truck if behind it is taken (a trailer to couple: beside, it can't).
+	ADITruck* StandBehind(ADITruck* Truck, FName Kind = TEXT("boxtrailer"), float Gap = 1.5f, bool bBehindOnly = false);
 	// Host: stands a trailer (the car transporter by default) with its coupling at Tug's tow ball and couples it
 	// there as soon as both are in the hitches (a tick or two). Null if there is no room behind it, the kind
 	// isn't a trailer or Tug has no tow ball. (Commissions: a customer's tug arrives with its trailer.)

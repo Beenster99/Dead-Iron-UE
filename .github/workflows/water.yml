@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "Tools/water/**"
+      - "Tools/map/make_terrain.py"
       - "Data/Water/**"
       - ".github/workflows/water.yml"
   push:
@@ -17,6 +18,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m pip install --quiet numpy pyflakes
       - name: Water's code
-        run: python3 -m pyflakes Tools/water/make_water_textures.py Tools/water/water_material.py
+        run: python3 -m pyflakes Tools/water/make_water_textures.py Tools/water/water_material.py Tools/water/water_bodies.py Tools/water/ue_build_water_bodies.py
+      - name: Water plugin bodies (self-test)
+        run: python3 Tools/water/water_bodies.py
+      - name: Water plugin bodies from the estate (rivers on the felt surface)
+        run: python3 -m pip install --quiet pillow && python3 Tools/map/make_terrain.py --only water --out /tmp/terrain
       - name: Water's textures
         run: python3 Tools/water/make_water_textures.py --check

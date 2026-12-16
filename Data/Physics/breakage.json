@@ -1,0 +1,117 @@
+{
+ "about": "What a hard knock does to a loose thing (Docs/Physics.md \"Breakage\"; Sim/Physics/Breakage.h). A knock's strength is the change of speed it gives the thing (m/s): the contact's impulse over its weight, so a pump and an engine dropped from the same height are judged alike (a drop of h metres lands at sqrt(2 g h): 0.5 m is 3.1 m/s, 1 m 4.4, 2 m 6.3). Under ignoreBelow nothing happens (sliding about on a bed, being put down). The first class whose match fits a thing decides: kit by its Data/Kit/items.json id, workshop parts by their place's name (trailing digits dropped, glow2 is glow; then a trailing L or R, lampL is lamp), anything else by its material. dent (m/s): a steel thing dents there, depth dentPerV2 times (v^2 - dent^2) metres, never deeper than dentMost, as wide as dentRadius (m, the shallowest to the deepest), its paint chipped (Sim/Condition AddDent), the dent kept when it goes back on. crack (m/s): a cast part's casing cracks: its wear up by crackWear, and where its place has one, the fault crackFault (a fault the fault board already finds: an engine or sump that leaks oil); a battery's case cracks and it loses chargeLost of its charge. shatter (m/s): glass smashes; it can't go back on (a new one from the parts book). split (m/s): a can's seam splits and what is in it runs out, leakPerSec litres a second, till it's empty. grace (s): just after it starts lying loose, knocks don't count (a part freed inside a truck is kicked out of her in the first frames); short, so a thing thrown or dropped from a height still counts when it lands. gap (s): one knock a thing at most this often (a landing's bounces are one knock).",
+ "ignoreBelow": 2.2,
+ "grace": 0.3,
+ "gap": 0.25,
+ "dentPerV2": 0.0008,
+ "dentMost": 0.045,
+ "dentRadius": [
+  0.04,
+  0.13
+ ],
+ "classes": [
+  {
+   "id": "glass",
+   "match": {
+    "mat": [
+     "glass"
+    ],
+    "parts": [
+     "lamp",
+     "bulb",
+     "mirror",
+     "screen",
+     "tailWindow"
+    ]
+   },
+   "shatter": 3.2
+  },
+  {
+   "id": "battery",
+   "match": {
+    "kit": [
+     "batteries",
+     "booster"
+    ]
+   },
+   "crack": 5.0,
+   "chargeLost": 0.5
+  },
+  {
+   "id": "can",
+   "match": {
+    "kit": [
+     "jerry",
+     "petrol",
+     "water",
+     "engineOil",
+     "gearOil",
+     "brakeFluid",
+     "degreaser"
+    ]
+   },
+   "split": 8.0,
+   "leakPerSec": 0.15
+  },
+  {
+   "id": "cast",
+   "match": {
+    "parts": [
+     "engine",
+     "engineDiesel",
+     "gearbox",
+     "injection",
+     "starter",
+     "charging",
+     "cylinderHead",
+     "sump",
+     "rockerCover",
+     "radiator",
+     "carburettor",
+     "distributor",
+     "waterPump",
+     "fuelPump",
+     "fuelPumpDiesel",
+     "oilPump",
+     "steeringBox",
+     "masterCylinder",
+     "axle"
+    ]
+   },
+   "dent": 5.0,
+   "crack": 6.5,
+   "crackWear": 0.25,
+   "crackFault": {
+    "engine": "leak",
+    "engineDiesel": "leak",
+    "cylinderHead": "leak",
+    "sump": "leak",
+    "rockerCover": "leak",
+    "radiator": "leak"
+   }
+  },
+  {
+   "id": "steel",
+   "match": {
+    "mat": [
+     "steel",
+     "castIron",
+     "aluminium"
+    ]
+   },
+   "dent": 4.0
+  },
+  {
+   "id": "tough",
+   "match": {
+    "mat": [
+     "rubber",
+     "wood",
+     "plastic",
+     "canvas",
+     "rope"
+    ]
+   }
+  }
+ ]
+}

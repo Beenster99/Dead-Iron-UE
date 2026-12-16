@@ -510,6 +510,45 @@ void ADIFixTest::HostRound(int32 R)
 		else if (!L->DipstickUpright(Over) || FMath::Abs(Over) > 0.5f) Fail(Tag + TEXT(":dipstick-home"), FString::Printf(TEXT("put back, its handle isn't on its tube (%.1f cm off)"), Over));
 		else Pass(Tag + TEXT(":dipstick-home"));
 	});
+	// The foot pump at her front left tyre's valve (the person, 15 Dec 2026: right mouse lets it down, left pumps it
+	// up, the gauge at the reticle reads it): let down for soft ground, then pumped back up. First round only.
+	if (R == 0)
+	{
+		Call(TEXT("fix:pump:at-valve"), [this]() {
+			APawn* P = HostPawn();
+			FVector Valve;
+			if (!P || !Fix()->PointAt(EDIServicePoint::Tyre0, Valve)) { Fail(TEXT("fix:pump:at-valve"), TEXT("her front left tyre has no valve place")); return; }
+			const ADITruck* T = TheTruck();
+			const FVector Out = T->GetActorRightVector() * (T->GetActorTransform().InverseTransformPosition(Valve).X >= 0.0 ? 1.0 : -1.0);
+			P->TeleportTo(Valve + Out * 90.f + FVector(0, 0, 60.f), (-Out).Rotation(), false, true);
+			UDIKitComponent::Of(P)->ServerSetTool(TEXT("pump"));
+		});
+		Wait(0.5f);
+		Call(TEXT("fix:pump:let-down"), [this]() {
+			UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
+			const DeadIronSim::TruckState* S = TheTruck()->SimState();
+			if (!H || !S || S->Wheels.empty()) { Fail(TEXT("fix:pump:let-down"), TEXT("no hands or no wheels")); return; }
+			PumpWas = float(S->Wheels[0].Pressure);
+			// (Four seconds of the release held, as the hands send it: every tenth of a second.)
+			for (int32 i = 0; i < 40; i++) H->ServerDeflate_Implementation(Fix(), 0, 0.1f);
+			const float Now = float(S->Wheels[0].Pressure), Seen = Fix()->View().Tyres.IsValidIndex(0) ? Fix()->View().Tyres[0] : -1.f;
+			const float Road = TheTruck()->Sim() ? float(TheTruck()->Sim()->Spec().Tyre.PsiOf(1.0)) : 60.f;
+			if (Now > PumpWas - 0.2f) Fail(TEXT("fix:pump:let-down"), FString::Printf(TEXT("4 s of the release took her tyre from %.2f only to %.2f of road pressure"), PumpWas, Now));
+			else if (FMath::Abs(Seen - Now) > 0.01f) Fail(TEXT("fix:pump:let-down"), FString::Printf(TEXT("the gauge's reading %.3f isn't her tyre's %.3f"), Seen, Now));
+			else if (S->Wheels.size() > 1 && S->Wheels[1].Pressure < PumpWas - 0.01) Fail(TEXT("fix:pump:let-down"), TEXT("her other front tyre went down too"));
+			else Pass(FString::Printf(TEXT("fix:pump:let-down (%.0f psi to %.0f psi, road %.0f)"), PumpWas * Road, Now * Road, Road));
+		});
+		Wait(1.f);
+		Call(TEXT("fix:pump:pumped-up"), [this]() {
+			UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
+			const DeadIronSim::TruckState* S = TheTruck()->SimState();
+			if (!H || !S || S->Wheels.empty()) return;
+			for (int32 i = 0; i < 200 && S->Wheels[0].Pressure < PumpWas - 1e-3; i++) H->ServerInflate_Implementation(Fix(), 0, 0.1f);
+			if (S->Wheels[0].Pressure < PumpWas - 0.01) Fail(TEXT("fix:pump:pumped-up"), FString::Printf(TEXT("20 s of pumping left her tyre at %.2f (was %.2f)"), S->Wheels[0].Pressure, PumpWas));
+			else Pass(TEXT("fix:pump:pumped-up"));
+			UDIKitComponent::Of(HostPawn())->ServerSetTool(NAME_None);
+		});
+	}
 	// Drawn out and her bonnet shut on it: it goes home first (0.9.0: it stood out through the Wayfarer's shut
 	// bonnet, where it couldn't be got at to put back).
 	Call(Tag + TEXT(":dipstick-bonnet"), [this]() {

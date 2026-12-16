@@ -26,7 +26,7 @@ is the record; a `v<version>` tag on the commit it names can be added by hand at
   overwritten.
 - The title menu and the foot of the F1 help: "Version 0.1.0 (build 1)" (`DINetVersion::BuildName`).
   In the editor, with no `Data/build.json`, it reads `VERSION` and says "Version 0.1.0, a dev build".
-- The F1 help's "What's new" topic, headed by version, and `CHANGELOG.md`.
+- `CHANGELOG.md`, headed by version. (The F1 help has no "What's new": it stands alone for each release.)
 
 ## Packaging (on Si-Beast)
 

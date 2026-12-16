@@ -39,12 +39,13 @@ struct FDISettings
 	int32 Shadows = -1, Textures = -1, GlobalIllumination = -1, Reflections = -1, Effects = -1, Foliage = -1;
 	int32 PostProcess = -1, Shading = -1;
 	int32 Anisotropy = -1;      // -1 the preset's, 0 bilinear .. 4 16x
-	float DrawDistance = 1.0f;  // 0.5 .. 1.5, times the preset's: props, ground plants, the trees' full models
+	float DrawDistance = 1.0f;  // 0.5 .. 2.0, times the preset's: props, ground plants, the trees' full models
 	int32 Fog = -1;             // volumetric fog: -1 the preset's, 0 off, 1 low, 2 high
 	int32 Clouds = -1;          // volumetric clouds: -1 the preset's, 0 off, 1 low .. 4 ultra
 	int32 RainSnow = -1;        // falling rain and snow (Docs/Weather.md): -1 the effects level's, 0 low (a quarter of the drops) .. 3 epic (all)
 	bool bAmbientOcclusion = true;
 	bool bCharacterShadows = true;
+	bool bScannedPlants = true; // photo-scanned trees and ground plants (Megaplants) where the map has them; off: the game's own models (di.ScannedPlants)
 	float Bloom = 1.0f, FilmGrain = 1.0f, Vignette = 1.0f;   // 0 off .. 2, times the level's own
 	bool bMotionBlur = true, bDepthOfField = true, bLensFlares = true, bChromaticAberration = true;
 	bool bLightGlare = true;   // star spikes and a horizontal streak round every bright light (Lights/DIGlare)
@@ -61,6 +62,10 @@ struct FDISettings
 	float Master = 1.0f, Engine = 1.0f, Sfx = 1.0f, Ambience = 1.0f;
 	// The workshop radio (the person, 2026-12-03: "add radio sound slider to settings"): it sets its own speaker's.
 	float Radio = 1.0f;
+	// (15 Dec 2026, the person: "add them to the game too and provide a switch in settings to flick between synthesized
+	// and real") What every truck's engine is made from (Fix/DIEngineAudio, Sim/TruckSound/EngineVoice): 0 the person's own
+	// recordings (the default), 1 Engine Simulator's renders. One for all trucks; changed live.
+	int32 EngineSounds = 0;
 
 	// --- Gameplay: time and weather (the host's in co-op) ---
 	// The date and hour a new game starts at: 0 for Dead Iron's own (7 September 2026, 10:00).
@@ -75,6 +80,11 @@ struct FDISettings
 	// The prompts above the hot bar (which key or button does what); the owner, 0.4.0: "Tooltips should
 	// be a toggle to switch on and off in the gameplay settings menu". Each player's own.
 	bool bShowPrompts = true;
+	// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md) Who works the clutch: 0 the game (an automatic clutch: change gear
+	// with the lever alone, the realistic pause made for you; the default), 1 a clutch button (hold it to change gear;
+	// let go, the drive is taken up gently for you), 2 a full pedal (your foot is the clutch: find the bite, stall her,
+	// slip her, bump-start her; a rushed change on the heavy trucks grinds). Each player's own.
+	int32 ClutchMode = 0;
 
 	// --- Controller ---
 	float MouseLook = 1.0f;     // times the default

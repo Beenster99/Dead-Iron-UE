@@ -80,12 +80,14 @@ double ChaseZoomHeld(double Zoom, int Dir, double Dt, const ChaseTuning& T)
 	return std::clamp(Zoom * std::exp(double(Dir) * T.HeldRate * Dt), T.Near, T.Far);
 }
 
-double SettleAngle(double Now, double Want, double Idle, double Dt, const ChaseTuning& T)
+double TurnWith(double LookYaw, double WasYaw, double NowYaw)
 {
-	if (Idle < T.Wait || Dt <= 0.0) return Now;
-	double D = std::fmod(Want - Now, 360.0);
+	double D = std::fmod(NowYaw - WasYaw, 360.0);
 	if (D > 180.0) D -= 360.0;
 	if (D < -180.0) D += 360.0;
-	return Now + D * (1.0 - std::exp(-T.Rate * Dt));
+	double Y = std::fmod(LookYaw + D, 360.0);
+	if (Y > 180.0) Y -= 360.0;
+	if (Y < -180.0) Y += 360.0;
+	return Y;
 }
 } // namespace DeadIronDash

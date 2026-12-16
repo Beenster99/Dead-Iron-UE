@@ -50,6 +50,15 @@
    ]
   },
   {
+   "id": "air",
+   "title": "Her air gauge is wrong",
+   "say": "The AIR gauge on her dash builds slowly after a start, or falls once she stops, and her brakes are heavy and weak till it's up.",
+   "order": 345,
+   "needs": [
+    "airbrakes"
+   ]
+  },
+  {
    "id": "steering",
    "title": "Her steering or springs are wrong",
    "say": "Play in the steering wheel, she wanders or knocks, a corner sits low, or she bounces on.",
@@ -560,6 +569,85 @@
    ]
   },
   {
+   "id": "air-build",
+   "ask": "With the AIR gauge low (stood a night), start her and hold a fast idle on the hand throttle, stood still. Does the gauge reach about 120, the governor cutting out, inside two minutes?",
+   "short": "Air up in two minutes?",
+   "why": "Her engine drives the brake air compressor; a sound one fills the reservoir to the governor's cut-out well inside two minutes. A tired pump, or a line leaking as fast as it fills, is slow or never gets there.",
+   "tool": "",
+   "where": "airTank",
+   "order": 349,
+   "needs": [
+    "engine",
+    "airbrakes"
+   ],
+   "answers": [
+    {
+     "id": "builds",
+     "say": "Up to 120 inside two minutes",
+     "short": "Inside two minutes",
+     "ok": true
+    },
+    {
+     "id": "slow",
+     "say": "It gets there, but slowly",
+     "short": "Slowly"
+    },
+    {
+     "id": "never",
+     "say": "It stops short and never gets there",
+     "short": "Never"
+    }
+   ]
+  },
+  {
+   "id": "air-hold",
+   "ask": "With the AIR gauge up, stop her engine and leave her two minutes, foot off the brake. Does the gauge hold?",
+   "short": "Air holds, stopped?",
+   "why": "With the engine stopped nothing fills the reservoir, so a gauge that falls is air getting out: a leak in the line or at a union.",
+   "tool": "",
+   "where": "airTank",
+   "order": 350,
+   "needs": [
+    "engine",
+    "airbrakes"
+   ],
+   "answers": [
+    {
+     "id": "holds",
+     "say": "It holds",
+     "ok": true
+    },
+    {
+     "id": "falls",
+     "say": "It falls"
+    }
+   ]
+  },
+  {
+   "id": "air-listen",
+   "ask": "Running, the AIR gauge up: put the listening rod on the brake air line and the reservoir under her cab. Any hiss?",
+   "short": "Air line hisses?",
+   "why": "Air escaping at a cracked union hisses where it leaks, loudest with the reservoir full.",
+   "tool": "listeningRod",
+   "where": "airLine",
+   "order": 351,
+   "needs": [
+    "engine",
+    "airbrakes"
+   ],
+   "answers": [
+    {
+     "id": "quiet",
+     "say": "Quiet",
+     "ok": true
+    },
+    {
+     "id": "hisses",
+     "say": "It hisses"
+    }
+   ]
+  },
+  {
    "id": "wheel-play",
    "ask": "Her wheels on the ground and stood still, rock the steering wheel to and fro a couple of times. How far before the road wheels move?", "short": "Steering slack?",
    "why": "The steering wheel turns the box, the box the drop arm, the drag link and track rod the wheels; every worn joint adds slack.",
@@ -992,6 +1080,40 @@
    "expect": {
     "pedal-feel": [
      "spongy"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
+   "fault": "weakAirCompressor",
+   "symptoms": [
+    "air"
+   ],
+   "part": "Her brake air compressor, driven off her engine, pumps the reservoir up for the air that helps her brake pedal.",
+   "expect": {
+    "air-build": [
+     "slow",
+     "never"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
+   "fault": "leakingBrakeAirLine",
+   "symptoms": [
+    "air"
+   ],
+   "part": "The brake air line takes the compressor's air to the reservoir under her cab and on to the brake booster by the master cylinder.",
+   "expect": {
+    "air-build": [
+     "slow",
+     "never"
+    ],
+    "air-hold": [
+     "falls"
+    ],
+    "air-listen": [
+     "hisses"
     ]
    },
    "comesAndGoes": false

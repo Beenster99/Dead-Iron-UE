@@ -130,7 +130,10 @@ $GB = [Math]::Round(((Get-ChildItem $Archive -Recurse -File | Measure-Object Len
 if (-not $NoLaunch) {
     # One hands-off launch to see it reaches the game; it closes itself after 30 s.
     $p = Start-Process -FilePath $Exe -ArgumentList "-windowed -ResX=1920 -ResY=1080 -DIPerf=30 -log" -PassThru
-    if (-not $p.WaitForExit(240000)) { $p | Stop-Process -Force; Write-Output "release: the test launch didn't close itself in 4 minutes" }
+    if (-not $p.WaitForExit(240000)) { Write-Output "release: the test launch didn't close itself in 4 minutes" }
+    # (Launcher and game both: the game under the launcher must not run on into the checks below.)
+    . (Join-Path $Repo "Tools\release\failfast.ps1")
+    DIStopTree @($p.Id) $Win
     $GameLog = Join-Path $Win "DeadIron\Saved\Logs\DeadIron.log"
     if (Test-Path $GameLog) {
         Select-String -Path $GameLog -Pattern "DI TEST|Net: network version|Error:" | Select-Object -First 40 | ForEach-Object { Write-Output "game: $($_.Line)" }

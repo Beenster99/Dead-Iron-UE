@@ -3,6 +3,7 @@
 #include "Vehicle/SimJson.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace DeadIronShed
 {
@@ -80,6 +81,15 @@ void AddVariants(std::vector<Offer>& Offers, const std::vector<DeadIronV3::Varia
 		auto Base = std::find_if(Offers.begin(), Offers.end(), [&](const Offer& O) { return O.Base.empty() && O.Kind == V.Kind && !O.bCrane; });
 		if (Base == Offers.end()) continue;
 		if (std::any_of(Offers.begin(), Offers.end(), [&](const Offer& O) { return O.Kind == V.Offer; })) continue;
+		if (V.bOnly)
+		{
+			// (It replaced its base kind: the base kind's own line, under its name, carrying it. The line keeps
+			// the base kind's id, so every order, price and save that names the kind still finds it.)
+			Base->Variant = V.Id;
+			SplitName(V.Name, Base->Name, Base->About);
+			if (Base->Name.empty()) Base->Name = V.Offer;
+			continue;
+		}
 		Offer O;
 		O.Kind = V.Offer;
 		O.Base = V.Kind;
@@ -107,6 +117,24 @@ std::vector<Spot> SpotsRound(double Gap, double Row, int Beside, int Rows)
 	{
 		Line(Row * R);
 		Line(-Row * R);
+	}
+	return Out;
+}
+
+std::vector<Spot> FloorSpotsNear(double Near, double Far, double Step)
+{
+	std::vector<Spot> Out;
+	Step = std::max(0.25, Step);
+	for (double R = std::max(0.5, Near); R <= Far + 1e-6; R += Step)
+	{
+		const int N = std::max(8, static_cast<int>(std::ceil(2.0 * 3.14159265358979 * R / Step)));
+		for (int K = 0; K < N; ++K)
+		{
+			// Beside the bay first (90 degrees), then round both ways from there.
+			const int Way = (K % 2 == 0) ? K / 2 : -(K + 1) / 2;
+			const double A = 3.14159265358979 * 0.5 + Way * 2.0 * 3.14159265358979 / N;
+			Out.push_back({R * std::cos(A), R * std::sin(A)});
+		}
 	}
 	return Out;
 }

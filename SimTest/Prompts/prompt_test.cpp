@@ -188,6 +188,8 @@ int main()
 			{"stand her on herself", "stand it on itself"},
 			{"the shed, the shelf, Shetland, other, there, hero", "the shed, the shelf, Shetland, other, there, hero"},
 			{"{Her} stays a token", "{Her} stays a token"},
+			// (The help's "What's wrong with it?" page: a link's topic id is a name, its words are words.)
+			{"More: [[fix-at-her]] and [[fix-at-her|her engine]].", "More: [[fix-at-her]] and [[fix-at-her|its engine]]."},
 			// (The fault-finding board's words, drawn through it: SDIDiagnosisPanel, SDIFlowChart.)
 			{"THE RANGER: WHAT DOES SHE DO?", "THE RANGER: WHAT DOES IT DO?"},
 			{"Pick what she does on the board to start her card", "Pick what it does on the board to start its card"},

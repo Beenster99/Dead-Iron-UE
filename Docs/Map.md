@@ -131,7 +131,8 @@ water read its `/Game/Weather/MPC_Weather`.)
 | `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey in the four 10 m blocks round it, sunk 0.5 m (4.5 m round the shed's pit), so it lies wholly under the survey (`check_under` asserts it at every 2 m point) | `M_EstateFieldFar`: the ground's own look from the weight pictures, drawn everywhere, so wherever a tile isn't streamed in there is still ground, never sky; Nanite, no collision, always loaded. (0.2.0 showed sky through the hills where tiles weren't streamed in; until 0.10.0 this copy was allowed 2 m over the survey and hidden within 600 m of the camera instead, which left holes near the players and smooth blotches through the tiles on steep ground beyond 600 m.) |
 | `Weights_A.png`, `Weights_B.png` | the eight layer weights over the field (A: layers 0-3, B: 4-7, RGBA, 4096 px, row 0 north) | `T_EstateWeights_A/B`, linear BC7; the ground material reads its weights from these by world position (0.2.0's tiles lost their vertex colours on import and drew no layers) |
 | `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets; a band of mud (slot `BridgeMud`) along the parapets' foot and up to the burn's spate line on the abutments | Nanite, collision; `M_EstateStone` (old concrete, world-planar: ambientCG Concrete032 walls, Concrete035 deck) and `M_EstateBridgeMud` (Ground051) |
-| `Water_*.glb` | the burns as ribbons on their water line (by 2.5 km square), the sea in the field (8 m grid), the lochs, the sea round the field | single layer water, no collision, always loaded |
+| `Water_*.glb` | the hill burns as ribbons on their water line (by 2.5 km square); with `--mesh-water` also the rivers, the sea in the field (8 m grid), the lochs and the sea round the field | single layer water, no collision, always loaded |
+| `water_bodies.json` | the sea, lochs and rivers for Unreal's Water plugin (Tools/water/water_bodies.py) | `ue_build_water_bodies.py`: ocean, lakes, rivers (Docs/Water.md) |
 
 The water's edges are sunk 5 cm under the lowest ground beside them, so the banks cut across the water
 rather than lying in its plane; a burn stops 2 points into the water it joins, 3 cm under it.
@@ -212,9 +213,22 @@ and the hills read pale as sand at a low angle.
 | peat and mud | 0.090 0.078 0.048 | 8% |
 | forest floor (needles) | 0.095 0.075 0.050 | 8% |
 | gravel | 0.160 0.155 0.135 | 16% |
-| rock | 0.170 0.165 0.150 | 17% |
+| rock (lichened schist; 17% until 9 Dec read as pale blotches on the crags) | 0.120 0.115 0.105 | 12% |
 | tarmac | 0.075 0.075 0.075 | 8% |
 | burn stones, shore | 0.110 0.105 0.090 | 11% |
+
+### Edges and swathes (9 Dec)
+
+A layer's albedo is the middle of its range, not the whole of it. `make_terrain.py` `layer_weights` lets the
+natural ground (grass, moor, bog, forest floor, crags) grow into its neighbours over an ecotone some 10 to 20 m
+wide, its edge pushed in and out by noise (`ECOTONE`, `ECOTONE_NOISE`); tracks, roads, the yard and burn beds keep
+their 4 m edges. `macro_map` writes `Macro.png` over the field (2048 px, linear RGBA: lightness, heather,
+dead bracken, wetness, from the ground's own shape: knolls and ridges dry and heathery, hollows and high flats
+wet, bracken on well-drained slopes under 250 m), and the ground's material (`ue_build_estate.py` `MACRO`)
+tints by it: moor russet-brown under heather, rust under bracken, straw in the wet; pasture greener in its wet
+hollows, yellower on dry knolls; every natural layer lighter or darker in big swathes. Until 9 Dec every class
+edge was a ruled 4 m line and every layer one colour: from the yard the hill across the glen was flat tan with a
+straight line to a felled compartment's dark floor and pale crag patches.
 
 ## The ground view check
 

@@ -29,6 +29,8 @@ bool IsCart(const AActor* A)
 	static const FName Gear(TEXT("DIGearKind_portable_welding_cart"));
 	return A && (A->ActorHasTag(Prop) || A->ActorHasTag(Gear));
 }
+// (Stepped when SpotsOf lets its lists go: UnderOf's kept answer is for one of them.)
+int32 SpotsAge = 0;
 } // namespace DIWeldSubsystemDetail
 using namespace DIWeldSubsystemDetail;
 
@@ -78,8 +80,110 @@ const std::vector<DeadIronWeld::Spot>& UDIWeldSubsystem::SpotsOf(FName Kind, FNa
 	if (const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind, Part)) Pivot = P->Pivot;
 	std::vector<DeadIronWeld::Spot> Open;
 	if (S) Open = DeadIronWeld::OpenSpots(S->Prims, std::get<1>(Key), Pivot, Cut, Tune().SampleCm / 100.0);
-	if (Kept.size() > 64) Kept.clear();
+	if (Kept.size() > 64)
+	{
+		Kept.clear();
+		++SpotsAge;
+	}
 	return Kept.emplace(Key, std::move(Open)).first->second;
+}
+
+const std::vector<bool>& UDIWeldSubsystem::UnderOf(const std::vector<DeadIronWeld::Spot>& Open, const std::vector<DeadIronWeld::PartPlate>& Already)
+{
+	static const std::vector<DeadIronWeld::Spot>* Of = nullptr;
+	static int32 Age = -1;
+	static std::vector<DeadIronWeld::PartPlate> With;
+	static std::vector<bool> Under;
+	if (Of != &Open || Age != SpotsAge || Under.size() != Open.size() || With != Already)
+	{
+		Under = DeadIronWeld::UnderPlates(Open, Already, false, LinkM());
+		Of = &Open;
+		Age = SpotsAge;
+		With = Already;
+	}
+	return Under;
+}
+
+const DeadIronWeld::Panel* UDIWeldSubsystem::PanelOf(FName Kind, FName Part, const UStaticMesh* Mesh)
+{
+	static std::map<std::string, DeadIronWeld::Panel> Kept;
+	const std::string Key = DIPartIds::Std(Kind) + (DIPartShapes::IsRebuilt(Mesh) ? "@rebuild/" : "/") + DIPartIds::Std(Part);
+	auto It = Kept.find(Key);
+	if (It != Kept.end()) return It->second.Empty() ? nullptr : &It->second;
+	DeadIronWeld::Panel Pn;
+	if (const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part, Mesh)) Pn.From(S->Prims);
+	if (Kept.size() > 96) Kept.clear();
+	const DeadIronWeld::Panel& Got = Kept.emplace(Key, std::move(Pn)).first->second;
+	return Got.Empty() ? nullptr : &Got;
+}
+
+const DeadIronWeld::Drape& UDIWeldSubsystem::DrapeOf(FName Kind, FName Part, const DeadIronWeld::PartPlate& P, const UStaticMesh* Mesh)
+{
+	// (The last few asked for: the ghost in hand moves every frame, and each part's plates are drawn again when its
+	// finish changes. Welded bits and coat don't change where it lies: left out of the match.)
+	struct FKept
+	{
+		std::string Part;
+		DeadIronWeld::PartPlate P;
+		DeadIronWeld::Drape D;
+	};
+	static TArray<FKept> Kept;
+	static const DeadIronWeld::Drape None;
+	const std::string Key = DIPartIds::Std(Kind) + (DIPartShapes::IsRebuilt(Mesh) ? "@rebuild/" : "/") + DIPartIds::Std(Part);
+	DeadIronWeld::PartPlate Where = P;
+	Where.Welded = 0;
+	Where.Sig = 0;
+	for (int32 I = Kept.Num() - 1; I >= 0; --I)
+		if (Kept[I].Part == Key && Kept[I].P == Where) return Kept[I].D;
+	const DeadIronWeld::Panel* Pn = PanelOf(Kind, Part, Mesh);
+	if (!Pn) return None;
+	if (Kept.Num() >= 48) Kept.RemoveAt(0, 16);
+	FKept& K = Kept.AddDefaulted_GetRef();
+	K.Part = Key;
+	K.P = Where;
+	K.D = DeadIronWeld::DrapeOn(*Pn, P, 0.01);
+	return K.D;
+}
+
+bool UDIWeldSubsystem::PlaceOn(FName Kind, FName Part, const UStaticMesh* Mesh, const std::vector<DeadIronWeld::Spot>& Open,
+	const std::vector<DeadIronWeld::PartPlate>& Already, const DeadIronSim::V3& At, const DeadIronSim::V3& Toward, double Turn, double HalfU, double HalfV,
+	DeadIronWeld::PartPlate& Out, std::string* Why, bool bCut)
+{
+	const DeadIronWeld::WeldTuning& T = Tune();
+	const std::vector<bool>& Under = UnderOf(Open, Already);
+	DeadIronWeld::PartPlate P;
+	if (!DeadIronWeld::PlaceFree(Open, Already, At, Toward, Turn, HalfU, HalfV, T, P, Why, &Under)) return false;
+	// Brought down onto the face it lies on (a curve's mean), then placed again on that face: its turn kept.
+	if (const DeadIronWeld::Panel* Pn = PanelOf(Kind, Part, Mesh))
+	{
+		const DeadIronWeld::Drape D = DeadIronWeld::DrapeOn(*Pn, P, 0.02);
+		if (D.Valid())
+		{
+			DeadIronWeld::PartPlate Laid = P;
+			DeadIronWeld::LieOn(Laid, D, ThickM());
+			DeadIronWeld::PartPlate Again;
+			if (DeadIronWeld::PlaceFree(Open, Already, At, Laid.N, Turn, HalfU, HalfV, T, Again, nullptr, &Under)) P = Again;
+		}
+		// (Twice at most: cut back, it can lie a little differently.)
+		for (int32 I = 0; bCut && I < 2; ++I)
+		{
+			const DeadIronWeld::Drape& D2 = DrapeOf(Kind, Part, P, Mesh);
+			DeadIronWeld::PartPlate Trim = P, Again;
+			if (!D2.Valid() || D2.Missed <= 0.05 || !DeadIronWeld::TrimToPanel(Trim, D2, T.SmallestCm / 200.0)) break;
+			if (!DeadIronWeld::PlaceFree(Open, Already, Trim.C - Trim.N * (ThickM() / 2 + 0.0008), Trim.N, DeadIronWeld::TurnOf(Trim.N, Trim.U), Trim.HalfU, Trim.HalfV, T, Again, nullptr, &Under)) break;
+			P = Again;
+		}
+		const DeadIronWeld::Drape& On = DrapeOf(Kind, Part, P, Mesh);
+		// (The player's own shape only. A cut on a lip thinner than the smallest plate always hangs over: refused, the Ranger's
+		// and the Surveyor's doors could never be made sound, 14 Dec 2026.)
+		if (!bCut && On.Valid() && On.Missed > 0.3)
+		{
+			if (Why) *Why = "It hangs off the panel's edge: bring it in, or make it smaller.";
+			return false;
+		}
+	}
+	Out = P;
+	return true;
 }
 
 void UDIWeldSubsystem::OnWorldBeginPlay(UWorld& InWorld)

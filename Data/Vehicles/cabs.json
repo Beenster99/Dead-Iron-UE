@@ -1,5 +1,5 @@
 {
- "_note": "Each kind's driving seat, from Dead Iron at 64766a9 (dumped by Tools/fix/dump_works.ts): eye is her driver's eye (CONFIG driverEye, the Thane's lifted 40 cm, out over her hull's top plate: EYE_LIFT; the passenger's is passengerEye), and controls are the cab's controls where they are clicked from the seat (src/view/truckView.ts places them from src/view/truck/works.ts): a dash switch at its face, a lever at its knob in the middle of its throw, each with a reach (m) round it. Design frame: metres, x right, y up from the ground, -z forward, origin midway between her axles. A kind with no seat (a trailer) has none.",
+ "_note": "Each kind's driving seat, from Dead Iron at 64766a9 (dumped by Tools/fix/dump_works.ts): eye is her driver's eye (CONFIG driverEye; the passenger's is passengerEye), and controls are the cab's controls where they are clicked from the seat (src/view/truckView.ts places them from src/view/truck/works.ts): a dash switch at its face, a lever at its knob in the middle of its throw, each with a reach (m) round it. Design frame: metres, x right, y up from the ground, -z forward, origin midway between her axles. A kind with no seat (a trailer) has none.",
  "ranger": {
   "eye": [
    -0.5,
@@ -885,6 +885,7 @@
     1.2
    ]
   ],
+  "rearDoorZ": 0.8,
   "steering": {
    "centre": [
     -0.42,
@@ -1197,128 +1198,6 @@
      -0.96
     ],
     "reach": 0.0952
-   }
-  ]
- },
- "thane": {
-  "eye": [
-   0,
-   2.38,
-   -2.35
-  ],
-  "passengerEye": [
-   0.55,
-   3.15,
-   0.35
-  ],
-  "steering": null,
-  "dash": {
-   "y": 1.63,
-   "z": -3,
-   "tilt": -0.5
-  },
-  "controls": [
-   {
-    "id": "master",
-    "label": "Battery master switch",
-    "at": [
-     -0.57,
-     1.6791,
-     -3.004
-    ],
-    "reach": 0.045
-   },
-   {
-    "id": "starter",
-    "label": "Starter (hold)",
-    "at": [
-     -0.57,
-     1.5782,
-     -2.9489
-    ],
-    "reach": 0.045
-   },
-   {
-    "id": "stop",
-    "label": "Engine stop: pull to stop her, push back in to run",
-    "at": [
-     -0.45,
-     1.5782,
-     -2.9489
-    ],
-    "reach": 0.045
-   },
-   {
-    "id": "lamps",
-    "label": "Headlamps",
-    "at": [
-     0.585,
-     1.5738,
-     -2.9465
-    ],
-    "reach": 0.045
-   },
-   {
-    "id": "cabLight",
-    "label": "Cab light",
-    "at": [
-     0.45,
-     1.5738,
-     -2.9465
-    ],
-    "reach": 0.045
-   },
-   {
-    "id": "gear",
-    "label": "Gear stick",
-    "at": [
-     0.31,
-     1.66,
-     -2.52
-    ],
-    "reach": 0.1534
-   },
-   {
-    "id": "handbrake",
-    "label": "Handbrake: back ON",
-    "at": [
-     -0.33,
-     1.64,
-     -2.42
-    ],
-    "reach": 0.1329
-   },
-   {
-    "id": "handThrottle",
-    "label": "Hand throttle: back for more revs",
-    "at": [
-     -0.34,
-     1.59,
-     -2.8
-    ],
-    "reach": 0.0711
-   },
-   {
-    "id": "leverL",
-    "label": "Left steering lever: pull back to slow her left track and turn left",
-    "at": [
-     -0.17,
-     1.6,
-     -2.64
-    ],
-    "reach": 0.06,
-    "byFeel": true
-   },
-   {
-    "id": "leverR",
-    "label": "Right steering lever: pull back to slow her right track and turn right",
-    "at": [
-     0.17,
-     1.6,
-     -2.64
-    ],
-    "reach": 0.06,
-    "byFeel": true
    }
   ]
  },

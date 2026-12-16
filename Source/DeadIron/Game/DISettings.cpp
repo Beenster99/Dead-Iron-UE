@@ -100,11 +100,11 @@ bool FDISettings::IsMenuTest()
 	X(Int, Quality) X(Bool, bPerformance) X(Int, WindowMode) X(Int, Monitor) X(Int, Upscaler) X(Int, UpscaleMode) X(Bool, bHold60) \
 	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Bool, bRayRecon) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
-	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
+	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) X(Bool, bScannedPlants) \
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) X(Bool, bLightGlare) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
-	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
-	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, Economy) X(Bool, bShowPrompts) \
+	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) X(Int, EngineSounds) \
+	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, Economy) X(Bool, bShowPrompts) X(Int, ClutchMode) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
 	X(String, Name) X(Int, Colour)
 
@@ -133,12 +133,13 @@ void FDISettings::Load()
 	Clamp(AntiAliasing, 0, 3);
 	for (int32* G : {&Shadows, &Textures, &GlobalIllumination, &Reflections, &Effects, &Foliage, &PostProcess, &Shading, &Anisotropy, &Clouds, &RainSnow}) Clamp(*G, -1, 4);
 	Clamp(Fog, -1, 2);
-	Clamp(DrawDistance, 0.5f, 1.5f);
+	Clamp(DrawDistance, 0.5f, 2.0f);
 	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
 	Clamp(Fov, 60.0f, 120.0f);
 	Clamp(HeadMotion, 0.0f, 1.0f);
 	Clamp(CameraShake, 0.0f, 1.0f);
 	for (float* V : {&Master, &Engine, &Sfx, &Ambience, &Radio}) Clamp(*V, 0.0f, 1.0f);
+	EngineSounds = FMath::Clamp(EngineSounds, 0, 1);
 	if (StartYear < 1900 || StartYear > 2200) StartYear = 0;
 	if (StartYear == 0) StartDay = 0;
 	Clamp(StartDay, 0, DeadIronFront::IsLeap(StartYear) ? 366 : 365);
@@ -340,11 +341,13 @@ void FDISettings::Apply(UWorld* InWorld) const
 		// (props, buildings, the trucks' small parts), how far the ground plants reach (Map/DIFoliageCover,
 		// live) and how far the trees keep their full models before the far ones (Map/DIFoliage).
 		static const float ByLevel[5] = {0.4f, 0.6f, 0.8f, 1.0f, 1.0f};
-		const float Dist = ByLevel[FMath::Clamp(Quality, 0, 4)] * FMath::Clamp(DrawDistance, 0.5f, 1.5f);
+		const float Dist = ByLevel[FMath::Clamp(Quality, 0, 4)] * FMath::Clamp(DrawDistance, 0.5f, 2.0f);
 		SetCVar(TEXT("r.ViewDistanceScale"), Dist, ECVF_SetByScalability);
 		SetCVar(TEXT("di.FoliageCull"), FMath::Max(Dist, 0.4f));
 		SetCVar(TEXT("di.TreeNearScale"), FMath::Max(Dist, 0.4f));
 	}
+	// Photo-scanned trees and ground plants, or the game's own (Map/DIFoliage, Map/DIFoliageCover: live).
+	SetCVar(TEXT("di.ScannedPlants"), bScannedPlants ? 1 : 0);
 	if (Fog >= 0)
 	{
 		SetCVar(TEXT("r.VolumetricFog"), Fog > 0 ? 1 : 0, ECVF_SetByScalability);
@@ -385,7 +388,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 			// Unreal's plain one, at its own strength, times the setting; and the lens flare's ghost rings.
 			const float GlareOwn = DIGlare::Apply(P, bLightGlare && Bloom >= 0.005f, bLensFlares);
 			P.bOverride_BloomIntensity = true;
-			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * FMath::Clamp(Bloom, 0.0f, 2.0f);
+			// (0.16.0) Below the usual, squared: the eye reads glare by its log, so half the spread looked nearly the
+			// same ("I turned bloom down and it's still bloomy"); 0.5 now spreads a quarter, 0.3 a tenth.
+			const float BloomK = FMath::Clamp(Bloom, 0.0f, 2.0f);
+			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * (BloomK <= 1.0f ? BloomK * BloomK : BloomK);
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;

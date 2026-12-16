@@ -16,6 +16,8 @@
 //   Left mouse (hold), tools  spanner: crack the bleed screw open or do it up; oil can: penetrating oil
 //                             on the stop lever; foot pump: pump the tyre up; multimeter: just look at
 //                             the terminals (the reading shows); torch: held in the LEFT hand, on (Kit/DIKitComponent TorchInLeft), the right hand free
+//   Right mouse (hold), foot   the chuck's release on her tyre's valve: let it down (soft ground). The pump's
+//   pump                      gauge reads the tyre live at the reticle in her own psi (Sim/Vehicle Tyre.RoadPsi).
 //   Left mouse, carried       a can at its own filler (hold): pour; the booster pack at the terminals:
 //                             clamp it on; the charged pair at the terminals: fit them; a drain tub at
 //                             the waste drum (hold): tip it into the drum's funnel
@@ -117,7 +119,24 @@ private:
 	TWeakObjectPtr<UDIFixComponent> ProbedOn;
 	EDIServicePoint ProbedAt = EDIServicePoint::None;
 	FName ProbedWith;
-	float SprayFor = 0.f, StrokeFor = 0.f;
+	float SprayFor = 0.f, StrokeFor = 0.f, LetClock = 0.f, HissFor = 0.f;
+	// The tyre's air hissing out while the pump's release is held: one steady looping voice at the valve, its level,
+	// note and brightness following the pressure left (16 Dec 2026, the person: overlapping one-shots "cycled"; "the
+	// sounds should not have oscillation"). Wanted this frame, how much air is left (share), where.
+	UPROPERTY(Transient) TObjectPtr<class UAudioComponent> HissVoice;
+	bool bHissWanted = false, bHissFading = false;
+	float HissLeft = 0.f, HissLevel = 0.f;
+	FVector HissAt = FVector::ZeroVector;
+	void UpdateHiss(float Dt);
+	// The foot pump's gauge on a tyre's valve, drawn round the reticle: this frame's (bGauge), her road
+	// pressure and the tyre's (psi, the drawn needle easing to the reading as it comes in), and which way
+	// it is going (+1 pumping, -1 letting down).
+	bool bGauge = false;
+	float GaugeRoad = 0.f, GaugeTarget = 0.f, GaugeShown = -1.f;
+	int32 GaugeDir = 0;
+	TWeakObjectPtr<UDIFixComponent> GaugeOn;
+	int32 GaugeWheel = -1;
+	void DrawGauge(UCanvas* Canvas);
 	UFUNCTION(Server, Reliable)
 	void ServerCap(UDIFixComponent* F, EDIServicePoint P, bool bOpen);
 	UFUNCTION(Server, Reliable)
@@ -149,6 +168,9 @@ private:
 	void ServerTerminals(UDIFixComponent* F);
 	UFUNCTION(Server, Unreliable)
 	void ServerInflate(UDIFixComponent* F, int32 Wheel, float Seconds);
+	// The foot pump's release held on a tyre's valve for Seconds: it goes down (the person, 15 Dec 2026).
+	UFUNCTION(Server, Unreliable)
+	void ServerDeflate(UDIFixComponent* F, int32 Wheel, float Seconds);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 	// The hands-off test: the guest's word to the host (Fix/DIFixTest).

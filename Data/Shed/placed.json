@@ -123,11 +123,6 @@
    "set": "polyhaven",
    "tris": 2834
   },
-  "order_book": {
-   "file": "Data/Shed/Models/order_book.glb",
-   "set": "shed",
-   "tris": 192
-  },
   "panel_kit": {
    "file": "Data/Upgrades/Models/panel_kit.glb",
    "set": "upgrades",
@@ -860,25 +855,6 @@
     },
     {
      "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "order book",
-     "loc": [
-      1170.0,
-      1375.0,
-      98.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "order_book",
-     "set": "shed",
-     "tags": [
-      "DIOrderBook"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
      "cull": 0,
      "group": "inside",
      "label": "fault board",
@@ -1252,6 +1228,26 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "scrap skip",
+     "loc": [
+      2600.0,
+      450.0,
+      5.2
+     ],
+     "marker": "DIScrapSkip",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIScrapSkip"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "none",
@@ -3893,25 +3889,6 @@
     },
     {
      "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "order book",
-     "loc": [
-      1170.0,
-      1375.0,
-      98.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "order_book",
-     "set": "shed",
-     "tags": [
-      "DIOrderBook"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
      "cull": 0,
      "group": "inside",
      "label": "fault board",
@@ -4285,6 +4262,26 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "scrap skip",
+     "loc": [
+      2600.0,
+      450.0,
+      5.2
+     ],
+     "marker": "DIScrapSkip",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIScrapSkip"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "none",
@@ -6924,25 +6921,6 @@
     },
     {
      "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "order book",
-     "loc": [
-      1170.0,
-      1375.0,
-      98.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "order_book",
-     "set": "shed",
-     "tags": [
-      "DIOrderBook"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
      "cull": 0,
      "group": "inside",
      "label": "fault board",
@@ -7316,6 +7294,26 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "scrap skip",
+     "loc": [
+      2600.0,
+      450.0,
+      5.2
+     ],
+     "marker": "DIScrapSkip",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIScrapSkip"
+     ],
+     "yaw": 0.0
     },
     {
      "collide": "none",

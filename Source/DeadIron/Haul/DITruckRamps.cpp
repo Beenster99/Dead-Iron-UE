@@ -71,7 +71,9 @@ void UDITruckRamps::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 void UDITruckRamps::HostSet(float InOpen, bool bInWant, float InLength, bool bInTilt, bool bInPowered, bool bInLoaded)
 {
 	// (Only what changed is written: a still deck sends nothing.)
-	if (FMath::Abs(OpenNow - InOpen) > 1e-4f) OpenNow = InOpen;
+	// (But always the last step home, all the way up or down: a ramp's last step can be smaller than the
+	// threshold, and the bed was left a hair open for good, 15 Dec, haul:car-level.)
+	if (OpenNow != InOpen && (FMath::Abs(OpenNow - InOpen) > 1e-4f || InOpen <= 0.f || InOpen >= 1.f)) OpenNow = InOpen;
 	if (bWant != bInWant) bWant = bInWant;
 	if (FMath::Abs(Length - InLength) > 1e-4f) Length = InLength;
 	if (bTilt != bInTilt) bTilt = bInTilt;
@@ -378,6 +380,20 @@ void UDITruckRamps::Draw()
 	DrawBox();
 }
 
+FString UDITruckRamps::DescribeDecks() const
+{
+	FString Out = FString::Printf(TEXT("%d boxes, open %.3f"), Decks.Num(), OpenNow);
+	for (int32 i = 0; i < Decks.Num(); i++)
+	{
+		const UBoxComponent* B = Decks[i];
+		if (!B) continue;
+		Out += FString::Printf(TEXT("; #%d %s%s at %s half %s pitch %.1f"), i, B->BodyInstance.WeldParent ? TEXT("welded") : TEXT("loose"),
+			B->GetCollisionEnabled() == ECollisionEnabled::NoCollision ? TEXT(" no-collision") : TEXT(""), *B->GetComponentLocation().ToCompactString(),
+			*B->GetUnscaledBoxExtent().ToCompactString(), B->GetComponentRotation().Pitch);
+	}
+	return Out;
+}
+
 void UDITruckRamps::SetDecks(const TArray<FTransform>& At, const TArray<FVector>& Half, const TArray<bool>& SolidOf)
 {
 	ADITruck* T = Cast<ADITruck>(GetOwner());
@@ -428,6 +444,20 @@ void UDITruckRamps::SetDecks(const TArray<FTransform>& At, const TArray<FVector>
 			B->WeldTo(Root);
 			bChanged = true;
 		}
+	}
+	// Boxes this layout has no use for any more: out of her body. (15 Dec: the car transporter's level bed
+	// laid two rail boxes, the tipped one only one plate, so the second rail stayed welded across its tipped
+	// bed, 50 cm up; a Scout driven up the skids caught on its end, haul:car-drive-on.)
+	for (int32 i = At.Num(); i < Decks.Num(); i++)
+	{
+		UBoxComponent* B = Decks[i];
+		if (!B) continue;
+		if (B->BodyInstance.WeldParent != nullptr)
+		{
+			B->UnWeldFromParent();
+			bChanged = true;
+		}
+		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
 	// (A weld or unweld has Chaos work her mass out again from her shapes: hers set back.)
 	if (bChanged) T->ApplyMass();

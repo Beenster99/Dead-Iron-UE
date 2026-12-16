@@ -1,4 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Haul/DIHaulSubsystem.h"
 #include "Haul/DITruckRamps.h"
 #include "Sim/Haul/Deck.h"
@@ -17,6 +19,7 @@
 #include "Kit/DIKitComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Sim/Vehicle/OilLeaks.h"
+#include "Sim/Workshop/DoorSounds.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -31,6 +34,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Front/TruckSave.h"
+#include "Sim/V3/Pilot.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Look/DIFittings.h"
 #include "DeadIron.h"
@@ -565,6 +569,9 @@ void UDITeardownComponent::HostStart()
 	for (const DeadIronWorkshop::Place& P : R->Places)
 		if (P.Paintable() && !Rules.IsGone(P.Id)) HostFinish.Add(Un(P.Id), DIWorkshopLook::Starting(Un(P.Id), Age).ToSim());
 	for (const DeadIronWorkshop::Fixed& F : R->Shells) HostFinish.Add(Un(F.Id), DIWorkshopLook::Starting(Un(F.Id), Age).ToSim());
+	// (V3 M7b, Docs/V3.md) The Surveyor III comes with its air brake kit on: compressor, reservoir and line.
+	if (const DeadIronV3::Variant* V = T->Pilot(); V && V->bMech)
+		for (const TCHAR* Air : {TEXT("airCompressor"), TEXT("airTank"), TEXT("airLine")}) OnAtStart.AddUnique(FName(Air));
 	// What was asked on before she started (a vehicle upgrade she arrives with): on her as she comes.
 	for (FName On : OnAtStart)
 		if (const DeadIronWorkshop::Place* P = R->Find(Std(On)))
@@ -583,7 +590,11 @@ void UDITeardownComponent::HostStart()
 		}
 	PendingEngine = NAME_None;
 	// (Each part its own rust and rust-through, and an old wreck's dents: Docs/Condition.md.)
-	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
+	// (Tests: -DIConditionSeed=<n> deals every truck from the same seed, so a check sees the same look each launch:
+	// the shed's frame rate hung on whether the workfx check's Ranger came out glossy or rusty, 14 Dec.)
+	int32 Seed = int32(GetTypeHash(T->GetFName()) & 0x7fffffff);
+	FParse::Value(FCommandLine::Get(), TEXT("-DIConditionSeed="), Seed);
+	UDIConditionSubsystem::DealStart(Kind(), Age, Seed, HostFinish);
 	HostPublish(true);
 	HostToSim();
 }
@@ -817,6 +828,8 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 	// (A spark or glow plug goes into whichever of her holes for one it was offered to: Docs/SparkPlugs.md.)
 	const FName Part = Into.IsNone() ? FitPlace(Loose->Kind(), Loose->Part(), nullptr) : Into;
 	if (Part.IsNone()) return TEXT("Every hole of hers for one has one in");
+	// (Smashed glass doesn't go back on: Docs/Physics.md "Breakage".)
+	if (Loose->IsSmashed()) return TEXT("It's smashed. Order a new one from the parts book");
 	if (Into != NAME_None && Into != Loose->Part())
 	{
 		const DeadIronWorkshop::Place* Own = DIPartShapes::PlaceOf(Loose->Kind(), Loose->Part());
@@ -856,6 +869,8 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 					AirLost = Fa.Amount;
 					continue;
 				}
+				// (A knock's "cracked" is the label's word; what it does to her is the fault beside it, an oil leak.)
+				if (Fa.Name == FName(TEXT("cracked"))) continue;
 				Rec.Faults.push_back({Std(Fa.Name), double(Fa.Amount)});
 			}
 			S->PutPart(Rec);
@@ -1011,23 +1026,30 @@ FString UDITeardownComponent::HostSetOpen(FName Part, bool bOpen)
 
 void UDITeardownComponent::MulticastSwung_Implementation(FName Part, bool bOpen)
 {
+	// (The person, 15 Dec 2026: "a creak (when pressed) and a slam when closed": the click creaks it whichever way
+	// it goes; ShowHinges slams it when it gets there.)
+	PlayDoorSound(Part, false);
+}
+
+void UDITeardownComponent::PlayDoorSound(FName Part, bool bSlam)
+{
 	if (GetNetMode() == NM_DedicatedServer) return;
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	const DeadIronWorkshop::Place* P = R ? R->Find(Std(Part)) : nullptr;
 	const UStaticMeshComponent* C = MeshOf(Part);
 	if (!P || !C) return;
-	// A cab door has its latch and slam; a bonnet or a lid its catch, its creak up and its clang down.
-	const bool bDoor = P->Drawn == DeadIronWorkshop::EDrawn::Door;
-	const FString Name = bDoor ? FString::Printf(TEXT("cab_door_%s_%d"), bOpen ? TEXT("open") : TEXT("shut"), FMath::RandRange(0, 1))
-							   : (bOpen ? FString(TEXT("bonnet_open_0")) : FString::Printf(TEXT("bonnet_shut_%d"), FMath::RandRange(0, 1)));
-	// (Shutting carries as far as a tool's knock; opening is a hand's sound.)
+	const ADITruck* T = Truck();
+	const DeadIronWorkshop::EDoorVoice V = DeadIronWorkshop::DoorVoiceOf(*P, T && T->IsTrailer());
+	int32& Last = bSlam ? LastSlam : LastCreak;
+	Last = DeadIronWorkshop::NextDoorTake(Last, FMath::RandRange(0, DeadIronWorkshop::DoorTakes - 2));
+	const FString Name = UTF8_TO_TCHAR(DeadIronWorkshop::DoorSoundName(bSlam, V, Last).c_str());
 	// (A sound of the player's own hand: never the one Unreal drops when its voices run short. 0.13.0: "no sounds
-	// when i interact with doors, bonnet or boot".)
+	// when i interact with doors, bonnet or boot". A slam carries as far as a tool's knock; a creak is a hand's.)
 	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
 	{
 		S->Priority = FMath::Max(S->Priority, 3.f);
-		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bOpen ? DeadIronSim::EReach::Hand : DeadIronSim::EReach::Tool, bOpen ? 0.7f : 0.8f,
-							 FMath::FRandRange(0.94f, 1.06f));
+		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bSlam ? DeadIronSim::EReach::Tool : DeadIronSim::EReach::Hand, bSlam ? 0.85f : 0.7f,
+							 FMath::FRandRange(0.96f, 1.04f));
 	}
 }
 
@@ -1886,7 +1908,10 @@ void UDITeardownComponent::ShowHinges(float Dt)
 			Shown = &HingeShown.Add(N, 0.f);
 		}
 		if (*Shown == Want && !bRide) continue;
+		const float WasShown = *Shown;
 		*Shown = FMath::FInterpConstantTo(*Shown, Want, Dt, HingeRate);
+		// Shut: its slam, as it gets there (not when it was clicked).
+		if (DeadIronWorkshop::DoorSlams(WasShown, *Shown)) PlayDoorSound(N, true);
 		// Eased, as a panel on its hinges swings.
 		const float E = FMath::InterpEaseInOut(0.f, 1.f, *Shown, 2.f);
 		const FQuat Turn = HalfRound * SwingInMesh(Kind(), P, P.OpenDeg * E);
@@ -1901,12 +1926,16 @@ void UDITeardownComponent::ShowHinges(float Dt)
 		}
 		if (P.bCab) Own = Own * Tilt;
 		C->SetRelativeLocationAndRotation(Own.GetLocation(), Own.GetRotation());
-		// What hangs on it swings with it (the Scout's spare wheel on its back door).
+		// What hangs on it swings with it (the Scout's spare wheel on its back door): only what hangs on it
+		// alone. A part that also sits on fixed parts stays put (the Wayfarer's roof sits on its tail window
+		// and its sides; the person, 0.18.0: "The top section of the tailgate for the kintail pivots the whole
+		// roof").
 		const FTransform Shut(HalfRound, *Base);
 		const FTransform Now = C->GetRelativeTransform();
 		for (const DeadIronWorkshop::Place& Q : R->Places)
 		{
 			if (Q.bHinged || std::find(Q.On.begin(), Q.On.end(), P.Id) == Q.On.end()) continue;
+			if (std::any_of(Q.On.begin(), Q.On.end(), [&P](const std::string& O) { return O != P.Id; })) continue;
 			const FName QN = Un(Q.Id);
 			UStaticMeshComponent* QC = IsGone(QN) ? nullptr : T->PartMesh(QN);
 			if (!QC) continue;
@@ -2011,7 +2040,7 @@ void UDITeardownComponent::ShowJacks()
 		if (Place < int32(K.Mounts.size()))
 		{
 			const auto& M = K.Mounts[size_t(Place)];
-			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.MaxLength - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
+			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.HangLength() - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
 		}
 		// Its saddle under the point, on the floor, lying along Along (its working end toward her).
 		const FRotator Face = Along.Rotation();

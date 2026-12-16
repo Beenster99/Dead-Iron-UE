@@ -5,4 +5,5 @@ di_sim_test(foliage_test foliage_test.cpp
   ${DI_SIM}/Foliage/EstateTrees.cpp
   ${DI_SIM}/Foliage/GroundCover.cpp
   ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)

@@ -12,6 +12,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "Physics/DIPhysics.h"
+#include "Physics/DILooseFate.h"
 #include "UObject/ConstructorHelpers.h"
 
 ADIKitItem::ADIKitItem()
@@ -92,6 +93,31 @@ void ADIKitItem::HostInit(FName InKind, float InAmount)
 	SetLying(true);
 }
 
+void ADIKitItem::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this)) Fate->Unwatch(Mesh);
+	Super::EndPlay(Reason);
+}
+
+FString ADIKitItem::HostKnocked(const DeadIronPhysics::BreakResult& R, const FVector& At)
+{
+	(void)At;
+	if (!HasAuthority()) return FString();
+	if (R.What == DeadIronPhysics::EBreak::Crack && R.ChargeLost > 0.0 && KindId == FName(TEXT("batteries")))
+	{
+		// A cell's plates shaken loose in a cracked case: a share of the pair's charge gone (the multimeter shows it).
+		const double Was = DeadIronFix::PairCharge(ItemAmount);
+		HostSetAmount(float(DeadIronFix::PairAmount(Was * (1.0 - R.ChargeLost))));
+		return FString::Printf(TEXT("case cracked, charge %.0f%% to %.0f%%"), Was, DeadIronFix::PairCharge(ItemAmount));
+	}
+	if (R.What == DeadIronPhysics::EBreak::Split && ItemAmount > 0.f)
+	{
+		if (UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this)) Fate->HostLeak(this, float(R.LeakPerSec));
+		return FString::Printf(TEXT("seam split, %.1f litres running out"), ItemAmount);
+	}
+	return FString();
+}
+
 void ADIKitItem::HostSetAmount(float A)
 {
 	ItemAmount = FMath::Max(0.f, A);
@@ -132,6 +158,7 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("jack")) { OutSize = FVector(30.f, 14.f, 20.f); OutColour = FLinearColor(0.6f, 0.05f, 0.03f); }
 	else if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) { OutSize = FVector(6.f, 16.f, 18.f); OutColour = FLinearColor(0.15f, 0.25f, 0.4f); }
 	else if (K == TEXT("filler")) { OutMesh = Cyl; OutSize = FVector(11.f, 11.f, 9.f); OutColour = FLinearColor(0.8f, 0.78f, 0.7f); }
+	else if (K == TEXT("sander")) { OutMesh = Cyl; OutSize = FVector(15.f, 15.f, 12.f); OutColour = FLinearColor(0.6f, 0.6f, 0.62f); }
 	else if (K == TEXT("hammer")) { OutSize = FVector(4.f, 13.f, 32.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }
 	else if (K == TEXT("ram")) { OutSize = FVector(40.f, 20.f, 18.f); OutColour = FLinearColor(0.85f, 0.35f, 0.05f); }
 	// (A steel plate as bought: a 30 cm square of 1.5 mm sheet, cut to the hole it goes over: Weld/, Docs/Weld.md.)
@@ -220,9 +247,23 @@ void ADIKitItem::SetLying(bool bLying)
 		B.bCCD = true;
 		DIPhysics::MakeBody(Mesh, B);
 		Mesh->SetSimulatePhysics(!bRest);
+		// Knocks and water (Docs/Physics.md "Breakage", "Floating"): only while it is a body that moves.
+		if (UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this))
+		{
+			if (bRest) Fate->Unwatch(Mesh);
+			else
+			{
+				FDILooseWhat What;
+				What.Kit = KindId;
+				What.Material = B.Material;
+				What.Litres = K ? float(K->Capacity) : 0.f;
+				Fate->Watch(Mesh, What);
+			}
+		}
 	}
 	else
 	{
+		if (UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this)) Fate->Unwatch(Mesh);
 		Mesh->SetSimulatePhysics(false);
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);

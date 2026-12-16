@@ -4,6 +4,7 @@
 #include "Lights/DILightProfiles.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -120,16 +121,19 @@ bool UDITruckCab::Setup()
 		UStaticMesh* LampM = DIFittings::Mesh(TEXT("CabLamp"));
 		UStaticMesh* LensM = DIFittings::Mesh(TEXT("CabLampLens"));
 		Lamp = Make(LampM, DIFittings::Put(LampM, FTransform(At)), nullptr);
-		LensLook = DIShapeLook::Make(this, FLinearColor(0.85f, 0.78f, 0.6f), TEXT("Lens"), 0.f, 0.1f);
+		LensLook = DIShapeLook::Make(this, FLinearColor(0.88f, 0.84f, 0.74f), TEXT("Lens"), 0.f, 0.1f);
 		LampLens = Make(LensM, DIFittings::Put(LensM, FTransform(At)), LensLook);
 		Light = NewObject<UPointLightComponent>(T, TEXT("CabLight"));
 		Light->SetupAttachment(Root);
 		Light->SetRelativeLocation(At - FVector(0, 0, 4.f));
-		// (Q2) A real festoon lamp (Data/Lights/photometry.json cab_festoon): its IES profile in candela, a
-		// little warmer than the bulb for the yellowed lens, and its shadows (MegaLights: the cab's seats and
-		// the driver's arm shade the floor).
+		// (Q2) A real festoon lamp (Data/Lights/photometry.json cab_festoon): its IES profile in candela, and its
+		// shadows (MegaLights: the cab's seats and the driver's arm shade the floor). A 5 W bulb behind an old lens,
+		// and as warm as it looks to an eye used to it: the picture's white is daylight's, and at the bulb's own
+		// 2,900 K, tinted for a yellowed lens as well, the whole cab was deep orange (the owner, 0.16.0: "very orange
+		// and bright").
 		DILightProfiles::Apply(Light, FName(TEXT("cab_festoon")), LightLumens, true);
-		Light->SetLightColor(FLinearColor(1.f, 0.9f, 0.76f));   // (the yellowed lens over the bulb's own 2,900 K)
+		Light->SetLightColor(FLinearColor::White);
+		Light->SetTemperature(LightKelvin);
 		Light->SetAttenuationRadius(LightReachCm);
 		Light->SetVolumetricScatteringIntensity(0.f);
 		Light->SetVisibility(false);
@@ -167,8 +171,45 @@ bool UDITruckCab::Setup()
 			P.Slot = Slot;
 			Panes.Add(P);
 		}
-	UE_LOG(LogDeadIron, Log, TEXT("%s: cab light %s, %d switches, %d wipers over %d panes"), *T->GetName(), Lamp ? TEXT("hung") : TEXT("none"), Switches, Defs.Num(), Panes.Num());
+	MakeRainRoof(T);
+	UE_LOG(LogDeadIron, Log, TEXT("%s: cab light %s, %d switches, %d wipers over %d panes, roof to the rain %s"), *T->GetName(), Lamp ? TEXT("hung") : TEXT("none"), Switches, Defs.Num(), Panes.Num(),
+		RainRoof ? TEXT("on") : TEXT("none"));
 	return true;
+}
+
+void UDITruckCab::MakeRainRoof(ADITruck* T)
+{
+	UStaticMeshComponent* Roof = T->PartMesh(FName(TEXT("roof")));
+	if (!Roof || !Roof->GetStaticMesh()) return;
+	// (On what her roof hangs from, so it rides with it: a tilt cab. Its top 2 cm only: a hand or an eye aiming up
+	// from her seat goes through her lining, which ignores Visibility, and stops there, a little above her Body box's
+	// top where it stopped before.)
+	USceneComponent* Under = Roof->GetAttachParent();
+	if (!Under) return;
+	const FBox B = Roof->GetStaticMesh()->GetBoundingBox().TransformBy(Roof->GetRelativeTransform());
+	const double Thick = 2.0;
+	RainRoof = NewObject<UBoxComponent>(T, TEXT("RainRoof"));
+	RainRoof->SetupAttachment(Under);
+	RainRoof->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	RainRoof->SetCollisionObjectType(ECC_WorldDynamic);
+	RainRoof->SetCollisionResponseToAllChannels(ECR_Ignore);
+	RainRoof->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	RainRoof->SetGenerateOverlapEvents(false);
+	RainRoof->SetCanEverAffectNavigation(false);
+	RainRoof->SetHiddenInGame(true);
+	RainRoof->SetRelativeLocation(FVector(B.GetCenter().X, B.GetCenter().Y, B.Max.Z - Thick * 0.5));
+	RainRoof->InitBoxExtent(FVector(B.GetExtent().X, B.GetExtent().Y, Thick * 0.5));
+	RainRoof->RegisterComponent();
+	RainRoofOf = Roof;
+}
+
+void UDITruckCab::ShowRainRoof()
+{
+	// (On while her roof is: taken off at the teardown, the rain comes in.)
+	if (!RainRoof) return;
+	const bool bOn = ADITruck::PartShown(RainRoofOf.Get());
+	if (bOn == (RainRoof->GetCollisionEnabled() != ECollisionEnabled::NoCollision)) return;
+	RainRoof->SetCollisionEnabled(bOn ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
 }
 
 void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -186,6 +227,7 @@ void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 		if (!bSetUp) return;
 	}
 	const FDITruckControls& C = T->ShownControls();
+	ShowRainRoof();
 
 	// The lamp.
 	const bool bLight = C.bMaster && C.bCabLight;
@@ -193,13 +235,46 @@ void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 	{
 		bLit = bLight;
 		if (Light) Light->SetVisibility(bLit);
-		if (LensLook) LensLook->SetScalarParameterValue(TEXT("Lit"), bLit ? DILightProfiles::LensNits(FName(TEXT("cab_festoon"))) : 0.f);   // (nits)
+		if (LensLook) LensLook->SetScalarParameterValue(TEXT("Lit"), bLit ? DILightProfiles::LensNits(FName(TEXT("cab_festoon"))) * LightLumens / 100.f : 0.f);   // (nits)
 	}
 
 
 	// The wipers and the rain.
 	ShowWipers(T, C.bMaster && C.bWipers, DeltaTime);
 	ShowRain(T, DeltaTime);
+}
+
+bool UDITruckCab::Inside(FVector& Foot, FVector& Head, FVector& Back) const
+{
+	const ADITruck* T = Truck();
+	const DeadIronSim::CabSeat* Seat = T ? T->Seat() : nullptr;
+	if (!Seat || Panes.Num() == 0) return false;
+	const FTransform At = T->GetActorTransform();
+	FBox Glass(ForceInit);
+	for (const FPane& P : Panes)
+		if (const UStaticMeshComponent* M = P.Mesh.Get(); M && M->GetStaticMesh() && ADITruck::PartShown(M))
+			Glass += M->GetStaticMesh()->GetBoundingBox().TransformBy(M->GetComponentTransform().GetRelativeTransform(At));
+	if (!Glass.IsValid) return false;
+	// (Her nose is her -Y: the screen leans back from its foot.)
+	double Behind = Local(Seat->Eye).Y;
+	for (const V3& R : Seat->Riders) Behind = FMath::Max(Behind, Local(R).Y);
+	const double X = Glass.GetCenter().X;
+	Foot = At.TransformPosition(FVector(X, Glass.Min.Y, Glass.Min.Z));
+	Head = At.TransformPosition(FVector(X, Glass.Max.Y, Glass.Max.Z));
+	Back = At.TransformPosition(FVector(X, Behind + 50.0, Glass.Min.Z));
+	return true;
+}
+
+bool UDITruckCab::RoofFront(FVector& Front) const
+{
+	const ADITruck* T = Truck();
+	if (!T || !RainRoof || RainRoof->GetCollisionEnabled() == ECollisionEnabled::NoCollision) return false;
+	const FTransform At = T->GetActorTransform();
+	const FBox B = FBox(-RainRoof->GetUnscaledBoxExtent(), RainRoof->GetUnscaledBoxExtent())
+		.TransformBy(RainRoof->GetComponentTransform().GetRelativeTransform(At));
+	// (Her nose is her -Y.)
+	Front = At.TransformPosition(FVector(B.GetCenter().X, B.Min.Y, B.Max.Z));
+	return true;
 }
 
 void UDITruckCab::ShowWipers(ADITruck* T, bool bRun, float Dt)

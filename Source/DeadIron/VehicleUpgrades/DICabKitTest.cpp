@@ -25,7 +25,7 @@
 
 namespace DICabKitTestDetail
 {
-const FName Kit(TEXT("upg_tyrePressureKit")), Air(TEXT("upg_compressor")), Horns(TEXT("upg_airHorns"));
+const FName Air(TEXT("upg_compressor")), Horns(TEXT("upg_airHorns"));
 const FName Tilt(TEXT("upg_tiltGauge")), OilT(TEXT("upg_oilTempGauge")), Wade(TEXT("upg_wadeGauge"));
 const FName Heater(TEXT("upg_heaterDemister")), Wireless(TEXT("upg_wirelessSet")), Lockers(TEXT("upg_lockers")), Rack(TEXT("upg_roofRack"));
 const FName Search(TEXT("upg_searchlight")), Beacons(TEXT("upg_amberBeacons"));
@@ -127,50 +127,29 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 		if (!T || !Tear || !Tear->HasStarted() || !Sim || In < 3.0) { if (In > 30.0) Fail(TEXT("order"), TEXT("the Ranger's teardown hadn't started after 30 s")); return; }
 		if (T->Seat() && T->Seat()->Find("ctis")) { Fail(TEXT("order"), TEXT("a bare Ranger already has a tyre pressure valve")); return; }
 		if (Sim->Spec().Ctis.On) { Fail(TEXT("order"), TEXT("a bare Ranger already has tyre pressure control")); return; }
-		for (const FName P : {Kit, Air, Horns, Spots, Floods, Bar, Work, Tilt, OilT, Wade, Heater, Wireless, Lockers, Rack})
+		for (const FName P : {Air, Horns, Spots, Floods, Bar, Work, Tilt, OilT, Wade, Heater, Wireless, Lockers, Rack})
 			if (!Tear->IsGone(P)) { Fail(TEXT("order"), TEXT("she came with ") + P.ToString() + TEXT(" on")); return; }
 		Pass(TEXT("order"));
-		Tear->HostPutOn(Kit);
+		Tear->HostPutOn(Air);
 		Next();
 		return;
 	case 2:
 	{
-		// The kit alone: its valve in her cab, saying what it lacks, and her tuning untouched.
+		// The compressor: air on her, and still no tyre pressure valve (that is the foot pump's job now: the
+		// person, 15 Dec 2026, "the tyre pressure kit should not be a vehicle upgrade it should be a tool").
 		if (In < 1.5) return;
-		const DeadIronSim::CabControl* V = T->Seat() ? T->Seat()->Find("ctis") : nullptr;
-		if (!V) { Fail(TEXT("valve"), TEXT("the kit is on but there's no tyre pressure valve in her cab")); return; }
-		const DeadIronSim::V3 Off = V->At - T->Seat()->Eye;
-		if (Off.Length() > 1.0) { Fail(TEXT("valve"), FString::Printf(TEXT("the valve is %.2f m from her driver's eye"), Off.Length())); return; }
-		if (T->Sim()->Spec().Ctis.On) { Fail(TEXT("valve"), TEXT("the kit works with no compressor on her")); return; }
-		Pass(FString::Printf(TEXT("valve %.2f m from her driver's eye, idle without air"), Off.Length()));
-		Tear->HostPutOn(Air);
-		Next();
-		return;
-	}
-	case 3:
-		if (In < 1.5) return;
-		if (!T->HasOwnSim() || !T->Sim()->Spec().Ctis.On || !T->Sim()->Spec().HasAir)
+		if (!T->HasOwnSim() || !T->Sim()->Spec().HasAir)
 		{
-			if (In > 6.0) Fail(TEXT("air"), TEXT("with the compressor on, her own sim has no air or tyre pressure control"));
+			if (In > 6.0) Fail(TEXT("air"), TEXT("with the compressor on, her own sim has no air"));
 			return;
 		}
+		if (T->Seat() && T->Seat()->Find("ctis")) { Fail(TEXT("air"), TEXT("the compressor put a tyre pressure valve in her cab")); return; }
+		if (T->Sim()->Spec().Ctis.On) { Fail(TEXT("air"), TEXT("the compressor gave her tyre pressure control")); return; }
 		Pass(TEXT("air"));
 		if (!T->Board(Me)) { Fail(TEXT("seat"), TEXT("couldn't get in")); return; }
-		Next();
-		return;
-	case 4:
-		if (In < 1.0) return;
-		T->TestControls().Ctis = -1;   // (the valve at DOWN, as her driver's drag sets it)
-		Next();
-		return;
-	case 5:
-	{
-		const DeadIronSim::TruckState* St = T->SimState();
-		const double P = St && !St->Wheels.empty() ? St->Wheels[0].Pressure : 1.0;
-		if (P > 0.7) { if (In > 20.0) Fail(TEXT("tyres-down"), FString::Printf(TEXT("her tyres at %.2f of road pressure after 20 s at DOWN"), P)); return; }
-		Pass(FString::Printf(TEXT("tyres-down %.2f of road pressure, from her seat"), P));
-		T->TestControls().Ctis = 0;
 		Tear->HostPutOn(Horns);
+		// (Steps 3-5 were the tyre pressure kit's, gone with it.)
+		Step = 5;
 		Next();
 		return;
 	}

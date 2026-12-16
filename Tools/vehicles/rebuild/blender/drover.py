@@ -30,6 +30,9 @@ import kit_upgrades as ku  # noqa: E402
 import kit_refine as kf  # noqa: E402
 import kit_wheels as kw  # noqa: E402  (tread patterns and chains for the tyre upgrades)
 from kit_vehicle import slab  # noqa: E402
+import kit_shapes as ks  # noqa: E402
+import drover_fitout as fo  # noqa: E402  (the 15 Dec 2026 fit-out: Tools/vehicles/rebuild/drover_fit.py)
+import drover_fit as DF  # noqa: E402
 
 # Surfaces a rebuilt part gains (changes.json addSurfaces; the person, 2 Dec 17:49: "rubber around windows",
 # "chrome edges", "headlight lenses", "trim lights", "more detailed grills").
@@ -195,7 +198,7 @@ def build_cab_side(P, s):
 
 # ---------------------------------------------------------------------------------------------------------
 # Doors: a box door (outer skin, folded rim, inner panel, canvas trim card), two pressed ribs, the waist rail,
-# the window frame with glazing channels and the glass wound down, two hinges (leaves, knuckles, pin) at its
+# the window frame with glazing channels and the glass wound up, two hinges (leaves, knuckles, pin) at its
 # front edge, the outside handle and lock, and the inside pull and release.
 # ---------------------------------------------------------------------------------------------------------
 def build_door(P, s):
@@ -228,8 +231,9 @@ def build_door(P, s):
         P.box((X(1.199), 2.428, z0), (X(1.215), 2.934, z1), "rubber", 0.0015)
     for x in (1.2035, 1.2125):
         P.box((X(x - 0.0015), 2.414, 1.985), (X(x + 0.0015), 2.424, 2.955), "rubber", 0.0008)
-    # The glass: the left door's wound down (its top edge just over the waist), the right door's up.
-    P.box((X(1.206), 2.42, 1.985), (X(1.209), 2.47 if s > 0 else 2.938, 2.955), "glass", 0.0004)
+    # The glass: both doors' wound up into the top channel (the person, 16 Dec 2026: the driver's wound down
+    # read as a gap between the door and the windscreen pillar).
+    P.box((X(1.206), 2.42, 1.985), (X(1.209), 2.938, 2.955), "glass", 0.0004)
     # Hinges: leaf on the door, knuckles and pin at the front edge.
     for (y0, y1) in ((1.80, 1.88), (2.25, 2.33)):
         P.box((X(O), y0, 2.914), (X(1.226), y1, 3.004), "paint", 0.001)
@@ -562,28 +566,29 @@ def build_lamp(P, s):
 # ---------------------------------------------------------------------------------------------------------
 def build_bumper():
     P = T.part("bumper")
+    BT = BUMPER_TOP       # its top, under the headlamps' lenses (was 1.12: it hid their bottom edge)
     t = 0.008
     x0 = 1.22
     F = 3.415
-    P.box((-x0 + 0.06, 0.82, F - t), (x0 - 0.06, 1.12, F), "paint", 0.002)
-    for y0 in (0.82, 1.12 - t):
+    P.box((-x0 + 0.06, 0.82, F - t), (x0 - 0.06, BT, F), "paint", 0.002)
+    for y0 in (0.82, BT - t):
         P.box((-x0 + 0.06, y0, 3.30), (x0 - 0.06, y0 + t, F), "paint", 0.002)
     for s in (1, -1):
         # The chamfered end: a 45 degree web and the end cap.
-        P.hull([(s * (x0 - 0.06), y, F) for y in (0.82, 1.12)] + [(s * x0, y, F - 0.06) for y in (0.82, 1.12)]
-               + [(s * (x0 - 0.06 - t * 0.7), y, F - t) for y in (0.82, 1.12)] + [(s * (x0 - t * 0.7), y, F - 0.06 - t * 0.7) for y in (0.82, 1.12)], "paint", 0.002)
-        for y0 in (0.82, 1.12 - t):
+        P.hull([(s * (x0 - 0.06), y, F) for y in (0.82, BT)] + [(s * x0, y, F - 0.06) for y in (0.82, BT)]
+               + [(s * (x0 - 0.06 - t * 0.7), y, F - t) for y in (0.82, BT)] + [(s * (x0 - t * 0.7), y, F - 0.06 - t * 0.7) for y in (0.82, BT)], "paint", 0.002)
+        for y0 in (0.82, BT - t):
             P.hull([(s * (x0 - 0.06), y, z) for y in (y0, y0 + t) for z in (3.30, F)] + [(s * x0, y, z) for y in (y0, y0 + t) for z in (3.30, F - 0.06)], "paint", 0.002)
-        P.box((s * x0, 0.82, 3.30), (s * (x0 - t), 1.12, F - 0.06), "paint", 0.0015)
-        P.weld((s * (x0 - 0.06), 1.12, F), (s * x0, 1.12, F - 0.06), "paint", w=0.008, h=0.003)
+        P.box((s * x0, 0.82, 3.30), (s * (x0 - t), BT, F - 0.06), "paint", 0.0015)
+        P.weld((s * (x0 - 0.06), BT, F), (s * x0, BT, F - 0.06), "paint", w=0.008, h=0.003)
         P.weld((s * (x0 - 0.06), 0.82, F), (s * x0, 0.82, F - 0.06), "paint", w=0.008, h=0.003, n=(0, -1, 0))
         for x in (s * 0.30, s * 0.80):
-            P.box((x - 0.005, 0.828, 3.31), (x + 0.005, 1.112, F - t), "paint", 0.001)
-            P.weld((x, 0.828, F - t), (x, 1.112, F - t), "paint", w=0.006, h=0.0025, n=(0, 0, -1))
+            P.box((x - 0.005, 0.828, 3.31), (x + 0.005, BT - 0.008, F - t), "paint", 0.001)
+            P.weld((x, 0.828, F - t), (x, BT - 0.008, F - t), "paint", w=0.006, h=0.0025, n=(0, 0, -1))
     for b in T.bolts("bumper"):
         P.bolt((b.x, b.y, F), (0, 0, 1), "paint", s=0.020, h=0.005, stud=0)
     for x in (-1.0, -0.15, 0.15, 1.0):
-        for y in (0.88, 1.06):
+        for y in (0.88, 1.00):
             P.bolt((x, y, F), (0, 0, 1), "paint", s=0.016, h=0.004, stud=0, washer=False)
     return [P]
 
@@ -657,8 +662,8 @@ def build_mirror(P, s):
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Lockers (along the deck): a folded box (back, floor, top, end walls, two dividers), three drop-down doors on
-# piano hinges with T-handles and hasps, the overhanging lid with its drip lip, rivets.
+# Lockers (along the deck): a folded box (back, floor, top, end walls, two dividers), the door openings' seals
+# (the doors are their own parts, lockerDoor*), the overhanging lid with its drip lip, rivets.
 # ---------------------------------------------------------------------------------------------------------
 def build_lockers(P, s):
     X = lambda x: s * x  # noqa: E731
@@ -668,22 +673,9 @@ def build_lockers(P, s):
     P.box((X(0.704), 2.12, z0), (X(1.248), 2.148, z1), "paint", 0.0015)         # top
     for (za, zb) in ((z0, z0 + 0.05), (-1.605, -1.555), (-0.845, -0.795), (z1 - 0.05, z1)):
         P.box((X(0.704), 1.53, za), (X(1.248), 2.12, zb), "paint", 0.0015)
-    # Doors: three panels, each with a pressed border, hinged at the bottom.
-    bays = ((z0 + 0.05, -1.605), (-1.555, -0.845), (-0.795, z1 - 0.05))
-    for (za, zb) in bays:
-        a, b = za + 0.006, zb - 0.006
-        P.box((X(1.244), 1.536, a), (X(1.248), 2.114, b), "paint", 0.001)
-        P.hull([(X(x), y, z) for (x, y0, y1, z0_, z1_) in ((1.248, 1.58, 2.07, a + 0.04, b - 0.04), (1.252, 1.59, 2.06, a + 0.05, b - 0.05))
-                for y in (y0, y1) for z in (z0_, z1_)], "paint", 0.0008)
-        # Piano hinge along the bottom.
-        P.cyl((X(1.25), 1.538, (a + b) / 2), (0, 0, 1), 0.005, b - a - 0.02, "raw_steel", n=10)
-        P.box((X(1.246), 1.533, a + 0.01), (X(1.251), 1.545, b - 0.01), "raw_steel", 0.0006)
-        # T-handle in a recessed cup, and the hasp.
-        c = Vector((X(1.252), 2.03, (a + b) / 2))
-        P.box((c.x - s * 0.004, c.y - 0.03, c.z - 0.05), (c.x, c.y + 0.03, c.z + 0.05), "black_metal", 0.001)
-        P.cyl((c.x, c.y, c.z), (s, 0, 0), 0.008, 0.012, "raw_steel", n=12, centred=False)
-        P.box((c.x + s * 0.012, c.y - 0.006, c.z - 0.04), (c.x + s * 0.018, c.y + 0.006, c.z + 0.04), "raw_steel", 0.001)
-        P.box((X(1.248), 2.08, c.z + 0.08), (X(1.254), 2.112, c.z + 0.11), "black_metal", 0.0008)
+    # The doors are parts of their own now (lockerDoor*: fo.build_locker_door, top-hinged, they open); here the
+    # seals round each opening, the fixed hinge leaves, floor mats and the stays' catches.
+    fo.locker_trim(P, s)
     # Lid: overhanging plate with a drip lip; rivets along it.
     P.box((X(0.68), 2.15, -2.37), (X(1.27), 2.19, -0.03), "paint", 0.002)
     P.box((X(1.266), 2.125, -2.37), (X(1.27), 2.15, -0.03), "paint", 0.0008)
@@ -1038,7 +1030,7 @@ def build_twin(P, s):
 # ---------------------------------------------------------------------------------------------------------
 BRACKETS_FILE = os.path.join(HERE, "drover_brackets.json")
 BRACKETS = json.load(open(BRACKETS_FILE)) if os.path.exists(BRACKETS_FILE) else {}
-BUMPER_FACE, BUMPER_TOP, ROOF_PLATE, ROOF_PANEL = 3.42, 1.12, 3.08, 3.12
+BUMPER_FACE, BUMPER_TOP, ROOF_PLATE, ROOF_PANEL = 3.42, 1.06, 3.08, 3.12
 
 
 def stays(P):
@@ -1095,11 +1087,177 @@ def build_round2(only):
     return out
 
 
+# ---------------------------------------------------------------------------------------------------------
+# The 15 Dec 2026 fit-out (the person's Wetherby feedback; Tools/vehicles/rebuild/drover_fit.py): applied to the
+# parts as they stand (fixed, fixtures and shell carry later tools' work: searchlight, beacons, the crane split),
+# once; each part's guard says whether it is already done.
+# ---------------------------------------------------------------------------------------------------------
+def spot_spacers(P):
+    """The spot lamps' feet sat on the bumper's old top (1.12): a spacer block under each, down to its top."""
+    for s in (1, -1):
+        xa, xb = sorted((s * 1.005, s * 1.055))
+        P.box((xa, BUMPER_TOP, 3.31), (xb, 1.122, 3.41), "paint_frame", 0.002)
+
+
+def _pieces(ob, pid):
+    piv = T.pivot(pid)
+    me = ob.data
+    bm = kv.bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    mats = [m.name.split(".")[0] for m in me.materials]
+    return bm, [(mats[c[0].material_index], c, [kv.d_of(v.co, piv) for f in c for v in f.verts]) for c in kv.components(bm)]
+
+
+def move_pieces(ob, pid, pick, d):
+    """Move the connected pieces of an imported part for which pick(tag, points) by d (design frame)."""
+    bm, comps = _pieces(ob, pid)
+    dd = ks.D(*d)
+    n = 0
+    for tag, c, pts in comps:
+        if pick(tag, pts):
+            for v in {v for f in c for v in f.verts}:
+                v.co += dd
+            n += 1
+    bm.to_mesh(ob.data)
+    bm.free()
+    return n
+
+
+def has_tag(ob, tag):
+    return any(m.name.split(".")[0] == tag for m in ob.data.materials)
+
+
+def inside(pts, lo, hi, mirror=False):
+    for p in pts:
+        x = abs(p.x) if mirror else p.x
+        if not (lo[0] <= x <= hi[0] and lo[1] <= p.y <= hi[1] and lo[2] <= p.z <= hi[2]):
+            return False
+    return True
+
+
+def fitout_fixed():
+    """fixed: the old spare tyre off (the spare is a part now), the old cab steps off (at the hinge end), the
+    bumper's lifting eyes down onto its new top; on: the legs' outrigger boxes and control boxes, the remote's
+    holder, the side carriers, the tank's and battery box's hangers, the new cab steps, the spare's carrier and
+    the boom's rest."""
+    ob = T.import_old("fixed")
+    if has_tag(ob, "paint_yellow"):
+        print("fixed: fit-out already done")
+        bpy.data.objects.remove(ob)
+        return None
+    T.drop_pieces(ob, "fixed", lambda tag, pts: not (is_old_step(tag, pts) or (tag == "rubber" and inside(pts, (-0.1, 1.5, 0.95), (1.26, 2.85, 1.42)))))
+    n = move_pieces(ob, "fixed", lambda tag, pts: tag == "raw_steel" and inside(pts, (0.66, 1.09, 3.29), (0.84, 1.15, 3.47), True), (0, BUMPER_TOP - 1.12, 0))
+    assert n, "no lifting eyes found"
+    S = T.part("fixed")
+    for fn in (fo.leg_boxes, fo.control_boxes, fo.remote_holder, fo.side_carriers, fo.hangers, fo.cab_steps, fo.spare_carrier, fo.boom_rest):
+        fn(S)
+    so = S.build()
+    so.location = (0, 0, 0)
+    return kv.join([ob, so])
+
+
+def fitout_fixtures():
+    """fixtures: the old black carriers across the locker doors and the old handles' clips (they z-fought with
+    the doors) off."""
+    ob = T.import_old("fixtures")
+
+    def old(tag, pts):
+        return tag == "black_metal" and min(abs(p.x) for p in pts) > 1.14 and inside(pts, (1.14, 1.5, -2.75), (1.6, 2.1, 0.05), True)
+    bm, comps = _pieces(ob, "fixtures")
+    n = sum(1 for tag, c, pts in comps if old(tag, pts))
+    bm.free()
+    if not n:
+        print("fixtures: fit-out already done")
+        bpy.data.objects.remove(ob)
+        return None
+    print("fixtures: %d old carrier/handle pieces off" % n)
+    return T.drop_pieces(ob, "fixtures", lambda tag, pts: not old(tag, pts))
+
+
+def fitout_shell():
+    """shell: the old spare's disc (drawn on the shell) off."""
+    ob = T.import_old("shell")
+
+    def old(tag, pts):
+        return tag == "paint" and inside(pts, (0.2, 1.8, 0.95), (0.95, 2.55, 1.42))
+    bm, comps = _pieces(ob, "shell")
+    n = sum(1 for tag, c, pts in comps if old(tag, pts))
+    bm.free()
+    if not n:
+        print("shell: fit-out already done")
+        bpy.data.objects.remove(ob)
+        return None
+    return T.drop_pieces(ob, "shell", lambda tag, pts: not old(tag, pts))
+
+
+def fitout_spot_lamps():
+    """upg_spotLamps (refine_rest.py's): its feet sat on the bumper's old top; a spacer under each."""
+    ob = T.import_old("upg_spotLamps")
+    bm, comps = _pieces(ob, "upg_spotLamps")
+    low = min(p.y for tag, c, pts in comps for p in pts)
+    bm.free()
+    if low < 1.1:
+        print("upg_spotLamps: fit-out already done")
+        bpy.data.objects.remove(ob)
+        return None
+    S = T.part("upg_spotLamps")
+    spot_spacers(S)
+    so = S.build()
+    so.location = (0, 0, 0)
+    return kv.join([ob, so])
+
+
+def fitout_parts():
+    """The new parts: the six locker doors, the spare wheel."""
+    out = []
+    for side in (1, -1):
+        for k in range(3):
+            P = T.part(DF.door_id(side, k))
+            fo.build_locker_door(P, side, k)
+            out.append(P)
+    out.append(fo.build_spare(T, TYRE_R, TYRE_W, RIM_R))
+    return out
+
+
+def fitout_movers(only):
+    """The crane's and the legs' moving meshes (vehicle.json `moving` on fixtures and fixed)."""
+    crane, cols = fo.build_crane(T)
+    legs = fo.build_legs()
+    lcols = T.colours("fixed")
+    for mid, P in list(crane.items()) + list(legs.items()):
+        if only and mid not in only:
+            continue
+        ob = P.build()
+        ob.location = (0, 0, 0)
+        kv.finish_mesh(ob, cols if mid.startswith("crane_") else lcols)
+        kv.export(ob, mid, os.path.join(T.out, "parts"))
+        print("%-14s %6d triangles" % (mid, kv.stats(ob)[0]))
+
+
+def fitout(only):
+    """`drover.py --fitout [--only ids]`: the fit-out alone (the parts it reshapes, its new parts and movers)."""
+    parts = fitout_parts() + build_bumper() + T.pair("lockersL", "lockersR", build_lockers)
+    for pid in ("upg_floodLamps", "upg_oilCooler"):
+        parts += build_round2({pid})
+    objs = {P.id: P.build() for P in parts if not only or P.id in only}
+    for pid, fn in (("fixed", fitout_fixed), ("fixtures", fitout_fixtures), ("shell", fitout_shell), ("upg_spotLamps", fitout_spot_lamps)):
+        if not only or pid in only:
+            ob = fn()
+            if ob is not None:
+                objs[pid] = ob
+    T.write(objs, only)
+    fitout_movers(only)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
     only = kv.only_arg()
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if "--fitout" in argv:
+        fitout(only)
+        return
     parts = []
     parts += build_cab_front()
     parts += T.pair("cabSideL", "cabSideR", build_cab_side)
@@ -1141,6 +1299,7 @@ def main():
     build_twin(P, 1.0)
     parts.append(P)
     parts += build_round2(only)
+    parts += fitout_parts()
     objs = {P.id: P.build() for P in parts if not only or P.id in only}
     # The twin rears' mesh for the right-hand wheels (vehicle.json onWheels: upg_twinRears_w3), its frame at
     # wheel3's hub as the old one was.

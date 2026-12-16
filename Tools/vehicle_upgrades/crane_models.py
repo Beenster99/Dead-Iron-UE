@@ -304,7 +304,7 @@ def models(Model, part, bounds, r4):
         return {'model': md, 'bolts': bolts, 'on': [], 'pivot': at}
 
     out = {}
-    for uid in ('loadingCrane', 'partsDavit', 'heavyCrane', 'surveyorJib', 'longBoom', 'twinBoom', 'aFrame'):
+    for uid in ('loadingCrane', 'partsDavit', 'heavyCrane', 'longBoom', 'twinBoom'):
         out[uid] = crane
     out['stabiliserLegs'] = legs
     out['outriggers'] = legs

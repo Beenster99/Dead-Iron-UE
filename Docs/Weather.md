@@ -58,7 +58,11 @@ per machine, never sent:
   bright), falls carried by the wind and its gusts, and wraps round the box as the camera moves, so the drops
   stay put in the world while you drive through them (the boxes are centred a little ahead of a moving
   camera, `Lead`). Drawn as a velocity-aligned sprite along the way it moves against the camera, as long as
-  it moves in `Look.Stretch` seconds (motion blur), its width growing with distance, fading in near the eye
+  it moves in `Look.Stretch` seconds (a sixtieth: 13 cm at 8 m/s). **A drop is as wide as a drop**: 1 to 2 mm
+  mostly, a few near 4 (`Look.Width`). Narrower than a pixel and a half (`User.Px`, the pixels really drawn
+  under the upscaler) it is drawn that wide and as much fainter, so a far drop is a faint hair. (Until 0.16.0
+  its width grew with distance, 6 cm at 10 m in the far layer: "surely these arent realistic sized rain
+  drops".) It fades in near the eye
   and out at the box's edge, thicker in the curtains the gusts drive across the yard 25 m apart. A drop that
   meets a roof, a cab or the ground (the cover picture) or anything in front of it on screen (the scene's
   depth: a truck that drove under it) starts again at the top. How many: count / lifetime spawned a second
@@ -70,14 +74,28 @@ per machine, never sent:
   the sky light (its cube map looking up: the light a drop or a flake scatters from the whole sky, which a thin
   lit sprite leaves out; without it a white flake is exactly the grey of an overcast sky and can't be seen).
   It follows the sky, so at night only the lamps show them.
+- At night the rain shows only where a lamp shines on it (the person, 14 Dec 2026). `NIGHT_BOUNCE` (3 %) is what is
+  left at night of the bounced light and the sky's glow on M_DIRainDrop and M_DIRainRing, and their refraction fades
+  out with distance (drops 0.6 to 2.5 m, rings 3 to 8 m): the bend is the same share of the screen at any distance, so
+  a far drop showed a piece of a lit wall or field against the dark sky. By day both are as they were.
+  It goes with the drop's opacity too: refraction doesn't heed opacity, so a drop hidden (in a cab, say) still bent
+  what was behind it, a bright or dark streak with none of the drop's own colour (`di.Rain.Tag` can't show those).
+- From a seat in the nearest truck (`//@cab`, `sat`) nothing splashes, pings or drips on anything in her cab's plan up
+  to her roof, with a margin at speed for the scene's depth being a frame old. Only the nearest truck's cab is known.
 - **Splashes: `NS_DIRainSplash`.** Where drops land, more the harder it rains, most of them near, on the real
   surface: the cover picture says how high rain stops round there (in 50 cm cells, so a bonnet and her cab's
   roof share one), and the scene's depth (`QuerySceneDepthGPU`) finds the surface itself, its place and its
   normal. A splash goes only where that surface is in view, faces up and is open to the sky (as high as the
   cover picture's stop over it); in grass and leaves at the ground's height it lands on the ground among
-  them. Four droplets a splash thrown up off the surface along its normal and out round it as a crown
-  (`Droplets`). A ring spreading flat (`Rings`, `M_DIRainRing`, its ripple's two faces catching the light)
-  only on water: the burns, fords and sea are drawn with no collision, so the cover traces find their bed and
+  them. Six droplets a splash, 2 to 4 mm: five a crown thrown a few centimetres up off the surface along its
+  normal and out round it, the sixth bouncing straight up the middle, each gone as it falls back (`Droplets`).
+  **Pings** (`Pings`): the drops that strike the nearest truck within 25 m (`User.TruckAt`, `TruckX`,
+  `TruckVel`), as many again on her alone, bouncing higher and wider off her metal and going along with her.
+  They land on what the scene's depth shows, so not on her glass, which isn't in it, nor on what is seen through it
+  inside her cab: `CabGlass` and `CabBack` (her windscreen's slope and behind her seats, `UDITruckCab::Inside`)
+  rule that out, as they do the falling drops blown in under her roof (`RAIN_UPDATE`). A ring spreading flat
+  (`Rings`, `M_DIRainRing`, its ripple's two faces catching the light) on water, and a thin one of a few
+  centimetres, gone in a seventh of a second, on hard level ground. Water: the burns, fords and sea are drawn with no collision, so the cover traces find their bed and
   `ADIWeatherFx` lifts each such cell to the water's surface (`IWater`) and marks it water (the cover
   texture's G). The splashes are placed where drops land, not spawned by each drop's collision: a GPU emitter
   can't send events, and as many land as fall.
@@ -103,9 +121,9 @@ per machine, never sent:
   hold precisely) and to the lying snow. The pawn is ignored; everything else that blocks Visibility is
   cover. `OpenToSky` (the exposure's, the sound's) is still one trace up from the eye.
 - **Drips** fall off every edge the picture shows dropping 60 cm or more (roof edges, gutters, sills),
-  splashing where they land, for about four minutes after the rain; **spray** puffs lift off in heavy rain.
-  These are short-lived droplets on an instanced mesh (`M_DIRainSprite`), as are the splashes if
-  `NS_DIRainSplash` isn't there.
+  splashing where they land, for about four minutes after the rain.
+  `NS_DIRunoff` draws them, never inside the nearest truck's cab; only if it isn't there are they short-lived
+  droplets on an instanced mesh (`M_DIRainSprite`), as are the splashes if `NS_DIRainSplash` isn't there.
 - **How they're built.** `Tools/ue_build_weather.py` makes the four materials and then calls
   `UDIWeatherNiagaraBuilder::BuildWeatherNiagara` (editor C++: Unreal's Python can't author Niagara graphs):
   each emitter is the engine's Minimal emitter set to GPU, fixed bounds round the camera, a Spawn Rate read
@@ -164,7 +182,7 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
 - `CabKit::StepScreenMist` / `StepScreenSnow`: mist builds in cold damp air with no heater, snow settles on a parked screen; the heater (engine warmth) and wipers clear them. Glass reads `ScreenSnow` and `ScreenMist` (screen_rain.hlsl mode 1).
 - Settings > Graphics > "Rain and snow" (`RainSnow`, -1 follows the overall level) sets `ADIWeatherFx::SetQuality` to 25/50/75/100% of the drops and flakes.
 - Hands-off check: `-DIRainTest` runs storm, cover, fps, snow, fps, thaw and logs `DI TEST PASS rain` (or FAIL with the step) then quits. It needs 60 fps average in storm and snow.
-- Pictures: `-DIRainShots=<folder>` writes `rain_night.png` (a held storm at 01:00 beside the nearest truck under the open sky, her headlamps on, looking along her beams) and `snow_hill.png` (a blizzard on the highest ground within 300 m at 13:00, looking level across the valley), then quits. `-DIRainShotHour=<h>` moves the first picture's hour, `-DIRainShotSnow` makes it snow in it too, `-DIRainShotUI` keeps what's drawn over the view (Niagara's debug HUD: `-ExecCmds="fx.Niagara.Debug.Hud Enabled=1 ..."`).
+- Pictures: `-DIRainShots=<folder>` writes `rain_night.png` (a held storm at 01:00 beside the nearest truck under the open sky, her headlamps on, looking along her beams) and `snow_hill.png` (a blizzard on the highest ground within 300 m at 13:00, looking level across the valley), then quits. `-DIRainShotHour=<h>` moves the first picture's hour, `-DIRainShotSnow` makes it snow in it too, `-DIRainShotDiag` takes the night picture apart after it (`diag_*.png`: lamps off, no volumetric fog, no fog, no sky light, no clouds, the old 6,500 K white balance, meter top 98%, night EV floor 1.5, night local highlight contrast 0.5 alone and with EV floor 0.5, the sky (steeply up) with lamps on/off, the beams from above and along them dry; live tuning cvars `di.NightEvLo`, `di.MeterHigh`, `di.NightWhite`, `di.NightHighlight`), `-DIRainShotUI` keeps what's drawn over the view (Niagara's debug HUD: `-ExecCmds="fx.Niagara.Debug.Hud Enabled=1 ..."`).
 
 ### Lying snow
 
@@ -202,8 +220,7 @@ round 2). Pictures: `-DIRainShots=<folder> -DIRainShotSet=surfaces` writes `snow
   `WindDrift` alone (`SnowGround.h`, the same sums in HLSL). The wind's strength is (sway - 0.3) / 1.5 from
   the sky's wind; no new MPC parameters.
 - **Boot prints in mud**: the mud byte darkens and glosses the ground while it is wet (`Wetness`).
-- **Runoff**: in rain and while things drain, LOOK slides streaked noise along the slope (down a wall,
-  down the ground's fall) as thin sheets of water, two phases crossfaded like a flow map. `NS_DIRunoff`
+- **Runoff**: no sheets of water run down surfaces (taken out 15 Dec 2026: they showed inside cabs). `NS_DIRunoff`
   pours streams off edges: where the cover picture drops 60 cm or more to the next cell (a roof's or a
   truck's edge), driven by `RoofWet` (rate `Pour * 2400`).
 - **Checks**: `-DIRainTest`'s snow step presses a boot 3 m off and needs the depth there under 0.6 of what it was

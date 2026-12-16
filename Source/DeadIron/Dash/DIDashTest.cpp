@@ -205,7 +205,7 @@ void ADIDashTest::Tick(float DeltaSeconds)
 	{
 		if (!T) return Fail(TEXT("dash:panel"), TEXT("the truck went"));
 		if (StepAge < 1.5) return;
-		if (!PanelSays({TEXT("GEAR N"), TEXT("RATIO HIGH"), TEXT("DRIVE 2WD"), TEXT("DIFF OPEN"), TEXT("HANDBRAKE ON")}, Why)) return Fail(TEXT("dash:panel"), Why);
+		if (!PanelSays({TEXT("SPEED 0 MPH"), TEXT("GEAR N"), TEXT("RATIO HIGH"), TEXT("DRIVE 2WD"), TEXT("DIFF OPEN"), TEXT("HANDBRAKE ON")}, Why)) return Fail(TEXT("dash:panel"), Why);
 		if (!PanelCentred(Why)) return Fail(TEXT("dash:panel"), Why);
 		Pass(TEXT("dash:panel centred: N, HIGH, 2WD, OPEN, ON"));
 		FDITruckControls& C = T->TestControls();
@@ -520,12 +520,12 @@ void ADIDashTest::Tick(float DeltaSeconds)
 		if (!T || !PC) return Fail(TEXT("dash:chase"), TEXT("the truck went"));
 		const float Behind = (T->GetActorQuat() * FVector(0.f, -1.f, 0.f)).Rotation().Yaw;
 		const float Off = FMath::Abs(FRotator::NormalizeAxis(PC->GetControlRotation().Yaw - Behind));
-		if (StepAge < 1.5 && Off < 100.f) return Fail(TEXT("dash:chase"), FString::Printf(TEXT("turned 120 degrees round her, it came back to %.0f within %.1f s: too soon"), Off, StepAge));
 		if (StepAge < 10.0) return;
-		if (Off > 15.f)
-			return Fail(TEXT("dash:chase"), FString::Printf(TEXT("left 10 s, the camera is still %.0f degrees round from behind her (still for %.1f s; turned by the mouse %d times, the pad %d times; in the cab view: %s)"),
-				Off, T->LookIdle(), T->MouseLooks(), T->PadLooks(), T->InCabView() ? TEXT("yes") : TEXT("no")));
-		Pass(FString::Printf(TEXT("dash:chase back behind her (%.0f degrees off) after being turned round and left"), Off));
+		// (The person, 15 Dec 2026: it stays where it is left, and never comes back to centre.)
+		if (FMath::Abs(Off - 120.f) > 15.f)
+			return Fail(TEXT("dash:chase"), FString::Printf(TEXT("turned 120 degrees round her and left 10 s, it is now %.0f degrees round: it should stay where it was left (in the cab view: %s)"),
+				Off, T->InCabView() ? TEXT("yes") : TEXT("no")));
+		Pass(FString::Printf(TEXT("dash:chase stays %.0f degrees round her where it was left"), Off));
 		Pass(TEXT("dash"));
 		Step = EStep::Done;
 		return Quit();

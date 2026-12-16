@@ -44,6 +44,8 @@ class UDIMudSubsystem : public UTickableWorldSubsystem
 
 public:
 	static UDIMudSubsystem* Get(const UObject* WorldContext);
+	// The wash test's cost breakdown only (-DIWashTest, ADIWashTest::Profile): no coat read back unless one is in flight.
+	static bool bProfileNoReadBack;
 
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void Deinitialize() override;
@@ -92,6 +94,8 @@ public:
 	 * wall, 2 its rim's dish (the outer face inside 0.6 of its radius), 3 its inner wall. -1 if none yet.
 	 */
 	double WheelCover(const ADITruck* Truck, int32 I, int32 Part, double Over = 0.15);
+	// How wet the mud on that part of that wheel is (its coat's G, 0..1, over the texels with mud on: R at least Over); -1 none.
+	double WheelWet(const ADITruck* Truck, int32 I, int32 Part, double Over = 0.07);
 	/** Seconds (this world's) since her coat was last read back; a large number if never. */
 	// Her coat tile (0: none: more trucks than tiles), and how many times her coat has started again (for the tests' word).
 	int32 TileOf(const ADITruck* Truck) const;

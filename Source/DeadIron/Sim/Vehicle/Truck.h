@@ -59,6 +59,31 @@ enum ETruckEvent : uint32_t
 	// letting her jump out of gear.
 	EvDriveClunk = 1u << 8,
 	EvJumpOut = 1u << 9,
+	// (Engine plan E4/E6, Shift.inl) A gear going in (the lever's clunk), and a gear grinding: rushed on a gearbox
+	// without synchromesh, or pushed at with the clutch in.
+	EvGearIn = 1u << 10,
+	EvCrunch = 1u << 11,
+	// (E5, Starting.inl) A flooded petrol engine catching at last: rough, with a puff of black smoke.
+	EvRichCatch = 1u << 12,
+};
+
+// (E4, Shift.inl) A gear change in progress. The lever (TruckState::Gear) is where the player put it; InMesh is
+// the gear the gearbox is really in (0 while the lever goes through neutral). At: how far through an automatic
+// change, s (<0: none). Gap: how long the gearbox has been out of gear. Grind: until the next grind may sound.
+struct ShiftState
+{
+	int InMesh = 0;
+	int From = 0;
+	double At = -1, Gap = 0, Grind = 0;
+	// The lift of her throttle the automatic change makes (0 none .. 1 foot right off), and whether it is the
+	// automatic change (not the player's clutch) holding her clutch out.
+	double Lift = 0;
+	bool Holding = false;
+	// An automatic change from one gear to the next has just put the new gear in: the clutch comes back up at the
+	// change's own quick pace (the gearbox is already turning with the road), not a pull-away's slow take-up.
+	// Over once the clutch locks up, the foot comes off or another change starts.
+	bool Rejoin = false;
+	double RejoinTime = 0;
 };
 
 // A jack under her frame rather than under an axle end (Dead Iron UE: the workshop's other jacking
@@ -100,6 +125,9 @@ struct WheelState
 	// (m; meaningful while WaterDepth > 0). Her brake's drum wetted, 0..1 (Dead Iron UE's model only).
 	double WaterDepth = 0, WaterSurface = 0;
 	double BrakeWet = 0;
+	// Last step it stood on a made thing (a deck, a ramp, another truck: WheelHit), not the ground. A tyre
+	// rolling on the ground takes a made thing well above it only as a kerb it can climb (Truck.cpp).
+	bool OnMade = false;
 };
 
 struct EngineState
@@ -132,6 +160,9 @@ struct SystemsState
 	// (V4, Dead Iron UE) Her oil's temperature, deg C: her water's, more under load, slower to follow. Read
 	// only by an oil temperature gauge; nothing else in her sim turns on it.
 	double OilTemp = 0;
+	// (Read only by logs and tests: her cooling's last step. Heat into her water and out through her radiator, W;
+	// her radiator's conductance now, W/K; her power at the flywheel, W; the thermostat's opening, 0..1.)
+	double HeatIn = 0, HeatOut = 0, CoolUa = 0, ShaftW = 0, ThermoOpen = 0;
 	double OilAge = 0, FilterAge = 0;
 	// (Dead Iron UE: oil and coolant draining, Docs/Fix.md "Oil changes and coolant flushes") How worn her
 	// coolant is, 0 fresh .. 1 rusty and spent, as OilAge is her oil's. The truck sim doesn't read it; the
@@ -144,6 +175,9 @@ struct SystemsState
 	double Ether = 0;
 	bool Cracked = false; // injectors cracked open (to blow water out)
 	bool DrainOpen = false; // the fuel filter bowl's drain tap
+	// (Engine plan E5, Starting.inl) A petrol engine: the neat fuel standing in her cylinders and manifold (1: what a
+	// warm engine wants to catch), and where her accelerator pedal was last step (each stroke down squirts).
+	double Wet = 0, LastPedal = 0;
 };
 
 // (D4) What her running gear's faults carry from step to step (RunningGear.h): each hub's and drum's heat over the
@@ -156,6 +190,11 @@ struct RunGearState
 	double SteerHeld = 0, Wander = 0;
 	double JumpTimer = 0, FreeingWork = 0, LastTorque = 0;
 	int LastGear = 0;
+	// (V3 M7b, RunningGear.h "air-assisted brakes") The air in her brake reservoir (bar over the air), whether her
+	// governor has the compressor unloaded, and the brake pedal last step (each push spends air).
+	double Air = 0;
+	bool AirUnloaded = false;
+	double LastBrake = 0;
 };
 
 // A part in one of her slots that is not simply her own as she came (Dead Iron FittedPart).
@@ -184,6 +223,9 @@ struct TruckState
 	// (V3, Docs/V3.md) Her variant ("v3"), or empty: her kind's own truck. The drive never reads it, so a
 	// variant with its layers off drives bit for bit as her kind does.
 	std::string Variant;
+	// (V3 M7b) Her brakes are plumbed for air (the Surveyor III, its mech layer on: ADITruck sets it with her
+	// variant): with the air kit on her (RunningGear::HasAirBrakes) the air helps her brakes. Off on every other truck.
+	bool AirKit = false;
 
 	V3 Pos, Vel, AngVel;
 	Quat Rot;
@@ -194,6 +236,13 @@ struct TruckState
 	bool Handbrake = true;
 	double HandPull = -1; // a car's handbrake part way up, 0..1 (-1: a truck's lever, all or nothing)
 	int Gear = 0, Range = 1;
+	// (Engine plan E6, Shift.inl, Docs/Clutch.md) Her clutch pedal: below 0 the game works it (automatic clutch, as
+	// Dead Iron's); 0..1 the player's own foot (0 up, the drive in; 1 right down). ClutchManual: the player changes
+	// gear with their own clutch (a clutch button or a full pedal), so a change with the clutch in grinds and a
+	// gearbox without synchromesh must be given time; with the button let go the game takes the drive up gently.
+	double ClutchPedal = -1;
+	bool ClutchManual = false;
+	ShiftState Shift;
 	bool FourWD = false, DiffLock = false, Master = false, Starter = false, Stop = false;
 	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
 	bool Lights = false, WorkLights = false; // her lamps and work lamps switches (V4: their load on her batteries)
@@ -300,6 +349,10 @@ struct TruckKit
 		V3 P;
 		bool Front = false;
 		double Stiffness = 0, Damping = 0;
+		// Her leaf pack's second stage (SpringSpec::Second): in below this spring length, Second N/m more. 0: none.
+		double SecondAt = 0, Second = 0;
+		// Her anti-roll bar across this axle (SpringSpec::AntiRoll), to the mount beside it (index ^ 1). 0: none.
+		double AntiRoll = 0, AntiRollDamping = 0;
 	};
 	double R = 0, Wheelbase = 0;
 	V3 Com;

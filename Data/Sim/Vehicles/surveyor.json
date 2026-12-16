@@ -35,16 +35,25 @@
  },
  "suspension": {
   "sideways": 0.25,
-  "maxLength": 0.45,
+  "maxLength": 0.5,
+  "hang": 0.45,
   "minLength": 0.1,
   "lift": 0,
   "front": {
-   "stiffness": 205000,
-   "damping": 11500
+   "stiffness": 123000,
+   "damping": 7500,
+    "second": 123000,
+    "secondFrom": 0.09,
+    "antiRoll": 53000,
+    "antiRollDamping": 7500
   },
   "rear": {
-   "stiffness": 150000,
-   "damping": 7600
+   "stiffness": 79000,
+   "damping": 4400,
+    "second": 118000,
+    "secondFrom": 0.07,
+    "antiRoll": 46000,
+    "antiRollDamping": 4400
   },
   "bumpStiffness": 900000,
   "bumpDamping": 20000
@@ -304,8 +313,9 @@
    78,
    88
   ],
-  "levelPower": 1.5,
+  "levelPower": 1.0,
   "boilAt": 106,
+  "ventAt": 112,
   "boilOff": 0.004,
   "derate": [
    108,
@@ -314,7 +324,7 @@
   "derateTo": 0.4,
   "seizeAt": 122,
   "restartBelow": 100,
-  "start": 0.45,
+  "start": 0.7,
   "leak": {
    "cold": 0.0005,
    "hot": 0.0025,
@@ -350,6 +360,8 @@
   "brakeOut": 0.25
  },
  "gearbox": {
+  "shiftTime": 1.6,
+  "synchro": false,
   "gears": [
    -6.8,
    0,
@@ -382,6 +394,7 @@
   ]
  },
  "tyre": {
+  "roadPsi": 70,
   "mu": 0.8,
   "slipPeak": 0.12,
   "anglePeak": 0.14,
@@ -463,12 +476,12 @@
    [
     -1.1,
     0.75,
-    -3.3
+    -3.65
    ],
    [
     1.1,
     0.75,
-    -3.3
+    -3.65
    ],
    [
     -1.15,
@@ -612,7 +625,10 @@
   "fanBelt": "fanBelt heavy",
   "hoseTop": "hose heavy",
   "hoseBottom": "hose heavy",
-  "injectors": "injector diesel"
+  "injectors": "injector diesel",
+  "airCompressor": "airCompressor heavy",
+  "airTank": "airTank heavy",
+  "airLine": "airLine heavy"
  },
  "ctis": {
   "inflate": 0.035,
@@ -620,6 +636,60 @@
   "floor": 0.3,
   "ratedRpm": 1800
  },
+ "lockers": [
+  {
+   "door": "lockerDoorL",
+   "x": [
+    -1.12,
+    -0.08
+   ],
+   "z": [
+    0.43,
+    1.48
+   ],
+   "y": 1.5,
+   "word": "the left locker"
+  },
+  {
+   "door": "lockerDoorL",
+   "x": [
+    -1.12,
+    -0.08
+   ],
+   "z": [
+    0.43,
+    1.48
+   ],
+   "y": 1.88,
+   "word": "the left locker shelf"
+  },
+  {
+   "door": "lockerDoorR",
+   "x": [
+    0.08,
+    1.12
+   ],
+   "z": [
+    0.43,
+    1.48
+   ],
+   "y": 1.5,
+   "word": "the right locker"
+  },
+  {
+   "door": "lockerDoorR",
+   "x": [
+    0.08,
+    1.12
+   ],
+   "z": [
+    0.43,
+    1.48
+   ],
+   "y": 1.88,
+   "word": "the right locker shelf"
+  }
+ ],
  "deckGrip": 0.85,
  "winch": {
   "fairlead": [
@@ -652,12 +722,12 @@
   "fairlead": [
    0,
    1,
-   -3.3
+   -3.65
   ],
   "hookRest": [
    0,
    1,
-   -3.45
+   -3.80
   ],
   "maxCable": 45,
   "speed": 0.22,
@@ -668,12 +738,12 @@
   "front": [
    0.84,
    0.8,
-   -3.44
+   -3.79
   ],
   "frontLeft": [
    -0.84,
    0.8,
-   -3.44
+   -3.79
   ],
   "rear": [
    0,

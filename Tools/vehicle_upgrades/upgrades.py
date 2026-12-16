@@ -17,7 +17,8 @@ model, and each upgrade written into every vehicle.json whose points can take it
 3. Each upgrade (Data/VehicleUpgrades/upgrades.json) is checked against each kind's points: the point
    must be there, the upgrade must fit its size, weigh no more than it carries, and the kind must be
    one of its home kinds if it has any. Where it fits, it goes into vehicle.json as an add-on place
-   "upg_<id>" (like the snorkel: not on her as she comes), with "upgrade": "<id>", its model at
+   "upg_<id>" (like the snorkel: not on her as she comes; on a kind in its row's "standard" list it is
+   on her as she comes, "addon" false: the Carrier's lashing points), with "upgrade": "<id>", its model at
    parts/upg_<id>.glb made for her (a helper spring pack sits on her own springs), its bolts, mass and
    paint surfaces (paint* slots, so blasting, primer and paint work on it). Where it does not, nothing
    is written: the game says why from the same rules (Sim/VehicleUpgrades, checked against this).
@@ -56,8 +57,6 @@ POINTS = {
                    'bedAt': (0.74, 0.00, -2.30, 1.5)},
     'colossus':   {'front': 300, 'roof': 120, 'cab': 30, 'bed': 8000, 'rear': 2000, 'bay': 120, 'under': 400, 'axle': 900, 'pto': 100,
                    'nose': 1500, 'tail': 2000, 'bedAt': (2.36, -0.85, -4.05, 2.4)},
-    'thane':      {'front': 1500, 'roof': 300, 'cab': 30, 'bed': 1000, 'rear': 3000, 'bay': 150, 'under': 800, 'pto': 100,
-                   'nose': 2500, 'tail': 2500, 'tracks': 1500, 'bedAt': (1.55, 2.85, -0.70, 2.9)},
     'sixty':      {'bed': 20000, 'rear': 500, 'under': 300, 'axle': 1500,
                    'bedAt': (1.15, 4.60, -4.95, 3.3)},
     'boxtrailer': {'front': 60, 'roof': 100, 'bed': 800, 'rear': 100, 'under': 100, 'axle': 250,
@@ -119,13 +118,11 @@ def points_of(m, out_dir=None, cabs=None):
     if roof:
         lo, hi = bounds(roof)
         add('roof', 'roof', ((lo[0] + hi[0]) / 2, hi[1], (lo[2] + hi[2]) / 2), (hi[0] - lo[0], 0.6, hi[2] - lo[2]), LABELS['roof'])
-    elif kind == 'thane':
-        add('roof', 'roof', (0, fhi[1], 0), (2.0, 0.6, 2.0), 'turret top')
     # (V4) Her cab's console: a place in her driver's sight ahead of the driver's eye, clear of all her meshes
     # (cab_models.console), where cab upgrades go. A kind with no seat has none.
     at = cab_models.console(m, kind, out_dir, cabs or {}) if out_dir else None
     if at is not None:
-        add('cab', 'cab', at, cab_models.CONSOLE, 'cab console' if kind != 'thane' else 'hatch console')
+        add('cab', 'cab', at, cab_models.CONSOLE, 'cab console')
         mount = cab_models.mount_of(m, kind, out_dir, at)
         if out and out[-1]['id'] == 'cab' and mount is not None:
             out[-1]['mount'] = mount
@@ -136,13 +133,11 @@ def points_of(m, out_dir=None, cabs=None):
     if engine:
         lo, hi = bounds(engine)
         add('bay', 'bay', (hi[0] + 0.15, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), (0.3, 0.45, 0.7), LABELS['bay'])
-    elif kind == 'thane':
-        add('bay', 'bay', (0.6, 1.2, -2.0), (0.3, 0.45, 0.7), LABELS['bay'])
     axles = sorted((p for p in m['parts'] if p['id'].startswith('axle') and p['id'][4:].isdigit()), key=lambda p: int(p['id'][4:]))
     zs = [p['pivot'][2] for p in axles] or [flo[2] / 2, fhi[2] / 2]
     add('under', 'under', (0, flo[1] + 0.1, (max(zs) + min(zs)) / 2), (0.8, 0.3, 1.2), LABELS['under'])
     # Her sills (V3: rock sliders): along her sides under her doors, between her first two axles. Only a
-    # truck with a cab and doors on at least two axles (not a trailer, not the tank).
+    # truck with a cab and doors on at least two axles (not a trailer).
     door = part(m, 'doorL')
     if door and 'cab' in t and len(axles) >= 2 and 'under' in t:
         dlo, dhi = bounds(door)
@@ -710,9 +705,8 @@ FINISHES = {
 }
 
 
-# A colour a kind's own model no longer carries: the Thane's only trim was the dipstick head baked into her
-# fixtures (taken out by Tools/vehicles/baked_parts.py), so her upgrades keep the orange it had.
-KEPT_COLOURS = {('thane', 'paint_trim'): [0.6867, 0.305, 0.0232]}
+# A colour a kind's own model no longer carries, by (kind, tag): none now (the Thane's orange trim went with her).
+KEPT_COLOURS = {}
 
 
 def her_colour(m, parts, tag, fallback):
@@ -795,7 +789,7 @@ def place_from(m, u, p, kind, out_dir, write, fam, made):
         'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
         'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': made['bolts'],
-        'on': made.get('on', []), 'under': [], 'open': False, 'addon': True,
+        'on': made.get('on', []), 'under': [], 'open': False, 'addon': kind not in u.get('standard', []),
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
@@ -944,7 +938,7 @@ def place_of(m, u, p, kind, out_dir, write, fam, variant=None):
         'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
         'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
-        'on': on, 'under': [], 'open': bool(u.get('open', False)), 'addon': True,
+        'on': on, 'under': [], 'open': bool(u.get('open', False)), 'addon': kind not in u.get('standard', []),
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         # (What the parts book shows: Sim/Shop/Catalogue lists it once, in its Vehicle upgrades chapter.)
         'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
@@ -989,7 +983,7 @@ def place_cab(m, u, p, kind, out_dir, write, fam, variant=None):
         'pivot': r4(at), 'pivotUE': r4((at[2] * 100, -at[0] * 100, at[1] * 100)),
         'bounds': {'min': r4(lo), 'max': r4(hi)}, 'surfaces': surfaces,
         'fixing': u.get('fixing', 'bolts'), 'drawn': 'body', 'mass': u['mass'], 'grip': [0, 0, 0], 'bolts': bolts,
-        'on': on, 'under': [], 'open': False, 'addon': True,
+        'on': on, 'under': [], 'open': False, 'addon': kind not in u.get('standard', []),
         'upgrade': u['id'], 'point': p['id'], 'pointLabel': p['label'],
         'price': u['price'], 'tier': u.get('tier', 1), 'family': u['family'], 'familyName': fam['name'], 'about': u.get('about', ''),
     }
@@ -1089,7 +1083,7 @@ def main():
         was = open(f).read()
         m = json.loads(was)
         pts = points_of(m, a.out, cabs)
-        has_engine = part(m, 'engine') is not None or kind == 'thane'
+        has_engine = part(m, 'engine') is not None
         pf = os.path.join(a.out, kind, 'points.json')
         pwas = open(pf).read() if os.path.isfile(pf) else ''
         # Her upgrade places, made afresh: those that no longer fit go.

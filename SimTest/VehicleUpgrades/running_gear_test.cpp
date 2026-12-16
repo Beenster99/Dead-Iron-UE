@@ -192,10 +192,6 @@ int main(int argc, char** argv)
 		SIMTEST_CHECK(bool(Fits(*B.Find("frontLocker"), "wayfarer", Wayfarer, true, &W)), "a Wayfarer's isn't: she takes the locker");
 		const FitResult T = Fits(*B.Find("twinRears"), "scout", Scout, true, &S);
 		SIMTEST_CHECK(!T && T.Why.find("too heavy for her rear wheels") == 0, ("twin rears are too heavy for a Scout: \"" + T.Why + "\"").c_str());
-		Points Thane;
-		Thane.LoadFile("Data/Vehicles/thane/points.json");
-		const FitResult N = Fits(*B.Find("mudTyres"), "thane", Thane, true);
-		SIMTEST_CHECK(!N && N.Why == "she has no wheels to bolt it to", ("the tank has no wheels: \"" + N.Why + "\"").c_str());
 	}
 
 	const auto Plainest = Make("ranger", {});
@@ -384,11 +380,13 @@ int main(int argc, char** argv)
 				s.Cargo = 3000;
 				s.CargoAt = V3(0, 1.5, 1.6);
 			});
-			return Empty.Pos.y - Laden.Pos.y;
+			// (Her springs' own closing under it, the rear pair's: her tyres give the same on either.)
+			return (Empty.Wheels[2].Length + Empty.Wheels[3].Length - Laden.Wheels[2].Length - Laden.Wheels[3].Length) / 2;
 		};
 		const double S0 = Sag(*Plainest), SH = Sag(*Heavy);
-		if (Verbose) std::printf("  three tonnes on her bed: she settles %.3f m, on heavy springs %.3f m\n", S0, SH);
-		SIMTEST_CHECK(S0 > 0.02 && SH < S0 * 0.8, "on heavy springs she settles less under a load");
+		if (Verbose) std::printf("  three tonnes on her bed: her rear springs close %.3f m, on heavy springs %.3f m\n", S0, SH);
+		// (A centimetre and more: their leaf packs' second stages carry much of a load on either since the 0.17.0 playtest.)
+		SIMTEST_CHECK(S0 > 0.02 && SH < S0 - 0.01, "on heavy springs she settles less under a load");
 	}
 
 	SIMTEST_SECTION("Her own tyres are as Dead Iron's (the new numbers change nothing)");

@@ -94,6 +94,28 @@ int main()
 		SIMTEST_CHECK(B.Purse() == 110 && B.Reputation() == 1, "paid once only");
 	}
 
+	SIMTEST_SECTION("Labour plus the parts at book price");
+	{
+		// (The diesel conversion, 9 Dec 2026: the customer pays the labour and the parts' new list price on
+		// the level, in full however late; the labour alone takes the clock's bonus or lateness.)
+		Tuning Dear = T;
+		Dear.PartsShare = 1.15;
+		Book B(Dear);
+		Facts F;
+		Offer O = Job("p", 1, 500, 0.0, 7200.0);
+		O.Parts = 1112;
+		SIMTEST_CHECK(PartsDue(O, Dear) == 1279 && PartsDue(Job("q"), Dear) == 0, "the parts at the level's prices, none on a job without");
+		const int Id = B.Post(O, 0.0);
+		B.Take(Id, "Simon", 0.0);
+		F.True.insert("p");
+		B.Step(7200.0 * 1.25, F);
+		const Contract* C = B.Find(Id);
+		SIMTEST_CHECK(C && C->At == Stage::Late && C->Paid == 375 + 1279 && B.Purse() == 375 + 1279, "late: the labour pays less, the parts in full");
+		SIMTEST_CHECK(B.Ledger().size() == 2 && B.Ledger()[1].Amount == 1279 && B.Ledger()[1].Label.find("parts at book price") != std::string::npos, "the parts are their own line in the ledger");
+		Book L(Dear);
+		SIMTEST_CHECK(L.Load(B.Save()) && L.Find(Id) && L.Find(Id)->What.Parts == 1112, "saved and loaded with its parts");
+	}
+
 	SIMTEST_SECTION("The board's clock");
 	{
 		Book B(T);
@@ -312,8 +334,8 @@ int main()
 
 		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Contracts/types.json", J, &Err), "types.json reads");
 		const std::vector<TypeDef> Types = ReadTypes(J);
-		// (The plan's 23, and the Scout's diesel conversion: Docs/DieselConversion.md.)
-		SIMTEST_CHECK(Types.size() == 25, "the plan's 23 kinds of contract, the diesel conversion and finding what's wrong");
+		// (The plan's 23 less the Thane's tank recovery (14 Dec 2026), and the Scout's diesel conversion: Docs/DieselConversion.md.)
+		SIMTEST_CHECK(Types.size() == 24, "the plan's 22 kinds of contract, the diesel conversion and finding what's wrong");
 		std::set<std::string> Ids;
 		int PerTier[6] = {0, 0, 0, 0, 0, 0};
 		bool bSane = true;
@@ -329,7 +351,7 @@ int main()
 			Most[Ty.Tier] = std::max(Most[Ty.Tier], Ty.Pay);
 		}
 		SIMTEST_CHECK(Ids.size() == Types.size() && bSane, "each once, each with a name, words, pay and time enough to do it");
-		SIMTEST_CHECK(PerTier[1] == 5 && PerTier[2] == 8 && PerTier[3] == 5 && PerTier[4] == 4 && PerTier[5] == 3, "5, 8, 5, 4 and 3 by tier (tier 2 has finding what's wrong and rumoured wrecks too)");
+		SIMTEST_CHECK(PerTier[1] == 5 && PerTier[2] == 8 && PerTier[3] == 5 && PerTier[4] == 3 && PerTier[5] == 3, "5, 8, 5, 3 and 3 by tier (tier 2 has finding what's wrong and rumoured wrecks too)");
 		bool bDearer = true;
 		for (int I = 2; I <= 5; ++I)
 			if (Least[I] < Least[I - 1] || Most[I] <= Most[I - 1]) bDearer = false;

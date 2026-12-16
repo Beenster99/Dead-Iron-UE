@@ -11,6 +11,10 @@ everyone's**: each area keeps its own up to date (below).
 menu) opens a full screen of help: a search box along the top, the **contents** (every topic by
 section) or the **search results** down the left, and the topic on the right with its tables, tips,
 pictures and blue links to other topics. **Back** (or Backspace) goes back; **F1** or **Esc** shuts it.
+The contents' sections fold: each heading shows the section's name and how many topics it holds, and a
+click opens it out or shuts it, so the contents read as an overview. At first only the section of the
+topic help opens at is open; going to a topic in another section (a link, the search, Back) opens that
+one. **Open all** and **Shut all** sit at the top. What is open is kept until the game is closed.
 In a driving seat it opens at `driving`, otherwise at the last topic read (first time: `welcome`).
 The HUD shows a small "F1 help" in the bottom right corner.
 
@@ -64,7 +68,9 @@ First paragraph: what it is, in a sentence or two (it is the search result's lin
 | `keywords` | Other words a player might search with |
 | `covers` | The `Docs/` pages this topic is the player's side of |
 
-Write for a player, not a programmer: what they see, which key, what happens. No class names or file paths.
+Write for a player, not a programmer: what they see, which key, what happens. No class names or file paths. A vehicle is
+"it", never "she" or "her" (the check below fails a topic that says so; `Tools/help/it_not_her.py` turns a
+topic over, then read it through).
 
 ## The convention: every feature comes with its help
 
@@ -78,6 +84,8 @@ tool, a new job, a change to what a key does). Then the help never falls behind 
 - a console command (`FAutoConsoleCommand`) is in no topic (they go in `console.md`);
 - a topic won't parse or links to a topic that isn't there;
 - a picture has no shot in `Data/Help/shots.json` to take it.
+- a topic calls a vehicle "she" or "her" (topics about a real person, the despatcher, are in `check.json`
+  `she_ok`).
 
 `SimTest/Help` (in the SimTest workflow) reads every real topic with the game's own parser and checks
 the contents and some searches a player would make. Run both before a pull request:
@@ -87,8 +95,8 @@ python3 Tools/help/check_help.py
 cmake -S SimTest -B build/simtest && cmake --build build/simtest --config Release && ctest --test-dir build/simtest -C Release --output-on-failure -R help
 ```
 
-When a topic changes a lot, add a line to `whats-new.md` too. The help thread reads new topics for
-tone and fills the gaps.
+The help has no "What's new": it stands alone for each release (the person, 15 Dec 2026), so a topic
+says how the game is now, not what changed. The help thread reads new topics for tone and fills the gaps.
 
 ## Pictures
 

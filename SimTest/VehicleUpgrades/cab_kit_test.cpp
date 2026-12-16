@@ -1,8 +1,8 @@
 // Vehicle upgrades, plan stage V4: cab, lights and air (Docs/VehicleUpgrades.md). The lamp sets' light on
 // the ground against her own headlamps (the night reach, in numbers: spot lamps further, floods wider, the
 // roof bar both, work lamps behind her), their load on her batteries with the engine off, the air horns
-// louder and lower and only with the compressor, the tyre pressure kit giving a Ranger (who has no such
-// control) tyre pressure from her seat, and the cab controls the upgrades add being clicked from her seat.
+// louder and lower and only with the compressor (no tyre pressure kit: that is the foot pump's now), and the
+// cab controls the upgrades add being clicked from her seat.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -27,8 +27,8 @@ using DeadIronSim::V3;
 
 namespace
 {
-const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
-const char* V4[] = {"spotLamps", "floodLamps", "roofLampBar", "workLamps", "compressor", "airHorns", "tyrePressureKit"};
+const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "boxtrailer"};
+const char* V4[] = {"spotLamps", "floodLamps", "roofLampBar", "workLamps", "compressor", "airHorns"};
 
 V3 Vec(const Json* J) { return J && J->IsArray() ? V3(J->At(0), J->At(1), J->At(2)) : V3(); }
 
@@ -186,54 +186,18 @@ int main()
 		SIMTEST_CHECK(HornShare(true, true, 0, 25) == 0 && AirHornShare(true, true, true) == 1, "flat batteries don't stop air horns (her own horn dies)");
 	}
 
-	SIMTEST_SECTION("Tyre pressure from the seat of a Ranger, who has no such control");
+	SIMTEST_SECTION("Tyre pressure is the foot pump's, not an upgrade");
 	{
-		using namespace DeadIronSim;
+		// (The person, 15 Dec 2026: "the tyre pressure kit should not be a vehicle upgrade it should be a tool".
+		// Tyres are let down and pumped up at the valve with the foot pump: Sim/Fix/Service Inflate/Deflate.)
 		Json Base;
 		Json::ParseFile("Data/Sim/Vehicles/ranger.json", Base);
-		SimWorld World;
-		SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", World);
-		GridTerrain Ground;
-		Ground.Load("SimTest/Vehicle/data/proving");
-		const VehicleSpec Plain = SpecWith(Base, B, {}), Kit = SpecWith(Base, B, {{"tyrePressureKit", 1.0}, {"compressor", 1.0}});
-		const VehicleSpec NoAir = SpecWith(Base, B, {{"tyrePressureKit", 1.0}}), Worn = SpecWith(Base, B, {{"tyrePressureKit", 0.4}, {"compressor", 1.0}});
-		SIMTEST_CHECK(!Plain.Ctis.On, "a bare Ranger has no tyre pressure control");
-		SIMTEST_CHECK(Kit.Ctis.On && Kit.Ctis.Floor > 0.2 && Kit.Ctis.Deflate > 0, "the kit (and its compressor) gives her the big trucks' system");
-		SIMTEST_CHECK(!NoAir.Ctis.On, "with no compressor it does nothing");
-		SIMTEST_CHECK(!Worn.Ctis.On, "worn past half, it stops working");
-		auto Let = [&](const VehicleSpec& S) {
-			TruckSim Sim(S, World);
-			TruckState T = Sim.NewTruck("t", 90, 100, 0, Ground);
-			T.CtisLever = -1;   // (the valve at DOWN, from her seat)
-			for (int I = 0; I < 60 * 10; ++I) Sim.Step(T, 1.0 / 60, Ground);
-			return T.Wheels[0].Pressure;
-		};
-		const double Before = 1.0, Bare = Let(Plain), Down = Let(Kit);
-		std::printf("  ten seconds at DOWN: %.2f of road pressure bare, %.2f with the kit\n", Bare, Down);
-		SIMTEST_NEAR(Bare, Before, 1e-9, "bare: nothing happens");
-		SIMTEST_CHECK(Down < 0.7 && Down >= Kit.Ctis.Floor - 1e-9, "with the kit her tyres go down, no further than the system lets them");
+		SIMTEST_CHECK(B.Find("tyrePressureKit") == nullptr, "there is no tyre pressure kit among the upgrades");
+		const DeadIronSim::VehicleSpec Plain = SpecWith(Base, B, {}), Air = SpecWith(Base, B, {{"compressor", 1.0}});
+		SIMTEST_CHECK(!Plain.Ctis.On && !Air.Ctis.On, "a Ranger has no tyre pressure control, with or without the compressor");
 		Json V;
 		Json::ParseFile("Data/Vehicles/ranger/vehicle.json", V);
-		const Json* P = PartOf(V, "upg_tyrePressureKit");
-		const Json* Cs = P ? P->Get("controls") : nullptr;
-		SIMTEST_CHECK(Cs && Cs->IsArray() && Cs->Size() == 1 && Cs->A[0].Str("id") == "ctis", "the kit puts a tyre pressure valve in her cab");
-		std::map<std::string, CabSeat> Seats;
-		SIMTEST_CHECK(ReadCabsFile("Data/Vehicles/cabs.json", Seats, &Err), "the cabs read");
-		CabSeat Seat = Seats["ranger"];
-		SIMTEST_CHECK(!Seat.Find("ctis"), "her own cab has no such control");
-		if (Cs && Cs->Size() == 1)
-		{
-			CabControl C;
-			C.Id = "ctis";
-			C.Label = "Tyre pressure valve";
-			C.At = DesignOf(Vec(Cs->A[0].Get("at")));
-			C.Reach = Cs->A[0].Num("reach", 0.06);
-			Seat.Controls.push_back(C);
-			const V3 Look = (C.At - Seat.Eye).Normalized();
-			const CabControl* Picked = PickCabControl(Seat, Seat.Eye, Look);
-			SIMTEST_CHECK(Picked && Picked->Id == "ctis", "looking at it from her seat picks it");
-			SIMTEST_CHECK((C.At - Seat.Eye).Length() < 0.9, "within her driver's reach");
-		}
+		SIMTEST_CHECK(PartOf(V, "upg_tyrePressureKit") == nullptr, "and no kit is written into her vehicle.json");
 	}
 
 	SIMTEST_SECTION("Every kind: which take them, and why not");
@@ -244,7 +208,7 @@ int main()
 			P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json");
 			DeadIronWorkshop::Register R;
 			R.LoadFile(std::string("Data/Vehicles/") + K + "/vehicle.json");
-			const bool bEngine = R.Find("engine") != nullptr || std::string(K) == "thane";
+			const bool bEngine = R.Find("engine") != nullptr;
 			std::string Line = std::string("  ") + K + ":";
 			for (const char* Id : V4)
 			{
@@ -253,9 +217,6 @@ int main()
 			}
 			std::printf("%s\n", Line.c_str());
 		}
-		Points Carrier;
-		Carrier.LoadFile("Data/Vehicles/carrier/points.json");
-		SIMTEST_CHECK(!Fits(*B.Find("tyrePressureKit"), "carrier", Carrier, true), "the Carrier has her own tyre pressure control: the kit isn't for her");
 		Points Box;
 		Box.LoadFile("Data/Vehicles/boxtrailer/points.json");
 		SIMTEST_CHECK(!Fits(*B.Find("spotLamps"), "boxtrailer", Box, false) && Fits(*B.Find("workLamps"), "boxtrailer", Box, false), "a trailer takes work lamps, but no lamps to light the road ahead");

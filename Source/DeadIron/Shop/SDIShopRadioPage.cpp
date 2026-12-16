@@ -92,7 +92,7 @@ void SDIShopRadioPage::Tick(const FGeometry& AllottedGeometry, const double InCu
 TSharedRef<SWidget> SDIShopRadioPage::Chip(const FString& Label, bool bOn, FOnClicked Do)
 {
 	return SNew(SButton)
-		.ButtonColorAndOpacity(bOn ? DIBoardPages::Ink : DIBoardPages::Paper)
+		.ButtonStyle(&DIBoardPages::ButtonStyle(bOn))
 		.ContentPadding(FMargin(8.f, 3.f))
 		.OnClicked(Do)
 		[SNew(STextBlock).Text(FText::FromString(Label)).Font(DIBoardPages::Font(11, bOn)).ColorAndOpacity(bOn ? DIBoardPages::Paper : DIBoardPages::Ink)];
@@ -107,7 +107,8 @@ void SDIShopRadioPage::RebuildChips()
 	for (const DeadIronShop::EAisle A : {DeadIronShop::EAisle::Parts, DeadIronShop::EAisle::Upgrades, DeadIronShop::EAisle::Kit, DeadIronShop::EAisle::Consumables})
 		Aisles->AddSlot()[Chip(RS(DeadIronShop::AisleName(A)), Filter.Aisle == A, FOnClicked::CreateSP(this, &SDIShopRadioPage::OnAisle, A))];
 	ChipBox->AddSlot().AutoHeight()[Aisles];
-	if (Filter.Aisle == DeadIronShop::EAisle::Parts)
+	// (A vehicle's own parts, or the upgrades that fit it.)
+	if (Filter.Aisle == DeadIronShop::EAisle::Parts || Filter.Aisle == DeadIronShop::EAisle::Upgrades)
 	{
 		TSharedRef<SWrapBox> Kinds = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
 		for (const std::pair<std::string, std::string>& K : C.ShownKinds())
@@ -150,7 +151,7 @@ void SDIShopRadioPage::RebuildList()
 			[
 				SNew(SButton)
 				.IsEnabled(bCan)
-				.ButtonColorAndOpacity(DIBoardPages::Paper)
+				.ButtonStyle(&DIBoardPages::ButtonStyle(false))
 				.ContentPadding(FMargin(10.f, 2.f))
 				.OnClicked(this, &SDIShopRadioPage::OnOrder, RS(I->Sku), bOrderIn)
 				[SNew(STextBlock).Text(FText::FromString(bOrderIn ? TEXT("Order in") : TEXT("Order"))).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(DIBoardPages::Ink)]

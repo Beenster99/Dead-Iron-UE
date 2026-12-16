@@ -38,15 +38,21 @@ public class DeadIron : ModuleRules
 			"MoviePlayer",
 			// Radio/DIDespatcher: the microphone for the CB's talk key (the AudioCapture plugin). AudioCaptureCore
 			// is only the interface; the plugin's AudioCapture module brings Windows' capture (WASAPI) with it,
-			// and FDIDespatcher loads them before opening the mic (build 28: "No Audio Capture implementations").
+			// and FDIDespatchMic loads them before opening the mic (build 28: "No Audio Capture implementations").
 			"AudioCaptureCore", "AudioCapture",
 			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
 			"Niagara",
+			// Water/DIWaterBodies: the sea, lochs and rivers are Unreal's Water plugin bodies (Docs/Water.md).
+			"Water",
 			// Game/DICameraFeel: the camera shakes' perlin-noise pattern (Unreal's EngineCameras plugin).
 			"EngineCameras",
 			// Cloth/DICloth: canvas as Chaos Cloth (the ChaosClothAsset plugin's component and asset), authored with
 			// Dataflow graphs.
-			"ChaosClothAsset", "ChaosClothAssetEngine", "DataflowCore", "DataflowEngine" });
+			"ChaosClothAsset", "ChaosClothAssetEngine", "DataflowCore", "DataflowEngine",
+			// Fix/DIGranularNode: the granular engine (engine plan E2, Sim/TruckSound/Granular) as a MetaSound node of our own.
+			"MetasoundGraphCore", "MetasoundFrontend", "SignalProcessing" });
+		// (This module's own list of MetaSound nodes, registered in DeadIron.cpp's StartupModule.)
+		PrivateDefinitions.AddRange(new string[] { "METASOUND_PLUGIN=DeadIron", "METASOUND_MODULE=DeadIron" });
 		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
 		if (Target.bBuildEditor)
 		{

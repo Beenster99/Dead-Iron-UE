@@ -229,6 +229,8 @@ void ADIHoistTest::StandByHook(APawn* Me)
 	{
 		From = B + Rail * 260.f;
 		if (FVector::DotProduct(From - H->GetActorLocation(), Rail) > H->RailLength()) From = B - Rail * 260.f;
+		// (A step to one side too: looking straight down the beam, neither Left nor Right is along it.)
+		From += Ahead * 150.f;
 	}
 	else if (Her.IsValid() && FVector::DotProduct(Her->GetActorLocation() - B, -Ahead) > 0.0) From = B + Ahead * 260.f;
 	StandAndLook(Me, Look, From);
@@ -445,7 +447,14 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			return;
 		}
 		const float Want = FVector::DotProduct(Point() - H->GetActorLocation(), H->RailDir());
-		if (Toward(H->TrolleyX(), Want, 10.f, EDIKey::HoistLeft, EDIKey::HoistRight) && StepAge > BridgeStepAge + 1.0)
+		// Left / Right run the trolley toward that side as you look (UDIHoistHands): which of them runs it
+		// along the rail depends on where you stand. For her engine the test stands beside her along the
+		// beam, so Right can run it either way; taken as always "along", the trolley ran off to the rail's far
+		// end (b26 and 15 Dec: 2150 cm, wanted 975).
+		const FVector LookRight = FRotationMatrix(PC()->GetControlRotation()).GetUnitAxis(EAxis::Y).GetSafeNormal2D();
+		const bool bRightAlong = FVector::DotProduct(LookRight, H->RailDir()) >= 0.0;
+		if (Toward(H->TrolleyX(), Want, 10.f, bRightAlong ? EDIKey::HoistLeft : EDIKey::HoistRight, bRightAlong ? EDIKey::HoistRight : EDIKey::HoistLeft) &&
+			StepAge > BridgeStepAge + 1.0)
 		{
 			if (StepAge < BridgeStepAge + 2.0) return;   // (stopped, the swing settling)
 			if (FMath::Abs(H->TrolleyX() - Want) > 25.f)
@@ -785,9 +794,31 @@ void ADIHoistTest::HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T)
 			LetGoAll();
 			return;
 		}
-		Key(EDIKey::HoistUp, true);
-		if (StepAge < 4.0) return;
-		Key(EDIKey::HoistUp, false);
+		// (Up until a door can hang under it clear of her, as a player would lift before hanging anything:
+		// over a Wayfarer's engine bay 4 s of lift left a door made 2 cm inside her, and Chaos threw it out.
+		// Then along the beam off her if the hook tops out first.)
+		{
+			const FVector HookAt = H->HookPoint()->GetComponentLocation();
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIHoistHangRoom), false);
+			Q.AddIgnoredActor(H);
+			FHitResult Hit;
+			const float Room = GetWorld()->LineTraceSingleByChannel(Hit, HookAt - FVector(0, 0, 5), HookAt - FVector(0, 0, 600), ECC_Visibility, Q) ? float(HookAt.Z - Hit.ImpactPoint.Z) : 600.f;
+			const bool bClear = Room > 300.f;
+			if (!bClear && StepAge < 12.0)
+			{
+				Key(EDIKey::HoistUp, true);
+				return;
+			}
+			Key(EDIKey::HoistUp, false);
+			if (!bClear && StepAge < 20.0)
+			{
+				Key(EDIKey::HoistRight, true);
+				return;
+			}
+			Key(EDIKey::HoistRight, false);
+			if (StepAge < 4.0) return;
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: hang: %.0f cm clear under the hook"), Room);
+		}
 		UStaticMesh* Mesh = nullptr;
 		FName Part;
 		for (const TCHAR* Try : {TEXT("doorL"), TEXT("doorR"), TEXT("bonnet"), TEXT("tailgate"), TEXT("wingL")})
@@ -873,6 +904,17 @@ void ADIHoistTest::HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T)
 		UE_LOG(LogDeadIron, Log, TEXT("hoist: hang: the trolley ran %.0f cm, the part trailed up to %.0f cm, %.0f cm off under the hook after"), Ran, HangLag, Off2D);
 		if (Ran > 10.f && Off2D > 30.f) return Fail(Name, FString::Printf(TEXT("the trolley ran %.0f cm, the part is still %.0f cm off from under it"), Ran, Off2D));
 		HangPartWas = L->GetActorLocation();
+		// (How far it has to fall: what is under it, her bonnet or the floor. Over a Wayfarer's engine bay a
+		// door hung from the hook sits a few cm above her, and lands there.)
+		{
+			const FBoxSphereBounds B = L->GetRootComponent()->Bounds;
+			const FVector Foot = B.Origin - FVector(0, 0, B.BoxExtent.Z);
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIHoistHangDrop), false);
+			Q.AddIgnoredActor(L);
+			FHitResult Hit;
+			HangRoom = GetWorld()->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 2), Foot - FVector(0, 0, 500), ECC_Visibility, Q) ? float(Foot.Z - Hit.ImpactPoint.Z) : 500.f;
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: hang: let go %.0f cm above %s"), HangRoom, Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing"));
+		}
 		L->HostDrop();
 		Phase(5);
 		return;
@@ -883,7 +925,9 @@ void ADIHoistTest::HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T)
 		if (In < 1.0) return;
 		const float Down = float(HangPartWas.Z - L->GetActorLocation().Z);
 		if (L->Hook()) return Fail(Name, TEXT("let go, it is still on the hook"));
-		if (Down < 10.f) return Fail(Name, FString::Printf(TEXT("let go, it came down only %.0f cm (still held by its joint?)"), Down));
+		// (It falls to what's under it: all of that room, or 10 cm where there's more.)
+		const float Need = FMath::Min(10.f, HangRoom - 2.f);
+		if (Down < Need) return Fail(Name, FString::Printf(TEXT("let go, it came down only %.0f cm with %.0f cm under it (still held by its joint?)"), Down, HangRoom));
 		Pass(Name);
 		L->Destroy();
 		HangPart = nullptr;

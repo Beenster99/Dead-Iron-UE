@@ -26,6 +26,9 @@ const double CargoKg = 1;
 const double Grip0 = 0.93, Grip1 = 0.5, Heal0 = 0.15, Heal1 = 0.7, Rough = 0.008, FreshLeast = 0.06, FreshFull = 0.6;
 const double On = 12, Full = 140, Release = 0.08, Spread = 0.04, Rest0 = 0.06, Rest1 = 0.45;
 const double GainOf[int(EPieces::Count)] = {0.25, 0.15, 0.22, 0.7, 0.45, 0.4};   // leaf shackle frame bang rattle load
+// (0.18.0: "the knocks and squeaks from the vehicle tend to be too far forward in the mix") every creak, knock and
+// rattle 6 dB down, so they sit behind the engine.
+const double PiecesMix = 0.5;
 const double HitBang = 0.3, HitRattle = 0.5, HitLoad = 0.7, HitPieceFull = 1.3, Ring0 = 0.25, Ring1 = 0.6;
 const double LooseRough = 16, LooseSpeed = 2.5, LooseGap = 0.05, LooseLen0 = 0.06, LooseLen1 = 0.2, LooseGain = 0.4, LooseBang = 0.45;
 } // namespace K
@@ -71,6 +74,7 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 		Length.assign(N, 0);
 		Contact.assign(N, true);
 		Air.assign(N, 0);
+		AirDrop.assign(N, 0);
 		Share.assign(N, 0);
 		for (size_t i = 0; i < N; i++)
 		{
@@ -100,6 +104,8 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 		const double Comp = (Length[i] - Len) / Step;
 		Work += std::fabs(Comp);
 		if (!W.bContact) Air[i] += Dt;
+		// (The fastest its hub came down while it was off the ground, and as it touched.)
+		if (!W.bContact || !Contact[i]) AirDrop[i] = std::max(AirDrop[i], W.Drop);
 		const double Aired = Air[i];
 		const double Sh = Share[i];
 		const bool bOnStop = Len <= T.MinLength + K::HitStop;
@@ -108,7 +114,8 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 		{
 			if (W.bContact && !Contact[i] && Aired >= K::HitAir)
 			{
-				const double V = std::max(Comp, 9.81 * std::min(Aired, 0.8) * 0.5);
+				const double Fell = 9.81 * std::min(Aired, 0.8) * 0.5;
+				const double V = std::max(Comp, T.bHubSpeed ? std::min(AirDrop[i], 2.0 * Fell) : Fell);
 				if (V > K::HitFrom && May(EBlow::Landing)) Out.Blows.push_back({EBlow::Landing, Loud(V) * (bOnStop ? 1.25 : 1), int(i)});
 			}
 			else if (W.bContact && Comp > K::HitFrom && bOnStop)
@@ -143,7 +150,7 @@ FFeel FChassisTracker::Update(const FChassisIn& T, double Dt)
 			OnR += W.bContact ? W.Load : 0;
 			StandR += Sh;
 		}
-		if (W.bContact) Air[i] = 0;
+		if (W.bContact) Air[i] = 0, AirDrop[i] = 0;
 		Length[i] = Len;
 		Contact[i] = W.bContact;
 		Share[i] = Sh + (W.Load - Sh) * std::min(1.0, Dt / 1.2);
@@ -496,8 +503,8 @@ FGroundVoice::FVoice* FGroundVoice::Sound(EPieces Set, double E, double Gain, do
 	V->End = double(Ps->At[Best] + Ps->N[Best]);
 	// (Slower and lower for a heavy truck; the recording's own rate against ours.)
 	V->Step = (1 / CreakSize) * (1 + K::Spread * (Rnd() * 2 - 1)) * (Ps->Rate / Rate);
-	V->Gain = Gain;
-	V->G = J ? 0 : Gain;
+	V->Gain = Gain * K::PiecesMix;
+	V->G = J ? 0 : V->Gain;
 	V->Wait = int(Wait);
 	V->Air = AirShare;
 	V->Str = StrShare;

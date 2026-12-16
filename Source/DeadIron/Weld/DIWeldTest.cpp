@@ -1,7 +1,7 @@
 #include "Weld/DIWeldTest.h"
 
 #include "Components/CapsuleComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -22,6 +22,7 @@
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Weld/DIWeldFx.h"
 #include "Weld/DIWeldHands.h"
 #include "Weld/DIWeldSubsystem.h"
 #include "Weld/DIWelder.h"
@@ -357,7 +358,7 @@ bool ADIWeldTest::StickNext(FString& Why)
 					}
 					++Tried;
 					StandPlayer(Aim + FVector(Way.X, Way.Y, 0.f).GetSafeNormal() * 110.f, float((-Way).Rotation().Yaw));
-					H->ServerStick(Teardown(), Door, nullptr, Eye, -Way);
+					H->ServerStick(Teardown(), Door, nullptr, Eye, -Way, 0.f, 0.f, 0.f);   // (0 size: cut to the hole looked at, as the first click does)
 					if (Teardown()->FinishOf(Door)->Plates.Num() > Before) return true;
 				}
 	}
@@ -392,7 +393,7 @@ bool ADIWeldTest::CartInReach(int32 Ix, FString& Why)
 		return false;
 	}
 	const double Lead = UDIWeldSubsystem::Tune().TorchLeadCm;
-	auto RunAt = [&]() { return C->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(T->Kind(), DeadIronWeld::SegmentMid(F->Plates[Ix].ToSim(), 0))); };
+	auto RunAt = [&]() { return UDIWeldHands::RunWorld(T->Kind(), Door, C, F->Plates[Ix].ToSim(), 0); };
 	if (FVector::Dist(RunAt(), W->TorchHook()) <= Lead - 50.0) return true;
 	// (As a player wheels it round: beside her, out from the plate.)
 	const FVector Run = RunAt();
@@ -419,6 +420,7 @@ bool ADIWeldTest::WeldAll(int32 Ix, FString& Why)
 	UDITeardownComponent* T = Teardown();
 	UDIWeldHands* H = Hands();
 	if (!T || !H) return false;
+	HandRuns = 0;
 	for (int32 Seg = 0; Seg < 4 * DeadIronWeld::EdgeSegs; ++Seg)
 	{
 		const FDIPartFinish* F = T->FinishOf(Door);
@@ -428,6 +430,7 @@ bool ADIWeldTest::WeldAll(int32 Ix, FString& Why)
 			return false;
 		}
 		if ((F->Plates[Ix].Welded >> Seg) & 1u) continue;
+		++HandRuns;
 		// (Held left mouse: the first send strikes the arc, the next lays the run.)
 		for (int32 Try = 0; Try < 3 && !((T->FinishOf(Door)->Plates[Ix].Welded >> Seg) & 1u); ++Try) H->ServerWeld(T, Door, nullptr, Ix, Seg, 0.5f);
 		if (!((T->FinishOf(Door)->Plates[Ix].Welded >> Seg) & 1u))
@@ -605,7 +608,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			const UStaticMeshComponent* DC = Teardown()->MeshOf(Door);
 			double Lead = -1.0;
 			if (PF && DC && PF->Plates.Num() > 0)
-				Lead = FVector::Dist(DC->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(Teardown()->Kind(), DeadIronWeld::SegmentMid(PF->Plates[0].ToSim(), 0))), Welder->TorchHook()) / 100.0;
+				Lead = FVector::Dist(UDIWeldHands::RunWorld(Teardown()->Kind(), Door, DC, PF->Plates[0].ToSim(), 0), Welder->TorchHook()) / 100.0;
 			return Fail(TEXT("small"), FString::Printf(TEXT("the small generator held the welder's arc (torch %s, arc %s, welder %s, the run %.2f m from the torch hook (lead %.1f m), the generator's load %.0f W)"),
 				Welder->TorchHolder() == P ? TEXT("in hand") : TEXT("not in hand"), Welder->IsArcing() ? TEXT("struck") : TEXT("not struck"),
 				Welder->HasPower() ? TEXT("powered") : TEXT("unpowered"), Lead, UDIWeldSubsystem::Tune().TorchLeadCm / 100.0, G->LoadW));
@@ -653,12 +656,29 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (!G || !G->bRunning) return Fail(TEXT("field"), TEXT("the field generator tripped on the arc"));
 		if (!Teardown()->FinishOf(Door)->Plates[0].ToSim().IsWelded()) return Fail(TEXT("weld"), TEXT("every run laid, the plate isn't welded"));
 		Pass(TEXT("field (the field generator holds the arc)"));
-		Pass(TEXT("weld (32 runs round the plate)"));
+		// (The person, 0.16.0: "when we start welding it can autocomplete at 90%".)
+		{
+			const int32 All = 4 * DeadIronWeld::EdgeSegs;
+			const int32 Most = FMath::CeilToInt32(UDIWeldSubsystem::Tune().AutoDoneShare * All);
+			if (HandRuns > Most) return Fail(TEXT("weld"), FString::Printf(TEXT("%d of %d runs laid by hand: it should finish itself at %.0f%% (%d)"), HandRuns, All, UDIWeldSubsystem::Tune().AutoDoneShare * 100.0, Most));
+			Pass(FString::Printf(TEXT("weld (%d of %d runs by hand, the rest ran in at %.0f%%)"), HandRuns, All, UDIWeldSubsystem::Tune().AutoDoneShare * 100.0));
+		}
+		bHeardDue = true;
 		Next();
 		return;
 	}
 	case 8:   // plate after plate until the door is sound (one a frame)
 	{
+		// (The person, 0.16.0: "the welder has no sound". The last run's arc is still struck for 0.4 s: heard now.)
+		if (bHeardDue)
+		{
+			if (StepAge < 0.15) return;
+			bHeardDue = false;
+			const UDIWeldFx* Fx = Welder->FindComponentByClass<UDIWeldFx>();
+			if (!Fx) return Fail(TEXT("arc sound"), TEXT("the welder has no UDIWeldFx"));
+			if (!Fx->IsHeard()) return Fail(TEXT("arc sound"), TEXT("the arc struck and nothing heard (weld_arc_0 in /Game/Workshop/Sounds? Tools/ue_build_workshop.py)"));
+			Pass(TEXT("arc sound (weld_arc_0 playing at the arc)"));
+		}
 		const FDIPartFinish* F = Teardown()->FinishOf(Door);
 		if (F->Holes <= 0.f)
 		{
@@ -699,20 +719,33 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 	case 9:   // drawn on the door
 	{
 		if (StepAge < 0.5) return;
+		// One mesh of the door's plates (Condition/DIConditionLook DrawPlates): two sections a plate, the plate draped
+		// flush on the panel and its weld's rippled beads.
 		const UStaticMeshComponent* C = Teardown()->MeshOf(Door);
-		int32 Boxes = 0, Beads = 0;
+		UProceduralMeshComponent* Pm = nullptr;   // (not const: the engine's GetProcMeshSection isn't)
 		TArray<USceneComponent*> Kids;
 		C->GetChildrenComponents(false, Kids);
 		for (USceneComponent* Kid : Kids)
-			if (const UInstancedStaticMeshComponent* I = Cast<UInstancedStaticMeshComponent>(Kid))
-			{
-				if (I->GetName().StartsWith(TEXT("WeldBeads"))) Beads += I->GetInstanceCount();
-				else if (I->GetName().StartsWith(TEXT("WeldPlates"))) Boxes += I->GetInstanceCount();
-			}
+			if (UProceduralMeshComponent* M = Cast<UProceduralMeshComponent>(Kid))
+				if (M->GetName().StartsWith(TEXT("WeldPlates"))) Pm = M;
 		const int32 Want = Teardown()->FinishOf(Door)->Plates.Num();
-		if (Boxes != Want || Beads < Want * 4 * DeadIronWeld::EdgeSegs)
-			return Fail(TEXT("drawn"), FString::Printf(TEXT("%d plate boxes (want %d) and %d weld beads drawn"), Boxes, Want, Beads));
-		Pass(TEXT("drawn (a box for each plate, a bead for each run)"));
+		if (!Pm) return Fail(TEXT("drawn"), TEXT("no WeldPlates mesh on the door"));
+		int32 Plates = 0, Beads = 0, Glowing = 0;
+		for (int32 I = 0; I < Want; ++I)
+		{
+			const FProcMeshSection* Pl = Pm->GetProcMeshSection(2 * I);
+			const FProcMeshSection* Bd = Pm->GetProcMeshSection(2 * I + 1);
+			Plates += Pl && Pl->ProcIndexBuffer.Num() > 0 ? 1 : 0;
+			Beads += Bd && Bd->ProcIndexBuffer.Num() > 0 ? 1 : 0;
+			// (Just laid, still hot: its bead's time stamps are recent, UV1.x past the cold -30000.)
+			if (Bd)
+				for (const FProcMeshVertex& V : Bd->ProcVertexBuffer)
+					if (V.UV1.X > -20000.f) { ++Glowing; break; }
+		}
+		if (Plates != Want || Beads != Want)
+			return Fail(TEXT("drawn"), FString::Printf(TEXT("%d plates and %d weld beads drawn (want %d of each)"), Plates, Beads, Want));
+		if (Glowing == 0) return Fail(TEXT("drawn"), TEXT("no bead carries the time it was laid: it can't glow and cool"));
+		Pass(FString::Printf(TEXT("drawn (%d plates draped on the door, each welded round with a rippled bead; %d still cooling)"), Plates, Glowing));
 		Next();
 		return;
 	}

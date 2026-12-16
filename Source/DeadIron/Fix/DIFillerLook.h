@@ -69,6 +69,9 @@ public:
 	// Whether a cap is drawn sat on her now, and whether it is screwing down (for the tests).
 	bool CapShown(EDIServicePoint P) const;
 	bool ScrewingOn(EDIServicePoint P) const;
+	// What is drawn on her now and rides with her (for the tests): the caps sat on, the open necks' pieces, the
+	// dipstick's root.
+	void ShownOnHer(TArray<const USceneComponent*>& Out) const;
 	// The dipstick as drawn here (for the tests): how far out (0 home .. 1 held up to read), the wet length
 	// drawn on it (cm from its foot), and whether its blade is showing.
 	float DipstickOut() const { return DipOut; }

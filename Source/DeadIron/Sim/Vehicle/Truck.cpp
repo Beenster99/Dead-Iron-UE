@@ -25,7 +25,7 @@ constexpr double Unbounded = 1e300;
 constexpr double G = 9.81;
 // How long a tyre's patch on the ground is, as a share of its radius (for comparing bearings).
 constexpr double TyrePatch = 0.7;
-// (Six on a truck; a tracked vehicle's road wheels, twelve on the Thane.)
+// (Six on a truck; a tracked vehicle's road wheels, up to sixteen.)
 constexpr int MaxWheels = 16;
 
 const char* const WheelSlots[6] = {"wheel0", "wheel1", "wheel2", "wheel3", "wheel4", "wheel5"};
@@ -270,7 +270,7 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 			// (Lift blocks leave her mounts where they were: she stands higher on them.)
 			const double Length = Su.MaxLength - Su.Lift - Load / Spring.Stiffness;
 			for (int Side : {-1, 1})
-				K.Mounts.push_back({V3(Side * A->HalfTrack, K.R + Length, A->Z) - K.Com, Front, Spring.Stiffness, Spring.Damping});
+				K.Mounts.push_back({V3(Side * A->HalfTrack, K.R + Length, A->Z) - K.Com, Front, Spring.Stiffness, Spring.Damping, Length - Spring.SecondFrom, Spring.Second, Spring.AntiRoll, Spring.AntiRollDamping});
 		}
 	}
 
@@ -541,6 +541,10 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// (What the mud module was told of each wheel and found: MudContact.h.)
 	std::array<MudContact::FWheel, MaxWheels> Ins;
 	std::array<MudContact::FContact, MaxWheels> Mcs;
+	// (Each spring's length as the step began, less what its wheel has sunk, for her anti-roll bars: each wheel's bar
+	// reads the one beside it as it was, left and right alike, not one already moved this step and one not.)
+	std::array<double, MaxWheels> Was{};
+	for (int i = 0; i < N; i++) Was[size_t(i)] = t.Wheels[size_t(i)].Length - t.Wheels[size_t(i)].Sink;
 	for (int i = 0; i < N; i++)
 	{
 		WheelState& w = t.Wheels[size_t(i)];
@@ -621,7 +625,15 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			// (A physics engine's body, ExternalBody: the wheel itself cast down her "down" against made
 			// things (another truck, a deck, a ramp, cargo). Higher than the ground, it stands on that.)
 			WheelHit H;
-			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.MaxLength) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len)
+			// (A tyre on the ground meeting a made thing's top well above both the ground and where the
+			// wheel is now, higher than a kerb it could climb (a third of its height, 20 cm at most),
+			// can't jump onto it: it is a side to push against,
+			// which the wheel's own hull does through the physics engine. Taken as ground, her springs threw
+			// a Gunner's nose up onto a parked Ranger, 14 Dec. Already on a made thing, or meeting it at
+			// about where the wheel is, a deck or a ramp carries on carrying it.)
+			const double KerbMost = std::fmin(0.3 * RWheel, 0.2);
+			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.HangLength()) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len &&
+				(w.OnMade || Len - H.Dist <= KerbMost || w.Length - H.Dist <= KerbMost))
 			{
 				Len = H.Dist;
 				c.Point = H.Point;
@@ -630,15 +642,16 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 				c.Board = -1;
 			}
 		}
-		if (Len >= Su.MaxLength)
+		if (Len >= Su.HangLength())
 		{
 			// Hanging in the air at full droop.
-			w.Length = Su.MaxLength;
+			w.Length = Su.HangLength();
 			w.Contact = false;
 			w.Load = 0;
 			// (What the ground remembers under it: a wheel hanging over its own hole has not climbed out of it.)
 			if (Dig && Len < Unbounded) w.Dug = Dig->DepthAt(c.Point.x, c.Point.z);
 			else if (Len == Unbounded) w.Dug = 0;
+			w.OnMade = false;
 			continue;
 		}
 		w.Length = std::fmax(Su.MinLength, Len);
@@ -646,11 +659,27 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double Closing = -B.PointVelocity(Hp).Dot(Up);
 		// (D4, RunningGear.h: a broken leaf, a damper that has lost its oil.)
 		double Load = m.Stiffness * RunningGear::SpringShare(t, i) * (Su.MaxLength - w.Length) + m.Damping * RunningGear::DamperShare(t, i) * Closing;
+		// Her leaf pack's second stage, closed past where she rests empty: a load's weight on it too.
+		if (m.Second > 0 && w.Length < m.SecondAt) Load += m.Second * RunningGear::SpringShare(t, i) * (m.SecondAt - w.Length);
+		// Her anti-roll bar: the wheel beside it on the axle (the mounts go in pairs, left then right) longer than this
+		// one, the bar twists and pushes this one down harder (the other's wheel, hanging, at full droop, the bar
+		// still lifts it). Leaning, not pitching or bouncing. (Less what each wheel has sunk into the ground: a wheel
+		// spinning down into its own hole in the mud isn't lifted out of it by the bar, leaving all the drive to it
+		// through her open differential and none to the wheel beside it. Taken as it is, the bar stalled every big
+		// truck flat out in deep mud in its first metre, 16 Dec.)
+		if ((m.AntiRoll > 0 || m.AntiRollDamping > 0) && (i ^ 1) < N)
+		{
+			const auto& m2 = K.Mounts[size_t(i ^ 1)];
+			const double Other = Was[size_t(i ^ 1)] + w.Sink;
+			const double OtherClosing = -B.PointVelocity(m2.P.Rotated(B.Rot) + B.Pos).Dot(Up);
+			Load += m.AntiRoll * (Other - w.Length) + m.AntiRollDamping * (Closing - OtherClosing);
+		}
 		// Past the bump stop: the tyre and the rubber, much stiffer.
 		if (Len < Su.MinLength) Load += Su.BumpStiffness * (Su.MinLength - Len) + Su.BumpDamping * std::fmax(0.0, Closing);
 		Load = std::fmax(0.0, Load);
 		w.Contact = Load > 0;
 		w.Load = Load;
+		w.OnMade = w.Contact && c.Made;
 		if (!w.Contact) continue;
 
 		c.N = c.Probed ? c.HitN : Ground.Normal(c.Point.x, c.Point.z);
@@ -775,9 +804,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const auto& J = RG.Jack;
 		const TruckKit::Mount& m = K.Mounts[size_t(i)];
 		// (The axle's underside at full droop, her design frame relative to her centre of mass.)
-		const V3 Hp = V3(m.P.x, m.P.y - Su.MaxLength - J.Foot, m.P.z).Rotated(B.Rot) + B.Pos;
+		const V3 Hp = V3(m.P.x, m.P.y - Su.HangLength() - J.Foot, m.P.z).Rotated(B.Rot) + B.Pos;
 		// Its head stands where that point is when she rests on her wheels, and `Lift` higher.
-		const double Head = Ground.Height(Hp.x, Hp.z) + (m.P.y + COM.y - Su.MaxLength - J.Foot) + Lift;
+		const double Head = Ground.Height(Hp.x, Hp.z) + (m.P.y + COM.y - Su.HangLength() - J.Foot) + Lift;
 		const double d = Head - Hp.y;
 		if (d <= 0) continue;
 		const V3 VPoint = B.PointVelocity(Hp);
@@ -823,9 +852,15 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const bool FrontShaft = !t.IsGone("shaft0"), RearShaft = Tracked || !t.IsGone("shaft1");
 	// (V3 M7: a bent range linkage keeps her in high range with the front drive out, whatever the levers say.)
 	const bool FrontDrive = !Tracked && RunningGear::FrontDriveIn(t) && FrontShaft;
-	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, RunningGear::RangeIn(t));
+	// (Engine plan E4/E6, Shift.inl) Her gearbox follows her lever as her clutch lets it: the driveline turns the gear
+	// really in mesh. An automatic change lifts her foot while it is made (the engine sees ShiftThrottle's).
+	StepShift(T, t, dt);
+	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Shift.InMesh, RunningGear::RangeIn(t));
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
+	const double FootDown = t.Throttle;
+	t.Throttle = ShiftThrottle(t, t.Throttle);
 	const EngineTorques Torques = StepEngine(T, W, t, dt, (Winch ? Winch->EngineDrag(t) : 0) + std::fmax(0.0, t.PtoLoad));
+	t.Throttle = FootDown;
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
@@ -966,8 +1001,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// wheel too, and wears free as the wheel is dragged round.
 		if (w.Seized > 0) w.Seized = std::fmax(0.0, w.Seized - (std::fabs(w.Omega) * R * dt) / T.Brakes.FreeAfter);
 		// (A wheel off her: her corner is on its brake drum, which does not turn.)
-		// (D4, RunningGear.h: worn, oily or seized shoes, air in the system, the fluid run low.)
-		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) * RunningGear::BrakeShare(t, i) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized + RunningGear::SeizedShoeDrag(T, t, i);
+		// (D4, RunningGear.h: worn, oily or seized shoes, air in the system, the fluid run low; V3 M7b: the air
+		// help of an air-assisted kit, 1 on a truck without one.)
+		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) * RunningGear::BrakeShare(t, i) * RunningGear::AirAssist(T, t) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized + RunningGear::SeizedShoeDrag(T, t, i);
 		// (W2, Dead Iron UE) A wet drum loses most of its bite until it dries (Wading.h).
 		if (WT && w.BrakeWet > 0 && Brake < 1e7) Brake *= 1 - WT->Brakes.Fade * w.BrakeWet;
 		// (Very stiff: a brake that can hold the wheel holds it still, it doesn't let it creep.)
