@@ -69,5 +69,46 @@ if (OilOn > 0.5)
 	rough = lerp(rough, 0.06, fresh);
 	metal = lerp(metal, metal * 0.4, fresh);
 }
+// Oil SPRAYED on it (the oil can: Leak/DIOilSpots, Sim/Leak/OilSpots.h; the same sums as its WetLook, keep
+// them alike): up to four spots, each a capsule from where the jet met it (SA, w its half width) down its run
+// (SB, w the film's gloss), SDark how dark each has soaked the surface. Wet rust: far darker, its own colour
+// deepened, mirror-glossy fresh and satin as it soaks in; over bare metal a dielectric film.
+if (SpotOn > 0.5)
+{
+	float4 SAs[4] = {SA0, SA1, SA2, SA3};
+	float4 SBs[4] = {SB0, SB1, SB2, SB3};
+	float SDs[4] = {SDark.x, SDark.y, SDark.z, SDark.w};
+	float wetM = 0.0, darkM = 0.0, glossM = 0.0, rim = 0.0;
+	float wob2 = O.N(P * 0.35 + 7.7) * 0.65 + O.N(P * 1.1 + 1.9) * 0.35;
+	for (int s = 0; s < 4; ++s)
+	{
+		float r0 = SAs[s].w;
+		if (r0 <= 0.0) continue;
+		float3 ab = SBs[s].xyz - SAs[s].xyz;
+		float len2 = max(dot(ab, ab), 1e-4);
+		float t = saturate(dot(P - SAs[s].xyz, ab) / len2);
+		float d = length(P - (SAs[s].xyz + ab * t));
+		// (Ragged, as oil wicks into rust; a run narrows to its foot.)
+		float r = r0 * (1.0 - 0.35 * t) * (0.7 + 0.6 * wob2);
+		float inside = smoothstep(r, r * 0.6, d);
+		// The tide line: oil gathers a little at the edge it spreads to.
+		rim = max(rim, inside * smoothstep(r * 0.55, r * 0.95, d) * SBs[s].w);
+		darkM = max(darkM, inside * SDs[s]);
+		glossM = max(glossM, inside * SBs[s].w);
+		wetM = max(wetM, inside * max(SDs[s], SBs[s].w));
+	}
+	if (wetM > 0.0)
+	{
+		// (Only a rough, porous surface soaks it up and darkens; on gloss paint it is a sheen, hardly darker.)
+		darkM *= 0.15 + 0.85 * smoothstep(0.3, 0.7, rough);
+		float L = dot(col, float3(0.2126, 0.7152, 0.0722));
+		float3 deep = max(L + (col - L) * (1.0 + 0.35 * darkM), 0.0);
+		float3 wetC = deep * (1.0 - 0.68 * darkM) * (1.0 - 0.15 * rim) + float3(0.010, 0.005, 0.001) * glossM;
+		col = lerp(col, wetC, saturate(wetM * 1.2));
+		float film = 0.05 + (0.38 - 0.05) * (1.0 - glossM);
+		rough = rough < film ? rough : lerp(rough, film, wetM);
+		metal = metal * (1.0 - 0.6 * glossM);
+	}
+}
 if (Mode < 0.5) return float4(col, rough);
 return float4(metal, 0, 0, 0);

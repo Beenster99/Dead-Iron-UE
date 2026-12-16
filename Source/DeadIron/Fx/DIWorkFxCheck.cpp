@@ -1,6 +1,16 @@
 #include "Fx/DIWorkFxCheck.h"
 
 #include "Camera/CameraActor.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "Kit/DIOilSquirt.h"
+#include "Leak/DIOilSpots.h"
+#include "Workshop/DILoosePart.h"
+#include "Workshop/DIWorkshopLook.h"
 #include "DeadIron.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -33,6 +43,7 @@ ADIWorkFxCheck::ADIWorkFxCheck()
 		{TEXT("drip"), TEXT("NS_DIDrip"), 1.0, 160.0},
 		{TEXT("spray"), TEXT("NS_DIWheelSpray"), 1.0, 400.0},
 		{TEXT("sand"), TEXT("NS_DISandDust"), 1.0, 180.0},
+		{TEXT("oilwet"), TEXT("NS_DIOilSpray"), 1.0, 120.0},
 	};
 }
 
@@ -114,17 +125,20 @@ void ADIWorkFxCheck::Start(int32 Index)
 	if (Index < 0 || Index >= Cases.Num()) return;
 	const FCase& C = Cases[Index];
 	bBare = true;   // (its view timed empty first, then the effect shown: Tick)
+	if (C.Name == TEXT("oilwet") && !LayWing()) bWingFailed = true;
 	// From beside the work, a little above it, looking at it (as the player's eye would be).
 	const FVector Look = C.Name == TEXT("drip") ? Subject - FVector(0, 0, 60.0) : C.Name == TEXT("spray") ? FVector(Subject.X, Subject.Y, Floor.Z + 60.0) : Subject;
 	const FVector Along = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
-	const FVector Eye = Look + Out * C.CameraCm * 0.8 + Along * C.CameraCm * 0.55 + FVector(0, 0, 35.0);
+	const bool bWet = C.Name == TEXT("oilwet") && Wing.IsValid();
+	const FVector Eye = bWet ? WetEye : Look + Out * C.CameraCm * 0.8 + Along * C.CameraCm * 0.55 + FVector(0, 0, 35.0);
+	const FVector At = bWet ? WetAt : Look;
 	if (!Camera)
 	{
 		FActorSpawnParameters P;
 		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Eye, (Look - Eye).Rotation(), P);
+		Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Eye, (At - Eye).Rotation(), P);
 	}
-	else Camera->SetActorLocationAndRotation(Eye, (Look - Eye).Rotation());
+	else Camera->SetActorLocationAndRotation(Eye, (At - Eye).Rotation());
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		if (Camera) PC->SetViewTargetWithBlend(Camera, 0.f);
 }
@@ -134,7 +148,40 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 	UNiagaraComponent* N = Fx;
 	if (!N) return;
 	Clock += Dt;
-	const FLinearColor Rust(0.32f, 0.16f, 0.07f), Olive(0.17f, 0.19f, 0.10f), Amber(0.45f, 0.28f, 0.05f);
+	const FLinearColor Rust(0.32f, 0.16f, 0.07f), Olive(0.17f, 0.19f, 0.10f);
+	if (C.Name == TEXT("oilwet"))
+	{
+		// The can held 3 s over the wing's top from 25 cm, as a hand would; where it lands, wetted as the game does.
+		const bool bOn = Clock < 3.0;
+		const FVector Nozzle = WetAt + (WetNormal + Out * 0.4).GetSafeNormal() * 25.0;
+		const DeadIronJet::JetTuning T = DeadIronJet::JetTuning::Of(DeadIronJet::EJet::Oil);
+		N->SetVariablePosition(TEXT("User.Nozzle"), Nozzle);
+		N->SetVariableVec3(TEXT("User.Aim"), (WetAt - Nozzle).GetSafeNormal());
+		N->SetVariableFloat(TEXT("User.Firing"), bOn ? 1.f : 0.f);
+		N->SetVariableFloat(TEXT("User.Rate"), float(T.Rate));
+		N->SetVariableFloat(TEXT("User.Speed"), float(T.Speed));
+		N->SetVariableFloat(TEXT("User.Cone"), float(T.Cone));
+		N->SetVariableFloat(TEXT("User.Reach"), float(T.Reach));
+		N->SetVariableFloat(TEXT("User.Hit"), 1.f);
+		N->SetVariablePosition(TEXT("User.HitAt"), WetAt);
+		N->SetVariableVec3(TEXT("User.HitNormal"), WetNormal);
+		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
+		N->SetVariableLinearColor(TEXT("User.Colour"), FDIOilSquirt::OilColour());
+		DIAuthoredFx::Cover(N, FBox(WetAt - FVector(150.0), WetAt + FVector(150.0)));
+		if (bOn && !bWingFailed)
+			if (UDIOilSpots* Spots = UDIOilSpots::Get(this))
+			{
+				// (A little scatter round the aim, as the jet wanders.)
+				const FVector Side = FVector::CrossProduct(WetNormal, Out).GetSafeNormal();
+				const FVector Hit = WetAt + Side * (1.5 * FMath::Sin(Clock * 5.0)) + FVector::CrossProduct(WetNormal, Side) * (1.5 * FMath::Cos(Clock * 3.0));
+				if (!Spots->Land(WingFace.Get(), Hit, WetNormal, FDIOilSquirt::MlPerSecond * Dt))
+				{
+					bWingFailed = true;
+					Fail(TEXT("workfx:oilwet"), TEXT("the wing's material can't show sprayed oil: no OilSpot parameters (run Tools/ue_build_vehicle_materials.py and Tools/ue_build_workshop.py with graphics)"));
+				}
+			}
+		return;
+	}
 	if (C.Name == TEXT("blast") || C.Name == TEXT("paint") || C.Name == TEXT("oil"))
 	{
 		const DeadIronJet::EJet K = C.Name == TEXT("blast") ? DeadIronJet::EJet::Grit : C.Name == TEXT("paint") ? DeadIronJet::EJet::Paint : DeadIronJet::EJet::Oil;
@@ -154,7 +201,7 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		N->SetVariablePosition(TEXT("User.HitAt"), Subject);
 		N->SetVariableVec3(TEXT("User.HitNormal"), Out);
 		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
-		N->SetVariableLinearColor(TEXT("User.Colour"), K == DeadIronJet::EJet::Grit ? Rust : K == DeadIronJet::EJet::Paint ? Olive : Amber);
+		N->SetVariableLinearColor(TEXT("User.Colour"), K == DeadIronJet::EJet::Grit ? Rust : K == DeadIronJet::EJet::Paint ? Olive : FDIOilSquirt::OilColour());
 		FBox Box(EForceInit::ForceInit);
 		Box += Nozzle;
 		Box += Subject;
@@ -274,7 +321,150 @@ void ADIWorkFxCheck::Judge(const FCase& C)
 	PictureMs = 0;
 	if (Ms > 1000.0 / MinFps) return Fail(Step, FString::Printf(TEXT("%.1f fps while it shows (%.1f without)"), 1000.0 / Ms, BaseMs > 0 ? 1000.0 / BaseMs : 0.0));
 	if (Cost > C.BudgetMs) return Fail(Step, FString::Printf(TEXT("costs %.2f ms a frame (budget %.1f)"), Cost, C.BudgetMs));
+	if (C.Name == TEXT("oilwet"))
+	{
+		if (bWingFailed || DryMean <= 0 || WetMean < 0) return Fail(Step, TEXT("couldn't lay the rusty wing or measure it (see the lines above)"));
+		const double Dark = WetMean / DryMean, Gloss = WetPeak / FMath::Max(DryPeak, 1e-6);
+		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: dry rust mean %.4f peak %.4f; oiled mean %.4f peak %.4f (%.2f as bright, glint x%.2f)"), DryMean, DryPeak, WetMean, WetPeak, Dark, Gloss);
+		if (Dark > OilDarkWant) return Fail(Step, FString::Printf(TEXT("oiled rust is %.2f as bright as dry (at most %.2f wanted): it doesn't read as wet"), Dark, OilDarkWant));
+		if (Gloss < OilGlossWant) return Fail(Step, FString::Printf(TEXT("the lamp's glint on the oil is only x%.2f the dry rust's (x%.1f wanted): no sheen"), Gloss, OilGlossWant));
+		return Pass(FString::Printf(TEXT("%s (%.2f ms; oiled rust %.2f as bright as dry, glint x%.1f; workfx_oilwet_dry.png, _wet.png)"), *Step, Cost, Dark, Gloss));
+	}
 	Pass(FString::Printf(TEXT("%s (%.2f ms, picture workfx_%s.png)"), *Step, Cost, *C.Name));
+}
+
+bool ADIWorkFxCheck::LayWing()
+{
+	// A Ranger's rear wing, fully rusted, laid flat on the ground in front of her side (as the blaster's check
+	// lays one), top up.
+	UStaticMesh* Mesh = ADITruck::PartMeshOf(TEXT("Ranger"), TEXT("rearWingL"));
+	if (!Mesh)
+	{
+		Fail(TEXT("workfx:oilwet"), TEXT("no Ranger rearWingL mesh under /Game/Vehicles/Ranger (Tools/vehicles/ue_import_vehicles.py)"));
+		return false;
+	}
+	const FVector Ground = Floor + Out * 70.0;
+	FActorSpawnParameters SP;
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADILoosePart* L = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(Ground + FVector(0, 0, 5.0)), SP);
+	if (!L)
+	{
+		Fail(TEXT("workfx:oilwet"), TEXT("couldn't lay a wing"));
+		return false;
+	}
+	FDIPartFinish F = DIWorkshopLook::Starting(TEXT("rearWingL"), 1.0f);
+	F.Rust = 1.f;
+	L->HostInit(TEXT("ranger"), TEXT("rearWingL"), Mesh, 8.f, F);
+	L->HostPutDown(FTransform(FRotator::ZeroRotator, Ground));
+	Wing = L;
+	// Its top, straight down onto its middle.
+	FVector Mid, Half;
+	L->GetActorBounds(false, Mid, Half);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkFxWing), true);
+	FHitResult Hit;
+	bool bTop = false;
+	for (int32 Try = 0; Try < 9 && !bTop; ++Try)
+	{
+		const FVector From = Mid + FVector(Half.X * 0.3 * ((Try % 3) - 1), Half.Y * 0.3 * ((Try / 3) - 1), Half.Z + 60.0);
+		bTop = GetWorld()->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, Half.Z * 2.0 + 120.0), ECC_Visibility, Q) && Hit.GetActor() == L && Hit.ImpactNormal.Z > 0.5;
+	}
+	if (!bTop)
+	{
+		Fail(TEXT("workfx:oilwet"), TEXT("couldn't find the laid wing's top face"));
+		return false;
+	}
+	WetAt = Hit.ImpactPoint;
+	WetNormal = Hit.ImpactNormal;
+	WingFace = Hit.GetComponent();
+	// The eye 60 cm off, 40 degrees up from the face; the lamp where the eye sees its reflection (the mirror of
+	// the eye in the face's normal), 80 cm off: a dry, rough rust scatters it, a wet film shines it back.
+	const FVector Side = FVector::CrossProduct(WetNormal, FVector::CrossProduct(Out, WetNormal)).GetSafeNormal();
+	const FVector ToEye = (WetNormal * FMath::Sin(FMath::DegreesToRadians(40.0)) + Side * FMath::Cos(FMath::DegreesToRadians(40.0))).GetSafeNormal();
+	WetEye = WetAt + ToEye * 60.0;
+	const FVector ToLamp = (2.0 * FVector::DotProduct(ToEye, WetNormal) * WetNormal - ToEye).GetSafeNormal();
+	if (!Glint)
+	{
+		Glint = NewObject<UPointLightComponent>(this);
+		Glint->SetupAttachment(RootComponent);
+		Glint->RegisterComponent();
+	}
+	Glint->SetIntensityUnits(ELightUnits::Lumens);
+	Glint->SetIntensity(1200.f);
+	Glint->SetSourceRadius(1.5f);
+	Glint->SetAttenuationRadius(400.f);
+	Glint->SetWorldLocation(WetAt + ToLamp * 80.0);
+	if (!CaptureTarget)
+	{
+		CaptureTarget = NewObject<UTextureRenderTarget2D>(this);
+		CaptureTarget->RenderTargetFormat = RTF_RGBA16f;
+		CaptureTarget->InitAutoFormat(256, 256);
+		CaptureTarget->UpdateResourceImmediate(true);
+	}
+	if (!Capture)
+	{
+		Capture = NewObject<USceneCaptureComponent2D>(this);
+		Capture->SetupAttachment(RootComponent);
+		Capture->RegisterComponent();
+		Capture->bCaptureEveryFrame = false;
+		Capture->bCaptureOnMovement = false;
+		Capture->bAlwaysPersistRenderingState = true;
+		Capture->CaptureSource = SCS_SceneColorHDR;   // (linear light, before tone mapping)
+		Capture->TextureTarget = CaptureTarget;
+		Capture->FOVAngle = 18.f;
+		Capture->PostProcessSettings.bOverride_AutoExposureMethod = true;
+		Capture->PostProcessSettings.AutoExposureMethod = AEM_Manual;
+		Capture->PostProcessSettings.bOverride_AutoExposureBias = true;
+		Capture->PostProcessSettings.AutoExposureBias = 0.f;
+		Capture->PostProcessBlendWeight = 1.f;
+	}
+	Capture->SetWorldLocationAndRotation(WetEye, (WetAt - WetEye).Rotation());
+	UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: a rusty wing laid at %s, its top at %s (normal %s)"), *Ground.ToString(), *WetAt.ToString(), *WetNormal.ToString());
+	return true;
+}
+
+bool ADIWorkFxCheck::Measure(double& OutMean, double& OutPeak, const TCHAR* Shot)
+{
+	if (!Capture || !CaptureTarget) return false;
+	Capture->CaptureScene();
+	FTextureRenderTargetResource* R = CaptureTarget->GameThread_GetRenderTargetResource();
+	TArray<FLinearColor> Px;
+	if (!R || !R->ReadLinearColorPixels(Px) || Px.Num() != 256 * 256)
+	{
+		Fail(TEXT("workfx:oilwet"), TEXT("couldn't read the capture of the wing back"));
+		return false;
+	}
+	// The middle of the view (the spot is about 10 cm across, the view about 19 cm at 60 cm): a disc 1/4 of it.
+	TArray<double> Lum;
+	double Sum = 0;
+	for (int32 Y = 0; Y < 256; ++Y)
+		for (int32 X = 0; X < 256; ++X)
+		{
+			if (FMath::Square(X - 127.5) + FMath::Square(Y - 127.5) > FMath::Square(32.0)) continue;
+			const FLinearColor& C = Px[Y * 256 + X];
+			const double L = 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B;
+			if (!FMath::IsFinite(L)) continue;
+			Lum.Add(L);
+			Sum += L;
+		}
+	if (Lum.Num() < 100) return false;
+	Lum.Sort();
+	OutMean = Sum / Lum.Num();
+	OutPeak = Lum[FMath::Min(Lum.Num() - 1, int32(Lum.Num() * 0.98))];
+	// (A picture of what was measured, tone mapped simply, for the eye.)
+	TArray<FColor> Out;
+	Out.Reserve(Px.Num());
+	// (Both at the dry picture's exposure, so the two compare.)
+	const double Sc = 0.5 / FMath::Max(DryMean > 0 ? DryMean : OutMean, 1e-6);
+	for (const FLinearColor& C : Px)
+	{
+		FLinearColor T(float(C.R * Sc), float(C.G * Sc), float(C.B * Sc), 1.f);
+		T.R = T.R / (1.f + T.R); T.G = T.G / (1.f + T.G); T.B = T.B / (1.f + T.B);
+		Out.Add(T.ToFColor(true));
+	}
+	TArray64<uint8> Png;
+	FImageUtils::PNGCompressImageArray(256, 256, Out, Png);
+	FFileHelper::SaveArrayToFile(Png, *(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_oilwet_%s.png"), Shot)));
+	return true;
 }
 
 void ADIWorkFxCheck::Tick(float DeltaSeconds)
@@ -341,6 +531,7 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		// What this view costs with nothing shown: some look out over the estate, so one view can't stand for all.
 		if (In < Each * 0.5) return;
 		BaseMs = Mean(Times) * 1000.0;
+		if (C.Name == TEXT("oilwet") && !bWingFailed && !Measure(DryMean, DryPeak, TEXT("dry"))) bWingFailed = true;
 		bBare = false;
 		CaseAt = Age;
 		Times.Reset();
@@ -354,6 +545,7 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		bShot = true;
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_%s.png"), *C.Name), false, false);
 	}
+	if (C.Name == TEXT("oilwet") && WetMean < 0 && In > Each - 0.4 && !bWingFailed && !Measure(WetMean, WetPeak, TEXT("wet"))) bWingFailed = true;
 	if (In < Each) return;
 	Judge(C);
 	if (Case + 1 < Cases.Num()) return Start(Case + 1);

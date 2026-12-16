@@ -124,6 +124,27 @@ How she is found: `DIShedSubsystem` deals `DealAgedOil` on a truck ordered older
 | rear seal    | rear seal; clutch plate  | gearbox out, new seal; a soaked clutch plate replaced          |
 | head gasket  | head gasket set (kit)    | cover off, head off (crane), back on with the set; flush water |
 
+## Oil you spray (the oil can)
+
+The person (16 Dec 2026): "oil is hard to see against rust". Real oil on rusty steel isn't seen by its colour:
+it WETS the rust (dark, its own colour deepened, as wet earth is) and it SHINES (a thin film is mirror-smooth,
+so lamps and sky show in it). So where the penetrating oil can's jet lands (`Kit/DIOilSquirt`, 1.5 ml a
+second, every player's can as each machine sees it), `Leak/DIOilSpots` wets the part it met:
+
+- **The rules** (`Sim/Leak/OilSpots.h`, plain C++): up to four spots a part, each a capsule in the part's own
+  frame from where it landed down its run. It spreads 18 cm2 a millilitre up to 9 cm across; past that, on a
+  steep face, the rest runs down (up to 28 cm); a hit near a spot or its run joins it. The gloss soaks away
+  (half-life 150 s), the darkening far slower (25 min). Only a rough, porous surface darkens (rust, blasted
+  steel, primer); on gloss paint it is a sheen.
+- **The look** (`Tools/oil/oil.hlsl`, the spots after the leaks; `WetLook` in OilSpots.h is the same sums):
+  wet rust about a third as bright and more saturated, a faint amber, roughness 0.05 fresh and 0.38 soaked,
+  a little tide line at its edge; over bare metal a dielectric film. Parameters `OilSpotOn`,
+  `OilSpotA0..3` (xyz, half width), `OilSpotB0..3` (run foot, gloss), `OilSpotDark` on every truck and
+  workshop material (`Tools/oil/oil_nodes.py`), so it moves with the part and never z-fights. Looks only:
+  not sent, not saved.
+- **The jet** itself is a clear deep amber (`FDIOilSquirt::OilColour`), drawn by `NS_DIOilSpray`
+  (Docs/WorkshopFx.md).
+
 ## Finding them on the board
 
 `Data/Diagnosis/leaks.json` (order band 200-249) gives the six suspects on the core symptom
@@ -136,6 +157,11 @@ run, whether it leaks standing, the radiator cap, and the clutch. Their observer
 `SimTest/Leak/oil_leak_test`: every rule, the totals against the level and the drips, the clutch and the
 sludge, old saves and whole engines, dealing, every kind's runs (levelled and leaning), fresh, grime, the
 rag, the degreaser and the bytes. `SimTest/Diagnosis/solver_test` proves the charts.
+
+`SimTest/Leak/oil_spot_test`: sprayed spots grow, run, join, make way, soak in and go; the wet look against
+rust (under half as bright, deeper, mirror-glossy fresh, satin soaked) and on gloss paint.
+`Tools/workfx_test.ps1`'s `workfx:oilwet`: the can's oil on a rusty wing, measured off the screen under a
+lamp at the reflection: at most 0.6 as bright as the dry rust and its glint 1.5 times or more.
 
 `Tools/oil_test.ps1` (`-DIOilTest`, PC, hands off): a Ranger with an old weeping rocker cover: the oil sent,
 drawn on her cover and down her block (her clean filter left alone), dripping from its run's foot; the rag
