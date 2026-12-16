@@ -778,7 +778,15 @@ def import_props(placed, force, mats):
     # The pressure washer's gun and lance: not placed, the game hands it out of the washer's holster
     # (Washer/ADIPressureWasher, Docs/Washer.md).
     wanted.setdefault("washer_lance", {"set": "washer", "file": "Data/Washer/Models/Parts/washer_lance.glb"})
+    # The yard's scrap skip and Mr Hughes's skip lorry in pieces: not placed (the skip's spot is a marker), the game
+    # stands the skip there and drives the lorry (Scrap/ADIScrapSkip, Docs/Scrap.md). Models: Tools/scrap/blender_scrap.py.
+    for pid in ("scrap_skip", "scrap_chains", "skip_lorry", "skip_lorry_arms", "skip_lorry_leg", "skip_lorry_wheel",
+                "skip_lorry_barrel", "skip_lorry_rod"):
+        wanted.setdefault(pid, {"set": "scrap", "file": "Data/Scrap/Models/%s.glb" % pid})
     collide = {}
+    # (The skip holds what is scrapped as real bodies, and the lorry is walked round: their own shapes.)
+    collide["scrap_skip"] = "complex"
+    collide["skip_lorry"] = "complex"
     for shed in placed["sheds"].values():
         for a in shed["actors"]:
             if not a["prop"]:

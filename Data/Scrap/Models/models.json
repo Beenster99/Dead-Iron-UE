@@ -1,0 +1,176 @@
+{
+ "about": "Made by Tools/scrap/blender_scrap.py: each model's triangles, bounds (m, Blender's frame: z up, front -y) and slots.",
+ "models": {
+  "scrap_chains": {
+   "kind": "chains",
+   "max_m": [
+    1.194,
+    1.0309,
+    3.4679
+   ],
+   "min_m": [
+    -1.194,
+    -1.0309,
+    0.8442
+   ],
+   "slots": [
+    "steel",
+    "steel_dark"
+   ],
+   "tip_m": [
+    1.12,
+    0.0,
+    3.395
+   ],
+   "triangles": 14656
+  },
+  "scrap_skip": {
+   "kind": "skip",
+   "max_m": [
+    0.966,
+    1.875,
+    1.312
+   ],
+   "min_m": [
+    -0.966,
+    -1.875,
+    0.0
+   ],
+   "slots": [
+    "paint_black",
+    "paint_yellow",
+    "rust",
+    "steel_dark"
+   ],
+   "triangles": 10836
+  },
+  "skip_lorry": {
+   "kind": "lorry",
+   "max_m": [
+    1.61,
+    1.44,
+    3.2223
+   ],
+   "min_m": [
+    -1.61,
+    -5.1,
+    0.28
+   ],
+   "slots": [
+    "amber_lens",
+    "chrome",
+    "glass_dirty",
+    "label_yellow",
+    "lamp_lens",
+    "paint_black",
+    "paint_green",
+    "paint_white",
+    "paint_yellow",
+    "plastic_black",
+    "red_lens",
+    "rubber",
+    "steel",
+    "steel_dark"
+   ],
+   "triangles": 20512
+  },
+  "skip_lorry_arms": {
+   "kind": "arms",
+   "max_m": [
+    1.22,
+    3.49,
+    0.15
+   ],
+   "min_m": [
+    -1.22,
+    -0.15,
+    -0.24
+   ],
+   "slots": [
+    "paint_yellow",
+    "steel"
+   ],
+   "triangles": 696
+  },
+  "skip_lorry_barrel": {
+   "kind": "ram",
+   "length_m": 1.45,
+   "max_m": [
+    0.11,
+    0.07,
+    1.49
+   ],
+   "min_m": [
+    -0.07,
+    -0.07,
+    -0.06
+   ],
+   "slots": [
+    "paint_yellow",
+    "steel",
+    "steel_dark"
+   ],
+   "triangles": 284
+  },
+  "skip_lorry_leg": {
+   "kind": "leg",
+   "max_m": [
+    0.16,
+    0.16,
+    0.62
+   ],
+   "min_m": [
+    -0.16,
+    -0.16,
+    0.0
+   ],
+   "slots": [
+    "paint_black",
+    "steel_dark"
+   ],
+   "triangles": 56
+  },
+  "skip_lorry_rod": {
+   "kind": "ram",
+   "length_m": 1.45,
+   "max_m": [
+    0.045,
+    0.06,
+    1.45
+   ],
+   "min_m": [
+    -0.045,
+    -0.06,
+    -0.06
+   ],
+   "slots": [
+    "chrome",
+    "steel_dark"
+   ],
+   "triangles": 180
+  },
+  "skip_lorry_wheel": {
+   "kind": "wheel",
+   "max_m": [
+    0.24,
+    0.5039,
+    0.5039
+   ],
+   "min_m": [
+    -0.13,
+    -0.5039,
+    -0.5039
+   ],
+   "radius_m": 0.5,
+   "slots": [
+    "paint_grey",
+    "rubber",
+    "rust",
+    "steel",
+    "steel_dark"
+   ],
+   "triangles": 2632,
+   "width_m": 0.26
+  }
+ }
+}
