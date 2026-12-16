@@ -73,5 +73,5 @@ private:
 	TMap<uint64, FTruckLumps> Trucks;
 	double DrawClock = 0.0;
 	int32 Strikes = 0;
-	int32 CabSkipped = 0, RoofStrikes = 0, OffParts = 0; // (for the log: strikes kept out of her cab, struck above her hubs, pats on no part)
+	int32 CabSkipped = 0, RoofStrikes = 0, OffParts = 0, OffSweep = 0; // (for the log: strikes kept out of her cab, struck above her hubs, pats on no part, pats down the arch's sides)
 };

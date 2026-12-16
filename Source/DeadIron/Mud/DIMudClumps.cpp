@@ -151,6 +151,27 @@ void FDIMudClumps::WashNear(const FVector& At, double RadiusCm, double Keep)
 	}
 }
 
+namespace
+{
+	// The tyre's own middle and axle, in the world: the wheel mesh's pivot and its own axle axis, as the tread band
+	// sits (her hub is off the tyre's middle on some trucks, 4-35 cm: Si-Beast rounds 43 and 48). Her hub and her
+	// axle if she has no wheel mesh.
+	void TyreFrame(const ADITruck* T, int32 I, const FDIDrawnWheel& W, FVector& Centre, FVector& Axle)
+	{
+		const FVector Fwd = W.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
+		Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
+		Centre = W.Hub;
+		const UStaticMeshComponent* Mesh = T ? T->WheelMesh(I) : nullptr;
+		if (!Mesh) return;
+		const FTransform MT = Mesh->GetComponentTransform();
+		const FVector AL = MT.InverseTransformVectorNoScale(Axle);
+		const int32 Ax = FMath::Abs(AL.X) >= FMath::Max(FMath::Abs(AL.Y), FMath::Abs(AL.Z)) ? 0 : (FMath::Abs(AL.Y) >= FMath::Abs(AL.Z) ? 1 : 2);
+		const FVector AxisW = MT.TransformVectorNoScale(FVector(Ax == 0 ? 1.0 : 0.0, Ax == 1 ? 1.0 : 0.0, Ax == 2 ? 1.0 : 0.0));
+		Axle = FVector::DotProduct(AxisW, Axle) >= 0.0 ? AxisW : -AxisW;
+		Centre = MT.GetLocation();
+	}
+}
+
 void FDIMudClumps::DrawArches(FTruckLumps& L)
 {
 	ADITruck* T = L.Truck.Get();
@@ -160,7 +181,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 	const uint64 Id = uint64(T->GetUniqueID());
 	const FTransform RF = RootFrame(T);
 	const TArray<FDIDrawnWheel>& Wh = T->Wheels();
-	OffParts = 0; // (as last drawn)
+	OffParts = 0; OffSweep = 0; // (as last drawn)
 	// (Her parts a pat can lie on: drawn, not a wheel, not her cab's, not our own mud.)
 	TInlineComponentArray<UStaticMeshComponent*> Parts;
 	{
@@ -238,16 +259,30 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
 		{
 			const FDIDrawnWheel& W = Wh[K.Wheel - 1];
-			const FVector Hub = RF.InverseTransformPosition(W.Hub);
-			const FVector Fwd = RF.InverseTransformVectorNoScale(W.Forward).GetSafeNormal(1e-3, FVector::ForwardVector);
+			FVector HubW, AxleW;
+			TyreFrame(T, K.Wheel - 1, W, HubW, AxleW);
+			const FVector Hub = RF.InverseTransformPosition(HubW);
+			const FVector Axle = RF.InverseTransformVectorNoScale(AxleW).GetSafeNormal(1e-3, FVector::RightVector);
 			const FVector Up = RF.InverseTransformVectorNoScale(FVector::UpVector);
-			const FVector Axle = FVector::CrossProduct(Up, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
 			const FVector D = ToVec(K.At) - Hub;
-			const double AlongAxle = FVector::DotProduct(D, Axle);
-			const FVector InPlane = D - Axle * AlongAxle;
+			const double HalfW = 0.5 * FMath::Max(10.0, W.Width * 100.0) + 3.0;
+			// (Over the tyre and its walls only, across: round 48's still reached 20-30 cm past them, out over the
+			// arch's side. Mud struck on the arch's roof beside the tyre is drawn over the tyre's own width, under that
+			// same roof.)
+			const double AlongAxle = FMath::Clamp(FVector::DotProduct(D, Axle), -HalfW + 3.0, HalfW - 3.0);
+			const FVector InPlane = D - Axle * FVector::DotProduct(D, Axle);
 			const double Round = InPlane.Size();
 			const double Rcm = W.Radius * 100.0;
 			const double Room = Round - Rcm - 3.0;
+			// (Round the tyre's top only: below about 65 degrees from its top, down the arch's back corner and its
+			// mudflap, round 48's pats stood in a column down their straight edges, the very lines the person meant.
+			// Thinning toward there, so the mud reads as a crescent over the tyre.)
+			const double Top = Round > 1.0 ? FVector::DotProduct(InPlane / Round, Up) : 0.0;
+			if (Room > 0.8 && Round > 1.0 && Top < 0.42)
+			{
+				++OffSweep;
+				continue;
+			}
 			if (Room > 0.8 && Round > 1.0)
 			{
 				// Packed into the arch round the tyre, its inner face on a circle about the hub, not flat on the arch's
@@ -258,15 +293,13 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 				// Each pat runs round the wheel (its long way the tyre's turning way), from the face in to that curve.
 				const FVector Out = InPlane / Round;                          // from the hub out to it
 				const FVector Round1 = FVector::CrossProduct(Axle, Out).GetSafeNormal(); // round the wheel
-				const double Fill = FMath::Clamp(K.SizeCm / 22.0, 0.12, 1.0);
+				const double Fill = FMath::Clamp(K.SizeCm / 22.0, 0.12, 1.0) * FMath::SmoothStep(0.42, 0.8, Top);
 				// (Round the wheel no longer than half its radius, so its flat ends stay clear of the tyre: they fall
 				// short of the curve by their sagitta, a couple of cm.)
 				const double Arc = FMath::Min(Wide, 0.5 * Rcm);
 				const double Sag = FMath::Square(0.5 * Arc) / (2.0 * (Rcm + 3.0));
 				const double Inner = FMath::Min(Round - 0.6, Rcm + 3.0 + Sag + (1.0 - Fill) * FMath::Max(0.0, Room - Sag)); // its face toward the tyre
 				ThickCm = FMath::Max(0.6, Round - Inner);
-				// (Over the tyre and its walls only, across: round 0.19.0's strips stood out past the arch's side.)
-				const double HalfW = 0.5 * FMath::Max(10.0, W.Width * 100.0) + 3.0;
 				WideB = FMath::Clamp(FMath::Min(Wide, 2.0 * (HalfW - FMath::Abs(AlongAxle))), 6.0, 2.0 * HalfW);
 				WideA = Arc;
 				At = Hub + Axle * AlongAxle + Out * (0.5 * (Inner + Round));
@@ -500,7 +533,7 @@ FString FDIMudClumps::Describe() const
 		B = FMath::Max(B, K.SizeCm);
 	}
 	for (const auto& It : Count) ByWheel += FString::Printf(TEXT(" w%d %d (biggest %.0f cm)"), It.Key, It.Value, Biggest.FindRef(It.Key));
-	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d above the hubs, %d kept out of cabs; %d pats on no part) (%d grown on),%s; %d treads packed with a band of mud%s"), ArchLumps(), Strikes, RoofStrikes, CabSkipped, OffParts, Model.Grown(),
+	return FString::Printf(TEXT("lumps: %d in her arches from %d strikes (%d above the hubs, %d kept out of cabs; %d pats on no part, %d down the arch's sides not drawn) (%d grown on),%s; %d treads packed with a band of mud%s"), ArchLumps(), Strikes, RoofStrikes, CabSkipped, OffParts, OffSweep, Model.Grown(),
 		ByWheel.IsEmpty() ? TEXT(" none by wheel") : *ByWheel, TreadLumps(), Ready() ? (Band.IsValid() ? TEXT("") : TEXT(", NO SM_MudBand")) : TEXT(", NO SM_MudGlob meshes"));
 }
 
@@ -514,8 +547,8 @@ FString FDIMudClumps::ArchWhere(const ADITruck* Truck) const
 	for (int32 I = 0; I < Wh.Num(); ++I)
 	{
 		const FDIDrawnWheel& W = Wh[I];
-		const FVector Fwd = W.Forward.GetSafeNormal(1e-3, FVector::ForwardVector);
-		const FVector Axle = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal(1e-3, FVector::RightVector);
+		FVector Hub, Axle;
+		TyreFrame(Truck, I, W, Hub, Axle); // (the tyre's middle, as the pats are drawn about)
 		const double Rcm = W.Radius * 100.0;
 		const double Half = 0.5 * FMath::Max(10.0, W.Width * 100.0);
 		TArray<double> Up, Gap, Along;
@@ -523,7 +556,7 @@ FString FDIMudClumps::ArchWhere(const ADITruck* Truck) const
 		for (const DeadIronSim::FMudClump& K : Model.Clumps())
 		{
 			if (K.Truck != Id || K.Wheel != I + 1) continue;
-			const FVector D = R.TransformPosition(ToVec(K.At)) - W.Hub;
+			const FVector D = R.TransformPosition(ToVec(K.At)) - Hub;
 			const double A = FVector::DotProduct(D, Axle);
 			Up.Add(D.Z);
 			Gap.Add((D - Axle * A).Size() - Rcm);
