@@ -105,7 +105,7 @@ if (SpotOn > 0.5)
 		float3 deep = max(L + (col - L) * (1.0 + 0.35 * darkM), 0.0);
 		float3 wetC = deep * (1.0 - 0.68 * darkM) * (1.0 - 0.15 * rim) + float3(0.010, 0.005, 0.001) * glossM;
 		col = lerp(col, wetC, saturate(wetM * 1.2));
-		float film = 0.05 + (0.38 - 0.05) * (1.0 - glossM);
+		float film = 0.12 + (0.40 - 0.12) * (1.0 - glossM);
 		rough = rough < film ? rough : lerp(rough, film, wetM);
 		metal = metal * (1.0 - 0.6 * glossM);
 	}

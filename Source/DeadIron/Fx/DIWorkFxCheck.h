@@ -9,8 +9,8 @@
 //                           same view with nothing shown (blast 1.5 ms, the rest 1.0 ms).
 //     workfx:oilwet         the oil can sprayed on a rusty Ranger wing laid on the ground (Leak/DIOilSpots, as
 //                           Kit/DIOilSquirt does) wets it as real oil does: measured off the screen (sRGB undone,
-//                           fixed exposure) under a lamp placed where the eye sees its reflection, the spot is
-//                           at most OilDarkWant as bright as the dry rust was, and its brightest glint at least
+//                           fixed exposure) under a lamp placed where the eye sees its reflection, the spot (aimed at the rustiest
+//                           patch in view) has a median at most OilDarkWant of the dry rust's, and its brightest glint at least
 //                           OilGlossWant times the dry rust's (the person, 16 Dec 2026: "oil is hard to see
 //                           against rust"). Saved/Screenshots/workfx_oilwet_dry.png and _wet.png.
 // Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why"; "DI TEST PASS workfx" at the end. Then it quits.
@@ -83,13 +83,15 @@ private:
 	// read-back, which stalled the game twice on 16 Dec); then the middle's mean and 98th-centile
 	// luminance (linear).
 	void Ask(int32 Which);
+	bool Pictures(bool bDry, double In);
 	void Captured(int32 Width, int32 Height, const TArray<FColor>& Colors);
 	bool Measure(const TArray<FColor>& Raw, FIntPoint Size, double& Mean, double& Peak, const TCHAR* Shot);
 	FDelegateHandle CaptureHook;
-	int32 Asked = 0;          // 0 none, 1 the dry shot asked for, 2 the wet
+	int32 Asked = 0;          // 0 none; asked: 1 dry, 2 dry lit, 3 oiled, 4 oiled lit
 	TArray<FColor> Got;
 	FIntPoint GotSize = FIntPoint::ZeroValue;
 	bool bGot = false;
+	FIntPoint SpotPx = FIntPoint::ZeroValue;   // where on the screen the oil goes and is measured
 	static double Mean(const TArray<float>& T);
 };
 

@@ -59,8 +59,9 @@ inline OilWetLook WetLook(double R, double G, double B, double Rough, double Met
 	O.R = Deep(R) * K + 0.010 * Wet;
 	O.G = Deep(G) * K + 0.005 * Wet;
 	O.B = Deep(B) * K + 0.001 * Wet;
-	// The film: mirror-smooth fresh (0.05), satin as it soaks in, never rougher than the surface was.
-	const double Film = 0.05 + (0.38 - 0.05) * (1.0 - Wet);
+	// The film: glossy fresh (0.12: smoother still glitters off rust's fine relief, 16 Dec), satin as it soaks
+	// in, never rougher than the surface was.
+	const double Film = 0.12 + (0.40 - 0.12) * (1.0 - Wet);
 	O.Rough = Rough < Film ? Rough : Rough + (Film - Rough) * (Dark > Wet ? Dark : Wet);
 	// A dielectric film over bare metal: its reflections are the oil's, not the steel's.
 	O.Metal = Metal * (1.0 - 0.6 * Wet);

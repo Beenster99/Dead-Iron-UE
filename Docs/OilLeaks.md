@@ -137,7 +137,7 @@ second, every player's can as each machine sees it), `Leak/DIOilSpots` wets the 
   (half-life 150 s), the darkening far slower (25 min). Only a rough, porous surface darkens (rust, blasted
   steel, primer); on gloss paint it is a sheen.
 - **The look** (`Tools/oil/oil.hlsl`, the spots after the leaks; `WetLook` in OilSpots.h is the same sums):
-  wet rust about a third as bright and more saturated, a faint amber, roughness 0.05 fresh and 0.38 soaked,
+  wet rust about a third as bright and more saturated, a faint amber, roughness 0.12 fresh (smoother glitters off rust's fine relief) and 0.40 soaked,
   a little tide line at its edge; over bare metal a dielectric film. Parameters `OilSpotOn`,
   `OilSpotA0..3` (xyz, half width), `OilSpotB0..3` (run foot, gloss), `OilSpotDark` on every truck and
   workshop material (`Tools/oil/oil_nodes.py`), so it moves with the part and never z-fights. Looks only:
@@ -161,7 +161,7 @@ rag, the degreaser and the bytes. `SimTest/Diagnosis/solver_test` proves the cha
 `SimTest/Leak/oil_spot_test`: sprayed spots grow, run, join, make way, soak in and go; the wet look against
 rust (under half as bright, deeper, mirror-glossy fresh, satin soaked) and on gloss paint.
 `Tools/workfx_test.ps1`'s `workfx:oilwet`: the can's oil on a rusty wing, measured off the screen under a
-lamp at the reflection: at most 0.6 as bright as the dry rust and its glint 1.5 times or more.
+lamp at the reflection: its median at most 0.6 of the dry rust's (lamp off) and its glint (lamp on) 1.5 times or more, aimed at the rustiest patch in view.
 
 `Tools/oil_test.ps1` (`-DIOilTest`, PC, hands off): a Ranger with an old weeping rocker cover: the oil sent,
 drawn on her cover and down her block (her clean filter left alone), dripping from its run's foot; the rag

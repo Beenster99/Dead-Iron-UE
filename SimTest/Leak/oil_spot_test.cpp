@@ -83,13 +83,13 @@ int main()
 			SIMTEST_CHECK(After < Before * 0.45, "fresh oil on rust: less than half as bright (wet)");
 			SIMTEST_CHECK(After > Before * 0.2, "but the rust still shows through (not painted black)");
 			SIMTEST_CHECK((W.R / std::max(W.G, 1e-6)) > (Ru[0] / Ru[1]), "its colour deepens (more saturated)");
-			SIMTEST_CHECK(W.Rough <= 0.06, "fresh: mirror-glossy");
+			SIMTEST_CHECK(W.Rough <= 0.13, "fresh: glossy (0.12)");
 			const OilWetLook S = WetLook(Ru[0], Ru[1], Ru[2], Ru[3], 0.0, 0.1, 0.8);
 			SIMTEST_CHECK(S.Rough > 0.25 && S.Rough < Ru[3] - 0.3, "soaked in: satin, still smoother than dry rust");
 			SIMTEST_CHECK(Lum(S.R, S.G, S.B) < Before * 0.6, "soaked in: still dark");
 		}
 		const OilWetLook Bare = WetLook(0.55, 0.55, 0.56, 0.3, 1.0, 1.0, 1.0);
-		SIMTEST_CHECK(Bare.Metal < 0.5 && Bare.Rough <= 0.06, "on bare steel: a glossy dielectric film");
+		SIMTEST_CHECK(Bare.Metal < 0.5 && Bare.Rough <= 0.13, "on bare steel: a glossy dielectric film");
 		const OilWetLook Gloss = WetLook(0.2, 0.05, 0.04, 0.25, 0.0, 1.0, 1.0);
 		SIMTEST_CHECK(Lum(Gloss.R, Gloss.G, Gloss.B) > Lum(0.2, 0.05, 0.04) * 0.8, "on gloss paint it lies on top: hardly darker");
 		const OilWetLook Dry = WetLook(0.32, 0.16, 0.07, 0.88, 0.0, 0.0, 0.0);

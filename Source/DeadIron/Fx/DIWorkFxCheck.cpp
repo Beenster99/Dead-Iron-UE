@@ -19,6 +19,7 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
@@ -340,7 +341,7 @@ void ADIWorkFxCheck::Judge(const FCase& C)
 		// (The look judged first, whatever the frame rate: the frame rate is judged after it.)
 		if (bWingFailed || DryMean <= 0 || WetMean < 0) return Fail(Step, TEXT("couldn't lay the rusty wing or measure it (see the lines above)"));
 		const double Dark = WetMean / DryMean, Gloss = WetPeak / FMath::Max(DryPeak, 1e-6);
-		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: dry rust mean %.4f peak %.4f; oiled mean %.4f peak %.4f (%.2f as bright, glint x%.2f)"), DryMean, DryPeak, WetMean, WetPeak, Dark, Gloss);
+		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: dry rust median %.4f peak %.4f; oiled median %.4f peak %.4f (%.2f as bright, glint x%.2f)"), DryMean, DryPeak, WetMean, WetPeak, Dark, Gloss);
 		if (Dark > OilDarkWant) return Fail(Step, FString::Printf(TEXT("oiled rust is %.2f as bright as dry (at most %.2f wanted): it doesn't read as wet"), Dark, OilDarkWant));
 		if (Gloss < OilGlossWant) return Fail(Step, FString::Printf(TEXT("the lamp's glint on the oil is only x%.2f the dry rust's (x%.1f wanted): no sheen"), Gloss, OilGlossWant));
 		Pass(FString::Printf(TEXT("workfx:oilwet:look (oiled rust %.2f as bright as dry, glint x%.1f; workfx_oilwet_dry.png, _wet.png)"), Dark, Gloss));
@@ -438,6 +439,39 @@ void ADIWorkFxCheck::Captured(int32 Width, int32 Height, const TArray<FColor>& C
 	bGot = true;
 }
 
+bool ADIWorkFxCheck::Pictures(bool bDry, double In)
+{
+	// Two pictures each time: the lamp off (how dark: the median) and on (its glint: the 98th centile).
+	// True once both are in.
+	const int32 First = bDry ? 1 : 3;
+	double& Med = bDry ? DryMean : WetMean;
+	double& Peak = bDry ? DryPeak : WetPeak;
+	if (Med >= 0 && Peak >= 0) return true;
+	if (In > (bDry ? Each * 0.5 : Each) + 8.0)
+	{
+		Fail(TEXT("workfx:oilwet"), FString::Printf(TEXT("the %s pictures never came back"), bDry ? TEXT("dry") : TEXT("oiled")));
+		bWingFailed = true;
+		return true;
+	}
+	const int32 Want = Med < 0 ? First : First + 1;
+	if (Asked == 0)
+	{
+		if (Want == 3) { UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: measuring the oiled wing")); }
+		if (Glint) Glint->SetVisibility(Want == First + 1);
+		Ask(Want);
+		return false;
+	}
+	if (!bGot) return false;
+	double M = 0, P = 0;
+	const TCHAR* Shot = Want == 1 ? TEXT("dry") : Want == 2 ? TEXT("dry_lit") : Want == 3 ? TEXT("wet") : TEXT("wet_lit");
+	if (!Measure(Got, GotSize, M, P, Shot)) { bWingFailed = true; return true; }
+	if (Want == First) Med = M;
+	else Peak = P;
+	Asked = 0;
+	bGot = false;
+	return Med >= 0 && Peak >= 0;
+}
+
 bool ADIWorkFxCheck::Measure(const TArray<FColor>& Raw, FIntPoint Size, double& OutMean, double& OutPeak, const TCHAR* Shot)
 {
 	if (Raw.Num() != Size.X * Size.Y || Size.X < 256 || Size.Y < 256)
@@ -445,35 +479,78 @@ bool ADIWorkFxCheck::Measure(const TArray<FColor>& Raw, FIntPoint Size, double& 
 		Fail(TEXT("workfx:oilwet"), FString::Printf(TEXT("the screen's picture came back %d x %d with %d pixels"), Size.X, Size.Y, Raw.Num()));
 		return false;
 	}
-	// The middle 256 x 256, as linear light (the screen's sRGB undone).
-	const int32 X0 = Size.X / 2 - 128, Y0 = Size.Y / 2 - 128;
-	if (X0 < 0 || Y0 < 0) return false;
-	TArray<FLinearColor> Px;
-	Px.Reserve(256 * 256);
-	for (int32 Y = 0; Y < 256; ++Y)
-		for (int32 X = 0; X < 256; ++X) Px.Add(FLinearColor::FromSRGBColor(Raw[(Y0 + Y) * Size.X + X0 + X]));
-	// The middle of the view, where the lamp's reflection falls: a disc half its width (inside the spot).
-	TArray<double> Lum;
-	double Sum = 0;
-	for (int32 Y = 0; Y < 256; ++Y)
-		for (int32 X = 0; X < 256; ++X)
+	const bool bDry = FCString::Strcmp(Shot, TEXT("dry")) == 0;   // (the first: the spot is chosen from it)
+	auto Lin = [&](int32 X, int32 Y) { return FLinearColor::FromSRGBColor(Raw[FMath::Clamp(Y, 0, Size.Y - 1) * Size.X + FMath::Clamp(X, 0, Size.X - 1)]); };
+	if (bDry)
+	{
+		// Where to oil: the rustiest patch near the middle of the view (a Ranger wing is paint with rust at its
+		// edges and low down: 16 Dec, the first spot landed mostly on green paint). Rust: red well over green,
+		// green over blue; scored by how much, in 24 px squares over the middle half of the view.
+		double Best = -1;
+		SpotPx = FIntPoint(Size.X / 2, Size.Y / 2);
+		for (int32 Y0 = Size.Y / 4; Y0 + 24 <= Size.Y * 3 / 4; Y0 += 12)
+			for (int32 X0 = Size.X / 4; X0 + 24 <= Size.X * 3 / 4; X0 += 12)
+			{
+				double Score = 0;
+				for (int32 Y = Y0; Y < Y0 + 24; Y += 3)
+					for (int32 X = X0; X < X0 + 24; X += 3)
+					{
+						const FLinearColor C = Lin(X, Y);
+						const double Sum = C.R + C.G + C.B + 1e-4;
+						Score += (C.R > C.G && C.G >= C.B * 0.8) ? (C.R - C.G) / Sum : -1.0;
+					}
+				// (Nearer the middle a little better: the lamp's reflection stays in view.)
+				const double Off = FVector2D(X0 + 12 - Size.X / 2, Y0 + 12 - Size.Y / 2).Size() / Size.Y;
+				Score -= Off * 4.0;
+				if (Score > Best) { Best = Score; SpotPx = FIntPoint(X0 + 12, Y0 + 12); }
+			}
+		// The jet, the lamp and the measure moved there: onto the wing at that pixel.
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		{
-			if (FMath::Square(X - 127.5) + FMath::Square(Y - 127.5) > FMath::Square(64.0)) continue;
-			const FLinearColor& C = Px[Y * 256 + X];
-			const double L = 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B;
-			if (!FMath::IsFinite(L)) continue;
-			Lum.Add(L);
-			Sum += L;
+			FVector From, Dir;
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkFxSpot), true);
+			const FVector2D Scaled = FVector2D(SpotPx);
+			if (UGameplayStatics::DeprojectScreenToWorld(PC, Scaled, From, Dir) &&
+				GetWorld()->LineTraceSingleByChannel(Hit, From, From + Dir * 300.0, ECC_Visibility, Q) && Hit.GetComponent() == WingFace.Get())
+			{
+				WetAt = Hit.ImpactPoint;
+				WetNormal = Hit.ImpactNormal;
+				const FVector ToEye = (WetEye - WetAt).GetSafeNormal();
+				if (Glint) Glint->SetWorldLocation(WetAt + (2.0 * FVector::DotProduct(ToEye, WetNormal) * WetNormal - ToEye).GetSafeNormal() * 80.0);
+				UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: the rustiest patch in view at pixel %d,%d (%s): oiling there"), SpotPx.X, SpotPx.Y, *WetAt.ToString());
+			}
+			else
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: the rustiest pixel %d,%d isn't on the wing: oiling the middle"), SpotPx.X, SpotPx.Y);
+				SpotPx = FIntPoint(Size.X / 2, Size.Y / 2);
+			}
 		}
-	if (Lum.Num() < 100) return false;
-	Lum.Sort();
-	OutMean = Sum / Lum.Num();
-	OutPeak = Lum[FMath::Min(Lum.Num() - 1, int32(Lum.Num() * 0.98))];
-	// (A picture of what was measured: the middle of the screen as it showed.)
+	}
+	// Brightness round the spot: the median (the wet rust's darkness; a glint is a few pixels) and the 98th
+	// centile (the glint), in a disc 20 px across round it. The dry ones from the dry picture, there.
+	auto Stats = [&](const TArray<FColor>& Img, double& Med, double& Peak)
+	{
+		TArray<double> Lum;
+		for (int32 Y = -20; Y <= 20; ++Y)
+			for (int32 X = -20; X <= 20; ++X)
+			{
+				if (X * X + Y * Y > 400) continue;
+				const int32 Px = FMath::Clamp(SpotPx.X + X, 0, Size.X - 1), Py = FMath::Clamp(SpotPx.Y + Y, 0, Size.Y - 1);
+				const FLinearColor C = FLinearColor::FromSRGBColor(Img[Py * Size.X + Px]);
+				Lum.Add(0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B);
+			}
+		Lum.Sort();
+		Med = Lum[Lum.Num() / 2];
+		Peak = Lum[FMath::Min(Lum.Num() - 1, int32(Lum.Num() * 0.98))];
+	};
+	Stats(Raw, OutMean, OutPeak);
+	// (A picture of what was measured: 256 px round the spot as the screen showed it.)
 	TArray<FColor> Pic;
 	Pic.Reserve(256 * 256);
 	for (int32 Y = 0; Y < 256; ++Y)
-		for (int32 X = 0; X < 256; ++X) Pic.Add(Raw[(Y0 + Y) * Size.X + X0 + X]);
+		for (int32 X = 0; X < 256; ++X)
+			Pic.Add(Raw[FMath::Clamp(SpotPx.Y - 128 + Y, 0, Size.Y - 1) * Size.X + FMath::Clamp(SpotPx.X - 128 + X, 0, Size.X - 1)]);
 	TArray64<uint8> Png;
 	FImageUtils::PNGCompressImageArray(256, 256, Pic, Png);
 	FFileHelper::SaveArrayToFile(Png, *(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_oilwet_%s.png"), Shot)));
@@ -544,19 +621,8 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		// What this view costs with nothing shown: some look out over the estate, so one view can't stand for all.
 		if (In < Each * 0.5) return;
 		BaseMs = Mean(Times) * 1000.0;
-		if (C.Name == TEXT("oilwet") && !bWingFailed)
-		{
-			// (The dry picture first: the jet starts once it has come back.)
-			if (Asked == 0) Ask(1);
-			if (!bGot)
-			{
-				if (In > Each * 0.5 + 5.0) { Fail(TEXT("workfx:oilwet"), TEXT("the dry picture never came back")); bWingFailed = true; }
-				else return;
-			}
-			else if (!Measure(Got, GotSize, DryMean, DryPeak, TEXT("dry"))) bWingFailed = true;
-			Asked = 0;
-			bGot = false;
-		}
+		// (The dry pictures first, the lamp off then on: the jet starts once they have come back.)
+		if (C.Name == TEXT("oilwet") && !bWingFailed && !Pictures(true, In)) return;
 		bBare = false;
 		CaseAt = Age;
 		Times.Reset();
@@ -571,22 +637,7 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_%s.png"), *C.Name), false, false);
 	}
 	if (C.Name == TEXT("oilwet") && Fx && In > Each - 1.2 && Fx->IsActive()) Fx->DeactivateImmediate();   // (nothing in the air over it)
-	if (C.Name == TEXT("oilwet") && WetMean < 0 && In > Each - 0.6 && !bWingFailed)
-	{
-		if (Asked == 0)
-		{
-			UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: measuring the oiled wing"));
-			Ask(2);
-		}
-		if (bGot)
-		{
-			if (!Measure(Got, GotSize, WetMean, WetPeak, TEXT("wet"))) bWingFailed = true;
-			Asked = 0;
-			bGot = false;
-		}
-		else if (In > Each + 5.0) { Fail(TEXT("workfx:oilwet"), TEXT("the oiled picture never came back")); bWingFailed = true; }
-		if (WetMean < 0 && !bWingFailed) return;
-	}
+	if (C.Name == TEXT("oilwet") && In > Each - 0.6 && !bWingFailed && !Pictures(false, In)) return;
 	if (In < Each) return;
 	Judge(C);
 	if (Case + 1 < Cases.Num()) return Start(Case + 1);
