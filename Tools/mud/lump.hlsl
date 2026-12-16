@@ -23,12 +23,13 @@ float grit = frac(sin(dot(floor(P * 0.5 + R * 7.0), float3(39.3, 11.1, 73.7))) *
 // (Round 23: at 0.18 dry they read as pale cream pebbles; now her coat's own browns, mostly wet.)
 // (Round 28: lit by the estate's sun these read pale tan beside her tyres' rubber; the person wants a tyre's mud
 // "Dark & wet". As dark as her tyres' wet coat now (mud_tint.hlsl), glinting.)
-float3 wetCol = float3(0.032, 0.024, 0.016);
-float3 dryCol = float3(0.075, 0.055, 0.036);
+// (Round 34: in the sun, at 0.24 rough, the lumps caught the sky and read as pale stones: darker, a duller sheen.)
+float3 wetCol = float3(0.024, 0.018, 0.012);
+float3 dryCol = float3(0.06, 0.044, 0.029);
 // (Round 25: lit, the drier lumps still read as pale plaster: mostly wet, only a skin drying in patches.)
-float dry = saturate(R * 0.2 + (n - 0.55) * 0.8);
+float dry = saturate(R * 0.12 + (n - 0.62) * 0.7);
 float3 col = lerp(wetCol, dryCol, dry);
 col = lerp(col, float3(0.16, 0.13, 0.08), step(0.96, grit) * 0.6); // (straw and grit)
 col = lerp(col, col * 0.6, step(grit, 0.05));                      // (stones)
-float rough = lerp(0.24, 0.9, dry); // (wet patches glint: wet mud, not stone)
+float rough = lerp(0.42, 0.9, dry); // (wet patches glint: wet mud, not stone)
 return float4(col, rough);

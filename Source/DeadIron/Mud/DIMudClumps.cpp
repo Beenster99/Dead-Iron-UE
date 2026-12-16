@@ -134,8 +134,10 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		// never into the tyre's own sweep (the tread scrapes it there).
 		const FVector N = ToVec(K.Normal).GetSafeNormal(1e-3, -FVector::UpVector);
 		double S = K.SizeCm / 100.0;
-		double Thick = 0.7;
-		FVector At = ToVec(K.At) + N * (0.2 * K.SizeCm);
+		// (Spread wide and flat over its face, overlapping its neighbours into one lining of mud rather than a heap of
+		// pebbles you can count: round 34.)
+		double Thick = 0.45;
+		FVector At = ToVec(K.At) + N * (0.12 * K.SizeCm);
 		if (Wh.IsValidIndex(K.Wheel - 1) && Wh[K.Wheel - 1].Radius > 0.f)
 		{
 			const FDIDrawnWheel& W = Wh[K.Wheel - 1];
@@ -157,7 +159,7 @@ void FDIMudClumps::DrawArches(FTruckLumps& L)
 		}
 		const double Spin = K.Seed * 360.0;
 		const FQuat Q = FRotationMatrix::MakeFromZ(N).ToQuat() * FQuat(FVector::UpVector, FMath::DegreesToRadians(Spin));
-		const FVector Scale(S * FMath::Lerp(0.85, 1.2, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(0.8, 1.1, FMath::Frac(K.Seed * 3.17)), S * Thick);
+		const FVector Scale(S * FMath::Lerp(1.2, 1.7, FMath::Frac(K.Seed * 7.31)), S * FMath::Lerp(1.1, 1.5, FMath::Frac(K.Seed * 3.17)), S * Thick);
 		Each[int32(K.Seed * 2.999)].Add(FTransform(Q, At, Scale));
 	}
 	for (int32 I = 0; I < 3; ++I)
