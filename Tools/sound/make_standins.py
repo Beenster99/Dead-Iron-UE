@@ -13,17 +13,6 @@ entries from standin_sounds.sha256 and list them with check_sounds_elevenlabs.py
                   sounds like; a steady hiss or a hum alone is wrong.)
   weld_strike_0   the arc struck: a sharp crack and the crackle catching
   weld_stop_0     let go: the crackle stops with a last pop and a tick of the cooling metal
-  sc_pump_whoosh_0..3
-                  (16 Dec 2026, the person: the foot pump pumping up a tyre should be "an air whoosh noise rather
-                  than the squeak") one stroke of the foot pump: the puff of air rushing down its hose into the
-                  tyre, a soft breathy whoosh that swells as the pedal goes down (brighter as the pressure builds)
-                  and sighs away as it comes back up; no squeak, no creak. Four takes, each a little different.
-  sc_tyre_hiss_{hard,mid,soft}_0..1
-                  (16 Dec 2026, the person: "add a hiss as the air escapes", and "this hiss gets less intense as
-                  the air pressure reduces") the tyre's air hissing out past the valve core while the chuck's
-                  release is held: at full pressure a hard bright jet with a faint whistle, half down a softer
-                  rush, nearly flat a dull breathy sigh with a little flutter. Played over each other every 0.3 s
-                  (soft-edged takes) for a steady hiss; the foot pump picks the bank by the tyre's pressure.
   sand_0          an air DA (dual-action orbital) sander on body filler (loops): its motor's whine near 10,000 rpm,
                   the abrasive's dry rasp throbbing with the pad's orbit, the air exhaust's hiss, and the hand's
                   pressure wandering
@@ -39,8 +28,7 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "Data", "Sounds", "Workshop")
 RATE = 48000
-NAMES = ("weld_arc_0", "weld_strike_0", "weld_stop_0", "sand_0") + tuple("sc_pump_whoosh_%d" % k for k in range(4)) \
-    + tuple("sc_tyre_hiss_%s_%d" % (s, k) for s in ("hard", "mid", "soft") for k in range(2))
+NAMES = ("weld_arc_0", "weld_strike_0", "weld_stop_0", "sand_0")
 
 
 def rng(name):
@@ -182,54 +170,9 @@ def sand():
     return level_rms(loop(x), -20.0)
 
 
-def pump_whoosh(k):
-    r = rng("pump_whoosh_%d" % k)
-    dur = (0.62, 0.74, 0.68, 0.82)[k]
-    n = int(dur * RATE)
-    t = np.arange(n) / RATE
-    rise = (0.10, 0.14, 0.12, 0.16)[k] * r.uniform(0.9, 1.1)
-    # The pedal going down: the air swells in quickly, then sighs away as the stroke ends and the pedal lifts.
-    env = np.where(t < rise, np.sin(0.5 * np.pi * np.minimum(t / rise, 1.0)) ** 2,
-                   np.exp(-np.maximum(t - rise, 0.0) / (0.22 + 0.04 * k)))
-    env = env * (1.0 - np.clip((t - (dur - 0.06)) / 0.06, 0.0, 1.0))
-    # Three bands of the same rush, the brighter ones swelling a little later and dying sooner: the hiss brightens
-    # as the pressure builds behind the valve, then falls back to a breathy low "hoo".
-    low = band(r.normal(0, 1, n), 180, 900)
-    mid = band(r.normal(0, 1, n), 600, 2400)
-    high = band(r.normal(0, 1, n), 1800, 5200)
-    lag = np.clip((t - 0.35 * rise) / rise, 0.0, 1.0)
-    bright = lag * np.exp(-np.maximum(t - rise, 0.0) / 0.12)
-    flutter = slow(r, n, 18.0, 0.12)   # the air shuddering in the hose
-    x = env * flutter * (0.9 * low + 0.7 * mid * (0.4 + 0.6 * bright) + 0.35 * high * bright)
-    return level_peak(x, -5.0)
-
-
-# The let-down hiss, by how hard the air is pushed out: (low edge, high edge, whistle Hz or 0, flutter, level dB RMS).
-HISS = {"hard": (2200, 10000, 4600, 0.05, -20.0), "mid": (1400, 6500, 0, 0.10, -24.5), "soft": (600, 3200, 0, 0.22, -29.0)}
-
-
-def tyre_hiss(strength, k):
-    lo, hi, whistle, flut, db = HISS[strength]
-    r = rng("tyre_hiss_%s_%d" % (strength, k))
-    n = int(0.48 * RATE)
-    t = np.arange(n) / RATE
-    # Soft edges, so takes laid over each other every 0.3 s make one steady hiss.
-    edge = int(0.12 * RATE)
-    env = np.ones(n)
-    env[:edge] = np.sin(0.5 * np.pi * np.arange(edge) / edge) ** 2
-    env[-edge:] = env[:edge][::-1]
-    x = band(r.normal(0, 1, n), lo, hi) * slow(r, n, 22.0, flut) * slow(r, n, 3.0, 0.06)
-    if whistle:
-        f = whistle * slow(r, n, 2.0, 0.02)
-        x = x + 0.05 * np.std(x) / 0.7 * np.sin(2 * np.pi * np.cumsum(f) / RATE)
-    return level_rms(x * env, db)
-
-
 def main():
     os.makedirs(OUT, exist_ok=True)
     makers = [("weld_arc_0", weld_arc), ("weld_strike_0", weld_strike), ("weld_stop_0", weld_stop), ("sand_0", sand)]
-    makers += [("sc_pump_whoosh_%d" % k, (lambda k=k: pump_whoosh(k))) for k in range(4)]
-    makers += [("sc_tyre_hiss_%s_%d" % (s, k), (lambda s=s, k=k: tyre_hiss(s, k))) for s in ("hard", "mid", "soft") for k in range(2)]
     for name, fn in makers:
         write(name, fn())
         print("make_standins: Data/Sounds/Workshop/%s.wav" % name)
