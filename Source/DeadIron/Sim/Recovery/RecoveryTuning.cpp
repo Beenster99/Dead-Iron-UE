@@ -140,6 +140,14 @@ bool KitTuning::FromJson(const Json& J, std::string* Error)
 		s.Mass = S->Num("mass", s.Mass), s.Depth = S->Num("depth", s.Depth), s.Radius = S->Num("radius", s.Radius), s.Stroke = S->Num("stroke", s.Stroke);
 		s.DigReach = S->Num("digReach", s.DigReach), s.ThrowReach = S->Num("throwReach", s.ThrowReach);
 	}
+	if (const Json* P = J.Get("puller"))
+	{
+		auto& w = Puller;
+		w.Mass = P->Num("mass", w.Mass), w.Rated = P->Num("rated", w.Rated), w.Shear = P->Num("shear", w.Shear), w.Stroke = P->Num("stroke", w.Stroke);
+		w.StrokeTime = P->Num("strokeTime", w.StrokeTime), w.Cable = P->Num("cable", w.Cable), w.MinCable = P->Num("minCable", w.MinCable);
+		w.Stiffness = P->Num("stiffness", w.Stiffness), w.Damping = P->Num("damping", w.Damping), w.Strength = P->Num("strength", w.Strength);
+		w.DeskStroke = P->Num("deskStroke", w.DeskStroke);
+	}
 	PerTruck.clear();
 	if (const Json* P = J.Get("perTruck"))
 		for (const auto& KV : P->O) PerTruck[KV.first] = int(KV.second.N);

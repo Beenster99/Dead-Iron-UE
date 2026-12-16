@@ -20,4 +20,6 @@ Each truck carries recovery kit at its tail. Every truck comes with **one tree s
 
 At a truck's tail, **Left mouse** puts the piece back on it. **Left mouse** at a strap on a tree, or a rope's end on a tow hook, takes it back off.
 
+> Every player also carries a **hand winch** of their own, free, for pulling with no truck winch ([[hand-winch]]).
+
 > Through a snatch block on a strapped tree, and back to its own front hook, the cable makes two lines: twice the pull at half the speed ([[winch]]).

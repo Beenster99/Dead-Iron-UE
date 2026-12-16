@@ -140,10 +140,10 @@ void RealTopics()
 	for (const Topic& T : L.Topics())
 		SIMTEST_CHECK(!T.Summary.empty(), ("has a first paragraph: " + T.Id).c_str());
 
-	// What a player would type.
+	// What a player would type. ("winch" may give the hand winch first: two topics are winches.)
 	struct Q { const char* Query; const char* Id; size_t Within; };
 	const Q Qs[] = {
-		{"winch", "winch", 1}, {"how do I start the truck", "driving", 3}, {"bleed screw", "wont-start", 3},
+		{"winch", "winch", 2}, {"hand winch", "hand-winch", 1}, {"how do I start the truck", "driving", 3}, {"bleed screw", "wont-start", 3},
 		{"flat battery", "wont-start", 2}, {"paint", "blast-and-paint", 1}, {"host", "coop", 2},
 		{"crane", "engine-crane", 1}, {"plank", "recovery-kit", 1}, {"rain", "weather", 1}, {"pack", "hot-bar", 2},
 		{"bog", "ground", 3}, {"sandbl", "blast-and-paint", 1}, {"F1", "welcome", 1},

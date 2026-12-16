@@ -33,6 +33,8 @@ struct RecoveryWorld::Truck
 	std::map<int, OutsideForce> Pulled;
 	bool HasSnatch = false;
 	OutsideForce Snatch;
+	// Hand winches' wires on her this tick (StepPullers).
+	std::vector<OutsideForce> Hauls;
 	std::unique_ptr<Winch_> Iface;
 	bool WithKit = false;
 	// (V5) The truck towing her now, whose engine drives a tug-driven winch (null: none).
@@ -499,6 +501,15 @@ void RecoveryWorld::RemoveTruck(int Slot)
 			k.Ends[0] = k.Ends[1] = HookRef();
 			if (k.Place == EKitPlace::Rigged) k.Place = EKitPlace::Laid;
 		}
+	// (A hand winch hooked on her goes back in its owner's pack.)
+	for (KitPiece& k : Kit)
+		if (k.Kind == EKit::Puller && k.Place == EKitPlace::Rigged && k.Ends[0].Truck == Slot)
+		{
+			k.Place = EKitPlace::Stowed;
+			k.Anchor = -1;
+			k.Ends[0] = HookRef();
+			k.Load = 0;
+		}
 }
 
 void RecoveryWorld::Retarget(int Slot, const TruckSim* Sim, const RecoverySpec* Spec)
@@ -654,8 +665,9 @@ void RecoveryWorld::BeginTick(double Dt, IDig* InDig)
 	Dig = InDig;
 	// The planks lying on the ground, as the wheels need them.
 	BoardsImpl->Build();
-	// The kinetic ropes' pulls for this tick.
+	// The kinetic ropes' pulls for this tick, and the hand winches'.
 	StepRopes(Dt);
+	StepPullers();
 	// (What each snatch block carries is reckoned afresh each tick: the most in any of the truck's small steps.)
 	for (auto& T : Trucks)
 		if (T && T->W.Via >= 0) T->W.ViaLoad = 0;
@@ -725,6 +737,7 @@ void RecoveryWorld::BeforeStep(int Slot)
 	T.S->Pulls.clear();
 	for (const auto& P : T.Pulled) T.S->Pulls.push_back(P.second);
 	if (T.HasSnatch) T.S->Pulls.push_back(T.Snatch);
+	for (const OutsideForce& F : T.Hauls) T.S->Pulls.push_back(F);
 }
 
 IBoards* RecoveryWorld::Boards() { return BoardsImpl->Lines.empty() ? nullptr : BoardsImpl.get(); }
@@ -938,6 +951,8 @@ int RecoveryWorld::AdoptKit(EKit Kind, const std::string& Player, int Hand)
 {
 	static const char* const Names[] = {"plank", "shovel", "strap", "rope"};
 	const int Ki = int(Kind);
+	// (The hand winch is a player's own: SlingPuller.)
+	if (Kind == EKit::Puller) return -1;
 	int N = 0;
 	for (const KitPiece& P : Kit)
 		if (P.On < 0 && P.Kind == Kind) N++;
@@ -958,7 +973,7 @@ bool RecoveryWorld::TakeKit(int Piece, const std::string& Player, int Hand, int 
 {
 	if (Piece < 0 || Piece >= int(Kit.size())) return false;
 	KitPiece& k = Kit[size_t(Piece)];
-	if (k.Place == EKitPlace::Held) return false;
+	if (k.Place == EKitPlace::Held || k.Kind == EKit::Puller) return false;
 	// (Not the strap while a cable runs through its block.)
 	if (k.Kind == EKit::Strap)
 		for (auto& T : Trucks)
@@ -975,7 +990,7 @@ bool RecoveryWorld::TakeKit(int Piece, const std::string& Player, int Hand, int 
 	for (size_t i = 0; i < Kit.size(); i++)
 	{
 		KitPiece& o = Kit[i];
-		if (o.Place != EKitPlace::Held || o.Holder != Player || o.Hand != (Hand ? 1 : 0)) continue;
+		if (o.Place != EKitPlace::Held || o.Holder != Player || o.Hand != (Hand ? 1 : 0) || o.Kind == EKit::Puller) continue;
 		if (Has(o.On)) StowKit(int(i), Player, o.On);
 		else
 		{
@@ -999,7 +1014,7 @@ bool RecoveryWorld::LayKit(int Piece, const std::string& Player, double X, doubl
 {
 	if (Piece < 0 || Piece >= int(Kit.size())) return false;
 	KitPiece& k = Kit[size_t(Piece)];
-	if (k.Place != EKitPlace::Held || k.Holder != Player || !std::isfinite(X + Z + Yaw)) return false;
+	if (k.Place != EKitPlace::Held || k.Holder != Player || k.Kind == EKit::Puller || !std::isfinite(X + Z + Yaw)) return false;
 	k.Place = EKitPlace::Laid;
 	k.Holder.clear();
 	k.X = X;
@@ -1016,7 +1031,7 @@ bool RecoveryWorld::StowKit(int Piece, const std::string& Player, int Slot)
 {
 	if (Piece < 0 || Piece >= int(Kit.size()) || !Has(Slot)) return false;
 	KitPiece& k = Kit[size_t(Piece)];
-	if (k.Place != EKitPlace::Held || k.Holder != Player) return false;
+	if (k.Place != EKitPlace::Held || k.Holder != Player || k.Kind == EKit::Puller) return false;
 	k.Place = EKitPlace::Stowed;
 	k.Holder.clear();
 	k.On = Slot;
@@ -1032,9 +1047,10 @@ bool RecoveryWorld::RigStrap(int Piece, const std::string& Player, int AnchorInd
 	if (Piece < 0 || Piece >= int(Kit.size()) || AnchorIndex < 0 || AnchorIndex >= int(Anchors.size())) return false;
 	KitPiece& k = Kit[size_t(Piece)];
 	if (k.Kind != EKit::Strap || k.Place != EKitPlace::Held || k.Holder != Player || k.Health <= 0) return false;
-	// (One strap to an anchor.)
+	// (One strap to an anchor, and not round a tree a hand winch is slung round.)
 	for (const KitPiece& o : Kit)
-		if (o.Place == EKitPlace::Rigged && o.Kind == EKit::Strap && o.Anchor == AnchorIndex) return false;
+		if (o.Anchor == AnchorIndex && ((o.Place == EKitPlace::Rigged && o.Kind == EKit::Strap) || (o.Kind == EKit::Puller && (o.Place == EKitPlace::Rigged || o.Place == EKitPlace::Held))))
+			return false;
 	k.Place = EKitPlace::Rigged;
 	k.Holder.clear();
 	k.Anchor = AnchorIndex;
@@ -1080,10 +1096,19 @@ bool RecoveryWorld::Shovel(int Piece, const std::string& Player, double X, doubl
 
 void RecoveryWorld::LetGo(const std::string& Player)
 {
+	if (const int p = PullerOf(Player); p >= 0)
+	{
+		KitPiece& k = Kit[size_t(p)];
+		k.Place = EKitPlace::Stowed;
+		k.Holder.clear();
+		k.Anchor = -1;
+		k.Ends[0] = HookRef();
+		k.Load = 0;
+	}
 	for (size_t i = 0; i < Trucks.size(); i++)
 		if (Trucks[i] && Trucks[i]->W.Hook == EHook::Held && Trucks[i]->W.Holder == Player) DropHook(int(i), Player);
 	for (size_t i = 0; i < Kit.size(); i++)
-		if (Kit[i].Place == EKitPlace::Held && Kit[i].Holder == Player)
+		if (Kit[i].Place == EKitPlace::Held && Kit[i].Holder == Player && Kit[i].Kind != EKit::Puller)
 		{
 			if (Has(Kit[i].On)) StowKit(int(i), Player, Kit[i].On);
 			else
@@ -1092,6 +1117,195 @@ void RecoveryWorld::LetGo(const std::string& Player)
 				Kit[i].Holder.clear();
 			}
 		}
+}
+
+// ---- the hand winch (Dead Iron sim/handWinch.ts) ----
+
+int RecoveryWorld::PullerOf(const std::string& Player) const { return Player.empty() ? -1 : FindKit("puller@" + Player); }
+
+int RecoveryWorld::SlingPuller(const std::string& Player, int AnchorIndex)
+{
+	if (Player.empty() || AnchorIndex < 0 || AnchorIndex >= int(Anchors.size())) return -1;
+	int p = PullerOf(Player);
+	// (Only from the pack, or where it lies broken: not one already slung or hooked.)
+	if (p >= 0 && Kit[size_t(p)].Place != EKitPlace::Stowed && Kit[size_t(p)].Place != EKitPlace::Laid) return -1;
+	// One thing to an anchor: no strap round it, no other winch slung round it.
+	for (size_t i = 0; i < Kit.size(); i++)
+	{
+		const KitPiece& o = Kit[i];
+		if (int(i) == p || o.Anchor != AnchorIndex) continue;
+		if ((o.Kind == EKit::Strap && o.Place == EKitPlace::Rigged) || (o.Kind == EKit::Puller && (o.Place == EKitPlace::Rigged || o.Place == EKitPlace::Held))) return -1;
+	}
+	if (p < 0)
+	{
+		KitPiece P;
+		P.Id = "puller@" + Player;
+		P.Kind = EKit::Puller;
+		P.Place = EKitPlace::Stowed;
+		Kit.push_back(P);
+		p = int(Kit.size()) - 1;
+	}
+	KitPiece& k = Kit[size_t(p)];
+	k.Place = EKitPlace::Held;
+	k.Holder = Player;
+	k.Anchor = AnchorIndex;
+	k.Ends[0] = k.Ends[1] = HookRef();
+	k.Health = 1; // (a broken pin: a spare from its handle)
+	k.Load = 0;
+	k.Cable = 0;
+	k.X = Anchors[size_t(AnchorIndex)].X;
+	k.Z = Anchors[size_t(AnchorIndex)].Z;
+	return p;
+}
+
+bool RecoveryWorld::HookPuller(int Piece, const std::string& Player, const HookRef& To)
+{
+	if (Piece < 0 || Piece >= int(Kit.size()) || !To.IsTruck()) return false;
+	KitPiece& k = Kit[size_t(Piece)];
+	if (k.Kind != EKit::Puller || k.Place != EKitPlace::Held || k.Holder != Player || k.Anchor < 0 || k.Anchor >= int(Anchors.size()) || k.Health <= 0) return false;
+	V3 At, Vel;
+	if (!TowPoint(To, At, Vel)) return false;
+	const V3& a = Anchors[size_t(k.Anchor)].At;
+	const double d = Dist(At, a);
+	if (d > K.Puller.Cable + 0.3) return false;
+	k.Place = EKitPlace::Rigged;
+	k.Holder.clear();
+	k.Ends[0] = To;
+	k.Cable = std::fmax(K.Puller.MinCable, d);
+	k.Load = 0;
+	return true;
+}
+
+bool RecoveryWorld::UnhookPuller(int Piece, const std::string& Player)
+{
+	if (Piece < 0 || Piece >= int(Kit.size()) || Player.empty()) return false;
+	KitPiece& k = Kit[size_t(Piece)];
+	if (k.Kind != EKit::Puller || k.Place != EKitPlace::Rigged) return false;
+	k.Place = EKitPlace::Held;
+	k.Holder = Player;
+	k.Ends[0] = HookRef();
+	k.Load = 0;
+	return true;
+}
+
+bool RecoveryWorld::PackPuller(int Piece, const std::string& Player)
+{
+	if (Piece < 0 || Piece >= int(Kit.size())) return false;
+	KitPiece& k = Kit[size_t(Piece)];
+	if (k.Kind != EKit::Puller || k.Id != "puller@" + Player) return false;
+	if (!(k.Place == EKitPlace::Laid || (k.Place == EKitPlace::Held && k.Holder == Player))) return false;
+	k.Place = EKitPlace::Stowed;
+	k.Holder.clear();
+	k.Anchor = -1;
+	k.Ends[0] = HookRef();
+	k.Load = 0;
+	k.Health = 1;
+	return true;
+}
+
+bool RecoveryWorld::PullerEnds(int Piece, V3& A, V3& B, bool& bHooked) const
+{
+	bHooked = false;
+	if (Piece < 0 || Piece >= int(Kit.size())) return false;
+	const KitPiece& k = Kit[size_t(Piece)];
+	if (k.Kind != EKit::Puller || k.Anchor < 0 || k.Anchor >= int(Anchors.size())) return false;
+	A = Anchors[size_t(k.Anchor)].At;
+	V3 Vel;
+	bHooked = k.Place == EKitPlace::Rigged && TowPoint(k.Ends[0], B, Vel);
+	return true;
+}
+
+EPullerStroke RecoveryWorld::HaulPuller(int Piece, int Dir)
+{
+	if (Piece < 0 || Piece >= int(Kit.size())) return EPullerStroke::None;
+	KitPiece& k = Kit[size_t(Piece)];
+	const auto& W = K.Puller;
+	if (k.Kind != EKit::Puller || k.Place != EKitPlace::Rigged) return EPullerStroke::None;
+	if (Time - k.Last < W.StrokeTime) return EPullerStroke::None;
+	k.Last = Time;
+	if (Dir < 0)
+	{
+		k.Cable = std::fmin(W.Cable, k.Cable + W.Stroke);
+		k.Strokes--;
+		Events.push_back({ERecoveryEvent::PullerOut, Anchors[size_t(k.Anchor)].At, 1});
+		return EPullerStroke::Out;
+	}
+	V3 a, b;
+	bool bHooked = false;
+	if (!PullerEnds(Piece, a, b, bHooked) || !bHooked) return EPullerStroke::None;
+	const double d = Dist(a, b);
+	// A full stroke, unless it would make the wire pull past the shear pin: then the pin goes.
+	const double Want = std::fmax(W.MinCable, k.Cable - W.Stroke);
+	if (W.Stiffness * (d - Want) > W.Shear)
+	{
+		k.Place = EKitPlace::Laid;
+		k.Ends[0] = HookRef();
+		k.Holder.clear();
+		k.Load = 0;
+		k.Health = 0;
+		k.X = a.x;
+		k.Z = a.z;
+		k.Yaw = std::atan2(b.x - a.x, b.z - a.z);
+		k.Anchor = -1;
+		Events.push_back({ERecoveryEvent::ShearPin, a, 1});
+		return EPullerStroke::Snap;
+	}
+	k.Cable = Want;
+	k.Strokes++;
+	Events.push_back({ERecoveryEvent::PullerIn, a, std::fmin(1.0, 0.3 + k.Load / W.Rated)});
+	return EPullerStroke::In;
+}
+
+void RecoveryWorld::StepPullers()
+{
+	const auto& W = K.Puller;
+	for (auto& T : Trucks)
+		if (T) T->Hauls.clear();
+	for (KitPiece& k : Kit)
+	{
+		if (k.Kind != EKit::Puller || k.Place != EKitPlace::Rigged) continue;
+		V3 b, bv;
+		if (k.Anchor < 0 || k.Anchor >= int(Anchors.size()) || !TowPoint(k.Ends[0], b, bv))
+		{
+			// (Its tree or its truck has gone, or the part it was on: back in the pack.)
+			k.Place = EKitPlace::Stowed;
+			k.Anchor = -1;
+			k.Ends[0] = HookRef();
+			k.Holder.clear();
+			k.Load = 0;
+			continue;
+		}
+		const V3& a = Anchors[size_t(k.Anchor)].At;
+		const double dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+		const double d = Len3(dx, dy, dz);
+		const double Stretch = d - k.Cable;
+		if (Stretch <= 0 || d < 1e-6)
+		{
+			k.Load = 0;
+			continue;
+		}
+		const double ux = dx / d, uy = dy / d, uz = dz / d;
+		// How fast the hook is going away from the tree.
+		const double Opening = -(bv.x * ux + bv.y * uy + bv.z * uz);
+		const double f = std::fmax(0.0, W.Stiffness * Stretch + W.Damping * Opening);
+		if (f > W.Strength)
+		{
+			// The wire parts: the winch falls off its tree with the broken wire.
+			k.Place = EKitPlace::Laid;
+			k.Ends[0] = HookRef();
+			k.Holder.clear();
+			k.Load = 0;
+			k.Health = 0;
+			k.X = a.x;
+			k.Z = a.z;
+			k.Yaw = std::atan2(ux, uz);
+			k.Anchor = -1;
+			Events.push_back({ERecoveryEvent::Crack, a, 1});
+			continue;
+		}
+		k.Load = f;
+		Trucks[size_t(k.Ends[0].Truck)]->Hauls.push_back({V3(ux * f, uy * f, uz * f), b});
+	}
 }
 
 // ---- the jobs ----
