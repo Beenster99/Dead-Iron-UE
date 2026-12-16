@@ -100,6 +100,9 @@ def materials():
     M["fibre"] = K.m_plastic("fibre", (0.42, 0.40, 0.33), 0.85, var=0.15, grime=0.25, texture=0.5, scale=400.0)
     # (The air impact wrench's green trim, its cast hammer case.)
     M["greenplastic"] = K.m_plastic("greenplastic", (0.10, 0.36, 0.08), 0.35, var=0.05, grime=0.4)
+    # (The hand winch's stove-enamelled green casing, its galvanised wire rope.)
+    M["winchgreen"] = K.m_paint("winchgreen", (0.12, 0.22, 0.10), 0.45, wear=0.65, grime=0.55)
+    M["wirerope"] = K.m_metal("wirerope", (0.55, 0.56, 0.56), 0.42, var=0.12, grime=0.55, scratches=0.3, bump=0.06)
     return M
 
 
@@ -2036,6 +2039,122 @@ def build_sander(M):
     return parts, {"name": "Air sander", "grip": "the palm dome's waist", "lying": "on its pad", "upright": True, "zoom": 2.4}
 
 
+# ---------------------------------------------------------------------------------------------
+# The hand winch (Data/Kit/items.json "handWinch", Docs/Recovery.md "The hand winch"): a lever-worked wire rope
+# puller of the kind a light 4x4 carries (Dead Iron's `puller`, 1.6 t rated). A long green casing, its anchor
+# hook on a swivel at the back (slung round a tree or post), the wire out of a guide at the front, two lever
+# sockets on top (forward draws wire in, reverse lets it out), its carry handle between them and a release
+# catch on its side. The telescopic lever and 20 m of wire on a coil go with it.
+#
+# Three models: "handWinch" as carried (the casing by its carry handle, the coil of wire and the lever strapped
+# along its side); "handWinchBody" as slung (fitted: its anchor hook's seat at the origin, the casing along +x
+# to the wire's guide, sockets "Fwd" and "Rev" at the levers' pivots and "Wire" where the wire leaves it); and
+# "handWinchLever" (fitted: the telescopic lever, its pivot at the origin, up +z to its grip).
+
+HW_LEN, HW_H, HW_W = 0.50, 0.17, 0.092   # the casing (m)
+HW_HOOK = 0.11                             # its anchor hook's seat behind the casing's back end
+
+
+def winch_casing(M):
+    """The casing about its middle, x along it (back -x, wire end +x), its top +z."""
+    parts = []
+    hl, hh, hw = HW_LEN / 2, HW_H / 2, HW_W / 2
+    core = K.extrude_outline("casing", K.rounded_rect(HW_LEN, HW_H, 0.05, n=6), HW_W - 0.012, M["winchgreen"], plane="XZ", bev=0.004)
+    parts.append(core)
+    # The two pressed side covers a little proud of the casing, their rims bolted.
+    for sy in (1, -1):
+        cover = K.extrude_outline("cover", K.rounded_rect(HW_LEN - 0.04, HW_H - 0.03, 0.04, n=6), 0.006, M["winchgreen"], plane="XZ",
+                                  at=(0.0, sy * (hw - 0.004), 0.0), bev=0.0018)
+        parts.append(cover)
+        for k in range(7):
+            x = -hl + 0.045 + k * (HW_LEN - 0.09) / 6
+            for z in (hh - 0.028, -hh + 0.028):
+                b = K.cyl("bolt", 0.0055, 0.004, 6, M["satin"], axis="Y", at=(x, sy * (hw + 0.0005), z))
+                K.flat(b)
+                parts.append(b)
+        # A cast boss for the jaws' shafts in the middle of each cover.
+        parts.append(K.cyl("boss", 0.026, 0.008, 32, M["castalu"], axis="Y", at=(0.02, sy * (hw + 0.002), -0.005), chamfer=0.002))
+    # The wire's guide at the front, and its way in at the back (the wire runs right through).
+    parts.append(K.lathe("guide", [(0.0075, 0.0), (0.017, 0.0), (0.019, 0.004), (0.019, 0.05), (0.0075, 0.05)], 32, M["chrome"], axis="X"))
+    K.place(parts[-1], loc=(hl - 0.004, 0.0, -0.01))
+    parts.append(K.cyl("tail", 0.013, 0.03, 24, M["castiron"], axis="X", at=(-hl - 0.01, 0.0, -0.045)))
+    # The back: a clevis and the anchor hook on its swivel.
+    for sy in (1, -1):
+        parts.append(K.box("clevis", (0.06, 0.008, 0.05), at=(-hl - 0.02, sy * 0.016, 0.02), mat=M["castiron"], bev=0.002))
+    parts.append(K.cyl("clevispin", 0.008, 0.05, 16, M["satin"], axis="Y", at=(-hl - 0.035, 0.0, 0.02)))
+    parts.append(K.cyl("swivel", 0.012, 0.03, 24, M["satin"], axis="X", at=(-hl - 0.06, 0.0, 0.02)))
+    hx = -hl - HW_HOOK
+    hook = K.pipe("anchorhook", [(-hl - 0.07, 0.0, 0.02), (hx + 0.01, 0.0, 0.035), (hx - 0.025, 0.0, 0.01), (hx - 0.01, 0.0, -0.03), (hx + 0.025, 0.0, -0.02),
+                                  (hx + 0.03, 0.0, 0.0)], 0.011, M["red"], segs_per=8)
+    parts.append(hook)
+    # On top: the forward (draw) lever's socket ahead of the carry handle, the reverse one behind it.
+    for name, x, lean in (("fwd", 0.13, 20.0), ("rev", -0.15, -20.0)):
+        sock = K.cyl(name, 0.019, 0.07, 24, M["castiron"], at=(0.0, 0.0, 0.035), chamfer=0.002)
+        K.place(sock, rot=(0.0, lean, 0.0))
+        K.place(sock, loc=(x, 0.0, hh - 0.01))
+        hole = K.cyl(name + "hole", 0.0155, 0.004, 24, M["blacksteel"], at=(0.0, 0.0, 0.0705))
+        K.place(hole, rot=(0.0, lean, 0.0))
+        K.place(hole, loc=(x, 0.0, hh - 0.01))
+        parts += [sock, hole]
+    handle = K.pipe("carry", [(-0.075, 0.0, hh - 0.004), (-0.06, 0.0, hh + 0.05), (0.0, 0.0, hh + 0.065), (0.06, 0.0, hh + 0.05), (0.075, 0.0, hh - 0.004)], 0.011, M["blacksteel"], res=12)
+    parts.append(handle)
+    # The release catch on its right side.
+    parts.append(K.box("catch", (0.07, 0.008, 0.016), at=(-0.06, -hw - 0.007, hh - 0.04), mat=M["red"], bev=0.002, rot=(0, -12, 0)))
+    parts.append(K.cyl("catchpin", 0.006, 0.012, 12, M["satin"], axis="Y", at=(-0.09, -hw - 0.004, hh - 0.034)))
+    # A plate riveted on its left: its maker's and its rating.
+    parts.append(K.box("plate", (0.09, 0.002, 0.04), at=(-0.05, hw + 0.0035, 0.0), mat=M["satin"], bev=0.0006))
+    return parts, {"Fwd": (0.13 + math.sin(math.radians(20.0)) * 0.07, hh - 0.01 + math.cos(math.radians(20.0)) * 0.07),
+                   "Rev": (-0.15 - math.sin(math.radians(20.0)) * 0.07, hh - 0.01 + math.cos(math.radians(20.0)) * 0.07),
+                   "Wire": (hl + 0.046, -0.01), "Hook": (hx - 0.01, -0.02), "Top": hh + 0.065}
+
+
+def winch_lever(M, L=0.8):
+    """The telescopic lever, its socket end at the origin, up +z: the inner tube, the outer one, a rubber grip."""
+    inner = K.cyl("inner", 0.0145, 0.42, 24, M["satin"], at=(0.0, 0.0, 0.21), chamfer=0.002)
+    outer = K.cyl("outer", 0.0175, L - 0.36, 24, M["winchgreen"], at=(0.0, 0.0, 0.36 + (L - 0.36) / 2), chamfer=0.002)
+    collar = K.cyl("collar", 0.021, 0.025, 24, M["blacksteel"], at=(0.0, 0.0, 0.37), chamfer=0.002)
+    grip = K.lathe("grip", [(0, 0.0), (0.021, 0.0), (0.023, 0.006), (0.023, 0.14), (0.021, 0.146), (0, 0.146)], 32, M["rubber"],
+                   rfunc=lambda t, h, r: r * (1 - 0.05 * (0.5 + 0.5 * math.cos(h * 420.0))) if 0.01 < h < 0.135 else r)
+    K.place(grip, loc=(0.0, 0.0, L - 0.15))
+    return [inner, outer, collar, grip]
+
+
+def build_hand_winch(M):
+    """As carried, by its carry handle (the origin, the palm over its top bar): the casing under it, the coil of
+    wire against its left side and the lever along its right."""
+    parts, at = winch_casing(M)
+    top = at["Top"]
+    for o in parts:
+        K.place(o, loc=(0.0, 0.0, -top))
+    coil = K.helix("coil", 0.11, 0.0042, 0.07, 6.0, M["wirerope"], at=(0.0, HW_W / 2 + 0.045, -top - 0.0), axis="Y", n=28)
+    parts.append(coil)
+    eye = K.pipe("wireeye", [(0.1, HW_W / 2 + 0.06, -top + 0.06), (0.16, HW_W / 2 + 0.06, -top + 0.09), (0.2, HW_W / 2 + 0.06, -top + 0.06), (0.16, HW_W / 2 + 0.06, -top + 0.03),
+                              (0.12, HW_W / 2 + 0.06, -top + 0.05)], 0.0045, M["wirerope"], segs_per=6)
+    parts.append(eye)
+    lev = winch_lever(M, 0.78)
+    for o in lev:
+        K.place(o, rot=(0.0, 90.0, 0.0))
+        K.place(o, loc=(-0.39, -HW_W / 2 - 0.025, -top - 0.03))
+    parts += lev
+    return parts, {"name": "Hand winch", "grip": "the carry handle", "lying": "on its side", "zoom": 1.5}
+
+
+def build_hand_winch_body(M):
+    parts, at = winch_casing(M)
+    hx, hz = at["Hook"]
+    for o in parts:
+        K.place(o, loc=(-hx, 0.0, -hz))
+    sk = {}
+    for name in ("Fwd", "Rev", "Wire"):
+        x, z = at[name]
+        sk[name] = {"at": [round(x - hx, 4), 0.0, round(z - hz, 4)], "x": [1, 0, 0], "z": [0, 0, 1]}
+    return parts, {"name": "Hand winch (slung round a tree)", "grip": "not held: slung", "lying": "as fitted", "zoom": 1.6, "fitted": True, "sockets": sk}
+
+
+def build_hand_winch_lever(M):
+    return winch_lever(M, 0.8), {"name": "Hand winch lever (on the slung winch)", "grip": "not held: on the winch", "lying": "as fitted", "zoom": 1.4, "fitted": True}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -2081,6 +2200,9 @@ TOOLS = {
     "headGasketSet": (build_head_gasket_set, 1024, 0.6),
     "impactWrench": (build_impact_wrench, 1024, 2.4),
     "sander": (build_sander, 1024, 1.3),
+    "handWinch": (build_hand_winch, 2048, 18.0),
+    "handWinchBody": (build_hand_winch_body, 2048, 12.0),
+    "handWinchLever": (build_hand_winch_lever, 512, 2.0),
 }
 
 
@@ -2164,6 +2286,8 @@ HOLDS = {
     "rockerGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
     "sumpGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
     "headGasketSet": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
+    # (The hand winch by the top bar of its carry handle, the palm on top, as the booster is carried.)
+    "handWinch": {"mid": (0.0, 0.0, -0.011), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011, "loose": 0.006},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
              "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
 }

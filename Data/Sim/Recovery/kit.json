@@ -48,6 +48,20 @@
   "throwReach": 4.5,
   "blade": 0.95
  },
+ "puller": {
+  "mass": 24,
+  "rated": 16000,
+  "shear": 20000,
+  "stroke": 0.05,
+  "strokeTime": 0.35,
+  "cable": 20,
+  "minCable": 0.8,
+  "stiffness": 60000,
+  "damping": 6000,
+  "strength": 50000,
+  "deskStroke": 0.55
+ },
+ "_puller": "The hand winch (Dead Iron CONFIG.kit.puller, sim/handWinch.ts): every player carries one (a tool, Data/Kit/items.json handWinch). 1.6 t rated, its shear pin goes at 20 kN, 20 m of wire, 5 cm a swing of the lever. Not in any truck's loadout here: the game gives it to the player, not the truck.",
  "notGiven": [
   "plank",
   "shovel",

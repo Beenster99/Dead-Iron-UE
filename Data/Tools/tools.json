@@ -735,6 +735,166 @@
     "round": 0.01
    }
   },
+  "handWinch": {
+   "id": "handWinch",
+   "name": "Hand winch",
+   "kg": 18.0,
+   "texture": 2048,
+   "lod0": "handWinch/handWinch_LOD0.glb",
+   "lod1": "handWinch/handWinch_LOD1.glb",
+   "lod2": "handWinch/handWinch_LOD2.glb",
+   "triangles": [
+    13344,
+    6672,
+    2668
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.3973,
+     -0.094,
+     -0.2642
+    ],
+    "max": [
+     0.39,
+     0.13,
+     0.0105
+    ]
+   },
+   "grip": "the carry handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     -0.011
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.011,
+    "wide": 0.011,
+    "round": 0.011,
+    "loose": 0.006
+   }
+  },
+  "handWinchBody": {
+   "id": "handWinchBody",
+   "name": "Hand winch (slung round a tree)",
+   "kg": 12.0,
+   "texture": 2048,
+   "lod0": "handWinchBody/handWinchBody_LOD0.glb",
+   "lod1": "handWinchBody/handWinchBody_LOD1.glb",
+   "lod2": "handWinchBody/handWinchBody_LOD2.glb",
+   "triangles": [
+    5280,
+    2640,
+    1056
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0273,
+     -0.057,
+     -0.065
+    ],
+    "max": [
+     0.666,
+     0.052,
+     0.1805
+    ]
+   },
+   "grip": "not held: slung",
+   "zFighting": 0,
+   "sockets": {
+    "Fwd": {
+     "at": [
+      0.5239,
+      0.0,
+      0.1608
+     ],
+     "x": [
+      1,
+      0,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      1
+     ]
+    },
+    "Rev": {
+     "at": [
+      0.1961,
+      0.0,
+      0.1608
+     ],
+     "x": [
+      1,
+      0,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      1
+     ]
+    },
+    "Wire": {
+     "at": [
+      0.666,
+      0.0,
+      0.01
+     ],
+     "x": [
+      1,
+      0,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   "fitted": true
+  },
+  "handWinchLever": {
+   "id": "handWinchLever",
+   "name": "Hand winch lever (on the slung winch)",
+   "kg": 2.0,
+   "texture": 512,
+   "lod0": "handWinchLever/handWinchLever_LOD0.glb",
+   "lod1": "handWinchLever/handWinchLever_LOD1.glb",
+   "lod2": "handWinchLever/handWinchLever_LOD2.glb",
+   "triangles": [
+    832,
+    416,
+    166
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.023,
+     -0.023,
+     0.0
+    ],
+    "max": [
+     0.023,
+     0.023,
+     0.8
+    ]
+   },
+   "grip": "not held: on the winch",
+   "zFighting": 0,
+   "fitted": true
+  },
   "headGasketSet": {
    "id": "headGasketSet",
    "name": "Head gasket set",
