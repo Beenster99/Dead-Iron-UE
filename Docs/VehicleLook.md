@@ -48,10 +48,16 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
   lower on its rim by `Tyre.FlatDrop * (1 - Pressure)`. Until now the wheel was drawn as a rigid model, so a
   soft tyre's tread sank that far into the ground. Now:
   - `DeadIronLook::Squash` (`Sim/VehicleLook/TyreSquash.h`) turns pressure and load into **Flat** (the sim's own
-    drop, already in its hub height), **Sag** (a tyre at road pressure still gives about 2.2% of its radius
-    under its share of her weight, up to 2.5 times that, more when soft; only the drawing lowers the hub by it,
-    the sim's spring is untouched) and **Bulge** (each lower sidewall's push outward, 0.32 of the deflection, at
-    most a fifth of the width).
+    drop, already in its hub height), **Sag** (the rest of its real deflection; only the drawing lowers the hub
+    by it, the sim's spring is untouched) and **Bulge** (each lower sidewall's push outward).
+  - The deflection is a real tyre's (15 Dec 2026, the foot pump thread): load over stiffness, the stiffness
+    the air's (in proportion to its pressure) plus the casing's own (12% of it at road pressure, there with no
+    air). It is set so that at road pressure under her own share of her weight a tyre gives 13% of its section
+    height (the tyre makers' design point), twice the load gives twice as much, let down to 30% it gives about
+    2.9 times as much, and it never goes further than onto its rim (85% of the section height, and never more
+    than 30% of the radius). The section height is `SectionOf`: 0.9 of the width, at most 45% of the radius.
+    The bulge each side is the width times (0.122 x + 0.05 x^2), x the deflection's share of the section
+    height: 3-4% wider at the design point, walls out about a seventh of the width flat on the rim.
   - The host puts Flat and Sag in her replicated snapshot, as whole millimetres a byte each per wheel, so every
     player draws the same squash (a client interpolates them like the springs).
   - `ADITruck` lowers each drawn hub by Sag and hands the tyre's shader, through the wheel mesh's **custom

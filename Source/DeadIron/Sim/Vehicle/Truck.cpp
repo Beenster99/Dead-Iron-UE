@@ -270,7 +270,7 @@ TruckSim::TruckSim(const VehicleSpec& Spec, const SimWorld& World) : T(Spec), W(
 			// (Lift blocks leave her mounts where they were: she stands higher on them.)
 			const double Length = Su.MaxLength - Su.Lift - Load / Spring.Stiffness;
 			for (int Side : {-1, 1})
-				K.Mounts.push_back({V3(Side * A->HalfTrack, K.R + Length, A->Z) - K.Com, Front, Spring.Stiffness, Spring.Damping});
+				K.Mounts.push_back({V3(Side * A->HalfTrack, K.R + Length, A->Z) - K.Com, Front, Spring.Stiffness, Spring.Damping, Length - Spring.SecondFrom, Spring.Second});
 		}
 	}
 
@@ -628,7 +628,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			// a Gunner's nose up onto a parked Ranger, 14 Dec. Already on a made thing, or meeting it at
 			// about where the wheel is, a deck or a ramp carries on carrying it.)
 			const double KerbMost = std::fmin(0.3 * RWheel, 0.2);
-			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.MaxLength) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len &&
+			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.HangLength()) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len &&
 				(w.OnMade || Len - H.Dist <= KerbMost || w.Length - H.Dist <= KerbMost))
 			{
 				Len = H.Dist;
@@ -638,10 +638,10 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 				c.Board = -1;
 			}
 		}
-		if (Len >= Su.MaxLength)
+		if (Len >= Su.HangLength())
 		{
 			// Hanging in the air at full droop.
-			w.Length = Su.MaxLength;
+			w.Length = Su.HangLength();
 			w.Contact = false;
 			w.Load = 0;
 			// (What the ground remembers under it: a wheel hanging over its own hole has not climbed out of it.)
@@ -655,6 +655,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double Closing = -B.PointVelocity(Hp).Dot(Up);
 		// (D4, RunningGear.h: a broken leaf, a damper that has lost its oil.)
 		double Load = m.Stiffness * RunningGear::SpringShare(t, i) * (Su.MaxLength - w.Length) + m.Damping * RunningGear::DamperShare(t, i) * Closing;
+		// Her leaf pack's second stage, closed past where she rests empty: a load's weight on it too.
+		if (m.Second > 0 && w.Length < m.SecondAt) Load += m.Second * RunningGear::SpringShare(t, i) * (m.SecondAt - w.Length);
 		// Past the bump stop: the tyre and the rubber, much stiffer.
 		if (Len < Su.MinLength) Load += Su.BumpStiffness * (Su.MinLength - Len) + Su.BumpDamping * std::fmax(0.0, Closing);
 		Load = std::fmax(0.0, Load);
@@ -785,9 +787,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const auto& J = RG.Jack;
 		const TruckKit::Mount& m = K.Mounts[size_t(i)];
 		// (The axle's underside at full droop, her design frame relative to her centre of mass.)
-		const V3 Hp = V3(m.P.x, m.P.y - Su.MaxLength - J.Foot, m.P.z).Rotated(B.Rot) + B.Pos;
+		const V3 Hp = V3(m.P.x, m.P.y - Su.HangLength() - J.Foot, m.P.z).Rotated(B.Rot) + B.Pos;
 		// Its head stands where that point is when she rests on her wheels, and `Lift` higher.
-		const double Head = Ground.Height(Hp.x, Hp.z) + (m.P.y + COM.y - Su.MaxLength - J.Foot) + Lift;
+		const double Head = Ground.Height(Hp.x, Hp.z) + (m.P.y + COM.y - Su.HangLength() - J.Foot) + Lift;
 		const double d = Head - Hp.y;
 		if (d <= 0) continue;
 		const V3 VPoint = B.PointVelocity(Hp);

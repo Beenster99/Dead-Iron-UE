@@ -51,7 +51,8 @@ BUDGET_CLEAR = 20_000
 CLEAR_TAGS = ("glass", "lamp_lens", "lamp_red", "lamp_amber")
 
 # Part fields a rebuild may change freely (its mesh's own numbers and its looks).
-FREE = {"file", "triangles", "bounds", "wholeBounds", "surfaces", "maker"}
+# ("about": an upgrade's words in the parts book, rewritten 15 Dec 2026 when vehicles became "it": not the truck.)
+FREE = {"file", "triangles", "bounds", "wholeBounds", "surfaces", "maker", "about"}
 # Part fields that are positions in metres: compared within POS_TOL, not exactly.
 POSITIONS = {"pivot", "grip", "bolts", "eye", "hinge", "foot", "beams", "boltOut", "instances", "pivotUE"}
 # Vehicle fields that must not change (vehicle.json); "parts" and "levers" are compared one by one.
@@ -273,6 +274,8 @@ def check_kind(kind, do_floating=True):
         c["tags"] = [t for t in c["tags"] if t in L["contract"].get("tags", []) or not allow.added_tag(pid, t)]
         old = L["contract"]
         for k in sorted(set(old) | set(c)):
+            if k in FREE:
+                continue
             diffs = []
             tol = POS_TOL * 100 if k == "pivotUE" else POS_TOL if k in POSITIONS else 1e-6
             num_equal(old.get(k), c.get(k), tol, k, diffs)

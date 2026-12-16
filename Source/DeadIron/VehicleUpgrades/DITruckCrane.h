@@ -36,6 +36,7 @@
 class ADILoosePart;
 class ADITruck;
 class UStaticMeshComponent;
+struct FDIUpgradeRig;
 
 UCLASS()
 class ADITruckCrane : public ADIOverheadHoist

@@ -67,6 +67,10 @@ private:
 	TObjectPtr<UStaticMeshComponent> ProbeBlack;
 	bool bBuilt = false, bTried = false, bDoorPlaced = false;
 	float Open = 0.f, ProbedFor = 0.f;
+	// The door's creak and slam (Sim/Workshop/DoorSounds.h): what it was told last (-1 not yet), the takes last heard.
+	int8 WantedWas = -1;
+	int32 LastCreak = -1, LastSlam = -1;
+	void DoorSound(bool bSlam);
 	uint64 ProbedFrame = 0;
 	// Her box's door frame and stretch (truck frame, cm), set by Place().
 	FTransform DoorShut;

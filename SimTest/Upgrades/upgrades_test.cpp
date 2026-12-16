@@ -21,7 +21,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 41, "(2026-12-07, the person's 3 Dec list: the weather glass, the blackboard, the telephone and the parts racking out; the radio, shelving grades 2 and 3, straps and ropes, the store shed, the petrol bund and the test plate shed in; the bench press out and the tyre changer in; then the mechanic's platform in) forty-one");
+		SIMTEST_CHECK(C.All().size() == 40, "(2026-12-07, the person's 3 Dec list: the weather glass, the blackboard, the telephone and the parts racking out; the radio, shelving grades 2 and 3, straps and ropes, the store shed, the petrol bund and the test plate shed in; the bench press out and the tyre changer in; then the mechanic's platform in; 2026-12-15 the trucks' CB sets out: every truck has one now) forty");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -90,8 +90,7 @@ int main()
 		bool bAll = true;
 		for (const FUpgrade& U : C.All())
 			// (The work lights are stood by Lights/DIWorkLightSubsystem when bought, not laid out as props.)
-			// (The trucks' CB sets hang in each cab: Director/DIDirectorSubsystem, shown once bought.)
-			if (U.bBuilt && U.Id != "work_lights" && U.Id != "truck_cb" && !WithProps.count(U.Id))
+			if (U.bBuilt && U.Id != "work_lights" && !WithProps.count(U.Id))
 			{
 				std::printf("    %s is on sale but has nothing in the shed\n", U.Id.c_str());
 				bAll = false;

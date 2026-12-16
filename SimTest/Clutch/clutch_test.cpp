@@ -147,6 +147,7 @@ int main()
 
 	SIMTEST_SECTION("A slow change on a steep hill can cost the climb");
 	{
+		// (The lowest she slows to after the lever moves: a change up is brisk now, so both get back up to speed.)
 		auto Climb = [](double ShiftTime) {
 			Rig R;
 			R.Make("drover");
@@ -159,12 +160,92 @@ int main()
 			t.Throttle = 1;
 			R.Run(t, 5);
 			t.Gear = 2;
-			R.Run(t, 6);
-			return t.Speed;
+			double Low = t.Speed;
+			for (int i = 0; i < 60 * 4; i++) R.Tick(t), Low = std::fmin(Low, t.Speed);
+			return Low;
 		};
 		const double Quick = Climb(0.0), Slow = Climb(1.8);
-		std::printf("    drover up a 22 %% slope into second: %.2f m/s changing at once, %.2f m/s in 1.8 s\n", Quick, Slow);
+		std::printf("    drover up a 22 %% slope into second: slows to %.2f m/s changing at once, %.2f m/s in 1.8 s\n", Quick, Slow);
 		SIMTEST_CHECK(Slow < Quick - 0.2, "the slow change loses her way on the hill");
+	}
+
+	SIMTEST_SECTION("Pulling hard up a hill to the governor, the next gear up catches and holds (the person, 15 Dec)");
+	{
+		// Up a 10% hill, flat out in each gear to near the top of her revs, then up a gear. Where the revs were still
+		// climbing fast (70% to 95% of her governed revs in under RapidSecs), the person's rule: "that gives you confidence
+		// to go up a gear". The new gear may sag at first, but then it must hold its speed or climb, never fade away until
+		// she has to drop back. (Where they crept up, a fade is fair: a driver would not have chanced it.) Each change is
+		// the truck's own automatic one, pause and clutch. Before (15 Dec): the Carrier and Drover lost about 5 km/h in
+		// the change, their turbos ran down and never came back, and the new gear faded from 1,250 rpm.
+		constexpr double RapidSecs = 5.0;
+		for (const char* K : {"scout", "wayfarer", "ranger", "carrier", "surveyor", "drover", "colossus"})
+		{
+			Rig R;
+			R.Make(K);
+			R.G.Slope = 0.10;
+			TruckState t = R.Fresh(0.0);
+			R.Start(t);
+			t.Handbrake = false;
+			t.Gear = 1;
+			t.Throttle = 1;
+			const int Top = int(R.Spec.Gearbox.Gears.size()) - 2;
+			const double Max = R.Spec.Engine.MaxRpm;
+			bool Faded = false;
+			int Rapid = 0;
+			// (Timed on the clock across the 8 s after each change too: from her revs first passing 70% in this gear.)
+			double Clock = 0, From = -1, To = -1;
+			auto Tick = [&] {
+				R.Tick(t);
+				Clock += 1 / 60.0;
+				if (t.Shift.InMesh != t.Gear || !t.Engine.Locked) return;
+				if (t.Engine.Rpm >= 0.7 * Max && From < 0) From = Clock;
+				if (t.Engine.Rpm >= 0.95 * Max && From >= 0 && To < 0) To = Clock;
+			};
+			for (int Gear = 1; Gear < Top && !Faded; Gear++)
+			{
+				// Flat out to 95% of her governed revs (or 40 s: this gear never gets there).
+				for (int i = 0; i < 60 * 40 && To < 0; i++) Tick();
+				if (To < 0) break;
+				const double Took = To - From;
+				const double Before = t.Speed;
+				t.Gear = Gear + 1;
+				From = To = -1;
+				// The change made and the clutch home, then 8 s more: no lower than where she landed.
+				for (int i = 0; i < 60 * 5 && (t.Shift.InMesh != t.Gear || !t.Engine.Locked); i++) Tick();
+				const double Landed = t.Speed, LandedRpm = t.Engine.Rpm;
+				for (int i = 0; i < 60 * 8; i++) Tick();
+				const bool Held = t.Engine.Running && t.Speed >= Landed - 0.1;
+				std::printf("    %s %d->%d after %.1f s from 70%% to 95%% revs: %.1f km/h, landed %.1f km/h at %.0f rpm, 8 s on %.1f km/h at %.0f rpm%s\n", K, Gear, Gear + 1, Took, Before * 3.6, Landed * 3.6, LandedRpm, t.Speed * 3.6, t.Engine.Rpm, Held ? "" : " (fades)");
+				if (Took > RapidSecs) break;   // (crept up: the climb ends here, whatever the next gear did)
+				Rapid++;
+				if (!Held) Faded = true;
+			}
+			SIMTEST_CHECK(Rapid >= 2 && !Faded, (std::string(K) + ": after revs that rose fast, the next gear up holds on a 10% hill").c_str());
+		}
+	}
+
+	SIMTEST_SECTION("A turbo run down by a change spools again at full throttle low in the revs");
+	{
+		for (const char* K : {"carrier", "drover", "wayfarer"})
+		{
+			Rig R;
+			R.Make(K);
+			const double Rpm = R.Spec.Engine.Turbo.SpoolRpm + 0.9 * (R.Spec.Engine.Turbo.FullRpm - R.Spec.Engine.Turbo.SpoolRpm);
+			TruckState t = R.Fresh();
+			R.Start(t);
+			// Held at those revs (a brake on the flywheel), the turbo empty, foot flat.
+			t.Engine.Turbo = 0;
+			t.Throttle = 1;
+			double Boost = 0;
+			for (int i = 0; i < 60 * 3; i++)
+			{
+				t.Engine.Rpm = Rpm;
+				R.Tick(t);
+				Boost = t.Engine.Turbo;
+			}
+			std::printf("    %s at %.0f rpm, foot flat from empty: turbo %.2f after 3 s\n", K, Rpm, Boost);
+			SIMTEST_CHECK(Boost > 0.5, (std::string(K) + ": the turbo comes back").c_str());
+		}
 	}
 
 	SIMTEST_SECTION("Starting by feel: a warm Scout starts on the starter alone");

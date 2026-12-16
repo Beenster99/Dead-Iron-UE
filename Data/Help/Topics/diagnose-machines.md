@@ -3,7 +3,7 @@ id: diagnose-machines
 title: Special machines: cranes and trailers
 section: Diagnosing faults
 order: 60
-keywords: winch won't pull, drum, shear pin, sheared, pto, power take-off, selector, winch clutch, slips, squeal, cable, frayed, broken strands, whiskers, electric winch, solenoid, clicks, davit, boom, jib, ram, creeps down, leaking ram, seal kit, hydraulic, pump, whines, stalls, legs, stabiliser legs, outriggers, leg valve, trailer, towing eye, clunk, drawbar, play, trailer lamps, trailer plug, corroded, green pins, compressor, air leak, hiss, palm coupling, air horns, tyre pressure kit, lamp kit, fuse, spot lamps, work lamps
+keywords: winch won't pull, drum, shear pin, sheared, pto, power take-off, selector, winch clutch, slips, squeal, cable, frayed, broken strands, whiskers, electric winch, solenoid, clicks, davit, boom, jib, ram, creeps down, leaking ram, seal kit, hydraulic, pump, whines, stalls, legs, stabiliser legs, outriggers, leg valve, trailer, towing eye, clunk, drawbar, play, trailer lamps, trailer plug, corroded, green pins, compressor, air leak, hiss, palm coupling, air horns, lamp kit, fuse, spot lamps, work lamps
 covers: Docs/Diagnosis.md
 ---
 The special machines go wrong in their own ways: a winch and the power take-off that drives it, a crane and its legs, a trailer's coupling and lamps, and the kit bolted on as upgrades. The fault-finding board on the shed wall walks you through each one ([[diagnose]]).
@@ -110,7 +110,7 @@ Most are found by looking: walk up to the part with nothing in your hands and th
 
 ## Leaking air line
 
-**What she does:** a hiss with her engine running; the air horns are weak and the tyre pressure kit won't pump up.
+**What she does:** a hiss with her engine running; the air horns are weak and slow to blow.
 
 **Checklist**
 - With her engine running, listen at the compressor: the hiss is at the palm coupling.

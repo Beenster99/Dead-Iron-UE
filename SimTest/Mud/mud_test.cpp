@@ -13,6 +13,7 @@
 #include "Mud/MudBody.h"
 #include "Mud/MudFling.h"
 #include "Mud/MudStuck.h"
+#include "Mud/MudClumps.h"
 #include "../VehicleLook/hlsl_shim.h"
 
 namespace HlslShim
@@ -88,7 +89,8 @@ void LetGo()
 	const FRun Fast = Run(F, Wheel(1, 14.0, 35.0, 0.05), 3);
 	std::printf("       then 50 km/h on the track: %d globs, %d flecks, load %.3f\n", Fast.Globs, Fast.Specks, F.Load(1));
 	SIMTEST_CHECK(Fast.Globs + Fast.Specks > 100, "speeding up on the track slings it off in a shower");
-	SIMTEST_CHECK(F.Load(1) < 0.05, "and the tread comes out nearly clean");
+	SIMTEST_CHECK(F.Loose(1) < 0.05, "and the loose load on the tread is slung off");
+	SIMTEST_CHECK(F.Packed(1) > 0.2, "but the mud pressed into its grooves stays");
 	SIMTEST_CHECK(Fast.Specks > Fast.Globs, "mostly fine spray, some globs");
 }
 
@@ -403,7 +405,7 @@ void Streak()
 	// Glancing, 8 m/s along the face and 3 m/s into it: a streak along its way.
 	const FMudStreak Glance = MudStreak(V3(800, 0, -300), Wall, 3.0, EMudBit::Glob);
 	std::printf("       glob at 8 m/s along the face: streak %.1f cm, blob %.1f cm, tail %.1f cm\n", Glance.LengthCm, Glance.BlotCm, Glance.TailCm);
-	SIMTEST_CHECK(Glance.LengthCm > 10 && Glance.LengthCm < 30, "a streak of a hand's length or two");
+	SIMTEST_CHECK(Glance.LengthCm > 40 && Glance.LengthCm <= 80, "a streak of half a metre or more");
 	SIMTEST_CHECK(Glance.Along.x > 0.99, "along the way it was going");
 	SIMTEST_CHECK(Glance.TailCm < Glance.BlotCm, "a thin tail to a thicker blob");
 	const FMudStreak Faster = MudStreak(V3(1300, 0, -300), Wall, 3.0, EMudBit::Glob);
@@ -422,11 +424,11 @@ void Streak()
 	std::stringstream Ss;
 	Ss << In.rdbuf();
 	const std::string H = Ss.str();
-	SIMTEST_CHECK(H.find("slen = min(60.0, 0.35 * (vtm * vtm - 1.44) * kshare)") != std::string::npos &&
+	SIMTEST_CHECK(H.find("slen = min(80.0, 1.4 * (vtm * vtm - 0.25) * kshare)") != std::string::npos &&
 			H.find("float kshare = kind == 0 ? 0.5 : (kind == 1 ? 0.8 : 1.0)") != std::string::npos &&
-			H.find("if (vtm >= 1.2)") != std::string::npos,
-		"niagara_mud.hlsl's streak is MudStreak's (slide 0.35, at most 60 cm, from 1.2 m/s, clod 0.5 glob 0.8)");
-	SIMTEST_CHECK(MudStreakConfig::Slide == 0.35 && MudStreakConfig::MostCm == 60.0 && MudStreakConfig::FromMs == 1.2, "MudStreak's own numbers, as the HLSL's");
+			H.find("if (vtm >= 0.5)") != std::string::npos,
+		"niagara_mud.hlsl's streak is MudStreak's (slide 1.4, at most 80 cm, from 0.5 m/s, clod 0.5 glob 0.8)");
+	SIMTEST_CHECK(MudStreakConfig::Slide == 1.4 && MudStreakConfig::MostCm == 80.0 && MudStreakConfig::FromMs == 0.5, "MudStreak's own numbers, as the HLSL's");
 }
 
 void Stuck()
@@ -483,10 +485,156 @@ void Stuck()
 	SIMTEST_CHECK(M.Splats().size() == 10 && !M.Find(First), "past the most kept, the oldest go first");
 }
 
+void StuckOnTrucks()
+{
+	SIMTEST_SECTION("Rule 5 (0.17.0): her own streaks as splats of their own: kept apart, built up, washed by her bands");
+	FMudStuckConfig Cfg;
+	Cfg.MostOnATruck = 20;
+	FMudStuck S(Cfg);
+	FMudStrike K;
+	K.Normal = V3(1, 0, 0);
+	K.VelRel = V3(-300, 0, -900); // into her side, sliding back along it at 9 m/s
+	K.SizeCm = 2;
+	K.Kind = EMudBit::Glob;
+	K.Surface = 3;
+	K.Truck = 42;
+	K.At = V3(0, 0, 0);
+	K.HeightM = 0.6;
+	const int A = S.Add(K);
+	SIMTEST_CHECK(S.Find(A) && S.Find(A)->LengthCm > 10, "a glob sliding back along her side at 9 m/s: a streak, not a blot");
+	K.At = V3(0, 6.0, 0);
+	SIMTEST_CHECK(S.Add(K) != A, "6 cm beside it on her: its own streak (on a wall it would thicken the first)");
+	// Many: past the most on her, her smallest go; the big clods stay.
+	K.Kind = EMudBit::Clod;
+	K.SizeCm = 5;
+	K.At = V3(0, 200, 0);
+	const int Big = S.Add(K);
+	K.Kind = EMudBit::Spray;
+	K.SizeCm = 0.5;
+	for (int I = 0; I < 40; ++I)
+	{
+		K.At = V3(0, 20.0 * I, 50);
+		S.Add(K);
+	}
+	int On = 0;
+	for (const FMudSplat& P : S.Splats()) On += P.Truck == 42 ? 1 : 0;
+	SIMTEST_CHECK(On == 20 && S.Find(Big), "past the most on her: 20 kept, her big clod's splat still there");
+	// A ford to 50 cm: her splats below washed, the higher ones not.
+	K.Kind = EMudBit::Glob;
+	K.SizeCm = 2;
+	K.HeightM = 0.2;
+	K.At = V3(0, -300, 0);
+	const int Low = S.Add(K);
+	S.WashTruck(42, 0.0, 0.5, 0.0);
+	SIMTEST_CHECK(!S.Find(Low) && S.Find(Big), "a ford to 50 cm washes her splats below it off, not those above");
+	// Streaks fanned from her wheels: each its own (never merged into a blot), the oldest going past their share.
+	FMudStuckConfig FanCfg;
+	FanCfg.MostFansAWheel = 5;
+	FMudStuck Fans(FanCfg);
+	FMudStrike Fk = K;
+	Fk.bFan = true;
+	Fk.Truck = 7;
+	Fk.VelRel = V3(-150, 0, -600);
+	for (int I = 0; I < 8; ++I)
+	{
+		Fk.At = V3(0, 10.0 * I, 0);
+		Fans.Add(Fk);
+	}
+	SIMTEST_CHECK(Fans.Splats().size() == 5 && Fans.Merged() == 0, "fanned streaks never merge, and keep to their own share");
+	// Each wheel its own share: another wheel's fans don't push the first wheel's off.
+	Fk.Wheel = 3;
+	Fk.BlotCm = 5.0;
+	for (int I = 0; I < 8; ++I)
+	{
+		Fk.At = V3(0, 200 + 10.0 * I, 0);
+		Fans.Add(Fk);
+	}
+	int Firsts = 0;
+	bool Wide = true;
+	for (const FMudSplat& Q : Fans.Splats())
+	{
+		Firsts += Q.Wheel == 0 ? 1 : 0;
+		if (Q.Wheel == 3) Wide = Wide && Q.BlotCm == 5.0;
+	}
+	SIMTEST_CHECK(Fans.Splats().size() == 10 && Firsts == 5, "each wheel keeps its own share of fans");
+	SIMTEST_CHECK(Wide, "a fan's blob is as wide as it was given");
+	Fk.At = V3(0, 272, 0);
+	SIMTEST_CHECK(Fans.Add(Fk) == 0 && Fans.Crowded() == 1, "a fan isn't laid over another of the same wheel's");
+	S.WashSplat(Big, 0.5);
+	SIMTEST_CHECK(S.Find(Big) && S.Find(Big)->Wet == 1.0, "the washer's jet thins one and soaks it");
+}
+
+void Grooves()
+{
+	SIMTEST_SECTION("Rule 3 (0.17.0): mud collects in the treads' grooves and stays there at speed");
+	FMudFling F;
+	Run(F, Wheel(1, 8.0, 20.0, 0.85), 15); // 120 m of bog at 29 km/h
+	std::printf("       after 120 m of bog at 8 m/s: loose %.2f, packed in the grooves %.2f\n", F.Loose(1), F.Packed(1));
+	SIMTEST_CHECK(F.Packed(1) > 0.7, "the grooves fill driving through a bog at speed");
+	Run(F, Wheel(1, 14.0, 35.0, 0.27), 10); // then 140 m of dry track at 50 km/h
+	std::printf("       then 140 m of dry track at 14 m/s: loose %.2f, packed %.2f\n", F.Loose(1), F.Packed(1));
+	SIMTEST_CHECK(F.Packed(1) > 0.6, "and stay full at speed on a track (not slung out)");
+	Run(F, Wheel(1, 10.0, 25.0, 0.02), 60); // 600 m of hard standing
+	SIMTEST_CHECK(F.Packed(1) < 0.4 && F.Packed(1) > 0.0, "hard ground slowly wears them out");
+	FMudFling W;
+	Run(W, Wheel(1, 8.0, 20.0, 0.85), 15);
+	Run(W, Wheel(1, 2.0, 5.0, 0.85, 0.4), 4); // through a ford
+	std::printf("       after 4 s through a 40 cm ford: packed %.2f\n", W.Packed(1));
+	SIMTEST_CHECK(W.Packed(1) < 0.1, "a ford washes the grooves out");
+	FMudFling H;
+	Run(H, Wheel(1, 8.0, 20.0, 0.02), 30);
+	SIMTEST_CHECK(H.Packed(1) == 0, "hard ground never packs them");
+}
+
+void Clumps()
+{
+	SIMTEST_SECTION("Mud that gathers (15 Dec): lumps in the arches grow, the treads fill patchily");
+	FMudClumpsConfig C;
+	C.MostAWheel = 10;
+	FMudClumps M(C);
+	// A shower of globs on the same spot under the arch: one lump, growing.
+	int First = 0;
+	for (int I = 0; I < 30; ++I)
+	{
+		const int Id = M.Add(5, 1, V3(0.3 * (I % 3), 0.2 * (I % 2), 0), V3(0, 0, -1), 2.0, 0.9);
+		if (I == 0) First = Id;
+	}
+	const FMudClump* K = M.Find(First);
+	SIMTEST_CHECK(M.Clumps().size() == 1 && K && K->SizeCm > 5.0, "strikes close together build one lump, growing");
+	SIMTEST_CHECK(K && K->SizeCm <= C.MostCm, "no bigger than the most");
+	// Spread over the arch: separate lumps, at most the most a wheel, the smallest going.
+	for (int I = 0; I < 40; ++I) M.Add(5, 1, V3(20.0 * I, 0, 0), V3(0, 0, -1), 1.0 + 0.1 * I, 0.9);
+	int On1 = 0;
+	for (const FMudClump& Q : M.Clumps()) On1 += Q.Wheel == 1 ? 1 : 0;
+	SIMTEST_CHECK(On1 == C.MostAWheel && M.Find(First), "the most a wheel kept, the big lump among them");
+	// Another wheel's arch keeps its own.
+	M.Add(5, 2, V3(0, 0, 0), V3(0, 0, -1), 2.0, 0.9);
+	SIMTEST_CHECK(M.Clumps().size() == size_t(C.MostAWheel + 1), "another wheel's arch its own");
+	// A ford up to 1 m washes them; the pressure washer's jet where it strikes.
+	M.WashTruck(5, 0.0, 1.0, 0.0);
+	SIMTEST_CHECK(M.Clumps().empty() && M.TakeRemoved().size() >= 11, "a ford over them washes them all off");
+	const int J = M.Add(5, 1, V3(0, 0, 0), V3(0, 0, -1), 6.0, 0.9);
+	M.WashNear(5, V3(50, 0, 0), 5.0, 0.0);
+	SIMTEST_CHECK(M.Find(J) != nullptr, "the jet only where it strikes");
+	M.WashNear(5, V3(1, 0, 0), 5.0, 0.0);
+	SIMTEST_CHECK(M.Find(J) == nullptr, "and there it washes it off");
+	// The tread: empty grooves no lumps; filling patchily from a fifth; full nearly all lumps.
+	int At0 = 0, At3 = 0, At10 = 0;
+	for (int I = 0; I < 200; ++I)
+	{
+		At0 += MudTreadPack(I, 0.1) > 0 ? 1 : 0;
+		At3 += MudTreadPack(I, 0.35) > 0 ? 1 : 0;
+		At10 += MudTreadPack(I, 1.0) > 0 ? 1 : 0;
+	}
+	std::printf("       tread slots with a lump: at 10%% full %d/200, 35%% %d/200, full %d/200\n", At0, At3, At10);
+	SIMTEST_CHECK(At0 == 0 && At3 > 20 && At3 < 100 && At10 > 170 && At10 < 200, "the tread fills patchily and nearly all round when full");
+}
+
 int main()
 {
 	PickUp();
 	LetGo();
+	StuckOnTrucks();
 	Spinning();
 	Water();
 	Forget();
@@ -498,5 +646,7 @@ int main()
 	Ford();
 	Streak();
 	Stuck();
+	Grooves();
+	Clumps();
 	return SimTest::Finish("mud_test");
 }

@@ -35,6 +35,7 @@ struct FDIRadioCall
 	UPROPERTY() FDIRadioWedge W;
 	UPROPERTY() int32 Clue = 0;        // 0 the call-in, 1.. a call back, -1 a cab's bearing
 	UPROPERTY() float Heard = 0.f;     // game hours on the clock when it was heard
+	UPROPERTY() bool bDespatch = false;   // Despatch passing a job on to a cab out on the estate (her voice, not the caller's)
 };
 
 // One of the director's live jobs, as the map and the radio list show it.
@@ -44,7 +45,7 @@ struct FDIRadioJob
 	GENERATED_BODY()
 	UPROPERTY() int32 Deal = 0;
 	UPROPERTY() int32 Contract = 0;
-	UPROPERTY() uint8 Source = 0;      // DeadIronDirector::Source: 0 board, 1 CB, 2 chance
+	UPROPERTY() uint8 Source = 0;      // DeadIronDirector::Source: 0 board, 1 CB, 2 Despatch's call to a cab
 	UPROPERTY() FString Type;
 	UPROPERTY() FString Title;         // "Jump start: Morag at the hill farm"
 	UPROPERTY() FString Place;         // a board card's place, by name
@@ -86,6 +87,10 @@ public:
 	void CallsAbout(int32 Deal, TArray<const FDIRadioCall*>& Out) const;
 	// Bumped on every change (the panels redraw when it moves).
 	int32 Version() const { return Ver; }
+	// The team's line to Despatch (Radio/DIDespatcher, on the host): 0 not set up on the host's PC, 1 on the
+	// air, 2 off the air (the session's credits spent); and whether someone is on the channel now.
+	uint8 LineState() const { return Line; }
+	bool LineBusy() const { return bLineBusy; }
 
 	// Host.
 	void HostHear(const FDIRadioCall& Call);
@@ -94,6 +99,11 @@ public:
 	// A pencil mark at a place, or rubbed out if there's one within Near m. At most MostMarks.
 	void HostPencil(float X, float Z, float Near);
 	void HostRubOutAll() { MarkList.Reset(); Changed(); }
+	void HostSetLine(uint8 State, bool bBusy)
+	{
+		Line = State;
+		bLineBusy = bBusy;
+	}
 
 	static constexpr int32 MostCalls = 60;
 	static constexpr int32 MostMarks = 24;
@@ -110,6 +120,8 @@ private:
 	UPROPERTY(Replicated) int32 HeardCount = 0;
 	UPROPERTY(ReplicatedUsing = OnRep_Any) TArray<FDIRadioJob> JobList;
 	UPROPERTY(ReplicatedUsing = OnRep_Any) TArray<FDIPencilMark> MarkList;
+	UPROPERTY(Replicated) uint8 Line = 0;
+	UPROPERTY(Replicated) bool bLineBusy = false;
 	int32 Ver = 0;
 	int32 SeenCalls = 0;
 

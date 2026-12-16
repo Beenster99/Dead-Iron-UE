@@ -885,6 +885,7 @@
     1.2
    ]
   ],
+  "rearDoorZ": 0.8,
   "steering": {
    "centre": [
     -0.42,

@@ -122,6 +122,9 @@ bool FEstateGround::Load(const std::string& Dir, std::string* Error)
 					if (const Json* Dv = Bj.Get("dir")) D.DirX = Dv->At(0), D.DirZ = Dv->At(1);
 					Decks.push_back(D);
 				}
+		// The ways' old wear (after the decks: it fades out onto them).
+		Worn.Reset();
+		if (Fe.IsObject()) Worn.Build(Fe, *this);
 	}
 	// Obstacles (buildings' walls, winch trees, posts): Data/Maps/Estate/obstacles.json and obstacles_<what>.json
 	// ({"obstacles": [[x, z, r], ...]}: the sites' from Tools/map/make_sites.py, the trees' from theirs).

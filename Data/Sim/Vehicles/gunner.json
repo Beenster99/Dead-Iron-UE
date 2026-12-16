@@ -36,15 +36,19 @@
   "minLength": 0.1,
   "lift": 0,
   "front": {
-   "stiffness": 160000,
-   "damping": 9000
+   "stiffness": 57000,
+   "damping": 3400,
+    "second": 0,
+    "secondFrom": 0
   },
   "rear": {
-   "stiffness": 145000,
-   "damping": 7200
+   "stiffness": 40000,
+   "damping": 2400,
+    "second": 0,
+    "secondFrom": 0
   },
-  "bumpStiffness": 900000,
-  "bumpDamping": 20000
+  "bumpStiffness": 230000,
+  "bumpDamping": 5500
  },
  "steering": {
   "maxDeg": 34,
@@ -380,6 +384,7 @@
   ]
  },
  "tyre": {
+  "roadPsi": 40,
   "mu": 0.8,
   "slipPeak": 0.12,
   "anglePeak": 0.14,

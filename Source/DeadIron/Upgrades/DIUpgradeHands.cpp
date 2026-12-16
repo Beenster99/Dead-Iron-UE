@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
 #include "EngineUtils.h"
 #include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIShedRadio.h"
@@ -200,6 +201,10 @@ bool UDIUpgradeHands::NearBoard() const
 	if (!Who || !Shed) return false;
 	for (const TWeakObjectPtr<AActor>& A : Shed->Boards())
 		if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
+	// (The shed upgrades page opens from the parts book's contents since 15 Dec 2026.)
+	if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this))
+		for (const TWeakObjectPtr<AActor>& A : Shop->Books())
+			if (A.IsValid() && FVector::Dist(A->GetActorLocation(), Who->GetActorLocation()) < HostNear) return true;
 	return false;
 }
 

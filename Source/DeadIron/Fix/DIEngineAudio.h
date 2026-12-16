@@ -68,6 +68,19 @@ public:
 	// recordings where engines.json has her kind and its sounds are imported (the V3 pilot keeps its own). A change
 	// builds her voices again at the next frame.
 	void SetRecorded(const FString& Kind, float MaxRpm);
+	// (15 Dec 2026, after the 0.17.0 playtest) Her engine voice (Sim/TruckSound/EngineVoice, played by the MetaSound
+	// MS_DIEngineVoice and its "DI Engine Voice" node, Fix/DIEngineVoiceNode.cpp): her whole engine made live from the
+	// model's numbers, from the person's recordings or Engine Simulator's renders (Settings > Sound > Engine sounds),
+	// where the asset is there and Data/Sounds/Engines/voice/voice.json has her kind. Her loops, starter, catches and
+	// run-down then stay quiet (knock and tap, the gear's clunks and the starter's clunk off stay). Seed: hers for life
+	// (ADITruck::VoiceSeed). Load: how hard she pulls, 0 coasting or free in neutral .. 1 full (the model's torque
+	// against her full torque at these revs). Both set every frame before Feed.
+	void SetVoice(uint32 Seed, float Load);
+	bool IsVoiced() const { return Voice != nullptr; }
+	// Data/Sounds/Engines/voice/voice.json's kinds, read once (empty if missing or bad).
+	static const TSet<FString>& VoiceKinds();
+	// The source every voice plays now: Settings > Sound > Engine sounds (0 recordings, 1 simulated), or -DIEngineSounds=.
+	static int32 EngineSoundsNow();
 	// Data/Sounds/Engines/engines.json, read once (empty if missing or bad).
 	static const DeadIronSim::RecordedEngines& Recorded();
 	bool IsSampleLed() const { return bBedOn; }
@@ -146,6 +159,14 @@ private:
 	// "DI Granular Engine" node, Fix/DIGranularNode.cpp) where her kind has a grain bank: the loops then stay quiet.
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Gran;
+	// (15 Dec 2026) Her engine voice (SetVoice), its seed and load as last given, and the source it was told.
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Voice;
+	uint32 VoiceSeed = 0;
+	float VoiceLoad = 0.f;
+	int32 VoiceSource = -1;
+	bool VoiceWant = false;   // she is cranked, running or still turning: her voice wanted
+	void BuildVoice();
 	float GranVol = 0.f;
 	float GranIdle = 0.f, GranTop = 0.f;   // the bank's own idle and top revs: her idle..top mapped onto them
 	void BuildGrains();

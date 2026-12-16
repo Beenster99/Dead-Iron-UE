@@ -8,5 +8,6 @@ di_sim_test(director_test director_test.cpp
   ${DI_SIM}/Radio/CallIn.cpp
   ${DI_SIM}/Chart/PaperMap.cpp
   ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Foliage/EstateTrees.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)

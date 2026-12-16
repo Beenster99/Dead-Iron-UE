@@ -15,7 +15,8 @@ param(
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
 	[string]$Map = "Yard",
-	[int]$TimeoutMin = 4
+	[int]$TimeoutMin = 4,
+	[switch]$OffScreen   # no window (-RenderOffScreen) and no log console, so it can run while someone else has the screen
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -28,7 +29,7 @@ $Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 $Log = Join-Path $Logs "diesel_test.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
-$Args = $Pre + @("/Game/Maps/$Map", "-DIDieselTest", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-WinX=40", "-WinY=40")
+$Args = $Pre + @("/Game/Maps/$Map", "-DIDieselTest", "-ABSLOG=`"$Log`"") + $(if ($OffScreen) { @("-RenderOffScreen", "-unattended", "-nosplash") } else { @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-WinX=40", "-WinY=40") })
 Write-Host "Diesel conversion check on $Map"
 $Proc = Start-Process -FilePath $Exe -ArgumentList $Args -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)

@@ -45,13 +45,15 @@ struct FMudStreak
 namespace MudStreakConfig
 {
 // Slide: LengthCm = Slide x (speed along the face, m/s)^2 x the kind's share, at most MostCm. Wet mud on
-// painted steel: at 5 m/s a speck slides ~9 cm, at 10 m/s ~35 cm, at 13 m/s past half a metre (capped).
-constexpr double Slide = 0.35;
-constexpr double MostCm = 60.0;
+// painted steel slows at about 3.5 g as it slides (v^2 / 2a: 1.4 cm per (m/s)^2): at 3 m/s a glob slides ~10 cm,
+// at 6 m/s ~40 cm, past 8 m/s the longest. (0.35 until 0.17.0, whose streaks were dabs a few cm long: "they do
+// not streak given the velocity and direction in which they hit the body".)
+constexpr double Slide = 1.4;
+constexpr double MostCm = 80.0;
 constexpr double ClodShare = 0.5;  // heavy clods mostly stop where they land
 constexpr double GlobShare = 0.8;
 constexpr double SprayShare = 1.0;
-constexpr double FromMs = 1.2;     // under this along the face it is a plain blot
+constexpr double FromMs = 0.5;     // under this along the face it is a plain blot
 } // namespace MudStreakConfig
 
 /**
@@ -62,7 +64,15 @@ FMudStreak MudStreak(const V3& VelRel, const V3& Normal, double SizeCm, EMudBit 
 
 struct FMudStuckConfig
 {
-	int Most = 768;              // splats kept at most (the oldest go first)
+	int Most = 4000;             // splats kept at most, everything (the oldest go first)
+	int MostOffTrucks = 768;     // of them on walls, posts and the rest (the oldest of those go first)
+	int MostOnATruck = 900;      // not fans, on any one truck (past it, her smallest, thinnest splat goes: the new ones show)
+	int MostFansAWheel = 240;    // streaks fanned from any one of her wheels (past it, that wheel's oldest fan goes: each
+	                             // arch keeps its own, not only the one that threw last)
+	double FanGapCm = 5.0;       // a fan whose blob falls this close to one already there from the same wheel
+	                             // isn't laid (separate lines radiating from the wheel, not one smeared band)
+	double TruckMergeCm = 2.0;   // on a truck: closer than this (+ half its blob) thickens it (her panels are close
+	                             // to her wheels and struck over and over: 6 cm merged them into blotches)
 	double MergeCm = 6.0;        // a strike's blob this close to a splat's on the same surface thickens it
 	double DrySeconds = 900.0;   // wet to dry in about 15 minutes in the open (drying 1)
 	double RainWashSeconds = 480.0; // a full coat washed off a face open to the sky in about 8 minutes of heavy rain
@@ -81,6 +91,14 @@ struct FMudStrike
 	uint64_t Surface = 0;        // what it struck (the game's component), so splats merge only on the same thing
 	bool bOpen = true;           // open to the sky (rain washes it)
 	double Wet = 1;              // how wet the mud was (0..1)
+	uint64_t Truck = 0;          // on a truck (the game's id for her), else 0: At, Normal and VelRel are then in the
+	                             // struck part's own frame, which moves with her
+	double HeightM = 0;          // on a truck: how high up her it struck (m above her ground line), for her washing bands
+	double DepthCm = 0;          // how far its decal reaches either side of the face (0: the game's own default)
+	bool bFan = false;           // a streak fanned from a wheel: never merged, its own share of her most
+	int Wheel = 0;               // a fan: which of her wheels threw it (its share is that wheel's)
+	bool bBlobFirst = false;     // drawn with its blob where it struck and its tail running on (else blob at its end)
+	double BlotCm = 0;           // when set, its blob's radius (cm), not the bit's own splat's
 };
 
 /** One splat kept on a surface. */
@@ -98,6 +116,12 @@ struct FMudSplat
 	double Seed = 0;             // 0..1, its own ragged edge
 	double Age = 0;              // s
 	uint64_t Surface = 0;
+	uint64_t Truck = 0;          // on a truck: hers (At etc. in the struck part's own frame)
+	double HeightM = 0;
+	double DepthCm = 0;
+	bool bFan = false;
+	int Wheel = 0;
+	bool bBlobFirst = false;
 	bool bOpen = true;
 	bool bDirty = true;          // changed since the game last drew it
 	double SentThick = -1, SentWet = -1;
@@ -116,6 +140,13 @@ public:
 	 * (0..1, the weather's) wetting and washing the splats open to the sky. Splats washed thin are dropped.
 	 */
 	void Step(double Dt, double Rain, double Drying);
+	/**
+	 * A truck washed by height (a ford, the rain on her: her wet bands, 25 cm each from her ground line): every
+	 * splat on her from LoM to HiM up her keeps Keep of its mud (0 all gone .. 1 none washed), and is soaked.
+	 */
+	void WashTruck(uint64_t Truck, double LoM, double HiM, double Keep);
+	/** One splat washed (the pressure washer's jet on it): keeps Keep of its mud, soaked. */
+	void WashSplat(int Id, double Keep);
 	/** Every splat on one surface gone (it was taken away or washed by hand). */
 	void ClearSurface(uint64_t Surface);
 	void Clear();
@@ -128,6 +159,7 @@ public:
 	const FMudSplat* Find(int Id) const;
 	int Added() const { return AddedCount; }
 	int Merged() const { return MergedCount; }
+	int Crowded() const { return CrowdedCount; }
 	const FMudStuckConfig& Config() const { return Cfg; }
 
 private:
@@ -135,7 +167,7 @@ private:
 	std::vector<FMudSplat> Kept; // oldest first
 	std::vector<int> Removed;
 	int NextId = 1;
-	int AddedCount = 0, MergedCount = 0;
+	int AddedCount = 0, MergedCount = 0, CrowdedCount = 0;
 	uint32_t SeedState = 12345u;
 };
 } // namespace DeadIronSim

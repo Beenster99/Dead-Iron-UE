@@ -8,6 +8,8 @@ ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe
                             Tools/mud/make_mud_meshes.py, with their own smooth normals)
   /Game/Mud/SM_MudFleck     a droplet of spray, 80 triangles (Data/Mud/fleck.obj)
   /Game/Mud/M_MudFlung      their material: wet peat and clay, glossy, each glob its own shade (Tools/mud/flung.hlsl)
+  /Game/Mud/M_MudLump       the lumps that gather in treads and arches: packed earth (Tools/mud/lump.hlsl)
+  /Game/Mud/SM_MudClump0-2  their shapes: squeezed, torn lumps (Data/Mud/clump*.obj)
   /Game/Mud/SM_WashDrop     the pressure washer's water drop (the fleck's shape) and M_WashDrop, clear water, glossy
   /Game/Mud/NS_DIMudFling   the Niagara GPU system that throws the mud off the tyres (clods, globs, spray),
                             flies it, strikes the scene's distance fields with it, splats it on the trucks and
@@ -167,6 +169,49 @@ for mesh in globs + [fleck]:
     else:
         ok = False
 
+# ---- The mud that gathers: lumps packed in her treads, caked in her arches (Mud/DIMudClumps.cpp) ----
+lpath = DIR + "/M_MudLump"
+if assets.does_asset_exist(lpath):
+    assets.delete_asset(lpath)
+lm = asset_tools.create_asset("M_MudLump", DIR, unreal.Material, unreal.MaterialFactoryNew())
+try_set(lm, "used_with_instanced_static_meshes", True)
+# Packed earth, browner and lighter than the flung peat (Tools/mud/lump.hlsl).
+with open(os.path.join(HERE, "mud", "lump.hlsl"), "r", encoding="utf-8") as f:
+    lcode = f.read()
+lpos = node(lm, unreal.MaterialExpressionLocalPosition, -900, -100)
+lrnd = node(lm, unreal.MaterialExpressionPerInstanceRandom, -900, 50)
+llook = node(lm, unreal.MaterialExpressionCustom, -600, 0)
+try_set(llook, "code", lcode)
+try_set(llook, "description", "Mud: packed lumps")
+try_set(llook, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+lins = []
+for n in ("P", "R"):
+    ci = unreal.CustomInput()
+    ci.set_editor_property("input_name", n)
+    lins.append(ci)
+try_set(llook, "inputs", lins)
+mel.connect_material_expressions(lpos, "", llook, "P")
+mel.connect_material_expressions(lrnd, "", llook, "R")
+lcol = node(lm, unreal.MaterialExpressionComponentMask, -350, -50, r=True, g=True, b=True, a=False)
+mel.connect_material_expressions(llook, "", lcol, "")
+lrough = node(lm, unreal.MaterialExpressionComponentMask, -350, 80, r=False, g=False, b=False, a=True)
+mel.connect_material_expressions(llook, "", lrough, "")
+mel.connect_material_property(lcol, "", unreal.MaterialProperty.MP_BASE_COLOR)
+mel.connect_material_property(lrough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+mel.connect_material_property(node(lm, unreal.MaterialExpressionConstant, -350, 180, r=0.4), "", unreal.MaterialProperty.MP_SPECULAR)
+mel.recompile_material(lm)
+assets.save_loaded_asset(lm)
+log("mud: M_MudLump built")
+# Their shapes: squeezed and torn lumps (Data/Mud/clump*.obj, Tools/mud/make_mud_meshes.py), in M_MudLump.
+for i in range(3):
+    cm = import_mesh("clump%d.obj" % i, "SM_MudClump%d" % i)
+    if cm:
+        cm.set_material(0, lm)
+        assets.save_loaded_asset(cm)
+        log("mud: SM_MudClump%d %d triangles" % (i, cm.get_num_triangles(0) if hasattr(cm, "get_num_triangles") else -1))
+    else:
+        ok = False
+
 # ---- The washer's water (its drops are NS_DIMudFling's: Mud/UDIMudSubsystem::JetWater) ----
 drop = import_mesh("fleck.obj", "SM_WashDrop")
 wpath = DIR + "/M_WashDrop"
@@ -202,6 +247,17 @@ if decal_color_cls is None:
     unreal.log_error("[DeadIron] mud: no MaterialExpressionDecalColor in this engine: M_MudStuck can't read its splat's state")
     ok = False
 dcol = node(sm, decal_color_cls, -1100, 150) if decal_color_cls else node(sm, unreal.MaterialExpressionConstant4Vector, -1100, 150)
+# (Its face's way and its box's: it draws only on faces looking out the way its box was laid, stuck.hlsl.)
+wp = node(sm, unreal.MaterialExpressionWorldPosition, -1100, 300)
+wpt = getattr(getattr(unreal, "WorldPositionIncludedOffsets", None), "WPT_CAMERA_RELATIVE", None)
+if wpt is None or not try_set(wp, "world_position_shader_offset", wpt):
+    unreal.log_error("[DeadIron] mud: M_MudStuck can't take a camera-relative world position: its decals draw on every face in their box")
+    ok = False
+axc = node(sm, unreal.MaterialExpressionConstant3Vector, -1300, 420, constant=unreal.LinearColor(1.0, 0.0, 0.0, 0.0))
+ax = node(sm, unreal.MaterialExpressionTransform, -1100, 420)
+try_set(ax, "transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+try_set(ax, "transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+mel.connect_material_expressions(axc, "", ax, "")
 outs = []
 for mode, y in ((0, -100), (1, 200)):
     c = node(sm, unreal.MaterialExpressionCustom, -700, y)
@@ -209,7 +265,7 @@ for mode, y in ((0, -100), (1, 200)):
     try_set(c, "description", "Mud stuck: look" if mode == 0 else "Mud stuck: relief")
     try_set(c, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     ins = []
-    for n in ("UV", "C", "Mode"):
+    for n in ("UV", "C", "Mode", "WP", "Ax"):
         ci = unreal.CustomInput()
         ci.set_editor_property("input_name", n)
         ins.append(ci)
@@ -217,6 +273,8 @@ for mode, y in ((0, -100), (1, 200)):
     mel.connect_material_expressions(uv, "", c, "UV")
     mel.connect_material_expressions(dcol, "RGBA" if decal_color_cls else "", c, "C")  # (its first pin is RGB: A, the box's shape, is only on RGBA)
     mel.connect_material_expressions(node(sm, unreal.MaterialExpressionConstant, -900, y + 80, r=float(mode)), "", c, "Mode")
+    mel.connect_material_expressions(wp, "", c, "WP")
+    mel.connect_material_expressions(ax, "", c, "Ax")
     outs.append(c)
 scol = node(sm, unreal.MaterialExpressionComponentMask, -400, -150, r=True, g=True, b=True, a=False)
 mel.connect_material_expressions(outs[0], "", scol, "")

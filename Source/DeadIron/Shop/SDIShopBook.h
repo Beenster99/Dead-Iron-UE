@@ -172,6 +172,9 @@ private:
 
 	FReply OnContents();
 	FReply OnVehicles();
+	// A page that isn't a contract (Shed/DIBoardPages.h: shed upgrades, reports), kept in this book since the
+	// order book under the board went (15 Dec 2026): the board's panel of those pages, opened at it.
+	FReply OnBoardPage(FName Page);
 	FReply OnVehicle(FString Kind, FString Condition);
 	FReply OnSection(DeadIronShop::EAisle A, FString Kind, FString Group);
 	FReply OnTurn(int32 By);

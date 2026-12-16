@@ -281,6 +281,12 @@ public:
 	UPROPERTY(VisibleAnywhere, Replicated, Category = "Truck")
 	FName Variant = NAME_None;
 	void HostSetVariant(FName InVariant);
+	// (15 Dec 2026, the person: "mapped to a specific instance of a vehicle so that the vehicle doesn't sound different
+	// each time but a similar vehicle could sound different") Her engine voice's own character for life
+	// (Sim/TruckSound/EngineVoice's Seed, Fix/DIEngineAudio): the host's hash of her name, which is what a saved game
+	// keeps her by (Vehicle/DITruckSaves), replicated so every machine hears the same truck. 0 until the host sets it.
+	UPROPERTY(VisibleAnywhere, Replicated, Category = "Truck")
+	int32 VoiceSeed = 0;
 	// Her variant's entry (its switches: mech, audio), or null.
 	const DeadIronV3::Variant* Pilot() const;
 	// Every pilot variant in Data/V3/pilot.json (read once).
@@ -324,6 +330,8 @@ public:
 	const TArray<FDIDrawnWheel>& Wheels() const { return Drawn; }
 	// Whether a mesh of hers is one of her wheels (the flung mud's shape of her leaves them out).
 	bool IsWheelMesh(const UPrimitiveComponent* C) const;
+	/** Wheel I's own mesh (turning and steering with it), as Wheels()[I]; nullptr if none. (The mud packed in its tread rides on it.) */
+	UStaticMeshComponent* WheelMesh(int32 I) const { return WheelMeshes.IsValidIndex(I) ? WheelMeshes[I].Get() : nullptr; }
 
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }
@@ -348,6 +356,12 @@ public:
 	bool HostDriverToPassenger();
 	// The passenger's door: her driver's door's place on her other side (both sides).
 	bool NearPassengerDoor(const FVector& At) const;
+	FVector PassengerDoorPoint() const;
+	// Her back doors (cabs.json rearDoorZ: the Wayfarer's): the back seat (passenger seat I >= 1) whose door At
+	// stands by, the nearest (-1: none, or a kind with no back doors); OutDist its distance (cm, level).
+	int32 NearRearDoor(const FVector& At, double& OutDist) const;
+	// Where back seat I's door is stood at (her design frame, on the ground; every machine).
+	DeadIronSim::V3 RearDoorDesign(int32 I) const;
 
 	// In water, every machine, as drawn this frame (Docs/VehicleSim.md "Water"; per wheel: Wheels()[i].WaterDepth).
 	// WaterLine: how high the water stands up her body, m up her design frame (above her own ground line),
@@ -578,7 +592,10 @@ private:
 	// boxes welded in place of its mesh's one hull, which filled her bed (Docs/TruckPhysics.md "Collision from real
 	// pieces"). Made once a part (SetupBody); the part's boxes are its attached UBoxComponents tagged PieceTag.
 	void BuildPieces(UStaticMeshComponent* C, FName PartId);
+public:
+	// (Also the mud's: its streaks fanned from her wheels are laid on the piece there, Mud/DIMudStuck.cpp.)
 	void PieceBoxes(const UStaticMeshComponent* C, TArray<UBoxComponent*>& Out) const;
+private:
 	static const FName PieceTag;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;

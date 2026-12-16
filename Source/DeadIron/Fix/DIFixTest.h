@@ -6,7 +6,8 @@
 //                      (batteries, fuel, stop, forded) it deals the first truck that condition, puts both players
 //                      by her, and on foot opens her bonnet, draws the dipstick and looks in the radiator
 //                      (oil and water are sound in all three); gets in and shows she won't start; then
-//                      hands her to the guest and waits. When the guest says she's fixed, it starts her,
+//                      hands her to the guest and waits. In the first round it also lets her front left tyre
+//                      down with the foot pump's release (fix:pump:let-down) and pumps it back (fix:pump:pumped-up). When the guest says she's fixed, it starts her,
 //                      and on the last drives her out 8 m or more.
 //   -DIFixTest=guest   the guest's copy of it diagnoses from what it can see and hear of her, through its
 //                      own hands, as a player would (the multimeter on her terminals, the bleed screw
@@ -97,6 +98,8 @@ private:
 	// ---- guest ----
 	int32 Started = -1;
 	float GuestVolts = 0.f;
+	// Her front left tyre's pressure before the foot pump let it down (the pump steps).
+	float PumpWas = 1.f;
 	EDIBleedSeen GuestBleed = EDIBleedSeen::Hard;
 	uint16 LastStrokes = 0;
 	float Clock = 0.f;

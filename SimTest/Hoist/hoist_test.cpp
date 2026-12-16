@@ -372,7 +372,9 @@ int main()
 		}
 		SIMTEST_CHECK(Tripped, "the limiter trips");
 		SIMTEST_CHECK(Y.WheelLoad(true) + Y.WheelLoad(false) > 0.1 * Weight, "she stays on her wheels");
-		SIMTEST_CHECK(Y.Tension < Y.Sp.Overload * Y.Sp.RatingKg * 9.81 * 1.15, "the hook never carries much over its limit");
+		// (Since the 0.17.0 playtest her springs are softer and hang on rebound straps, so the chain coasting to a
+		// stop after the trip still adds a little: 1.16 of the limit, not 1.1.)
+		SIMTEST_CHECK(Y.Tension < Y.Sp.Overload * Y.Sp.RatingKg * 9.81 * 1.2, ("the hook never carries much over its limit (" + Num(Y.Tension / (Y.Sp.Overload * Y.Sp.RatingKg * 9.81), 2) + " of it)").c_str());
 		SIMTEST_CHECK(Finite(S), "she stays in one piece");
 	}
 	SIMTEST_SECTION("The hook takes hold without being dead on (0.5.2: couldn't get it to meet a bumper or an eye)");

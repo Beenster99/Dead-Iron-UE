@@ -93,4 +93,7 @@ private:
 	void Framed();              // centres what's made on the pivot and sizes the view to it
 	UStaticMeshComponent* Add(UStaticMesh* Mesh, const FTransform& At, bool bGhost);
 	void BuildPart(const DeadIronShop::Item& I, const FString& Place, bool bOnHer);
+	// The engine crane's plate (a machine stood by the shed, with no kit model): its parts as a crane
+	// stood for a moment out of sight lays them, folded at rest.
+	void BuildCrane();
 };

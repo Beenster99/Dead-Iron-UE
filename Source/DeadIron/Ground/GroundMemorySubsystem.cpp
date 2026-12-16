@@ -106,6 +106,22 @@ void UGroundMemorySubsystem::SetSurvey(TSharedPtr<DeadIronSim::IGroundSurvey> In
 	DigMap.bWiped = true; // the drawing reads its window again
 }
 
+void UGroundMemorySubsystem::SetWorn(TSharedPtr<const DeadIronSim::IWornGround> InWorn)
+{
+	// (The map keeps a plain pointer: held here for as long as the map reads it.)
+	DigMap.SetWorn(InWorn.Get());
+	WornPtr = MoveTemp(InWorn);
+}
+
+void UGroundMemorySubsystem::WearWornGround()
+{
+	if (!DigMap.Worn()) return;
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	if (!Wx) return;
+	const int32 Level = DeadIronSim::FDigMap::WornLevelOf(Wx->GetState().Open, DigMap.WornWet());
+	if (Level != DigMap.WornWet()) DigMap.SetWornWet(Level);
+}
+
 void UGroundMemorySubsystem::AddGroundMaterial(UMaterialInstanceDynamic* Material)
 {
 	if (!Material) return;
@@ -199,6 +215,7 @@ void UGroundMemorySubsystem::Tick(float DeltaTime)
 {
 	if (!IsHost()) return;
 	SettleWorkedGround();
+	WearWornGround();
 	// Deep mud slumps toward its angle of rest, wetter lower (Docs/Ground.md "Deep mud"): eight tiles each
 	// tenth of a second (~0.1 ms), the ground's softness (weather in) from the trucks' own ground.
 	SlumpClock += DeltaTime;

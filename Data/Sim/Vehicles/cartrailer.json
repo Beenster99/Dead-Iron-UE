@@ -62,11 +62,15 @@
   "lift": 0,
   "front": {
    "stiffness": 90000,
-   "damping": 3000
+   "damping": 3000,
+    "second": 0,
+    "secondFrom": 0
   },
   "rear": {
    "stiffness": 90000,
-   "damping": 3000
+   "damping": 3000,
+    "second": 0,
+    "secondFrom": 0
   },
   "bumpStiffness": 150000,
   "bumpDamping": 4000
@@ -403,6 +407,7 @@
   ]
  },
  "tyre": {
+  "roadPsi": 45,
   "mu": 0.8,
   "slipPeak": 0.12,
   "anglePeak": 0.14,

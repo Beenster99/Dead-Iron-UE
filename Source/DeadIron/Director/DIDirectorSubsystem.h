@@ -6,13 +6,11 @@
 // map's panel (Chart/SDIChart).
 // Host: finds the pool of places (Sim/Director/Sites.h), begins the director from the game's seed (or the
 // save's), and every couple of seconds:
-//   - deals what's due (board cards, CB call-ins, chance encounters out ahead of the team);
+//   - deals what's due (board cards, CB call-ins, and now and then Despatch's call to a cab out on the estate);
 //   - stands each deal's truck where it was dealt (UDITruckSubsystem::Spawn; her condition dealt on
 //     her alone by UDIFixSubsystem::HostFitOutAs, a recovery job through UDIRecoverySubsystem::MakeJob), tags her
 //     for the contract's goals (UDIContractSubsystem::HostTagTruck "dir-<n>") and posts the offer
-//     (HostPost; Offer.Seed "dir:<n>"). A CB deal's call-in is heard on the radio (ADIRadioState);
-//   - posts a chance deal once someone comes upon it, and gives it to the team when someone stops by her
-//     on foot ("you stopped to help");
+//     (HostPost; Offer.Seed "dir:<n>"). A CB deal's call-in, or a cab's, is heard on the radio (ADIRadioState);
 //   - when a contract ends (done, expired, lost, withdrawn), tells the director and takes her truck away
 //     once nobody is near (as if her owner drove her off);
 //   - answers the CB's hands: a call back (another clue, a narrower wedge, a little less pay: HostAmend),
@@ -29,6 +27,7 @@
 #include "Radio/CallIn.h"
 #include "Radio/Despatcher.h"
 #include "Radio/DIRadioState.h"   // (FDIRadioCall: held by value in SavedCalls)
+#include "Radio/DIDespatcher.h"   // (the host's line to Despatch, held by TUniquePtr)
 #include "Chart/PaperMap.h"
 #include "Chart/Grid.h"
 #include "Sim/Vehicle/VecMath.h"
@@ -87,7 +86,7 @@ public:
 	// Whether the shed's set and (given) a truck's cab set are up, with their models; Why if not.
 	bool HasSets(const class ADITruck* T, FString& Why) const;
 	bool AtSet(const APawn* Pawn) const;
-	// Whether the trucks have their sets (the "CB set for each truck" upgrade, or no upgrades here).
+	// Whether the trucks have their sets (every truck has, since 2026-12-15).
 	bool HasCabSets() const;
 	// Whether a pawn is in a cab out on the estate, away from the yard (a bearing can be taken there).
 	bool InCabAway(const APawn* Pawn) const;
@@ -107,6 +106,11 @@ public:
 	// answers; Caller: who rang ("Donald from the forestry"), for their voice.
 	bool HostDespatch(APawn* By, const FString& Question, bool bCaller, FString& System, FString& Turn, FString& SheetText, FString& Scripted, FString& Caller, float& Weak);
 	const DeadIronRadio::Despatcher& GetDespatcher() const { return Despatch; }
+	// The host: the team's one line to Despatch (Radio/DIDespatcher: keys, voices, the AI), null elsewhere.
+	FDIDespatcher* HostLine() const { return Line.Get(); }
+	// How weak a player's signal is at their set: 0 the shed's (or a cab by the yard), 1 a cab at the far end
+	// of the estate (more static through their CB filter).
+	float WeakAt(const APawn* Pawn) const;
 
 	// ---- host: for the hands-off check ----
 	// Deals one of a type from a source now (Type "" any), stands and posts it. Returns the deal's number (0: none fits).
@@ -158,12 +162,14 @@ private:
 	void PlaceShedSet(const DeadIronSim::Json& RadioJson);
 	void ReadCabSets();
 	void HangCabSets();
-	// Every machine: the cabs' sets shown only once the team has bought them.
+	// Every machine: the cabs' sets shown (every truck has one, since 2026-12-15).
 	void ShowCabSets();
 	// Host: the shed's radio and board upgrades onto the dealing and the call-ins (when they change).
 	void ApplyUpgrades();
 	int32 UpgradesSeen = -2;
 	TWeakObjectPtr<ADIRadioState> State;
+	TUniquePtr<FDIDespatcher> Line;
+	FDelegateHandle LineHeard;
 
 	// Host: each live deal's truck and what the CB has said of it.
 	struct FLive
@@ -205,7 +211,8 @@ private:
 	// From her place to the nearest point of its way (sim, a unit vector): a barn's open front faces it.
 	void WayOut(const DeadIronDirector::Site& S, double& OutX, double& OutZ) const;
 	FDIRadioCall ToRep(const DeadIronDirector::Deal& D, const DeadIronRadio::Call& C, int32 Contract) const;
-	APawn* NearestOnFoot(const FVector& At, float Within) const;
+	// Where those in a truck's cab away from the yard are (a cab's call-in is dealt for one of them).
+	void CabsAway(std::vector<DeadIronDirector::Point>& Out) const;
 	void Players(std::vector<DeadIronDirector::Point>& Out) const;
 	void SaveTo(TArray<uint8>& Out) const;
 	void LoadFrom(const TArray<uint8>& In);

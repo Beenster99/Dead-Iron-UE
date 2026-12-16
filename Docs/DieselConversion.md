@@ -55,7 +55,12 @@ and done up).
 
 ## The contract
 
-Data/Contracts/types.json `dieselConversion` (tier 3, £800: the engine and pump cost about £450) and
+Data/Contracts/types.json `dieselConversion` (tier 3): since 9 Dec 2026 it pays £500 labour plus the diesel kit
+at book price (`partsAtBook`: engine, injection pump, four glow plugs, lift pump and filter, £1,112 new at Fair,
+times the Economy level's prices, paid in full however late; `DeadIronContracts::PartsDue`). After the 1980
+reprice the old flat £800 lost £312 with new parts. Fitting new parts now breaks even on them and keeps the
+labour; reconditioned ones (about £500 for the kit, in stock about half the time) earn the difference too. The
+card and the noticeboard note show both ("£500 + parts £1,112"); the ledger has the parts as their own line. And
 Data/Director/director.json: dealt on the board, a petrol Scout left by a track, goals
 `custom:dieselConverted` and `home`. The director maps a rule goal "custom:<key>" to Goal.Kind "custom" with
 Arg <key>; `UDIVehicleUpgradeSubsystem` answers "dieselConverted" (`HostConverted`): a diesel in her bay in

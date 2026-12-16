@@ -14,6 +14,7 @@
 #include "GameFramework/Actor.h"
 #include "NiagaraDataInterfaceExport.h"
 #include "Mud/DIMudStuck.h"
+#include "Mud/DIMudClumps.h"
 #include "DIFlungMud.generated.h"
 
 class UNiagaraComponent;
@@ -74,6 +75,9 @@ public:
 	/** The mud stuck on walls, posts and buildings (decals on this actor). */
 	FDIMudStuck& Stuck() { return StuckMud; }
 	const FDIMudStuck& Stuck() const { return StuckMud; }
+	/** The mud that gathers as lumps: in her arches and packed in her treads (instanced on the trucks). */
+	FDIMudClumps& Clumps() { return ClumpMud; }
+	const FDIMudClumps& Clumps() const { return ClumpMud; }
 
 private:
 	UPROPERTY(Transient)
@@ -83,4 +87,5 @@ private:
 	int32 RayGroup = -1;          // its ray tracing collision group: its own bits, which its rays pass
 	TArray<FMudJetHit> JetHits;
 	FDIMudStuck StuckMud;
+	FDIMudClumps ClumpMud;
 };

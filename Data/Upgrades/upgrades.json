@@ -521,19 +521,6 @@
    "unlocks": "testPanel"
   },
   {
-   "id": "truck_cb",
-   "name": "CB set for each truck",
-   "group": "Fleet",
-   "price": 300,
-   "gives": "A CB set under every truck's dash: hear call-ins, call back and order by radio from the cab, and take bearings out on the estate. Without it, only the shed's set works.",
-   "stage": "c1",
-   "needs": [
-    "base_cb"
-   ],
-   "built": true,
-   "unlocks": "cabCB"
-  },
-  {
    "id": "lean_to",
    "name": "Lean-to for a second truck",
    "group": "Fleet",

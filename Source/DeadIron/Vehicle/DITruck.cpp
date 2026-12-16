@@ -197,6 +197,7 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 	// (Always told, even when it's the default kind: the client builds her on it, OnRep_Kind.)
 	DOREPLIFETIME_CONDITION_NOTIFY(ADITruck, Kind, COND_InitialOnly, REPNOTIFY_Always);
 	DOREPLIFETIME(ADITruck, Variant);
+	DOREPLIFETIME(ADITruck, VoiceSeed);
 	DOREPLIFETIME(ADITruck, Snap);
 	DOREPLIFETIME(ADITruck, Riders);
 }
@@ -216,6 +217,11 @@ void ADITruck::BeginPlay()
 	const V3 At = DITruckFrame::FromUnreal(GetActorLocation());
 	const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(At.y);
 	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Ground));
+	// (15 Dec 2026) A kind its variant replaced ("only": the Surveyor is the Surveyor III) carries it however
+	// it came: ordered, found, a wreck, a career fleet's or an old save's.
+	if (Variant.IsNone())
+		if (const DeadIronV3::Variant* Only = DeadIronV3::OnlyFor(Variants(), TCHAR_TO_UTF8(*Kind.ToString())))
+			Variant = FName(UTF8_TO_TCHAR(Only->Id.c_str()));
 	if (!Variant.IsNone()) State->Variant = TCHAR_TO_UTF8(*Variant.ToString());
 	if (const DeadIronV3::Variant* V = Pilot()) State->AirKit = V->bMech;   // (V3 M7b: plumbed for air)
 	// (No ground found under her placing: stand her where she was put, to fall onto whatever is there.)
@@ -780,7 +786,13 @@ bool ADITruck::BuildModel()
 			bool bOpen = false;
 			P->TryGetStringField(TEXT("group"), Group);
 			P->TryGetBoolField(TEXT("open"), bOpen);
-			if (Group == TEXT("fixtures")) C->ComponentTags.Add(FName(TEXT("DIMudCab")));
+			// (Her cab's fixtures take no decals: her mud streaks on her outside (Mud/DIMudStuck) project a cm or
+			// two through her skin, and showed on her dash and floor. 0.17.0.)
+			if (Group == TEXT("fixtures"))
+			{
+				C->ComponentTags.Add(FName(TEXT("DIMudCab")));
+				C->bReceivesDecals = false;
+			}
 			else if (bOpen) C->ComponentTags.Add(FName(TEXT("DIMudBay")));
 		}
 		Parts.Add(FName(*Id), C);
@@ -1258,7 +1270,7 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 	Drawn.SetNum(NW);
 	const double Radius = SimPtr->Spec().Wheel.Radius;
 	const double HalfWidth = SimPtr->Spec().Wheel.Width * 0.5;
-	const float MaxLen = float(SimPtr->Spec().Suspension.MaxLength);
+	const float MaxLen = float(SimPtr->Spec().Suspension.HangLength());
 	const FVector Down = -Rot.GetUpVector();
 	for (int32 i = 0; i < NW; i++)
 	{
@@ -1309,7 +1321,7 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		{
 			// The rubber's shader reads these (custom primitive data 0-9, Tools/ue_build_vehicle_materials.py).
 			const double Defl = TyreFlat + TyreSag;
-			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0);
+			const double Bulge = DeadIronLook::BulgeOf(Defl, HalfWidth * 2.0, DeadIronLook::SectionOf(Radius, HalfWidth * 2.0));
 			const FVector Axle = Rot.RotateVector(DITruckFrame::DirToUnreal(V3(1, 0, 0).Rotated(Turn))).GetSafeNormal();
 			UStaticMeshComponent* Wm = WheelMeshes[i];
 			Wm->SetCustomPrimitiveDataVector4(0, FVector4(Down.X, Down.Y, Down.Z, Radius * 100.0));
@@ -1846,9 +1858,44 @@ FVector ADITruck::RiderEyeWorld(int32 I) const
 bool ADITruck::NearPassengerDoor(const FVector& At) const
 {
 	if (!SimPtr || IsTrailer() || RiderSeats() == 0) return false;
-	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
-	const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(-Door.x, 0.0, Door.z)));
+	const FVector DoorAt = PassengerDoorPoint();
 	return FVector::Dist2D(DoorAt, At) < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0;
+}
+
+FVector ADITruck::PassengerDoorPoint() const
+{
+	if (!SimPtr) return GetActorLocation();
+	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
+	return GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(-Door.x, 0.0, Door.z)));
+}
+
+V3 ADITruck::RearDoorDesign(int32 I) const
+{
+	const DeadIronSim::CabSeat* S = Seat();
+	if (!SimPtr || !S || I < 1 || I >= int32(S->Riders.size()) || S->RearDoorZ == 0.0) return DoorDesign();
+	// Her driver's door's distance out, on the seat's side, level with the middle of her back doors.
+	const V3 D = DoorDesign();
+	return V3(S->Riders[size_t(I)].x < 0.0 ? D.x : -D.x, D.y, S->RearDoorZ);
+}
+
+int32 ADITruck::NearRearDoor(const FVector& At, double& OutDist) const
+{
+	OutDist = TNumericLimits<double>::Max();
+	const DeadIronSim::CabSeat* S = IsTrailer() ? nullptr : Seat();
+	if (!SimPtr || !S || S->RearDoorZ == 0.0) return -1;
+	int32 Best = -1;
+	for (int32 I = 1; I < int32(S->Riders.size()); ++I)
+	{
+		const V3 Door = RearDoorDesign(I) - SimPtr->Kit().Com;
+		const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Door.x, 0.0, Door.z)));
+		const double D = FVector::Dist2D(DoorAt, At);
+		if (D < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0 && D < OutDist)
+		{
+			OutDist = D;
+			Best = I;
+		}
+	}
+	return Best;
 }
 
 bool ADITruck::HostRide(APawn* Walker, int32 I)
@@ -1881,11 +1928,14 @@ void ADITruck::HostUnride(APawn* Walker, bool bOut)
 	FVector At = FVector::ZeroVector;
 	if (bOut)
 	{
-		// Out at the door on her side the seat is (a back seat's by its front one's), on the ground.
+		// Out at the door on her side the seat is (a back seat's by its front one's, or at its own back door
+		// on a kind that has them: the Wayfarer's), on the ground.
 		const DeadIronSim::CabSeat* S = Seat();
 		const bool bLeft = S && I < int32(S->Riders.size()) && S->Riders[size_t(I)].x < 0.0;
 		V3 Door = State && SimPtr ? SimPtr->DesignToWorld(*State, DoorDesign()) : DITruckFrame::FromUnreal(GetActorLocation());
-		if (!bLeft && State && SimPtr)
+		if (S && I >= 1 && S->RearDoorZ != 0.0 && State && SimPtr)
+			Door = SimPtr->DesignToWorld(*State, RearDoorDesign(I));
+		else if (!bLeft && State && SimPtr)
 		{
 			const V3 D = DoorDesign();
 			Door = SimPtr->DesignToWorld(*State, V3(-D.x, D.y, D.z));

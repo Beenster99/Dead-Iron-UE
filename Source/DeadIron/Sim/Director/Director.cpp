@@ -72,9 +72,6 @@ bool Director::Read(const DeadIronSim::Json& J, std::string* Error)
 				Tune.ChanceNear[0] = P->At(0);
 				Tune.ChanceNear[1] = P->At(1);
 			}
-		Tune.ComeUpon = D->Num("comeUpon", Tune.ComeUpon);
-		Tune.ChanceGone = D->Num("chanceGone", Tune.ChanceGone);
-		Tune.ChanceLife = D->Num("chanceLife", Tune.ChanceLife);
 		if (const DeadIronSim::Json* P = D->Get("tierFar"))
 			for (size_t I = 0; I < 5 && I < P->Size(); ++I) Tune.TierFar[I] = P->At(I);
 		Tune.Recent = int(D->Num("recent", Tune.Recent));
@@ -269,7 +266,7 @@ void Director::SetExtras(const DealExtras& E)
 bool Director::Fits(const Site& S, const TypeRule& R, Source From, const std::vector<Point>& Players) const
 {
 	if (std::find(R.Spots.begin(), R.Spots.end(), S.Kind) == R.Spots.end()) return false;
-	// (A tier's reach is from the yard; a chance encounter is wherever the team is.)
+	// (A tier's reach is from the yard; a cab's call-in is wherever the cab is.)
 	if (From != Source::Chance && S.FromYard > Tune.TierFar[std::clamp(R.Tier, 1, 5) - 1] * (From == Source::CB ? Tune.CBFar : 1.0)) return false;
 	if (std::find(RecentSites.begin(), RecentSites.end(), S.Id) != RecentSites.end()) return false;
 	for (const Deal& D : Deals)
@@ -284,16 +281,17 @@ bool Director::Fits(const Site& S, const TypeRule& R, Source From, const std::ve
 	return Nearest >= Tune.PlayerClear;
 }
 
-bool Director::PickSite(const TypeRule& R, Source From, const std::vector<Point>& Players, Stream& Luck, int& Out) const
+bool Director::PickSite(const TypeRule& R, Source From, const std::vector<Point>& Players, Stream& Luck, int& Out, Point* ForCab) const
 {
-	// For a chance deal, near one player (picked by the luck); for the rest, anywhere that fits.
+	// For a cab's call-in, near one cab (picked by the luck); for the rest, anywhere that fits.
 	std::vector<Point> For = Players;
 	if (From == Source::Chance && !Players.empty()) For = {Players[size_t(Luck.Pick(int(Players.size())))]};
+	if (ForCab && !For.empty()) *ForCab = For[0];
 	std::vector<int> Fit;
 	for (const Site& S : Sites)
 		if (Fits(S, R, From, For))
 		{
-			// (Chance: and not too near anyone else either.)
+			// (A cab's call-in: and not under any other cab's nose either.)
 			bool bClear = true;
 			if (From == Source::Chance)
 				for (const Point& P : Players)
@@ -330,7 +328,8 @@ bool Director::DealNow(Source From, double Now, const std::vector<Point>& Player
 		}
 		const TypeRule& T = *Can[I];
 		int Site = -1;
-		if (!PickSite(T, From, Players, R, Site))
+		Point Cab;
+		if (!PickSite(T, From, Players, R, Site, &Cab))
 		{
 			Can.erase(Can.begin() + long(I));
 			continue;
@@ -344,6 +343,13 @@ bool Director::DealNow(Source From, double Now, const std::vector<Point>& Player
 		D.Condition = T.Conditions.empty() ? std::string() : T.Conditions[size_t(R.Pick(int(T.Conditions.size())))];
 		D.Job = T.Job;
 		D.For = For;
+		// A cab's call-in: its wedges are from the cab it was called to.
+		if (From == Source::Chance)
+		{
+			D.bHeardAway = true;
+			D.FromX = Cab.X;
+			D.FromZ = Cab.Z;
+		}
 		// (L1) One of its harder forms, which asks for kit: its own kinds and conditions where it has them.
 		D.Variant = ForceVariant == "-" ? std::string() : !ForceVariant.empty() ? (T.FindVariant(ForceVariant) ? ForceVariant : std::string()) : PickVariant(T, TierOpen, Luck);
 		if (const Variant* V = T.FindVariant(D.Variant))
@@ -408,7 +414,7 @@ void Director::SetLeads(const std::vector<std::string>& Kinds, double Chance, do
 	LeadWeight = std::max(1.0, Weight);
 }
 
-std::vector<Deal> Director::Step(double Now, const std::vector<Point>& Players, int TierOpen)
+std::vector<Deal> Director::Step(double Now, const std::vector<Point>& Players, int TierOpen, const std::vector<Point>* Cabs)
 {
 	std::vector<Deal> Out;
 	if (Sites.empty() || Types.empty()) return Out;
@@ -423,12 +429,14 @@ std::vector<Deal> Director::Step(double Now, const std::vector<Point>& Players, 
 	for (int I = 0; I < int(Source::Count); ++I)
 	{
 		const Source S = Source(I);
-		if (S == Source::Chance && Players.empty()) continue;
+		// (A cab's call-in only for someone driving out on the estate.)
+		const std::vector<Point>& For = S == Source::Chance && Cabs ? *Cabs : Players;
+		if (S == Source::Chance && For.empty()) continue;
 		// The board fills at once at the start (its first cards are up when the team arrives).
 		while (Live(S) < Tune.Open[I] && Now >= Next[I])
 		{
 			Deal D;
-			const bool bOk = DealNow(S, Now, Players, TierOpen, std::string(), D);
+			const bool bOk = DealNow(S, Now, For, TierOpen, std::string(), D);
 			Stream R(Mix(GameSeed, uint32_t(Dealt) * 31u + uint32_t(I)));
 			const double Gap = Tune.Every[I] * (0.6 + 0.8 * R.Next());
 			if (!bOk)
@@ -440,37 +448,6 @@ std::vector<Deal> Director::Step(double Now, const std::vector<Point>& Players, 
 			Out.push_back(D);
 			if (!(S == Source::Board && Live(S) < Tune.Open[I] && Dealt <= Tune.Open[I])) Next[I] = Now + Gap;
 		}
-	}
-	return Out;
-}
-
-std::vector<int> Director::ComeUpon(const std::vector<Point>& Players) const
-{
-	std::vector<int> Out;
-	for (const Deal& D : Deals)
-	{
-		if (D.bEnded || D.From != Source::Chance || D.Contract != 0) continue;
-		const Site* S = SiteOf(D);
-		for (const Point& P : Players)
-			if (S && DistanceTo(P.X, P.Z, S->X, S->Z) <= Tune.ComeUpon)
-			{
-				Out.push_back(D.N);
-				break;
-			}
-	}
-	return Out;
-}
-
-std::vector<int> Director::Stale(double Now, const std::vector<Point>& Players) const
-{
-	std::vector<int> Out;
-	for (const Deal& D : Deals)
-	{
-		if (D.bEnded || D.From != Source::Chance || D.Contract != 0 || Now - D.Dealt < Tune.ChanceLife) continue;
-		const Site* S = SiteOf(D);
-		double Nearest = 1e18;
-		for (const Point& P : Players) Nearest = std::min(Nearest, S ? DistanceTo(P.X, P.Z, S->X, S->Z) : 1e18);
-		if (Nearest >= Tune.ChanceGone) Out.push_back(D.N);
 	}
 	return Out;
 }

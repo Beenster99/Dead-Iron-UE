@@ -32,7 +32,7 @@ She takes up to **60 tonnes**, but not a tracked machine.
 
 ## Her kits
 
-From the Vehicle upgrades chapter of the parts book ([[vehicle-upgrades]]), for the Sixty:
+From the parts book (each vehicle's chapter ends with the upgrades that fit it) ([[vehicle-upgrades]]), for the Sixty:
 
 | Kit | Price | What it does |
 |---|---|---|

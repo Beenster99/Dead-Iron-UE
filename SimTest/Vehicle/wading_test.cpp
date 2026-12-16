@@ -282,12 +282,12 @@ int main(int argc, char** argv)
 		Make(R, "ranger", World, &Tuning);
 		FlatWater W;
 		W.Ground = &Ground;
-		W.Surface = 1.25; // over her starter (0.89 m) and her filler (1.1 m), under her intake (1.62 m)
+		W.Surface = 1.3; // over her starter (0.89 m) and her filler (1.1 m), under her intake (1.62 m); her softer springs (0.17.0) let the water float her a little higher
 		TruckState t = R.Sim->NewTruck("t", 90, 100, 0, Ground);
 		const double ChargeBefore = t.Systems.Charge;
 		for (int i = 0; i < 60 * 30; i++) Tick(R, t, Ground, &W);
 		const double Damp = t.FaultIn("starter", "damp"), Fuel = t.FaultIn("fuelFilter", "water");
-		std::printf("  ranger standing 30 s in 1.25 m: starter damp %.2f, water in fuel %.3f, charge %.3f -> %.3f\n", Damp, Fuel, ChargeBefore, t.Systems.Charge);
+		std::printf("  ranger standing 30 s in 1.3 m: starter damp %.2f, water in fuel %.3f, charge %.3f -> %.3f\n", Damp, Fuel, ChargeBefore, t.Systems.Charge);
 		SIMTEST_CHECK(Damp > 0.9, "her starter is damp (\"starter\", \"damp\")");
 		SIMTEST_CHECK(Fuel > 0.05, "water has got into her fuel (\"fuelFilter\", \"water\")");
 		SIMTEST_CHECK(t.Systems.Charge < ChargeBefore, "and her batteries leak down");

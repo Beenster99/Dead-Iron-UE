@@ -114,6 +114,8 @@ public:
 	FString HostBleedBrakes(float Seconds);
 	FString HostDryStarter(float Seconds);
 	FString HostInflate(int32 Wheel, float Seconds);
+	// The foot pump's release held on a tyre's valve (Sim/Fix/Service Deflate).
+	FString HostDeflate(int32 Wheel, float Seconds);
 	// Deals her a condition afresh (DI.Fault, the tests): she is made as found. Says what was dealt.
 	FString HostDeal(const FString& InCondition);
 	// What is wrong with her, by Dead Iron's fault ids (the tests and DI.Faults only).

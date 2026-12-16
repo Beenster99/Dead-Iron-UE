@@ -65,6 +65,7 @@ Tuning OnLevel(Tuning T, const EconomyLevel& L)
 {
 	T.StartPurse = L.StartMoney;
 	T.PayShare = L.Pay;
+	T.PartsShare = L.Prices;
 	T.LateFloor = L.LateFloor;
 	T.Rent = L.Rent;
 	T.RentSeconds = L.RentHours * 3600.0;

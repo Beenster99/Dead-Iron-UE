@@ -25,7 +25,7 @@ struct FWords
 const std::map<std::string, FWords>& Table()
 {
 	static const std::map<std::string, FWords> T = {
-		{"air.on", {EHow::Flag, "an air supply on her (for air horns and the tyre pressure kit)", "", "", 1}},
+		{"air.on", {EHow::Flag, "an air supply on her (for air horns)", "", "", 1}},
 		{"blade.on", {EHow::Flag, "a dozer blade, let down from her cab", "", "", 1}},
 		{"blade.ahead", {EHow::Hide, "", "", "", 1}},
 		{"blade.drop", {EHow::Hide, "", "", "", 1}},
@@ -79,9 +79,11 @@ const std::map<std::string, FWords>& Table()
 		{"spade.hold", {EHow::Hide, "", "", "", 1}},
 		{"steering.rear", {EHow::Flag, "a steering dolly: her rear wheels steer", "", "", 1}},
 		{"suspension.front.damping", {EHow::Pct, "front dampers", "firmer", "softer", 1}},
+		{"suspension.front.second", {EHow::Hide, "", "", "", 1}},
 		{"suspension.front.stiffness", {EHow::Pct, "front springs", "stiffer", "softer", 1}},
 		{"suspension.lift", {EHow::Add, "ride height", "cm", "", 100}},
 		{"suspension.rear.damping", {EHow::Pct, "rear dampers", "firmer", "softer", 1}},
+		{"suspension.rear.second", {EHow::Hide, "", "", "", 1}},
 		{"suspension.rear.stiffness", {EHow::Pct, "rear springs", "stiffer", "softer", 1}},
 		{"track.sideMu", {EHow::Pct, "her tracks' sideways grip", "more", "less", 1}},
 		{"track.spread", {EHow::Pct, "her weight spread on soft ground", "wider", "narrower", 1}},
