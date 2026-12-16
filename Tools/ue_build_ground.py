@@ -351,10 +351,11 @@ if (wfade > 0.002)
                 nf = nf * nf * (3.0 - 2.0 * nf);
                 float n2 = lerp(lerp(frac(sin(dot(ni, float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 0), float2(269.5, 183.3))) * 43758.55), nf.x),
                                 lerp(frac(sin(dot(ni + float2(0, 1), float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 1), float2(269.5, 183.3))) * 43758.55), nf.x), nf.y);
-                float soft = 0.25 + 1.65 * saturate(0.7 * n1 + 0.45 * n2 - 0.08);
-                float sunk = 0.8 + 0.5 * saturate(-c.r / 0.12);
+                float soft = 0.25 + 2.35 * saturate(0.7 * n1 + 0.45 * n2 - 0.08);
+                // (Deep in a soft stretch's trough the lugs sink in further: 0.19.0, "do some at 10cm or more".)
+                float sunk = 0.8 + 1.0 * saturate(-c.r / 0.15);
                 float base = deep < 0.5 ? 0.8 : (deep < 1.5 ? 1.4 : (deep < 2.5 ? 3.0 : 4.5));
-                float dmax = min(9.0, base * soft * sunk) * (0.8 + 0.4 * crumb);
+                float dmax = min(14.0, base * soft * sunk) * (0.8 + 0.4 * crumb);
                 // The lugs press down; the mud between them squeezes up a little (crumbly ridges, not a flat floor);
                 // far off, only the average pressing (the displacement can't hold the lugs).
                 dcm = lerp(dmax * (g - 0.12 * (1.0 - g) * press), dmax * 0.33 * press, far);

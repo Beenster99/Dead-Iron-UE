@@ -110,6 +110,13 @@ int main()
 			Sections, Med * 100, 100.0 * ThreePlus / std::max(1, Sections), 100.0 * Crowned / std::max(1, Tracks), MedFlat * 100, MedSteep * 100, Steep.size());
 		SIMTEST_CHECK(Sections > 1000, "plenty of the ways' length checked");
 		SIMTEST_CHECK(Med > 0.05 && Med < 0.16, "worn troughs 5 to 16 cm deep");
+		{
+			// Varied: firm stretches shallow, soft ones sunk 10 cm or more (0.19.0: "do some at 10cm or more depth").
+			int Ten = 0, Shallow = 0;
+			for (const double D : Deepest) Ten += D >= 0.10, Shallow += D < 0.06;
+			std::printf("  %.0f%% of sections 10 cm or deeper, %.0f%% under 6 cm\n", 100.0 * Ten / std::max<size_t>(1, Deepest.size()), 100.0 * Shallow / std::max<size_t>(1, Deepest.size()));
+			SIMTEST_CHECK(Ten * 8 > int(Deepest.size()) && Shallow * 8 > int(Deepest.size()), "the depth varies: some stretches 10 cm or more, some shallow");
+		}
 		SIMTEST_CHECK(ThreePlus * 2 > Sections, "not just two tracks: most sections have three or more grooves");
 		SIMTEST_CHECK(Crowned * 2 > Tracks, "a crown stands between the wheel lines on most of the tracks");
 		SIMTEST_CHECK(Steep.size() > 20 && MedSteep > 1.2 * MedFlat, "scoured deeper into gulleys on the slopes");
