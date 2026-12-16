@@ -339,8 +339,13 @@ void UDIAvatarComponent::Gather(float Dt)
 		Q.AddIgnoredActor(GetOwner());
 		FHitResult Hit;
 		const FVector Mid = Cap->GetComponentLocation();
-		if (GetWorld()->LineTraceSingleByChannel(Hit, Mid, CapFeet - FVector(0, 0, 70), Cap->GetCollisionObjectType(), Q, R) && !Hit.bStartPenetrating
-			&& FMath::Abs(Hit.ImpactPoint.Z - CapFeet.Z) > 3.0)
+		// (The floor under his whole foot, as his capsule finds it: a ball a little narrower than it swept down
+		// from his middle. A line down his middle missed the slab he stood on at its edge and found the one beside
+		// it 5 cm lower, so the friend's body stood sunk 5 cm into the yard: coop:crouch, 0.18.0, body -5.0 cm.)
+		const float Radius = Cap->GetScaledCapsuleRadius() * 0.9f;
+		const double Down = Cap->GetScaledCapsuleHalfHeight() - Radius + 70.0;
+		if (GetWorld()->SweepSingleByChannel(Hit, Mid, Mid - FVector(0, 0, Down), FQuat::Identity, Cap->GetCollisionObjectType(), FCollisionShape::MakeSphere(Radius), Q, R) &&
+			!Hit.bStartPenetrating && FMath::Abs(Hit.ImpactPoint.Z - CapFeet.Z) > 3.0)
 		{
 			Feet.Z = Hit.ImpactPoint.Z;
 			FloorFix = Feet.Z - CapFeet.Z;
