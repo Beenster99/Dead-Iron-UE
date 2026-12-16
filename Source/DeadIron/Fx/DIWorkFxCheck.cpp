@@ -352,7 +352,8 @@ void ADIWorkFxCheck::Judge(const FCase& C)
 		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: dry rust median %.4f, lamp's glint %.4f; oiled median %.4f, glint %.4f (%.2f as bright, glint x%.2f)"), DryMean, DryPeak, WetMean, WetPeak, Dark, Gloss);
 		if (Dark > OilDarkWant) return Fail(Step, FString::Printf(TEXT("oiled rust is %.2f as bright as dry (at most %.2f wanted): it doesn't read as wet"), Dark, OilDarkWant));
 		if (Gloss < OilGlossWant) return Fail(Step, FString::Printf(TEXT("the lamp's glint on the oil is only x%.2f the dry rust's (x%.1f wanted): no sheen"), Gloss, OilGlossWant));
-		Pass(FString::Printf(TEXT("workfx:oilwet:look (oiled rust %.2f as bright as dry, glint x%.1f; workfx_oilwet_dry.png, _wet.png)"), Dark, Gloss));
+		// (Its frame cost is the oil jet's, judged in the oil case, plus the check's own lamp: not judged here.)
+		return Pass(FString::Printf(TEXT("workfx:oilwet (oiled rust %.2f as bright as dry, glint x%.1f; %.2f ms with the check's lamp; workfx_oilwet_dry.png, _wet.png)"), Dark, Gloss, Cost));
 	}
 	if (Ms > 1000.0 / MinFps) return Fail(Step, FString::Printf(TEXT("%.1f fps while it shows (%.1f without)"), 1000.0 / Ms, BaseMs > 0 ? 1000.0 / BaseMs : 0.0));
 	if (Cost > C.BudgetMs) return Fail(Step, FString::Printf(TEXT("costs %.2f ms a frame (budget %.1f)"), Cost, C.BudgetMs));

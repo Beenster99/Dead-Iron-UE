@@ -106,7 +106,9 @@ if (SpotOn > 0.5)
 		float3 wetC = deep * (1.0 - 0.68 * darkM) * (1.0 - 0.15 * rim) + float3(0.010, 0.005, 0.001) * glossM;
 		col = lerp(col, wetC, saturate(wetM * 1.2));
 		float film = 0.12 + (0.40 - 0.12) * (1.0 - glossM);
-		rough = rough < film ? rough : lerp(rough, film, wetM);
+		// (The gloss only where it is well wetted: a feathered edge of half-rough film caught the lamps as a
+		// bright ring, 16 Dec. The darkening feathers out; the shine stops short of the edge.)
+		rough = rough < film ? rough : lerp(rough, film, smoothstep(0.35, 0.85, wetM));
 		metal = metal * (1.0 - 0.6 * glossM);
 	}
 }
