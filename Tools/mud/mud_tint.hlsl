@@ -23,6 +23,8 @@ float3 c = lerp(thinC, thickC, saturate(thick * 1.3 + wet * 0.8));
 // orange-tan. Now near the rubber's own darkness, browner than it, and less orange.)
 c = c * lerp(1.0, lerp(0.5, 0.22, onWheel), wet);
 float grey = dot(c, float3(0.3, 0.59, 0.11));
-c = lerp(c, float3(grey, grey, grey), 0.3 * onWheel * wet);
+c = lerp(c, float3(grey, grey, grey), 0.5 * onWheel * wet);
 float rough = lerp(lerp(0.86, 0.96, thick), 0.4 + 0.15 * (1.0 - thick), wet);
+// (A tyre's fresh mud glistens: round 29 at 0.45 read as matte brown, not wet. Its lumps still break it up.)
+rough = lerp(rough, 0.2 + 0.1 * (1.0 - thick), onWheel * wet);
 return float4(c.x, c.y, c.z, rough);

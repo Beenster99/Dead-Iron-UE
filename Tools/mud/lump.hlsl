@@ -30,5 +30,5 @@ float dry = saturate(R * 0.2 + (n - 0.55) * 0.8);
 float3 col = lerp(wetCol, dryCol, dry);
 col = lerp(col, float3(0.16, 0.13, 0.08), step(0.96, grit) * 0.6); // (straw and grit)
 col = lerp(col, col * 0.6, step(grit, 0.05));                      // (stones)
-float rough = lerp(0.42, 0.92, dry); // (wet patches glint: wet mud, not stone)
+float rough = lerp(0.24, 0.9, dry); // (wet patches glint: wet mud, not stone)
 return float4(col, rough);
