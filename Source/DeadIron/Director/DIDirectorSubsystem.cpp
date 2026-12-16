@@ -632,8 +632,8 @@ DeadIronRadio::Call UDIDirectorSubsystem::FirstCall(const DeadIronDirector::Deal
 	// (A wreck's weather window, in the caller's words: Docs/Loop.md "Weather windows".)
 	if (const UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this))
 	{
-		const FString Line = Win->CallerLine(D, S);
-		if (!Line.IsEmpty()) C.Text += " " + Std(Line);
+		const FString CallerText = Win->CallerLine(D, S);
+		if (!CallerText.IsEmpty()) C.Text += " " + Std(CallerText);
 	}
 	return C;
 }
@@ -1030,8 +1030,8 @@ bool UDIDirectorSubsystem::HostDespatch(APawn* By, const FString& Question, bool
 	// (A wreck's weather window: Docs/Loop.md "Weather windows".)
 	if (const UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this))
 	{
-		const FString Line = Win->CardLine(*Pick, S);
-		if (!Line.IsEmpty()) Sh.Facts.push_back({"getting in", Std(Line)});
+		const FString CardText = Win->CardLine(*Pick, S);
+		if (!CardText.IsEmpty()) Sh.Facts.push_back({"getting in", Std(CardText)});
 	}
 	P = Despatch.Fix(*Pick, S, Feat, At, Radio.Tune().FromYardNear, CallBacks, L ? L->LastAskDist : -1.0);
 	// (The plan, 7 Dec 2026: "am I close?" gets a true answer from where they are, rounded less with each
