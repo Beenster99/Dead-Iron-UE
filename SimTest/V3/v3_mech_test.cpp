@@ -426,6 +426,62 @@ int main()
 		G.bAirKit = true;
 	}
 
+	SIMTEST_SECTION("M8: what the air brakes tell her sounds (events, the compressor's pumping, the buzzer)");
+	{
+		namespace RG = DeadIronSim::RunningGear;
+		G.New({});
+		G.T.Events = 0;
+		G.T.Run.Air = 0;
+		G.T.Run.AirUnloaded = false;
+		SIMTEST_CHECK(RG::AirLowBuzzer(G.Spec, G.T, true) && !RG::AirLowBuzzer(G.Spec, G.T, false), "an empty tank sounds the low-air buzzer, with her master switch on");
+		const double Up = G.AirUp();
+		SIMTEST_CHECK(Up > 0 && (G.T.Events & DeadIronSim::EvAirBlow), "the governor blows off as the tank reaches cut-out");
+		SIMTEST_CHECK(!RG::AirLowBuzzer(G.Spec, G.T, true), "a full tank: no buzzer");
+		SIMTEST_CHECK(RG::AirPump(G.Spec, G.T) < 0.5, "unloaded, the compressor only turns over (a little of its sound)");
+		G.T.Run.Air = RG::AirCutIn() - 0.5;
+		G.Run(1);
+		SIMTEST_CHECK(RG::AirPump(G.Spec, G.T) == 1.0, "under cut-in it pumps again (all of its sound)");
+		// Each blow-off once, not every step it sits at cut-out.
+		G.T.Events = 0;
+		G.T.Run.Air = RG::AirCutOut() - 0.01;
+		int Blows = 0;
+		for (int k = 0; k < 600; k++)
+		{
+			G.Run(1.0 / 60);
+			if (G.T.Events & DeadIronSim::EvAirBlow) Blows++;
+			G.T.Events = 0;
+		}
+		SIMTEST_CHECK(Blows == 1, "one blow-off at cut-out, not one each step");
+		// A firm push of the pedal and let up: one puff from the brake valve; a feather of the pedal: none.
+		G.T.Events = 0;
+		G.T.Brake = 0.8;
+		G.Run(0.5);
+		SIMTEST_CHECK(!(G.T.Events & DeadIronSim::EvAirRelease), "no puff while the pedal is held");
+		G.T.Brake = 0;
+		G.Run(0.1);
+		SIMTEST_CHECK(G.T.Events & DeadIronSim::EvAirRelease, "the pedal let up after a firm push: the brake valve exhausts");
+		G.T.Events = 0;
+		G.T.Brake = 0.15;
+		G.Run(0.5);
+		G.T.Brake = 0;
+		G.Run(0.1);
+		SIMTEST_CHECK(!(G.T.Events & DeadIronSim::EvAirRelease), "a feather of the pedal: no puff");
+		G.T.HandThrottle = 0;
+		G.T.Stop = true;
+		G.Run(10);
+		std::printf("  stopped: %.0f rpm, running %d\n", G.T.Engine.Rpm, int(G.T.Engine.Running));
+		SIMTEST_CHECK(RG::AirPump(G.Spec, G.T) == 0, "her engine stopped: the compressor is still");
+		G.T.Stop = false;
+		// A plain Surveyor (not plumbed for air) makes none of it.
+		G.bAirKit = false;
+		G.New({});
+		G.T.Events = 0;
+		G.Idle(60);
+		SIMTEST_CHECK(!(G.T.Events & (DeadIronSim::EvAirBlow | DeadIronSim::EvAirRelease)) && RG::AirPump(G.Spec, G.T) == 0 && !RG::AirLowBuzzer(G.Spec, G.T, true),
+					  "a truck without the kit: no air sounds at all");
+		G.bAirKit = true;
+	}
+
 	SIMTEST_SECTION("M6: how the pilot arrives (Data/V3/arrival.json)");
 	{
 		Json AJ;

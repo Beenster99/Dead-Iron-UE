@@ -393,6 +393,7 @@ public:
 	// whether the view is from her cab.
 	float CameraFovAdd() const { return FeelFov; }
 	float EngineShakeLevel() const { return FeelEngine; }
+	float ShaftShakeLevel() const { return FeelShaft; }   // (V3 M8) a bent propeller shaft, 0..1
 	float RoadShakeLevel() const { return float(Road.Level); }
 	bool WinchHauling() const { return GripWinch != 0 && Snap.bRunning; }
 	bool IsCabView() const { return bCabView; }
@@ -836,7 +837,7 @@ private:
 	TArray<float> FeelSprings;
 	float FeelSpringAge = 0.f;
 	float FeelSpringSpeed = 0.f;
-	float FeelFov = 0.f, FeelEngine = 0.f;
+	float FeelFov = 0.f, FeelEngine = 0.f, FeelShaft = 0.f;
 	void CameraFeelFrame(float Dt);
 	void FollowChase(float Dt);
 	UFUNCTION(Server, Unreliable)

@@ -46,9 +46,12 @@ def files(folder, stem, n, sep="_", width=2):
 S = {}
 
 
-def add(name, out, text, dur, mode="one", takes=1, keep=None, rate=44100, level=None, influence=0.6, peak=None):
+def add(name, out, text, dur, mode="one", takes=1, keep=None, rate=44100, level=None, influence=0.6, peak=None, use=1,
+        decay=None, hp=None):
+    # use: which take a loop is made from (1 the first); decay: a one-off's level dying away with this time constant, s,
+    # after its first 0.12 s (a burst ElevenLabs gave as a held hiss); hp: a highpass, Hz (a take's sub-bass thump off).
     S[name] = dict(out=out if isinstance(out, list) else [out], text=text, dur=dur, mode=mode, takes=takes, keep=keep, rate=rate,
-                   level=level, influence=influence, peak=peak)
+                   level=level, influence=influence, peak=peak, use=use, decay=decay, hp=hp)
 
 
 # ---- her engine (Fix/DIEngineAudio): steady loops, measured for their revs after.
@@ -199,6 +202,31 @@ for _s, _how in (("hard", "a hard bright hiss of high-pressure air jetting out o
                  ("mid", "a steady softer hiss of air escaping from a half-deflated tyre's valve"),
                  ("soft", "a weak dull breathy sigh of the last air leaving a nearly flat tyre's valve")):
     add("tyre_hiss_" + _s, files(WS, "sc_tyre_hiss_" + _s, 2, width=1), "Continuous %s, steady, no clicks%s" % (_how, DRY), 6, "slice", 2, keep=0.5, level=-22)
+# ---- (V3 M8, Docs/V3.md) the Surveyor III's air-assisted brakes (16 Dec 2026, the person: "Do we have any sounds for the air
+# brakes?"). Real behaviour (the workbook's audio_faults F068/F069 and how an air system sounds): the governor unloading the
+# compressor at cut-out with a sharp purge from the dryer; a short exhaust puff from the relay valve as the brake pedal is let
+# up; a leak is a steady thin hiss at the fitting, louder with pressure; the compressor's own pumping rhythm follows the
+# engine; a low-air buzzer in the cab. Data/Sounds/V3, played by Sim/TruckSound Layers (FRecordedLayers air_*).
+V3S = "Data/Sounds/V3"
+add("air_blow", files(V3S, "air_blow", 3), "Separate loud sharp bursts of compressed air, each the air governor "
+    "and air dryer of a big 1970s truck blowing off at cut-out: a sudden hard PSSHHT of air venting under the chassis that "
+    "dies away within a second, one at a time with long pauses, no engine%s" % DRY, 8, "slice", 2, keep=1.3, rate=48000, level=-10, decay=0.38, hp=90)
+add("air_release", files(V3S, "air_release", 4), "Separate short soft puffs of compressed air, each a truck's brake "
+    "relay valve exhausting as the driver lets the brake pedal up: a quick breathy psst that fades fast, one at a time with "
+    "pauses, no engine%s" % DRY, 8, "slice", 2, keep=0.6, rate=48000, level=-16, hp=150)
+add("air_leak", V3S + "/air_leak.wav", "Close-mic recording of compressed air leaking steadily from a cracked fitting on a "
+    "truck's steel brake air pipe: a thin even high hiss, constant, no pulsing, no engine%s" % DRY, 6, "loop", 2, rate=48000,
+    level=-20)
+add("air_compressor", V3S + "/air_compressor.wav", "Close-mic recording of an engine-driven twin-cylinder air brake compressor "
+    "on a big truck pumping up the air tanks: a steady fast rhythmic mechanical chug and knock of its pistons with a soft "
+    "airy wheeze on each stroke, constant speed, no engine exhaust%s" % DRY, 8, "loop", 2, rate=48000, level=-20, use=2)
+# (air_compressor take 2's pumping beat: 7.7 Hz from its envelope; Layers plays it at her revs over AirCompressorRpm.)
+add("air_buzzer", V3S + "/air_buzzer.wav", "The harsh steady rasping buzz of an old 24 volt electric low air pressure warning "
+    "buzzer behind a truck's dashboard, constant, no beeping%s" % DRY, 4, "loop", 2, rate=48000, level=-20)
+# (V3 M8) A bent propeller shaft (F057 bentPropShaft): the out-of-balance shaft's thrum up through her floor, once a turn.
+add("shaft_thrum", TR + "/shaft_thrum.wav", "Close-mic recording under a moving old army truck with a bent propeller shaft: "
+    "a steady deep rhythmic vibrating thrum and wub-wub-wub of the out-of-balance driveshaft spinning, a low droning "
+    "throb up through the floor, constant speed, no engine, no tyre noise%s" % DRY, 8, "loop", 2, rate=48000, level=-20)
 add("radio_hiss", "Data/Sounds/Radio/radio_hiss.wav", "The soft steady static hiss of an old 1970s transistor radio tuned "
     "between stations, no music, no voices", 6, "loop", 1, rate=48000, level=-20)
 
@@ -414,7 +442,8 @@ def make(raw, names, levels):
             # the take with most of its sound in the kept length
             pieces = [max(pieces, key=lambda p: loudest(p, rate))]
         elif e["mode"] == "loop":
-            y, c = seam_loop(takes[0][int(0.3 * rate):-int(0.3 * rate)] if len(takes[0]) > rate else takes[0], rate)
+            src = takes[min(len(takes), e.get("use", 1)) - 1]
+            y, c = seam_loop(src[int(0.3 * rate):-int(0.3 * rate)] if len(src) > rate else src, rate)
             pieces = [y]
         elif e["mode"] == "engine":
             # (The takes ENGINE says were steady, checked by ear-free measures: loudness and brightness each half second
@@ -423,6 +452,18 @@ def make(raw, names, levels):
             y, sc = engine_loop(takes[use - 1][int(0.3 * rate):], rate)
             pieces = [y]
             report[name] = {"take": use, "steadiness": round(float(sc), 3), **ENGINE.get(name, {})}
+        if e.get("hp"):
+            def highpass(p, hz=e["hp"]):
+                F = np.fft.rfft(p)
+                f = np.fft.rfftfreq(len(p), 1.0 / rate)
+                F *= np.clip((f - hz * 0.5) / (hz * 0.5), 0, 1)
+                return np.fft.irfft(F, len(p))
+            pieces = [highpass(p) for p in pieces]
+        if e.get("decay") and e["mode"] in ("one", "slice"):
+            def shaped(p, tau=e["decay"]):
+                t = np.arange(len(p)) / rate
+                return p * np.where(t < 0.12, 1.0, np.exp(-(t - 0.12) / tau))
+            pieces = [shaped(p) for p in pieces]
         for k, path in enumerate(outs):
             p = pieces[k % len(pieces)]
             rel = path

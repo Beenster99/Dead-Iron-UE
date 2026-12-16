@@ -46,6 +46,7 @@
 #include "Misc/Paths.h"
 #include "DeadIron.h"
 #include "Sim/Vehicle/SimJson.h"
+#include "Sim/Vehicle/RunningGear.h"
 #include "Net/UnrealNetwork.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -3004,6 +3005,8 @@ void ADITruck::CameraFeelFrame(float Dt)
 		const auto& E = SimPtr->Spec().Engine;
 		FeelEngine = float(DeadIronCamera::EngineShake(Snap.Rpm, E.IdleRpm, E.MaxRpm, E.Cylinders, E.Petrol, Snap.bRunning, Snap.bCranking));
 	}
+	// (V3 M8) A bent propeller shaft's vibration up through her floor, by her rear wheels' spin (where her sim runs).
+	FeelShaft = State && State->Wheels.size() > 2 ? float(DeadIronSim::RunningGear::ShaftShake(*State, State->Wheels[2].Omega)) : 0.f;
 
 	if (bCabView && Arm && Camera)
 	{
