@@ -178,7 +178,7 @@ thin sheet tearing off along the panel) and `Dust` (the cloud, 4 to 7 s). The pa
 them round and out along the panel and dies away within a few hand's breadths; past it the dust rises a little, swirls,
 hangs and sinks to `FloorZ`. It wears the blast's `MI_DIBlastAir` and `MI_DIBlastDust`.
 
-### The pressure washer (`NS_DIWasher`, to build)
+### The pressure washer (`NS_DIWasher`, built 16 Dec 2026)
 
 The person, 0.17.0 (16 Dec 2026, with pictures of a thin white line on a rusty Scout): "water from power washer is
 far too puny - it needs be high velocity water spray, mist and bouncing off surfaces - really take advantage of
@@ -206,6 +206,11 @@ blast's), Niagara's own GPU collision against the depth buffer for what bounces,
 - **Budget**: 1.5 ms at 1440p from the player's view (`-DIWorkFxCheck` case `wash`); washing a muddy truck in
   all (this system, the scrubbing drops, her coat read back) at most 3.5 ms (`-DIWashTest` step `wash:cost`).
 - **Judge it from the player's view** (`workfx_wash.png`, and in game), next to a real pressure washer clip.
+- **As built** (Si-Beast copy B, NiagaraToolsets): the six emitters above with water `M_DIWater` (volume-lit
+  translucent, fresnel rim, no refraction, fades within 38 cm of the eye) and mist `M_DIWasherMist` (from
+  `M_DIWorkSmoke`, same near fade). Measured 16 Dec: washing costs about 0.5 ms of GPU a frame in all
+  (`wash:cost`, 3 interleaved rounds), most of it the water. The fan seen edge-on (the effects check's side view)
+  still shows a modest splash.
 
 ## The editor brief (what each should look like)
 
