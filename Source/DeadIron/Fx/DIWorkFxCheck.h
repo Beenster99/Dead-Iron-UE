@@ -8,7 +8,7 @@
 //     workfx:<name>         shown with no error, at 58 fps or better, costing under its budget against the
 //                           same view with nothing shown (blast 1.5 ms, the rest 1.0 ms).
 //     workfx:oilwet         the oil can sprayed on a rusty Ranger wing laid on the ground (Leak/DIOilSpots, as
-//                           Kit/DIOilSquirt does) wets it as real oil does: measured off the screen (linear,
+//                           Kit/DIOilSquirt does) wets it as real oil does: measured off the screen (sRGB undone,
 //                           fixed exposure) under a lamp placed where the eye sees its reflection, the spot is
 //                           at most OilDarkWant as bright as the dry rust was, and its brightest glint at least
 //                           OilGlossWant times the dry rust's (the person, 16 Dec 2026: "oil is hard to see
@@ -26,8 +26,6 @@ class ADILoosePart;
 class ADITruck;
 class UNiagaraComponent;
 class UPointLightComponent;
-class USceneCaptureComponent2D;
-class UTextureRenderTarget2D;
 
 UCLASS(NotPlaceable, Transient)
 class ADIWorkFxCheck : public AActor
@@ -68,10 +66,6 @@ private:
 	TWeakObjectPtr<ADILoosePart> Wing;
 	TWeakObjectPtr<UPrimitiveComponent> WingFace;
 	FVector WetAt = FVector::ZeroVector, WetNormal = FVector::UpVector, WetEye = FVector::ZeroVector;
-	UPROPERTY(Transient)
-	TObjectPtr<USceneCaptureComponent2D> Capture;
-	UPROPERTY(Transient)
-	TObjectPtr<UTextureRenderTarget2D> CaptureTarget;
 	UPROPERTY(Transient)
 	TObjectPtr<UPointLightComponent> Glint;
 	double DryMean = -1, DryPeak = -1, WetMean = -1, WetPeak = -1;

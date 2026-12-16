@@ -2,9 +2,9 @@
 
 #include "Camera/CameraActor.h"
 #include "Components/PointLightComponent.h"
-#include "Components/SceneCaptureComponent2D.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/TextureRenderTarget2D.h"
 #include "ImageUtils.h"
 #include "Misc/FileHelper.h"
 #include "Kit/DIOilSquirt.h"
@@ -139,6 +139,17 @@ void ADIWorkFxCheck::Start(int32 Index)
 		Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Eye, (At - Eye).Rotation(), P);
 	}
 	else Camera->SetActorLocationAndRotation(Eye, (At - Eye).Rotation());
+	if (Camera && Camera->GetCameraComponent())
+	{
+		// The oiled wing filling the middle of the view, at a fixed exposure so before and after compare.
+		UCameraComponent* Cam = Camera->GetCameraComponent();
+		Cam->SetFieldOfView(bWet ? 20.f : 90.f);
+		Cam->PostProcessSettings.bOverride_AutoExposureMethod = bWet;
+		Cam->PostProcessSettings.AutoExposureMethod = AEM_Manual;
+		Cam->PostProcessSettings.bOverride_AutoExposureBias = bWet;
+		Cam->PostProcessSettings.AutoExposureBias = 0.f;
+		Cam->PostProcessBlendWeight = 1.f;
+	}
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		if (Camera) PC->SetViewTargetWithBlend(Camera, 0.f);
 }
@@ -168,6 +179,8 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
 		N->SetVariableLinearColor(TEXT("User.Colour"), FDIOilSquirt::OilColour());
 		DIAuthoredFx::Cover(N, FBox(WetAt - FVector(150.0), WetAt + FVector(150.0)));
+		if (FMath::FloorToInt(Clock) != FMath::FloorToInt(Clock - Dt))
+			UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: %.0f s, spots on the wing %d"), Clock, UDIOilSpots::Get(this) && UDIOilSpots::Get(this)->On(WingFace.Get()) ? UDIOilSpots::Get(this)->On(WingFace.Get())->Count() : 0);
 		if (bOn && !bWingFailed)
 			if (UDIOilSpots* Spots = UDIOilSpots::Get(this))
 			{
@@ -393,57 +406,36 @@ bool ADIWorkFxCheck::LayWing()
 	Glint->SetSourceRadius(1.5f);
 	Glint->SetAttenuationRadius(400.f);
 	Glint->SetWorldLocation(WetAt + ToLamp * 80.0);
-	if (!CaptureTarget)
-	{
-		CaptureTarget = NewObject<UTextureRenderTarget2D>(this);
-		CaptureTarget->RenderTargetFormat = RTF_RGBA16f;
-		CaptureTarget->InitAutoFormat(256, 256);
-		CaptureTarget->UpdateResourceImmediate(true);
-	}
-	if (!Capture)
-	{
-		Capture = NewObject<USceneCaptureComponent2D>(this);
-		Capture->SetupAttachment(RootComponent);
-		Capture->RegisterComponent();
-		Capture->bCaptureEveryFrame = false;
-		Capture->bCaptureOnMovement = false;
-		Capture->bAlwaysPersistRenderingState = true;
-		Capture->CaptureSource = SCS_SceneColorHDR;   // (linear light, before tone mapping)
-		Capture->TextureTarget = CaptureTarget;
-		Capture->FOVAngle = 18.f;
-		Capture->PostProcessSettings.bOverride_AutoExposureMethod = true;
-		Capture->PostProcessSettings.AutoExposureMethod = AEM_Manual;
-		Capture->PostProcessSettings.bOverride_AutoExposureBias = true;
-		Capture->PostProcessSettings.AutoExposureBias = 0.f;
-		Capture->PostProcessBlendWeight = 1.f;
-		// (The surface alone: no particles in it. 16 Dec: reading back a capture with the oil jet's GPU
-		// particles in it stalled the game thread.)
-		Capture->ShowFlags.SetParticles(false);
-		Capture->ShowFlags.SetTranslucency(false);
-	}
-	Capture->SetWorldLocationAndRotation(WetEye, (WetAt - WetEye).Rotation());
 	UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: a rusty wing laid at %s, its top at %s (normal %s)"), *Ground.ToString(), *WetAt.ToString(), *WetNormal.ToString());
 	return true;
 }
 
 bool ADIWorkFxCheck::Measure(double& OutMean, double& OutPeak, const TCHAR* Shot)
 {
-	if (!Capture || !CaptureTarget) return false;
-	Capture->CaptureScene();
-	FTextureRenderTargetResource* R = CaptureTarget->GameThread_GetRenderTargetResource();
-	TArray<FLinearColor> Px;
-	if (!R || !R->ReadLinearColorPixels(Px) || Px.Num() != 256 * 256)
+	// What the player's screen shows (the check's camera on the wing, its exposure fixed), read back.
+	// (Not a scene capture: 16 Dec, the game stalled after one with Lumen in it.)
+	FViewport* V = GEngine && GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr;
+	TArray<FColor> Raw;
+	if (!V || !V->ReadPixels(Raw) || Raw.Num() != V->GetSizeXY().X * V->GetSizeXY().Y)
 	{
-		Fail(TEXT("workfx:oilwet"), TEXT("couldn't read the capture of the wing back"));
+		Fail(TEXT("workfx:oilwet"), TEXT("couldn't read the screen back"));
 		return false;
 	}
-	// The middle of the view (the spot is about 10 cm across, the view about 19 cm at 60 cm): a disc 1/4 of it.
+	// The middle 256 x 256, as linear light (the screen's sRGB undone).
+	const FIntPoint Size = V->GetSizeXY();
+	const int32 X0 = Size.X / 2 - 128, Y0 = Size.Y / 2 - 128;
+	if (X0 < 0 || Y0 < 0) return false;
+	TArray<FLinearColor> Px;
+	Px.Reserve(256 * 256);
+	for (int32 Y = 0; Y < 256; ++Y)
+		for (int32 X = 0; X < 256; ++X) Px.Add(FLinearColor::FromSRGBColor(Raw[(Y0 + Y) * Size.X + X0 + X]));
+	// The middle of the view, where the lamp's reflection falls: a disc half its width (inside the spot).
 	TArray<double> Lum;
 	double Sum = 0;
 	for (int32 Y = 0; Y < 256; ++Y)
 		for (int32 X = 0; X < 256; ++X)
 		{
-			if (FMath::Square(X - 127.5) + FMath::Square(Y - 127.5) > FMath::Square(32.0)) continue;
+			if (FMath::Square(X - 127.5) + FMath::Square(Y - 127.5) > FMath::Square(64.0)) continue;
 			const FLinearColor& C = Px[Y * 256 + X];
 			const double L = 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B;
 			if (!FMath::IsFinite(L)) continue;
@@ -454,17 +446,11 @@ bool ADIWorkFxCheck::Measure(double& OutMean, double& OutPeak, const TCHAR* Shot
 	Lum.Sort();
 	OutMean = Sum / Lum.Num();
 	OutPeak = Lum[FMath::Min(Lum.Num() - 1, int32(Lum.Num() * 0.98))];
-	// (A picture of what was measured, tone mapped simply, for the eye.)
+	// (A picture of what was measured: the middle of the screen as it showed.)
 	TArray<FColor> Pic;
-	Pic.Reserve(Px.Num());
-	// (Both at the dry picture's exposure, so the two compare.)
-	const double Sc = 0.5 / FMath::Max(DryMean > 0 ? DryMean : OutMean, 1e-6);
-	for (const FLinearColor& C : Px)
-	{
-		FLinearColor T(float(C.R * Sc), float(C.G * Sc), float(C.B * Sc), 1.f);
-		T.R = T.R / (1.f + T.R); T.G = T.G / (1.f + T.G); T.B = T.B / (1.f + T.B);
-		Pic.Add(T.ToFColor(true));
-	}
+	Pic.Reserve(256 * 256);
+	for (int32 Y = 0; Y < 256; ++Y)
+		for (int32 X = 0; X < 256; ++X) Pic.Add(Raw[(Y0 + Y) * Size.X + X0 + X]);
 	TArray64<uint8> Png;
 	FImageUtils::PNGCompressImageArray(256, 256, Pic, Png);
 	FFileHelper::SaveArrayToFile(Png, *(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_oilwet_%s.png"), Shot)));
@@ -549,6 +535,7 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		bShot = true;
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("workfx_%s.png"), *C.Name), false, false);
 	}
+	if (C.Name == TEXT("oilwet") && Fx && In > Each - 1.2 && Fx->IsActive()) Fx->DeactivateImmediate();   // (nothing in the air over it)
 	if (C.Name == TEXT("oilwet") && WetMean < 0 && In > Each - 0.4 && !bWingFailed)
 	{
 		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: measuring the oiled wing"));
