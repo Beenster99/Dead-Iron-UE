@@ -60,6 +60,21 @@
   "reach": "hand",
   "pitch": 0.05
  },
+ "tyre_hiss_hard": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.03
+ },
+ "tyre_hiss_mid": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.03
+ },
+ "tyre_hiss_soft": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.03
+ },
  "pump_whoosh": {
   "gain": 0.7,
   "reach": "hand",

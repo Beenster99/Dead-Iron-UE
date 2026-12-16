@@ -57,8 +57,11 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
     2.9 times as much, and it never goes further than onto its rim (90% of the section height). The sim's own
     drop is always drawn in full (16 Dec 2026: an old 30%-of-radius limit drew the small trucks' flat tyres
     3 cm into the ground). The section height is `SectionOf`: 0.9 of the width, at most 45% of the radius.
-    The bulge each side is the width times (0.122 x + 0.08 x^2), x the deflection's share of the section
-    height: 3-4% wider at the design point, walls folded out about a sixth of the width flat on the rim.
+    The bulge each side is the width times (0.122 x + 0.08 x^2) times (1 + 1.6 (1 - pressure share)), x the
+    deflection's share of the section height, at most 22% of the width: a few % wider at the design point, and
+    the softer the air the slacker the wall balloons (16 Dec 2026, the person: more bulge half down). Half down
+    the Scout's walls stand out about 3 cm, flat about 5.7. `ADITruck` reads the pressure back from the drawn
+    Flat (`PressureOf`).
   - The host puts Flat and Sag in her replicated snapshot, as whole millimetres a byte each per wheel, so every
     player draws the same squash (a client interpolates them like the springs).
   - `ADITruck` lowers each drawn hub by Sag and hands the tyre's shader, through the wheel mesh's **custom
@@ -81,10 +84,11 @@ are drawn by the workshop's procedural `M_DIVehiclePaint` (rust, grime, blasted 
 |---|---|---|---|---|
 | Ranger (0.61 m), road pressure, at rest | 0 | 36 mm | 6 mm | about 40 cm |
 | Ranger, road pressure, heavy (2.2 x its share) | 0 | 79 mm | 15 mm | about 55 cm |
-| Ranger, let down for mud (40%) | 90 mm | 0 | 18 mm | about 56 cm |
-| Ranger, flat on the rim | 150 mm | 97 mm | 63 mm | about 79 cm |
+| Ranger, let down for mud (40%) | 90 mm | 0 | 33 mm | about 56 cm |
+| Ranger, flat on the rim | 150 mm | 97 mm | 79 mm | about 79 cm |
 | Scout (0.4 m), road pressure, at rest | 0 | 23 mm | 5 mm | about 24 cm |
-| Scout, flat on the rim | 150 mm | 12 mm | 45 mm | about 51 cm |
+| Scout, half down | 75 mm | 0 | 30 mm | about 39 cm |
+| Scout, flat on the rim | 150 mm | 12 mm | 57 mm | about 51 cm |
 
 - **The paint's surface.** `M_DIVehiclePaint` (the workshop's, `Tools/ue_build_workshop.py`) now also bends its
   normal (world space, from a third run of its custom node): pressed steel's long ripple (about 30 cm waves, a

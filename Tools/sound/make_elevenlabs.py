@@ -194,6 +194,11 @@ add("ping", WS + "/sc_ping_0.wav", "Two quick short high electronic call tones, 
 add("pump_whoosh", files(WS, "sc_pump_whoosh", 4, width=1), "Separate short soft whooshes of air, each one stroke of a "
     "foot-operated tyre pump pushing a puff of air down its rubber hose into a tyre, a breathy airy rush with no squeak "
     "and no creak, one at a time with pauses%s" % DRY, 8, "slice", 2, keep=0.5, level=-22)
+# (16 Dec 2026, the person: "add a hiss as the air escapes", "this hiss gets less intense as the air pressure reduces")
+for _s, _how in (("hard", "a hard bright hiss of high-pressure air jetting out of a truck tyre's valve"),
+                 ("mid", "a steady softer hiss of air escaping from a half-deflated tyre's valve"),
+                 ("soft", "a weak dull breathy sigh of the last air leaving a nearly flat tyre's valve")):
+    add("tyre_hiss_" + _s, files(WS, "sc_tyre_hiss_" + _s, 2, width=1), "Continuous %s, steady, no clicks%s" % (_how, DRY), 6, "slice", 2, keep=0.5, level=-22)
 add("radio_hiss", "Data/Sounds/Radio/radio_hiss.wav", "The soft steady static hiss of an old 1970s transistor radio tuned "
     "between stations, no music, no voices", 6, "loop", 1, rate=48000, level=-20)
 

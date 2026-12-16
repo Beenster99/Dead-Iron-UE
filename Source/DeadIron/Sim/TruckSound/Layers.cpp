@@ -359,6 +359,9 @@ void FTruckLayers::Shot(EShot Kind, double Mag)
 	case EShot::PumpWhoosh:   // a stroke of the foot pump: a soft breathy rush of air, no squeak
 		Hiss(900, 1400, 0.4 * G, 0.45, 1.6);
 		break;
+	case EShot::TyreHiss:   // a tyre's air hissing out past its valve: brighter and louder the more pressure is in it
+		Hiss(1800 + 2600 * std::min(Mag, 1.2), 2200, 0.25 * G, 0.4, 1.4);
+		break;
 	case EShot::Wheeze:   // the jack's valve letting down
 		Hiss(700, 2100, 0.45 * G, 0.3, 1.2);
 		Thump(240, 0.25 * G, 0.08);
