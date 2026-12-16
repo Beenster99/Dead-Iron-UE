@@ -562,8 +562,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			// (Its tread wears as it rolls on the ground and spins: Sim/Bench/Tyres.h.)
 			else if (w.Contact && (std::fabs(w.Omega) > 0.5 || std::fabs(w.Slip) > 0.5))
 			{
-				const double Was = t.FaultIn(Slot, "tread");
-				if (Was < 1) t.SetFault(Slot, "tread", std::fmin(1.0, Was + DeadIronBench::Tyres::Wear(std::fabs(w.Omega) * R * dt, std::fabs(w.Slip) * dt)));
+				const double TreadWas = t.FaultIn(Slot, "tread");
+				if (TreadWas < 1) t.SetFault(Slot, "tread", std::fmin(1.0, TreadWas + DeadIronBench::Tyres::Wear(std::fabs(w.Omega) * R * dt, std::fabs(w.Slip) * dt)));
 			}
 		}
 		const double Tread = !Off && *Slot ? t.FaultIn(Slot, "tread") : 0.0;
