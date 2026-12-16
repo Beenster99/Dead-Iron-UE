@@ -2,6 +2,7 @@
 #include "Map/DIShadowCache.h"
 #include "Map/DIMaps.h"
 #include "Map/DIGroundViewTest.h"
+#include "Map/DITreadShots.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "EngineUtils.h"
@@ -107,6 +108,13 @@ void ADIEstate::BeginPlay()
 		FActorSpawnParameters P;
 		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		GetWorld()->SpawnActor<ADIGroundViewTest>(ADIGroundViewTest::StaticClass(), FTransform::Identity, P);
+	}
+	// Tread pictures (Docs/Ground.md "Worn ways"): the ways' worn tracks, for judging by eye.
+	if (ADITreadShots::IsAsked() && GetNetMode() != NM_Client)
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		GetWorld()->SpawnActor<ADITreadShots>(ADITreadShots::StaticClass(), FTransform::Identity, P);
 	}
 }
 
