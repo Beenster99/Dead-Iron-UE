@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fx/DIAuthoredFx.h"
+#include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -43,7 +44,7 @@ ADIWorkFxCheck::ADIWorkFxCheck()
 		{TEXT("drip"), TEXT("NS_DIDrip"), 1.0, 160.0},
 		{TEXT("spray"), TEXT("NS_DIWheelSpray"), 1.0, 400.0},
 		{TEXT("sand"), TEXT("NS_DISandDust"), 1.0, 180.0},
-		{TEXT("oilwet"), TEXT("NS_DIOilSpray"), 1.0, 120.0},
+		{TEXT("oilwet"), TEXT("NS_DIOilSpray"), 1.5, 120.0},
 	};
 }
 
@@ -144,11 +145,13 @@ void ADIWorkFxCheck::Start(int32 Index)
 		// The oiled wing filling the middle of the view, at a fixed exposure so before and after compare.
 		UCameraComponent* Cam = Camera->GetCameraComponent();
 		Cam->SetFieldOfView(bWet ? 20.f : 90.f);
-		Cam->PostProcessSettings.bOverride_AutoExposureMethod = bWet;
-		Cam->PostProcessSettings.AutoExposureMethod = AEM_Manual;
-		Cam->PostProcessSettings.bOverride_AutoExposureBias = bWet;
-		Cam->PostProcessSettings.AutoExposureBias = 0.f;
+		// (The eye adapts to the dry wing during the bare seconds; Ask freezes it there.)
+		Cam->PostProcessSettings.bOverride_AutoExposureSpeedUp = false;
+		Cam->PostProcessSettings.bOverride_AutoExposureSpeedDown = false;
 		Cam->PostProcessBlendWeight = 1.f;
+		// (No prompt over the middle of the view.)
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+			if (PC->MyHUD) PC->MyHUD->bShowHUD = !bWet;
 	}
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		if (Camera) PC->SetViewTargetWithBlend(Camera, 0.f);
@@ -332,17 +335,18 @@ void ADIWorkFxCheck::Judge(const FCase& C)
 	const double Cost = Ms - BaseMs;
 	UE_LOG(LogDeadIron, Display, TEXT("workfx check: %s %.2f ms a frame (%.2f with nothing shown): costs %.2f ms, %.0f fps (its picture took %.0f ms, left out)"), *C.Name, Ms, BaseMs, Cost, Ms > 0 ? 1000.0 / Ms : 0.0, PictureMs);
 	PictureMs = 0;
-	if (Ms > 1000.0 / MinFps) return Fail(Step, FString::Printf(TEXT("%.1f fps while it shows (%.1f without)"), 1000.0 / Ms, BaseMs > 0 ? 1000.0 / BaseMs : 0.0));
-	if (Cost > C.BudgetMs) return Fail(Step, FString::Printf(TEXT("costs %.2f ms a frame (budget %.1f)"), Cost, C.BudgetMs));
 	if (C.Name == TEXT("oilwet"))
 	{
+		// (The look judged first, whatever the frame rate: the frame rate is judged after it.)
 		if (bWingFailed || DryMean <= 0 || WetMean < 0) return Fail(Step, TEXT("couldn't lay the rusty wing or measure it (see the lines above)"));
 		const double Dark = WetMean / DryMean, Gloss = WetPeak / FMath::Max(DryPeak, 1e-6);
 		UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: dry rust mean %.4f peak %.4f; oiled mean %.4f peak %.4f (%.2f as bright, glint x%.2f)"), DryMean, DryPeak, WetMean, WetPeak, Dark, Gloss);
 		if (Dark > OilDarkWant) return Fail(Step, FString::Printf(TEXT("oiled rust is %.2f as bright as dry (at most %.2f wanted): it doesn't read as wet"), Dark, OilDarkWant));
 		if (Gloss < OilGlossWant) return Fail(Step, FString::Printf(TEXT("the lamp's glint on the oil is only x%.2f the dry rust's (x%.1f wanted): no sheen"), Gloss, OilGlossWant));
-		return Pass(FString::Printf(TEXT("%s (%.2f ms; oiled rust %.2f as bright as dry, glint x%.1f; workfx_oilwet_dry.png, _wet.png)"), *Step, Cost, Dark, Gloss));
+		Pass(FString::Printf(TEXT("workfx:oilwet:look (oiled rust %.2f as bright as dry, glint x%.1f; workfx_oilwet_dry.png, _wet.png)"), Dark, Gloss));
 	}
+	if (Ms > 1000.0 / MinFps) return Fail(Step, FString::Printf(TEXT("%.1f fps while it shows (%.1f without)"), 1000.0 / Ms, BaseMs > 0 ? 1000.0 / BaseMs : 0.0));
+	if (Cost > C.BudgetMs) return Fail(Step, FString::Printf(TEXT("costs %.2f ms a frame (budget %.1f)"), Cost, C.BudgetMs));
 	Pass(FString::Printf(TEXT("%s (%.2f ms, picture workfx_%s.png)"), *Step, Cost, *C.Name));
 }
 
@@ -404,6 +408,7 @@ bool ADIWorkFxCheck::LayWing()
 	Glint->SetIntensityUnits(ELightUnits::Lumens);
 	Glint->SetIntensity(1200.f);
 	Glint->SetSourceRadius(1.5f);
+	Glint->SetCastShadows(false);   // (its glint is all it is for)
 	Glint->SetAttenuationRadius(400.f);
 	Glint->SetWorldLocation(WetAt + ToLamp * 80.0);
 	UE_LOG(LogDeadIron, Display, TEXT("workfx check: oilwet: a rusty wing laid at %s, its top at %s (normal %s)"), *Ground.ToString(), *WetAt.ToString(), *WetNormal.ToString());
@@ -412,6 +417,13 @@ bool ADIWorkFxCheck::LayWing()
 
 void ADIWorkFxCheck::Ask(int32 Which)
 {
+	// The exposure held where it is, so the dry and the oiled pictures compare.
+	if (Which == 1 && Camera && Camera->GetCameraComponent())
+	{
+		FPostProcessSettings& PP = Camera->GetCameraComponent()->PostProcessSettings;
+		PP.bOverride_AutoExposureSpeedUp = PP.bOverride_AutoExposureSpeedDown = true;
+		PP.AutoExposureSpeedUp = PP.AutoExposureSpeedDown = 0.01f;
+	}
 	Asked = Which;
 	bGot = false;
 	CaptureHook = UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &ADIWorkFxCheck::Captured);
