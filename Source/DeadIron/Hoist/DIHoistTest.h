@@ -63,6 +63,7 @@ private:
 	TWeakObjectPtr<class ADILoosePart> HangPart;
 	FVector HangHookWas = FVector::ZeroVector, HangPartWas = FVector::ZeroVector;
 	float HangSling = 0.f, HangLag = 0.f;
+	float HangRoom = 500.f;   // (how far the hung part had to fall when let go)
 	int32 HangPhase = 0;
 	double HangPhaseAge = 0.0;
 	void HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T);
