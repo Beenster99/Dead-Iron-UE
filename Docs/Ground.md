@@ -368,11 +368,7 @@ gulleys - this makes driving across them a bit more bumpy (unless its really wet
   six patterns (0 blocks, 1 tractor chevrons 26 cm apart, 2 straight bars, 3 road ribs, 4 a car's fine blocks,
   5 military chevrons), the lugs pressed into the Nanite displacement 0.8 to 4.5 cm (car to tractor) times 0.25-2.6
   along the way (value noise, ~2.5 m and ~0.8 m: the person wanted it to vary to show the road's unevenness) and
-<<<<<<< HEAD
-  more in a deep trough, at most 9 cm, with sloped walls, crumbs (7 cm noise) and the mud between lugs squeezed up a
-=======
   more in a deep trough (to 2x), at most 14 cm, with sloped walls, crumbs (7 cm noise) and the mud between lugs squeezed up a
->>>>>>> origin/main
   little; a car's and a van's fine treads mostly a scuffed band (a dot grid read machine-stamped); beyond ~8 m (camera distance: the displacement has no screen steps) only their average pressing, as
   Nanite can't hold finer relief (fins, ripples and square pits on the first pictures). A print a crowded cell had
   no room for is read from the nearer neighbouring cells too, with their
