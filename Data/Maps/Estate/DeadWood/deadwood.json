@@ -14,7 +14,7 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_stump_spruce_a",
    "glb": "Data/Env/DeadWood/stump_spruce_a.glb",
    "shape": "stump",
-   "height": 0.431,
+   "height": 0.32,
    "low": -0.194,
    "radius": 0.507,
    "trunk": 0.17
@@ -27,7 +27,7 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_stump_spruce_b",
    "glb": "Data/Env/DeadWood/stump_spruce_b.glb",
    "shape": "stump",
-   "height": 0.428,
+   "height": 0.4,
    "low": -0.199,
    "radius": 0.522,
    "trunk": 0.21
@@ -40,7 +40,7 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_stump_spruce_c",
    "glb": "Data/Env/DeadWood/stump_spruce_c.glb",
    "shape": "stump",
-   "height": 0.294,
+   "height": 0.24,
    "low": -0.143,
    "radius": 0.451,
    "trunk": 0.13
@@ -53,7 +53,7 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_stump_old_a",
    "glb": "Data/Env/DeadWood/stump_old_a.glb",
    "shape": "stump",
-   "height": 0.28,
+   "height": 0.23,
    "low": -0.18,
    "radius": 0.503,
    "trunk": 0.18
@@ -66,7 +66,7 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_stump_old_b",
    "glb": "Data/Env/DeadWood/stump_old_b.glb",
    "shape": "stump",
-   "height": 0.386,
+   "height": 0.31,
    "low": -0.246,
    "radius": 0.551,
    "trunk": 0.24
@@ -79,7 +79,7 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_bogpine_a",
    "glb": "Data/Env/DeadWood/bogpine_a.glb",
    "shape": "stump",
-   "height": 0.375,
+   "height": 0.361,
    "low": -0.222,
    "radius": 0.662,
    "trunk": 0.15
@@ -92,7 +92,7 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_bogpine_b",
    "glb": "Data/Env/DeadWood/bogpine_b.glb",
    "shape": "stump",
-   "height": 0.227,
+   "height": 0.251,
    "low": -0.206,
    "radius": 0.835,
    "trunk": 0.2
@@ -198,13 +198,13 @@
   "kinds": {
    "stump": 481396,
    "log": 1215,
-   "windblow": 236,
+   "windblow": 237,
    "oldstump": 237616,
    "mossylog": 372,
    "bogpine": 689
   },
-  "solid": 656,
-  "ride": 721524,
-  "total": 721524
+  "solid": 657,
+  "ride": 721525,
+  "total": 721525
  }
 }

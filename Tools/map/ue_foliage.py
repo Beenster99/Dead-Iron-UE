@@ -1564,9 +1564,8 @@ def deadwood_material(slot, rgb, rough):
     try_set(m, "used_with_instanced_static_meshes", True)
     try_set(m, "used_with_nanite", True)
     g = Graph(m)
-    wpos = g.node(unreal.MaterialExpressionWorldPosition)
+    # (Noise unlinked samples the world position itself; 5.8 refuses a WorldPosition link to its Position pin.)
     noise = g.node(unreal.MaterialExpressionNoise, scale=0.02, levels=3, output_min=0.8, output_max=1.15)
-    g.link(wpos, noise, "Position")
     base = g.mul(g.const(tuple(float(c) for c in rgb)), noise)
     base = wet_darken(g, base, "Wetness")
     mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
@@ -1598,11 +1597,19 @@ def place_deadwood(again):
         return
     spec = json.load(open(spec_path))
     sys.path.insert(0, os.path.join(project(), "Tools", "map"))
-    import deadwood_models as DM
-    mats = {k: deadwood_material(v["name"].replace("DeadWood_", "DeadWood"), v["rgb"], v["rough"]) for k, v in DM.MATS.items()}
-    by_slot = {v["name"]: mats[k] for k, v in DM.MATS.items()}
+    from deadwood_mats import MATS   # (numpy-free: deadwood_models itself needs numpy, which the editor lacks)
+    mats = {k: deadwood_material(v["name"].replace("DeadWood_", "DeadWood"), v["rgb"], v["rough"]) for k, v in MATS.items()}
+    by_slot = {v["name"]: mats[k] for k, v in MATS.items()}
     files = [(m["name"], os.path.join(project(), m["glb"])) for m in spec["models"]]
-    meshes, fresh_ = import_glbs(files, DEADWOOD_DEST, again)
+    # (Interchange files each import in a subfolder of its own: find those already there anywhere under the folder.)
+    have = {}
+    if not again and eal.does_directory_exist(DEADWOOD_DEST):
+        for p_ in eal.list_assets(DEADWOOD_DEST, recursive=True):
+            a_ = unreal.load_asset(p_)
+            if isinstance(a_, unreal.StaticMesh) and a_.get_name() in dict(files):
+                have[a_.get_name()] = a_
+    meshes, fresh_ = import_glbs([f for f in files if f[0] not in have], DEADWOOD_DEST, again)
+    meshes.update(have)
     for nm, mesh in meshes.items():
         for i, slot in enumerate(mesh.get_editor_property("static_materials")):
             sn = str(slot.get_editor_property("material_slot_name"))

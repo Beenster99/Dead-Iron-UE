@@ -23,16 +23,7 @@ from glb import write_glb   # noqa: E402
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "Data", "Env", "DeadWood")
 
-MATS = {
-    "Bark": {"name": "DeadWood_Bark", "rgb": [0.105, 0.085, 0.068], "rough": 0.92},
-    "BarkGrey": {"name": "DeadWood_BarkGrey", "rgb": [0.20, 0.19, 0.17], "rough": 0.9},
-    "Cut": {"name": "DeadWood_Cut", "rgb": [0.42, 0.33, 0.22], "rough": 0.85},
-    "CutOld": {"name": "DeadWood_CutOld", "rgb": [0.25, 0.22, 0.17], "rough": 0.9},
-    "Bleached": {"name": "DeadWood_Bleached", "rgb": [0.46, 0.43, 0.37], "rough": 0.8},
-    "Soil": {"name": "DeadWood_Soil", "rgb": [0.07, 0.055, 0.04], "rough": 0.97},
-    "Moss": {"name": "DeadWood_Moss", "rgb": [0.10, 0.16, 0.04], "rough": 0.95},
-}
-
+from deadwood_mats import MATS   # noqa: E402  (numpy-free: the editor's Python reads it too)
 
 class Mesh:
     """Triangles by material: one glb primitive each."""
@@ -155,6 +146,7 @@ def stump(seed, dia, tall, old=False, bog=False):
     k = 7
     y = np.linspace(-0.12, tall, k)
     pts = np.stack([rng.normal(0, 0.01, k), y, rng.normal(0, 0.01, k)], -1)
+    pts[-1, [0, 2]] = pts[-2, [0, 2]]   # (the saw cut level: its face follows the last step, so that step is straight up)
     if bog:
         pts[:, 0] += np.sin(y * 3) * 0.04
     flare = np.ones((k, 1))

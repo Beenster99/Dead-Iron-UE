@@ -19,9 +19,9 @@ Small loose detail (pebbles, twigs, brash, moss, flowers) is the ground plants' 
 
 ## Where things lie (17 Dec, estate)
 
-Rocks, per hectare of that ground: crag 60, scree 140, boulder field 220 (groups of 4), burn banks 30, heather 6,
-bracken 2, clear-fell 3, tussock 0.8, pasture 0.4, bog 0.3, woods 1.5, shore 8. About 37,600 rocks (was 10,300),
-12,500 of them solid boulders.
+Rocks, per hectare of that ground: crag 60, scree 140, boulder field 340 (groups of 5), burn banks 30, heather 6,
+bracken 2, clear-fell 3, tussock 0.8, pasture 0.4, bog 0.3, woods 1.5, shore 8. About 42,600 rocks (was 10,300),
+15,700 of them solid boulders.
 
 Dead wood: clear-fell sawn stumps in the planting rows (2.0 x 2.2 m lattice, one row direction per compartment,
 about 650 an hectare); old felling (tussock in the forest) old mossy stumps in the same rows, 220 an hectare;

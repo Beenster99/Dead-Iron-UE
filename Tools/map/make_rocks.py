@@ -87,7 +87,7 @@ PLACES = {
     "moor": (0.4, {"boulder": 0.6, "stone": 0.4}, 1.6, 4.0),
     # (Ground types, Docs/GroundTypes.md: heather hides stones; the boulder fields are the open hill's own rock.)
     "heath": (6.0, {"boulder": 0.25, "stone": 0.75}, 2.0, 3.0),
-    "boulderfield": (220.0, {"boulder": 0.5, "stone": 0.4, "outcrop": 0.1}, 4.0, 3.5),
+    "boulderfield": (340.0, {"boulder": 0.55, "stone": 0.37, "outcrop": 0.08}, 5.0, 3.0),
     "tussock": (0.8, {"boulder": 0.6, "stone": 0.4}, 1.5, 3.0),
     "bracken": (2.0, {"boulder": 0.3, "stone": 0.7}, 1.5, 3.0),
     "bog": (0.3, {"stone": 1.0}, 1.0, 2.0),
