@@ -64,6 +64,10 @@ public:
 	const TorqueSky::Looks& GetLooks() const { return Looks; }
 	// For the log.
 	FString Describe() const;
+	// The day's light (0 night .. 1 day) and how open to the sky the camera is (0 under a roof .. 1), as last
+	// applied (Weather/DIDarkWatch: it only looks for dark patches out under a daytime sky).
+	float DayLightShown() const { return DayLightNow; }
+	float OpenShown() const { return OpenNow; }
 	// The ground mist of heavy rain or a blizzard (ADIWeatherFx::Mist, 0..1), a thin second layer of fog
 	// hugging the ground at GroundZ (cm), put on by the next Apply.
 	void SetGroundMist(float InMist, double InGroundZ) { GroundMist = FMath::Clamp(InMist, 0.0f, 1.0f); GroundMistZ = InGroundZ; }

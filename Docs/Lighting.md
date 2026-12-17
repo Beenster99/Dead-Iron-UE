@@ -187,3 +187,22 @@ between roughness 0.3 and 0.4, each traced with hit lighting: Lumen reflections 
 `r.Lumen.Reflections.MaxRoughnessToTrace=0.3` (DefaultEngine.ini, the person's choice, 14 Dec 2026) brings the shiny
 Ranger to 1.6 ms and all six views to 61-69 fps. 0.25 and 0.2 save nothing more. Not yet looked at: wet weather and
 night (wet surfaces are smoother than 0.3, so they still trace).
+
+## Dark patches (the catcher)
+
+The person (17 Dec 2026, 0.19.0): "why do i sometimes get these dark patches as i drive along?" Their 4K picture
+had most of the near ground pure black (RGB 0, puddle glints still bright) under a lit far hillside, by day (10:20,
+dry). About 130 pictures on Si-Beast (their save's spot, the road from the yard, two drives) never showed it, so
+the game catches it in play: `Weather/DIDarkWatch` (a world subsystem, local machines only).
+
+- Every 1.5 s by day out under the sky (ADISky `DayLightShown` >= 0.7, `OpenShown` >= 0.6), the frame about to be
+  shown is copied back from the card (Slate's `OnBackBufferReadyToPresent` + `FRHIGPUTextureReadback`: no stall)
+  and the share of pure black pixels between 22% and 80% of the height is measured. Twice running over
+  `di.DarkWatchShare` (0.25), with the top of the picture lit, counts as caught.
+- Then, one at a time for 1.2 s each: water bodies and zones hidden, `r.VolumetricFog 0`, `ShowFlag.Fog 0`,
+  `r.Lumen.DiffuseIndirect.Allow 0`, `r.Shadow.Virtual.Enable 0`, `r.AntiAliasingMethod 0`, then all back on.
+  Each is set at the variable's own priority and put back, so the graphics settings still rule them.
+- Log: `DI DARK caught` (camera, sky, ground and drawn water every few metres down the view), then
+  `DI DARK <step> off: black A -> B  <-- clears it`. Pictures (960x540): `Saved/DarkPatches/<when>/`.
+- At most once every 3 minutes, 4 times a game. `di.DarkWatch 0` turns it off. Remove it once the cause is fixed.
+
