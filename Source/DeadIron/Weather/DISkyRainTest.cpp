@@ -124,7 +124,10 @@ void ADISkyRainTest::EndCase()
 	else if (C.BlueRaining > 0) Why = TEXT("it rained from a blue sky");
 	else if (C.Raining == 0) Why = TEXT("it never rained here");
 	else if (C.Name == TEXT("showers") && C.Sunny == 0) Why = TEXT("no sunny spell between the showers (or the blue reading is wrong)");
-	if (Why.IsEmpty()) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS skyrain:%s (%s)"), *C.Name, *Got);
+	if (Why.IsEmpty())
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS skyrain:%s (%s)"), *C.Name, *Got);
+	}
 	else
 	{
 		bAll = false;
@@ -252,7 +255,13 @@ void ADISkyRainTest::Quit()
 {
 	if (bDone) return;
 	bDone = true;
-	if (bAll) UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS skyrain"));
-	else UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED skyrain"));
+	if (bAll)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS skyrain"));
+	}
+	else
+	{
+		UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED skyrain"));
+	}
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 }
