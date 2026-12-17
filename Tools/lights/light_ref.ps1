@@ -12,6 +12,8 @@
 #   ... -OffScreen                   -RenderOffScreen (while another thread holds the screen)
 #   ... -Tag before-L1               the run's name: pictures kept in Saved\LightRef\runs\<tag> for later comparison
 #   ... -Against before-L1           the report also compares with that earlier run
+#   ... -ProjectSettings             the project's own render settings (TSR at full size); by default the player's
+#                                    saved settings (DLSS, quality), so the frame rates are what is played
 
 param(
 	[string]$Game = "",
@@ -26,6 +28,7 @@ param(
 	[string]$Tag = "",
 	[string]$Against = "",
 	[string]$Python = "python",
+	[switch]$ProjectSettings,
 	[int]$TimeoutMin = 150
 )
 
@@ -56,6 +59,7 @@ foreach ($Map in $Maps)
 	Write-Host "== $Map : $($Here.Count) moments"
 	$RunArgs = $Pre + @("/Game/Maps/$Map", "-DILightRef=$Want", "-DILightRefSpp=$Spp", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-WinX=0", "-WinY=0", "-nosplash", "-DINoUpnp", "-unattended")
 	if ($NoPath) { $RunArgs += "-DILightRefNoPath" }
+	if (-not $ProjectSettings) { $RunArgs += "-DISettings" }
 	if ($OffScreen) { $RunArgs += "-RenderOffScreen" } else { $RunArgs += "-log" }
 	$P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 	if (-not $P.WaitForExit($TimeoutMin * 60 * 1000)) { Write-Warning "Killing $($P.Id) after $TimeoutMin min"; Stop-Process -Id $P.Id -Force; $Ok = $false }

@@ -254,7 +254,7 @@ FVector ADILightRef::ToWorld(EFrame F, const FVector& P) const
 		return O + FRotator(0.f, Yaw, 0.f).RotateVector(P);
 	}
 	case EFrame::Truck:
-		// (her design frame: origin on her ground line midway between her axles, her nose -Y; her driver's eye is
+		// (its design frame: origin on its ground line midway between its axles, its nose -Y; its driver's eye is
 		// Data/Vehicles/cabs.json's eye through DITruckFrame::ToUnreal, e.g. the Ranger's (-50, -42, 233))
 		if (Truck) return Truck->DesignFrame().TransformPosition(P);
 		return P;
@@ -265,23 +265,38 @@ FVector ADILightRef::ToWorld(EFrame F, const FVector& P) const
 
 void ADILightRef::StandTruck(const FMoment& M)
 {
-	if (Truck && (M.TruckKind.IsEmpty() || Truck->GetActorLocation().Equals(ToWorld(M.TruckFrame, M.TruckAt), 300.0) == false))
+	if (Truck && (M.TruckKind.IsEmpty() || FVector::Dist2D(Truck->DesignFrame().GetLocation(), ToWorld(M.TruckFrame, M.TruckAt)) > 300.0))
 	{
-		Truck->Destroy();
+		const FString Was = Truck->GetName();
+		const bool bGone = Truck->Destroy();
+		UE_LOG(LogDeadIron, Display, TEXT("lightref:%s: the last moment's truck %s taken away (%s)"), *M.Id, *Was, bGone ? TEXT("destroyed") : TEXT("WOULDN'T GO"));
 		Truck = nullptr;
 	}
+	int32 Trucks = 0;
+	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+		if (!It->IsActorBeingDestroyed()) ++Trucks;
+	UE_LOG(LogDeadIron, Display, TEXT("lightref:%s: %d trucks in the world"), *M.Id, Trucks);
 	if (M.TruckKind.IsEmpty() || Truck) return;
-	UDITruckSubsystem* Trucks = GetWorld()->GetSubsystem<UDITruckSubsystem>();
-	if (!Trucks) return;
+	UDITruckSubsystem* TruckSys = GetWorld()->GetSubsystem<UDITruckSubsystem>();
+	if (!TruckSys) return;
 	float Yaw = M.TruckYaw;
 	if (M.TruckFrame == EFrame::Shed)
 	{
 		FVector O;
 		float ShedYaw = 0.f;
-		// (Spawn's yaw is her nose's heading, 0 = +X; in the shed's frame 0 is nose to its open front, -y)
+		// (Spawn's yaw is the nose's heading, 0 = +X; in the shed's frame 0 is nose to its open front, -y)
 		if (ShedFrame(O, ShedYaw)) Yaw += ShedYaw - 90.f;
 	}
-	Truck = Trucks->Spawn(FName(*M.TruckKind), ToWorld(M.TruckFrame, M.TruckAt) + FVector(0, 0, 60), Yaw);
+	// (anything already standing where it would: logged, a truck dropped onto another rolls over)
+	const FVector At = ToWorld(M.TruckFrame, M.TruckAt);
+	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+	{
+		if (FVector::Dist2D(It->GetActorLocation(), At) < 600.0)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("lightref:%s: %s already stands %.0f cm from where the moment's truck goes"), *M.Id, *It->GetName(), FVector::Dist2D(It->GetActorLocation(), At));
+		}
+	}
+	Truck = TruckSys->Spawn(FName(*M.TruckKind), At + FVector(0, 0, 60), Yaw);
 	if (!Truck) { UE_LOG(LogDeadIron, Warning, TEXT("lightref:%s: no %s stood"), *M.Id, *M.TruckKind); }
 }
 
@@ -312,9 +327,14 @@ void ADILightRef::PathParity(bool bOn)
 	// the air, which the path tracer computes itself) come out of it, so they don't hang in the truth as panels.
 	// The height fog is the path tracer's own (r.PathTracing.HeightFog). All put back afterwards.
 	static IConsoleVariable* Fog = IConsoleManager::Get().FindConsoleVariable(TEXT("r.PathTracing.HeightFog"));
+	// (the game's Niagara sprites, the shed's haze among them, are big see-through cards to a path tracer)
+	static const TCHAR* const NiagaraRt[] = {TEXT("r.RayTracing.Geometry.NiagaraSprites"), TEXT("r.RayTracing.Geometry.NiagaraRibbons"), TEXT("r.RayTracing.Geometry.NiagaraMeshes")};
 	if (bOn)
 	{
 		if (Fog) { FogWas = Fog->GetInt(); Fog->Set(1, ECVF_SetByCode); }
+		NiagaraWas.Reset();
+		for (const TCHAR* N : NiagaraRt)
+			if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(N)) { NiagaraWas.Add(N, V->GetInt()); V->Set(0, ECVF_SetByCode); }
 		Toggled.Reset();
 		int32 Plants = 0, Cards = 0;
 		const FVector Cam = Camera ? Camera->GetActorLocation() : FVector::ZeroVector;
@@ -322,7 +342,8 @@ void ADILightRef::PathParity(bool bOn)
 		{
 			UPrimitiveComponent* C = *It;
 			if (!C || C->GetWorld() != GetWorld() || !C->IsRegistered() || !C->IsVisible() || C->bHiddenInGame) continue;
-			if (!C->bVisibleInRayTracing && C->IsA<UInstancedStaticMeshComponent>())
+			const double D2 = FVector::DistSquared(C->Bounds.Origin, Cam);
+			if (!C->bVisibleInRayTracing && C->IsA<UInstancedStaticMeshComponent>() && D2 < FMath::Square(400.0 * 100.0 + C->Bounds.SphereRadius))
 			{
 				C->bVisibleInRayTracing = true;
 				C->MarkRenderStateDirty();
@@ -330,12 +351,19 @@ void ADILightRef::PathParity(bool bOn)
 				++Plants;
 				continue;
 			}
-			if (!C->bVisibleInRayTracing || FVector::DistSquared(C->Bounds.Origin, Cam) > 300.0 * 300.0 * 100.0 * 100.0) continue;
-			bool bCard = C->GetNumMaterials() > 0;
-			for (int32 I = 0; I < C->GetNumMaterials() && bCard; ++I)
+			if (!C->bVisibleInRayTracing || D2 > FMath::Square(30.0 * 100.0 + C->Bounds.SphereRadius)) continue;
+			bool bCard = C->GetNumMaterials() > 0, bSeeThrough = false;
+			for (int32 I = 0; I < C->GetNumMaterials(); ++I)
 			{
 				const UMaterialInterface* M = C->GetMaterial(I);
-				bCard = M && M->GetBlendMode() != BLEND_Opaque && M->GetBlendMode() != BLEND_Masked && M->GetShadingModels().IsUnlit();
+				const bool bT = M && M->GetBlendMode() != BLEND_Opaque && M->GetBlendMode() != BLEND_Masked;
+				bSeeThrough |= bT;
+				bCard &= bT && M->GetShadingModels().IsUnlit();
+			}
+			// (what else near the camera is see-through to the path tracer: logged, to find any other stand-ins)
+			if (bSeeThrough && !bCard)
+			{
+				UE_LOG(LogDeadIron, Log, TEXT("lightref: see-through near the camera: %s (%s, %s)"), *C->GetName(), *GetNameSafe(C->GetOwner()), *GetNameSafe(C->GetMaterial(0)));
 			}
 			if (!bCard) continue;
 			UE_LOG(LogDeadIron, Log, TEXT("lightref: path traced without %s (%s, %s): an unlit see-through card"), *C->GetName(), *GetNameSafe(C->GetOwner()), *GetNameSafe(C->GetMaterial(0)));
@@ -348,6 +376,8 @@ void ADILightRef::PathParity(bool bOn)
 		return;
 	}
 	if (Fog && FogWas >= 0) Fog->Set(FogWas, ECVF_SetByCode);
+	for (const TPair<FString, int32>& N : NiagaraWas)
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*N.Key)) V->Set(N.Value, ECVF_SetByCode);
 	for (const TPair<TWeakObjectPtr<UPrimitiveComponent>, bool>& T : Toggled)
 		if (UPrimitiveComponent* C = T.Key.Get())
 		{
@@ -480,7 +510,7 @@ void ADILightRef::Tick(float DeltaSeconds)
 		return;
 
 	case EPhase::Wait:
-		// (the truck's frame moves as she settles on her wheels: the camera follows until the picture)
+		// (the truck's frame moves as it settles on its wheels: the camera follows until the picture)
 		if (M->Frame == EFrame::Truck) PlaceCamera(ToWorld(M->Frame, M->From), ToWorld(M->Frame, M->Look), M->Fov);
 		if (Age - PhaseAt < M->Wait) return;
 		if (M->bWalk)

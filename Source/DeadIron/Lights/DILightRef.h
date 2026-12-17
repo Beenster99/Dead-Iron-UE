@@ -40,7 +40,7 @@ public:
 
 	// How "from" and "look" are read: "world" [x m east, z m south, metres above the ground there],
 	// "shed" [cm in the estate shed's frame: barn middle (0, 1300), open front to -y, floor z 0],
-	// "truck" [cm in the moment's truck's frame: her nose -y, her left -x], "abs" [Unreal cm].
+	// "truck" [cm in the moment's truck's frame: its nose -y, its left -x], "abs" [Unreal cm].
 	enum class EFrame : uint8 { World, Shed, Truck, Abs };
 	struct FMoment
 	{
@@ -93,6 +93,7 @@ private:
 	void PathParity(bool bOn);
 	TArray<TPair<TWeakObjectPtr<class UPrimitiveComponent>, bool>> Toggled;
 	int32 FogWas = -1;
+	TMap<FString, int32> NiagaraWas;
 	void Fail(const FString& Why);
 	void Finish(bool bOk);
 	void Quit();
