@@ -169,3 +169,12 @@ Other areas add their own sections (grep `RegisterSection`); what has none comes
   `still` hovers every row of the title, Settings, Graphics and Key bindings and fails if the panel changes size;
   run 2 loads it, checks the weather came back, returns to the title and deletes it. Ends "MENU TEST: PASS".
 - SimTest `front_test` (CI): the plain rules.
+
+## The pointer over menus and panels
+
+Whatever `ADIPlayerController::PutUp` puts up (menus, help, and panels such as the parts book, noticeboard and
+manuals) gets the mouse through `GiveMenuTheMouse`: the pointer shown, any mouse capture let go at once, and the
+character's walking and looking held. `PlayerTick` checks this every frame while something is up and gives the
+mouse back if it was lost (a panel opened by the left mouse used to leave the press's capture with the game: no
+pointer, and the mouse still turning the view behind, 0.19.0). `ADICharacter::Look` and `ADITruck::OnLook` also
+ignore the mouse while a menu is up, whatever Unreal's ignore-look count says.
