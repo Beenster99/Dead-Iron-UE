@@ -65,10 +65,12 @@ started from it passes every check the existing ones do.
    then the manual. Generators that rewrite every kind: keep only the new kind's changes. Hand-set places
    (Pipes.cpp, Damage.cpp stations) are set by hand. The stretched stand-in body parts where two groups
    meet: its changes.json `floating` allows that until N3b gives it its own body.
-   The driver's place keeps its full size (SimTest Avatar and Cab sit the player in it): the Gunner's stand-in
-   cab keeps the Ranger's height (roof 2.66 m, the real one is 2.14 m) and is narrowed only outboard of the
-   seats, the dials keep their spacing and the battery locker its size; N3b's own cab (seats on the wheel
-   boxes, a footwell ahead) brings the roof down. Its driver's window is wound up, as the Drover's.
+   The driver's place keeps its size (SimTest Avatar and Cab sit the player in it), so the cab's heights go
+   by a `yPiece`: from floor to cushions the stand-in's legroom is pressed (the Gunner's floor sits high over
+   its front wheels), from the cushions up nearly full size, and the roof comes to 2.2 m (the real one 2.14).
+   The cab's `xPiece` puts the seats outboard of the engine cover; `leverGroups` stand the floor levers on
+   the cover and keep the hand throttle and winch lever within reach. Its driver's window is wound up, as the
+   Drover's. Seats.json's floor is the one SimTest measured on it (91 cm).
 5. **N4.** Data/Sim/Vehicles/lr101.json on Chaos, water (swimming for the Stalwart style one), recovery.
 6. **N5.** Prices, look, help, despatcher, upgrades that fit it, the wreck's lie and rumour (Data/Director).
    Drop each place from `standIns` as it becomes the vehicle's own; `stage` moves on.

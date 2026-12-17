@@ -86,6 +86,8 @@ class Layout:
         out = [t[i] + s[i] * (p[i] - f[i]) for i in range(3)]
         if 'xPiece' in G:
             out[0] = (1 if p[0] >= 0 else -1) * piece(G['xPiece'], abs(p[0]))
+        if 'yPiece' in G:
+            out[1] = piece(G['yPiece'], p[1])
         if 'zPiece' in G:
             out[2] = piece(G['zPiece'], p[2])
         return out
@@ -177,13 +179,17 @@ def relayout(kind, dry=False):
         if P['id'].startswith('upg_'):
             continue   # (upgrades.py writes them again from the moved parts)
         move_part(L, P, plan)
+    # (A lever goes with the cab, or with its own group in layout.json `leverGroups`: the Gunner's floor levers
+    # stand on its engine cover, between the seats.)
+    lever_group = lambda lid: L.L.get('leverGroups', {}).get(lid, 'cab')   # noqa: E731
     for Lv in V.get('levers', []):
         old = list(Lv['pivot'])
-        Lv['pivot'] = [r4(v) for v in L.map(old, 'cab')]
+        g = lever_group(Lv['id'])
+        Lv['pivot'] = [r4(v) for v in L.map(old, g)]
         Lv['pivotUE'] = ue(Lv['pivot'])
-        mn, mx = L.box(Lv['bounds']['min'], Lv['bounds']['max'], 'cab')
+        mn, mx = L.box(Lv['bounds']['min'], Lv['bounds']['max'], g)
         Lv['bounds'] = {'min': mn, 'max': mx}
-        plan['lever:' + Lv['id']] = {'group': 'cab', 'from': old, 'to': Lv['pivot'], 'file': Lv.get('file')}
+        plan['lever:' + Lv['id']] = {'group': g, 'from': old, 'to': Lv['pivot'], 'file': Lv.get('file')}
     byid = {P['id']: P for P in V['parts']}
     V['wheels'] = [[r4(byid['wheel%d' % i]['pivot'][0]), r4(L.at([0, y, 0], 'wheel%d' % i)[1]), r4(byid['wheel%d' % i]['pivot'][2])]
                    for i, (_, y, _) in enumerate(V['wheels'])]
@@ -261,10 +267,11 @@ def relayout(kind, dry=False):
                 W[k] = r4(W[k] * sy)
 
     # ---- the cab (cabs.json, sim frame), its seats (cm, by the cab's height scale), light and CB set ----
-    cyan = L.L['groups']['cab']['scale'][1]
     C = rd('Data/Vehicles/cabs.json')
     Cg = C[kind] if kind in C else C['kinds'][kind]
     cab = lambda p: sim_pt_in(p, 'cab')   # noqa: E731
+    eye0 = list(Cg['eye'])
+    Ycab = lambda y: L.map([0.5, y, -eye0[2]], 'cab')[1]   # noqa: E731  (a height in the cab, by the driver)
     for k in ('eye', 'passengerEye'):
         Cg[k] = cab(Cg[k])
     st = Cg['steering']
@@ -275,17 +282,27 @@ def relayout(kind, dry=False):
     # (The dash's face leans back by its tilt: along it z changes tan(tilt) as fast as y, so a stretch of the
     # cab's height (and length) leans it by as much, the dials' places in works.json too.)
     Sc = L.L['groups']['cab']['scale']
-    lean = lambda t: r4(math.atan(Sc[2] / Sc[1] * math.tan(t)))   # noqa: E731
+    d0 = rd('Data/Vehicles/cabs.json')
+    d0 = (d0[kind] if kind in d0 else d0['kinds'][kind])['dash']['y']
+    sy_dash = (Ycab(d0 + 0.01) - Ycab(d0 - 0.01)) / 0.02
+    lean = lambda t: r4(math.atan(Sc[2] / sy_dash * math.tan(t)))   # noqa: E731
     Cg['dash']['tilt'] = lean(Cg['dash']['tilt'])
     for c in Cg['controls']:
-        c['at'] = cab(c['at'])
+        c['at'] = sim_pt_in(c['at'], lever_group(c['id']))
     seats_txt = open(os.path.join(ROOT, 'Data/Avatar/seats.json'), encoding='utf-8').read()
     # (Floors and cushions are cm under the eye and scale with the cab's height; "eyeUp" is the eye's own
     # raise for the player's size, which doesn't.)
     eye_up = seats_txt.find('"eyeUp"')
     eye_end = seats_txt.find('}', eye_up) if eye_up >= 0 else -1
-    seats_txt = re.sub(r'("%s":\s*)([0-9.]+)' % kind, lambda m: m.group(0) if eye_up <= m.start() <= eye_end else
-                       m.group(1) + str(round(float(m.group(2)) * cyan, 1)), seats_txt)
+    up = re.search(r'"%s":\s*([0-9.]+)' % kind, seats_txt[eye_up:eye_end]) if eye_up >= 0 else None
+    eye_r = eye0[1] + (float(up.group(1)) / 100 if up else 0.0)       # (the raised eye, before the move)
+
+    def under(m):     # (cm under the raised eye, through the cab's height map: it needn't be one scale)
+        if eye_up <= m.start() <= eye_end:
+            return m.group(0)
+        v = float(m.group(2)) / 100
+        return m.group(1) + str(round((Ycab(eye_r) - Ycab(eye_r - v)) * 100, 1))
+    seats_txt = re.sub(r'("%s":\s*)([0-9.]+)' % kind, under, seats_txt)
     CL = rd('Data/Vehicles/cab_lights.json')
     CLg = CL[kind] if kind in CL else CL['kinds'][kind]
     CLg['at'] = cab(CLg['at'])
@@ -319,7 +336,10 @@ def relayout(kind, dry=False):
         # (The dials stay the same distance apart, as the dash panel they sit in keeps its size: they move by
         # where their middle goes.)
         pts = {k: p for k, p in Wg['dash'].items() if isinstance(p, list)}
-        if pts:
+        if pts and not L.L.get('dashRigid', True):
+            for k, p in pts.items():
+                Wg['dash'][k] = cab(p)
+        elif pts:
             mid = [sum(p[i] for p in pts.values()) / len(pts) for i in range(3)]
             to = cab(mid)
             for k, p in pts.items():
