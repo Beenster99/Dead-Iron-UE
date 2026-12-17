@@ -1,0 +1,39 @@
+{
+  "_about": "Lighting plan L2 (Docs/Lighting.md 'Lumen quality by tier'). Read each time the settings are applied: tuning needs no rebuild. Tiers by the global illumination quality (Unreal's scalability: 3 epic, 4 cinematic = the top tier for an RTX 4090 class card). 'ppv' goes on ADISky's unbound post-process volume, 'cvars' on top of Unreal's own scalability for that level. A cvar the engine doesn't have is logged once and skipped.",
+  "tiers": {
+    "3": {
+      "ppv": {
+        "lumen_scene_lighting_quality": 1.0,
+        "lumen_scene_detail": 1.0,
+        "lumen_scene_view_distance": 20000,
+        "lumen_scene_lighting_update_speed": 1.0,
+        "lumen_final_gather_quality": 1.25,
+        "lumen_final_gather_lighting_update_speed": 1.0,
+        "lumen_max_trace_distance": 20000,
+        "lumen_reflection_quality": 1.0,
+        "lumen_max_roughness_to_trace_reflections": 0.5
+      },
+      "cvars": {}
+    },
+    "4": {
+      "ppv": {
+        "lumen_scene_lighting_quality": 2.0,
+        "lumen_scene_detail": 2.0,
+        "lumen_scene_view_distance": 40000,
+        "lumen_scene_lighting_update_speed": 2.0,
+        "lumen_final_gather_quality": 2.0,
+        "lumen_final_gather_lighting_update_speed": 2.0,
+        "lumen_max_trace_distance": 40000,
+        "lumen_reflection_quality": 2.0,
+        "lumen_max_roughness_to_trace_reflections": 0.6
+      },
+      "cvars": {
+        "r.Shadow.Virtual.SMRT.RayCountDirectional": 16,
+        "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 8,
+        "r.Shadow.Virtual.SMRT.RayCountLocal": 16,
+        "r.Lumen.ScreenProbeGather.ShortRangeAO.HardwareRayTracing": 1,
+        "r.ContactShadows": 1
+      }
+    }
+  }
+}

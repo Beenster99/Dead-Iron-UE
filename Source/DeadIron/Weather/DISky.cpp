@@ -3,6 +3,7 @@
 #include "Weather/DISky.h"
 #include "Game/DISettings.h"
 #include "Lights/DIGlare.h"
+#include "Lights/DILumenQuality.h"
 
 #include "Ambience/DIAmbience.h"
 
@@ -490,6 +491,7 @@ void ADISky::Normalise()
 		FParse::Value(FCommandLine::Get(), TEXT("DIExposure="), Trim);
 		ExposureBias += Trim;
 		ApplyExposure(S, 1.0f);
+		DILumenQuality::ApplyPpv(S, DILumenQuality::GiQualityNow());
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: one exposure model: bias %.2f (trim %.2f), meter EV100 %.1f to %.1f, %d curve keys, adapts %.1f stops/s to bright, %.1f to dark"),
 			ExposureBias, Trim, EvRange[0], EvRange[1], ExposureCurveKeys.Num(), AdaptToBright, AdaptToDark);
 	}
@@ -626,7 +628,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	// shed seen from the yard) as the eye does. The eye adjusts quickly toward the bright and more slowly toward the
 	// dark, easing into its last stops (adapt_*). Nothing here asks "under a roof?" or "night?": the shed by day,
 	// the walk in and out and the night all come from the light that is actually there.
-	if (Ppv) ApplyExposure(Ppv->Settings, DayLight);
+	if (Ppv)
+	{
+		ApplyExposure(Ppv->Settings, DayLight);
+		// (lighting plan L2) Lumen's figures for the quality tier in use (Data/Lights/quality.json)
+		DILumenQuality::ApplyPpv(Ppv->Settings, DILumenQuality::GiQualityNow());
+	}
 	if (Fog)
 	{
 		Fog->SetFogDensity(FogDensity * (float)S.FogScale);

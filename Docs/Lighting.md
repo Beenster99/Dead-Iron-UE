@@ -111,6 +111,27 @@ the sun or a glint on wet paint glares in proportion to how far over the scene i
   beams in mist, rain and fog. The work lights' drawn beam cones are only shown when a player turns volumetric
   fog off. Volumetric fog High is now 4 px cells, 128 slices.
 
+## Lumen quality by tier (lighting plan L2, 17 Dec 2026)
+
+On top of Unreal's own scalability, `Data/Lights/quality.json` gives each global illumination level a tier
+(`Lights/DILumenQuality`): the post-process volume's Lumen figures (`ppv`: scene lighting quality and detail, final
+gather quality, reflection quality, how far Lumen traces and sees, how fast it updates, and the roughest surface
+that still gets traced reflections) and a few console variables (`cvars`). ADISky puts the volume's figures on each
+frame; the settings put the console variables on when they're applied. Levels without a tier, and keys a tier
+leaves out, stay as Unreal has them. The file is read each time the settings are applied, so tuning needs no
+rebuild. A console variable the engine doesn't have is logged once (`lumen quality: no console variable`) and
+skipped.
+
+- Epic (3): a little above Unreal's: final gather 1.25 (less noise in shaded grass), traced reflections up to
+  roughness 0.5.
+- Cinematic (4), the top tier for an RTX 4090: scene lighting, detail, final gather and reflections at 2, Lumen out
+  to 400 m, updates twice as fast (the walk into the shed and the sun through cloud), traced reflections to roughness
+  0.6, sharper virtual shadow map sun and lamp shadows (16 rays), hardware ray traced short-range shadowing and
+  contact shadows.
+
+Whether Cinematic holds 60 fps at 4K with DLSS is measured by the reference run (`light_ref.ps1`, which now applies
+the player's settings); if it doesn't, frame generation goes on first (the person's answer in the plan).
+
 ## One exposure model (lighting plan L1, 17 Dec 2026)
 
 Until L1 the exposure was a stack of cases added one playtest at a time: a day range, a night range out under the

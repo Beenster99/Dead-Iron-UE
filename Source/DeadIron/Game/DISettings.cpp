@@ -3,6 +3,7 @@
 #include "DeadIron.h"
 #include "Front/FrontRules.h"
 #include "Lights/DIGlare.h"
+#include "Lights/DILumenQuality.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
 #include "Weather/DIWeatherFx.h"
@@ -302,6 +303,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 		SetCVar(TEXT("r.MegaLights.Allowed"), Q.ShadowQuality >= 2 ? 1 : 0, ECVF_SetByCode);
 		SetCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bPerformance && GlobalIllumination < 0 ? 0 : 1, ECVF_SetByCode);
 		SetCVar(TEXT("r.ReflectionMethod"), bPerformance && Reflections < 0 ? 2 : 1, ECVF_SetByCode);
+		// (lighting plan L2) Lumen by tier on top of Unreal's scalability: Data/Lights/quality.json; ADISky puts the
+		// volume's half on each frame.
+		DILumenQuality::Reload();
+		if (!bPerformance || GlobalIllumination >= 0) DILumenQuality::ApplyCVars(Q.GlobalIlluminationQuality);
 	}
 	if (HasFrameGen()) SetCVar(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1 : 0, ECVF_SetByCode);
 	if (HasReflex()) SetCVar(TEXT("t.Streamline.Reflex.Enable"), (bReflex || bFrameGen) ? 1 : 0, ECVF_SetByCode);
