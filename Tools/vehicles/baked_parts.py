@@ -85,6 +85,9 @@ OVER_KEPT |= {('shackle', 'spring', 92), ('waterPump', 'fan', 128), ('drum', 'wh
 # The Surveyor III's locker doors (15 Dec 2026, Tools/vehicles/surveyor3_parts.py) close into the locker body's
 # folded frame round each opening: the frame is the body's and stays when a door comes off.
 OVER_KEPT |= {('lockerDoorL', 'lockers', 176), ('lockerDoorR', 'lockers', 176)}
+# The Morvern Gunner's fuel line (N3a relayout, 17 Dec 2026) runs along its frame's top flange from the trap
+# beside its tank to the pump: that flange plate (a 12-triangle box) falls inside the long line's box but is the frame's.
+OVER_KEPT |= {('fuelLine', 'fixed', 12)}
 COPY_SLACK = 0.004  # m: a listed copy's island is found by its triangle count and its box to this
 
 

@@ -66,12 +66,12 @@
   },
   "gunner": {
    "mount": [
-    0.52,
-    1.66,
-    -1.11
+    -0.02,
+    2.47,
+    -1.4
    ],
    "yaw": 35.0,
-   "where": "under the dash"
+   "where": "overhead"
   }
  }
 }
