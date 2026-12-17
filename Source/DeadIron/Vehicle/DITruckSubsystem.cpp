@@ -26,6 +26,22 @@ namespace DITruckSubsystemDetail
 // so a slow frame never snowballs.
 constexpr int32 MostTicksAFrame = 8;
 
+// Her jacks and axle stands summed into one number (each by its place, so one let down as another goes up still
+// changes it): any change and she is woken to take it (StepGroup).
+double JackSignature(const DeadIronSim::TruckState& S)
+{
+	double Sig = 0;
+	for (size_t i = 0; i < S.Wheels.size(); i++)
+		if (S.Wheels[i].Jack >= 0) Sig += double(i + 1) * (1.0 + S.Wheels[i].Jack);
+	for (size_t p = 0; p < S.FrameJacks.size(); p++)
+	{
+		const DeadIronSim::FrameJack& J = S.FrameJacks[p];
+		if (J.IsStand()) Sig += double(p + 101) * (2.0 + J.Head);
+		else if (J.Lift >= 0) Sig += double(p + 51) * (1.0 + J.Lift);
+	}
+	return Sig;
+}
+
 FString DataDir() { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sim/Vehicles")); }
 
 FAutoConsoleCommandWithWorldAndArgs SpawnTruckCommand(TEXT("DI.SpawnTruck"),
@@ -514,7 +530,12 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 			S.Throttle < 0.01 && S.HandThrottle < 0.01 && !S.Starter && !S.Engine.Cranking && S.CtisLever == 0 &&
 			(S.Handbrake || S.Brake > 0.3 || (!S.Engine.Running && S.Gear != 0));
 		const bool bStill = S.Vel.Length() < 0.03 && S.AngVel.Length() < 0.03;
-		if (!bParked || (Tk.bResting && !F.Body.IsSleeping()) || (!Tk.bResting && !bStill))
+		// (A jack under her pumped, let down, set or taken away, or an axle stand set: her forces change with her standing
+		// still. Resting, they were kept off her body: the jack's prompt counted up and she never rose, 17 Dec.)
+		const double JackSig = JackSignature(S);
+		const bool bJackMoved = std::fabs(JackSig - Tk.JackSig) > 1e-6;
+		Tk.JackSig = JackSig;
+		if (!bParked || bJackMoved || (Tk.bResting && !F.Body.IsSleeping()) || (!Tk.bResting && !bStill))
 		{
 			if (Tk.bResting) F.Body.Wake();
 			Tk.bResting = false;
