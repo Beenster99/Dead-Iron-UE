@@ -2,6 +2,8 @@
 
 #include "Vehicle/SimJson.h"
 
+#include <algorithm>
+
 namespace DeadIronSim
 {
 namespace RecoveryTuningDetail
@@ -95,6 +97,16 @@ bool KitTuning::Given(const std::string& Piece) const
 	return true;
 }
 
+int KitTuning::StartWith(const std::string& Kind, const std::string& Piece) const
+{
+	const auto& Counts = KitOf(Kind);
+	const auto It = Counts.find(Piece);
+	int N = It == Counts.end() || !Given(Piece) ? 0 : It->second;
+	if (DropNotGiven)
+		if (const auto E = EveryTruck.find(Piece); E != EveryTruck.end()) N = std::max(N, E->second);
+	return N;
+}
+
 bool KitTuning::FromJson(const Json& J, std::string* Error)
 {
 	if (!J.IsObject())
@@ -128,6 +140,14 @@ bool KitTuning::FromJson(const Json& J, std::string* Error)
 		s.Mass = S->Num("mass", s.Mass), s.Depth = S->Num("depth", s.Depth), s.Radius = S->Num("radius", s.Radius), s.Stroke = S->Num("stroke", s.Stroke);
 		s.DigReach = S->Num("digReach", s.DigReach), s.ThrowReach = S->Num("throwReach", s.ThrowReach);
 	}
+	if (const Json* P = J.Get("puller"))
+	{
+		auto& w = Puller;
+		w.Mass = P->Num("mass", w.Mass), w.Rated = P->Num("rated", w.Rated), w.Shear = P->Num("shear", w.Shear), w.Stroke = P->Num("stroke", w.Stroke);
+		w.StrokeTime = P->Num("strokeTime", w.StrokeTime), w.Cable = P->Num("cable", w.Cable), w.MinCable = P->Num("minCable", w.MinCable);
+		w.Stiffness = P->Num("stiffness", w.Stiffness), w.Damping = P->Num("damping", w.Damping), w.Strength = P->Num("strength", w.Strength);
+		w.DeskStroke = P->Num("deskStroke", w.DeskStroke);
+	}
 	PerTruck.clear();
 	if (const Json* P = J.Get("perTruck"))
 		for (const auto& KV : P->O) PerTruck[KV.first] = int(KV.second.N);
@@ -135,6 +155,9 @@ bool KitTuning::FromJson(const Json& J, std::string* Error)
 	if (const Json* N = J.Get("notGiven"); N && N->IsArray())
 		for (const Json& V : N->A)
 			if (V.T == Json::Type::String) NotGiven.push_back(V.S);
+	EveryTruck.clear();
+	if (const Json* E = J.Get("everyTruck"))
+		for (const auto& KV : E->O) EveryTruck[KV.first] = int(KV.second.N);
 	Loadout.clear();
 	if (const Json* L = J.Get("loadout"))
 		for (const auto& Kind : L->O)

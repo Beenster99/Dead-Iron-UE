@@ -31,7 +31,7 @@ std::string SupplyFor(const DeadIronWorkshop::Job& J)
 	switch (J.Act)
 	{
 	case EAct::Blast: return std::string();   // (grit is endless: nothing to take)
-	case EAct::Prime: return "primer";
+	case EAct::Prime: return std::string();   // (primer is endless too: the person, 2026-12-16)
 	case EAct::Paint: return "paint" + std::to_string(J.Colour);
 	default: return "coat_" + J.Finish;
 	}
@@ -50,7 +50,7 @@ double SupplyNeed(const DeadIronWorkshop::Job& J, double AreaM2, const SupplyTun
 	switch (J.Act)
 	{
 	case EAct::Blast: return 0.0;
-	case EAct::Prime: return A * T.PrimerL;
+	case EAct::Prime: return 0.0;   // (endless, as grit is)
 	case EAct::Paint: return A * T.PaintL;
 	default: return A * T.CoatL;
 	}
@@ -105,7 +105,7 @@ void Shelf::Set(const std::string& Key, double Amount) { Amounts[Key] = std::max
 std::string Shelf::Check(const DeadIronWorkshop::Job& J, double AreaM2, const SupplyTuning& T) const
 {
 	const std::string Key = SupplyFor(J);
-	if (Key.empty()) return std::string();   // (a blast: nothing off the shelf)
+	if (Key.empty()) return std::string();   // (a blast or a prime: nothing off the shelf)
 	const double Need = SupplyNeed(J, AreaM2, T), Has = Have(Key);
 	// (A hair's leeway, so the last of a tin that is exactly enough goes on.)
 	if (Has + 1e-6 >= Need) return std::string();

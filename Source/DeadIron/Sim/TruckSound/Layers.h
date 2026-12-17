@@ -66,6 +66,8 @@ struct FLayerFeed
 	// hiss 0..1 (RunningGear::AirHiss), the compressor's pumping 0..1 (AirPump: full while it fills the tank, a
 	// little while the governor has it unloaded) at her revs, and the cab's low-air buzzer.
 	double AirLeak = 0, AirPump = 0;
+	// How much louder the air line's hiss and the compressor are to a listening rod held on them (Listen.h): 1 in the air.
+	double AirLeakNear = 1, AirPumpNear = 1;
 	// (V3 M8) A bent propeller shaft's thrum, 0..1 (RunningGear::ShaftShake), once a turn of the shaft.
 	double FaultShaft = 0;
 	bool bAirBuzzer = false;

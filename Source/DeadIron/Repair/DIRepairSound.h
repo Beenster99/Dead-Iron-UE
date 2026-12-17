@@ -13,7 +13,7 @@ enum class EDIRepairSound : uint8
 	Tap,      // a hammer tap: Tone (0 a thud .. 1 a ring) blends the dent piece into the bright one
 	Ding,     // a dent out: a bright, high ring
 	Flat,     // the whole panel flat: two rings
-	Pump,     // a pump of the ram or the press
+	Pump,     // a pump of the press
 	Creak,    // metal creeping round under the winch or the jack
 	Stroke,   // the jack's stroke against it
 	Clunk,    // straight: stops dead

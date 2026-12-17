@@ -61,7 +61,7 @@
   {
    "id": "steering",
    "title": "Her steering or springs are wrong",
-   "say": "Play in the steering wheel, she wanders or knocks, a corner sits low, or she bounces on.",
+   "say": "Play in the steering wheel, she wanders or knocks, a corner sits low, she bounces on, or her rear wheels scrub round tight turns.",
    "order": 350,
    "needs": [
     "slot:steeringBox"
@@ -266,6 +266,31 @@
     {
      "id": "stops-short",
      "say": "A lever stops short"
+    }
+   ]
+  },
+  {
+   "id": "lock-turn",
+   "ask": "Running, the diff lock switch off: drive her slowly round in a circle on full lock, on firm ground. How do her rear wheels go round?",
+   "short": "Rear wheels scrub on lock?",
+   "why": "On a turn the outer rear wheel has further to go than the inner; the differential lets it run faster. Locked together, one must scrub and hop, and the steering fights you.",
+   "tool": "",
+   "where": "axleRear",
+   "order": 327,
+   "needs": [
+    "engine",
+    "wheels",
+    "slot:halfShafts"
+   ],
+   "answers": [
+    {
+     "id": "free",
+     "say": "Freely and quietly",
+     "ok": true
+    },
+    {
+     "id": "scrubs",
+     "say": "They scrub and hop, and the steering fights back"
     }
    ]
   },
@@ -899,6 +924,19 @@
    "expect": {
     "range-select": [
      "stops-short"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
+   "fault": "stuckDiffLock",
+   "symptoms": [
+    "steering"
+   ],
+   "part": "The diff lock joins her two rear wheels together for mud; switched off, a spring frees them so each can run at its own speed round a bend.",
+   "expect": {
+    "lock-turn": [
+     "scrubs"
     ]
    },
    "comesAndGoes": false

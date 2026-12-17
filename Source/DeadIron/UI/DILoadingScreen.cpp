@@ -169,6 +169,16 @@ public:
 		];
 	}
 
+	// Frames the splash was really drawn in (Finish logs it; the load check fails on 0, as 0.18.0-0.19.0 would
+	// have: the splash was freed unseen).
+	static int32 Paints;
+	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geo, const FSlateRect& Cull, FSlateWindowElementList& Out,
+		int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override
+	{
+		++Paints;
+		return SCompoundWidget::OnPaint(Args, Geo, Cull, Out, Layer, Style, bParentEnabled);
+	}
+
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	// Keys and buttons go nowhere while it's up (not to the title under it, nor to the character).
 	virtual FReply OnKeyDown(const FGeometry&, const FKeyEvent&) override { return FReply::Handled(); }
@@ -179,6 +189,8 @@ private:
 	TAttribute<float> Progress;
 	TAttribute<float> Opacity;
 };
+
+int32 SDILoadingSplash::Paints = 0;
 
 void UDILoadingScreen::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -260,6 +272,7 @@ void UDILoadingScreen::OnPostLoadMap(UWorld* World)
 	// The viewport's widgets went with the old map: up again over the new one while it warms.
 	bUp = false;
 	Widget.Reset();
+	SplashWidget.Reset();
 	Begin(FText::FromString(TEXT("Loading the estate")));
 }
 
@@ -304,6 +317,10 @@ void UDILoadingScreen::Show()
 			.Detail_Lambda([Self]() { return Self.IsValid() ? Self->Detail() : FText::GetEmpty(); })
 			.Progress_Lambda([Self]() { return Self.IsValid() ? Self->Progress() : 1.f; })
 			.Opacity_Lambda([Self]() { return Self.IsValid() ? Self->Opacity() : 0.f; });
+		// (Kept here as well: the SWeakWidget holds it only weakly. Until 0.19.0 nothing else did, so the splash
+		// was freed the moment it was made and never drawn: the person saw the title menu, usable, with the
+		// estate still loading behind it.)
+		SplashWidget = Splash;
 		Widget = SNew(SWeakWidget).PossiblyNullContent(Splash);
 		// Over everything, menus and help included.
 		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 1000);
@@ -329,7 +346,12 @@ void UDILoadingScreen::Show()
 void UDILoadingScreen::Finish()
 {
 	const double Now = FPlatformTime::Seconds();
-	UE_LOG(LogDeadIron, Log, TEXT("Loading: ready after %.1f s"), Now - Began);
+	UE_LOG(LogDeadIron, Log, TEXT("Loading: ready after %.1f s, the splash drawn %d times"), Now - Began, SDILoadingSplash::Paints);
+	if (bLoadTest && SDILoadingSplash::Paints == 0)
+	{
+		UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED load: the loading splash was never drawn"));
+	}
+	SDILoadingSplash::Paints = 0;
 	FadeFrom = Now;
 	Shown = 1.f;
 	FShaderPipelineCache::SetBatchMode(FShaderPipelineCache::BatchMode::Background);
@@ -354,6 +376,7 @@ void UDILoadingScreen::Hide()
 			Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
 	}
 	Widget.Reset();
+	SplashWidget.Reset();
 	bUp = false;
 	FadeFrom = -1.0;
 }

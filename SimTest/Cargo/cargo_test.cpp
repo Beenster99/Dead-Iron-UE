@@ -213,5 +213,29 @@ int main()
 		SIMTEST_CHECK(W.Y > Bed.Y && W.Y < Bed.Y + 0.3, "a little above her floor");
 		SIMTEST_CHECK(Weigh(Bed, {}).Kg == 0, "empty: nothing");
 	}
+	SIMTEST_SECTION("Ratchet straps hook on what the load stands on");
+	{
+		// (0.19.0 playtest: a Scout's strap ran up to its cab roof. "You strap them to the floor!" A load on the roof
+		// bars is lashed to the roof bars.)
+		const StrapSurface Floor{-Bed.X, Bed.X, Bed.Y};
+		const StrapEnds E = StrapAnchors(&Floor, -0.1, 0.1, Bed.Y);
+		SIMTEST_NEAR(E.Y, Bed.Y, 1e-9, "a floor load: both ends at her floor's height, not up a side or on the roof");
+		SIMTEST_NEAR(E.X0, -0.1 - StrapReach, 1e-9, "a hand's width out from the load on the near side");
+		SIMTEST_NEAR(E.X1, 0.1 + StrapReach, 1e-9, "and on the far side");
+		const StrapEnds W = StrapAnchors(&Floor, -Bed.X + 0.05, Bed.X - 0.05, Bed.Y);
+		SIMTEST_CHECK(W.X0 >= -Bed.X - 1e-9 && W.X1 <= Bed.X + 1e-9 && W.X0 < -Bed.X + 0.05 && W.X1 > Bed.X - 0.05, "a bed-wide load: hooked at her floor's edges, inside them");
+		const StrapEnds O = StrapAnchors(&Floor, -Bed.X - 0.2, 0.0, Bed.Y);
+		SIMTEST_CHECK(O.X0 < -Bed.X - 0.2 && O.Y == Bed.Y, "a load over her side: just beyond its edge, at floor height");
+		const StrapSurface Roof{-0.6, 0.6, 1.9};
+		const StrapEnds R = StrapAnchors(&Roof, -0.5, 0.5, 1.9);
+		SIMTEST_NEAR(R.Y, 1.9, 1e-9, "a roof load: lashed at the roof's height, not down to her floor");
+		SIMTEST_CHECK(R.X0 >= -0.6 && R.X0 < -0.5 && R.X1 <= 0.6 && R.X1 > 0.5, "to the roof bars at its edges");
+		const StrapEnds Up = StrapAnchors(&Floor, -0.1, 0.1, Bed.Y + 0.3);
+		SIMTEST_NEAR(Up.Y, Bed.Y, 1e-9, "a load stood on another: strapped down to the floor under them");
+		const StrapSurface High{-1, 1, Bed.Y + 1.2};
+		SIMTEST_CHECK(StrapAnchors(&High, -0.1, 0.1, Bed.Y).Y <= Bed.Y, "never hooked above where the load stands");
+		const StrapEnds G = StrapAnchors(nullptr, -0.2, 0.2, 0.3);
+		SIMTEST_NEAR(G.Y, 0.3, 1e-9, "nothing under it measured: at the load's foot");
+	}
 	return SimTest::Finish("cargo_test");
 }

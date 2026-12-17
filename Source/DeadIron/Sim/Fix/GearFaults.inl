@@ -111,6 +111,11 @@ void AddGearFaults(std::vector<FaultDef>& L)
 			const double M = std::max(T.FaultIn("axle1", "low"), T.FaultIn("axle2", "low"));
 			return M > 0.35 ? M : 0.0;
 		}});
+	// (The Morvern Gunner's, Docs/NewVehicles.md N2b: dealt only by name, so bEstate false.)
+	L.push_back({"stuckDiffLock", ESystem::Drivetrain, "axleRear", 2,
+		"Her rear diff lock is stuck in: the switch is off but both rear wheels still turn together, so she scrubs and hops round tight turns on firm ground and wears her rear tyres. A new rear axle.", false, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("axle1", "lock", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("axle1") ? 0.0 : T.FaultIn("axle1", "lock"); }});
 	L.push_back({"brokenHalfShaft", ESystem::Drivetrain, "halfShafts", 2,
 		"A rear half shaft has snapped: the engine pulls, the propeller shaft turns, and the rear wheels don't (with the diff locked, one of them does).", true, true,
 		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault(HalfShaftPlace(RearWheel(S, R)).c_str(), "broken", 1); },

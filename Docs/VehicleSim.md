@@ -167,7 +167,7 @@ out. A player who leaves the game from a seat is put back on foot first (`ADIPla
 
 Driving keys (Dead Iron's): **I** master switch, **E** starter (hold), **O** stop knob, **W** throttle,
 **S** brake, **A D** steer, **Space** handbrake, **Left Shift / C** gear up / down, **R** range,
-**T** four-wheel drive, **K** diff lock, **] [** hand throttle, **V** cab or chase view. A pad: triggers
+**T** four-wheel drive, **G** diff lock, **] [** hand throttle, **V** cab or chase view. A pad: triggers
 are the pedals, left stick steers, shoulders change gear, X starter, B handbrake, Y out. A line at the top
 of the screen shows speed, rpm, gear, range and switches (a debug message, until the HUD has a dial).
 

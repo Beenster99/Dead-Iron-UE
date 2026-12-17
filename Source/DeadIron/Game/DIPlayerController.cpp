@@ -4,6 +4,7 @@
 #include "Vehicle/DITruck.h"
 
 #include "EngineUtils.h"
+#include "Compass/DIHandCompass.h"
 #include "Fix/DIFixComponent.h"
 #include "Game/DIAutoTest.h"
 #include "Sim/Fix/Diagnosis.h"
@@ -26,6 +27,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameModeBase.h"
 #include "Widgets/SWeakWidget.h"
+#include "Widgets/SViewport.h"
 
 ADIPlayerController::ADIPlayerController()
 {
@@ -74,6 +76,15 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 	if (!IsLocalController()) return;
 	// Nothing but the loading splash while it's up (UI/DILoadingScreen.h).
 	if (UDILoadingScreen::IsUp(this)) return;
+	// A menu or panel up keeps the pointer: given back if anything took it (the mouse buttons let go first, so a
+	// drag in the panel's own picture keeps its hold).
+	if (Menu.IsValid())
+	{
+		const bool bButtons = IsInputKeyDown(EKeys::LeftMouseButton) || IsInputKeyDown(EKeys::RightMouseButton) || IsInputKeyDown(EKeys::MiddleMouseButton);
+		const TSharedPtr<SViewport> Game = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetGameViewport() : nullptr;
+		const bool bGameHasMouse = Game.IsValid() && Game->HasMouseCapture();
+		if (!bShowMouseCursor || !bMenuHasMouse || (bGameHasMouse && !bButtons)) GiveMenuTheMouse();
+	}
 	// (A menu or the help screen with the keyboard takes its own Help key; this is for play.)
 	if (!Menu.IsValid())
 	{
@@ -88,6 +99,18 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 		{
 			FVector At;
 			if (ADIPing::LookedAt(this, At)) ServerPing(At);
+		}
+	}
+	// The hand compass (Compass/DIHandCompass): up in the left hand while its key (K) is held, on foot or driving; down
+	// with a menu or the help up. Shown at once here; the host is told, for the others to see it.
+	{
+		const bool bDriving = Cast<ADITruck>(GetPawn()) != nullptr;
+		const bool bCompass = !Menu.IsValid() && (FDIKeys::Down(this, EDIKey::Compass) || FDIKeys::PadDown(this, EDIKey::Compass, bDriving));
+		if (UDIHandCompass* C = UDIHandCompass::Of(UDIHandCompass::WalkerOf(this))) C->SetHeldHere(bCompass);
+		if (bCompass != bCompassSent)
+		{
+			bCompassSent = bCompass;
+			ServerCompass(bCompass);
 		}
 	}
 	// The sound settings onto every sound loaded, twice a second (DISettings.h).
@@ -106,6 +129,11 @@ void ADIPlayerController::ServerPing_Implementation(FVector_NetQuantize At)
 	if (Now - LastPingAt < 0.5) return;
 	LastPingAt = Now;
 	ADIPing::HostPing(this, At);
+}
+
+void ADIPlayerController::ServerCompass_Implementation(bool bUp)
+{
+	if (UDIHandCompass* C = UDIHandCompass::Of(UDIHandCompass::WalkerOf(this))) C->HostSetUp(bUp);
 }
 
 void ADIPlayerController::ApplyView()
@@ -272,31 +300,39 @@ void ADIPlayerController::PutUp(TSharedRef<SWidget> Widget, bool bIsTitle)
 	Viewport->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 10);
 	// Under the loading splash the splash keeps the keys; AfterLoading gives the menu them.
 	if (UDILoadingScreen::IsUp(this)) return;
+	GiveMenuTheMouse();
+}
+
+void ADIPlayerController::GiveMenuTheMouse()
+{
+	if (!Menu.IsValid()) return;
+	// (Opened by the left mouse: the game's viewport has the mouse captured for that press, hidden and locked.
+	// Let go of it now, not at the button's release, or the pointer never shows and the mouse goes on turning
+	// the view behind the panel.)
+	if (FSlateApplication::IsInitialized()) FSlateApplication::Get().ReleaseAllPointerCapture();
 	bShowMouseCursor = true;
 	FInputModeGameAndUI Mode;
-	Mode.SetWidgetToFocus(Widget);
+	Mode.SetWidgetToFocus(Menu);
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	Mode.SetHideCursorDuringCapture(false);
 	SetInputMode(Mode);
-	// Your character lets go of the controls while a menu is up.
-	SetIgnoreMoveInput(true);
-	SetIgnoreLookInput(true);
+	// Your character lets go of the controls while a menu is up (once: the counts are Unreal's, each on has its off).
+	if (!bMenuHasMouse)
+	{
+		SetIgnoreMoveInput(true);
+		SetIgnoreLookInput(true);
+		bMenuHasMouse = true;
+	}
 }
 
 void ADIPlayerController::AfterLoading()
 {
 	ResetIgnoreMoveInput();
 	ResetIgnoreLookInput();
+	bMenuHasMouse = false;
 	if (Menu.IsValid())
 	{
-		bShowMouseCursor = true;
-		FInputModeGameAndUI Mode;
-		Mode.SetWidgetToFocus(Menu);
-		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-		Mode.SetHideCursorDuringCapture(false);
-		SetInputMode(Mode);
-		SetIgnoreMoveInput(true);
-		SetIgnoreLookInput(true);
+		GiveMenuTheMouse();
 		return;
 	}
 	bShowMouseCursor = false;
@@ -315,6 +351,7 @@ void ADIPlayerController::TakeDown()
 	bTitle = false;
 	bHelp = false;
 	bPanel = false;
+	bMenuHasMouse = false;
 	if (!bWasUp) return;
 	bShowMouseCursor = false;
 	SetInputMode(FInputModeGameOnly());

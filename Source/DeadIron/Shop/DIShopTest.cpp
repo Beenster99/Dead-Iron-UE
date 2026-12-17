@@ -27,6 +27,7 @@
 #include "Workshop/DIEngineCrane.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Workshop/DIWorkshopHands.h"
 
 namespace
@@ -378,13 +379,13 @@ void ADIShopTest::TickHost()
 			}
 			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) It->Destroy();
 			Money->HostAward(TEXT("shop-test"), TEXT("Shop check"), 2000);
-			if (!Shop->HostOrder({Line(TEXT("kit/ratchetStrap"), 2), Line(TEXT("kit/engineCrane"), 1)}, Me, Say)) { Fail(TEXT("crane"), TEXT("the crane and two straps: ") + Say); return; }
+			if (!Shop->HostOrder({Line(TEXT("kit/kineticRope"), 2), Line(TEXT("kit/engineCrane"), 1)}, Me, Say)) { Fail(TEXT("crane"), TEXT("the crane and two kinetic ropes: ") + Say); return; }
 			int32 Cranes = 0, Straps = 0;
 			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) ++Cranes;
 			for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
-				if (const ADIKitItem* K = Cast<ADIKitItem>(G.Thing.Get())) Straps += K->Kind() == FName(TEXT("ratchetStrap")) ? 1 : 0;
-			if (Cranes != 1 || Straps != 2) { Fail(TEXT("crane"), FString::Printf(TEXT("%d crane(s) stood, %d of 2 straps by the spot: %s"), Cranes, Straps, *Say)); return; }
-			Pass(TEXT("crane and straps on one slip: ") + Say);
+				if (const ADIKitItem* K = Cast<ADIKitItem>(G.Thing.Get())) Straps += K->Kind() == FName(TEXT("kineticRope")) ? 1 : 0;
+			if (Cranes != 1 || Straps != 2) { Fail(TEXT("crane"), FString::Printf(TEXT("%d crane(s) stood, %d of 2 kinetic ropes by the spot: %s"), Cranes, Straps, *Say)); return; }
+			Pass(TEXT("crane and kinetic ropes on one slip: ") + Say);
 			for (TActorIterator<ADIEngineCrane> It(W); It; ++It) It->Destroy();
 			Shop->HostSendBack(Me, Say);
 		}
@@ -405,9 +406,9 @@ void ADIShopTest::TickHost()
 		}
 		Pass(TEXT("save 1"));
 		{
-			// The shelf of supplies (S3): a tin of primer and a tin of red go on it, the workshop's own priming
-			// of the door takes its primer off, a blast takes nothing (grit is endless: the person, 2026-11-30),
-			// an empty shelf says what to order, and the save keeps what is left.
+			// The shelf of supplies (S3): a tin of red goes on it, a blast takes nothing (grit is endless: the person,
+			// 2026-11-30), priming takes nothing (primer is endless: the person, 2026-12-16), an empty shelf says
+			// what colour to order, and the save keeps what is left.
 			ADILoosePart* Door = DoorHere(GetWorld());
 			const UStaticMeshComponent* DoorMesh = Door ? Door->MeshComponent() : nullptr;
 			if (!DoorMesh) { Fail(TEXT("shelf"), TEXT("no door to work on")); return; }
@@ -420,53 +421,44 @@ void ADIShopTest::TickHost()
 			Blast.Quality = 0.8;
 			Prime.Act = DeadIronWorkshop::EAct::Prime;
 			Prime.Quality = 0.8;
-			const double Primer0 = Shop->Supplies().Have("primer");
 			// (A new game's shelf is empty: no free supplies, the person, 2026-11-29.)
-			if (!Rules.Start.empty() || Primer0 > 0.0) { Fail(TEXT("shelf"), FString::Printf(TEXT("a new game's shelf has %.1f litres of primer on it that nobody bought (shop.json supplies.start)"), Primer0)); return; }
-			if (C.Find("use/grit")) { Fail(TEXT("shelf"), TEXT("blast grit is still sold: it is endless")); return; }
+			if (!Rules.Start.empty()) { Fail(TEXT("shelf"), TEXT("a new game's shelf has supplies on it that nobody bought (shop.json supplies.start)")); return; }
+			if (C.Find("use/grit") || C.Find("use/primer")) { Fail(TEXT("shelf"), TEXT("blast grit or primer is still sold: both are endless")); return; }
 			const FString Blasts = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Blast);
 			if (!Blasts.IsEmpty()) { Fail(TEXT("shelf"), FString::Printf(TEXT("with an empty shelf the blaster said '%s' (grit is endless)"), *Blasts)); return; }
+			const FString Primes = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Prime);
+			if (!Primes.IsEmpty()) { Fail(TEXT("shelf"), FString::Printf(TEXT("with an empty shelf the primer gun said '%s' (primer is endless)"), *Primes)); return; }
 			const FString NoRed = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Red);
 			if (!NoRed.Contains(TEXT("parts book"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with no red paint on the shelf the gun said '%s'"), *NoRed)); return; }
 			Money->HostAward(TEXT("shop-test-shelf"), TEXT("Shop check"), 100);
 			const int32 Had = Money->Purse();
-			const int32 Bill = C.Price(*C.Find("use/primer")) + C.Price(*C.Find("use/paint0"));
+			const int32 Bill = C.Price(*C.Find("use/paint0"));
 			FString Said;
-			if (!Shop->HostOrder({Line(TEXT("use/primer"), 1), Line(TEXT("use/paint0"), 1)}, Me, Said)) { Fail(TEXT("shelf"), Said); return; }
-			if (Had - Money->Purse() != Bill || Shop->Delivered().Num() != 1 || !FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), Primer0 + 2.5, 0.01) ||
-				!FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01))
+			if (!Shop->HostOrder({Line(TEXT("use/paint0"), 1)}, Me, Said)) { Fail(TEXT("shelf"), Said); return; }
+			if (Had - Money->Purse() != Bill || Shop->Delivered().Num() != 1 || !FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01))
 			{
-				Fail(TEXT("shelf"), FString::Printf(TEXT("two tins: %d paid of %d, %.1f litres of primer (was %.1f), %.1f litres of red, %d things lying about"), Had - Money->Purse(), Bill,
-					Shop->Supplies().Have("primer"), Primer0, Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
+				Fail(TEXT("shelf"), FString::Printf(TEXT("a tin of red: %d paid of %d, %.1f litres of red, %d things lying about"), Had - Money->Purse(), Bill,
+					Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
 				return;
 			}
 			if (!UDIShopSubsystem::SupplyCheck(this, DoorMesh, Red).IsEmpty()) { Fail(TEXT("shelf"), TEXT("a tin of red on the shelf and the gun still won't spray a door")); return; }
 			const double Area = UDIShopSubsystem::AreaOf(DoorMesh);
-			const double Need = DeadIronShop::SupplyNeed(Prime, Area, Rules);
 			if (Area < 0.3 || Area > 6.0) { Fail(TEXT("shelf"), FString::Printf(TEXT("a Ranger's door comes out at %.2f square metres"), Area)); return; }
 			FString Did;
 			if (!UDIWorkshopHands::HostFinishJob(nullptr, NAME_None, Door, Blast, Did)) { Fail(TEXT("shelf"), TEXT("the door wouldn't blast: ") + Did); return; }
-			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), Primer0 + 2.5, 0.01)) { Fail(TEXT("shelf"), TEXT("blasting the door took something off the shelf")); return; }
 			if (!UDIWorkshopHands::HostFinishJob(nullptr, NAME_None, Door, Prime, Did)) { Fail(TEXT("shelf"), TEXT("the door wouldn't prime: ") + Did); return; }
-			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), Primer0 + 2.5 - Need, 0.01))
-			{
-				Fail(TEXT("shelf"), FString::Printf(TEXT("priming the door (%.2f m2) should take %.2f litres: %.2f left of %.2f"), Area, Need, Shop->Supplies().Have("primer"), Primer0 + 2.5));
-				return;
-			}
-			Pass(FString::Printf(TEXT("shelf two tins for %d, the blast took nothing, a %.2f m2 door took %.2f litres of primer: %s"), Bill, Area, Need, *Did));
-			Shop->HostSetSupply(TEXT("primer"), 0.0);
-			const FString NoPrimer = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Prime);
-			if (!NoPrimer.StartsWith(TEXT("No primer"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with the primer gone the gun said '%s'"), *NoPrimer)); return; }
-			Shop->HostSetSupply(TEXT("primer"), 1.5);
+			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01)) { Fail(TEXT("shelf"), TEXT("blasting and priming the door took something off the shelf")); return; }
+			Pass(FString::Printf(TEXT("shelf a tin of red for %d, the blast and the primer took nothing off a %.2f m2 door: %s"), Bill, Area, *Did));
+			Shop->HostSetSupply(TEXT("paint0"), 1.5);
 			const FString Kept = Shop->SaveText();
-			Shop->HostSetSupply(TEXT("primer"), 99.0);
+			Shop->HostSetSupply(TEXT("paint0"), 99.0);
 			Shop->HostLoad(Kept);
-			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), 1.5, 0.01) || !FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01) || Shop->Delivered().Num() != 1)
+			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 1.5, 0.01) || Shop->Delivered().Num() != 1)
 			{
-				Fail(TEXT("shelf"), FString::Printf(TEXT("the save gave back %.1f litres of primer (1.5 saved), %.1f litres of red (2.5), %d things"), Shop->Supplies().Have("primer"), Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
+				Fail(TEXT("shelf"), FString::Printf(TEXT("the save gave back %.1f litres of red (1.5 saved), %d things"), Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
 				return;
 			}
-			Pass(TEXT("shelf saved and loaded: ") + NoPrimer);
+			Pass(TEXT("shelf saved and loaded: ") + NoRed);
 		}
 		{
 			// Second-hand, stock and selling (S4): a used bumper from Mr Hughes arrives rusty as the page said,
@@ -748,15 +740,14 @@ void ADIShopTest::TickHost()
 		const std::map<std::string, double> Was = Shop->Supplies().All();
 		for (const auto& KV : Was) Shop->HostSetSupply(UTF8_TO_TCHAR(KV.first.c_str()), 0.0);
 		const int32 Bare = Shop->StockShown();
-		Shop->HostSetSupply(TEXT("primer"), 1.0);
 		Shop->HostSetSupply(TEXT("paint3"), 1.0);
 		const int32 Two = Shop->StockShown();
 		Shop->HostSetSupply(TEXT("coat_clear"), 1.0);
 		const int32 Three = Shop->StockShown();
 		// (The shelf as it was: the guest's machine is still checking its copy.)
-		for (const TCHAR* N : {TEXT("paint3"), TEXT("primer"), TEXT("coat_clear")}) Shop->HostSetSupply(N, 0.0);
+		for (const TCHAR* N : {TEXT("paint3"), TEXT("coat_clear")}) Shop->HostSetSupply(N, 0.0);
 		for (const auto& KV : Was) Shop->HostSetSupply(UTF8_TO_TCHAR(KV.first.c_str()), KV.second);
-		if (Bare != 0 || Two != 2 || Three != 3) { Fail(TEXT("stock"), FString::Printf(TEXT("the supplies shelves showed %d, %d and %d props with nothing, primer and a colour, and all three on the shelf"), Bare, Two, Three)); return; }
+		if (Bare != 1 || Two != 2 || Three != 3) { Fail(TEXT("stock"), FString::Printf(TEXT("the supplies shelves showed %d, %d and %d props with nothing (the endless primer), a colour, and a coat too"), Bare, Two, Three)); return; }
 		Pass(TEXT("stock: the supplies shelves show what the shelf of supplies has"));
 		// Two cans of engine oil ordered: both come on the delivery shelves, on a board, not on the floor.
 		FString Said;
@@ -778,17 +769,19 @@ void ADIShopTest::TickHost()
 			return;
 		}
 		Pass(TEXT("shelved: ") + Said);
-		// Water comes as a big bottle (the person, 0.5.2: ordering water said "There's nothing to carry it
-		// home in yet", its id having changed case on the way to the kit table).
+		// Water is free from the shed's tap (the water butt, standard from the start; the person, 16 Dec 2026):
+		// it isn't sold.
 		{
 			FString Watered;
 			const int32 Had = Shop->Delivered().Num();
-			if (!Shop->HostOrder({Line(TEXT("use/water"), 1)}, Me, Watered)) { Fail(TEXT("water"), Watered); return; }
-			const ADIKitItem* Bottle = nullptr;
-			for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
-				if (G.Sku == TEXT("use/water")) Bottle = Cast<ADIKitItem>(G.Thing.Get());
-			if (!Bottle || Shop->Delivered().Num() != Had + 1) { Fail(TEXT("water"), FString::Printf(TEXT("a bottle of water ordered brought no bottle: %s"), *Watered)); return; }
-			Pass(TEXT("water: a big bottle of water was delivered"));
+			if (Shop->HostOrder({Line(TEXT("use/water"), 1)}, Me, Watered) || Shop->Delivered().Num() != Had)
+			{
+				Fail(TEXT("water"), TEXT("water can still be ordered: it is free from the shed's tap"));
+				return;
+			}
+			const UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this);
+			if (!Up || !Up->Owns(TEXT("water_butt"))) { Fail(TEXT("water"), TEXT("the shed has no water butt and tap from the start")); return; }
+			Pass(TEXT("water: not sold, the shed's tap is there from the start"));
 		}
 		// One of them taken in hand, to be put on another board by the carry rule: stand in front of the
 		// rack, looking at a free place on it.

@@ -228,6 +228,20 @@ add("air_buzzer", V3S + "/air_buzzer.wav", "The harsh steady rasping buzz of an 
 add("shaft_thrum", TR + "/shaft_thrum.wav", "Close-mic recording under a moving old army truck with a bent propeller shaft: "
     "a steady deep rhythmic vibrating thrum and wub-wub-wub of the out-of-balance driveshaft spinning, a low droning "
     "throb up through the floor, constant speed, no engine, no tyre noise%s" % DRY, 8, "loop", 2, rate=48000, level=-20)
+# ---- the hand winch (16 Dec 2026, the person: "Add hand winch (same as in original dead iron game)"; Docs/Recovery.md
+# "The hand winch"): each swing of its lever a heavy ratchet clack as its jaws take a fresh grip on the wire, the
+# reverse lever's lighter click as they let a stroke out, and its shear pin snapping under too much load. Played by
+# Recovery/DIRecoveryState (ERecoveryEvent PullerIn, PullerOut, ShearPin) through Game/DISoundBank.
+add("handwinch_in", files(WS, "sc_handwinch_in", 4, width=1), "Separate single strokes of a heavy manual wire rope "
+    "pulling hoist (a Tirfor style lever winch) being worked by hand: each a loud solid metallic ratchet clack and clunk "
+    "as its steel jaws grip the wire rope and the lever reaches the end of its swing, with a faint creak of the taut "
+    "steel cable, one at a time with pauses%s" % DRY, 8, "slice", 2, keep=0.6, rate=48000, level=-12)
+add("handwinch_out", files(WS, "sc_handwinch_out", 3, width=1), "Separate single strokes of the reverse lever of a "
+    "manual wire rope pulling hoist letting the cable out: each a lighter double metallic click and slide of steel jaws "
+    "on wire rope, one at a time with pauses%s" % DRY, 8, "slice", 2, keep=0.5, rate=48000, level=-15)
+add("shear_pin", files(WS, "sc_shear_pin", 2, width=1), "A steel shear pin in a hand winch's lever snapping under heavy "
+    "load: a sharp loud metallic crack, the lever clattering loose and the slack steel wire rope whipping and rattling "
+    "down%s" % DRY, 4, "slice", 2, keep=1.2, rate=48000, level=-8)
 add("radio_hiss", "Data/Sounds/Radio/radio_hiss.wav", "The soft steady static hiss of an old 1970s transistor radio tuned "
     "between stations, no music, no voices", 6, "loop", 1, rate=48000, level=-20)
 

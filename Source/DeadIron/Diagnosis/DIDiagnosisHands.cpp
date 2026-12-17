@@ -19,6 +19,7 @@
 #include "Workshop/DIWorkshopHands.h"
 #include "Wreck/DISurveyHands.h"
 #include "Diagnosis/Recorder.h"
+#include "TruckSound/DITruckSound.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -251,6 +252,14 @@ void UDIDiagnosisHands::WatchPartTests(float Dt)
 	UDITeardownComponent* T = WH ? WH->AimedTruck() : nullptr;
 	const FName Part = WH ? WH->AimedPart() : NAME_None;
 	const bool bTest = T && K && !K->Carrying() && !DiagPartTestKit(K, Part, T).IsEmpty();
+	// The listening rod held there: this machine hears that spot up close, a knock or a whine to learn by ear (the person,
+	// 16 Dec 2026). Every frame it stays; the truck's sound lets it go a moment after it comes off.
+	if (bTest && K->InHand() == FName(TEXT("listeningRod")))
+	{
+		const DeadIronSim::EListen L = DeadIronSim::ListenAt(TCHAR_TO_UTF8(*DiagPartTestKit(K, Part, T)));
+		const UDIFixComponent* F = T->Truck() ? T->Truck()->FindComponentByClass<UDIFixComponent>() : nullptr;
+		if (L != DeadIronSim::EListen::None && F && F->TruckSound()) F->TruckSound()->NoteListening(L);
+	}
 	if (!bTest || PartOn.Get() != T || PartAt != Part)
 	{
 		PartOn = bTest ? T : nullptr;

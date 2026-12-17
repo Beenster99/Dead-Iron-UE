@@ -100,6 +100,17 @@ struct KitTuning
 	{
 		double Mass = 3, Depth = 0.08, Radius = 0.38, Stroke = 0.6, DigReach = 2.9, ThrowReach = 4.5;
 	} Shovel;
+	// The hand winch (Dead Iron CONFIG.kit.puller, sim/handWinch.ts): a lever-worked wire-rope puller every
+	// player carries (a tool of their own, not a truck's kit). Its body slung round a tree or post by its own short
+	// sling, its wire's hook on a truck's tow point. Each swing of the lever draws in (or lets out) Stroke m; a swing
+	// that would make the wire pull past Shear N breaks its shear pin (a little over its Rated 3.2 t). One swing at
+	// most every StrokeTime s. Cable m of wire; the hook comes no nearer the body than MinCable. The wire is a spring
+	// that only pulls (Stiffness N/m, Damping N s/m) and parts over Strength N.
+	struct Puller
+	{
+		double Mass = 27, Rated = 32000, Shear = 40000, Stroke = 0.04, StrokeTime = 0.35, Cable = 20, MinCable = 0.8;
+		double Stiffness = 90000, Damping = 9000, Strength = 100000, DeskStroke = 0.55;
+	} Puller;
 	// How many of each piece a kind carries (Dead Iron CONFIG.kit.loadout.<kind>.kit, else perTruck).
 	std::map<std::string, int> PerTruck;
 	std::map<std::string, std::map<std::string, int>> Loadout;
@@ -111,6 +122,13 @@ struct KitTuning
 	std::vector<std::string> NotGiven;
 	bool DropNotGiven = false;
 	bool Given(const std::string& Piece) const;
+	// Pieces every truck carries free in the game (kit.json "everyTruck"; the person, 2026-12-16: the tree strap
+	// and the kinetic rope always to hand, "too much friction to keep buying them"): at least this many, over
+	// her kind's loadout and NotGiven. Only with DropNotGiven (the traces keep Dead Iron's own loadout).
+	std::map<std::string, int> EveryTruck;
+	// How many of Piece a truck of Kind starts with: her kind's loadout unless NotGiven, and never fewer than
+	// EveryTruck's.
+	int StartWith(const std::string& Kind, const std::string& Piece) const;
 	// How high a hook sits on a post or a tree above the ground at its foot (Dead Iron ANCHOR_HEIGHT).
 	double PostHeight = 0.75, TreeHeight = 0.6;
 	double StaticSink = 0.15; // the mud's settling (CONFIG.truck.mud.staticSink): a plank settles as a spread tyre would

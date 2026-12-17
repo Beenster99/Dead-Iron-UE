@@ -47,6 +47,30 @@ Inside the engine: each cylinder must hold its compression (its valves seat, its
 2. Penetrating oil (6) on the valve stems: the sticking one frees.
 3. Put the rocker cover back and do it up.
 
+## Worn cam followers
+
+**What it does:** A light clatter from the top of the engine, warm or cold, and little power revved.
+
+**Checklist**
+- The listening rod on the rocker cover: a clatter from every valve, not one sharp tap.
+- Compression is good on every cylinder.
+
+**Fix**
+1. Order a new engine from the parts book.
+2. In the shed: take off the engine's fittings, then lift the old engine out with the engine crane and the new one in.
+
+## Blowing exhaust manifold
+
+**What it does:** A chuffing tick from the engine bay with each beat, loudest cold, and a smell of exhaust under the bonnet.
+
+**Checklist**
+- Running, the torch on the manifold's joint at the head: black soot round it, chuffing with each beat.
+- At the tailpipe the beat is even (no burnt valve).
+
+**Fix**
+1. Order a new cylinder head from the parts book (the manifold and its gasket come on it).
+2. Let it cool. Bonnet open: take off the rocker cover, undo the head with the torque wrench (2), fit the new one and put the cover back.
+
 ## Worn big ends
 
 **What it does:** A deep knock from the bottom of the engine that follows its revs and gets worse under load; low oil pressure hot.

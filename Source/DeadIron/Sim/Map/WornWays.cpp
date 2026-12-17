@@ -412,9 +412,16 @@ double FWornWays::PassLine(const FWay& W, int V, double S, double* Slope) const
 	return At(S);
 }
 
+double FWornWays::SoftPatch(const FWay& W, double S)
+{
+	// Soft stretches (the person, 0.19.0: "they don't seem to have much depth variation, do some at 10cm or
+	// more depth"): about a fifth of a way's length, 15-60 m at a time, where the traffic sank in up to 2.4 x.
+	return 1.0 + 1.4 * WornSmooth(0.3, 0.75, WornNoise1(S / 40.0, W.Seed, 7));
+}
+
 double FWornWays::PassDepth(const FWay& W, int V, double S) const
 {
-	return W.Passes[size_t(V)].Depth * (0.7 + 0.3 * WornNoise1(S / 15.0, W.Seed, 60u + uint32_t(V)));
+	return W.Passes[size_t(V)].Depth * (0.75 + 0.45 * WornNoise1(S / 15.0, W.Seed, 60u + uint32_t(V))) * SoftPatch(W, S);
 }
 
 namespace
@@ -584,7 +591,7 @@ double FWornWays::Profile(const FWay& W, const FSeg& Sg, double S, double C, dou
 	// On a slope the rain runs down the wheel troughs and scours them into gulleys.
 	const double Grade = std::fabs(Sg.Grade);
 	const double Scour = WornSmooth(0.04, 0.14, Grade);
-	const double Depth = std::min(0.2, (W.bTrack ? 0.075 : 0.065) * Vary * SoilF * (1.0 + 1.4 * Scour));
+	const double Depth = std::min(0.22, (W.bTrack ? 0.075 : 0.065) * Vary * SoilF * (1.0 + 1.4 * Scour) * SoftPatch(W, S));
 	// Wetter: ridges slump, troughs silt up and fill (less bumpy, more of a slither).
 	const double Kept = RidgeKept(Wet), Silted = 0.6 + 0.4 * Kept, Filled = 0.7 + 0.3 * Kept;
 

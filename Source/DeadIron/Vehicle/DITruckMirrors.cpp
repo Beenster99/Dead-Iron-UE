@@ -227,7 +227,12 @@ void UDITruckMirrors::Show(FMirror& M, const FVector& Eye, bool bCapture)
 		const double Z = FMath::Max(1.0, FVector::DotProduct(D, F));
 		Uv.Add(FVector2D(0.5 + 0.5 * FVector::DotProduct(D, R) / (Z * TanH), 0.5 - 0.5 * FVector::DotProduct(D, U) / (Z * TanH)));
 	}
-	Q->UpdateMeshSection_LinearColor(0, TArray<FVector>(), TArray<FVector>(), Uv, TArray<FLinearColor>(), TArray<FProcMeshTangent>());
+	// (Its own four corners passed back unchanged: UE 5.8 takes an empty array as a section of no vertices and logs an
+	// error for each update, 40-60 a second from a cab; 0.19.0's log had 4,886 of them.)
+	TArray<FVector> Pos;
+	if (const FProcMeshSection* Sec = Q->GetProcMeshSection(0))
+		for (const FProcMeshVertex& Vx : Sec->ProcVertexBuffer) Pos.Add(Vx.Position);
+	if (Pos.Num() == Uv.Num()) Q->UpdateMeshSection_LinearColor(0, Pos, TArray<FVector>(), Uv, TArray<FLinearColor>(), TArray<FProcMeshTangent>());
 	if (!bCapture) return;
 	Cap->SetWorldLocationAndRotation(Ep, Rot);
 	Cap->FOVAngle = float(FMath::RadiansToDegrees(2.0 * FMath::Atan(TanH)));

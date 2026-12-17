@@ -185,7 +185,6 @@ double PullAmount(EPull How, double Dt, double Tension)
 		return T.WinchRate * std::max(0.0, Dt) * std::min(1.0, (Tension - T.WinchLeast) / (T.WinchFull - T.WinchLeast));
 	case EPull::Jack: return T.JackRate * std::max(0.0, Dt);
 	case EPull::Press: return T.PressTake;
-	case EPull::Ram: return T.RamTake;
 	}
 	return 0;
 }

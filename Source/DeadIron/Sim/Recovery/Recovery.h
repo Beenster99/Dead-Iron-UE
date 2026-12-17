@@ -91,6 +91,8 @@ enum class EKit : uint8_t
 	Shovel,
 	Strap,
 	Rope,
+	// The hand winch (Dead Iron's `puller`): a player's own tool, never a truck's kit (SlingPuller and below).
+	Puller,
 };
 enum class EKitPlace : uint8_t
 {
@@ -116,7 +118,21 @@ struct KitPiece
 	bool Full = false;    // a plank: that wheel was over a span. The shovel: a spadeful on the blade.
 	double Last = -9;     // the shovel's last stroke (s)
 	int Anchor = -1;      // a strap: the anchor it is round
-	HookRef Ends[2];      // a rope: its ends on tow points
+	HookRef Ends[2];      // a rope: its ends on tow points; the hand winch: its hook (Ends[0])
+	// The hand winch: wire out between its body and its hook, m (rigged), and the pull on it this tick (Load, N).
+	// Held = slung round Anchor with its hook in the holder's hand; Rigged = its hook on a tow point; Laid = its
+	// shear pin gone, lying by its tree; Stowed = back in its owner's pack.
+	double Cable = 0;
+	int Strokes = 0;      // swings of its lever so far (+ in, - out), for the lever drawn
+};
+
+// What a swing of the hand winch's lever did (HaulPuller).
+enum class EPullerStroke : uint8_t
+{
+	None,  // too soon after the last, or not rigged
+	In,
+	Out,
+	Snap,  // its shear pin broke: the winch lies by its tree, out of action until its owner takes it back
 };
 
 enum class ERecoveryEvent : uint8_t
@@ -125,6 +141,10 @@ enum class ERecoveryEvent : uint8_t
 	HookOff,
 	Crack,   // a rope, a strap or a plank breaks
 	Dig,     // a stroke of the shovel
+	// (4 is the winch clutch's slip, sent by the game.) The hand winch's lever: a swing in, a swing out, its shear pin.
+	PullerIn = 5,
+	PullerOut = 6,
+	ShearPin = 7,
 };
 struct RecoveryEvent
 {
@@ -214,6 +234,9 @@ public:
 	bool CarryHook(int Slot, const std::string& Player, const V3& At);
 	bool AttachHook(int Slot, const std::string& Player, const HookRef& To);
 	bool DropHook(int Slot, const std::string& Player);
+	// Put the held hook back on its rest on her bumper, wherever the hand is (the hands have checked the player
+	// stands by it and looks at it: 0.19.0, the person: "click spot for winch return is always hit or miss").
+	bool HomeHook(int Slot, const std::string& Player);
 	bool Reeve(int Slot, const std::string& Player, int Strap);
 	bool TakeKit(int Piece, const std::string& Player, int Hand = 1, int End = 0);
 	// A piece that came from outside the trucks' loadouts (bought from the shop, off a shelf, out of a
@@ -226,7 +249,26 @@ public:
 	bool HookRope(int Piece, const std::string& Player, const HookRef& Point);
 	bool Shovel(int Piece, const std::string& Player, double X, double Z, FDigMap* Dig);
 	// Whatever a player holds (the hook, kit) let go where it is: they left, or were put back in the yard.
+	// Their hand winch, wherever it is, goes back in their pack.
 	void LetGo(const std::string& Player);
+
+	// ---- the hand winch (Dead Iron sim/handWinch.ts): every player's own ----
+	// The player's hand winch's piece (-1: they have not used it yet). Its id is "puller@<player>".
+	int PullerOf(const std::string& Player) const;
+	// The hand winch from their pack slung round a tree or post (one thing to an anchor: no strap or other winch
+	// round it): its hook in their hand. A winch that broke its pin is mended (a spare pin from its handle).
+	// Returns its piece, or -1.
+	int SlingPuller(const std::string& Player, int AnchorIndex);
+	// The slung winch's hook, in its holder's hand, on a truck's tow point within its wire: rigged, hand-tight.
+	bool HookPuller(int Piece, const std::string& Player, const HookRef& To);
+	// Its hook taken off the truck, back in this player's hand (the winch stays slung round its tree).
+	bool UnhookPuller(int Piece, const std::string& Player);
+	// Unslung (its hook in their hand) or picked up where it lies broken: back in their pack, mended.
+	bool PackPuller(int Piece, const std::string& Player);
+	// A swing of a lever: Dir 1 the one that draws wire in, -1 the one that lets it out.
+	EPullerStroke HaulPuller(int Piece, int Dir);
+	// Where a slung or rigged winch's anchor and hook are (world); the hook false while it is in a hand.
+	bool PullerEnds(int Piece, V3& Anchor, V3& Hook, bool& bHooked) const;
 
 	// A rigged strap's block (world), or false.
 	bool BlockAt(int Strap, V3& At) const;
@@ -241,6 +283,7 @@ private:
 	class Boards_;
 	class Winch_;
 	void StepRopes(double Dt);
+	void StepPullers();
 	void SyncExtraKit(int Slot);
 	void SyncRear(int Slot);
 	int FreeSlot();

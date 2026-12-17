@@ -138,6 +138,11 @@ USplineMeshComponent* UDIStrapLook::Piece(int32 i)
 void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVector& Around, const FVector& Centre)
 {
 	EnsureLook();
+	if (Path.Num() >= 2)
+	{
+		Ends[0] = Path[0];
+		Ends[1] = Path.Last();
+	}
 	if (!Model || Path.Num() < 2) return;
 	// A segment's face: square to it and to the axis it wraps round, the way away from the load's middle.
 	auto FaceOf = [&](const FVector& A, const FVector& B)

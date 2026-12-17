@@ -16,7 +16,7 @@
   "colossus": 70.0,
   "scout": 74.0,
   "wayfarer": 67.0,
-  "gunner": 77.5
+  "gunner": 76.1
  },
  "eyeUp": {
   "ranger": 9,
@@ -33,5 +33,5 @@
   "scout": 6,
   "colossus": 3
  },
- "gunner": 126.2
+ "gunner": 91.0
 }

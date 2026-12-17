@@ -37,16 +37,17 @@ All three work the same way: no sweet spot to find, no runs, no dry spray. Each 
 - Each job **finishes by itself** once enough of the part is done (**90 %** blasted, primed or painted): the rest comes with it, so the whole part is bare steel with no rust left, or evenly primed, or evenly painted. You don't need to chase the last corners.
 - **E** says "that'll do" a little before the mark, if you'd rather stop there: the whole part is done all the same, but it counts as a poorer job.
 
-## Primer and paint run out, grit never does
+## Paint runs out, grit and primer never do
 
-The sandblaster never runs out: its grit is endless, so there is nothing to buy for it.
+The sandblaster never runs out: its grit is endless, so there is nothing to buy for it. The primer gun
+never runs out either: primer is endless.
 
-The primer gun and the spray gun use up what is on the shed's shelf of supplies: primer, a tin of the
+The spray gun uses up what is on the shed's shelf of supplies: a tin of the
 colour you picked, or the lacquer or enamel. The line under the tool's name shows how much is left. A
 bigger part takes more, and it comes off the shelf when the part is finished.
 
 If there is too little for the part you point at, the gun says what is short and will not start. Order
-a tin in the parts book ([[shop]]). A new game starts with none: buy your first tin of primer.
+a tin in the parts book ([[shop]]). A new game starts with no paint: buy your first tin of a colour.
 
 ## The work stays where you did it
 

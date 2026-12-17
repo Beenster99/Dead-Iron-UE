@@ -59,6 +59,7 @@ const char* TestOnHer(const std::string& Check)
 		{"overrun", "Drive her in third or higher, then lift right off the throttle."},
 		{"rear-jacked", "Jack her rear wheels clear, then at her wheel, running, first gear a moment."},
 		{"range-select", "At her wheel, stood still and running: move the range lever to low, or the front drive lever in, a moment."},
+		{"lock-turn", "At her wheel, the diff lock off: drive her slowly round on full lock a few seconds."},
 		{"air-build", "At her wheel, the AIR gauge low: start her and hold a fast idle on the hand throttle for two minutes, stood still."},
 		{"air-hold", "The AIR gauge up: stop her engine and leave her two minutes, stood still, foot off the brake."},
 		{"air-listen", "Running: the listening rod on her brake air line, reservoir or air compressor a moment."},
@@ -112,6 +113,9 @@ const char* TestOnHer(const std::string& Check)
 		{"pump-weep", "The torch on her water pump a moment."},
 		{"union-crack", "Bonnet up: the torque wrench on an injector's pipe union a moment, cracking it."},
 		{"fins-look", "The torch on her radiator a moment."},
+		{"fuel-pump-listen", "The listening rod on her fuel pump a moment, the ignition on."},
+		{"carb-piston", "Bonnet up, running: your hand on her carburettor a moment, blipping the throttle."},
+		{"manifold-look", "The torch on her exhaust manifold, at her cylinder head, a moment."},
 	};
 	for (const auto& W : Ways)
 		if (Check == W.first) return W.second;
@@ -234,6 +238,9 @@ const std::vector<AimTest>& AimTests()
 		{"torch", {"waterPump"}, "check:pump-weep"},
 		{"spanner", {"injectors", "injector*"}, "check:union-crack"},
 		{"torch", {"radiator"}, "check:fins-look"},
+		{"listeningRod", {"fuelPump"}, "check:fuel-pump-listen"},
+		{"", {"carburettor"}, "check:carb-piston"},
+		{"torch", {"cylinderHead"}, "check:manifold-look"},
 		{"", {"earthStrap"}, "check:earth-look"},
 		{"listeningRod", {"clutch", "releaseBearing", "gearbox"}, "check:clutch-listen"},
 		{"listeningRod", {"airLine", "airTank", "airCompressor"}, "check:air-listen"},
@@ -428,6 +435,8 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 		{SteerTurns >= 2, 0.0, "wheel-play"},
 		// (V3 M7) The range or front drive lever moved, stood still and running.
 		{bRun && bStill && (T.Range == 0 || T.FourWD), 1.0, "range-select"},
+		// (Gunner N2b) Driven slowly round on (nearly) full lock, the diff lock switch off.
+		{bRun && !T.DiffLock && std::fabs(T.SteerActual) > 0.6 * Now.Spec->Steering.MaxDeg * 3.14159265 / 180 && std::fabs(T.Speed) > 0.3 && std::fabs(T.Speed) < 4.0, 3.0, "lock-turn"},
 		// (V3 M7b) The air gauge watched building at a fast idle, and holding with her stopped.
 		{T.AirKit && bRun && bStill && T.HandThrottle > 0.2, 120.0, "air-build"},
 		{T.AirKit && !bRun && bStill && T.Run.Air > 2.0, 120.0, "air-hold"},

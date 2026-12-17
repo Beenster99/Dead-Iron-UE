@@ -112,6 +112,12 @@ private:
 	void GatherSeated(ADITruck* T, float Dt, int32 Seat = -1);
 	void HandToTool();
 	void LeftHandToTorch();
+	// The hand compass held up (Compass/DIHandCompass, the Compass key): his left hand round it, before his eyes or in
+	// front of his chest. Seated: let go of her wheel to hold it.
+	void LeftHandToCompass(bool bSeated);
+	// His left hand round a thing whose grip (X its working end, Z its top) is L in his body frame, held as Hold's
+	// right-hand hold mirrored (Sim/Avatar/ToolGrip).
+	void LeftHandHold(const FTransform& L, const char* Hold);
 	// Leaning on a vehicle to push her (Push/DIPushHands): the lean, both palms on her.
 	void HandsToPush();
 	void Place();

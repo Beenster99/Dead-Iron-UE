@@ -878,11 +878,13 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 			const int32 W = WheelOfSlot(Rec.Slot);
 			if (W >= 0 && size_t(W) < S->Wheels.size()) S->Wheels[size_t(W)].Pressure = FMath::Clamp(1.0 - AirLost, 0.0, 1.0);
 			// (Docs/OilLeaks.md: a loose plug or filter is done up by putting it back; a leaking seal is
-			// mended when the fitter has its kit (a copper washer, a gasket) in their pack or hands.)
+			// mended as it goes back: a copper washer or a rocker or sump gasket always (endless, 16 Dec 2026),
+			// a head gasket set when the fitter has one in their pack or hands.)
 			const char* KitId = DeadIronSim::OilLeaks::SealKitFor(Rec.Slot.c_str());
+			const bool bEndless = DeadIronSim::OilLeaks::SealKitEndless(KitId);
 			UDIKitComponent* Kit = FitterKit(Loose);
 			const FName KitKind = *KitId ? FName(UTF8_TO_TCHAR(KitId)) : FName();
-			if (DeadIronSim::OilLeaks::Refitted(*S, Rec.Slot.c_str(), Kit && Kit->HasPackedOrCarried(KitKind)) && Kit)
+			if (DeadIronSim::OilLeaks::Refitted(*S, Rec.Slot.c_str(), bEndless || (Kit && Kit->HasPackedOrCarried(KitKind))) && Kit && !bEndless)
 				Kit->HostUsePacked(KitKind);
 		}
 	// (Game loop L0) Into her history: her own part back, a new one, or one off another truck.

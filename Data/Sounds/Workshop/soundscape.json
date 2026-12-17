@@ -144,5 +144,20 @@
   "gain": 0.9,
   "reach": "loud",
   "pitch": 0.0
+ },
+ "handwinch_in": {
+  "gain": 0.9,
+  "reach": "tool",
+  "pitch": 0.05
+ },
+ "handwinch_out": {
+  "gain": 0.8,
+  "reach": "tool",
+  "pitch": 0.05
+ },
+ "shear_pin": {
+  "gain": 1.0,
+  "reach": "loud",
+  "pitch": 0.04
  }
 }

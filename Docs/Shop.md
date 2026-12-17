@@ -9,8 +9,8 @@ injection pump, lift pump, fuel filter, dynamo or alternator and fan come off, g
 Docs/Workshop.md "Running gear" and "The engine's fittings"). The catalogue and its prices are plain C++ with checks; the parts book
 is in the shed with its page and its 3D picture; an order is paid from the purse and laid on the
 delivery spot at once; what is unused can be sent back; what was delivered is kept in the save.
-Primer, the sixteen colours and the four top coats are sold, go on the shed's shelf of
-supplies and are used up by the sprayers. Blast grit is endless and not sold (the person, 2026-11-30) (S3, "The shelf of supplies" below).
+The sixteen colours and the four top coats are sold, go on the shed's shelf of
+supplies and are used up by the spray gun. Blast grit (the person, 2026-11-30) and primer (2026-12-16) are endless and not sold (S3, "The shelf of supplies" below).
 
 ## The book in the shed (`Source/DeadIron/Shop/`)
 
@@ -107,22 +107,23 @@ out yet); the drum of diesel and body filler (nothing uses them up yet: `"later"
 
 What the paint tools use up is kept in one place for the whole team: the shed's shelf.
 
-- **What is on it.** Primer, each of the 16 colours and each of the 4 top coats (litres).
+- **What is on it.** Each of the 16 colours and each of the 4 top coats (litres).
   A tin of a colour does any finish of that colour. Its names are the ids of the consumables that fill
-  it (`primer`, `paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
+  it (`paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
 - **Buying.** A tin ordered in the book goes straight on the shelf: nothing is laid on the
   delivery spot, and it cannot be sent back. The supplies shelves in the shed show it ("The shelves" below). The book's page says how much is on the shelf now.
 - **Using.** A coat on a part takes what the part's size needs: its area (both faces of the
   largest side of its mesh's box, `UDIShopSubsystem::AreaOf`) times a rate. `shop.json` `supplies`:
-  0.25 l of primer, 0.3 l of paint, 0.15 l of top coat a square metre. A tin of paint sprays four.
+  0.3 l of paint, 0.15 l of top coat a square metre. A tin of paint sprays four.
   A blast takes nothing: grit is endless (the person, 2026-11-30: "blast grit ... deleted as a concept.
-  It's an infinite resource"). `SupplyFor` gives "" for a blast and `Check`/`Take` pass it by.
+  It's an infinite resource"). Priming takes nothing either: primer is endless (the person, 2026-12-16), and its
+  tin always stands on the supplies shelves. `SupplyFor` gives "" for a blast and a prime, and `Check`/`Take` pass them by.
 - **Running out.** With too little on the shelf for the part in front of it, the tool will not start
   and its prompt says what is short and to order it in the parts book. The tool's prompt always shows
   what the shelf has of what it uses. What is on the shelf comes off when the part is finished; the
   last of a tin still goes on (two players racing for it both finish).
 - **A new game** starts with nothing on the shelf (`supplies.start` is empty): no free supplies (the
-  person, 2026-11-29). The first tin of primer is bought from the purse.
+  person, 2026-11-29). The first tin of paint is bought from the purse.
 - **Where it hooks in.** The shelf is the only store (the blast and paint rooms, which kept no amounts,
   went on 1 Dec 2026). `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck`, and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
   job has gone on, adding what is left to the words said.
@@ -252,7 +253,7 @@ game already has, so nothing is written twice:
 | Parts | `Data/Vehicles/<kind>/vehicle.json`, group `part` | One line for each place a part comes off (the workshop's parts register). A kind's road wheels of one weight are one line with several places. |
 | Parts, not sold yet | the same file, group `running` | The Sixty's axles and springs, the Thane's fan, road wheels and track plates: they have models, so they are shown. Every other kind's axles, springs and propeller shafts (SP1, `Tools/vehicles/running_gear.py`) and her engine's fittings and fan (SP2 and SP3, `Tools/vehicles/ancillaries.py`) are parts and are sold. |
 | Kit and tools | `Data/Kit/items.json`, categories `equipment`, `kit`, `tool` (shop.json `kitGroups` order: what can be bought first) and shop.json `shedKit` (`machines`) | |
-| Consumables | `Data/Shop/shop.json` `consumables` | Diesel, water, oils, primer, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
+| Consumables | `Data/Shop/shop.json` `consumables` | Diesel, oils, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
 
 A part added to a vehicle's `vehicle.json` is in the shop by itself. Each `Item` carries what the page
 shows: its part number, what it fits and which side, weight and whether it wants both hands or the
@@ -312,8 +313,8 @@ and the book are in the level; the page lists what the catalogue lists; the pict
 the backdrop at its grey and the turntable turning, then the whole Ranger on her; orders are refused
 when unsold, unaffordable or for a wrong place, with nothing charged; an order is charged to the pound
 and lies by the delivery spot; sent back, all the money returns; the save's text loads back; and the
-guest orders from its own machine at the book. The shelf: a tin of primer and a tin of red go on it and
-not on the floor, a blast of the door takes nothing, priming it takes its primer, an empty shelf says what to
+guest orders from its own machine at the book. The shelf: a tin of red goes on it and
+not on the floor, a blast and a prime of the door take nothing, an empty shelf says what colour to
 order, the save gives the shelf back, and the guest's machine has the host's tin of red. The trade:
 the page puts a used bumper on the slip at the used price; more than Mr Hughes has is refused; a used
 bumper arrives as rusty as the page said; an untouched delivery is not offered for; once blasted, his

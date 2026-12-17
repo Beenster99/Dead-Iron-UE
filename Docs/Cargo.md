@@ -58,20 +58,24 @@ On a truck that is a Chaos body (every truck since the truck physics work, Docs/
 
 ## Ratchet straps
 
-Bought in the Shed Shop's kit aisle (Data/Kit/items.json `ratchetStrap`, £3; Data/Shop/prices.json), small, so
-they go in the pack. Modelled in Blender (`Tools/tools/blender_hand_tools.py` `ratchetStrap`: a rolled 5 m orange
+A hand tool every player carries, endless (Data/Kit/items.json `ratchetStrap`, category `tool`; the person, 16 Dec
+2026: "infinite ratchet straps without the need to buy them from the catalogue"). Not sold, never used up. Modelled in Blender (`Tools/tools/blender_hand_tools.py` `ratchetStrap`: a rolled 5 m orange
 strap with its zinc ratchet buckle and J hooks; `ratchetBuckle`: the buckle alone, "fitted").
 
 - **Strap down:** a ratchet strap in your hands (hot bar or Tab), look at something loose on a truck's bed, deck
-  or roof: **Left mouse** straps it down (`Cargo/DIStrapHands`, `UDICargoComponent::HostStrap`). The strap is used
-  from your hands (or pack).
-- **Undo:** empty hands, look at a strapped load: **Left mouse** undoes the strap; it goes back in your pack, or
-  is put down by you if the pack is full.
+  or roof: **Left mouse** straps it down (`Cargo/DIStrapHands`, `UDICargoComponent::HostStrap`). Nothing is used
+  up: you can strap as many loads as you like.
+- **Undo:** empty hands, look at a strapped load: **Left mouse** undoes the strap.
 - A strap is a Chaos joint between the load's body and her body (`UPhysicsConstraintComponent`, 2 cm and 4
   degrees of give, the load still resting on her bed), breakable at the strap's breaking load (Data/Physics/
-  ropes.json `ratchetStrap`, 20 kN): in a roll or a crash it snaps and is gone.
+  ropes.json `ratchetStrap`, 20 kN): in a roll or a crash it snaps (your own strap is still in hand: they are endless).
 - Drawn as the webbing over the load (from her floor beside it, over its top, down the far side) with the
   buckle on the near side (`Cargo/DIStrapLook`, the webbing rope model and the buckle model).
+- Its ends are hooked on the space the load stands on (`Gear/DILoadSpace` At its foot): her floor for a floor load,
+  her roof or roof rack's edges (the bars) for a roof load; a hand's width (15 cm) out from the load each side,
+  never past that space's edges, never above the load's foot (`Sim/Cargo` `StrapAnchors`; SimTest cargo_test, and
+  the PC cargo test fails an end hooked more than 8 cm above the load's foot). Never up a side, on a seat, or on
+  the roof over a floor load (0.19.0 playtest).
 - The straps are replicated on her cargo component (`Straps()`): every machine joins and draws them.
 - A strapped load taken some other way (hooked, carried) loses its strap: the strap is put down on her.
 

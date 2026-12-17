@@ -61,6 +61,9 @@ public:
 	// Ping (Ping/DIPing.h): the host marks a spot for everyone.
 	UFUNCTION(Server, Reliable)
 	void ServerPing(FVector_NetQuantize At);
+	// The hand compass (Compass/DIHandCompass): the Compass key (K) held or let go, for the others to see it in his hand.
+	UFUNCTION(Server, Reliable)
+	void ServerCompass(bool bUp);
 
 private:
 	// The ground's ruts to and from the host (Ground/GroundSyncComponent.h).
@@ -76,9 +79,15 @@ private:
 	bool bTitle = false;
 	bool bHelp = false;
 	bool bPanel = false;
+	bool bCompassSent = false;   // what the host was last told of the Compass key
 	enum class EHelpReturn : uint8 { None, Title, Pause } HelpReturn = EHelpReturn::None;
 	TSharedPtr<SDIHelpScreen> HelpScreen;
 	void PutUp(TSharedRef<SWidget> Widget, bool bIsTitle);
+	// The mouse to what is up: the pointer shown, the game's hold on the mouse let go, the view and walking held.
+	// Again every frame it's found lost (a panel opened by the left mouse kept it for play: no pointer, and the
+	// mouse still turning the view behind, 0.19.0).
+	void GiveMenuTheMouse();
+	bool bMenuHasMouse = false;
 	// [front end] The field of view from Settings on the pawn's camera (and again when settings change).
 	void ApplyView();
 	FDelegateHandle KeysChanged;

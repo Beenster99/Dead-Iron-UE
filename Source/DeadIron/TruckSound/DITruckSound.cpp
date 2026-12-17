@@ -91,6 +91,13 @@ void UDITruckEngineVoice::FeedFaults(const DeadIronSim::FFaultNoise& Noise, floa
 	if (Faults) Faults->Set(Noise, Rpm, Load, bRunning, Temp, Dt, Cylinders);
 }
 
+void UDITruckEngineVoice::SetListen(const DeadIronSim::FListenMix& Mix)
+{
+	FScopeLock L(&Lock);
+	if (Faults) Faults->SetFocus(Mix.Faults);
+	Muffle.Set(Mix.Layers, Mix.LayersTone);
+}
+
 void UDITruckEngineVoice::FaultMissed()
 {
 	FScopeLock L(&Lock);
@@ -116,6 +123,8 @@ int32 UDITruckEngineVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 Num
 		else
 			FMemory::Memzero(Buf.GetData(), NumSamples * sizeof(float));
 		if (Layers) Layers->Render(Buf.GetData(), NumSamples);
+		// (A listening rod on her: her layers as heard down it. The faults go on after, clear: Sim/TruckSound/Listen.h.)
+		Muffle.Run(Buf.GetData(), NumSamples);
 		// (Her engine's faults, D3: over her own sounds, never instead of them.)
 		if (Faults) Faults->Render(Buf.GetData(), NumSamples);
 	}
@@ -461,6 +470,15 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		// (V3 M8) A bent propeller shaft's drone, by her rear wheels' spin.
 		L.FaultShaft = St->Wheels.size() > 2 ? RG::ShaftShake(*St, St->Wheels[2].Omega) : 0.0;
 	}
+	// ---- a listening rod held on her by this machine's player (the person, 16 Dec 2026): that spot up close ----
+	ListenFor = FMath::Max(0.f, ListenFor - Dt);
+	Listen = DeadIronSim::ListenToward(Listen, DeadIronSim::ListenMix(Listening()), Dt);
+	EngineV->SetListen(Listen);
+	if (Recorded) Recorded->SetListen(float(Listen.Engine), float(Listen.Tone));
+	L.FaultRelease *= Listen.Release;
+	L.FaultGearWhine *= Listen.GearWhine;
+	L.AirLeakNear = Listen.AirLeak;
+	L.AirPumpNear = Listen.AirPump;
 	EngineV->Feed(Rpm, bRunning ? Seen.Rack : 0.f, Boost * TurboShare, Fire, L, Dt);
 	{
 		DeadIronSim::FFaultNoise N;

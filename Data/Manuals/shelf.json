@@ -3,58 +3,58 @@
   {
    "kind": "scout",
    "name": "Lochaber Scout",
-   "pages": 198,
+   "pages": 199,
    "trailer": false,
    "cloth": "#23372d"
   },
   {
    "kind": "wayfarer",
    "name": "Kintail Wayfarer",
-   "pages": 185,
+   "pages": 186,
    "trailer": false,
    "cloth": "#5a2a22"
   },
   {
-   "kind": "ranger",
-   "name": "Tarbert Ranger",
-   "pages": 184,
+   "kind": "gunner",
+   "name": "Morvern Gunner",
+   "pages": 198,
    "trailer": false,
    "cloth": "#24344a"
   },
   {
-   "kind": "carrier",
-   "name": "Lomond Carrier",
-   "pages": 186,
+   "kind": "ranger",
+   "name": "Tarbert Ranger",
+   "pages": 188,
    "trailer": false,
    "cloth": "#4a3f24"
   },
   {
-   "kind": "surveyor",
-   "name": "Carrick Surveyor",
-   "pages": 190,
+   "kind": "carrier",
+   "name": "Lomond Carrier",
+   "pages": 189,
    "trailer": false,
    "cloth": "#3b2a44"
   },
   {
-   "kind": "drover",
-   "name": "Wetherby Drover",
-   "pages": 186,
+   "kind": "surveyor",
+   "name": "Carrick Surveyor III",
+   "pages": 190,
    "trailer": false,
    "cloth": "#2d4a46"
   },
   {
-   "kind": "colossus",
-   "name": "Strathmore Colossus",
-   "pages": 183,
+   "kind": "drover",
+   "name": "Wetherby Drover",
+   "pages": 190,
    "trailer": false,
    "cloth": "#4f4f4a"
   },
   {
-   "kind": "gunner",
-   "name": "Morvern Gunner",
-   "pages": 200,
+   "kind": "colossus",
+   "name": "Strathmore Colossus",
+   "pages": 187,
    "trailer": false,
-   "cloth": "#24344a"
+   "cloth": "#5b3a1e"
   },
   {
    "kind": "boxtrailer",
@@ -73,7 +73,7 @@
   {
    "kind": "sixty",
    "name": "Cromarty Sixty",
-   "pages": 23,
+   "pages": 24,
    "trailer": true,
    "cloth": "#24344a"
   }

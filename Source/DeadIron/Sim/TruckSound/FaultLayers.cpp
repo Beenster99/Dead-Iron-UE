@@ -128,15 +128,15 @@ void FFaultLayers::Render(float* Out, int N)
 	const double Turning = bRunning ? 1.0 : 0.0;
 	const double Spin = FlClamp01(Rpm / 600);   // (the pump and the belt turn while she's cranked too)
 	// What each is heading for now.
-	const double KnockT = Turning * FlKnockGain * FlClamp01(Want.Knock) * (0.45 + 0.55 * Fuel);
+	const double KnockT = Focus.Knock * Turning * FlKnockGain * FlClamp01(Want.Knock) * (0.45 + 0.55 * Fuel);
 	const double Cold = FlClamp01((80 - Temp) / 60);
-	const double TapT = Turning * FlTapGain * FlClamp01(Want.Tap) * (0.6 + 0.4 * Cold);
-	const double WhineT = FlWhineGain * FlClamp01(Want.Whine) * Spin;
-	const double SlipT = FlSlipGain * FlClamp01(Want.Slip) * Spin * FlClamp01(0.25 + Rising / 900 + 0.3 * Fuel);
-	const double HissT = Turning * FlHissGain * FlClamp01(Want.Hiss) * FlClamp01(0.3 + Rpm / 2500);
-	const double PuffT = Turning * FlPuffGain * FlClamp01(Want.Puff);
+	const double TapT = Focus.Tap * Turning * FlTapGain * FlClamp01(Want.Tap) * (0.6 + 0.4 * Cold);
+	const double WhineT = Focus.Whine * FlWhineGain * FlClamp01(Want.Whine) * Spin;
+	const double SlipT = Focus.Slip * FlSlipGain * FlClamp01(Want.Slip) * Spin * FlClamp01(0.25 + Rising / 900 + 0.3 * Fuel);
+	const double HissT = Focus.Hiss * Turning * FlHissGain * FlClamp01(Want.Hiss) * FlClamp01(0.3 + Rpm / 2500);
+	const double PuffT = Focus.Puff * Turning * FlPuffGain * FlClamp01(Want.Puff);
 	const bool bGrains = Grains && Grains->Any();
-	const double BurbleT = bGrains ? Turning * FlBurbleGain * FlClamp01(Want.Rich) * (0.6 + 0.4 * Fuel) : 0.0;
+	const double BurbleT = bGrains ? Focus.Rich * Turning * FlBurbleGain * FlClamp01(Want.Rich) * (0.6 + 0.4 * Fuel) : 0.0;
 	PopRest = std::max(0.0, PopRest - N / Sr);
 	if (!Want.Any() && !Sounding()) return;   // (a sound truck: nothing added, not even a zero)
 	const double K = FlEase(0.08, Sr);
@@ -221,19 +221,19 @@ void FFaultLayers::OnFiring()
 	const FFaultGrains& G = *Grains;
 	auto Wobble = [this]() { return 0.97 + 0.06 * Uni(); };
 	// The dribbling injector's cylinder (the second to fire): its hard knock every cycle.
-	if (Want.Nail > 0 && Firing == 1) Fire(G.Nail, FlNailGain * FlClamp01(Want.Nail) * (0.85 + 0.15 * Fuel) * Wobble(), Wobble());
+	if (Want.Nail > 0 && Firing == 1) Fire(G.Nail, Focus.Nail * FlNailGain * FlClamp01(Want.Nail) * (0.85 + 0.15 * Fuel) * Wobble(), Wobble());
 	// The blown gasket's two cylinders: a faint tick of gas on each.
-	if (Want.Gasket > 0 && Cyl > 1 && (Firing == 1 || Firing == 2)) Fire(G.Tick, FlTickGain * FlClamp01(Want.Gasket) * Wobble(), Wobble());
+	if (Want.Gasket > 0 && Cyl > 1 && (Firing == 1 || Firing == 2)) Fire(G.Tick, Focus.Gasket * FlTickGain * FlClamp01(Want.Gasket) * Wobble(), Wobble());
 	// A miss's unburnt fuel lighting in the exhaust a stroke or two on: never two bangs the same.
 	if (PopIn > 0 && --PopIn == 0)
 	{
-		Fire(G.Pop, FlPopGain * (0.7 + 0.3 * Uni()), 0.93 + 0.14 * Uni());
+		Fire(G.Pop, Focus.Spark * FlPopGain * (0.7 + 0.3 * Uni()), 0.93 + 0.14 * Uni());
 		PopRest = FlPopRest * (1 + 2 * Uni());
 	}
 	// A lean carb spitting back, mostly as she's revved; a rich one popping on the overrun (off the throttle, revs up).
 	if (Want.Lean > 0 && Uni() < FlClamp01(Want.Lean) * (FlSpitIdle + FlSpitRevving * FlClamp01(Rising / 1500)))
-		Fire(G.Spit, FlSpitGain * (0.75 + 0.25 * Uni()), Wobble());
+		Fire(G.Spit, Focus.Lean * FlSpitGain * (0.75 + 0.25 * Uni()), Wobble());
 	if (Want.Rich > 0 && Fuel < 0.05 && Rpm > 1100 && Uni() < FlOverrunPop * FlClamp01(Want.Rich))
-		Fire(G.Pop, FlPopGain * 0.5 * (0.7 + 0.3 * Uni()), 0.93 + 0.14 * Uni());
+		Fire(G.Pop, Focus.Rich * FlPopGain * 0.5 * (0.7 + 0.3 * Uni()), 0.93 + 0.14 * Uni());
 }
 } // namespace DeadIronSim

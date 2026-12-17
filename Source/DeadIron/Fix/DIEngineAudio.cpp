@@ -543,7 +543,14 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		Voice->SetBoolParameter(TEXT("Running"), bRunning);
 		VoiceWant = bCranking || bRunning || Rpm > 5.f;
 		KeepAlive(Voice, VoiceWant ? 1.f : 0.f);
-		Voice->SetVolumeMultiplier(DIEngineAudioDetail::Volume);
+		Voice->SetVolumeMultiplier(DIEngineAudioDetail::Volume * ListenGain);
+		// (A listening rod on her: her voice dull, as down a steel rod. Sim/TruckSound/Listen.h)
+		if ((ListenTone > 0.f) != bVoiceMuffled)
+		{
+			bVoiceMuffled = ListenTone > 0.f;
+			Voice->SetLowPassFilterEnabled(bVoiceMuffled);
+		}
+		if (bVoiceMuffled) Voice->SetLowPassFilterFrequency(ListenTone);
 	}
 	// (11 Dec 2026) Her recorded engine: each start rolls its own small difference as the starter goes in; her revs are
 	// put in the recording's terms (her idle its idle, her top past its top loop).
@@ -688,23 +695,23 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			if (UAudioComponent* V = Voices[I])
 			{
 				KeepAlive(V, Vol[I]);
-				V->SetVolumeMultiplier(FMath::Max(Vol[I], 0.001f));
+				V->SetVolumeMultiplier(FMath::Max(Vol[I] * ListenGain, 0.001f));
 				V->SetPitchMultiplier(Rate[I] * Hunt);
-				V->SetLowPassFilterFrequency(Tone);
+				V->SetLowPassFilterFrequency(ListenTone > 0.f ? FMath::Min(Tone, ListenTone) : Tone);
 			}
 			if (B)
 			{
 				VolB[I] = Toward(VolB[I], Want * float(Mix[I].GainB()), Tau, Dt);
 				KeepAlive(B, VolB[I]);
-				B->SetVolumeMultiplier(FMath::Max(VolB[I], 0.001f));
+				B->SetVolumeMultiplier(FMath::Max(VolB[I] * ListenGain, 0.001f));
 				B->SetPitchMultiplier(Rate[I] * Hunt);
-				B->SetLowPassFilterFrequency(Tone);
+				B->SetLowPassFilterFrequency(ListenTone > 0.f ? FMath::Min(Tone, ListenTone) : Tone);
 			}
 			if (UAudioComponent* Bd = I < Bodies.Num() ? Bodies[I].Get() : nullptr)
 			{
 				const float BodyVol = Vol[I] * (bRec ? float(RecK.Body) : BodyGain);
 				KeepAlive(Bd, BodyVol);
-				Bd->SetVolumeMultiplier(FMath::Max(BodyVol, 0.001f));
+				Bd->SetVolumeMultiplier(FMath::Max(BodyVol * ListenGain, 0.001f));
 				Bd->SetPitchMultiplier(FMath::Max(Rate[I] * Hunt * BodyPitch, 0.2f));
 			}
 		}
@@ -715,7 +722,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		{
 			GranVol = Toward(GranVol, bVoiced ? 0.f : Volume * Share * Alive * float(Jit.Gain), Tau, Dt);
 			KeepAlive(Gran, GranVol);
-			Gran->SetVolumeMultiplier(FMath::Max(GranVol, 0.001f));
+			Gran->SetVolumeMultiplier(FMath::Max(GranVol * ListenGain, 0.001f));
 			// Her revs onto the recording's: her idle its idle, her governed top its top, on a scale of ratios (the
 			// recordings rarely reach a governor; beyond its top the bank would only stretch).
 			float BankRpm = Rpm;
@@ -728,7 +735,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			Gran->SetFloatParameter(TEXT("Rpm"), BankRpm);
 			Gran->SetFloatParameter(TEXT("Load"), bRunning ? FMath::Clamp(Rack, 0.f, 1.f) : 0.f);
 			Gran->SetPitchMultiplier(float(RecK.GrainPitch * Jit.Pitch) * Hunt);
-			Gran->SetLowPassFilterFrequency(Tone);
+			Gran->SetLowPassFilterFrequency(ListenTone > 0.f ? FMath::Min(Tone, ListenTone) : Tone);
 		}
 		// Working hard: the roar that comes with the fuel; mostly noise, so its pitch follows the revs part of the way.
 		// (Under her recorded engine, half as much: the recordings carry her working; this only adds the strain.)
@@ -737,9 +744,9 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		if (Load)
 		{
 			KeepAlive(Load, Vol[4]);
-			Load->SetVolumeMultiplier(FMath::Max(Vol[4], 0.001f));
+			Load->SetVolumeMultiplier(FMath::Max(Vol[4] * ListenGain, 0.001f));
 			Load->SetPitchMultiplier(Rate[4]);
-			Load->SetLowPassFilterFrequency(Tone);
+			Load->SetLowPassFilterFrequency(ListenTone > 0.f ? FMath::Min(Tone, ListenTone) : Tone);
 		}
 		// Knock and tap, behind her (the person: "tapping and knocking which sits 'behind' the engine noise"): their
 		// own rate follows her revs at her depth, a little louder as she works up the revs, never as loud as her.
@@ -755,7 +762,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 				if (UAudioComponent* V = Mech[I])
 				{
 					KeepAlive(V, MechVol[I]);
-					V->SetVolumeMultiplier(FMath::Max(MechVol[I], 0.001f));
+					V->SetVolumeMultiplier(FMath::Max(MechVol[I] * ListenGain, 0.001f));
 					V->SetPitchMultiplier(MechRate);
 				}
 			}
@@ -776,7 +783,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			if (UAudioComponent* V = Cranks[I])
 			{
 				KeepAlive(V, CrankVol[I]);
-				V->SetVolumeMultiplier(FMath::Max(CrankVol[I], 0.001f));
+				V->SetVolumeMultiplier(FMath::Max(CrankVol[I] * ListenGain, 0.001f));
 				V->SetPitchMultiplier(float(DeadIronSim::CrankRate(RecSet->Cranks[I], Speed, RecK.CrankPitch * Jit.CrankPitch)));
 			}
 		}
@@ -788,7 +795,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		if (Starter)
 		{
 			if (bCranking && !bVoiced && !Starter->IsPlaying()) Starter->Play(FMath::FRandRange(0.f, 0.5f));
-			Starter->SetVolumeMultiplier(FMath::Max(Vol[5], 0.001f));
+			Starter->SetVolumeMultiplier(FMath::Max(Vol[5] * ListenGain, 0.001f));
 			Starter->SetPitchMultiplier(Rate[5]);
 			if (!bCranking && Vol[5] < 0.002f && Starter->IsPlaying()) Starter->Stop();
 		}

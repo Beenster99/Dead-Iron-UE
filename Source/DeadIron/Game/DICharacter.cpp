@@ -3,6 +3,7 @@
 #include "Avatar/DIAvatarComponent.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerState.h"
+#include "Compass/DIHandCompass.h"
 #include "Kit/DIKitComponent.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Lie/DICreeper.h"
@@ -27,6 +28,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Game/DIPlayerController.h"
 #include "InputAction.h"
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
@@ -87,6 +89,7 @@ ADICharacter::ADICharacter()
 	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
 	Righting = CreateDefaultSubobject<UDITruckRighting>(TEXT("Righting"));
 	Avatar = CreateDefaultSubobject<UDIAvatarComponent>(TEXT("Avatar"));
+	HandCompass = CreateDefaultSubobject<UDIHandCompass>(TEXT("HandCompass"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
 	Body->SetupAttachment(GetCapsuleComponent());
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -511,6 +514,8 @@ void ADICharacter::Move(const FInputActionValue& Value)
 void ADICharacter::Look(const FInputActionValue& Value)
 {
 	const FVector2D V = Value.Get<FVector2D>();
+	// A menu or panel up has the mouse: the view stays put behind it.
+	if (const ADIPlayerController* PC = Cast<ADIPlayerController>(Controller); PC && PC->IsMenuUp()) return;
 	if (bLookHeld)
 	{
 		LookHeld += V;

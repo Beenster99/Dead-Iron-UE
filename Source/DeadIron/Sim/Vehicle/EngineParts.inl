@@ -65,8 +65,14 @@ double FuelToFilter(const VehicleSpec&, const TruckState& t)
 	s *= 1 - BlockedGauze * C01(t.FaultIn("tankGauze", "blocked"));
 	// (V3) A line crushed flat under her (a jack or a rock): fuel squeezes past, not enough at load.
 	s *= 1 - CrushedLine * C01(t.FaultIn("fuelLine", "crushed"));
+	// (Gunner) Her electric fuel pump dead: nothing comes.
+	if (FuelPumpDead(t)) s = 0;
 	return s;
 }
+
+bool FuelPumpDead(const TruckState& t) { return !t.IsGone("fuelPump") && t.FaultIn("fuelPump", "dead") > 0.5; }
+
+double ManifoldBlow(const TruckState& t) { return t.IsGone("cylinderHead") ? 0 : C01(t.FaultIn("cylinderHead", "manifold")); }
 
 bool InjectionFailed(const VehicleSpec& T, const TruckState& t)
 {
@@ -228,6 +234,12 @@ double PowerShare(const VehicleSpec& T, const TruckState& t, double rpm, double 
 {
 	double p = 1;
 	if (T.Engine.Petrol) p *= 1 - TimingPower * C01(t.FaultIn("distributor", "timing"));
+	// (Gunner) What revs ask of her valves and carburettor: worn followers lift short, a split diaphragm's piston
+	// stays down and chokes her; both worst at the top of her revs, hardly felt at tick-over.
+	const double top = C01(std::fabs(rpm) / std::fmax(1.0, T.Engine.MaxRpm));
+	if (T.Engine.Petrol) p *= 1 - DiaphragmPower * C01(t.FaultIn("carburettor", "diaphragm")) * top;
+	if (!t.IsGone("engine")) p *= 1 - FollowerPower * C01(t.FaultIn("engine", "followers")) * (0.25 + 0.75 * top);
+	p *= 1 - ManifoldPower * ManifoldBlow(t);
 	// Her supply caps what she can burn: the rack asks for more than arrives.
 	const double demand = FuelDemand(T, t, rpm, fuel);
 	const double supply = FuelSupply(T, t);

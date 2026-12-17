@@ -128,6 +128,9 @@ public:
 	bool HostTakeHook(APawn* P, ADITruck* T, FString* Why = nullptr, int32 Which = 0);
 	bool HostAttachHook(APawn* P, const FDIHookTarget& To, FString* Why = nullptr);
 	bool HostDropHook(APawn* P);
+	// The held hook back on its rest: the player must stand within RestReach of it.
+	bool HostHomeHook(APawn* P, FString* Why = nullptr);
+	static constexpr float RestReach = 350.f;
 	bool HostReeve(APawn* P, int32 Strap, FString* Why = nullptr);
 	// The control box (+1 wind in, -1 pay out, 0 let go): from her seat, or beside her fairlead.
 	bool HostLever(APawn* P, ADITruck* T, int32 Dir, int32 Which = 0);
@@ -143,6 +146,19 @@ public:
 	bool HostLayPlank(APawn* P, const FVector& At, float YawDeg, FString* Why = nullptr);
 	// Which truck's hook a player holds (null: none).
 	ADITruck* HookHeldBy(const APawn* P) const;
+
+	// ---- the hand winch (Docs/Recovery.md "The hand winch"): every player's own tool, kit item "handWinch" ----
+	static const FName HandWinchItem;
+	// Slung round a post or tree (the tool in hand): its hook in the hand.
+	bool HostSlingWinch(APawn* P, int32 Anchor, FString* Why = nullptr);
+	// Its hook, in hand, on a truck's tow point within its wire.
+	bool HostHookWinch(APawn* P, ADITruck* T, int32 Point, FString* Why = nullptr);
+	// Its hook off the truck, back in its owner's hand (empty hands).
+	bool HostUnhookWinch(APawn* P, FString* Why = nullptr);
+	// Unslung (its hook in hand) or picked up broken: back in hand as the tool (bInHand), or in the pack (key 1).
+	bool HostPackWinch(APawn* P, bool bInHand, FString* Why = nullptr);
+	// A swing of a rigged winch's lever by whoever stands at it: Dir 1 draws in, -1 lets out.
+	bool HostHaulWinch(APawn* P, int32 Piece, int32 Dir);
 
 	// From ADIRecoveryPiece (host): picked up by a player (false: it may not be), put down at a place.
 	bool OnPieceTaken(ADIRecoveryPiece* Piece, APawn* By);

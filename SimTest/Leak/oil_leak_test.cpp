@@ -472,6 +472,9 @@ int main()
 					std::string(OL::SealKitFor("sump")) == "sumpGasket" && std::string(OL::SealKitFor("cylinderHead")) == "headGasketSet" &&
 					std::string(OL::SealKitFor("oilFilter")).empty(),
 				"each seal's kit");
+			SIMTEST_CHECK(OL::SealKitEndless("copperWasher") && OL::SealKitEndless("rockerGasket") && OL::SealKitEndless("sumpGasket") &&
+					!OL::SealKitEndless("headGasketSet") && !OL::SealKitEndless(""),
+				"washers and the rocker and sump gaskets are endless; the head gasket set is bought");
 			R.T.SetFault("rockerCover", "leak", 0.8);
 			SIMTEST_CHECK(!OL::Refitted(R.T, "rockerCover", false) && R.T.FaultIn("rockerCover", "leak") > 0, "back on without a gasket: still leaks");
 			SIMTEST_CHECK(OL::Refitted(R.T, "rockerCover", true) && R.T.FaultIn("rockerCover", "leak") == 0, "with the gasket in the kit: mended, the gasket used");

@@ -339,7 +339,7 @@ if (wfade > 0.002)
                 // How deep, varying along the way (the person, 16 Dec: "dont limit it to 5cm - make it vary from
                 // shallow to deeper to indicate unevenness in the road"): firm patches barely marked, soft ones pressed
                 // in deep (0.25 to 1.9 x, over ~2.5 m and ~0.8 m, so it changes along each track), deeper still down in a worn
-                // trough; at most 9 cm, 16 in a soft hollow.
+                // trough; at most 9 cm.
                 float2 nq = wp / 250.0;
                 float2 ni = floor(nq), nf = frac(nq);
                 nf = nf * nf * (3.0 - 2.0 * nf);
@@ -351,19 +351,11 @@ if (wfade > 0.002)
                 nf = nf * nf * (3.0 - 2.0 * nf);
                 float n2 = lerp(lerp(frac(sin(dot(ni, float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 0), float2(269.5, 183.3))) * 43758.55), nf.x),
                                 lerp(frac(sin(dot(ni + float2(0, 1), float2(269.5, 183.3))) * 43758.55), frac(sin(dot(ni + float2(1, 1), float2(269.5, 183.3))) * 43758.55), nf.x), nf.y);
-                // Soft hollows (the person, 16 Dec: "do some at 10cm or more depth"): a sparser field (~7 m) whose
-                // top fifth or so sinks the heavy tyres' lugs 10 to 16 cm (a lorry's or tractor's; a car's stay shallow).
-                nq = wp / 700.0;
-                ni = floor(nq);
-                nf = frac(nq);
-                nf = nf * nf * (3.0 - 2.0 * nf);
-                float n3 = lerp(lerp(frac(sin(dot(ni, float2(419.2, 371.9))) * 43758.55), frac(sin(dot(ni + float2(1, 0), float2(419.2, 371.9))) * 43758.55), nf.x),
-                                lerp(frac(sin(dot(ni + float2(0, 1), float2(419.2, 371.9))) * 43758.55), frac(sin(dot(ni + float2(1, 1), float2(419.2, 371.9))) * 43758.55), nf.x), nf.y);
-                float hollow = 1.0 + 2.2 * smoothstep(0.6, 0.85, n3);
-                float soft = 0.25 + 1.65 * saturate(0.7 * n1 + 0.45 * n2 - 0.08);
-                float sunk = 0.8 + 0.5 * saturate(-c.r / 0.12);
+                float soft = 0.25 + 2.35 * saturate(0.7 * n1 + 0.45 * n2 - 0.08);
+                // (Deep in a soft stretch's trough the lugs sink in further: 0.19.0, "do some at 10cm or more".)
+                float sunk = 0.8 + 1.0 * saturate(-c.r / 0.15);
                 float base = deep < 0.5 ? 0.8 : (deep < 1.5 ? 1.4 : (deep < 2.5 ? 3.0 : 4.5));
-                float dmax = min(9.0 + 7.0 * (hollow - 1.0) / 2.2, base * max(soft, 0.45 * (hollow - 1.0)) * sunk * hollow) * (0.8 + 0.4 * crumb);
+                float dmax = min(14.0, base * soft * sunk) * (0.8 + 0.4 * crumb);
                 // The lugs press down; the mud between them squeezes up a little (crumbly ridges, not a flat floor);
                 // far off, only the average pressing (the displacement can't hold the lugs).
                 dcm = lerp(dmax * (g - 0.12 * (1.0 - g) * press), dmax * 0.33 * press, far);
@@ -440,7 +432,7 @@ return col;
 
 # Deep mud: the ground's real depth, for the base ground's Nanite displacement (cm, up from the survey): the
 # change (berm less rut), lifted flat to the water standing in a rut, the tread's lugs pressed in (a car's
-# 1.5 cm to a tractor's 5 cm, varying 0.3-2.2 x along the way and deeper in troughs and soft hollows, up to 16 cm: treadCm), and the scanned mud's own relief (5 cm) where the ground is churned. Then (yzw) the ruts'
+# 1.5 cm to a tractor's 5 cm, varying 0.3-2.2 x along the way and deeper in troughs, up to 12 cm: treadCm), and the scanned mud's own relief (5 cm) where the ground is churned. Then (yzw) the ruts'
 # world normal from the change texture (the walls lit as they really stand; the material's own normal and the
 # scanned mud's are blended over it by the ground's builder).
 RUT_DEPTH = RUT_COMMON_TAPS + RUT_CHURN + """

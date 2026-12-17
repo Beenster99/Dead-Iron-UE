@@ -26,11 +26,10 @@ Parts off a truck ride in another truck to where they are needed: a wheel, a sta
 
 A load on a truck isn't fastened to it. It slides when it brakes hard, corners, climbs or gets shunted, and it falls off over its side or tailgate if nothing holds it. That goes for parts, kit and the shed's equipment.
 
-1. Buy ratchet straps in the Shed Shop (kit aisle). They go in your pack.
-2. Take a strap in your hands (hot bar or Tab).
-3. Look at the load on its bed, deck or roof. **Left mouse**: strap it down.
+1. Take your ratchet strap in your hands (hot bar or Tab). Every player carries one and it never runs out: strap down as many loads as you like.
+2. Look at the load on its bed, deck or roof. **Left mouse**: strap it down.
 
-To undo a strap, look at the load with empty hands. **Left mouse** puts the strap back in your pack.
+To undo a strap, look at the load with empty hands. **Left mouse** undoes it.
 
 - A strapped load stays put. A very hard knock, such as a roll or a crash, can snap the strap.
 - One strap per load.

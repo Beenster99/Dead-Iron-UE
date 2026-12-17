@@ -10,6 +10,7 @@
 #include "Avatar/AvatarBody.h"
 #include "Avatar/ToolGrip.h"
 #include "Camera/CameraComponent.h"
+#include "Compass/DIHandCompass.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -395,6 +396,7 @@ void UDIAvatarComponent::Gather(float Dt)
 		}
 	}
 	HandToTool();
+	LeftHandToCompass(false);
 	HandsToPush();
 }
 
@@ -466,7 +468,31 @@ void UDIAvatarComponent::LeftHandToTorch()
 	if (H == ToolHolds().end()) return;
 	const FTransform G = M->GetSocketTransform(TEXT("Grip"));
 	const FTransform Base(Frame.GetRotation(), Frame.GetLocation() + (bFirstPerson ? Nudge : FVector::ZeroVector));
-	const FTransform L = G.GetRelativeTransform(Base);
+	LeftHandHold(G.GetRelativeTransform(Base), "torch");
+}
+
+void UDIAvatarComponent::LeftHandToCompass(bool bSeated)
+{
+	// The hand compass (Compass/DIHandCompass): seen from his own eyes, where it is drawn before them; else in front of
+	// his chest as the others see it, from his eye (seated, Frame is still at his eye here: GatherSeated, Place).
+	const UDIHandCompass* C = UDIHandCompass::Of(GetOwner());
+	if (!C || !C->IsShown()) return;
+	FTransform G;
+	if (bFirstPerson && C->ViewGrip(G))
+	{
+		const FTransform Base(Frame.GetRotation(), Frame.GetLocation() + (bFirstPerson && !bSeated ? Nudge : FVector::ZeroVector));
+		LeftHandHold(G.GetRelativeTransform(Base), "compass");
+		return;
+	}
+	FTransform L = C->FrontPlace();
+	if (!bSeated) L.AddToTranslation(ToF(Posed.Eye));
+	LeftHandHold(L, "compass");
+}
+
+void UDIAvatarComponent::LeftHandHold(const FTransform& L, const char* Hold)
+{
+	const auto H = ToolHolds().find(Hold);
+	if (H == ToolHolds().end()) return;
 	const FQuat Q = L.GetRotation();
 	const FVector P = L.GetLocation();
 	// (A reflection across the XZ plane: y negated; a turn reflected so, its x and z parts negated.)
@@ -515,6 +541,7 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt, int32 Seat)
 		const FVector Dir = Rot.UnrotateVector(Look.Vector());
 		In.LookPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Dir.Z, -1.0, 1.0))), -60.0, 60.0);
 		In.LookYaw = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X)), -75.0, 75.0);
+		LeftHandToCompass(true);
 		return;
 	}
 	const DeadIronSim::CabSeat& S = Driver;
@@ -555,6 +582,8 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt, int32 Seat)
 		const double Nose = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Rot.GetForwardVector().Z, -1.0, 1.0)));
 		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(T->GetBaseAimRotation().Pitch) - Nose, -60.0, 60.0);
 	}
+	// The hand compass held up: his left hand off her wheel to hold it (she steers on his right).
+	LeftHandToCompass(true);
 }
 
 void UDIAvatarComponent::Place()

@@ -100,6 +100,9 @@ def materials():
     M["fibre"] = K.m_plastic("fibre", (0.42, 0.40, 0.33), 0.85, var=0.15, grime=0.25, texture=0.5, scale=400.0)
     # (The air impact wrench's green trim, its cast hammer case.)
     M["greenplastic"] = K.m_plastic("greenplastic", (0.10, 0.36, 0.08), 0.35, var=0.05, grime=0.4)
+    # (The hand winch's stove-enamelled green casing, its galvanised wire rope.)
+    M["winchgreen"] = K.m_paint("winchgreen", (0.12, 0.22, 0.10), 0.45, wear=0.65, grime=0.55)
+    M["wirerope"] = K.m_metal("wirerope", (0.55, 0.56, 0.56), 0.42, var=0.12, grime=0.55, scratches=0.3, bump=0.06)
     return M
 
 
@@ -883,55 +886,6 @@ def build_hammer(M):
 
 
 # ---------------------------------------------------------------------------------------------
-# Portable ram: a body shop's hydraulic ram kit ("porta-power"): a hand pump with its lever and
-# reservoir, a short armoured hose, and a 10-tonne ram with a serrated saddle and a flat base. For
-# pushing a bent part straight out on a job.
-
-def build_ram(M):
-    parts = []
-    # The pump: a reservoir along +x, a cast pump block at its front end, the lever over it.
-    res = K.lathe("reservoir", [(0, -0.12), (0.024, -0.12), (0.027, -0.116), (0.027, 0.07), (0.024, 0.074), (0, 0.074)], 64, M["orange"], axis="X")
-    cap = K.lathe("fillcap", [(0, -0.128), (0.012, -0.128), (0.013, -0.124), (0.013, -0.1205), (0, -0.1205)], 32, M["black"], axis="X",
-                  rfunc=lambda t, h, r: r * (1 - 0.06 * (0.5 + 0.5 * math.cos(18 * t))))
-    block = K.box("pumpblock", (0.05, 0.05, 0.062), at=(0.098, 0, 0.004), mat=M["castiron"], bev=0.004, segs=3)
-    plunger = K.cyl("plunger", 0.0075, 0.05, 32, M["chrome"], at=(0.098, 0, 0.055))
-    parts += [res, cap, block, plunger]
-    for s in (1, -1):
-        parts.append(K.box("clevis", (0.022, 0.005, 0.03), at=(0.112, s * 0.012, 0.045), mat=M["castiron"], bev=0.0015))
-    parts.append(K.cyl("pivot", 0.004, 0.034, 16, M["steel"], axis="Y", at=(0.118, 0, 0.052)))
-    lever = K.cyl("lever", 0.0085, 0.27, 32, M["chrome"], axis="X", at=(-0.02, 0, 0.068), chamfer=0.001)
-    K.place(lever, rot=(0, -6, 0))
-    grip = K.lathe("lgrip", [(0, -0.165), (0.0105, -0.165), (0.0118, -0.16), (0.0118, -0.07), (0.0105, -0.066), (0, -0.066)], 48, M["redplastic"], axis="X",
-                   rfunc=lambda t, h, r: r * (1 - 0.05 * (0.5 + 0.5 * math.cos(h * 800.0))))
-    K.place(grip, rot=(0, -6, 0))
-    K.place(grip, loc=(0, 0, 0.074))
-    release = K.lathe("release", [(0, 0), (0.007, 0), (0.007, 0.014), (0.005, 0.016), (0, 0.016)], 32, M["black"], axis="Y",
-                      rfunc=lambda t, h, r: r * (1 - 0.08 * (0.5 + 0.5 * math.cos(14 * t))))
-    K.place(release, loc=(0.09, 0.022, -0.012))
-    parts += [lever, grip, release]
-    # The hose out of the block's front, round and down to the ram lying beside the pump.
-    hose = K.pipe("hose", [(0.123, 0, -0.008), (0.16, 0, -0.012), (0.20, 0.02, -0.025), (0.215, 0.06, -0.035), (0.19, 0.10, -0.04),
-                           (0.14, 0.115, -0.042), (0.10, 0.115, -0.043)], 0.0062, M["black"], res=14)
-    parts.append(hose)
-    for (x, y, z) in ((0.126, 0, -0.008),):
-        parts.append(K.cyl("ferrule", 0.0085, 0.016, 24, M["brass"], axis="X", at=(x + 0.004, y, z)))
-    # The ram: a cylinder lying along -x beside the pump, its coupler where the hose comes in.
-    ry, rz = 0.115, -0.043
-    body = K.lathe("ram", [(0, -0.09), (0.026, -0.09), (0.029, -0.086), (0.029, 0.06), (0.026, 0.064), (0, 0.064)], 64, M["orange"], axis="X")
-    K.place(body, loc=(-0.005, ry, rz))
-    coupler = K.cyl("coupler", 0.009, 0.022, 32, M["brass"], axis="X", at=(0.075, ry, rz))
-    rod = K.cyl("rod", 0.017, 0.05, 48, M["chrome"], axis="X", at=(-0.115, ry, rz))
-    def serr(t, h, r):
-        return r * (1 - 0.04 * (0.5 + 0.5 * math.cos(40 * t))) if h < -0.01 else r
-    saddle = K.lathe("saddle", [(0, 0.0), (0.016, 0.0), (0.022, -0.006), (0.024, -0.016), (0.02, -0.02), (0, -0.02)], 64, M["blacksteel"], axis="X", rfunc=serr)
-    K.place(saddle, loc=(-0.139, ry, rz))
-    base = K.lathe("base", [(0, 0.0), (0.03, 0.0), (0.031, 0.004), (0.031, 0.01), (0.028, 0.012), (0, 0.012)], 64, M["blacksteel"], axis="X")
-    K.place(base, loc=(0.056, ry, rz))
-    parts += [body, coupler, rod, saddle, base]
-    return parts, {"name": "Portable ram", "grip": "the pump's reservoir", "lying": "on its side", "zoom": 1.5}
-
-
-# ---------------------------------------------------------------------------------------------
 # id: (builder, texture size, kg as items.json)
 
 # ---------------------------------------------------------------------------------------------
@@ -1328,6 +1282,39 @@ def build_compass(M):
     lug = K.cyl("lug", 0.0035, 0.006, 24, M["brass"], axis="X", at=(-(R + 0.002), 0, 0.0))
     bail = K.tube_ring("bail", 0.0065, 0.0045, 0.0018, 32, M["brass"], axis="Y", at=(-(R + 0.008), 0, 0.0))
     return [case, bezel, card, north, south, hub, lug, bail], {"name": "Compass", "grip": "flat in the palm", "lying": "flat"}
+
+
+# The compass held up to read (hold K, on foot or driving: Compass/DIHandCompass, Docs/Ping.md) is the same pocket
+# compass in two pieces, so its card can swing round to north: the case ("compassCase": brass case, bezel, bail and a
+# lubber mark at the front, +x, where you read your heading) and the floating card ("compassCard": the printed card
+# with the needle and jewel on it), both about the compass's middle, the card turning about +z. Not held as tools
+# of their own ("fitted"): Kit/DIKitItem loads them as /Game/Tools/SM_CompassCase and SM_CompassCard.
+def build_compass_case(M):
+    R = 0.029
+    case = K.lathe("case", [(0, -0.006), (R - 0.002, -0.006), (R, -0.004), (R, 0.004), (R - 0.0015, 0.0055),
+                            (R - 0.0035, 0.0055), (R - 0.0035, 0.002), (0, 0.002)], 96, M["brass"])
+    bezel = K.tube_ring("bezel", R + 0.0008, R - 0.003, 0.003, 96, M["brass"], at=(0, 0, 0.0066))
+    lug = K.cyl("lug", 0.0035, 0.006, 24, M["brass"], axis="X", at=(-(R + 0.002), 0, 0.0))
+    bail = K.tube_ring("bail", 0.0065, 0.0045, 0.0018, 32, M["brass"], axis="Y", at=(-(R + 0.008), 0, 0.0))
+    # (The lubber mark: a red-orange pointer from the case's wall at the front, over the card's edge and under the
+    # bezel's lip, so the bearing you face is the one on the card under it.)
+    lubber = K.extrude_outline("lubber", [(R - 0.0025, 0.0016), (R - 0.0075, 0.0), (R - 0.0025, -0.0016)], 0.0007, M["redplastic"], at=(0, 0, 0.0052))
+    return [case, bezel, lug, bail, lubber], {"name": "Compass case (held up to read)", "grip": "not held: the hand compass's case",
+                                              "lying": "flat", "fitted": True}
+
+
+def build_compass_card(M):
+    R = 0.029
+    img = K.label_image("compass_card", 768, 768, 0.048, 0.048, (0.93, 0.92, 0.86), compass_card(0.048), os.path.join(LABELS, "compass_card.png"))
+    cmat = K.m_image("ccard", img, "Label", rough=0.4)
+    card = K.cyl("card", R - 0.0036, 0.001, 96, M["white"], at=(0, 0, 0.0027))
+    K.paint_faces(card, cmat, lambda c: c.z > 0.003)
+    K.uv_planar(card, "Label", (-0.024, -0.024, 0), (1, 0, 0), (0, 1, 0), 0.048, 0.048, lambda c: c.z > 0.003)
+    north = K.extrude_outline("needleN", [(0.0, -0.0022), (0.019, 0.0), (0.0, 0.0022)], 0.0006, M["redplastic"], at=(0, 0, 0.0042))
+    south = K.extrude_outline("needleS", [(-0.0005, -0.0021), (-0.019, 0.0), (-0.0005, 0.0021)], 0.0006, M["white"], at=(0, 0, 0.0041))
+    hub = K.cyl("jewel", 0.0018, 0.0014, 24, M["chrome"], at=(0, 0, 0.0048))
+    return [card, north, south, hub], {"name": "Compass card (swings to north)", "grip": "not held: turns in the hand compass's case",
+                                      "lying": "flat", "fitted": True}
 
 
 def booster_label():
@@ -2003,6 +1990,123 @@ def build_sander(M):
     return parts, {"name": "Air sander", "grip": "the palm dome's waist", "lying": "on its pad", "upright": True, "zoom": 2.4}
 
 
+# ---------------------------------------------------------------------------------------------
+# The hand winch (Data/Kit/items.json "handWinch", Docs/Recovery.md "The hand winch"): a lever-worked wire rope
+# puller of the kind a light 4x4 carries (Dead Iron's `puller`, 1.6 t rated). A long green casing, its anchor
+# hook on a swivel at the back (slung round a tree or post), the wire out of a guide at the front, two lever
+# sockets on top (forward draws wire in, reverse lets it out), its carry handle between them and a release
+# catch on its side. The telescopic lever and 20 m of wire on a coil go with it.
+#
+# Three models: "handWinch" as carried (the casing by its carry handle, the coil of wire and the lever strapped
+# along its side); "handWinchBody" as slung (fitted: its anchor hook's seat at the origin, the casing along +x
+# to the wire's guide, sockets "Fwd" and "Rev" at the levers' pivots and "Wire" where the wire leaves it); and
+# "handWinchLever" (fitted: the telescopic lever, its pivot at the origin, up +z to its grip).
+
+HW_LEN, HW_H, HW_W = 0.50, 0.17, 0.092   # the casing (m)
+HW_HOOK = 0.11                             # its anchor hook's seat behind the casing's back end
+
+
+def winch_casing(M):
+    """The casing about its middle, x along it (back -x, wire end +x), its top +z."""
+    parts = []
+    hl, hh, hw = HW_LEN / 2, HW_H / 2, HW_W / 2
+    core = K.extrude_outline("casing", K.rounded_rect(HW_LEN, HW_H, 0.05, n=6), HW_W - 0.012, M["winchgreen"], plane="XZ", bev=0.004)
+    parts.append(core)
+    # The two pressed side covers a little proud of the casing, their rims bolted.
+    for sy in (1, -1):
+        cover = K.extrude_outline("cover", K.rounded_rect(HW_LEN - 0.04, HW_H - 0.03, 0.04, n=6), 0.006, M["winchgreen"], plane="XZ",
+                                  at=(0.0, sy * (hw - 0.004), 0.0), bev=0.0018)
+        parts.append(cover)
+        for k in range(7):
+            x = -hl + 0.045 + k * (HW_LEN - 0.09) / 6
+            for z in (hh - 0.028, -hh + 0.028):
+                b = K.cyl("bolt", 0.0055, 0.004, 6, M["satin"], axis="Y", at=(x, sy * (hw + 0.0005), z))
+                K.flat(b)
+                parts.append(b)
+        # A cast boss for the jaws' shafts in the middle of each cover.
+        parts.append(K.cyl("boss", 0.026, 0.008, 32, M["castalu"], axis="Y", at=(0.02, sy * (hw + 0.002), -0.005), chamfer=0.002))
+    # The wire's guide at the front, and its way in at the back (the wire runs right through).
+    parts.append(K.lathe("guide", [(0.0075, 0.0), (0.017, 0.0), (0.019, 0.004), (0.019, 0.05), (0.0075, 0.05)], 32, M["chrome"], axis="X"))
+    K.place(parts[-1], loc=(hl - 0.004, 0.0, -0.01))
+    parts.append(K.cyl("tail", 0.013, 0.03, 24, M["castiron"], axis="X", at=(-hl - 0.01, 0.0, -0.045)))
+    # The back: a clevis and the anchor hook on its swivel.
+    for sy in (1, -1):
+        parts.append(K.box("clevis", (0.06, 0.008, 0.05), at=(-hl - 0.02, sy * 0.016, 0.02), mat=M["castiron"], bev=0.002))
+    parts.append(K.cyl("clevispin", 0.008, 0.05, 16, M["satin"], axis="Y", at=(-hl - 0.035, 0.0, 0.02)))
+    parts.append(K.cyl("swivel", 0.012, 0.03, 24, M["satin"], axis="X", at=(-hl - 0.06, 0.0, 0.02)))
+    hx = -hl - HW_HOOK
+    hook = K.pipe("anchorhook", [(-hl - 0.07, 0.0, 0.02), (hx + 0.01, 0.0, 0.035), (hx - 0.025, 0.0, 0.01), (hx - 0.01, 0.0, -0.03), (hx + 0.025, 0.0, -0.02),
+                                  (hx + 0.03, 0.0, 0.0)], 0.011, M["red"], segs_per=8)
+    parts.append(hook)
+    # On top: the forward (draw) lever's socket ahead of the carry handle, the reverse one behind it.
+    for name, x, lean in (("fwd", 0.13, 20.0), ("rev", -0.15, -20.0)):
+        sock = K.cyl(name, 0.019, 0.07, 24, M["castiron"], at=(0.0, 0.0, 0.035), chamfer=0.002)
+        K.place(sock, rot=(0.0, lean, 0.0))
+        K.place(sock, loc=(x, 0.0, hh - 0.01))
+        hole = K.cyl(name + "hole", 0.0155, 0.004, 24, M["blacksteel"], at=(0.0, 0.0, 0.0705))
+        K.place(hole, rot=(0.0, lean, 0.0))
+        K.place(hole, loc=(x, 0.0, hh - 0.01))
+        parts += [sock, hole]
+    # (A low arch like the booster pack's, so a fist closes round its top: grip_test.)
+    handle = K.pipe("carry", [(-0.09, 0.0, hh + 0.003), (-0.075, 0.0, hh + 0.043), (0.0, 0.0, hh + 0.06), (0.075, 0.0, hh + 0.043), (0.09, 0.0, hh + 0.003)], 0.012, M["blacksteel"], segs_per=10)
+    parts.append(handle)
+    # The release catch on its right side.
+    parts.append(K.box("catch", (0.07, 0.008, 0.016), at=(-0.06, -hw - 0.007, hh - 0.04), mat=M["red"], bev=0.002, rot=(0, -12, 0)))
+    parts.append(K.cyl("catchpin", 0.006, 0.012, 12, M["satin"], axis="Y", at=(-0.09, -hw - 0.004, hh - 0.034)))
+    # A plate riveted on its left: its maker's and its rating.
+    parts.append(K.box("plate", (0.09, 0.002, 0.04), at=(-0.05, hw + 0.0035, 0.0), mat=M["satin"], bev=0.0006))
+    return parts, {"Fwd": (0.13 + math.sin(math.radians(20.0)) * 0.07, hh - 0.01 + math.cos(math.radians(20.0)) * 0.07),
+                   "Rev": (-0.15 - math.sin(math.radians(20.0)) * 0.07, hh - 0.01 + math.cos(math.radians(20.0)) * 0.07),
+                   "Wire": (hl + 0.046, -0.01), "Hook": (hx - 0.01, -0.02), "Top": hh + 0.06}
+
+
+def winch_lever(M, L=0.8):
+    """The telescopic lever, its socket end at the origin, up +z: the inner tube, the outer one, a rubber grip."""
+    inner = K.cyl("inner", 0.0145, 0.42, 24, M["satin"], at=(0.0, 0.0, 0.21), chamfer=0.002)
+    outer = K.cyl("outer", 0.0175, L - 0.36, 24, M["winchgreen"], at=(0.0, 0.0, 0.36 + (L - 0.36) / 2), chamfer=0.002)
+    collar = K.cyl("collar", 0.021, 0.025, 24, M["blacksteel"], at=(0.0, 0.0, 0.37), chamfer=0.002)
+    grip = K.lathe("grip", [(0, 0.0), (0.021, 0.0), (0.023, 0.006), (0.023, 0.14), (0.021, 0.146), (0, 0.146)], 32, M["rubber"],
+                   rfunc=lambda t, h, r: r * (1 - 0.05 * (0.5 + 0.5 * math.cos(h * 420.0))) if 0.01 < h < 0.135 else r)
+    K.place(grip, loc=(0.0, 0.0, L - 0.15))
+    return [inner, outer, collar, grip]
+
+
+def build_hand_winch(M):
+    """As carried, by its carry handle (the origin, the palm over its top bar): the casing under it, the coil of
+    wire against its left side and the lever along its right."""
+    parts, at = winch_casing(M)
+    top = at["Top"]
+    for o in parts:
+        K.place(o, loc=(0.0, 0.0, -top))
+    coil = K.helix("coil", 0.11, 0.0042, 0.07, 6.0, M["wirerope"], at=(0.0, HW_W / 2 + 0.045, -top - 0.0), axis="Y", n=28)
+    parts.append(coil)
+    eye = K.pipe("wireeye", [(0.1, HW_W / 2 + 0.06, -top + 0.06), (0.16, HW_W / 2 + 0.06, -top + 0.09), (0.2, HW_W / 2 + 0.06, -top + 0.06), (0.16, HW_W / 2 + 0.06, -top + 0.03),
+                              (0.12, HW_W / 2 + 0.06, -top + 0.05)], 0.0045, M["wirerope"], segs_per=6)
+    parts.append(eye)
+    lev = winch_lever(M, 0.78)
+    for o in lev:
+        K.place(o, rot=(0.0, 90.0, 0.0))
+        K.place(o, loc=(-0.39, -HW_W / 2 - 0.025, -top - 0.03))
+    parts += lev
+    return parts, {"name": "Hand winch", "grip": "the carry handle", "lying": "on its side", "zoom": 1.5}
+
+
+def build_hand_winch_body(M):
+    parts, at = winch_casing(M)
+    hx, hz = at["Hook"]
+    for o in parts:
+        K.place(o, loc=(-hx, 0.0, -hz))
+    sk = {}
+    for name in ("Fwd", "Rev", "Wire"):
+        x, z = at[name]
+        sk[name] = {"at": [round(x - hx, 4), 0.0, round(z - hz, 4)], "x": [1, 0, 0], "z": [0, 0, 1]}
+    return parts, {"name": "Hand winch (slung round a tree)", "grip": "not held: slung", "lying": "as fitted", "zoom": 1.6, "fitted": True, "sockets": sk}
+
+
+def build_hand_winch_lever(M):
+    return winch_lever(M, 0.8), {"name": "Hand winch lever (on the slung winch)", "grip": "not held: on the winch", "lying": "as fitted", "zoom": 1.4, "fitted": True}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -2015,7 +2119,6 @@ TOOLS = {
     "sprayGun": (build_spraygun, 1024, 0.8),
     "filler": (build_filler, 1024, 1.2),
     "hammer": (build_hammer, 1024, 0.6),
-    "ram": (build_ram, 2048, 6.0),
     "shovel": (build_shovel, 1024, 3.0),
     "plank": (build_plank, 2048, 22.0),
     "plankBroken": (build_plank_broken, 2048, 22.0),
@@ -2027,6 +2130,8 @@ TOOLS = {
     "dispersant": (build_dispersant, 1024, 0.4),
     "torch": (build_torch, 1024, 0.3),
     "compass": (build_compass, 1024, 0.1),
+    "compassCase": (build_compass_case, 1024, 0.08),
+    "compassCard": (build_compass_card, 1024, 0.02),
     "booster": (build_booster, 2048, 9.0),
     "batteries": (build_batteries, 2048, 50.0),
     "plate": (build_plate, 1024, 1.1),
@@ -2046,6 +2151,9 @@ TOOLS = {
     "headGasketSet": (build_head_gasket_set, 1024, 0.6),
     "impactWrench": (build_impact_wrench, 1024, 2.4),
     "sander": (build_sander, 1024, 1.3),
+    "handWinch": (build_hand_winch, 2048, 18.0),
+    "handWinchBody": (build_hand_winch_body, 2048, 12.0),
+    "handWinchLever": (build_hand_winch_lever, 512, 2.0),
 }
 
 
@@ -2083,7 +2191,6 @@ HOLDS = {
     "spanner": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.019, "wide": 0.019, "round": 0.017},
     "screwdriver": {"mid": (-0.03, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0148, "wide": 0.0148, "round": 0.0148},
     "shovel": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.018, "wide": 0.018, "round": 0.018},
-    "ram": {"mid": (-0.023, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.027, "wide": 0.027, "round": 0.027},
     "jack": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0075, "wide": 0.0075, "round": 0.0075},
     "oilcan": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
     "filler": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.056, "wide": 0.056, "round": 0.056},
@@ -2129,6 +2236,8 @@ HOLDS = {
     "rockerGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
     "sumpGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
     "headGasketSet": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
+    # (The hand winch by the top bar of its carry handle, the palm on top, as the booster is carried.)
+    "handWinch": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.012, "wide": 0.012, "round": 0.012},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
              "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
 }

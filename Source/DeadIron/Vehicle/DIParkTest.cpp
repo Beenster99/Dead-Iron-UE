@@ -156,6 +156,14 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 			if (R)
 				for (const DeadIronWorkshop::Place& Pl : R->Places)
 					if (Pl.Wheel == 0 && !Pl.Bolts.empty()) { Wheel = &Pl; break; }
+			// (Pumped up, her wheel must hang: 17 Dec, a jack pumped under a resting truck counted up and lifted nothing,
+			// her forces kept off her body while she rested.)
+			if (Wheel && T->SimState() && !T->SimState()->Wheels.empty() && T->SimState()->Wheels[0].Contact && Td->JackLift(0) >= 0.3f)
+			{
+				Fail(Name, FString::Printf(TEXT("the jack pumped up %.0f cm and her wheel never left the ground (%s)"), Td->JackLift(0) * 100.f, T->bResting ? TEXT("resting") : TEXT("awake")));
+				Next();
+				return;
+			}
 			// (A tracked machine has no wheel nuts to undo.)
 			if (!Wheel) { Pass(Name + TEXT(" (no wheel with nuts in her register: tracks)")); KickAt = -1; bKickBusy = false; KickStep++; return; }
 			// (Every nut of the wheel, as the person did: more of them fall under it.)
