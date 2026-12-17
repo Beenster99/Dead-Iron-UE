@@ -1,0 +1,486 @@
+{
+ "about": "The lighting's reference moments (lighting plan L0, Docs/Lighting.md 'Reference moments'): ADILightRef (Source/DeadIron/Lights/DILightRef.h) stands a camera at each, takes the game's picture, its frame rate and the same view path traced; Tools/lights/light_ref.ps1 runs it on the PC and Tools/lights/light_ref_report.py makes the comparison page. frame: how from/look are read: 'world' [x m east, z m south, metres above the ground there], 'shed' [cm in the estate shed's frame: barn middle (0, 1300), open front to -y, floor z 0], 'truck' [cm in the moment's truck's frame: her nose -y, her left -x; her driver's eye about (-50, -42, 233) on the Ranger], 'abs' [Unreal cm]. clock: hour (BST); day: day of the year (254 = new moon 11 Sept 2026, 269 = full moon 26 Sept); weather: di.Weather's kinds; pre: a weather run at speed before (the ground wet); truck: a truck stood for it (kind, frame world or shed, at, yaw = her nose's heading in degrees: in the world 0 east, 90 south, 180 west; in the shed frame 0 = nose to its open front), lamps, cab_light; work_lights: the shed's work lights on; walk: the eye-adjustment check (no path tracing): to/look, seconds each way, hold at each end, a picture every so many seconds. wait: seconds to settle (default 12). path: false skips the path-traced truth. Welding and the torch up close (the plan's fifteenth moment) need the tool in hand: judged in stage L7.",
+ "moments": [
+  {
+   "id": "dawn-glen",
+   "title": "Dawn, mist in the glen",
+   "proves": "Air, low sun, long shadows",
+   "map": "Estate",
+   "frame": "world",
+   "look": [
+    2482,
+    -1784,
+    -5
+   ],
+   "fov": 70,
+   "clock": 7.0,
+   "weather": "fog",
+   "wait": 20,
+   "from": [
+    2307,
+    -1688,
+    1.7
+   ]
+  },
+  {
+   "id": "noon-yard",
+   "title": "Clear noon in the yard",
+   "proves": "The hardest light: full sun, deep shadow",
+   "map": "Estate",
+   "frame": "shed",
+   "look": [
+    0,
+    800,
+    200
+   ],
+   "fov": 70,
+   "clock": 13.3,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "shed",
+    "at": [
+     -300,
+     -700,
+     0
+    ],
+    "yaw": 35
+   },
+   "from": [
+    -1800,
+    -1600,
+    170
+   ]
+  },
+  {
+   "id": "shed-from-yard",
+   "title": "Shed by day, doors open, looking in from outside",
+   "proves": "Interior readable from the bright yard",
+   "map": "Estate",
+   "frame": "shed",
+   "look": [
+    300,
+    1500,
+    120
+   ],
+   "fov": 65,
+   "clock": 13.3,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "shed",
+    "at": [
+     500,
+     1300,
+     0
+    ],
+    "yaw": 0
+   },
+   "from": [
+    200,
+    -1500,
+    170
+   ]
+  },
+  {
+   "id": "shed-inside-out",
+   "title": "Shed by day, inside looking out",
+   "proves": "Doorway not burnt white, corners not black",
+   "map": "Estate",
+   "frame": "shed",
+   "look": [
+    200,
+    0,
+    140
+   ],
+   "fov": 75,
+   "clock": 13.3,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "shed",
+    "at": [
+     500,
+     1300,
+     0
+    ],
+    "yaw": 0
+   },
+   "from": [
+    -900,
+    1700,
+    170
+   ]
+  },
+  {
+   "id": "walk-in",
+   "title": "Walking from the yard into the shed and back (facing in)",
+   "proves": "Eye adjustment: speed and smoothness",
+   "map": "Estate",
+   "frame": "shed",
+   "look": [
+    -300,
+    2600,
+    140
+   ],
+   "fov": 75,
+   "clock": 13.3,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "shed",
+    "at": [
+     500,
+     1300,
+     0
+    ],
+    "yaw": 0
+   },
+   "walk": {
+    "to": [
+     -300,
+     1300,
+     165
+    ],
+    "look": [
+     -300,
+     2600,
+     140
+    ],
+    "seconds": 10,
+    "hold": 8,
+    "every": 0.2
+   },
+   "from": [
+    -300,
+    -300,
+    165
+   ]
+  },
+  {
+   "id": "walk-out",
+   "title": "Walking from the shed out into the yard and back (facing out)",
+   "proves": "Eye adjustment: speed and smoothness",
+   "map": "Estate",
+   "frame": "shed",
+   "look": [
+    -300,
+    -2000,
+    150
+   ],
+   "fov": 75,
+   "clock": 13.3,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "shed",
+    "at": [
+     500,
+     1300,
+     0
+    ],
+    "yaw": 0
+   },
+   "walk": {
+    "to": [
+     -300,
+     -300,
+     165
+    ],
+    "look": [
+     -300,
+     -2000,
+     150
+    ],
+    "seconds": 10,
+    "hold": 8,
+    "every": 0.2
+   },
+   "from": [
+    -300,
+    1500,
+    165
+   ]
+  },
+  {
+   "id": "drizzle-moor",
+   "title": "Overcast drizzle on the moor",
+   "proves": "Flat grey light that still has shape",
+   "map": "Estate",
+   "frame": "world",
+   "look": [
+    2900,
+    -1180,
+    -10
+   ],
+   "fov": 70,
+   "clock": 11.0,
+   "weather": "steady",
+   "wait": 25,
+   "from": [
+    3240,
+    -1160,
+    1.7
+   ]
+  },
+  {
+   "id": "shower-hill",
+   "title": "A shower crossing the hill with sun behind it",
+   "proves": "Cloud, rain and light as one system",
+   "map": "Estate",
+   "frame": "world",
+   "look": [
+    3240,
+    -1160,
+    30
+   ],
+   "fov": 70,
+   "clock": 14.0,
+   "weather": "showers",
+   "wait": 25,
+   "from": [
+    3000,
+    -1950,
+    2.0
+   ]
+  },
+  {
+   "id": "storm-dusk",
+   "title": "Storm at dusk",
+   "proves": "Dark sky, lightning, lamps starting to matter",
+   "map": "Estate",
+   "frame": "world",
+   "look": [
+    2800,
+    -1880,
+    5
+   ],
+   "fov": 70,
+   "clock": 19.9,
+   "weather": "storm",
+   "wait": 25,
+   "truck": {
+    "kind": "ranger",
+    "frame": "world",
+    "at": [
+     2995,
+     -1898,
+     0
+    ],
+    "yaw": 180,
+    "lamps": true
+   },
+   "from": [
+    3015,
+    -1903,
+    2.2
+   ]
+  },
+  {
+   "id": "golden-wet-track",
+   "title": "Golden hour on a wet track after rain",
+   "proves": "Reflections, glistening ground, warm light",
+   "map": "Estate",
+   "frame": "world",
+   "look": [
+    2618,
+    -1830,
+    0.5
+   ],
+   "fov": 65,
+   "clock": 19.2,
+   "weather": "dry",
+   "pre": {
+    "weather": "heavy",
+    "hours": 2
+   },
+   "wait": 20,
+   "truck": {
+    "kind": "ranger",
+    "frame": "world",
+    "at": [
+     2700,
+     -1856,
+     0
+    ],
+    "yaw": 180
+   },
+   "from": [
+    2733,
+    -1865.5,
+    1.7
+   ]
+  },
+  {
+   "id": "spruce-noon",
+   "title": "Under the spruce at midday",
+   "proves": "Dappled light, no grit, no green glow",
+   "map": "Estate",
+   "frame": "world",
+   "look": [
+    3255,
+    -2130,
+    3
+   ],
+   "fov": 70,
+   "clock": 13.3,
+   "weather": "dry",
+   "wait": 20,
+   "from": [
+    3230,
+    -2080,
+    1.7
+   ]
+  },
+  {
+   "id": "moonlit-moor",
+   "title": "Moonlit night on open ground",
+   "proves": "A night you can just see by",
+   "map": "Estate",
+   "frame": "world",
+   "look": [
+    3700,
+    -1400,
+    40
+   ],
+   "fov": 70,
+   "day": 269,
+   "clock": 23.5,
+   "weather": "dry",
+   "wait": 20,
+   "from": [
+    3240,
+    -1160,
+    1.7
+   ]
+  },
+  {
+   "id": "moonless-headlamps",
+   "title": "Moonless night by headlamps",
+   "proves": "Beam pattern, darkness beyond it",
+   "map": "Estate",
+   "frame": "truck",
+   "look": [
+    0,
+    -3000,
+    0
+   ],
+   "fov": 70,
+   "day": 254,
+   "clock": 23.0,
+   "weather": "dry",
+   "wait": 20,
+   "truck": {
+    "kind": "ranger",
+    "frame": "world",
+    "at": [
+     2771.9,
+     -1874.6,
+     0
+    ],
+    "yaw": 180,
+    "lamps": true
+   },
+   "from": [
+    60,
+    900,
+    260
+   ]
+  },
+  {
+   "id": "shed-night",
+   "title": "Shed at night by its lamps, with a work light",
+   "proves": "Many lamps, soft shadows, no white-out",
+   "map": "Estate",
+   "frame": "shed",
+   "look": [
+    500,
+    1300,
+    100
+   ],
+   "fov": 75,
+   "day": 254,
+   "clock": 23.0,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "shed",
+    "at": [
+     500,
+     1300,
+     0
+    ],
+    "yaw": 0
+   },
+   "work_lights": true,
+   "from": [
+    -1000,
+    300,
+    170
+   ]
+  },
+  {
+   "id": "cab-day",
+   "title": "Cab interior by day",
+   "proves": "Dash readable, view outside not blown out",
+   "map": "Estate",
+   "frame": "truck",
+   "look": [
+    -50,
+    -3000,
+    150
+   ],
+   "fov": 80,
+   "clock": 13.3,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "world",
+    "at": [
+     2995,
+     -1898,
+     0
+    ],
+    "yaw": 180
+   },
+   "from": [
+    -50,
+    -42,
+    233
+   ]
+  },
+  {
+   "id": "cab-night",
+   "title": "Cab interior by night",
+   "proves": "Dash readable, the lamps' beam ahead",
+   "map": "Estate",
+   "frame": "truck",
+   "look": [
+    -50,
+    -3000,
+    150
+   ],
+   "fov": 80,
+   "day": 254,
+   "clock": 23.0,
+   "weather": "dry",
+   "truck": {
+    "kind": "ranger",
+    "frame": "world",
+    "at": [
+     2995,
+     -1898,
+     0
+    ],
+    "yaw": 180,
+    "lamps": true,
+    "cab_light": true
+   },
+   "from": [
+    -50,
+    -42,
+    233
+   ]
+  }
+ ]
+}

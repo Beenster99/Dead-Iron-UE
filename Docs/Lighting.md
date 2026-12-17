@@ -116,6 +116,28 @@ the sun or a glint on wet paint glares in proportion to how far over the scene i
   beams in mist, rain and fog. The work lights' drawn beam cones are only shown when a player turns volumetric
   fog off. Volumetric fog High is now 4 px cells, 128 slices.
 
+## Reference moments (lighting plan L0, 17 Dec 2026)
+
+The lighting, sky and weather plan (Claude Doc "Dead Iron UE: lighting, sky and weather plan", thread "Build AAA
+lighting and picture") tunes the picture against the truth rather than by description. Data/Lights/moments.json
+lists the key moments (dawn mist in the glen, clear noon in the yard, the shed by day from outside and from
+inside, walking in and out of the shed, drizzle on the moor, a shower over the hill, storm at dusk, golden hour on
+a wet track, under the spruce at noon, a moonlit and a moonless night, the shed at night, the cab by day and by
+night). `ADILightRef` (Source/DeadIron/Lights/DILightRef.h) stands a camera at each (in the world, the shed's frame or
+a truck's), holds the clock, sets the weather, stands a Ranger if the moment wants one (lamps, cab light, the
+shed's work lights), and records the frame rate, the game's picture and the same view path traced by Unreal's
+path tracer (`r.PathTracing=True` in DefaultEngine.ini: its shaders only, not used in play). The walks record a
+picture every 0.2 s for the eye-adjustment curve.
+
+    powershell -ExecutionPolicy Bypass -File Tools\lights\light_ref.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" -Tag before-L1
+
+`Tools/lights/light_ref_report.py` then writes Saved/LightRef/runs/<tag>/report/: per moment a sheet (game | path
+traced | blue where the game is darker, red where brighter), the walk curves, and report.json (stops off the
+truth overall and in the darks, grit in the darker half against the path tracer's, crushed and clipped shares,
+fps and 1% low; walks: largest step, overshoot, settle time). `-Against <tag>` compares with an earlier run.
+The path tracer does not draw everything the game does (Niagara rain, some water), so a reference is the guide
+for light and shadow, not a pixel target. Welding and the torch up close need the tool in hand: judged in L7.
+
 ## On-screen check (Si-Beast)
 
 Visual work is finished only when seen on screen. After building (`light_profiles`, `shed`,
