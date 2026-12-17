@@ -70,10 +70,13 @@ them that are stone or stump. The wheels stand on the lumps (soft ones count 60%
 sinks); nothing else does, and they are not drawn as terrain: the tussocks, heather, stones and stumps drawn there
 are what they stand for. The lattice is hashed, so every machine feels the same lumps (co-op).
 
-**Tuning warning (17 Dec):** the sim's grass ground is on a cliff near softness 0.4: a Ranger pulling away in first
-on moor at 0.39 drives off, at 0.42 (or with 3% less grip) it digs in and stops. So the open-hill types change
-softness only where they should be hard to cross (bog) or easier (heather, boulders, crag), and their grip by a few
-percent; the lumps carry most of the feel. SimTest `ground_types_test`: bog much softer and less grippy than heather,
+**Two-wheel drive (17 Dec):** pulling away on soft grass in two-wheel drive has a sharp edge near softness 0.45 to 0.5:
+the open differential spins one rear wheel, it digs itself a hole and the truck stops (on flat ground a Ranger in
+first goes 20 m at 0.46 and 1 m at 0.50). In four-wheel drive it pulls away up to about 0.9 (Ranger, Carrier) or 0.94
+(Scout) before it digs in, without deep mud. That is the point of the 4WD and diff-lock switches off the tracks, so it
+stays. The types therefore keep the open hill's softness as the map has it, except bog (softer: dry bog about 0.86, so
+4WD only, and wet bog swallows trucks) and heather, boulder and crag (firmer); grip changes are a few percent; the lumps
+carry most of the feel. SimTest `ground_types_test` drives in 4WD: bog much softer and less grippy than heather,
 tussock far lumpier than pasture, a Ranger drives 20 s across both and is thrown about twice as much on tussock.
 
 Trucks on Chaos read the same (`Docs/TruckPhysics.md`: the wheels read `ITerrain`).

@@ -47,7 +47,7 @@ struct FRide
 	double Moved = 0, Bounce = 0;
 };
 
-// A Ranger driven east in first gear at half throttle for 20 s from (x, z): how far it went, and how much it was
+// A Ranger driven east in four-wheel drive, first gear, half throttle, for 20 s from (x, z): how far it went, and how much it was
 // thrown up and down (the RMS of its vertical speed).
 static FRide Drive(const FEstateGround& G, const SimWorld& World, const VehicleSpec& Spec, double X, double Z)
 {
@@ -59,7 +59,7 @@ static FRide Drive(const FEstateGround& G, const SimWorld& World, const VehicleS
 	{
 		T.Master = true;
 		T.Starter = !T.Engine.Running && Tick < 240;
-		if (Tick > 240) { T.Handbrake = false; T.Gear = 1; T.Range = 1; T.Throttle = 0.5; }
+		if (Tick > 240) { T.Handbrake = false; T.Gear = 1; T.Range = 1; T.Throttle = 0.5; T.FourWD = true; }
 		for (int K = 0; K < 4; ++K) Sim.Step(T, 1.0 / 240, G);
 		if (Tick > 300) { Sum += T.Vel.y * T.Vel.y; ++Count; }
 	}
