@@ -30,6 +30,7 @@ What it makes:
 Z-fighting: none of this lies flat on anything. Plants and trees are standing geometry; mats and moss
 cushions are sunk 2 cm into the ground and drawn as blades and domes, never as a plane on the terrain.
 """
+import hashlib
 import json
 import math
 import os
@@ -1607,9 +1608,15 @@ def place_deadwood(again):
         for p_ in eal.list_assets(DEADWOOD_DEST, recursive=True):
             a_ = unreal.load_asset(p_)
             if isinstance(a_, unreal.StaticMesh) and a_.get_name() in dict(files):
-                have[a_.get_name()] = a_
-    meshes, fresh_ = import_glbs([f for f in files if f[0] not in have], DEADWOOD_DEST, again)
+                # (Only if made from the glb as it is now: its hash is kept on the mesh.)
+                h = hashlib.sha1(open(dict(files)[a_.get_name()], "rb").read()).hexdigest()
+                if eal.get_metadata_tag(a_, "DI.GlbHash") == h:
+                    have[a_.get_name()] = a_
+    meshes, fresh_ = import_glbs([f for f in files if f[0] not in have], DEADWOOD_DEST, True)   # (a mesh not current is made afresh)
     meshes.update(have)
+    for nm, mesh in meshes.items():
+        if nm not in have:
+            eal.set_metadata_tag(mesh, "DI.GlbHash", hashlib.sha1(open(dict(files)[nm], "rb").read()).hexdigest())
     for nm, mesh in meshes.items():
         for i, slot in enumerate(mesh.get_editor_property("static_materials")):
             sn = str(slot.get_editor_property("material_slot_name"))
