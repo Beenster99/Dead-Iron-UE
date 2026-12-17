@@ -83,6 +83,11 @@ private:
 	enum class EHelpReturn : uint8 { None, Title, Pause } HelpReturn = EHelpReturn::None;
 	TSharedPtr<SDIHelpScreen> HelpScreen;
 	void PutUp(TSharedRef<SWidget> Widget, bool bIsTitle);
+	// The mouse to what is up: the pointer shown, the game's hold on the mouse let go, the view and walking held.
+	// Again every frame it's found lost (a panel opened by the left mouse kept it for play: no pointer, and the
+	// mouse still turning the view behind, 0.19.0).
+	void GiveMenuTheMouse();
+	bool bMenuHasMouse = false;
 	// [front end] The field of view from Settings on the pawn's camera (and again when settings change).
 	void ApplyView();
 	FDelegateHandle KeysChanged;
