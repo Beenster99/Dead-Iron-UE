@@ -57,7 +57,7 @@ def box(a, r):
     c = p.cumsum(0).cumsum(1)
     c = np.pad(c, ((1, 0), (1, 0)))
     n = 2 * r + 1
-    return (c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]) / (n * n)
+    return np.maximum((c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]) / (n * n), 0.0)
 
 
 def grit(L):
@@ -100,7 +100,7 @@ def compare(Lg, Lp):
     dark = Lp <= np.percentile(Lp, 33)
     return {
         "stops_off": float(np.median(r[lit])) if lit.any() else 0.0,
-        "dark_err": float(np.median(r[dark])) if dark.any() else 0.0,
+        "dark_err": float(np.nanmedian(r[dark])) if dark.any() else 0.0,
         "abs_err": float(np.mean(np.abs(r[lit]))) if lit.any() else 0.0,
     }
 

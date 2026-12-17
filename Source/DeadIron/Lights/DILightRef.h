@@ -89,6 +89,10 @@ private:
 	bool ShedFrame(FVector& Origin, float& Yaw) const;
 	void StandTruck(const FMoment& M);
 	void PlaceCamera(const FVector& At, const FVector& LookAt, float Fov);
+	// The path-traced picture's scene made the game's (plants in, light cards out, height fog on), and back.
+	void PathParity(bool bOn);
+	TArray<TPair<TWeakObjectPtr<class UPrimitiveComponent>, bool>> Toggled;
+	int32 FogWas = -1;
 	void Fail(const FString& Why);
 	void Finish(bool bOk);
 	void Quit();

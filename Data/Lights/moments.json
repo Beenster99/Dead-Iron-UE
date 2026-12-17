@@ -1,5 +1,5 @@
 {
- "about": "The lighting's reference moments (lighting plan L0, Docs/Lighting.md 'Reference moments'): ADILightRef (Source/DeadIron/Lights/DILightRef.h) stands a camera at each, takes the game's picture, its frame rate and the same view path traced; Tools/lights/light_ref.ps1 runs it on the PC and Tools/lights/light_ref_report.py makes the comparison page. frame: how from/look are read: 'world' [x m east, z m south, metres above the ground there], 'shed' [cm in the estate shed's frame: barn middle (0, 1300), open front to -y, floor z 0], 'truck' [cm in the moment's truck's frame: her nose -y, her left -x; her driver's eye about (-50, -42, 233) on the Ranger], 'abs' [Unreal cm]. clock: hour (BST); day: day of the year (254 = new moon 11 Sept 2026, 269 = full moon 26 Sept); weather: di.Weather's kinds; pre: a weather run at speed before (the ground wet); truck: a truck stood for it (kind, frame world or shed, at, yaw = her nose's heading in degrees: in the world 0 east, 90 south, 180 west; in the shed frame 0 = nose to its open front), lamps, cab_light; work_lights: the shed's work lights on; walk: the eye-adjustment check (no path tracing): to/look, seconds each way, hold at each end, a picture every so many seconds. wait: seconds to settle (default 12). path: false skips the path-traced truth. Welding and the torch up close (the plan's fifteenth moment) need the tool in hand: judged in stage L7.",
+ "about": "The lighting's reference moments (lighting plan L0, Docs/Lighting.md 'Reference moments'): ADILightRef (Source/DeadIron/Lights/DILightRef.h) stands a camera at each, takes the game's picture, its frame rate and the same view path traced; Tools/lights/light_ref.ps1 runs it on the PC and Tools/lights/light_ref_report.py makes the comparison page. frame: how from/look are read: 'world' [x m east, z m south, metres above the ground there], 'shed' [cm in the estate shed's frame: barn middle (0, 1300), open front to -y, floor z 0], 'truck' [cm in the moment's truck's design frame (ADITruck::DesignFrame: origin on her ground line midway between her axles, her nose -y, her left -x); her driver's eye is cabs.json's eye (x, z, y) x 100, the Ranger's (-50, -42, 233)], 'abs' [Unreal cm]. clock: hour (BST); day: day of the year (254 = new moon 11 Sept 2026, 269 = full moon 26 Sept); weather: di.Weather's kinds; pre: a weather run at speed before (the ground wet); truck: a truck stood for it (kind, frame world or shed, at, yaw = her nose's heading in degrees: in the world 0 east, 90 south, 180 west; in the shed frame 0 = nose to its open front), lamps, cab_light; work_lights: the shed's work lights on; walk: the eye-adjustment check (no path tracing): to/look, seconds each way, hold at each end, a picture every so many seconds. wait: seconds to settle (default 12). path: false skips the path-traced truth. Welding and the torch up close (the plan's fifteenth moment) need the tool in hand: judged in stage L7. World spots are picked off the map's own data (Data/Maps/Estate/Trees: no tree within 100 m for the open moor; a forest track through mature spruce): a camera inside a tree is a wrong spot.",
  "moments": [
   {
    "id": "dawn-glen",
@@ -209,17 +209,17 @@
    "map": "Estate",
    "frame": "world",
    "look": [
-    2900,
-    -1180,
-    -10
+    2380,
+    -2250,
+    30
    ],
    "fov": 70,
    "clock": 11.0,
    "weather": "steady",
    "wait": 25,
    "from": [
-    3240,
-    -1160,
+    2680,
+    -2250,
     1.7
    ]
   },
@@ -313,22 +313,22 @@
   },
   {
    "id": "spruce-noon",
-   "title": "Under the spruce at midday",
+   "title": "Under the spruce at midday (a forest track)",
    "proves": "Dappled light, no grit, no green glow",
    "map": "Estate",
    "frame": "world",
    "look": [
-    3255,
-    -2130,
-    3
+    2933,
+    -1204,
+    1.5
    ],
    "fov": 70,
    "clock": 13.3,
    "weather": "dry",
    "wait": 20,
    "from": [
-    3230,
-    -2080,
+    3011.3,
+    -1149.1,
     1.7
    ]
   },
@@ -339,9 +339,9 @@
    "map": "Estate",
    "frame": "world",
    "look": [
-    3700,
-    -1400,
-    40
+    2628,
+    -1955,
+    -20
    ],
    "fov": 70,
    "day": 269,
@@ -349,8 +349,8 @@
    "weather": "dry",
    "wait": 20,
    "from": [
-    3240,
-    -1160,
+    2680,
+    -2250,
     1.7
    ]
   },

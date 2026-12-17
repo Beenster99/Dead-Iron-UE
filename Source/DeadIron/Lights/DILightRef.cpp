@@ -12,12 +12,16 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightSubsystem.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIEstate.h"
 #include "Misc/App.h"
+#include "HAL/IConsoleManager.h"
+#include "UObject/UObjectIterator.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -250,7 +254,9 @@ FVector ADILightRef::ToWorld(EFrame F, const FVector& P) const
 		return O + FRotator(0.f, Yaw, 0.f).RotateVector(P);
 	}
 	case EFrame::Truck:
-		if (Truck) return Truck->GetActorTransform().TransformPosition(P);
+		// (her design frame: origin on her ground line midway between her axles, her nose -Y; her driver's eye is
+		// Data/Vehicles/cabs.json's eye through DITruckFrame::ToUnreal, e.g. the Ranger's (-50, -42, 233))
+		if (Truck) return Truck->DesignFrame().TransformPosition(P);
 		return P;
 	default:
 		return P;
@@ -295,6 +301,62 @@ void ADILightRef::PlaceCamera(const FVector& At, const FVector& LookAt, float Fo
 	}
 }
 
+
+// ---- the same scene for the path tracer ----
+
+void ADILightRef::PathParity(bool bOn)
+{
+	// What the game draws but keeps out of ray tracing for speed (the ground plants, far trees: Lumen doesn't need
+	// them) goes into it for the path-traced picture, so the truth has the same grass; and the game's own light
+	// effects drawn as unlit see-through cards (lamp beams, glare, haze sprites: the game's stand-ins for light in
+	// the air, which the path tracer computes itself) come out of it, so they don't hang in the truth as panels.
+	// The height fog is the path tracer's own (r.PathTracing.HeightFog). All put back afterwards.
+	static IConsoleVariable* Fog = IConsoleManager::Get().FindConsoleVariable(TEXT("r.PathTracing.HeightFog"));
+	if (bOn)
+	{
+		if (Fog) { FogWas = Fog->GetInt(); Fog->Set(1, ECVF_SetByCode); }
+		Toggled.Reset();
+		int32 Plants = 0, Cards = 0;
+		const FVector Cam = Camera ? Camera->GetActorLocation() : FVector::ZeroVector;
+		for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+		{
+			UPrimitiveComponent* C = *It;
+			if (!C || C->GetWorld() != GetWorld() || !C->IsRegistered() || !C->IsVisible() || C->bHiddenInGame) continue;
+			if (!C->bVisibleInRayTracing && C->IsA<UInstancedStaticMeshComponent>())
+			{
+				C->bVisibleInRayTracing = true;
+				C->MarkRenderStateDirty();
+				Toggled.Add({C, false});
+				++Plants;
+				continue;
+			}
+			if (!C->bVisibleInRayTracing || FVector::DistSquared(C->Bounds.Origin, Cam) > 300.0 * 300.0 * 100.0 * 100.0) continue;
+			bool bCard = C->GetNumMaterials() > 0;
+			for (int32 I = 0; I < C->GetNumMaterials() && bCard; ++I)
+			{
+				const UMaterialInterface* M = C->GetMaterial(I);
+				bCard = M && M->GetBlendMode() != BLEND_Opaque && M->GetBlendMode() != BLEND_Masked && M->GetShadingModels().IsUnlit();
+			}
+			if (!bCard) continue;
+			UE_LOG(LogDeadIron, Log, TEXT("lightref: path traced without %s (%s, %s): an unlit see-through card"), *C->GetName(), *GetNameSafe(C->GetOwner()), *GetNameSafe(C->GetMaterial(0)));
+			C->bVisibleInRayTracing = false;
+			C->MarkRenderStateDirty();
+			Toggled.Add({C, true});
+			++Cards;
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("lightref: for the path tracer %d plant/tree instance sets put into ray tracing, %d light cards taken out, height fog %s"), Plants, Cards, Fog ? TEXT("on") : TEXT("(no r.PathTracing.HeightFog)"));
+		return;
+	}
+	if (Fog && FogWas >= 0) Fog->Set(FogWas, ECVF_SetByCode);
+	for (const TPair<TWeakObjectPtr<UPrimitiveComponent>, bool>& T : Toggled)
+		if (UPrimitiveComponent* C = T.Key.Get())
+		{
+			C->bVisibleInRayTracing = T.Value;
+			C->MarkRenderStateDirty();
+		}
+	Toggled.Reset();
+}
+
 // ---- taking them ----
 
 void ADILightRef::Fail(const FString& Why)
@@ -313,6 +375,7 @@ void ADILightRef::Finish(bool bOk)
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetPathTracing(false);
+		PathParity(false);
 		UGameplayStatics::SetGamePaused(this, false);
 	}
 	Phase = EPhase::Begin;
@@ -478,6 +541,7 @@ void ADILightRef::Tick(float DeltaSeconds)
 		Exec(FString::Printf(TEXT("r.PathTracing.SamplesPerPixel %d"), Spp));
 		Exec(TEXT("r.PathTracing.ProgressDisplay 0"));
 		UGameplayStatics::SetGamePaused(this, true);
+		PathParity(true);
 		if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetPathTracing(true);
 		PathFrames = 0;
 		Phase = EPhase::Path;
