@@ -313,12 +313,33 @@ def write(out=OUT):
         write_glb(os.path.join(out, name + ".glb"), name, build(name).prims(), generator="Dead Iron UE Tools/map/deadwood_models.py")
 
 
+def _same(a, b, tol=0.005):
+    """Two glbs alike: the same materials and primitives, every vertex attribute within `tol` (numpy's float maths
+    differs in the last bits between versions and machines, so not byte for byte)."""
+    from glb import read_glb, accessor
+    ja, ba = read_glb(a)
+    jb, bb = read_glb(b)
+    if [m["name"] for m in ja["materials"]] != [m["name"] for m in jb["materials"]]:
+        return False
+    pa, pb = ja["meshes"][0]["primitives"], jb["meshes"][0]["primitives"]
+    if len(pa) != len(pb):
+        return False
+    for x, y in zip(pa, pb):
+        for k in x["attributes"]:
+            u, v = accessor(ja, ba, x["attributes"][k]), accessor(jb, bb, y["attributes"].get(k, -1)) if k in y["attributes"] else None
+            if v is None or u.shape != v.shape or not np.allclose(u, v, atol=tol):
+                return False
+        if not np.array_equal(accessor(ja, ba, x["indices"]), accessor(jb, bb, y["indices"])):
+            return False
+    return True
+
+
 def check():
-    import tempfile, filecmp
+    import tempfile
     with tempfile.TemporaryDirectory() as d:
         write(d)
         bad = [n for n in MODELS if not os.path.exists(os.path.join(OUT, n + ".glb"))
-               or not filecmp.cmp(os.path.join(d, n + ".glb"), os.path.join(OUT, n + ".glb"), shallow=False)]
+               or not _same(os.path.join(d, n + ".glb"), os.path.join(OUT, n + ".glb"))]
     if bad:
         sys.exit("deadwood models differ from deadwood_models.py (run it): %s" % ", ".join(bad))
     print("deadwood models: %d, as made" % len(MODELS))
