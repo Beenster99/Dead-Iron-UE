@@ -69,6 +69,8 @@ BLADE_NORMAL = 0.2
 
 # How many of a scanned kind's whole plants are used (each takes a minute or more to convert, and memory in game).
 SCAN_VARIANTS = 2
+# A ground plant's scanned variants drawn (ADIFoliageCover picks one per plant; MaxVariants there): all a pack offers.
+PLANT_VARIANTS = 6
 
 def log(msg):
     unreal.log("[DeadIron] foliage: " + msg)
@@ -665,7 +667,7 @@ def scanned_spec():
     return spec
 
 
-def scanned_skeletons(root, find, skip, roots=None):
+def scanned_skeletons(root, find, skip, roots=None, limit=SCAN_VARIANTS):
     """The scans under `root` (and any other `roots`) whose names hold every word in `find` and none in
     `skip`, by name: the whole skeletal plants (the first SCAN_VARIANTS of them) and the static meshes."""
     reg = unreal.AssetRegistryHelpers.get_asset_registry()
@@ -685,14 +687,14 @@ def scanned_skeletons(root, find, skip, roots=None):
                 skels.append(path)
             elif cls == "StaticMesh" and not nm.endswith("_static"):
                 statics.append(path)
-    return sorted(skels)[:SCAN_VARIANTS], sorted(statics)
+    return sorted(skels)[:limit], sorted(statics)
 
 
-def scanned_meshes(root, find, skip, roots=None):
+def scanned_meshes(root, find, skip, roots=None, limit=SCAN_VARIANTS):
     """scanned_skeletons as static meshes. A Megaplants tree is a skeletal mesh (its wind is its skeleton);
     each is copied once into a Nanite static mesh (static_copy) for the instanced trees. Where a kind has
     whole skeletal plants, their loose static parts (twigs, leaf cards) are never taken for the plant."""
-    skels, statics = scanned_skeletons(root, find, skip, roots)
+    skels, statics = scanned_skeletons(root, find, skip, roots, limit)
     if skels:
         return sorted(static_copy(p) for p in skels if static_copy(p))
     return statics
@@ -871,7 +873,8 @@ def prepare_scans():
     for section, root_key in (("trees", "root"), ("plants", "plantsRoot")):
         for e in spec.get(section, {}).values():
             sk = [w.lower() for w in spec.get("skip", []) if w.lower() not in [x.lower() for x in e.get("allow", [])]]
-            for path in scanned_skeletons(spec[root_key], [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []))[0]:
+            limit = PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS
+            for path in scanned_skeletons(spec[root_key], [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []), limit)[0]:
                 name = path.split(".")[-1]
                 if path in _STATIC_COPIES or eal.does_asset_exist(SCAN_COPIES + "/" + name + "_Static"):
                     continue
@@ -1299,12 +1302,41 @@ def mesh_height(mesh):
         return float(bb.max.z - bb.min.z)
 
 
-def scanned_set(models, meshes, frame, kind_of, section, root_key):
+def scanned_one(pick, nm, meshes, frame, section):
+    """One scan for the game model `nm`: (our copy of it, its fit), or None if no material could be made."""
+    if section == "plants" and grass_textures(pick):
+        try:
+            scan = grass_copy(pick)
+        except Exception as e:  # noqa: BLE001
+            warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
+            return None
+    elif section == "plants":
+        try:
+            scan = plant_copy(pick)
+        except Exception as e:  # noqa: BLE001
+            warn("no far look for %s (%s): it draws in its own material" % (pick.split(".")[-1], e))
+            scan = unreal.load_asset(pick)
+    else:
+        scan = unreal.load_asset(pick)
+    own = meshes.get(nm)
+    sh = mesh_height(scan) if scan else 0.0
+    oh = mesh_height(own) * float(frame[2]) if own else 0.0
+    fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
+    if section == "rocks" and scan and own:
+        fit = rock_fit(scan, own, frame[2])
+        e = scan.get_bounds().box_extent
+        log("    %s -> %s: x%.2f, %.0f x %.0f x %.0f cm" % (nm, scan.get_name(), fit, 2 * e.x * fit, 2 * e.y * fit, 2 * e.z * fit))
+    return scan, fit
+
+
+def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
     """Per game model (name list `models`), (scan mesh or None, fit): the scan standing as tall as the model it
-    replaces in game (the model's own height times the glb frame's scale)."""
+    replaces in game (the model's own height times the glb frame's scale). With many > 1, per model a list of up to
+    `many` such pairs (the kind's variants, starting at the model's own), [] where there's none."""
     spec = scanned_spec()
+    none = [] if many > 1 else (None, 1.0)
     if not spec:
-        return [(None, 1.0)] * len(models)
+        return [none] * len(models)
     root = spec[root_key]
     skip = [w.lower() for w in spec.get("skip", [])]
     found, out, used = {}, [], {}
@@ -1312,7 +1344,7 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
         kind, idx = kind_of(nm)
         e = spec.get(section, {}).get(kind)
         if e is None:
-            out.append((None, 1.0))
+            out.append(none)
             continue
         if kind not in found:
             sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
@@ -1320,40 +1352,25 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
             finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []),
+                                                   PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS) if p not in hits
                          and not p.startswith((ROCK_COPIES, GRASS_COPIES))
                          and ((section == "plants" and grass_textures(p)) or drawable(p))]
             hits = sorted(set(hits))   # (a folder under two of the roots is found twice)
             found[kind] = [rock_copy(p) for p in hits if is_rock(p)] if section == "rocks" else hits
         var = found[kind]
         if not var:
-            out.append((None, 1.0))
+            out.append(none)
             continue
-        pick = var[idx % len(var)]
-        if section == "plants" and grass_textures(pick):
-            try:
-                scan = grass_copy(pick)
-            except Exception as e:  # noqa: BLE001
-                warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
-                out.append((None, 1.0))
-                continue
-        elif section == "plants":
-            try:
-                scan = plant_copy(pick)
-            except Exception as e:  # noqa: BLE001
-                warn("no far look for %s (%s): it draws in its own material" % (pick.split(".")[-1], e))
-                scan = unreal.load_asset(pick)
+        pairs = []
+        for k in range(min(many, len(var))):
+            pair = scanned_one(var[(idx + k) % len(var)], nm, meshes, frame, section)
+            if pair is not None:
+                pairs.append(pair)
+        if many > 1:
+            out.append(pairs)
         else:
-            scan = unreal.load_asset(pick)
-        own = meshes.get(nm)
-        sh = mesh_height(scan) if scan else 0.0
-        oh = mesh_height(own) * float(frame[2]) if own else 0.0
-        fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
-        if section == "rocks" and scan and own:
-            fit = rock_fit(scan, own, frame[2])
-            e = scan.get_bounds().box_extent
-            log("    %s -> %s: x%.2f, %.0f x %.0f x %.0f cm" % (nm, scan.get_name(), fit, 2 * e.x * fit, 2 * e.y * fit, 2 * e.z * fit))
-        out.append((scan, fit))
+            out.append(pairs[0] if pairs else (None, 1.0))
         used[kind] = len(var)
     for kind in sorted(set(kind_of(nm)[0] for nm in models)):
         if kind in used:
@@ -1461,12 +1478,20 @@ def place_plants(frame, baked, again):
         species.append(e)
     # The photo-scanned plants (Data/Foliage/scanned.json "plants"), species by species.
     pnames = [s["name"] for s in spec["species"]]
-    pscans = scanned_set(pnames, meshes, frame or (0.0, 1.0, 1.0), lambda nm: (nm, pnames.index(nm)), "plants", "plantsRoot")
-    for e, (scan, fit) in zip(species, pscans):
-        if scan is not None:
-            try_set(e, "scanned", scan)
-            try_set(e, "fit", float(fit))
-    log("ground plants: %d of %d species have a scanned stand-in" % (sum(1 for sc, _ in pscans if sc is not None), len(pnames)))
+    # Each species draws all its pack's variants (up to PLANT_VARIANTS), one per plant by where it stands.
+    pscans = scanned_set(pnames, meshes, frame or (0.0, 1.0, 1.0), lambda nm: (nm, pnames.index(nm)), "plants",
+                         "plantsRoot", PLANT_VARIANTS)
+    for e, pairs in zip(species, pscans):
+        if pairs:
+            try_set(e, "scanned", pairs[0][0])
+            try_set(e, "fit", float(pairs[0][1]))
+            try_set(e, "scanned_more", [sc for sc, _ in pairs[1:]])
+            try_set(e, "fit_more", [float(f) for _, f in pairs[1:]])
+    for nm, pairs in zip(pnames, pscans):
+        log("  %s: %s" % (nm, ", ".join("%s x%.2f" % (sc.get_name(), f) for sc, f in pairs) if pairs
+                          else "the game's own (no scan)"))
+    log("ground plants: %d of %d species have a scanned stand-in, %d scanned variants in all" % (
+        sum(1 for p in pscans if p), len(pnames), sum(len(p) for p in pscans)))
     cls = unreal.load_class(None, "/Script/DeadIron.DIFoliageCover")
     if cls is None:
         warn("no ADIFoliageCover class: compile the C++ first, then run this again")

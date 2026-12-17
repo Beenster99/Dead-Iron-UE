@@ -28,6 +28,7 @@ static TAutoConsoleVariable<float> CVarFoliageCull(
 namespace
 {
 constexpr int32 NumBands = 6;   // a species thins out evenly over these, Cull .. Cull x CullSpread
+constexpr int32 MaxVariants = 6;   // scanned variants of one species drawn (FDICoverSpecies::ScannedMore)
 }
 
 ADIFoliageCover::ADIFoliageCover()
@@ -288,8 +289,9 @@ void ADIFoliageCover::Build(FResult& R)
 	// Scanned plants (di.ScannedPlants, Settings > Graphics) where the species has one.
 	const bool bScanOn = ScannedOn();
 	auto Scan = [this, bScanOn](int32 Si) { return bScanOn && Species.IsValidIndex(Si) && Species[Si].Scanned; };
+	// Per species, band and scanned variant (a species with no scan, or scans off, has variant 0 only).
 	TArray<TArray<FTransform>> Xf;
-	Xf.SetNum(NS * NumBands);
+	Xf.SetNum(NS * NumBands * MaxVariants);
 	for (DeadIronSim::FPlant& P : R.Plants)
 	{
 		if (P.Species >= NS) continue;
@@ -297,6 +299,14 @@ void ADIFoliageCover::Build(FResult& R)
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
 		const int32 Band = S.CullSpread > 1.01 ? FMath::Clamp(int32(P.Band * NumBands), 0, NumBands - 1) : 0;
 		const bool bScan = Scan(P.Species);
+		// Which variant: a stable hash of where it stands (every machine picks the same).
+		int32 Var = 0;
+		if (bScan)
+		{
+			const int32 NV = FMath::Min(Species[P.Species].NumScanned(), MaxVariants);
+			const uint32 H = HashCombineFast(GetTypeHash(int32(FMath::FloorToInt(P.X * 7.0f))), GetTypeHash(int32(FMath::FloorToInt(P.Z * 7.0f))) * 2654435761u);
+			Var = NV > 1 ? int32(H % uint32(NV)) : 0;
+		}
 		FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? 0.0f : FrameYaw) + P.Yaw));
 		if (P.Nx != 0.0f || P.Nz != 0.0f)
 		{
@@ -304,13 +314,13 @@ void ADIFoliageCover::Build(FResult& R)
 			const FVector N(P.Nx, P.Nz, FMath::Sqrt(FMath::Max(0.0f, 1.0f - P.Nx * P.Nx - P.Nz * P.Nz)));
 			Rot = FQuat::FindBetweenNormals(FVector::UpVector, N.GetSafeNormal()) * Rot;
 		}
-		const float Sc = P.Scale * (bScan ? Species[P.Species].Fit : FrameScale);
-		Xf[P.Species * NumBands + Band].Add(FTransform(Rot, FVector(P.X * 100.0, P.Z * 100.0, P.Y * 100.0), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
+		const float Sc = P.Scale * (bScan ? Species[P.Species].FitAt(Var) : FrameScale);
+		Xf[(P.Species * NumBands + Band) * MaxVariants + Var].Add(FTransform(Rot, FVector(P.X * 100.0, P.Z * 100.0, P.Y * 100.0), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
 	}
 	for (int32 V = 0; V < Xf.Num(); ++V)
 	{
 		if (!Xf[V].Num()) continue;
-		const int32 Si = V / NumBands, Band = V % NumBands;
+		const int32 Si = V / (NumBands * MaxVariants), Band = (V / MaxVariants) % NumBands, Var = V % MaxVariants;
 		if (!Species.IsValidIndex(Si) || !Species[Si].Mesh) continue;
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[Si];
 		const float Spread = float(S.CullSpread);
@@ -321,7 +331,7 @@ void ADIFoliageCover::Build(FResult& R)
 		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 		Ism->SetMobility(EComponentMobility::Static);
 		Ism->SetupAttachment(RootComponent);
-		if (Scan(Si)) Ism->SetStaticMesh(Species[Si].Scanned);   // (its own materials)
+		if (Scan(Si) && Species[Si].ScannedAt(Var)) Ism->SetStaticMesh(Species[Si].ScannedAt(Var));   // (its own materials)
 		else
 		{
 			Ism->SetStaticMesh(Species[Si].Mesh);

@@ -236,7 +236,16 @@ SPECIES = {
     "fern_b": ("Data/Maps/Estate/Foliage/Meshes", 60, 1.4, True, 0.75, 1.25, 0.03, False, 0.5),
     "brash_a": ("Data/Maps/Estate/Foliage/Meshes", 90, 1.2, True, 0.8, 1.3, 0.05, True, 0.3),
     "brash_b": ("Data/Maps/Estate/Foliage/Meshes", 90, 1.2, True, 0.8, 1.3, 0.05, True, 0.3),
+    # Drawn only as photo-scans (the person's Megaplants, Data/Foliage/scanned.json "plants", 17 Dec: "use many as we
+    # can for variety"); with scans off each draws our nearest own plant (OWN_MESH).
+    "bilberry": (TS_FOLIAGE, 50, 1.4, False, 0.8, 1.25, 0.03, False, 0.3),
+    "lingonberry": (TS_FOLIAGE, 40, 1.4, False, 0.8, 1.25, 0.03, False, 0.3),
+    "nettle": ("Data/Maps/Estate/Foliage/Meshes", 60, 1.4, True, 0.8, 1.25, 0.03, False, 0.5),
+    "anemone": (TS_FOLIAGE, 28, 1.3, False, 0.8, 1.2, 0.02, False, 0.6),
 }
+
+# A species with no mesh of its own draws this one of ours (the scans-off set): our nearest plant.
+OWN_MESH = {"bilberry": "heather_b", "lingonberry": "heather_twig_b", "nettle": "fern_a", "anemone": "tuft_b"}
 
 G = ("carpet_green",); MO = ("carpet_moor",); FG = ("carpet_far_green",); FM = ("carpet_far_moor",)
 
@@ -250,18 +259,22 @@ def L(p, **w):
 COMMUNITIES = [
     ("none", {}),
     ("pasture", {"mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
-                 "clump": L(0.35, tuft_a=1, tuft_b=1), "farclump": L(0.5, far_a=1, far_b=1), "rush": L(0.04, rush_a=1, rush_b=1)}),
+                 "clump": L(0.35, tuft_a=1, tuft_b=1), "farclump": L(0.5, far_a=1, far_b=1), "rush": L(0.04, rush_a=1, rush_b=1),
+                 "fern": L(0.015, nettle=1)}),
     ("verge", {"mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
-               "clump": L(0.45, tuft_a=1, tuft_b=1, matgrass=0.3), "farclump": L(0.6, far_a=1, far_b=1)}),
+               "clump": L(0.45, tuft_a=1, tuft_b=1, matgrass=0.3), "farclump": L(0.6, far_a=1, far_b=1),
+               "fern": L(0.05, nettle=1)}),
     ("moor_grass", {"mat": L(0.9, carpet_moor=1), "farmat": L(0.9, carpet_far_moor=1),
                     "clump": L(0.7, tussock_a=1, tussock_b=1, tuft_a=0.25, matgrass=0.15), "farclump": L(0.85, far_a=1, far_b=1),
                     "rush": L(0.05, rush_a=1, rush_b=1), "heather": L(0.04, heather_a=1, heather_b=1)}),
     ("moor_heath", {"mat": L(0.85, carpet_moor=1), "farmat": L(0.85, carpet_far_moor=1),
                     "clump": L(0.3, matgrass=1, tuft_b=0.5, tussock_a=0.3), "farclump": L(0.55, far_a=1, far_b=1),
-                    "heather": L(0.65, heather_a=1.2, heather_b=1), "twig": L(0.45, heather_twig_a=1, heather_twig_b=1)}),
+                    "heather": L(0.65, heather_a=1.2, heather_b=1, bilberry=0.35, lingonberry=0.2),
+                    "twig": L(0.45, heather_twig_a=1, heather_twig_b=1, lingonberry=0.25)}),
     ("moor_dry", {"mat": L(0.9, carpet_moor=1, carpet_green=0.3), "farmat": L(0.9, carpet_far_moor=1),
                   "clump": L(0.55, matgrass=1, tuft_a=0.6, tuft_b=0.6), "farclump": L(0.75, far_a=1, far_b=1),
-                  "heather": L(0.12, heather_a=1, heather_b=1), "twig": L(0.06, heather_twig_a=1, heather_twig_b=1)}),
+                  "heather": L(0.16, heather_a=1, heather_b=1, bilberry=0.6, lingonberry=0.35),
+                  "twig": L(0.06, heather_twig_a=1, heather_twig_b=1)}),
     ("bog", {"mat": L(0.6, carpet_moor=1), "farmat": L(0.7, carpet_far_moor=1),
              "clump": L(0.3, cottongrass_a=1, cottongrass_b=1, tussock_b=0.4), "farclump": L(0.4, far_a=1, far_b=1),
              "rush": L(0.08, rush_a=1, rush_b=1), "heather": L(0.18, heather_a=1, heather_b=1), "moss": L(0.65, moss=1)}),
@@ -270,20 +283,27 @@ COMMUNITIES = [
               "rush": L(0.7, rush_a=1, rush_b=1), "moss": L(0.3, moss=1)}),
     ("bracken", {"mat": L(0.85, carpet_green=1, carpet_moor=0.4), "farmat": L(0.8, carpet_far_green=1),
                  "clump": L(0.2, tuft_a=1, tuft_b=1), "farclump": L(0.4, far_a=1, far_b=1), "fern": L(0.8, bracken=1)}),
-    ("forest_floor", {"moss": L(0.35, moss=1), "fern": L(0.03, fern_a=1, fern_b=1), "brash": L(0.03, brash_a=1, brash_b=1)}),
+    ("forest_floor", {"moss": L(0.35, moss=1), "fern": L(0.03, fern_a=1, fern_b=1), "brash": L(0.03, brash_a=1, brash_b=1),
+                      "heather": L(0.04, bilberry=1)}),
     ("forest_edge", {"mat": L(0.75, carpet_moor=1, carpet_green=0.5), "farmat": L(0.7, carpet_far_moor=1),
                      "clump": L(0.55, tussock_a=1, tussock_b=1, tuft_a=0.4), "farclump": L(0.6, far_a=1, far_b=1),
-                     "rush": L(0.12, rush_a=1, rush_b=1), "fern": L(0.2, fern_a=1, fern_b=1, bracken=0.5)}),
+                     "rush": L(0.12, rush_a=1, rush_b=1), "fern": L(0.2, fern_a=1, fern_b=1, bracken=0.5),
+                     "heather": L(0.15, bilberry=1, lingonberry=0.4), "twig": L(0.12, anemone=1)}),
     ("clearfell", {"mat": L(0.6, carpet_moor=1), "farmat": L(0.6, carpet_far_moor=1),
                    "clump": L(0.4, tussock_a=1, tussock_b=1), "farclump": L(0.5, far_a=1, far_b=1),
                    "rush": L(0.1, rush_a=1, rush_b=1), "fern": L(0.06, fern_a=1, bracken=0.5), "brash": L(0.4, brash_a=1, brash_b=1)}),
     ("wood_floor", {"mat": L(0.6, carpet_green=1), "farmat": L(0.5, carpet_far_green=1), "clump": L(0.12, tuft_a=1, tuft_b=1),
-                    "moss": L(0.4, moss=1), "fern": L(0.45, fern_a=1, fern_b=1, bracken=0.4)}),
+                    "moss": L(0.4, moss=1), "fern": L(0.45, fern_a=1, fern_b=1, bracken=0.4),
+                    "heather": L(0.2, bilberry=1, lingonberry=0.4), "twig": L(0.35, anemone=1)}),
     ("burnside", {"mat": L(0.85, carpet_green=1), "farmat": L(0.8, carpet_far_green=1),
                   "clump": L(0.45, tussock_a=1, tuft_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
-                  "rush": L(0.35, rush_a=1, rush_b=1), "moss": L(0.3, moss=1), "fern": L(0.25, fern_a=1, fern_b=1)}),
+                  "rush": L(0.35, rush_a=1, rush_b=1), "moss": L(0.3, moss=1), "fern": L(0.25, fern_a=1, fern_b=1, nettle=0.35)}),
     ("crag", {"clump": L(0.12, matgrass=1, tuft_b=1), "farclump": L(0.2, far_a=1, far_b=1), "moss": L(0.2, moss=1),
-              "heather": L(0.1, heather_a=1, heather_b=1)}),
+              "heather": L(0.14, heather_a=1, heather_b=1, bilberry=0.7, lingonberry=0.7)}),
+    # Nettles round the ruins, the shieling, the quarry and the yard (old dung and rubble: rich, disturbed ground).
+    ("nettle_bed", {"mat": L(0.9, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
+                    "clump": L(0.35, tuft_a=1, tussock_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
+                    "fern": L(0.5, nettle=1)}),
 ]
 CID = {name: k for k, (name, _) in enumerate(COMMUNITIES)}
 
@@ -362,6 +382,13 @@ def plan(est, C):
     for st in est.features.get("sites", {}).values():
         if st.get("bare"):
             com[np.hypot(X - st["x"], Z - st["z"]) < st["bare"]] = CID["none"]
+    # Nettle beds: a ring round each site (ruins, the shieling, the quarry, the yard), patchy, on open grassy ground.
+    patch = noise.fbm(X, Z, 9.0, 70) > 0.45
+    for st in est.features.get("sites", {}).values():
+        r0 = float(st.get("bare", st.get("radius", 8)))
+        d = np.hypot(X - st["x"], Z - st["z"])
+        ring = (d > r0) & (d < r0 + 18) & patch & np.isin(com, (CID["pasture"], CID["verge"], CID["moor_grass"], CID["moor_dry"], CID["burnside"]))
+        com[ring] = CID["nettle_bed"]
     # Density: patchy at a few metres, thin at the very edge of a way, thinner on steep ground.
     # (In 16 steps, so the runs stay long: the game adds its own small-scale scatter.)
     dens = (0.75 + 0.25 * smooth_patches(noise, X, Z)) * np.clip(1.1 - np.maximum(slope - 0.6, 0) * 0.8, 0.3, 1.0)
@@ -437,9 +464,9 @@ def main():
     }
     for n in species_names:
         folder, cull, spread, shadow, lo, hi, sink, align, blend = SPECIES[n]
-        spec["species"].append({"name": n, "mesh": folder + "/" + n + ".glb", "cull_m": cull, "cull_spread": spread,
+        spec["species"].append({"name": n, "mesh": folder + "/" + OWN_MESH.get(n, n) + ".glb", "cull_m": cull, "cull_spread": spread,
                                 "shadow": shadow, "scale": [lo, hi], "sink_m": sink, "align": align, "ground_blend": blend,
-                                "triangles": tris.get(n, ts_spec.get(n, {}).get("triangles", 0))})
+                                "triangles": tris.get(OWN_MESH.get(n, n), ts_spec.get(OWN_MESH.get(n, n), {}).get("triangles", 0))})
     for name, layers in COMMUNITIES:
         e = {"name": name, "share": round(float((com == CID[name]).mean()), 4), "layers": []}
         for ln, v in layers.items():
@@ -473,7 +500,7 @@ def baked(args, t0):
     # A picture of the communities.
     pal = np.array([(90, 80, 70), (120, 160, 70), (150, 170, 90), (170, 160, 90), (110, 70, 90), (180, 170, 120),
                     (80, 70, 50), (70, 110, 60), (140, 110, 50), (30, 60, 35), (60, 120, 60), (150, 120, 90),
-                    (50, 100, 40), (60, 140, 140), (130, 130, 130)], np.uint8)
+                    (50, 100, 40), (60, 140, 140), (130, 130, 130), (90, 150, 60)], np.uint8)
     FL.preview(os.path.join(PREVIEW, "cover.png"), pal[np.minimum(com, len(pal) - 1)])
 
 

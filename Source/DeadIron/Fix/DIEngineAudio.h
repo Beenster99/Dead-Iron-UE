@@ -58,7 +58,7 @@ public:
 	void SetPiped(bool bOn) { bPiped = bOn; }
 	// A listening rod held on her by this machine's player (TruckSound/DITruckSound, Sim/TruckSound/Listen.h): her
 	// whole recorded engine at Gain, and dulled to Tone Hz (0: as she is). 1 and 0 when nobody listens.
-	void SetListen(float Gain, float Tone) { ListenGain = Gain, ListenTone = Tone; }
+	void SetListen(float InGain, float InTone) { ListenGain = InGain, ListenTone = InTone; }
 	// A petrol engine (the Scout) runs on her own petrol loops (Data/Sounds/Petrol, the soundscape's), where they are
 	// imported; her starter, its clunk and the load layer stay the recorded ones every truck has. Changing it (a
 	// diesel conversion) swaps the loops at the next frame.

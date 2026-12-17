@@ -63,7 +63,7 @@ with a `Fit` scale so a scan stands as tall as the model it replaces (scans are 
 A Megaplants tree is a skeletal mesh of the bare trunk, with its branches (up to a few thousand) held as a Nanite
 Assembly. The instanced trees need a static mesh, so `static_copy` copies the trunk and each kind of branch to
 static meshes and joins them again at the same places (`NaniteAssemblyStaticMeshBuilder`). The first
-`SCAN_VARIANTS` (2) whole plants of each kind are used. The copies go in `/Game/Megaplant_Library/_DIStatic`
+`SCAN_VARIANTS` (2) whole trees of each kind are used (`PLANT_VARIANTS`, 6, of each ground plant: below). The copies go in `/Game/Megaplant_Library/_DIStatic`
 (git-ignored: Fab and Epic assets), with our own copy of the scans' master material, which is the Procedural
 Vegetation Editor plugin's and draws as the engine's grid without it. They are made once: about a quarter of
 an hour for all, before the level opens (`prepare_scans`). The editor grows to some 35 GB doing it, so make them
@@ -206,3 +206,22 @@ little specular, and the leaves' energy cap (`LEAF_MOST`, `LEAF_THROUGH`) throug
 brightness to 0.46 (0.64 with no rushes at all); under cloud from 0.20 to 0.24. At the ford in heavy rain,
 2560x1440, it costs nothing measurable (48.3 fps average either way). Rushes and bracken still show as
 darker clumps, as they do in a field; the bulrush is the nearest Megaplant to soft rush (none in the library).
+
+## More scanned ground plants (17 Dec 2026)
+
+The person: "we should use many as we can for variety". Each cover species used one scan, the same plant over
+and over, though its pack held up to nine. Now `FDICoverSpecies` carries `ScannedMore` and `FitMore` beside
+`Scanned` and `Fit`; `ADIFoliageCover` gives each plant one of them (up to `MaxVariants`, 6) by a stable hash of
+where it stands, so every machine draws the same, one instanced component per species, band and variant.
+`ue_foliage.py` takes up to `PLANT_VARIANTS` (6) whole Megaplants of each plant kind (trees stay at
+`SCAN_VARIANTS`, 2: a tree kind has no more game models to stand in for), each fitted to the game model's height.
+
+New species, drawn only as scans (with scans off each draws our nearest own plant, `OWN_MESH` in
+`Tools/map/make_foliage.py`): **bilberry** (heather layer: moor heath and dry moor, crags, wood floors and edges,
+a little under the plantations; ours: `heather_b`), **lingonberry** (heath, dry moor, crags, woods; ours:
+`heather_twig_b`), **stinging nettle** (fern layer: `nettle_bed`, a patchy ring 18 m wide round each site, the
+ruins, shieling, quarry and yard, on grassy ground; sparse on verges, burnsides and pasture; ours: `fern_a`) and
+**wood anemone** (twig layer: wood floors and edges; ours: `tuft_b`; in leaf all year, as the ground plants have no
+seasons yet). Left out of the library: Small Balsam and Japanese Knotweed (invasive, not on a Kintyre hill),
+Beach Rose, Greasewood and Huckleberry Oak (not this country's), European Spindle (a hedge shrub, no kind for it).
+No moss, cotton grass or brash scan is in the library: those keep our own.

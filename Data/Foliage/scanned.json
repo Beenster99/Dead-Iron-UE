@@ -103,6 +103,7 @@
       ]
     }
   },
+  "plantsAbout": "17 Dec 2026 (the person: 'use many as we can for variety'): each species draws all its pack's variants, up to PLANT_VARIANTS in Tools/map/ue_foliage.py, one per plant by where it stands. Left out of the library: Small Balsam and Japanese Knotweed (invasive, not on a Kintyre hill), Beach Rose, Greasewood, Huckleberry Oak (not this country's), European Spindle (a hedge shrub: no kind for it yet).",
   "plants": {
     "heather_a": {
       "find": [
@@ -183,7 +184,31 @@
       "find": [
         "moss",
         "patch"
+      ],
+      "note": "no moss scan in the library (17 Dec): the game's own sphagnum stays"
+    },
+    "bilberry": {
+      "find": [
+        "bilberry"
       ]
+    },
+    "lingonberry": {
+      "find": [
+        "lingonberry"
+      ]
+    },
+    "nettle": {
+      "find": [
+        "stinging",
+        "nettle"
+      ]
+    },
+    "anemone": {
+      "find": [
+        "wood",
+        "anemone"
+      ],
+      "note": "in leaf all year here: the ground plants have no seasons yet"
     }
   },
   "alsoRoots": [
