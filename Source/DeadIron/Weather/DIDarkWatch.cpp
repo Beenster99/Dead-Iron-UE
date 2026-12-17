@@ -387,7 +387,7 @@ void UDIDarkWatch::Tick(float DeltaTime)
 		if (DarkRuns >= 2 && CanWatch())
 		{
 			BlackAsCaught = Black;
-			Folder = FPaths::ProjectSavedDir() / TEXT("DarkPatches") / FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S"));
+			Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("DarkPatches") / FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")));
 			LogCaught();
 			Step = -1;
 			Phase = EPhase::Measure;
