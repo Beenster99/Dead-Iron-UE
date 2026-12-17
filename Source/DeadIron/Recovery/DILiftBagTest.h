@@ -34,6 +34,7 @@ private:
 	double StepAge = 0.0, Age = 0.0;
 	bool bDone = false, bAll = true, bWorking = false;
 	float MostLoad = 0.f, MostLift = 0.f;
+	float GroundFeetZ = 0.f; // (where the player last stood on the floor: LookAt stands them at that height)
 	TWeakObjectPtr<ADITruck> Scout;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;

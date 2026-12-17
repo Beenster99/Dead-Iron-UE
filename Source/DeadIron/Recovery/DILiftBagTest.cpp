@@ -1,6 +1,7 @@
 #include "Recovery/DILiftBagTest.h"
 
 #include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -94,14 +95,36 @@ void ADILiftBagTest::LookAt(const FVector& At, const FVector& From, float Back)
 	FVector Away = (From - At).GetSafeNormal2D();
 	if (Away.IsNearlyZero()) Away = FVector(1, 0, 0);
 	const float Half = P->GetCapsuleComponent() ? P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	// (A floor the pawn's capsule stands on there, clear of the Scout, near the height it stands at now; else the nearest
+	// way round from `From`, or a little further off, that has one. The bag and its hose don't count.)
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DILiftBagTestStand), false, P);
+	for (TActorIterator<ADILiftBag> It(GetWorld()); It; ++It) Q.AddIgnoredActor(*It);
 	FVector Stand = At + Away * Back;
 	Stand.Z = At.Z + Half + 5.f;
-	FHitResult Hit;
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DILiftBagTestStand), false, P);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 200), Stand - FVector(0, 0, 400), ECC_Visibility, Q)) Stand.Z = Hit.ImpactPoint.Z + Half + 2.f;
+	// (Near the floor the player stands on now: the bag's own ground is a guess where no trace finds any.)
+	if (P->GetCharacterMovement() && P->GetCharacterMovement()->IsMovingOnGround()) GroundFeetZ = float(P->GetActorLocation().Z) - Half;
+	const float FeetZ = GroundFeetZ;
+	bool bFound = false;
+	for (const float Further : {0.f, 80.f, 160.f})
+	for (const float Turn : {0.f, 45.f, -45.f, 90.f, -90.f, 135.f, -135.f, 180.f})
+	{
+		if (bFound) break;
+		FVector Try = At + Away.RotateAngleAxis(Turn, FVector::UpVector) * (Back + Further);
+		FHitResult Hit;
+		// (Swept with the pawn's own capsule: a visibility trace stood it in the Scout's spare wheel, and pushed out of that it
+		// fell through the shed's floor for ever, treading the pump at nothing.)
+		const float Radius = P->GetCapsuleComponent() ? P->GetCapsuleComponent()->GetScaledCapsuleRadius() : 40.f;
+		if (!GetWorld()->SweepSingleByChannel(Hit, Try + FVector(0, 0, 200), Try - FVector(0, 0, 200), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, Half), Q)
+			|| Hit.bStartPenetrating || Cast<ADITruck>(Hit.GetActor()) || FMath::Abs(Hit.ImpactPoint.Z - FeetZ) > 60.f)
+			continue;
+		Stand = FVector(Try.X, Try.Y, Hit.Location.Z + 2.f);
+		bFound = true;
+	}
+	if (!bFound) UE_LOG(LogDeadIron, Warning, TEXT("DI liftbag: no floor to stand on within %.0f cm of %s"), Back + 160.f, *At.ToString());
 	const FVector Eye = Stand + FVector(0, 0, P->BaseEyeHeight);
 	const FRotator Face = (At - Eye).Rotation();
 	P->SetActorLocationAndRotation(Stand, FRotator(0.f, Face.Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	if (UCharacterMovementComponent* M = P->GetCharacterMovement()) M->StopMovementImmediately();
 	if (AController* C = P->GetController()) C->SetControlRotation(Face);
 }
 
@@ -219,7 +242,14 @@ void ADILiftBagTest::Tick(float DeltaSeconds)
 			bWorking = true;
 		}
 		// (Keep looking at it as the player is moved by nothing: the Scout might roll toward them.)
-		if (FMath::Fmod(StepAge, 5.0) < DeltaSeconds) LookAt(B->Mouth(), B->Mouth() + B->Along() * 200.f, 150.f);
+		if (FMath::Fmod(StepAge, 5.0) < DeltaSeconds)
+		{
+			LookAt(B->Mouth(), B->Mouth() + B->Along() * 200.f, 150.f);
+			// (How it's going, for tuning: the bag's pressure, height and push, and the Scout's lean.)
+			UE_LOG(LogDeadIron, Display, TEXT("DI liftbag pump %.0f s: %.2f bar, %.0f cm high, pushing %.2f t, %s; Scout up %.2f, %.0f cm from the bag's middle, her middle %.0f cm over it"), StepAge, B->Pressure / 1e5f, B->LiftCm,
+				B->LoadN / 9806.65f, B->Feed == uint8(DeadIronSim::EBagFeed::Pump) ? TEXT("on the pump") : TEXT("NOT on the pump"), S->GetActorUpVector().Z, FVector::Dist2D(B->Middle, S->GetActorLocation()),
+				S->GetActorLocation().Z - B->Middle.Z);
+		}
 		MostLoad = FMath::Max(MostLoad, B->LoadN);
 		MostLift = FMath::Max(MostLift, B->LiftCm);
 		if (S->IsOver() && StepAge < 180.0) return;
@@ -268,18 +298,25 @@ void ADILiftBagTest::Tick(float DeltaSeconds)
 	case 7:   // rollup
 		if (StepAge < 0.3)
 		{
-			if (B) LookAt(B->Top(), B->Top() - B->Along().RotateAngleAxis(90.f, FVector::UpVector) * 200.f, 180.f);
+			if (B)
+			{
+				// (From its side away from the Scout, now standing by it: from hers, she is what a left click finds.)
+				FVector Side = B->Along().RotateAngleAxis(90.f, FVector::UpVector);
+				if (S && FVector::DotProduct(Side, S->GetActorLocation() - B->Top()) > 0.f) Side = -Side;
+				LookAt(B->Top(), B->Top() + Side * 200.f, 180.f);
+			}
 			return;
 		}
 		if (StepAge < 1.5) return;
 		if (!bWorking)
 		{
+			UE_LOG(LogDeadIron, Display, TEXT("DI liftbag rollup: clicking with the aim claimed by %s, %.0f cm from its middle, prompt \"%s\""), *K->ClaimedBy().ToString(), B ? FVector::Dist2D(P->GetActorLocation(), FVector(B->Middle)) : 0.f, *Hands->PromptNow().Replace(TEXT("\n"), TEXT(" / ")));
 			Tap(EDIKey::Work);
 			bWorking = true;
 			return;
 		}
 		if (StepAge < 3.0) return;
-		if (B) return Fail(TEXT("rollup"), FString::Printf(TEXT("a left click on the let-down bag didn't roll it up (prompt \"%s\")"), *Hands->PromptNow()));
+		if (B) return Fail(TEXT("rollup"), FString::Printf(TEXT("a left click on the let-down bag didn't roll it up (prompt \"%s\"; the aim claimed by %s; %.0f cm from its middle)"), *Hands->PromptNow(), *K->ClaimedBy().ToString(), FVector::Dist2D(P->GetActorLocation(), FVector(B->Middle))));
 		Pass(TEXT("rollup"));
 		Quit();
 		return;
