@@ -68,8 +68,9 @@ inside the substeps. They must only read what was made ready on the game thread:
 A truck alone (no trailer, no pulls), parked (no throttle or starter, handbrake or brake on, or engine off
 in gear) and still for 120 substeps (half a second) is held asleep: Chaos leaves her out of its collision
 work, her wheel casts are not swept again (each wheel reads its last finding), and her sim still steps
-(engine, fluids, cooling) with her forces kept off her body. Her controls, a pull, a teleport, or Chaos
-waking her at a touch wake her at once. (8 Dec, build 30: nine parked trucks' 26-hull bodies against the
+(engine, fluids, cooling) with her forces kept off her body. Her controls, a pull, a teleport, a jack under
+her pumped, let down, set or taken away (or an axle stand set), or Chaos waking her at a touch wake her at
+once. (17 Dec: with no wake for the jack, a jack pumped under a parked truck counted up and lifted nothing.) (8 Dec, build 30: nine parked trucks' 26-hull bodies against the
 ground every 1/240 s held the game thread at 22 ms on load.)
 
 The physics thread never reads the game thread's truck lists: each tick's groups, their wheel casts' trucks
