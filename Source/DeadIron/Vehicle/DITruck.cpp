@@ -2014,7 +2014,7 @@ void ADITruck::MakeInput()
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
 	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
 	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
-			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right"), TEXT("Lights")})
+			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Lights")})
 		Make(Name, B);
 	MapKeys();
 	// [front end] Settings > Controller (key bindings, look speeds, the steering stick): mapped again at once.
@@ -2128,7 +2128,6 @@ void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("HandDown")), ETriggerEvent::Started, this, &ADITruck::OnHandThrottleDown);
 	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADITruck::OnView);
 	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADITruck::OnLeave);
-	In->BindAction(Action(TEXT("Right")), ETriggerEvent::Started, this, &ADITruck::OnRight);
 	In->BindAction(Action(TEXT("Lights")), ETriggerEvent::Started, this, &ADITruck::OnLights);
 }
 

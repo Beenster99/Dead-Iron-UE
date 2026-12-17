@@ -55,9 +55,9 @@ ADITruck* UDILiftBagHands::TruckToLay(const FVector& Eye, const FVector& Dir) co
 	const APawn* Me = Cast<APawn>(GetOwner());
 	if (!Trucks || !Bags || !Me) return nullptr;
 	// The nearest truck lying over that you stand by and look towards (her middle within 35 degrees of the look).
-	const float Reach = float((Bags->Tuning().LayNear + Bags->Tuning().LayReach) * 100.0) - 50.f;
+	const float LayReachCm = float((Bags->Tuning().LayNear + Bags->Tuning().LayReach) * 100.0) - 50.f;
 	ADITruck* Best = nullptr;
-	float BestD = Reach;
+	float BestD = LayReachCm;
 	for (ADITruck* T : Trucks->All())
 	{
 		if (!IsValid(T) || !T->IsOver()) continue;
