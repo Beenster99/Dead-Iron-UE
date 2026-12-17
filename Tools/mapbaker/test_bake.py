@@ -211,6 +211,10 @@ def whole_bake(keep=None):
         # (16 Dec 2026) The estate's terrain pass: rocks, walls and fences, the ground's look pictures.
         r = json.load(open(os.path.join(out, "Rocks", "rocks.json")))
         check(r["counts"]["total"] > 0 and os.path.exists(os.path.join(out, "Rocks", "trees.json")), "rocks (%d)" % r["counts"]["total"])
+        # (17 Dec 2026, E3) Dead wood beside them, from the same tool: what a wheel climbs is flagged.
+        dw = json.load(open(os.path.join(out, "DeadWood", "deadwood.json")))
+        check(dw["counts"]["total"] > 0 and dw["counts"]["ride"] > 0 and os.path.exists(os.path.join(out, "DeadWood", "trees.json")),
+              "dead wood (%d: %s)" % (dw["counts"]["total"], dw["counts"]["kinds"]))
         b = json.load(open(os.path.join(out, "Barriers", "barriers.json")))
         check(b["format"] == 1 and b["models"] and all(0 <= it[0] < len(b["models"]) for it in b["items"]),
               "walls and fences (%d pieces, %s m)" % (len(b["items"]), b["counts"]["metres"]))

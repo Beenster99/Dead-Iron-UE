@@ -72,6 +72,10 @@ public:
 	// stumps on the clear-fell, plantation furrows. Only the wheels feel them (they are what the plants and stones
 	// drawn there are). `Hard` says whether the lump there is stone or stump (it does not give). 0 by default.
 	virtual double Lumps(double X, double Z, bool* Hard = nullptr) const { (void)X, (void)Z; if (Hard) *Hard = false; return 0.0; }
+	// (Rocks and dead wood, Docs/RocksAndDeadWood.md) The top (m above datum) of the fixed, hard things lying at
+	// (x, z) that a wheel climbs: the map's rocks, stumps and logs (map data: the same for every co-op player).
+	// False where there are none. Unlike Lumps these are drawn where they are felt, and never give.
+	virtual bool ClutterTop(double X, double Z, double& Top) const { (void)X, (void)Z, (void)Top; return false; }
 	// The solid uprights within about R of (x, z), appended to Out (which is cleared first). Order matters
 	// only to the last bit of the sums; Dead Iron's is by 8 m grid square, south to north, west to east.
 	virtual void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const { (void)X, (void)Z, (void)R, Out.clear(); }

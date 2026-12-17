@@ -85,6 +85,14 @@ public:
 	virtual void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const = 0;
 };
 
+// (Rocks and dead wood) What a wheel climbs at (x, z): FEstateTrees for the Rocks and DeadWood sets.
+class IClutterSource
+{
+public:
+	virtual ~IClutterSource() = default;
+	virtual bool ClutterTop(double X, double Z, double& Top) const = 0;
+};
+
 class FEstateGround final : public ITerrain
 {
 public:
@@ -104,6 +112,7 @@ public:
 	void SetSnow(const FGroundSnow& S) { Snow = S; }
 	const FGroundSnow& GetSnow() const { return Snow; }
 	void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const override;
+	bool ClutterTop(double X, double Z, double& Top) const override;
 	// (Ground types, Docs/GroundTypes.md: <Dir>/Types, Tools/map/ground_types.py.) Without them, 1 and 0.
 	double GripScale(double X, double Z) const override;
 	double Lumps(double X, double Z, bool* Hard = nullptr) const override;
@@ -181,6 +190,8 @@ public:
 	// Another source of obstacles, asked after the ground's own (it must outlive its use here; null to take it away).
 	void AddObstacleSource(const IObstacleSource* S) { if (S) ObstacleSources.push_back(S); }
 	void RemoveObstacleSource(const IObstacleSource* S) { ObstacleSources.erase(std::remove(ObstacleSources.begin(), ObstacleSources.end(), S), ObstacleSources.end()); }
+	void AddClutterSource(const IClutterSource* S) { if (S) ClutterSources.push_back(S); }
+	void RemoveClutterSource(const IClutterSource* S) { ClutterSources.erase(std::remove(ClutterSources.begin(), ClutterSources.end(), S), ClutterSources.end()); }
 
 	// The field: points Nx by Nz, from (X0, Z0), CellSize apart.
 	int Nx = 0, Nz = 0;
@@ -210,6 +221,7 @@ private:
 	FGroundSnow Snow;
 	std::unordered_map<long long, std::vector<Obstacle>> Squares;
 	std::vector<const IObstacleSource*> ObstacleSources;
+	std::vector<const IClutterSource*> ClutterSources;
 };
 /** The estate's terrain as the rut patch's survey: FEstateGround::SurveyHeight. The ground must outlive it. */
 class FEstateSurvey final : public IGroundSurvey
