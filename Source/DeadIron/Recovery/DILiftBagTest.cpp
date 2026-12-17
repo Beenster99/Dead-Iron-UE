@@ -120,7 +120,10 @@ void ADILiftBagTest::LookAt(const FVector& At, const FVector& From, float Back)
 		Stand = FVector(Try.X, Try.Y, Hit.Location.Z + 2.f);
 		bFound = true;
 	}
-	if (!bFound) UE_LOG(LogDeadIron, Warning, TEXT("DI liftbag: no floor to stand on within %.0f cm of %s"), Back + 160.f, *At.ToString());
+	if (!bFound)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("DI liftbag: no floor to stand on within %.0f cm of %s"), Back + 160.f, *At.ToString());
+	}
 	const FVector Eye = Stand + FVector(0, 0, P->BaseEyeHeight);
 	const FRotator Face = (At - Eye).Rotation();
 	P->SetActorLocationAndRotation(Stand, FRotator(0.f, Face.Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);

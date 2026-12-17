@@ -108,7 +108,10 @@ ADILiftBag* UDILiftBagHands::BagLooked(const FVector& Eye, const FVector& Dir, b
 			BestScore = O + Along * 0.05f + 25.f;
 			Best = B;
 			bHose = false;
-			Dist = Along;
+			// (Its middle line lies deep in it, under the truck's side: the look meets the bag's skin, and the truck's
+			// parts round it, well short of that. Claimed at its skin less a lead, so a click on the bag is the bag's
+			// and never pulls a part off the truck it has just righted: liftbag_test rollup, 17 Dec 2026.)
+			Dist = FMath::Max(1.f, Along - Within - 60.f);
 		}
 	}
 	return Best;
@@ -130,8 +133,12 @@ void UDILiftBagHands::Local(float Dt)
 	PC->GetPlayerViewPoint(Eye, Look);
 	const FVector Dir = Look.Vector();
 	TArray<FString> Lines;
+	float Dist = 0.f;
 	auto Press = [&]() {
 		if (!bJust || K->WorkPressTaken()) return false;
+		// (Only while the look is the bag's: nothing nearer has it.)
+		K->ClaimAim(Dist, Claim);
+		if (K->ClaimedBy() != Claim) return false;
 		K->TakeWorkPress(Claim);
 		return true;
 	};
@@ -159,13 +166,13 @@ void UDILiftBagHands::Local(float Dt)
 		}
 		Lines.Add(FString::Printf(TEXT("%s: lay the lifting bag under the %s"), *Use, *T->KindTitle()));
 		Lines.Add(TEXT("(Then its hose on an exhaust, or tread it up with the foot pump)"));
+		Dist = FMath::Max(1.f, float(FVector::Dist(Eye, T->GetActorLocation())) - 300.f);
 		if (Press()) ServerLay(T);
-		Done(float(FVector::Dist(Eye, T->GetActorLocation())) - 300.f);
+		Done(Dist);
 		return;
 	}
 
 	bool bHose = false;
-	float Dist = 0.f;
 	ADILiftBag* B = BagLooked(Eye, Dir, bHose, Dist);
 	if (!B)
 	{
