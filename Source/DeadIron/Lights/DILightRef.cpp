@@ -8,6 +8,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Fix/DIFixComponent.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
@@ -325,8 +326,10 @@ void ADILightRef::PathParity(bool bOn)
 	// them) goes into it for the path-traced picture, so the truth has the same grass; and the game's own light
 	// effects drawn as unlit see-through cards (lamp beams, glare, haze sprites: the game's stand-ins for light in
 	// the air, which the path tracer computes itself) come out of it, so they don't hang in the truth as panels.
-	// The height fog is the path tracer's own (r.PathTracing.HeightFog). All put back afterwards.
-	static IConsoleVariable* Fog = IConsoleManager::Get().FindConsoleVariable(TEXT("r.PathTracing.HeightFog"));
+	// The clouds: the path tracer's reference clouds (r.PathTracing.EnableReferenceClouds), so a grey sky dims the
+	// sun in the truth as in the game. The height fog it takes from the first height fog when that fog has
+	// volumetric fog on (UE 5.8 PathTracing.cpp): logged, with any local fog volumes. All put back afterwards.
+	static IConsoleVariable* Fog = IConsoleManager::Get().FindConsoleVariable(TEXT("r.PathTracing.EnableReferenceClouds"));
 	// (the game's Niagara sprites, the shed's haze among them, are big see-through cards to a path tracer)
 	static const TCHAR* const NiagaraRt[] = {TEXT("r.RayTracing.Geometry.NiagaraSprites"), TEXT("r.RayTracing.Geometry.NiagaraRibbons"), TEXT("r.RayTracing.Geometry.NiagaraMeshes")};
 	if (bOn)
@@ -372,7 +375,20 @@ void ADILightRef::PathParity(bool bOn)
 			Toggled.Add({C, true});
 			++Cards;
 		}
-		UE_LOG(LogDeadIron, Display, TEXT("lightref: for the path tracer %d plant/tree instance sets put into ray tracing, %d light cards taken out, height fog %s"), Plants, Cards, Fog ? TEXT("on") : TEXT("(no r.PathTracing.HeightFog)"));
+		UE_LOG(LogDeadIron, Display, TEXT("lightref: for the path tracer %d plant/tree instance sets put into ray tracing, %d light cards taken out, reference clouds %s"), Plants, Cards, Fog ? TEXT("on") : TEXT("(no r.PathTracing.EnableReferenceClouds)"));
+		int32 Fogs = 0;
+		for (TObjectIterator<UExponentialHeightFogComponent> F; F; ++F)
+		{
+			if (F->GetWorld() != GetWorld() || !F->IsRegistered()) continue;
+			UE_LOG(LogDeadIron, Display, TEXT("lightref: height fog %d %s: density %.4f, volumetric %d, distance %.0f, extinction %.2f, second layer %.4f"), Fogs++, *GetNameSafe(F->GetOwner()),
+				F->FogDensity, F->bEnableVolumetricFog ? 1 : 0, F->VolumetricFogDistance, F->VolumetricFogExtinctionScale, F->SecondFogData.FogDensity);
+		}
+		int32 Locals = 0;
+		if (UClass* LocalClass = FindObject<UClass>(nullptr, TEXT("/Script/Engine.LocalFogVolume")))
+		{
+			for (TActorIterator<AActor> A(GetWorld(), LocalClass); A; ++A) ++Locals;
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("lightref: %d height fog(s), %d local fog volume(s) in the scene"), Fogs, Locals);
 		return;
 	}
 	if (Fog && FogWas >= 0) Fog->Set(FogWas, ECVF_SetByCode);
