@@ -30,7 +30,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import foliage_land as FL   # noqa: E402
+import foliage_land as FL
+import ground_types as GT   # noqa: E402
 
 REPO = FL.REPO
 FD = os.path.join(REPO, "Data", "Env", "FredDibnah", "Models", "landscape")
@@ -58,6 +59,9 @@ PLACES = {
     "scree": (40.0, {"scree": 0.55, "stone": 0.4, "boulder": 0.05}, 4.0, 5.0),
     "burn": (12.0, {"boulder": 0.55, "stone": 0.45}, 2.0, 3.0),
     "moor": (0.35, {"boulder": 0.6, "stone": 0.4}, 1.6, 4.0),
+    # (Ground types, Docs/GroundTypes.md: heather hides stones; the boulder fields are the open hill's own rock.)
+    "heath": (1.4, {"boulder": 0.3, "stone": 0.7}, 1.8, 3.0),
+    "boulderfield": (24.0, {"boulder": 0.5, "stone": 0.45, "outcrop": 0.05}, 3.0, 5.0),
     "wood": (0.8, {"boulder": 0.5, "stone": 0.5}, 1.5, 3.0),
     "shore": (5.0, {"boulder": 0.6, "stone": 0.4}, 2.0, 4.0),
 }
@@ -122,7 +126,15 @@ def places(est):
     wood = np.isin(K, (FL.WOOD, FL.FOREST)) & ~crag & ~burn
     shore = FL.dilate(K == FL.SHORE, 2) & (est.H > est.sea + 0.2)
     del high
-    return {"crag": crag, "scree": scree, "burn": burn, "moor": moor, "wood": wood, "shore": shore}
+    out = {"crag": crag, "scree": scree, "burn": burn, "moor": moor, "wood": wood, "shore": shore}
+    Ty = GT.read(est.folder)
+    if Ty is not None:
+        field = (Ty == GT.BOULDER) & ~crag & ~scree & ~burn & (s <= STEEP)
+        heath = moor & (Ty == GT.HEATHER) & ~field
+        out["boulderfield"] = field
+        out["heath"] = heath
+        out["moor"] = moor & ~field & ~heath
+    return out
 
 
 def blocked(est):
@@ -202,6 +214,8 @@ def main():
     Xs, Zs, kinds = [], [], []
     counts = {}
     for place, (per_ha, share, group, spread) in PLACES.items():
+        if place not in P:
+            continue
         pts = scatter(est, P[place] & ~block, per_ha, group, spread, rng)
         if not len(pts):
             continue

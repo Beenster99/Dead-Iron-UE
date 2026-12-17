@@ -65,6 +65,13 @@ public:
 	{
 		(void)X, (void)Z, (void)HalfLen, (void)HalfWid, (void)Yaw, (void)Amount, (void)bMud;
 	}
+	// (Ground types, Docs/GroundTypes.md) How well a tyre grips this kind of ground, times its own grip: wet pasture
+	// and bracken greasy, heather and rock grippy. 1 where the ground has no types (Dead Iron's own).
+	virtual double GripScale(double X, double Z) const { (void)X, (void)Z; return 1.0; }
+	// (Ground types) The lumps a wheel rides over at (x, z), m above the ground: tussocks, stones hidden in heather,
+	// stumps on the clear-fell, plantation furrows. Only the wheels feel them (they are what the plants and stones
+	// drawn there are). `Hard` says whether the lump there is stone or stump (it does not give). 0 by default.
+	virtual double Lumps(double X, double Z, bool* Hard = nullptr) const { (void)X, (void)Z; if (Hard) *Hard = false; return 0.0; }
 	// The solid uprights within about R of (x, z), appended to Out (which is cleared first). Order matters
 	// only to the last bit of the sums; Dead Iron's is by 8 m grid square, south to north, west to east.
 	virtual void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const { (void)X, (void)Z, (void)R, Out.clear(); }

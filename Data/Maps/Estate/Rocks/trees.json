@@ -305,20 +305,22 @@
  ],
  "counts": {
   "places": {
-   "crag": 399,
-   "scree": 2919,
-   "burn": 422,
-   "moor": 1809,
-   "wood": 3120,
-   "shore": 18
+   "crag": 383,
+   "scree": 2989,
+   "burn": 441,
+   "moor": 971,
+   "heath": 2149,
+   "boulderfield": 720,
+   "wood": 3058,
+   "shore": 23
   },
   "kinds": {
-   "outcrop": 72,
-   "boulder": 3015,
-   "stone": 3602,
-   "scree": 1496
+   "outcrop": 100,
+   "boulder": 3440,
+   "stone": 5158,
+   "scree": 1582
   },
-  "solid": 3087,
-  "total": 8185
+  "solid": 3540,
+  "total": 10280
  }
 }
