@@ -17,6 +17,7 @@
 #include "RHICommandList.h"
 #include "RHIGPUReadback.h"
 #include "Rendering/SlateRenderer.h"
+#include "Slate/SlateViewportProvider.h"
 #include "RenderingThread.h"
 #include "Water/DIWaterBodies.h"
 #include "WaterBodyActor.h"
@@ -177,13 +178,15 @@ void UDIDarkWatch::OnWorldBeginPlay(UWorld& InWorld)
 	Shared = MakeShared<FDIDarkShared, ESPMode::ThreadSafe>();
 	TSharedPtr<FDIDarkShared, ESPMode::ThreadSafe> S = Shared;
 	// (render thread) The game's window about to be shown: copy it back if a look was asked for.
-	Hook = Renderer->OnBackBufferReadyToPresent().AddLambda([S](SWindow& Window, const FTextureRHIRef& BackBuffer) {
-		if (S->State.load() != FDIDarkShared::Want || &Window != S->Window.load() || !BackBuffer.IsValid()) return;
+	Hook = Renderer->OnBackBufferReadyToPresent().AddLambda([S](SWindow& Window, ISlateViewportProvider& Provider) {
+		// (5.8: the window's provider, not the back buffer itself)
+		FRHITexture* BackBuffer = Provider.GetBackBufferResource();
+		if (S->State.load() != FDIDarkShared::Want || &Window != S->Window.load() || !BackBuffer) return;
 		if (!S->Rb) S->Rb = MakeUnique<FRHIGPUTextureReadback>(TEXT("DIDarkWatch"));
 		S->Format = BackBuffer->GetFormat();
 		S->W = BackBuffer->GetDesc().Extent.X;
 		S->H = BackBuffer->GetDesc().Extent.Y;
-		S->Rb->EnqueueCopy(FRHICommandListExecutor::GetImmediateCommandList(), BackBuffer.GetReference());
+		S->Rb->EnqueueCopy(FRHICommandListExecutor::GetImmediateCommandList(), BackBuffer);
 		S->State.store(FDIDarkShared::Copying);
 	});
 }
