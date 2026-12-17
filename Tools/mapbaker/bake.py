@@ -795,6 +795,10 @@ def _bake(args):
     run_tool("make_barriers.py", ["--pack", tmp, "--osm", os.path.join(cache, "osm", "osm.json"), "--no-ruins"], "the walls and fences")
     P.at(0.6, "the ground's colours")
     ground_look(tmp)
+    # The off-road places (environment plan E5, Docs/Episodes.md): wild sites for the director, each with
+    # its going rated and always a way round the hard stretch.
+    P.at(0.9, "the off-road places")
+    run_tool("make_episodes.py", ["--pack", tmp, "--no-preview"], "the off-road places")
     P.begin(9, "the credits, then into place")
     meta = json.load(open(os.path.join(tmp, "estate_ground.json")))
     meta["credits"] = ". ".join(credits(used)) + "."

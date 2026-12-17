@@ -233,6 +233,9 @@ def whole_bake(keep=None):
         ye, yn = B.find_yard(p0, H, osm)[:2]
         check(bool(y) and abs(y["x"] - (ye - p0.ec)) < 1 and abs(y["z"] - (p0.nc - yn)) < 1,
               "the yard is in features.json where the baker put it")
+        check(os.path.isfile(os.path.join(out, "Types", "ground_types.json")), "the ground types are baked (Docs/GroundTypes.md)")
+        ep = json.load(open(os.path.join(out, "episodes.json")))
+        check(len(ep.get("sites", [])) >= 50, "off-road places are baked for the director (Docs/Episodes.md)")
 
 
 def rect(e, n, L, W, a=0.3):

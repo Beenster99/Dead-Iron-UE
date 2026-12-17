@@ -78,7 +78,8 @@ asking Overpass for everything in the square, silently, for many minutes).
    `ADIBarriers`, Docs/Foliage.md), and the ground's look as the estate's (`bake.py ground_look`: make_terrain's
    layer weights with their 10-20 m ecotones as `Weights_A.png`/`Weights_B.png`, 2048 px, and its macro picture
    `Macro.png`, 1024 px; `ADIBakedGround` reads them in place of the weights it would build from the classes, and
-   sets `M_BakedGround`'s Macro and MacroOn).
+   sets `M_BakedGround`'s Macro and MacroOn). Last, `make_episodes.py --pack` (`episodes.json`: the wild places off
+   the tracks the director deals rumoured wrecks to, each with its difficulty and a way round: Docs/Episodes.md).
 
 Downloads stay in the cache (`Saved/MapBakerCache`, one folder per square) for the next bake. The pack goes
 to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place when complete.
