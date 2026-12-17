@@ -163,9 +163,9 @@
    "soft": 0.0,
    "wet": 1.1,
    "grip": 0.95,
-   "bump": 0.25,
+   "bump": 0.12,
    "pitch": 1.6,
-   "hidden": 0.6
+   "hidden": 0.15
   },
   {
    "id": 11,

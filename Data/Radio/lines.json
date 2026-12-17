@@ -141,6 +141,7 @@
     "soft": ["It's soft as anything just off the track here."],
     "edge": ["She's down the bank below the track."],
     "slope": ["It's a steep bit of hill, well off the track."],
-    "ford": ["I'm right in the middle of the ford."]
+    "ford": ["I'm right in the middle of the ford."],
+    "wild": ["It's well off any track, out across the open hill.", "You'll have to leave the track and come across country for it.", "There's no track out here. Pick your line across the rough."]
   }
 }

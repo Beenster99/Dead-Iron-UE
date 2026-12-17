@@ -22,8 +22,12 @@ Walking each way every 60 m, on each side:
 | `slope` | A slope of 0.2 to 0.45 off the way, with a flat top 8 m or more higher within 90 m | the top | deadOnHill |
 | `ford` | A ford on a way | 15 m on, over the ford | fordRescue |
 
+| `wild` | (E5) Open country 120 to 1,500 m off the tracks, from the map's `episodes.json` ([Episodes.md](Episodes.md)): never in water or on a trunk | where it is | rumouredWreck (lies trees, buried, sections, fire) |
+
 None is within 350 m of the yard, near the map's edge, or within 150 m of the three fixed estate jobs. On the
-estate that is about 1,560 places. Tuning: `Data/Director/director.json` "sites".
+estate that is about 1,560 places by the tracks and 4,340 wild ones. A wild place carries its difficulty (1 easy
+going, 2 an off-road episode with a way round, 3 a long way round) and where to leave the track for it; a job whose
+tier is below the difficulty never gets it (tier 1 and 2 jobs: 1 and 2; tier 3 and up: any). Tuning: `Data/Director/director.json` "sites".
 
 ## Dealing
 
