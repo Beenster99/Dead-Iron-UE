@@ -435,7 +435,7 @@ void ADILightRef::Tick(float DeltaSeconds)
 	if (Phase == EPhase::Done) return;
 	UWorld* World = GetWorld();
 	const FMoment* M = Moments.IsValidIndex(Next) ? &Moments[Next] : nullptr;
-	// The truck's switches, held every frame while the moment lasts (her controls are the driver's otherwise).
+	// The truck's switches, held every frame while the moment lasts (its controls are the driver's otherwise).
 	if (M && Truck && Phase != EPhase::Begin)
 	{
 		FDITruckControls C = Truck->AppliedControls();

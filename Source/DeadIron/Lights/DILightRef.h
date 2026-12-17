@@ -49,7 +49,7 @@ public:
 		FVector From = FVector::ZeroVector, Look = FVector(0, 100, 0);
 		float Fov = 70.f, Clock = 13.f, Wait = 12.f, PreHours = 0.f;
 		int32 Day = 0;   // day of the year (0: as the save has it)
-		// A truck stood for it: kind, where (its own frame: world or shed), yaw (her nose's heading in degrees: in the
+		// A truck stood for it: kind, where (its own frame: world or shed), yaw (its nose's heading in degrees: in the
 		// world 0 = east, 180 = west; in the shed 0 = nose to its open front), lamps on, cab light on.
 		FString TruckKind;
 		EFrame TruckFrame = EFrame::Shed;
