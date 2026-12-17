@@ -229,7 +229,7 @@ void ADIWaterRipples::GatherMovers(double Dt)
 
 	// Rain on the water: small drops over the field, as many as it is raining hard.
 	const ADIWeather* Weather = ADIWeather::Get(this);
-	const double Rain = Weather ? Weather->GetNow().Rain : 0.0;
+	const double Rain = Weather ? Weather->Rain01Here() : 0.0;   // ([L4] the rain where the camera is)
 	RainCarry += Rain * 260.0 * Dt;
 	const double S = Field->Size();
 	while (RainCarry >= 1.0)

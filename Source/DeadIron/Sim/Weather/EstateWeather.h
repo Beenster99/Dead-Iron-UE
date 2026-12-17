@@ -22,6 +22,7 @@
 #pragma once
 
 #include "Torque/WeatherModel.h"
+#include "WeatherField.h"
 
 #include <cstdint>
 #include <string>
@@ -94,6 +95,13 @@ struct FWeatherState
 	// (Dead Iron UE, Snow.h: game loop L5) frost in the ground at the same five heights, 0 thawed .. 1 frozen
 	// hard enough to carry a truck over soft ground.
 	double Frost[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
+	// [L5] (Dead Iron UE, WeatherRecords.h: never read by Dead Iron's own rules) Where the weather comes from
+	// (FrontRules EWeatherSourceKind: 0 made up, 1 the place's records, 2 live), the save's offset into the
+	// record years, and the air at sea level the records or the live feed give now (C; below -100: none, the
+	// snow's made-up climate then).
+	int Source = 0;
+	int RecordYear = 0;
+	double AirSea = -999.0;
 };
 
 // The weather as it lies over everything now (weather.ts weatherNow).
@@ -191,6 +199,11 @@ void EstateSun(const FEstateClock& Clock, const FEstateCalendar& C, double& Elev
 TorqueWeather::State SkyWeather(const FWeatherState& W, const FEstateClock& Clock, const FEstateCalendar& C);
 // The sky of one spell (H: the game hour it is for, for a shower's bursts; Night 0..1 for the air).
 TorqueWeather::State SpellSky(const FSpell& S, double H, double Night);
+// [L4] The spells as the weather field's regime (WeatherField.h): the region's weather at game hour H (any
+// hour the spells reach; before the first, the first). A shower spell's rain is its bursts' mean, and it is
+// all showers (the field makes them real clouds); a thunderstorm spell is part showers (storm cells in the
+// rain); steady and heavy rain fall from a front. Blended into the next spell over its last half hour.
+FRegime SpellRegime(const FWeatherState& W, double H);
 // Whether a heavy spell starting at this game hour is a thunderstorm (a hash, about a third of them).
 bool IsThunderSpell(const FSpell& S);
 

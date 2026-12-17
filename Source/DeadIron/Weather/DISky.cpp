@@ -54,6 +54,7 @@
 #include "TextureResource.h"
 #include "UObject/EnumProperty.h"
 #include "UObject/UnrealType.h"
+#include <algorithm>
 
 using namespace DeadIronSim;
 
@@ -935,6 +936,15 @@ void ADISky::TickRing()
 	// machine: from the spell's start), so the showers can be seen coming, with their shafts and storms.
 	const ADIWeather* Wx = Weather();
 	if (!Wx || !bApplied) return;
+	// [L4] With the weather field there is no made-up ring: its showers are real and the rain falls from them.
+	if (Wx->FieldNear().Valid())
+	{
+		if (Ring.N != 0) Ring = TorqueWeather::Grid();
+		RingMadeFor = -1.0;
+		RainNear = 0.0;
+		for (const FShowerCell& C : Wx->ShowersNow()) RainNear = FMath::Max(RainNear, C.Rain);
+		return;
+	}
 	const FWeatherState& State = Wx->GetState();
 	const FSpell* Spell = SpellAt(State, State.Hours);
 	const bool bWant = Spell && (Spell->Kind == EWeatherKind::Showers || Spell->Kind == EWeatherKind::Heavy);
@@ -973,6 +983,14 @@ void ADISky::TickRing()
 TorqueSky::MapGrids ADISky::Grids() const
 {
 	TorqueSky::MapGrids G;
+	// [L4] The weather field, painted round the camera by ADIWeather: the one weather the rain falls from.
+	// (It carries its own drift: its showers move on the wind as they are painted.)
+	if (const ADIWeather* Wx = Weather(); Wx && Wx->FieldNear().Valid())
+	{
+		G.Near = &Wx->FieldNear();
+		if (Wx->FieldWide().Valid()) G.Wide = &Wx->FieldWide();
+		return G;
+	}
 	if (Ring.Valid())
 	{
 		G.Wide = &Ring;
@@ -1204,7 +1222,31 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 		ShaftsFoundAt = Now;
 		const TorqueSky::MapGrids G = Grids();
 		const bool bOn = CloudsDrawn() && G.Any() && Last.Low.Cover > 0.02;
-		const std::vector<TorqueSky::RainShaft> Found = bOn ? TorqueSky::FindRainShafts(G, Lat, Lon, Looks) : std::vector<TorqueSky::RainShaft>();
+		std::vector<TorqueSky::RainShaft> Found;
+		const ADIWeather* Wx = Weather();
+		if (bOn && Wx && Wx->FieldNear().Valid())
+		{
+			// [L4] A shaft under each shower of the field (they are the clouds drawn), carried with it.
+			const double CamE = Cam.X / 100.0, CamN = -Cam.Y / 100.0;
+			for (const FShowerCell& C : Wx->ShowersNow())
+			{
+				if (C.Rain < Looks.ShaftRainMm) continue;
+				const double E = C.East - CamE, N = C.North - CamN;
+				const double Dist = FMath::Sqrt(E * E + N * N);
+				if (Dist < Looks.ShaftNearestM + C.RadiusM * 0.5 || Dist > Looks.ShaftFarthestM) continue;
+				TorqueSky::RainShaft R;
+				R.East = E;
+				R.North = N;
+				R.Strength = FMath::Lerp(0.35, 1.0, FMath::SmoothStep(0.0, 1.0, (C.Rain - Looks.ShaftRainMm) / FMath::Max(Looks.ShaftFullMm - Looks.ShaftRainMm, 0.1)));
+				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare;
+				R.White = FMath::Max(TorqueStorm::Snowy(WeatherNow), C.bStorm ? 0.15 : 0.0);   // (snow's white curtains; hail in the storms')
+				Found.push_back(R);
+			}
+			std::sort(Found.begin(), Found.end(), [](const TorqueSky::RainShaft& A, const TorqueSky::RainShaft& B) { return A.Strength > B.Strength; });
+			if (Found.size() > static_cast<size_t>(Looks.ShaftMost)) Found.resize(static_cast<size_t>(Looks.ShaftMost));
+		}
+		else if (bOn)
+			Found = TorqueSky::FindRainShafts(G, Lat, Lon, Looks);
 		for (FShaftSlot& Slot : Shafts) Slot.bSeen = false;
 		const double Ground = GroundAslNow - 300.0;   // (down into the glens round about; it fades into the land)
 		const double TopZ = Last.Low.BaseAsl * 100.0 + 20000.0;   // (up into the base)

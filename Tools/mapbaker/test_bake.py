@@ -181,15 +181,19 @@ def whole_bake(keep=None):
         canopy[400:700, 200:500] = 14
         canopy[1200:1600:37, 1200:1600:41] = 9
         np.save(os.path.join(cache, "canopy_2m.npy"), canopy)
-        real = (B.fetch_osm, B.survey)
-        B.fetch_osm, B.survey = fake_osm, fake_survey
+        def fake_weather(pack, lat, lon, cache):
+            os.makedirs(os.path.join(pack, "Weather"), exist_ok=True)
+            open(os.path.join(pack, "Weather", "records.bin"), "wb").write(b"DIWR")
+            return True
+        real = (B.fetch_osm, B.survey, B.fetch_weather)
+        B.fetch_osm, B.survey, B.fetch_weather = fake_osm, fake_survey, fake_weather
         try:
             args = types.SimpleNamespace(lat=None, lon=None, e=250000.0, n=750000.0, size=4000, shorten=1.0, seed=11,
                                          name="Test Hill", place="", id="", out=maps,
                                          cache=os.path.join(tmp, "cache"))
             out = B.bake(args)
         finally:
-            B.fetch_osm, B.survey = real
+            B.fetch_osm, B.survey, B.fetch_weather = real
         check(os.path.basename(out) == "test-hill" and not os.path.exists(out + ".baking"), "landed in Maps/test-hill")
         mp = json.load(open(os.path.join(out, "map.json")))
         check(mp["id"] == "test-hill" and mp["baked"] and mp["level"] == "/Game/Maps/Baked" and mp["format"] == 1,
@@ -197,6 +201,8 @@ def whole_bake(keep=None):
         check(mp["seed"] == 11 and mp["shorten"] == 1.0 and mp["place"]["size"] == 4000, "keeps its seed and square")
         check(any("LiDAR" in c for c in mp["credits"]) and any("OpenStreetMap" in c for c in mp["credits"]),
               "credits the survey and OpenStreetMap")
+        check(any("ERA5" in c for c in mp["credits"]) and os.path.exists(os.path.join(out, "Weather", "records.bin")),
+              "the place's weather records, credited")
         t = json.load(open(os.path.join(out, "Trees", "trees.json")))
         tc = sorted(f for f in os.listdir(os.path.join(out, "Trees")) if f.startswith("t_"))
         check(len(tc) == 16 and t["counts"]["total"] > 1000, "trees in every chunk's file (%d of them)" % t["counts"]["total"])

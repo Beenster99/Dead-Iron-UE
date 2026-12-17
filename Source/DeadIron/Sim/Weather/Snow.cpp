@@ -49,6 +49,8 @@ double SpellChill(const FSpell& S, int DayOfYear)
 double AirAt(const FWeatherState& W, const FEstateCalendar& C, double HeightM)
 {
 	const FSnowConfig& K = SnowConfig();
+	// [L5] The real air (the place's records or the live feed) when there is one.
+	if (W.AirSea > -100.0) return W.AirSea + W.Chill - K.Lapse * HeightM;
 	FEstateClock Clock;
 	Clock.Hours = W.Hours;
 	const int Doy = Clock.DayOfYear(C);

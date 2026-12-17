@@ -204,6 +204,8 @@ bool UDISaveGames::SaveNow(const TCHAR* Why)
 		G->Frost.Reset();
 		for (double F : W.Frost) G->Frost.Add(F);
 		G->TimeScale = Wx->GetTimeScale();
+		G->WeatherSource = W.Source;
+		G->RecordYear = W.RecordYear;
 		G->InGameWhen = InGameWhenOf(Wx);
 	}
 	for (TPair<FString, FSection>& S : Sections())
@@ -268,6 +270,8 @@ void UDISaveGames::ApplyPending(UWorld* World)
 		W.Ice = G->Ice;
 		W.Chill = G->Chill;
 		for (int32 I = 0; I < G->Frost.Num() && I < 5; ++I) W.Frost[I] = G->Frost[I];
+		W.Source = FMath::Clamp(G->WeatherSource, 0, 2);
+		W.RecordYear = G->RecordYear;
 		Wx->RestoreState(W, G->TimeScale);
 	}
 	// (The trucks first: the other sections key theirs by truck name and wait for a truck of that name.)

@@ -7,6 +7,15 @@
 #include "Weather/DIWeatherFx.h"
 #include "Weather/Snow.h"
 #include "Weather/DIWeatherTest.h"
+#include "Weather/DISkyRainTest.h"
+#include "Map/DIMaps.h"
+#include "Dom/JsonObject.h"
+#include "HttpModule.h"
+#include "Interfaces/IHttpRequest.h"
+#include "Interfaces/IHttpResponse.h"
+#include "Misc/DateTime.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Weather/DIRainDrive.h"
 #include "Weather/DIRainProfile.h"
 #include "Weather/Torque/SkyModel.h"
@@ -23,6 +32,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Net/UnrealNetwork.h"
+
+#include <limits>
 
 // The estate's ground (the map thread's): softened by the rain on every machine. Built only once the map's
 // actor is in the code.
@@ -146,6 +157,7 @@ ADIWeather* ADIWeather::Get(const UObject* WorldContext)
 void ADIWeather::BeginPlay()
 {
 	Super::BeginPlay();
+	LoadRecords();   // ([L5] every machine: the map pack's Weather/records.bin)
 	if (HasAuthority())
 	{
 		ReadCommandLine();
@@ -168,6 +180,7 @@ void ADIWeather::BeginPlay()
 		DI_WEATHER_HAS_ESTATE ? TEXT("in the build") : TEXT("not in this build"));
 	ApplySun();
 	ApplySky();
+	ADISkyRainTest::StartIfAsked(GetWorld());   // ([L4] -DISkyRainTest: no rain from a blue sky, on screen)
 	ADIWeatherTest::StartIfAsked(GetWorld());   // (-DIRainTest: the rain and snow's hands-off check)
 	ADIRainProfile::StartIfAsked(GetWorld());   // (-DIRainProfile=cab|out: the rain's frame cost, measured)
 	ADIRainDrive::StartIfAsked(GetWorld());     // (-DIRainDrive=<folder>: pictures of the rain from a truck at rest and at speed)
@@ -198,6 +211,10 @@ void ADIWeather::ReadCommandLine()
 	// (The seed: the estate's, or the time the host started, so each game's weather differs.)
 	if (!FParse::Value(Cmd, TEXT("DIWeatherSeed="), Seed)) Seed = (int32)(FDateTime::UtcNow().ToUnixTimestamp() & 0x7fffffff);
 	W = NewWeather((uint32)Seed, Difficulty);
+	// [L5] The record year this game starts in (its years walk through the records from there), and the source.
+	W.RecordYear = (int32)(((uint32)Seed * 2654435761u) >> 8) % 1000;
+	if (FParse::Value(Cmd, TEXT("DIWeatherSource="), Text))
+		W.Source = Text == TEXT("real") ? DeadIronFront::WeatherRecords : Text == TEXT("live") ? DeadIronFront::WeatherLive : DeadIronFront::WeatherMadeUp;
 	float Scale = 1.0f;
 	if (FParse::Value(Cmd, TEXT("DITimeScale="), Scale)) TimeScale = FMath::Clamp(Scale, 0.0f, 1000.0f);
 	double Hour = 0.0;
@@ -256,6 +273,8 @@ FString ADIWeather::Describe() const
 void ADIWeather::SetWeatherNow(EWeatherKind Kind, double Hours, bool bStorm)
 {
 	if (!HasAuthority()) return;
+	// ([L5] a weather set by hand is the made-up weather's: the records don't overwrite it)
+	W.Source = DeadIronFront::WeatherMadeUp;
 	// The spell now ends; this one runs from now for Hours, and Dead Iron deals the rest after it.
 	FSpell S{Kind, W.Hours, W.Hours + FMath::Max(Hours, 0.1)};
 	if (Kind == EWeatherKind::Heavy)
@@ -272,6 +291,20 @@ void ADIWeather::SetWeatherNow(EWeatherKind Kind, double Hours, bool bStorm)
 	ApplyIn = 0.0;
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: now %s%s for %.1f hours"), UTF8_TO_TCHAR(WeatherKey(Kind)),
 		IsThunderSpell(S) ? TEXT(" (thunderstorm)") : TEXT(""), Hours);
+}
+
+void ADIWeather::SetWeatherThen(EWeatherKind Kind, double Hours)
+{
+	if (!HasAuthority() || W.Spells.empty()) return;
+	const FSpell Now = W.Spells.front();
+	W.Spells.clear();
+	W.Spells.push_back(Now);
+	W.Spells.push_back({Kind, Now.To, Now.To + FMath::Max(Hours, 0.1)});
+	StepWeather(W, 1e-6);   // (deals the spells after it)
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: %s from %.1f hours on"), UTF8_TO_TCHAR(WeatherKey(Kind)), Now.To - W.Hours);
 }
 
 void ADIWeather::SetClockHour(double Hour)
@@ -328,6 +361,9 @@ void ADIWeather::RestoreState(const FWeatherState& State, float Scale)
 	TimeScale = FMath::Clamp(Scale, 0.0f, 1000.0f);
 	bHaveState = true;
 	GroundAtHours = -1.0;
+	SpellsAtHours = -1e9;
+	if (W.Source == DeadIronFront::WeatherLive) LiveFetchIn = 0.0;
+	TickSource(0.0f);
 	ToRep();
 	ForceNetUpdate();
 	ApplyIn = 0.0;
@@ -411,6 +447,15 @@ void ADIWeather::ToRep()
 	Rep.Snow[6] = (float)W.Ice;
 	Rep.Snow[7] = (float)W.Chill;
 	for (int32 I = 0; I < 5; ++I) Rep.Frost[I] = (float)W.Frost[I];
+	Rep.Source = (uint8)W.Source;
+	Rep.RecordYear = W.RecordYear;
+	Rep.LiveNow = LiveNowLocal;
+	if (Rep.LiveBase != LiveRecords.BaseUnix() || Rep.Live.Num() != (int32)LiveRecords.Raw16().size())
+	{
+		Rep.LiveBase = LiveRecords.BaseUnix();
+		Rep.Live.Reset();
+		for (int16_t V : LiveRecords.Raw16()) Rep.Live.Add(V);
+	}
 }
 
 void ADIWeather::FromRep()
@@ -430,6 +475,11 @@ void ADIWeather::FromRep()
 	W.Ice = Rep.Snow[6];
 	W.Chill = Rep.Snow[7];
 	for (int32 I = 0; I < 5; ++I) W.Frost[I] = Rep.Frost[I];
+	W.Source = Rep.Source;
+	W.RecordYear = Rep.RecordYear;
+	if (Rep.LiveNow > 0.0) LiveNowLocal = Rep.LiveNow;
+	if (Rep.Live.Num() > 0 && (Rep.LiveBase != LiveRecords.BaseUnix() || Rep.Live.Num() != (int32)LiveRecords.Raw16().size()))
+		LiveRecords.FromRaw16(Rep.LiveBase, std::vector<int16_t>(Rep.Live.GetData(), Rep.Live.GetData() + Rep.Live.Num()));
 	bHaveState = !W.Spells.empty();
 }
 
@@ -475,7 +525,9 @@ void ADIWeather::Tick(float DeltaSeconds)
 		LastKindLogged = Kind;
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] weather: %s"), *ForecastText());
 	}
+	TickSource(Dt);
 	ApplySun();
+	TickField();
 	if ((ApplyIn -= Dt) <= 0.0)
 	{
 		ApplyIn = 0.1;
@@ -531,15 +583,302 @@ void ADIWeather::ApplySun()
 	if (TurnDeg >= FMath::Max(0.001f, CVarSunStep.GetValueOnGameThread())) Sun->SetActorRotation(Want);
 }
 
+// --- [L4] One weather over the map -------------------------------------------------------------------------
+
+namespace
+{
+// The weather map's size and the grids painted for it (the sky's looks say the map's size).
+constexpr int32 NearN = 65;        // points a side: the weather map's 64 texels and one
+constexpr int32 WideN = 17;
+constexpr double WideStepM = 12000.0;
+constexpr int32 PaintRowsPerTick = 4;
+constexpr double CellsEveryH = 0.004;   // the showers worked out again every 0.3 s of a normal day
+}
+
+FRegimeAt ADIWeather::Regime() const
+{
+	// [L5] The place's records, or the live feed: the real weather, hour by hour.
+	if (W.Source == DeadIronFront::WeatherLive && LiveRecords.Valid())
+	{
+		const DeadIronSim::FWeatherRecords* L = &LiveRecords;
+		const double NowIndex = LiveRecords.IndexForUnix(LiveNowLocal), H0 = W.Hours;
+		// (game hours either side of now are real hours of the feed: the front's cloud ahead is the forecast's)
+		return [L, NowIndex, H0](double H) { return L->RegimeAt(NowIndex + (H - H0)); };
+	}
+	if (W.Source != DeadIronFront::WeatherMadeUp && Records.Valid())
+	{
+		const ADIWeather* Self = this;
+		return [Self](double H) { return Self->Records.RegimeAt(Self->RecordIndexAt(H)); };
+	}
+	// (The spells, as they are now: the field asks it hundreds of times a frame, and the spells change only
+	// when stepped, on this machine, between those asks.)
+	const FWeatherState* State = &W;
+	return [State](double H) { return SpellRegime(*State, H); };
+}
+
+// --- [L5] Real weather -------------------------------------------------------------------------------------
+
+double ADIWeather::RecordIndexAt(double GameHours) const
+{
+	FEstateClock Clock;
+	Clock.Hours = GameHours;
+	return Records.IndexFor(Clock.Unix(EstateCalendar()), W.RecordYear);
+}
+
+bool ADIWeather::RealWeatherOn() const
+{
+	return (W.Source == DeadIronFront::WeatherLive && LiveRecords.Valid()) || (W.Source != DeadIronFront::WeatherMadeUp && Records.Valid());
+}
+
+FString ADIWeather::SourceText() const
+{
+	if (W.Source == DeadIronFront::WeatherLive && LiveRecords.Valid())
+		return FString::Printf(TEXT("live weather at %.2f, %.2f (fetched %s)"), Records.Valid() ? Records.Lat() : MiddleLat, Records.Valid() ? Records.Lon() : MiddleLon,
+			LiveFetchedAt < 0.0 ? TEXT("by the host") : *FString::Printf(TEXT("%.0f min ago"), (FPlatformTime::Seconds() - LiveFetchedAt) / 60.0));
+	if (W.Source != DeadIronFront::WeatherMadeUp && Records.Valid())
+	{
+		const double I = RecordIndexAt(W.Hours);
+		return FString::Printf(TEXT("real weather: this place's records (ERA5), now %d's"), Records.FirstYear() + (int32)(I / (365.25 * 24.0)));
+	}
+	if (W.Source != DeadIronFront::WeatherMadeUp)
+		return FString::Printf(TEXT("made up (no records for this map: %s)"), *RecordsWhy);
+	return TEXT("made up (Dead Iron's dealing)");
+}
+
+void ADIWeather::LoadRecords()
+{
+	const FString Path = FDIMaps::DataFile(this, TEXT("Weather/records.bin"));
+	std::string Why;
+	if (!Path.IsEmpty() && Records.Load(TCHAR_TO_UTF8(*Path), &Why))
+	{
+		MiddleLat = Records.Lat();
+		MiddleLon = Records.Lon();
+		RecordsWhy.Reset();
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: records for %.3f, %.3f, %d to %d (%d hours) from %s"), Records.Lat(), Records.Lon(),
+			Records.FirstYear(), Records.FirstYear() + Records.Years() - 1, (int32)Records.HourCount(), *Path);
+	}
+	else
+	{
+		RecordsWhy = Path.IsEmpty() ? FString(TEXT("no map folder")) : UTF8_TO_TCHAR(Why.c_str());
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: no weather records for this map (%s): the made-up weather stands in"), *RecordsWhy);
+	}
+}
+
+void ADIWeather::SetSource(int32 InSource)
+{
+	if (!HasAuthority()) return;
+	W.Source = FMath::Clamp(InSource, 0, 2);
+	SpellsAtHours = -1e9;
+	if (W.Source == DeadIronFront::WeatherLive) LiveFetchIn = 0.0;
+	TickSource(0.0f);
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: %s"), *SourceText());
+}
+
+void ADIWeather::SpellsFromReal()
+{
+	// Dead Iron's spells from the real weather for the hours ahead (the forecast card, the ground, the burns
+	// read them as ever; the forecast is the real one). Each spell keeps its start (a run that began up to a
+	// day ago is found from there), so nothing keyed to a spell's start changes under it.
+	const double From = FMath::FloorToDouble(W.Hours / 0.25) * 0.25 - 24.0;
+	const double To = W.Hours + WeatherConfig().Forecast + 2.0;
+	std::vector<FSpell> S;
+	if (W.Source == DeadIronFront::WeatherLive && LiveRecords.Valid())
+	{
+		const double NowIndex = LiveRecords.IndexForUnix(LiveNowLocal), H0 = W.Hours;
+		S = LiveRecords.Spells(From, To, [NowIndex, H0](double H) { return NowIndex + (H - H0); });
+	}
+	else
+		S = Records.Spells(From, To, [this](double H) { return RecordIndexAt(H); });
+	while (S.size() > 1 && S.front().To <= W.Hours) S.erase(S.begin());
+	if (!S.empty()) W.Spells = S;
+}
+
+void ADIWeather::TickSource(float Dt)
+{
+	LiveNowLocal = LiveNowLocal > 0.0 ? LiveNowLocal + Dt : (double)FDateTime::UtcNow().ToUnixTimestamp();
+	if (HasAuthority())
+	{
+		LiveNowLocal = (double)FDateTime::UtcNow().ToUnixTimestamp();
+		if (W.Source == DeadIronFront::WeatherLive && (LiveFetchIn -= Dt) <= 0.0)
+		{
+			LiveFetchIn = 1800.0;   // (every half hour)
+			FetchLive();
+		}
+	}
+	if (!RealWeatherOn())
+	{
+		W.AirSea = -999.0;
+		return;
+	}
+	// The real air at sea level now (the snow's AirAt reads it).
+	if (W.Source == DeadIronFront::WeatherLive && LiveRecords.Valid())
+		W.AirSea = LiveRecords.AtIndex(LiveRecords.IndexForUnix(LiveNowLocal)).Air;
+	else
+		W.AirSea = Records.AtIndex(RecordIndexAt(W.Hours)).Air;
+	if (HasAuthority() && FMath::Abs(W.Hours - SpellsAtHours) >= 0.1)
+	{
+		SpellsAtHours = W.Hours;
+		SpellsFromReal();
+	}
+}
+
+void ADIWeather::FetchLive()
+{
+	if (bLiveFetching) return;
+	const double Lat = Records.Valid() ? Records.Lat() : MiddleLat, Lon = Records.Valid() ? Records.Lon() : MiddleLon;
+	// Open-Meteo's forecast (free for non-commercial use, data CC BY 4.0): yesterday, today and tomorrow, hourly, in UTC.
+	const FString Url = FString::Printf(TEXT("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f")
+		TEXT("&hourly=cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,snowfall,temperature_2m,dew_point_2m,")
+		TEXT("wind_speed_10m,wind_direction_10m,wind_speed_80m,wind_direction_80m,wind_gusts_10m,pressure_msl")
+		TEXT("&wind_speed_unit=ms&timezone=GMT&past_days=1&forecast_days=2&timeformat=unixtime"), Lat, Lon);
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Req = FHttpModule::Get().CreateRequest();
+	Req->SetURL(Url);
+	Req->SetVerb(TEXT("GET"));
+	Req->SetHeader(TEXT("User-Agent"), TEXT("DeadIronUE (game; live weather)"));
+	Req->SetTimeout(20.0f);
+	bLiveFetching = true;
+	TWeakObjectPtr<ADIWeather> Weak(this);
+	Req->OnProcessRequestComplete().BindLambda([Weak](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk) {
+		ADIWeather* Self = Weak.Get();
+		if (!Self) return;
+		Self->bLiveFetching = false;
+		TSharedPtr<FJsonObject> Root;
+		if (!bOk || !Resp.IsValid() || Resp->GetResponseCode() != 200 ||
+			!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Resp->GetContentAsString()), Root) || !Root.IsValid())
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weather: the live weather didn't come (%d); the records stand in, trying again in 5 minutes"),
+				Resp.IsValid() ? Resp->GetResponseCode() : -1);
+			Self->LiveFetchIn = 300.0;
+			return;
+		}
+		const TSharedPtr<FJsonObject>* Hourly = nullptr;
+		if (!Root->TryGetObjectField(TEXT("hourly"), Hourly) || !Hourly) return;
+		auto Col = [Hourly](const TCHAR* Name) {
+			TArray<double> Out;
+			const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+			if ((*Hourly)->TryGetArrayField(Name, A) && A)
+				for (const TSharedPtr<FJsonValue>& V : *A) Out.Add(V.IsValid() && !V->IsNull() ? V->AsNumber() : std::numeric_limits<double>::quiet_NaN());
+			return Out;
+		};
+		const TArray<double> Time = Col(TEXT("time"));
+		const TArray<double> Low = Col(TEXT("cloud_cover_low")), Mid = Col(TEXT("cloud_cover_mid")), High = Col(TEXT("cloud_cover_high"));
+		const TArray<double> Pr = Col(TEXT("precipitation")), Sn = Col(TEXT("snowfall")), T = Col(TEXT("temperature_2m")), Td = Col(TEXT("dew_point_2m"));
+		const TArray<double> Ws = Col(TEXT("wind_speed_10m")), Wd = Col(TEXT("wind_direction_10m")), Ws80 = Col(TEXT("wind_speed_80m")), Wd80 = Col(TEXT("wind_direction_80m"));
+		const TArray<double> Gu = Col(TEXT("wind_gusts_10m")), P = Col(TEXT("pressure_msl"));
+		const int32 N = Time.Num();
+		if (N < 24 || Low.Num() != N || Pr.Num() != N || T.Num() != N) return;
+		auto Get = [](const TArray<double>& A, int32 I, double Or) { return A.IsValidIndex(I) && FMath::IsFinite(A[I]) ? A[I] : Or; };
+		std::vector<FRecordHour> Hours;
+		for (int32 I = 0; I < N; ++I)
+		{
+			FRecordHour R;
+			R.Low = Get(Low, I, 0.0) / 100.0;
+			R.Mid = Get(Mid, I, 0.0) / 100.0;
+			R.High = Get(High, I, 0.0) / 100.0;
+			R.Precip = Get(Pr, I, 0.0);
+			R.SnowWater = Get(Sn, I, 0.0) / 0.7;   // (cm of snow to mm of water)
+			R.Air = Get(T, I, 10.0);
+			R.Dew = FMath::Min(R.Air, Get(Td, I, R.Air - 2.0));
+			const double To10 = FMath::DegreesToRadians(Get(Wd, I, 225.0) + 180.0), To80 = FMath::DegreesToRadians(Get(Wd80, I, 230.0) + 180.0);
+			R.U10 = FMath::Sin(To10) * Get(Ws, I, 5.0);
+			R.V10 = FMath::Cos(To10) * Get(Ws, I, 5.0);
+			R.U100 = FMath::Sin(To80) * Get(Ws80, I, 7.0);
+			R.V100 = FMath::Cos(To80) * Get(Ws80, I, 7.0);
+			R.Gust = Get(Gu, I, 9.0);
+			R.Pressure = Get(P, I, 1013.0);
+			Hours.push_back(R);
+		}
+		Self->LiveRecords.FromHours(Time[0], Hours);
+		Self->LiveFetchedAt = FPlatformTime::Seconds();
+		Self->SpellsAtHours = -1e9;
+		Self->ToRep();
+		Self->ForceNetUpdate();
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: live weather fetched, %d hours from %s"), N,
+			*FDateTime::FromUnixTimestamp((int64)Time[0]).ToString());
+	});
+	Req->ProcessRequest();
+}
+
+TorqueWeather::State ADIWeather::WeatherAt(const FVector& At) const
+{
+	return Field.At(Regime(), At.X / 100.0, -At.Y / 100.0, W.Hours, CellsNow);
+}
+
+double ADIWeather::RainAt(const FVector& At) const
+{
+	return WeatherAt(At).Rain;
+}
+
+void ADIWeather::TickField()
+{
+	const FRegimeAt R = Regime();
+	if (FMath::Abs(W.Hours - CellsAtHours) >= CellsEveryH)
+	{
+		CellsAtHours = W.Hours;
+		CellsNow = Field.Cells(R, W.Hours);
+	}
+	if (GetNetMode() == NM_DedicatedServer) return;
+	// Painted round the camera, snapped to a lattice so it doesn't creep, a few rows a frame into a back grid.
+	const double MapSizeM = SkyActor ? FMath::Max(SkyActor->GetLooks().MapSizeM, 1000.0) : 90000.0;
+	const double StepM = MapSizeM / double(NearN - 1);
+	if (PaintRow < 0)
+	{
+		FVector Cam = FVector::ZeroVector;
+		if (const UWorld* World = GetWorld())
+			if (const APlayerController* PC = World->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
+				Cam = PC->PlayerCameraManager->GetCameraLocation();
+		const double Snap = StepM * 4.0;
+		PaintE = FMath::RoundToDouble(Cam.X / 100.0 / Snap) * Snap;
+		PaintN = FMath::RoundToDouble(-Cam.Y / 100.0 / Snap) * Snap;
+		PaintH = W.Hours;
+		NearBack.N = NearN;
+		NearBack.StepM = StepM;
+		TorqueWeather::Offset(MiddleLat, MiddleLon, PaintE, PaintN, NearBack.Lat, NearBack.Lon);
+		NearBack.Points.assign((size_t)NearN * NearN, TorqueWeather::State());
+		NearBack.Elevation.assign((size_t)NearN * NearN, 0.0);
+		NearBack.Ahead.clear();
+		NearBack.AheadIn.clear();
+		PaintRow = 0;
+	}
+	const double Half = (NearN - 1) * 0.5;
+	for (int32 K = 0; K < PaintRowsPerTick && PaintRow < NearN; ++K, ++PaintRow)
+		for (int32 Col = 0; Col < NearN; ++Col)
+			NearBack.Points[(size_t)PaintRow * NearN + Col] = Field.At(R, PaintE + (Col - Half) * StepM, PaintN + (Half - PaintRow) * StepM, W.Hours, CellsNow);
+	if (PaintRow >= NearN)
+	{
+		Swap(NearGrid, NearBack);
+		WideGrid = Field.Paint(R, W.Hours, PaintE, PaintN, WideN, WideStepM, MiddleLat, MiddleLon, CellsNow);
+		++FieldGen;
+		PaintRow = -1;
+	}
+}
+
 void ADIWeather::ApplySky()
 {
 	const FEstateCalendar& C = EstateCalendar();
-	Sky = SkyWeather(W, GetClock(), C);
 	// The viewer: this machine's camera, metres above Ordnance Datum (UE Z 0).
 	double ViewAsl = 2.0;
+	FVector Cam = FVector::ZeroVector;
 	if (const UWorld* World = GetWorld())
 		if (const APlayerController* PC = World->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
-			ViewAsl = PC->PlayerCameraManager->GetCameraLocation().Z / 100.0;
+		{
+			Cam = PC->PlayerCameraManager->GetCameraLocation();
+			ViewAsl = Cam.Z / 100.0;
+		}
+	// [L4] The weather where the camera is, from the one field the sky's clouds are drawn from: the rain
+	// here falls only from the closed cloud drawn over it. The ground's wetness is the whole estate's
+	// (Dead Iron's), as SkyWeather gives it.
+	{
+		const TorqueWeather::State Whole = SkyWeather(W, GetClock(), C);
+		Sky = WeatherAt(Cam);
+		Sky.RoadWet = Whole.RoadWet;
+		Sky.Puddles = Whole.Puddles;
+		Sky.Snow = Whole.Snow;
+		Sky.SnowDepth = Whole.SnowDepth;
+	}
 	// [snow] The air at the viewer's height, what falls there as snow and what lies (Sim/Weather/Snow.h).
 	ColdSky(Sky, W, C, ViewAsl - 1.7);
 	if (!SkyActor) return;

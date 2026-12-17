@@ -148,7 +148,8 @@ in `/Game/Maps/Baked` not knowing the map, so it draws no ground, and its contro
 ## Licences
 
 LiDAR for Scotland: Scottish Government, Open Government Licence v3.0. Copernicus DEM GLO-30: ESA, free
-use with credit. OpenStreetMap: ODbL 1.0. Each pack's `credits` lists the ones its bake used, and the game
+use with credit. OpenStreetMap: ODbL 1.0. Weather records: ERA5 (Copernicus Climate Change Service, ECMWF)
+via Open-Meteo, CC BY 4.0 (`Weather/records.bin`, `fetch_records.py`; Docs/Weather.md). Each pack's `credits` lists the ones its bake used, and the game
 shows them with the map.
 
 ## Checks

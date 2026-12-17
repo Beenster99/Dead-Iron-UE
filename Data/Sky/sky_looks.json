@@ -344,7 +344,7 @@
   "base_fog_boost": 3.0,
   "map_px": 64,
   "map_size_m": 90000.0,
-  "map_repaint_s": 20.0,
+  "map_repaint_s": 4.0,
   "map_move_m": 4000.0,
   "map_gain": 1.0,
   "map_rain_mm": 10.0,
