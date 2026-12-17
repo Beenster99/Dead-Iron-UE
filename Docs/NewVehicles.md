@@ -52,6 +52,23 @@ started from it passes every check the existing ones do.
    faults own 26-129).
 4. **N3.** Body and cab in Blender (`Tools/vehicles/rebuild/blender/lr101.py`, kit_vehicle.py), interior,
    seats, cab controls, lights, CB, mirrors, wipers, damage outline, exhaust; rebuild checks on the PC.
+   **Its own layout first (N3a, the Gunner):** `Data/Vehicles/<kind>/layout.json` says how each place of the
+   donor moves to the new vehicle's proportions (groups with an affine map and piecewise `xPiece`/`zPiece`,
+   region boxes for points and whole-truck meshes, `rigid` parts that keep their shape, `rigidScale`).
+   Then, in order: `Tools/vehicles/kit/relayout.py <kind>` (every place in vehicle.json, the sim json,
+   cabs, seats, cab lights and sets, works, drains, oil leaks, water, engine_parts.json; writes
+   layout_plan.json and `applied`, take `applied` out to run again from a clean checkout),
+   `relayout_meshes.py <kind>` (the part meshes, the whole engine and the look-at `_assembled.glb`),
+   `rebuild/finish_vehicle.py <kind>`, `vehicle_upgrades/upgrades.py --kind <kind>` (its POINTS row),
+   cab_lights.py, mirror_glass.py, wipers.py (a stand-in's wipers follow the layout), radio
+   place_cab_sets.py, part_collision.py <kind>, wear/bake_wear.py <kind>, check_rebuild.py --lock <kind>,
+   then the manual. Generators that rewrite every kind: keep only the new kind's changes. Hand-set places
+   (Pipes.cpp, Damage.cpp stations) are set by hand. The stretched stand-in body parts where two groups
+   meet: its changes.json `floating` allows that until N3b gives it its own body.
+   The driver's place keeps its full size (SimTest Avatar and Cab sit the player in it): the Gunner's stand-in
+   cab keeps the Ranger's height (roof 2.66 m, the real one is 2.14 m) and is narrowed only outboard of the
+   seats, the dials keep their spacing and the battery locker its size; N3b's own cab (seats on the wheel
+   boxes, a footwell ahead) brings the roof down. Its driver's window is wound up, as the Drover's.
 5. **N4.** Data/Sim/Vehicles/lr101.json on Chaos, water (swimming for the Stalwart style one), recovery.
 6. **N5.** Prices, look, help, despatcher, upgrades that fit it, the wreck's lie and rumour (Data/Director).
    Drop each place from `standIns` as it becomes the vehicle's own; `stage` moves on.
