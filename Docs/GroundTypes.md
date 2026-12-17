@@ -30,7 +30,7 @@ worked out as the yard's doorstep.
 | 7 | crag | bare rock | hard, grippy, sudden steps | rock class, steeper than 1 in 1 |
 | 8 | burn | burn beds and cut banks | stones, less grip | each burn's line and bed; steep banks within 5 m |
 | 9 | plantation | spruce rows, needles | furrows | forest class under canopy (and 4 m round it) |
-| 10 | clearfell | stumps, brash | the lumpiest: stumps (60% hard) | felled forest, lately felled patches and young restock |
+| 10 | clearfell | stumps, brash | brash and ruts (the stumps themselves are drawn, E3 dead wood, and wheels climb them) | felled forest, lately felled patches and young restock |
 | 11 | broadleaf | oak, birch, moss | some roots | wood class |
 | 12 | shore | shingle, sand | | shore class |
 | 13 | water | sea and loch beds | | seabed class, below the sea |
