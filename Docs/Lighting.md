@@ -20,13 +20,8 @@ grey, lit-up dusk. Now:
 |---|---|---|
 | Sun, above the air | 120,000 lux (about 100,000 on the ground at a summer noon after Unreal's atmosphere) | `Data/Sky/sky_looks.json` `physical.sun_lux` |
 | Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
-| Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
-| Camera at night, out under the sky | EV100 -3 to 3.5 (moonlight up to a headlamp-lit track; was 4.5 until 0.16.0) | `physical.night_ev_open` |
+| The eye (exposure) | ONE model since the lighting plan's L1 (17 Dec 2026): see "One exposure model" below | `physical.ev_range`, `exposure_curve`, `adapt_*`, `local_*`, `meter_*` |
 | White balance at night | 4,300 K (6,500 by day): the eye takes the 3,200 K headlamps and 4,300 K shed lamps for near white; at 6,500 the grass went mustard and lit rain mist brown (0.16.0) | `physical.night_white_k` (`di.NightWhite` live) |
-| Night with lamps by you | the camera's night floor rises to EV100 0.5 while a lit lamp (1,000 cd or more) is within 30 m, and local exposure's highlight contrast is 0.5 at night: a headlamp-lit foreground no longer burns white (0.16.0) | `physical.night_lamp_ev_floor`, `night_local_highlight_contrast`, `lamp_near_m`, `lamp_near_cd` (`di.NightEvLo`, `di.NightHighlight` live) |
-| Exposure meter | averages the histogram's 10th to 80th percent (Unreal's 90 let a lamp or a torch-lit hand darken the scene) | `physical.meter_low_percent`, `meter_high_percent` |
-| Camera under a roof | at night EV100 1 to 9 (the shed under its lamps); by day the lowest is the same EV100 1, so a corner lit only by the roof lamps shows (it was 2 stops under the open sky's lowest, EV100 11.2 under the real sun: near black, 0.17.0), and local exposure's highlight contrast is the night's 0.5 so the doorway holds | `physical.night_ev_roof` |
-| Exposure compensation | by the scene's EV100: -2 stops at EV -4, 0 from EV 8 up (a moonlit field stays dark to the eye) | `physical.exposure_curve` |
 | Star dome glows at night | their old nits times 0.045 for the darker camera; by day they rise with the sun | `physical.night_sky_scale` |
 
 The sky light is captured from the sky atmosphere in real time, so it follows the sun. The far height fog is lit
@@ -115,6 +110,35 @@ the sun or a glint on wet paint glares in proportion to how far over the scene i
 * **Beams**: lamps scatter into the volumetric fog (scattering 1, shadowed), so headlamps and work lights show
   beams in mist, rain and fog. The work lights' drawn beam cones are only shown when a player turns volumetric
   fog off. Volumetric fog High is now 4 px cells, 128 slices.
+
+## One exposure model (lighting plan L1, 17 Dec 2026)
+
+Until L1 the exposure was a stack of cases added one playtest at a time: a day range, a night range out under the
+sky, another under a roof, a third under a roof by day, a floor raised when a lamp was near, a dull-sky bias, a
+compensation curve, and local exposure switched between day, night and roof values. Stepping in and out of the
+shed switched rule sets (clunky), and the shed went black by day when the sun was made real. Now `ADISky::ApplyExposure`
+is one model of the eye, with no "under a roof?" or "night?" in it:
+
+- **Meter:** Unreal's histogram over the whole real range (`ev_range`, EV100 -5 to 17), its darkest tenth and
+  brightest fifth left out, weighted to the middle of the view (`meter_centre`: a soft spot about a third of the
+  view across, a runtime mask texture). What you look at sets the exposure.
+- **How bright it looks:** `exposure_bias` and one curve by the scene's EV100 (`exposure_curve`): a moonless night
+  is a night you can just see by (the person's choice), the shed under its lamps a little dim, overcast a touch
+  brighter than metered grey, sun as metered.
+- **Adjustment:** toward a brighter scene 3 stops a second, toward a darker one 1.2 (eyes adapt to light fast and
+  to dark slowly), the last 1.5 stops of every change eased in (`r.EyeAdaptation.ExponentialTransitionDistance`):
+  no step, no overshoot, a cloud's shadow passing is gentle. The old 0.8 / 0.6 took about 10 s to walk into the shed.
+- **Local exposure:** the same everywhere and at every hour: highlight contrast 0.6 (a sunlit doorway from the
+  shed, a lamp-lit foreground at night), shadow contrast 0.65 (corners), detail 1, blurred luminance blend 0.6.
+- **Live trims** for the on-screen tuning (L7): `di.ExposureTrim`, `di.LocalHighlight`, `di.LocalShadow`,
+  `di.MeterHigh`, `di.NightWhite`. Gone: `di.NightEvLo`, `di.NightHighlight`, `night_ev_open`, `night_ev_roof`,
+  `night_lamp_ev_floor`, `night_local_*`, `lamp_near_*`, and the sky model's dull-sky exposure stops (still used
+  for the fog's light).
+
+Pass marks (the light references' walks and shed moments, `Tools/lights/light_ref.ps1 -Against before-L1`): from
+the yard at noon the shed's back wall and a truck inside are readable; inside, corners show detail and the doorway
+is not burnt white; walking in and out, brightness changes smoothly, settles in about a second toward bright and
+a few seconds toward dark, never overshoots.
 
 ## Reference moments (lighting plan L0, 17 Dec 2026)
 
