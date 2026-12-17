@@ -293,11 +293,13 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// Her lift pump, fuel filter or injection pump off her (Workshop: the engine's fittings come off): the line is
 	// open to the air, and she gets no fuel. Put back, the line is bled and primed as after running dry.
 	if (t.IsGone("fuelPump") || t.IsGone("fuelFilter") || t.IsGone("injection") || t.IsGone("carburettor")) s.Primed = 0;
+	// (Gunner, N2b) Her electric fuel pump dead: nothing reaches her line or her carburettor's bowl.
+	if (FuelPumpDead(t)) s.Primed = 0;
 	// Tank dry and the engine turning: the lift pump is pumping air into the line.
 	if (s.Tank <= 0 && rpm > 40) s.Primed = std::fmax(0.0, s.Primed - F.DryDraw * dt);
 	// A petrol engine's mechanical pump fills her carburettor's bowl as she turns (no bleeding a petrol
 	// engine: crank her). A gummed carburettor's jets let it fill only slowly.
-	else if (T.Engine.Petrol && s.Tank > 0 && rpm > 40 && s.Primed < 1 && !t.IsGone("fuelPump") && !t.IsGone("fuelFilter") && !t.IsGone("carburettor"))
+	else if (T.Engine.Petrol && s.Tank > 0 && rpm > 40 && s.Primed < 1 && !t.IsGone("fuelPump") && !FuelPumpDead(t) && !t.IsGone("fuelFilter") && !t.IsGone("carburettor"))
 	{
 		const auto& K = T.Engine.Ignition.Carb;
 		const double gum = t.FaultIn("carburettor", "gummed");

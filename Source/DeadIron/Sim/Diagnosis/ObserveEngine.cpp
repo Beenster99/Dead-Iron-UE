@@ -106,7 +106,7 @@ std::string CrackFlowCheck(const Bench& B)
 {
 	if (!B.HasEngine() || !Has(B, "fuelLine")) return "";
 	const TruckState& T = B.T;
-	if (T.IsGone("fuelPump") || T.IsGone("fuelLine") || T.IsGone("tankGauze")) return "none";
+	if (T.IsGone("fuelPump") || T.IsGone("fuelLine") || T.IsGone("tankGauze") || DeadIronSim::FuelPumpDead(T)) return "none";
 	if (CrackFroth(T)) return "froth";
 	using namespace DeadIronSim::EngineFaultTuning;
 	// (What reaches the cracked pipe at the filter: pump, gauze and line, V3's crushed line too; not past the filter.)
@@ -151,7 +151,9 @@ std::string ListenBottom(const Bench& B)
 std::string ListenTop(const Bench& B)
 {
 	if (!B.HasEngine() || !Has(B, "cylinderHead")) return "";
-	return Seen(B.T, "cylinderHead", "sticking") ? "tap" : "quiet";
+	if (Seen(B.T, "cylinderHead", "sticking")) return "tap";
+	// (Gunner) Worn cam followers: every valve's clearance opens up, a clatter warm or cold.
+	return Seen(B.T, "engine", "followers") ? "clatter" : "quiet";
 }
 
 std::string ListenExhaust(const Bench& B)
@@ -212,6 +214,26 @@ std::string FuelFilterLook(const Bench& B) { return B.HasEngine() && Has(B, "fue
 std::string PumpWeep(const Bench& B) { return B.HasEngine() && Has(B, "waterPump") ? (Seen(B.T, "waterPump", "leaking") ? "weeping" : "dry") : ""; }
 std::string FinsLook(const Bench& B) { return B.HasEngine() && Has(B, "radiator") ? (Seen(B.T, "radiator", "fins") ? "packed" : "clear") : ""; }
 std::string SumpLook(const Bench& B) { return B.HasEngine() && Has(B, "sump") && Has(B, "oilPump") ? (Seen(B.T, "sump", "pickup") ? "sludged" : "clean") : ""; }
+// ---- the Morvern Gunner's (Docs/NewVehicles.md N2b) ----
+// The listening rod on her fuel pump, the master on, cranking: does it tick as it pumps?
+std::string FuelPumpListen(const Bench& B)
+{
+	if (!B.HasEngine() || !Has(B, "fuelPump")) return "";
+	if (B.T.IsGone("fuelPump")) return "silent";
+	return DeadIronSim::FuelPumpDead(B.T) ? "silent" : "pumping";
+}
+// Her air filter off, ticking over: blip the throttle and watch the carburettor's piston.
+std::string CarbPiston(const Bench& B)
+{
+	if (!Petrol(B) || !Has(B, "carburettor")) return "";
+	return Seen(B.T, "carburettor", "diaphragm") ? "stays" : "lifts";
+}
+// The torch on her exhaust manifold's joint at the head.
+std::string ManifoldLook(const Bench& B)
+{
+	if (!B.HasEngine() || !Has(B, "cylinderHead")) return "";
+	return DeadIronSim::ManifoldBlow(B.T) > 0.3 ? "sooty" : "clean";
+}
 } // namespace ObserveEngineDetail
 using namespace ObserveEngineDetail;
 
@@ -247,6 +269,9 @@ void AddEngineObservers(ObserverTable& T)
 	T.Add("pump-weep", &PumpWeep);
 	T.Add("fins-look", &FinsLook);
 	T.Add("sump-look", &SumpLook);
+	T.Add("fuel-pump-listen", &FuelPumpListen);
+	T.Add("carb-piston", &CarbPiston);
+	T.Add("manifold-look", &ManifoldLook);
 }
 
 int SparkSeen(const Bench& B)

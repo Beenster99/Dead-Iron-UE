@@ -150,7 +150,7 @@ int main()
 {
 	SIMTEST_SECTION("Every running gear fault: on the kinds that have its parts, and only those");
 	{
-		CHECKS(RunningGearFaults().size() == 30, "30 running gear faults (D4's 26, the V3 pilot's bent shaft and range linkage, and its two air brake faults)");
+		CHECKS(RunningGearFaults().size() == 31, "31 running gear faults (D4's 26, the V3 pilot's bent shaft and range linkage, its two air brake faults, and the Gunner's stuck diff lock)");
 		for (const std::string& Id : RunningGearFaults())
 		{
 			const FaultDef* D = FaultById(Id);
@@ -163,7 +163,7 @@ int main()
 			int Applies = 0;
 			for (const std::string& Id : RunningGearFaults()) Applies += FaultApplies(*FaultById(Id), R.Spec);
 			// (The air brake faults only where her kind takes the air kit's places: the Surveyor.)
-			const int Want = std::string(K) == "surveyor" ? 30 : 28;
+			const int Want = std::string(K) == "surveyor" ? 31 : 29;
 			CHECKS(Applies == Want, std::string(K) + ": every running gear fault her parts allow can be had");
 			R.New();
 			CHECKS(Sound(R), std::string(K) + ": a sound truck has none of them");

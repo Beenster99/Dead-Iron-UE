@@ -93,12 +93,13 @@ const std::vector<AimTest>& AimTests();
 //   range-select    (V3 M7) stood still and running, the range lever to low or the front drive in
 //   air-build       (V3 M7b) brakes plumbed for air, running stood still at a fast idle two minutes
 //   air-hold        (V3 M7b) the same, stopped two minutes with air in her tank
+//   lock-turn       (Gunner N2b) running, the diff lock off, driven slowly round on nearly full lock
 struct DriveWatch
 {
 	void Step(const Bench& Now, double Dt, std::vector<Recorded>& Out);
 
 private:
-	static constexpr int NDriveTests = 11;
+	static constexpr int NDriveTests = 12;
 	double Held[NDriveTests] = {};
 	bool Done[NDriveTests] = {};
 	bool bWasHandbrake = true, bThrottleWasDown = false;

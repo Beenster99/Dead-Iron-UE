@@ -61,6 +61,9 @@ SHORTS = {
     "sump-look": "Oil pickup screen?",
     "pump-weep": "Water pump weeping?",
     "fins-look": "Radiator fins clear?",
+    "fuel-pump-listen": "Fuel pump ticking?",
+    "carb-piston": "Carb piston lifts?",
+    "manifold-look": "Soot at the manifold?",
 }
 
 
@@ -161,9 +164,9 @@ CHECKS = [
         "listeningRod", "engine", 160, ["engine"],
         [("quiet", "An even whirr"), ("knock", "A deep knock with her revs")]),
     chk("listen-top", "Put the listening rod on her rocker cover with her ticking over cold. What do you hear?",
-        "Her valves open and close with every turn. One sticking in its guide taps sharply, and its cylinder misses until it warms.",
+        "Her valves open and close with every turn. One sticking in its guide taps sharply, and its cylinder misses until it warms; worn cam followers leave every valve slack, a clatter all over.",
         "listeningRod", "cylinderHead", 161, ["engine", "slot:cylinderHead"],
-        [("quiet", "An even tick"), ("tap", "A sharp light tapping")]),
+        [("quiet", "An even tick"), ("tap", "A sharp light tapping"), ("clatter", "A light clatter from every valve, warm or cold")]),
     chk("listen-exhaust", "With her ticking over, hold a hand near the exhaust's mouth. How does it come?",
         "Each cylinder's exhaust comes in its turn. A burnt exhaust valve leaks: that cylinder's beat is a soft puff, the others' sharp.",
         "", "exhaust", 162, ["engine", "slot:cylinderHead"],
@@ -197,6 +200,19 @@ CHECKS = [
         "Air through the radiator's fins carries her heat away. Packed with mud and chaff, little gets through: fine at tick-over, hot working hard.",
         "torch", "radiator", 175, ["engine", "slot:radiator"],
         [("clear", "Light through the fins"), ("packed", "Packed solid with mud and chaff")]),
+    # ---- the Morvern Gunner's (Docs/NewVehicles.md N2b) ----
+    chk("fuel-pump-listen", "Ignition on, put the listening rod on her fuel pump and crank her. Do you hear it pumping?",
+        "The fuel pump lifts fuel from her tank to the carburettor or the filter. An electric one ticks fast as it fills, then slows; a mechanical one clicks with the cam. Dead, it is silent and nothing comes.",
+        "listeningRod", "fuelPump", 146, ["engine", "slot:fuelPump"],
+        [("pumping", "A steady tick as it pumps"), ("silent", "Nothing at all")]),
+    chk("carb-piston", "Air filter off, ticking over: blip the throttle and watch the piston in the carburettor's throat. What does it do?",
+        "A constant-depression carburettor's piston rises with her revs on a rubber diaphragm, opening the throat and lifting the needle out of the jet. Split, the piston stays down and she chokes revved.",
+        "", "carburettor", 127, ["petrol", "slot:carburettor"],
+        [("lifts", "It lifts smartly with the revs"), ("stays", "It stays down, and she coughs")]),
+    chk("manifold-look", "With her running, shine the torch on the joint where the exhaust manifold bolts to her head. What do you see?",
+        "The exhaust manifold takes her burnt gas from each port to the pipe. A blowing joint chuffs with every beat and leaves black soot round its gasket.",
+        "torch", "cylinderHead", 164, ["engine", "slot:cylinderHead"],
+        [("clean", "A clean, dry joint"), ("sooty", "Black soot round the joint, chuffing with each beat")]),
 ]
 
 # fault: (symptoms, the part's teaching line)
@@ -237,6 +253,10 @@ SUSPECTS = {
     "leakingWaterPump": (["overheats", "on-the-floor"], "The water pump's seal keeps her water in. Weeping, she drips coolant while she runs and slowly runs low."),
     "blockedRadiatorFins": (["overheats"], "The radiator's fins give her heat to the air. Packed with mud, little air gets through and she runs hot working hard."),
     "blockedPickupScreen": (["oil-pressure"], "The oil pump draws through a screen on its pickup in the sump. Sludged, it can't draw enough and the pressure falls hot."),
+    "deadTankPump": (["wont-start"], "The fuel pump lifts fuel from the tank to the engine. Dead, nothing comes: she cranks well and never fires."),
+    "splitDiaphragm": (["runs-badly"], "The carburettor's piston rides on a rubber diaphragm and rises with her revs. Split, it stays down: fine at tick-over, no power opened up."),
+    "wornCamFollowers": (["runs-badly", "noise"], "The cam followers ride on the camshaft and push the valves open. Worn, every valve lifts short: a clatter from the top and little power revved."),
+    "blowingManifold": (["noise"], "The exhaust manifold bolts to the head over a gasket. Blowing, it chuffs with every beat and soots up the joint."),
 }
 
 

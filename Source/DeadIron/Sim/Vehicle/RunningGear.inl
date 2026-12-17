@@ -232,7 +232,7 @@ bool WheelDriven(const TruckState& t, int Wheel)
 	if (In(t, HalfShaftPlace(Wheel), "broken") > 0.5 || t.IsGone(HalfShaftPlace(Wheel).c_str())) return false;
 	// An open differential: the broken side's gear spins free and the other wheel gets nothing either.
 	const int Partner = Wheel ^ 1;
-	if (!t.DiffLock && (In(t, HalfShaftPlace(Partner), "broken") > 0.5 || t.IsGone(HalfShaftPlace(Partner).c_str()))) return false;
+	if (!DiffLockIn(t) && (In(t, HalfShaftPlace(Partner), "broken") > 0.5 || t.IsGone(HalfShaftPlace(Partner).c_str()))) return false;
 	return true;
 }
 
@@ -246,6 +246,7 @@ double BearingDrag(const VehicleSpec& T, const TruckState& t, int Wheel)
 }
 
 bool LinkageBent(const TruckState& t) { return In(t, "gearbox", "linkage") > 0.5; }
+bool DiffLockIn(const TruckState& t) { return t.DiffLock || (!t.IsGone("axle1") && In(t, "axle1", "lock") > 0.5); }
 int RangeIn(const TruckState& t) { return LinkageBent(t) ? 1 : t.Range; }
 bool FrontDriveIn(const TruckState& t) { return t.FourWD && !LinkageBent(t); }
 

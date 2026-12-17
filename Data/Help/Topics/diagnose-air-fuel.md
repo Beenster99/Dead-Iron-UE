@@ -97,6 +97,19 @@ An engine needs clean air and a steady flow of fuel. Black smoke and no power un
 1. Order a new fuel filter from the parts book.
 2. Bonnet open: undo the old filter with the torque wrench (2), fit the new one, then bleed it.
 
+## Dead fuel pump
+
+**What it does:** It cranks well and never fires; no tick from the fuel pump with the ignition on.
+
+**Checklist**
+- The listening rod on the fuel pump, ignition on, cranking: silent.
+- Crack the pipe at the carburettor: nothing comes, though the tank has fuel.
+- The spark tester shows a fat blue spark.
+
+**Fix**
+1. Order a new fuel pump from the parts book.
+2. Undo the old pump with the torque wrench (2), fit the new one, then crank it until it fires.
+
 ## Flooding carburettor
 
 **What it does:** A petrol engine smells strongly of petrol, smokes black, and won't start hot.
@@ -117,6 +130,18 @@ An engine needs clean air and a steady flow of fuel. Black smoke and no power un
 - The fuel flow to the carburettor is strong.
 - No spark trouble: the spark tester shows a fat blue spark.
 - The carburettor is dry, not flooding.
+
+**Fix**
+1. Order a new carburettor from the parts book.
+2. Bonnet open: undo the old carburettor with the torque wrench (2) and fit the new one.
+
+## Split carburettor diaphragm
+
+**What it does:** A petrol engine ticks over and pulls away, but chokes and has no power when opened up.
+
+**Checklist**
+- Air filter off, ticking over, blip the throttle: the piston in the throat stays down.
+- The main jet is clear and the fuel flow strong.
 
 **Fix**
 1. Order a new carburettor from the parts book.
