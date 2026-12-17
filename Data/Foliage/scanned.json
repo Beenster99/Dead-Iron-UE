@@ -190,25 +190,29 @@
     "bilberry": {
       "find": [
         "bilberry"
-      ]
+      ],
+      "size": "own"
     },
     "lingonberry": {
       "find": [
         "lingonberry"
-      ]
+      ],
+      "size": "own"
     },
     "nettle": {
       "find": [
         "stinging",
         "nettle"
-      ]
+      ],
+      "size": "own"
     },
     "anemone": {
       "find": [
         "wood",
         "anemone"
       ],
-      "note": "in leaf all year here: the ground plants have no seasons yet"
+      "note": "in leaf all year here: the ground plants have no seasons yet",
+      "size": "own"
     }
   },
   "alsoRoots": [

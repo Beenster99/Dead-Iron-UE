@@ -212,7 +212,7 @@ darker clumps, as they do in a field; the bulrush is the nearest Megaplant to so
 The person: "we should use many as we can for variety". Each cover species used one scan, the same plant over
 and over, though its pack held up to nine. Now `FDICoverSpecies` carries `ScannedMore` and `FitMore` beside
 `Scanned` and `Fit`; `ADIFoliageCover` gives each plant one of them (up to `MaxVariants`, 6) by a stable hash of
-where it stands, so every machine draws the same, one instanced component per species, band and variant.
+where it stands, so every machine draws the same, one instanced component per species, band and variant. A pack is scaled as one (the median of its plants' fits to the game model), so its plants keep their own sizes; the new species (scanned.json `"size": "own"`) stand at the scan's own size.
 `ue_foliage.py` takes up to `PLANT_VARIANTS` (6) whole Megaplants of each plant kind (trees stay at
 `SCAN_VARIANTS`, 2: a tree kind has no more game models to stand in for), each fitted to the game model's height.
 

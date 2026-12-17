@@ -1367,6 +1367,13 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
             pair = scanned_one(var[(idx + k) % len(var)], nm, meshes, frame, section)
             if pair is not None:
                 pairs.append(pair)
+        if many > 1 and pairs:
+            # One scale for the whole pack (its median fit), so its plants keep their own sizes against each other
+            # (each fitted on its own, a small one was blown up 3x and a big one shrunk); "size": "own" keeps a
+            # species at the scan's own size (a plant we have no model of: our stand-in's size means nothing).
+            fits = sorted(f for _, f in pairs)
+            one = 1.0 if e.get("size") == "own" else fits[len(fits) // 2]
+            pairs = [(sc, one) for sc, _ in pairs]
         if many > 1:
             out.append(pairs)
         else:
