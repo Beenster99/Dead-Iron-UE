@@ -1,5 +1,5 @@
 {
- "_doc": "The Morvern Gunner's own layout (Docs/NewVehicles.md N3a), read by Tools/vehicles/kit/relayout.py: how each place of its stand-in donor (the Tarbert Ranger, a bonneted 3.9 m wheelbase truck) moves to a forward-control one-tonne: wheelbase 2565 mm, track 1524/1549, 9.00-16 tyres, 4330 x 1842 mm, 2138 mm to the screen top, the cab over the front axle and the V8 under a cover between the seats (workbook BC01-BC07). glTF frame, metres: x its left, y up, z forward, origin on the ground between the axles. Each group maps a point p to `to + S (p - from)`, S the scale per axis; `xPiece` (on |x|, mirrored) or `zPiece` replace the scale on that axis with a piecewise-linear map of [old, new] pairs. A part goes by its `parts` list; anything else (points in other files, a whole-truck mesh's vertices) by the first region box it falls in, else `default`.",
+ "_doc": "The Morvern Gunner's own layout (Docs/NewVehicles.md N3a), read by Tools/vehicles/kit/relayout.py: how each place of its stand-in donor (the Tarbert Ranger, a bonneted 3.9 m wheelbase truck) moves to a forward-control one-tonne: wheelbase 2565 mm, track 1524/1549, 9.00-16 tyres, 4330 x 1842 mm, 2138 mm to the screen top, the cab over the front axle and the V8 under a cover between the seats (workbook BC01-BC07). glTF frame, metres: x its left, y up, z forward, origin on the ground between the axles. Each group maps a point p to `to + S (p - from)`, S the scale per axis; `xPiece` (on |x|, mirrored), `yPiece` or `zPiece` replace the scale on that axis with a piecewise-linear map of [old, new] pairs. A part goes by its `parts` list; anything else (points in other files, a whole-truck mesh's vertices) by the first region box it falls in, else `default`.",
  "donor": "ranger",
  "wheels": {
   "radius": 0.445,
@@ -291,7 +291,7 @@
    ],
    "to": [
     0,
-    1.47,
+    1.5,
     0.75
    ],
    "scale": [
@@ -350,12 +350,16 @@
      0
     ],
     [
-     0.5,
-     0.5
+     0.25,
+     0.4
     ],
     [
-     0.85,
-     0.8
+     0.75,
+     0.84
+    ],
+    [
+     1.01,
+     0.87
     ],
     [
      1.16,
@@ -382,6 +386,28 @@
     "mirrorR",
     "cabBack",
     "snorkel"
+   ],
+   "yPiece": [
+    [
+     0.5,
+     0.38
+    ],
+    [
+     1.09,
+     0.97
+    ],
+    [
+     1.645,
+     1.175
+    ],
+    [
+     2.5875,
+     2.1
+    ],
+    [
+     2.8,
+     2.205
+    ]
    ]
   },
   "bed": {
@@ -421,11 +447,67 @@
    ],
    "scale": [
     0.736,
-    0.72,
+    0.66,
     0.81
    ],
    "parts": [
     "hoops"
+   ]
+  },
+  "levers": {
+   "from": [
+    0,
+    1.22,
+    0.44
+   ],
+   "to": [
+    0,
+    1.47,
+    0.7
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "dashLevers": {
+   "from": [
+    0,
+    1.09,
+    -0.15
+   ],
+   "to": [
+    0,
+    0.95,
+    0.25
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "yPiece": [
+    [
+     0.5,
+     0.38
+    ],
+    [
+     1.09,
+     0.97
+    ],
+    [
+     1.645,
+     1.175
+    ],
+    [
+     2.5875,
+     2.1
+    ],
+    [
+     2.8,
+     2.205
+    ]
    ]
   }
  },
@@ -435,7 +517,7 @@
    "min": [
     -0.66,
     1.7,
-    1.38
+    1.45
    ],
    "max": [
     0.66,
@@ -474,7 +556,7 @@
    "min": [
     0.45,
     0.6,
-    1.0
+    1.4
    ],
    "max": [
     9,
@@ -535,6 +617,17 @@
   "wiperL",
   "wiperR"
  ],
- "_cab": "N3a keeps the driver's station at full size (a person doesn't shrink with the truck: SimTest/Avatar and Cab sit the player on it), so the stand-in cab keeps the Ranger's height and is only narrowed outboard of the seats; its roof stands about 0.5 m over the real 2.14 m until N3b builds the Gunner's own low cab (seats on the wheel boxes, a footwell ahead of them).",
- "applied": true
+ "_cab": "The cab's heights go by `yPiece`: from its floor to the seat cushions the stand-in's legroom is pressed to 0.37 (the Gunner's floor sits high over its front wheels, as the real one's), and from the cushions up nearly full size (0.98) so the player sits as in any truck; its roof comes down to 2.2 m (the real one 2.14). Levers and pedals are squashed with the legroom until N3c builds its own interior.",
+ "leverGroups": {
+  "gear": "levers",
+  "range": "levers",
+  "fourWD": "levers",
+  "diffLock": "levers",
+  "handbrake": "levers",
+  "winch": "dashLevers",
+  "handThrottle": "dashLevers"
+ },
+ "dashRigid": false,
+ "applied": true,
+ "_levers": "`leverGroups`: a lever (and its cab control) goes by its own group, not the cab's: the floor levers stand on the engine cover (`levers`), the hand throttle and winch lever stay in the driver's reach (`dashLevers`, the cab's map without its x stretch). `dashRigid` false: the dials go point by point."
 }

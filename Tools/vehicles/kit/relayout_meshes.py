@@ -45,6 +45,8 @@ def _map_group(L, P, g):
     out = t + s * (P - f)
     if 'xPiece' in G:
         out[:, 0] = np.sign(P[:, 0] + 1e-12) * np.array([piece(G['xPiece'], abs(x)) for x in P[:, 0]])
+    if 'yPiece' in G:
+        out[:, 1] = np.array([piece(G['yPiece'], y) for y in P[:, 1]])
     if 'zPiece' in G:
         out[:, 2] = np.array([piece(G['zPiece'], z) for z in P[:, 2]])
     return out
