@@ -267,7 +267,10 @@ void UDIDarkWatch::LogCaught()
 	const ADISky* Sky = Wx ? Wx->GetSky() : nullptr;
 	UE_LOG(LogDeadIron, Warning, TEXT("DI DARK caught #%d: black %.2f of the picture's middle; camera at %.1f, %.1f m (sim x, z), %.1f m up, looking yaw %.0f pitch %.0f; pictures in %s"),
 		Caught + 1, BlackAsCaught, Cam.X / 100.0, Cam.Y / 100.0, Cam.Z / 100.0, Rot.Yaw, Rot.Pitch, *Folder);
-	if (Sky) UE_LOG(LogDeadIron, Warning, TEXT("DI DARK sky: %s"), *Sky->Describe());
+	if (Sky)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("DI DARK sky: %s"), *Sky->Describe());
+	}
 	// The ground and any drawn water down the view: a sheet of water over the land shows here.
 	const ADIEstate* Estate = ADIEstate::Find(this);
 	const ADIWaterBodies* Water = ADIWaterBodies::Find(this);
@@ -314,7 +317,10 @@ void UDIDarkWatch::ApplyStep(int32 Index, bool bOn)
 	IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(S.Cvar);
 	if (!V)
 	{
-		if (!bOn) UE_LOG(LogDeadIron, Warning, TEXT("DI DARK %s: no console variable %s here"), S.Name, S.Cvar);
+		if (!bOn)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("DI DARK %s: no console variable %s here"), S.Name, S.Cvar);
+		}
 		return;
 	}
 	// (At the setting's own priority, so the graphics settings still rule it afterwards.)
@@ -396,15 +402,21 @@ void UDIDarkWatch::Tick(float DeltaTime)
 		if (!TakeResult(Black, LitTop, &Pic)) return;
 		SavePicture(Step, Pic);
 		if (Step < 0)
+		{
 			UE_LOG(LogDeadIron, Warning, TEXT("DI DARK seen: black %.2f, top lit %.2f"), Black, LitTop);
+		}
 		else
 		{
 			const bool bCleared = Black >= 0 && Black < 0.3f * BlackAsCaught;
 			if (Steps[Step].Cvar || Step == 0)
+			{
 				UE_LOG(LogDeadIron, Warning, TEXT("DI DARK %s off: black %.2f -> %.2f%s"), Steps[Step].Name, BlackAsCaught, Black, bCleared ? TEXT("  <-- clears it") : TEXT(""));
+			}
 			else
+			{
 				UE_LOG(LogDeadIron, Warning, TEXT("DI DARK all back on: black %.2f -> %.2f%s"), BlackAsCaught, Black,
 					bCleared ? TEXT("  (gone by itself: it came and went while the steps ran)") : TEXT("  (still there)"));
+			}
 			ApplyStep(Step, true);
 		}
 		if (++Step < StepCount)
