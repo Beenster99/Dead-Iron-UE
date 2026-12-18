@@ -427,10 +427,10 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 	static const TMap<int32, const TCHAR*> Names = {
 		{401, TEXT("diag_01_lamps_off.png")}, {402, TEXT("diag_00_base.png")}, {403, TEXT("diag_02_no_volfog.png")},
 		{404, TEXT("diag_03_no_fog.png")}, {405, TEXT("diag_04_no_skylight.png")}, {406, TEXT("diag_05_no_clouds.png")},
-		{407, TEXT("diag_06_white_6500_old.png")}, {412, TEXT("diag_11_meter_98.png")}, {413, TEXT("diag_12_ev_lo_1_5.png")},
+		{407, TEXT("diag_06_white_6500_old.png")}, {412, TEXT("diag_11_meter_98.png")}, {413, TEXT("diag_12_local_highlight_0_4.png")},
 		{408, TEXT("diag_07_sky_lamps_on.png")}, {409, TEXT("diag_08_sky_lamps_off.png")},
 		{410, TEXT("diag_09_beams_from_above_dry.png")}, {411, TEXT("diag_10_dry_along.png")},
-		{414, TEXT("diag_13_highlight_0_5.png")}, {415, TEXT("diag_14_ev_lo_0_5_highlight_0_5.png")}};
+		{414, TEXT("diag_13_local_shadow_0_4.png")}, {415, TEXT("diag_14_trim_plus_half.png")}};
 	if (Age < 8.0) return;
 	if (!bDiagShot)
 	{
@@ -455,10 +455,11 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 		Cvar(TEXT("di.NightWhite"), TEXT("-1"));
 		Cvar(TEXT("di.MeterHigh"), TEXT("98"));
 		Step = 412; Age = 0.0; return;
-	case 412: Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.NightEvLo"), TEXT("1.5")); break;
-	case 413: Cvar(TEXT("di.NightEvLo"), TEXT("-99")); Cvar(TEXT("di.NightHighlight"), TEXT("0.5")); Step = 414; Age = 0.0; return;
-	case 414: Cvar(TEXT("di.NightEvLo"), TEXT("0.5")); break;
-	case 415: Cvar(TEXT("di.NightEvLo"), TEXT("-99")); Cvar(TEXT("di.NightHighlight"), TEXT("-1")); LookUp(); Step = 408; Age = 0.0; return;
+	// (lighting plan L1: the one exposure model's live trims, in place of the old night floor and highlight)
+	case 412: Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.LocalHighlight"), TEXT("0.4")); break;
+	case 413: Cvar(TEXT("di.LocalHighlight"), TEXT("-1")); Cvar(TEXT("di.LocalShadow"), TEXT("0.4")); break;
+	case 414: Cvar(TEXT("di.LocalShadow"), TEXT("-1")); Cvar(TEXT("di.ExposureTrim"), TEXT("0.5")); break;
+	case 415: Cvar(TEXT("di.ExposureTrim"), TEXT("0")); LookUp(); Step = 408; Age = 0.0; return;
 	case 408: Lamps(false); break;
 	case 409: Lamps(true); Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 0.1, false); LookDown(); break;
 	case 410: LookAlong(); break;

@@ -29,7 +29,8 @@ struct FDISettings
 	bool bHold60 = true;        // dynamic resolution: drop the render resolution to stay at 60 fps
 	int32 FrameCap = 0;         // frames per second, 0 for no cap
 	bool bVSync = false;
-	bool bFrameGen = false, bReflex = false;  // NVIDIA's, only with its plugin in the build: the player's to turn on
+	bool bFrameGen = true, bReflex = false;   // NVIDIA's, only with its plugin in the build and an RTX 40/50 card (HasFrameGen);
+	                                          // frame generation on by default (lighting plan L2), Reflex with it
 	                                          // (60 fps holds without frame generation)
 	bool bRayRecon = true;      // DLSS ray reconstruction: denoises Lumen's ray-traced lighting and reflections (Q2)
 	float Brightness = 1.0f;    // 0.5 .. 1.5 (the display gamma, 2.2 at 1)
