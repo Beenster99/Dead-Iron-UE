@@ -228,8 +228,8 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
   (the ground's rut picture: wheels sink in snow) show packed and grey, filling as fresh snow falls
   (`SnowFresh`). Slush greys it. MPC_Weather: `Snow` (cover at the camera, as before), `SnowB0..4`,
   `Slush`, `Ice`, `SnowFresh`, `SnowFall`, `Air`.
-- **Settings**: Gameplay > Season (a start date: autumn, Dead Iron's own; winter; deep winter; spring;
-  summer); Gameplay > Weather has "Always snowing" and "Always blizzard" (cold held, -14 and -16 C).
+- **Settings**: the season is the month on Gameplay > Start date (the Season row was removed 18 Dec at
+  beenster's request); Gameplay > Weather has "Always snowing" and "Always blizzard" (cold held, -14 and -16 C).
 - **Command line** (host): `-DICold=<C>` colder by that much, `-DISnow=<cm>` snow lying from the start.
 
 ### Cold trucks, screen and quality (R5)
