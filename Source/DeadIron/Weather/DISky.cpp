@@ -1263,6 +1263,14 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || Shafts.Num() == 0 || !bApplied) return;
+	// (-DINoRainShafts: none drawn, to tell a shaft from a cloud's shadow in a test's pictures)
+	static const bool bNoShafts = FParse::Param(FCommandLine::Get(), TEXT("DINoRainShafts"));
+	if (bNoShafts)
+	{
+		for (FShaftSlot& Slot : Shafts)
+			if (Slot.Mesh) Slot.Mesh->SetVisibility(false);
+		return;
+	}
 	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
