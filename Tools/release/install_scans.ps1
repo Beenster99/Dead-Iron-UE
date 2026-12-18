@@ -6,11 +6,13 @@
 #
 #   powershell -ExecutionPolicy Bypass -File G:\Dev\Dead-Iron-UE-A\Tools\release\install_scans.ps1
 #
-# Sources, in order (18 Dec): the Torque Shed project, then the main Dead Iron project, where the person now adds
-# Fab downloads too; -From takes any list. What's in several is copied from each (newer wins, robocopy /XO).
+# Sources, in order (18 Dec): the Torque Shed project, the main Dead Iron project and every working copy (A to E),
+# read only: the person's Fab downloads count wherever they land (this copy itself is skipped); -From takes any list. What's in several is copied from each (newer wins, robocopy /XO).
 # Copies only what's missing or newer (robocopy); deletes nothing. Ends "DI SCANS PASS: <files>" or
 # "DI SCANS FAILED: <why>". Without them the game draws its own trees and plants (the same as the setting off).
-param([string[]]$From = @("G:\Dev\torque-shed-ue\Content", "G:\Dev\Dead-Iron-UE\Content"))
+param([string[]]$From = @("G:\Dev\torque-shed-ue\Content", "G:\Dev\Dead-Iron-UE\Content",
+    "G:\Dev\Dead-Iron-UE-A\Content", "G:\Dev\Dead-Iron-UE-B\Content", "G:\Dev\Dead-Iron-UE-C\Content",
+    "G:\Dev\Dead-Iron-UE-D\Content", "G:\Dev\Dead-Iron-UE-E\Content"))
 $ErrorActionPreference = "Stop"
 function Fail($why) { Write-Output "DI SCANS FAILED: $why"; exit 1 }
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
