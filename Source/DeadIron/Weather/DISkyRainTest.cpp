@@ -258,18 +258,21 @@ void ADISkyRainTest::Tick(float DeltaSeconds)
 	// The pictures for the person, at set moments.
 	if (!ShotDir.IsEmpty())
 	{
-		if (Name == TEXT("showers") && CaseAge > 60.0 && CaseAge < 60.0 + SampleEveryS)
+		if (Name == TEXT("showers") && ShowerShots < 2 && CaseAge > 30.0 + 40.0 * ShowerShots
+			&& (Wx->WeatherAt(Spot).LowCloud < 0.7 || CaseAge > 100.0))
 		{
-			// Level, toward the heaviest shower between 4 and 25 km.
+			// Level, toward the heaviest shower between 6 and 25 km, from a sunny spell where one can be had
+			// (a shower is seen as a tower from outside it).
+			++ShowerShots;
 			const FShowerCell* Best = nullptr;
 			const double CamE = Spot.X / 100.0, CamN = -Spot.Y / 100.0;
 			for (const FShowerCell& S : Wx->ShowersNow())
 			{
 				const double D = FMath::Sqrt(FMath::Square(S.East - CamE) + FMath::Square(S.North - CamN));
-				if (D > 4000.0 && D < 25000.0 && (!Best || S.Rain > Best->Rain)) Best = &S;
+				if (D > 6000.0 && D < 25000.0 && (!Best || S.Rain > Best->Rain)) Best = &S;
 			}
 			if (Best) LookAt(FVector(Best->East * 100.0, -Best->North * 100.0, Spot.Z + 150000.0 * 0.05));
-			SaveShot(TEXT("showers"));
+			SaveShot(ShowerShots == 1 ? TEXT("showers") : TEXT("showers2"));
 			return;
 		}
 		if (Name == TEXT("front") && CaseAge > 20.0 && CaseAge < 20.0 + SampleEveryS)

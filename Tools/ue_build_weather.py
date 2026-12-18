@@ -480,9 +480,13 @@ float best = 0.0;
         float base = V.S(ShapeTex, ShapeTexSampler, shapes3[ly], 128.0, 16.0, 8.0).r;
         float bil = V.S(ShapeTex, ShapeTexSampler, billows3[ly] + float3(0.37, 0.71, 0.0), 128.0, 16.0, 8.0).r;
         base = lerp(base, bil, saturate(Billow));
+        // (a shower's tower above the sky's own layer: heaped cloud carved by the noise, not a closed
+        // column, so it stands up as cauliflower towers over the deck; Si-Beast 18 Dec saw only a ceiling)
+        float above = ly == 0 ? smoothstep(LowTop, LowTop + 0.04, NormAlt) * lift : 0.0;
+        cvl *= lerp(1.0, 0.6, above);
         float bc = saturate((base * profile - (1.0 - cvl)) / max(cvl, 0.001));
         // (a closed sky: cloud everywhere in the sheet, lumpy, no holes)
-        float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl);
+        float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl) * (1.0 - above);
         bc = max(bc, profile * (0.45 + 0.55 * base) * closedK);
         [branch] if (bc > 0.0)
         {
