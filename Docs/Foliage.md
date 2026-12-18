@@ -225,3 +225,20 @@ ruins, shieling, quarry and yard, on grassy ground; sparse on verges, burnsides 
 seasons yet). Left out of the library: Small Balsam and Japanese Knotweed (invasive, not on a Kintyre hill),
 Beach Rose, Greasewood and Huckleberry Oak (not this country's), European Spindle (a hedge shrub, no kind for it).
 No moss, cotton grass or brash scan is in the library: those keep our own.
+
+## Plants for every ground type, and the small sizes (environment plan E2, 18 Dec 2026)
+
+The plants follow the ground types (Docs/GroundTypes.md): each type picks a community in `make_foliage.plan()`.
+Two types now have mixes of their own:
+- **Ride** (forest rides and firebreaks, from `forest.bin`): rank grass and tussock, rush in the drains, and bracken and bilberry creeping in from the trees.
+- **Boulder**: bitten grass, heather and berries in the lee of the stones, and a little bracken.
+
+There is no flat moss on open ground any more. Our own sphagnum mat drew as smooth, raised khaki sheets in the bog (E0 pictures, 17 Dec). The bog's peat-moss look now comes from the ground's scanned layer, and the bog has more heather and lingonberry. Moss stays under the trees.
+
+Two new layers carry the plan's small size of detail:
+- `litter` (0.95 m apart, out to 26 m): `pebbles_a` (small stones), `pebbles_b` (fist-sized), `dung` (sheep droppings on the grazing), `twigs_a`/`twigs_b`, and `cones` (spruce cones under the plantations).
+- `flower` (1.25 m apart, out to 42 m): `tormentil` (grass and heath), `asphodel` (bog), `devilsbit` (damp grass, rush, burnsides) and `thistle` (pasture, verges, clear-fell).
+
+They are our own models, made by `make_foliage.py` into `Data/Maps/Estate/Foliage/Meshes`. None of them has collision: anything a wheel should feel belongs to the rocks and dead wood (Docs/RocksAndDeadWood.md). Medium sizes are the clump, rush, heather, fern and brash layers already there. The large size (gorse, broom, bramble and juniper under 2 m) waits for models.
+
+`make_foliage.py --spec-only` writes `foliage.json` alone and leaves the cover chunks as they are, with each community's share as last measured. Use it after a change to the mixes when the LiDAR canopy cache isn't to hand. New communities are appended to the list, so existing ids don't move. Until the full run on the PC, rides and boulder fields keep their old communities in the chunks.
