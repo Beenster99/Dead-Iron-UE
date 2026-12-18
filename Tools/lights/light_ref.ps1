@@ -30,6 +30,7 @@ param(
 	[string]$Python = "python",
 	[switch]$ProjectSettings,
 	[switch]$ProfileGpu,
+	[switch]$FullScreen,
 	[int]$Quality = -1,
 	[int]$TimeoutMin = 150
 )
@@ -60,6 +61,8 @@ foreach ($Map in $Maps)
 	Remove-Item -ErrorAction SilentlyContinue $Log
 	Write-Host "== $Map : $($Here.Count) moments"
 	$RunArgs = $Pre + @("/Game/Maps/$Map", "-DILightRef=$Want", "-DILightRefSpp=$Spp", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-WinX=0", "-WinY=0", "-nosplash", "-DINoUpnp", "-unattended")
+	# (-FullScreen: the window takes the screen and the focus, as a player has it; DLSS frame generation only runs then)
+	if ($FullScreen) { $RunArgs = @($RunArgs | Where-Object { $_ -ne "-windowed" }) + "-fullscreen" }
 	if ($NoPath) { $RunArgs += "-DILightRefNoPath" }
 	if ($ProfileGpu) { $RunArgs += "-DILightRefProfile" }
 	if ($Quality -ge 0) { $RunArgs += "-DIQuality=$Quality" }
