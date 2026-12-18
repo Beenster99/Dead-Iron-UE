@@ -352,3 +352,19 @@ with its default; writing them back changed the ids other builders' materials we
 `weather.ts` for three seeds (kinds, random numbers and spells exactly, numbers to 1e-9, the forecast
 card's words), and checks the clock, sun, leaf season and sky per weather. To make the traces again:
 `Tools/weather/make_weather_gold.sh` (Node 22).
+
+## One light budget (lighting plan "L4+ one picture", 18 Dec 2026)
+
+beenster asked for the picture to be solved as a whole, not fault by fault. `Sim/Weather/LightBudget`
+(`DILight::Budget`) works out each moment's light once, from the cloud as drawn (`TorqueSky::Sky`: the low and
+middle layers' drawn cover and kinds, the high veil, thunder) and the sun and moon: the drawn cloud's optical
+depth (per kind: cumulus 15, stratocumulus 18, stratus 20, nimbostratus 60, towering 80 and deeper with thunder,
+altocumulus 5, altostratus 10, cirrus 0.4, cirrostratus 1.2), its diffuse transmission (two-stream, g 0.85), the
+sun's beam where no drawn cloud shades it, the diffuse sky light, the light bounced between the ground (snow 0.8)
+and the base, the base's, ground's and haze's luminance (cd/m2) and the light's colour and temperature.
+`ADISky::GetLightBudget()` publishes it every frame and the sky's log line carries it. The lighting side sets the
+sun and sky lights, the sky light's tint, white balance and exposure from it; the cloud material and the haze are
+held to its base and haze luminance. `lightbudget_test` holds its rules over clear, broken, overcast, rain and
+storm at noon, low sun, sunset, twilight and night, with and without snow: a base is never darker than the
+ground it lights, shade is never black by day, overcast light is neutral (5500-8000 K), the closed deck's haze is
+about as bright as its base, nothing jumps with cover, and the night floor (0.01 lux) holds.

@@ -24,6 +24,7 @@
 #include "Weather/Torque/NightSky.h"
 #include "Weather/Torque/SkyModel.h"
 #include "Weather/Torque/StormSky.h"
+#include "Weather/LightBudget.h"
 #include "DISky.generated.h"
 
 class ADIWeather;
@@ -64,6 +65,10 @@ public:
 	float DayLightAt(double SunElevation) const;
 	double LightElevationAt(double SunElevation) const;
 	const TorqueSky::Sky& Now() const { return Last; }
+	// [L4+ one picture] The moment's light worked out once from the cloud as drawn (Sim/Weather/LightBudget):
+	// the sun's beam, the sky's diffuse, the base's and the haze's luminance and colour, the shade ratio, the
+	// night floor. The lighting side sets its lights, white balance and exposure from it.
+	const DILight::FLightBudget& GetLightBudget() const { return Budget; }
 	const TorqueSky::Looks& GetLooks() const { return Looks; }
 	// The weather map the clouds wear now (BGRA: rain, mid, low, CAPE / 2000), for the sky rain check's pictures.
 	const std::vector<unsigned char>& ShownWeatherMap() const { return MapShown; }
@@ -121,6 +126,7 @@ private:
 	// own glows (stars, the moon's disc, the lightning) by LumScale.
 	static constexpr float TunedLux = 4700.f;
 	float PhysStops = 0.f;            // log2(SunLux / TunedLux)
+	DILight::FLightBudget Budget;
 	float MoonFullLux = 0.25f;        // a full moon high up, on the ground
 	// (lighting plan L1, Docs/Lighting.md "One exposure model") The eye: the EV100 range it meters over, how fast it
 	// adjusts toward bright and dark (stops a second) and the last stops it eases into, local exposure (the same

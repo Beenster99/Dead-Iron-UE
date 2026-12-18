@@ -590,6 +590,14 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	const TorqueSky::Sky S = TorqueSky::Compute(In, Looks);
 	Last = S;
 	bApplied = true;
+	{
+		// [L4+ one picture] One light budget from the cloud as drawn this frame.
+		DILight::FBudgetInputs B;
+		B.Sky = S;
+		B.MoonLux = MoonFullLux * S.MoonLight / FMath::Max(Looks.MoonLightOfSun, 1e-9);
+		B.SnowCover = FMath::Clamp(WeatherState.SnowDepth / 0.03, 0.0, 1.0);   // (white from about 3 cm)
+		Budget = DILight::Budget(B);
+	}
 	const float DayLight = Wx ? Wx->GetDayLight() : (float)S.DayLight;
 	DayLightNow = DayLight;
 
@@ -1809,6 +1817,8 @@ FString ADISky::Describe() const
 		+ FString::Printf(TEXT("; kinds: low %s, middle %s, high %s (veil %.2f, halo %.2f)"),
 			UTF8_TO_TCHAR(TorqueSky::KindName(S.Dominant(0))), UTF8_TO_TCHAR(TorqueSky::KindName(S.Dominant(1))), UTF8_TO_TCHAR(TorqueSky::KindName(S.Dominant(2))),
 			S.HighSheet, S.Halo)
+		+ FString::Printf(TEXT("; light budget: tau %.1f closed %.2f, sun %.0f lux, sky %.0f lux, global %.0f lux, shade %.2f, base %.0f cd/m2, ground %.0f cd/m2, haze %.0f cd/m2, %.0f K"),
+			Budget.Tau, Budget.Closed, Budget.SunLux, Budget.SkyLux, Budget.GlobalLux, Budget.ShadeRatio, Budget.BaseLum, Budget.GroundLum, Budget.HazeLum, Budget.WhiteK)
 		+ FString::Printf(TEXT("; mist %.2f (top %.0f m), fog top %.0f m, rainbow %.2f; showers round about %s (wettest %.1f mm/h), weather map %s, rain shafts %d"),
 			S.Mist, S.MistTopAsl, S.FogTopAsl, S.Rainbow, Ring.Valid() ? TEXT("yes") : TEXT("no"), RainNear, MapOnApplied > 0.0f ? TEXT("on") : TEXT("off"), ShaftsShown())
 		+ FString::Printf(TEXT("; moon %.1f deg up, bearing %.0f, %.0f%% lit%s, light x%.5f; stars %.2f, Milky Way %.2f, glow %.3f"),
