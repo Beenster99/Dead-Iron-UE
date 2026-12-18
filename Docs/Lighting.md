@@ -124,10 +124,10 @@ skipped.
 
 - Epic (3): a little above Unreal's: final gather 1.25 (less noise in shaded grass), traced reflections up to
   roughness 0.5.
-- Cinematic (4), the top tier for an RTX 4090: scene lighting, detail, final gather and reflections at 2, Lumen out
-  to 400 m, updates twice as fast (the walk into the shed and the sun through cloud), traced reflections to roughness
-  0.6, sharper virtual shadow map sun and lamp shadows (16 rays), hardware ray traced short-range shadowing and
-  contact shadows.
+- Cinematic (4), the top tier for an RTX 4090: scene lighting, final gather and reflections at 1.5, updates 1.5 times
+  as fast (the walk into the shed and the sun through cloud), traced reflections to roughness 0.6, a 12-ray virtual
+  shadow map sun, hardware ray traced short-range shadowing and contact shadows. (The first try, everything at 2 out
+  to 400 m with 16-ray sun and lamp shadows, ran at 5.6-17 fps at 4K: GPU 50-160 ms, the render thread as slow.)
 
 Measured 18 Dec (Si-Beast, Epic, DLSS-RR, 4K window): 13-15 ms of GPU a frame (DLSS-RR's upscale alone 2.7 ms),
 so "hold 60" pulled the render down to 50%. Frame generation is now on by default (the person's rule: frame

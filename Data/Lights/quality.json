@@ -17,23 +17,22 @@
     },
     "4": {
       "ppv": {
-        "lumen_scene_lighting_quality": 2.0,
-        "lumen_scene_detail": 2.0,
-        "lumen_scene_view_distance": 40000,
-        "lumen_scene_lighting_update_speed": 2.0,
-        "lumen_final_gather_quality": 2.0,
-        "lumen_final_gather_lighting_update_speed": 2.0,
-        "lumen_max_trace_distance": 40000,
-        "lumen_reflection_quality": 2.0,
+        "lumen_scene_lighting_quality": 1.5,
+        "lumen_scene_detail": 1.0,
+        "lumen_scene_view_distance": 20000,
+        "lumen_scene_lighting_update_speed": 1.5,
+        "lumen_final_gather_quality": 1.5,
+        "lumen_final_gather_lighting_update_speed": 1.5,
+        "lumen_max_trace_distance": 20000,
+        "lumen_reflection_quality": 1.5,
         "lumen_max_roughness_to_trace_reflections": 0.6
       },
       "cvars": {
-        "r.Shadow.Virtual.SMRT.RayCountDirectional": 16,
-        "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 8,
-        "r.Shadow.Virtual.SMRT.RayCountLocal": 16,
+        "r.Shadow.Virtual.SMRT.RayCountDirectional": 12,
         "r.Lumen.ScreenProbeGather.ShortRangeAO.HardwareRayTracing": 1,
         "r.ContactShadows": 1
       }
     }
-  }
+  },
+  "_cinematic_18dec": "First tier 4 (all at 2, 400 m, 16-ray VSM sun and lamps) measured 5.6-17 fps at 4K on the 4090 (GPU 50-160 ms, render thread as slow): cut back to 1.5 with Unreal's distances; measure again."
 }

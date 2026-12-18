@@ -72,14 +72,14 @@ ADILightRef::EFrame FrameOf(const FString& S, ADILightRef::EFrame Default)
 bool UDILightRefSubsystem::Wanted()
 {
 	FString Want;
-	return FParse::Value(FCommandLine::Get(), TEXT("DILightRef="), Want);
+	return FParse::Value(FCommandLine::Get(), TEXT("DILightRef="), Want, false);
 }
 
 void UDILightRefSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	FString Want;
-	if (!FParse::Value(FCommandLine::Get(), TEXT("DILightRef="), Want)) return;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("DILightRef="), Want, false)) return;
 	if (InWorld.GetNetMode() == NM_Client) return;
 	for (TActorIterator<ADILightRef> It(&InWorld); It; ++It) return;
 	ADILightRef* R = InWorld.SpawnActor<ADILightRef>();

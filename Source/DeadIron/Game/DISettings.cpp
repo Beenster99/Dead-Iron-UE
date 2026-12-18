@@ -245,9 +245,9 @@ void FDISettings::Apply(UWorld* InWorld) const
 		return;
 	}
 	++Applied;
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: applying preset %d%s, %s at %.1f%%, hold 60 %d, AA %d, fov %.0f, volumes %.2f/%.2f/%.2f/%.2f"),
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: applying preset %d%s, %s at %.1f%%, frame generation %s, hold 60 %d, AA %d, fov %.0f, volumes %.2f/%.2f/%.2f/%.2f"),
 		Quality, bPerformance ? TEXT(" (Performance)") : TEXT(""), Upscaler == 1 && HasDlss() ? (bRayRecon && HasRayRecon() ? TEXT("DLSS-RR") : TEXT("DLSS")) : TEXT("TSR"), ScreenPercent(UpscaleMode),
-		bHold60 ? 1 : 0, AntiAliasing, Fov, Master, Engine, Sfx, Ambience);
+		bFrameGen ? (HasFrameGen() ? TEXT("on") : TEXT("asked, not available")) : TEXT("off"), bHold60 ? 1 : 0, AntiAliasing, Fov, Master, Engine, Sfx, Ambience);
 	UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (G && IsMenuTest())
 	{
