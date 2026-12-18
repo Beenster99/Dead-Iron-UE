@@ -916,12 +916,12 @@ void ADIBike::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	ChaseYaw = ChaseYaw + FMath::FindDeltaAngleDegrees(ChaseYaw, Yaw) * FMath::Clamp(DeltaTime * 4.f, 0.f, 1.f);
 	const FRotator Look(-12.f + ChaseLook.Pitch, ChaseYaw + ChaseLook.Yaw, 0.f);
 	const FVector Pivot = GetActorLocation() + FVector(0, 0, 60);
-	FVector Want = Pivot - Look.Vector() * ChaseBack + FVector(0, 0, ChaseUp - 60);
+	FVector CamAt = Pivot - Look.Vector() * ChaseBack + FVector(0, 0, ChaseUp - 60);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeCamera), false, this);
 	if (Rider) Q.AddIgnoredActor(Rider);
 	FHitResult Hit;
-	if (GetWorld()->SweepSingleByChannel(Hit, Pivot, Want, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Q)) Want = Hit.Location;
-	OutResult.Location = Want;
+	if (GetWorld()->SweepSingleByChannel(Hit, Pivot, CamAt, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Q)) CamAt = Hit.Location;
+	OutResult.Location = CamAt;
 	OutResult.Rotation = Look;
 }
 
