@@ -113,7 +113,7 @@
       "note": "dead standing spruce (Tools/map/forester.py): the Megaplants dead pine"
     }
   },
-  "plantsAbout": "17 Dec 2026 (the person: 'use many as we can for variety'): each species draws all its pack's variants, up to PLANT_VARIANTS in Tools/map/ue_foliage.py, one per plant by where it stands. Left out of the library: Small Balsam and Japanese Knotweed (invasive, not on a Kintyre hill), Beach Rose, Greasewood, Huckleberry Oak (not this country's), European Spindle (a hedge shrub: no kind for it yet).",
+  "plantsAbout": "17 Dec 2026 (the person: 'use many as we can for variety'): each species draws all its pack's variants, up to PLANT_VARIANTS in Tools/map/ue_foliage.py, one per plant by where it stands. Left out of the library: Small Balsam and Japanese Knotweed (invasive, not on a Kintyre hill), Beach Rose, Greasewood, Huckleberry Oak (not this country's), European Spindle (a hedge shrub: no kind for it yet). Fab's newer downloads are named by id alone (SM_<id>_VarA, <id>_tier_1): \"any\" lists ids, beside \"find\" where both apply (18 Dec). Left out: Boxwood (a garden shrub); Dead Shrubs (vdknafgha) waits for a look as dead heather or brash.",
   "plants": {
     "heather_a": {
       "find": [
@@ -138,22 +138,38 @@
     "bracken": {
       "find": [
         "bracken"
-      ]
+      ],
+      "any": [
+        "seeow"
+      ],
+      "note": "Megascans downloaded 18 Dec: Bracken Fern."
     },
     "fern_a": {
       "find": [
         "bracken"
-      ]
+      ],
+      "any": [
+        "seeow"
+      ],
+      "note": "Megascans downloaded 18 Dec: Bracken Fern."
     },
     "fern_b": {
       "find": [
         "bracken"
-      ]
+      ],
+      "any": [
+        "seeow"
+      ],
+      "note": "Megascans downloaded 18 Dec: Bracken Fern."
     },
     "rush_a": {
       "find": [
         "bulrush"
-      ]
+      ],
+      "any": [
+        "vdtmcbeia"
+      ],
+      "note": "Megascans downloaded 18 Dec: Toad Rush."
     },
     "rush_b": {
       "find": [
@@ -164,13 +180,23 @@
       "find": [
         "wild",
         "grass"
-      ]
+      ],
+      "any": [
+        "vczndjqja",
+        "vdilbaiia"
+      ],
+      "note": "Megascans downloaded 18 Dec: Wild Grass x2."
     },
     "tuft_b": {
       "find": [
         "wild",
         "grass"
-      ]
+      ],
+      "any": [
+        "vczndjqja",
+        "vdilbaiia"
+      ],
+      "note": "Megascans downloaded 18 Dec: Wild Grass x2."
     },
     "tussock_a": {
       "find": [
@@ -191,17 +217,21 @@
       ]
     },
     "moss": {
-      "find": [
-        "moss",
-        "patch"
+      "any": [
+        "ti1vddyda",
+        "tkwwacofa"
       ],
-      "note": "no moss scan in the library (17 Dec): the game's own sphagnum stays"
+      "note": "Megascans downloaded 18 Dec: Mossy Mound / Mossy Mounds (3D), fitted to our moss; it grows on the forest floor only (make_foliage)."
     },
     "bilberry": {
       "find": [
         "bilberry"
       ],
-      "size": "own"
+      "size": "own",
+      "any": [
+        "vldufeiha"
+      ],
+      "note": "Megascans downloaded 18 Dec: Bilberry (a real bilberry scan)."
     },
     "lingonberry": {
       "find": [
@@ -231,7 +261,17 @@
         "rocks",
         "pack"
       ],
-      "note": "the Small Limestone Rocks pack (Megascans, 18 Dec), drawn as a rock, fitted to our pebbles' height"
+      "note": "the Small Limestone Rocks pack (Megascans, 18 Dec), drawn as a rock, fitted to our pebbles' height Megascans downloaded 18 Dec: Tundra Small Stone x7, Nordic Forest Rock Small.",
+      "any": [
+        "vizsajh",
+        "vizvegt",
+        "vizvej3",
+        "vjcqbam",
+        "vjcqcao",
+        "vjcqcdc",
+        "vjcqcgv",
+        "xjijbgx"
+      ]
     },
     "pebbles_b": {
       "find": [
@@ -240,7 +280,76 @@
         "rocks",
         "pack"
       ],
-      "note": "the Small Limestone Rocks pack (Megascans, 18 Dec), drawn as a rock, fitted to our pebbles' height"
+      "note": "the Small Limestone Rocks pack (Megascans, 18 Dec), drawn as a rock, fitted to our pebbles' height Megascans downloaded 18 Dec: Tundra Small Stone x7, Nordic Forest Rock Small.",
+      "any": [
+        "vizsajh",
+        "vizvegt",
+        "vizvej3",
+        "vjcqbam",
+        "vjcqcao",
+        "vjcqcdc",
+        "vjcqcgv",
+        "xjijbgx"
+      ]
+    },
+    "cottongrass_a": {
+      "any": [
+        "wlykecdia"
+      ],
+      "note": "Megascans downloaded 18 Dec: Cotton Grass (9 variants), its own size.",
+      "size": "own"
+    },
+    "cottongrass_b": {
+      "any": [
+        "wlykecdia"
+      ],
+      "note": "Megascans downloaded 18 Dec: Cotton Grass (9 variants), its own size.",
+      "size": "own"
+    },
+    "brash_a": {
+      "any": [
+        "phyrr",
+        "qegwi",
+        "venifbtoa"
+      ],
+      "note": "Megascans downloaded 18 Dec: Broken Branches, Broken Branch, Birch Branch."
+    },
+    "brash_b": {
+      "any": [
+        "phyrr",
+        "qegwi",
+        "venifbtoa"
+      ],
+      "note": "Megascans downloaded 18 Dec: Broken Branches, Broken Branch, Birch Branch."
+    },
+    "twigs_a": {
+      "any": [
+        "phyrr",
+        "venifbtoa"
+      ],
+      "note": "Megascans downloaded 18 Dec: Broken Branch, Birch Branch, fitted down to twigs."
+    },
+    "twigs_b": {
+      "any": [
+        "phyrr",
+        "venifbtoa"
+      ],
+      "note": "Megascans downloaded 18 Dec: Broken Branch, Birch Branch, fitted down to twigs."
+    },
+    "clover": {
+      "any": [
+        "rbdjz",
+        "rbpof"
+      ],
+      "note": "Megascans downloaded 18 Dec: Clovers, Clover Varieties.",
+      "size": "own"
+    },
+    "ribbongrass": {
+      "any": [
+        "tbdpec3r"
+      ],
+      "note": "Megascans downloaded 18 Dec: Ribbon Grass.",
+      "size": "own"
     }
   },
   "alsoRoots": [

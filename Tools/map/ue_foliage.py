@@ -1311,10 +1311,11 @@ def scanned_one(pick, nm, meshes, frame, section):
         except Exception as e:  # noqa: BLE001
             warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
             return None
-    elif section == "plants" and "/Megascans/3D/" in pick:
-        # A scanned stone among the plants (the litter's pebbles): our rock copy, its own material (the plant
-        # master is for leaves).
-        scan = unreal.load_asset(rock_copy(pick))
+    elif section == "plants" and "/Fab/Megascans/" in pick:
+        # A Megascans scan with a material of its own: a stone or branch among the plants (the litter), or one of
+        # Fab's newer plants (18 Dec: Bilberry, Cotton Grass, Clovers...; their instances are Fab's foliage master,
+        # whose parameters the leaf master doesn't share). Our copy, its own material made usable by instances.
+        scan = unreal.load_asset(rock_copy(pick, into=PLANT_COPIES + "/Megascans"))
     elif section == "plants":
         try:
             scan = plant_copy(pick)
@@ -1354,8 +1355,9 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
         if kind not in found:
             sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
             sk += [w.lower() for w in e.get("skip", [])]   # (an entry's own: a sawn stump is not a burnt one)
-            # "find": every word in the asset's name; "any": each word on its own (a list of Megascans ids).
-            finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
+            # "find": every word in the asset's name; "any": each word on its own (a list of Megascans ids). Both
+            # may be given: Fab's newer downloads are named by their id alone (SM_<id>_VarA, <id>_tier_1), 18 Dec.
+            finds = ([[w.lower() for w in e["find"]]] if e.get("find") else []) + [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
                 hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []),
