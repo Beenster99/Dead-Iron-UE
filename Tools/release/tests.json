@@ -20,6 +20,7 @@
     {"name": "sound", "script": "Tools/sound_test.ps1", "verdict": "SOUND TEST", "package": "sound", "core": true, "areas": ["sound"]},
     {"name": "coop", "script": "Tools/coop_test.ps1", "verdict": "COOP TEST", "package": "coop", "core": true, "areas": []},
     {"name": "load", "script": "Tools/load_test.ps1", "verdict": "LOAD TEST", "package": "load", "core": true, "areas": ["ui", "map"]},
+    {"name": "play", "script": "Tools/play_test.ps1", "verdict": "PLAY TEST", "package": "play", "core": true, "timeout": 16, "areas": []},
     {"name": "pso", "script": "Tools/release/pso_cache.ps1", "verdict": "", "package": "pso", "areas": ["materials"]},
     {"name": "hoist", "script": "Tools/hoist_test.ps1", "verdict": "HOIST TEST", "package": "hoist", "areas": ["Source/DeadIron/Hoist/", "Data/Hoist/", "shed", "vehicle"]},
     {"name": "pit", "script": "Tools/shed/pit_test.ps1", "verdict": "PIT TEST", "package": "pit", "areas": ["shed"]},

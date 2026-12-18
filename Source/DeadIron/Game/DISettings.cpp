@@ -130,6 +130,11 @@ void FDISettings::Load()
 	Clamp(Upscaler, 0, 1);
 	// (a test run can try another preset without touching the saved settings: -DIQuality=0..4, with -DISettings)
 	FParse::Value(FCommandLine::Get(), TEXT("DIQuality="), Quality);
+	// (and another screen: -DIResX=3840 -DIResY=2160 -DIWindowMode=0..2, the play check's 4K: Game/DIPlayTest.h)
+	FParse::Value(FCommandLine::Get(), TEXT("DIResX="), Resolution.X);
+	FParse::Value(FCommandLine::Get(), TEXT("DIResY="), Resolution.Y);
+	FParse::Value(FCommandLine::Get(), TEXT("DIWindowMode="), WindowMode);
+	Clamp(WindowMode, 0, 2);
 	Clamp(UpscaleMode, 0, 4);
 	Clamp(FrameCap, 0, 1000);
 	Clamp(Brightness, 0.5f, 1.5f);
@@ -181,6 +186,12 @@ void FDISettings::Load()
 void FDISettings::Save()
 {
 	if (!GConfig || IsMenuTest()) return;
+	// A test run's own preset or screen (-DIQuality=, -DIResX= ...) is never saved over the player's.
+	{
+		const TCHAR* Cmd = FCommandLine::Get();
+		for (const TCHAR* Key : {TEXT("DIQuality="), TEXT("DIResX="), TEXT("DIResY="), TEXT("DIWindowMode=")})
+			if (FCString::Strifind(Cmd, Key)) return;
+	}
 	const FString& Ini = GGameUserSettingsIni;
 	bSaved = true;
 	GConfig->SetBool(Section, TEXT("Saved"), true, Ini);
