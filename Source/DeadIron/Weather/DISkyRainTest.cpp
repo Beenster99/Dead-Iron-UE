@@ -141,20 +141,31 @@ void ADISkyRainTest::DumpMaps(const FString& Name) const
 	const std::vector<unsigned char>& M = Sky->ShownWeatherMap();
 	const int32 Px = FMath::RoundToInt(FMath::Sqrt((double)M.size() / 4.0));
 	if (Px < 2) return;
-	double Lowest = 1.0;
-	TArray<FColor> Colors;
+	double Lowest = 1.0, CapeMost = 0.0, CapeMean = 0.0;
+	int32 Towers = 0;
+	TArray<FColor> Colors, Capes;
 	Colors.SetNum(Px * Px);
+	Capes.SetNum(Px * Px);
 	for (int32 I = 0; I < Px * Px; ++I)
 	{
 		const unsigned char* T = &M[(size_t)I * 4];
 		Colors[I] = FColor(T[2], T[1], T[0], 255);
+		Capes[I] = FColor(T[3], T[3], T[3], 255);
 		Lowest = FMath::Min(Lowest, T[2] / 255.0);
+		CapeMost = FMath::Max(CapeMost, T[3] / 255.0);
+		CapeMean += T[3] / 255.0 / (Px * Px);
+		// (where M_DICloud lifts the cloud into a tower: unstable and closed)
+		Towers += (T[3] / 255.0 * 8.0 > 0.5 && T[2] / 255.0 > 0.85);
 	}
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky rain check %s: cloud map %d px, low cloud lowest %.2f"), *Name, Px, Lowest);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky rain check %s: cloud map %d px, low cloud lowest %.2f, CAPE share most %.2f mean %.3f, tower texels %d; layer %.0f-%.0f m, low top %.2f, towers from %.2f + %.2f x CAPE share, most %.2f"),
+		*Name, Px, Lowest, CapeMost, CapeMean, Towers, Sky->DrawnBaseAsl, Sky->DrawnTopAsl, Sky->DrawnLowTop, Sky->DrawnCellBase, Sky->DrawnCellPerA, Sky->DrawnCellMax);
 	if (ShotDir.IsEmpty()) return;
 	TArray64<uint8> Png;
 	FImageUtils::PNGCompressImageArray(Px, Px, Colors, Png);
 	FFileHelper::SaveArrayToFile(Png, *FPaths::Combine(ShotDir, Name + TEXT("_map.png")));
+	TArray64<uint8> CapePng;
+	FImageUtils::PNGCompressImageArray(Px, Px, Capes, CapePng);
+	FFileHelper::SaveArrayToFile(CapePng, *FPaths::Combine(ShotDir, Name + TEXT("_cape.png")));
 }
 
 void ADISkyRainTest::EndCase()
@@ -258,18 +269,21 @@ void ADISkyRainTest::Tick(float DeltaSeconds)
 	// The pictures for the person, at set moments.
 	if (!ShotDir.IsEmpty())
 	{
-		if (Name == TEXT("showers") && CaseAge > 60.0 && CaseAge < 60.0 + SampleEveryS)
+		if (Name == TEXT("showers") && ShowerShots < 2 && CaseAge > 30.0 + 40.0 * ShowerShots
+			&& (Wx->WeatherAt(Spot).LowCloud < 0.7 || CaseAge > 100.0))
 		{
-			// Level, toward the heaviest shower between 4 and 25 km.
+			// Level, toward the heaviest shower between 6 and 25 km, from a sunny spell where one can be had
+			// (a shower is seen as a tower from outside it).
+			++ShowerShots;
 			const FShowerCell* Best = nullptr;
 			const double CamE = Spot.X / 100.0, CamN = -Spot.Y / 100.0;
 			for (const FShowerCell& S : Wx->ShowersNow())
 			{
 				const double D = FMath::Sqrt(FMath::Square(S.East - CamE) + FMath::Square(S.North - CamN));
-				if (D > 4000.0 && D < 25000.0 && (!Best || S.Rain > Best->Rain)) Best = &S;
+				if (D > 6000.0 && D < 25000.0 && (!Best || S.Rain > Best->Rain)) Best = &S;
 			}
 			if (Best) LookAt(FVector(Best->East * 100.0, -Best->North * 100.0, Spot.Z + 150000.0 * 0.05));
-			SaveShot(TEXT("showers"));
+			SaveShot(ShowerShots == 1 ? TEXT("showers") : TEXT("showers2"));
 			return;
 		}
 		if (Name == TEXT("front") && CaseAge > 20.0 && CaseAge < 20.0 + SampleEveryS)
@@ -289,7 +303,9 @@ void ADISkyRainTest::Tick(float DeltaSeconds)
 		}
 	}
 	LookUp();
-	bRainingAtShot = Wx->RainAt(Spot) > 0.0;
+	// (raining as drawn: the sky and the drops wear the weather as last applied to the camera, a moment
+	// behind the field; a front's first drops are judged with the cloud they fall from)
+	bRainingAtShot = Wx->GetSkyWeather().Rain > 0.0;
 	FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("skyrain_capture.png"), false, false);
 	bWaiting = true;
 	WaitAge = 0.0;

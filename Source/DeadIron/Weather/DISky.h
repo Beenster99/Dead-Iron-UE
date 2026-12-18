@@ -64,6 +64,9 @@ public:
 	const TorqueSky::Looks& GetLooks() const { return Looks; }
 	// The weather map the clouds wear now (BGRA: rain, mid, low, CAPE / 2000), for the sky rain check's pictures.
 	const std::vector<unsigned char>& ShownWeatherMap() const { return MapShown; }
+	// The drawn layer as last applied (the sky rain check logs it): base and top above sea level, the low
+	// layer's top share, the towers' base, per-CAPE and most shares.
+	double DrawnBaseAsl = 0.0, DrawnTopAsl = 0.0, DrawnLowTop = 0.0, DrawnCellBase = 0.0, DrawnCellPerA = 0.0, DrawnCellMax = 0.0;
 	// For the log.
 	FString Describe() const;
 	// The day's light (0 night .. 1 day) and how open to the sky the camera is (0 under a roof .. 1), as last
