@@ -8,6 +8,8 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "CoreGlobals.h"
+#include "RHI.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Fix/DIFixComponent.h"
 #include "GameFramework/HUD.h"
@@ -92,6 +94,7 @@ void UDILightRefSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if ((Want == TEXT("all") && M.Map == Map) || Ids.Contains(M.Id)) R->Moments.Add(M);
 	R->bPathTrace = !FParse::Param(FCommandLine::Get(), TEXT("DILightRefNoPath"));
 	FParse::Value(FCommandLine::Get(), TEXT("DILightRefSpp="), R->Spp);
+	R->bProfileGpu = FParse::Param(FCommandLine::Get(), TEXT("DILightRefProfile"));
 	R->Spp = FMath::Clamp(R->Spp, 16, 16384);
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: light references, %d moments on %s (path traced: %s, %d spp)"),
 		R->Moments.Num(), *Map, R->bPathTrace ? TEXT("yes") : TEXT("no"), R->Spp);
@@ -340,6 +343,8 @@ void ADILightRef::PathParity(bool bOn)
 	if (bOn)
 	{
 		if (Fog) { FogWas = Fog->GetInt(); Fog->Set(1, ECVF_SetByCode); }
+		// (dynamic resolution held still, or it keeps the screen percentage as its own)
+		if (GEngine) GEngine->PauseDynamicResolution();
 		CVarWas.Reset();
 		for (const auto& N : ForPath)
 		{
@@ -406,6 +411,7 @@ void ADILightRef::PathParity(bool bOn)
 		return;
 	}
 	if (Fog && FogWas >= 0) Fog->Set(FogWas, ECVF_SetByCode);
+	if (GEngine) GEngine->ResumeDynamicResolution();
 	for (const TPair<FString, FString>& N : CVarWas)
 	{
 		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*N.Key)) V->Set(*N.Value, ECVF_SetByCode);
@@ -557,12 +563,17 @@ void ADILightRef::Tick(float DeltaSeconds)
 			return;
 		}
 		Frames.Reset();
+		GpuMs = GameMs = RenderMs = 0.0;
 		Phase = EPhase::Fps;
 		PhaseAt = Age;
 		return;
 
 	case EPhase::Fps:
 		Frames.Add((float)Dt);
+		// (what each frame costs where: the frame rate alone can be held back by v-sync's steps or another program)
+		GpuMs += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
+		GameMs += FPlatformTime::ToMilliseconds(GGameThreadTime);
+		RenderMs += FPlatformTime::ToMilliseconds(GRenderThreadTime);
 		if (Age - PhaseAt < FpsSeconds) return;
 		{
 			TArray<float> S = Frames;
@@ -576,6 +587,12 @@ void ADILightRef::Tick(float DeltaSeconds)
 			const double Low = Worst / FMath::Max(WSum, 1e-6);
 			Current->SetNumberField(TEXT("fps"), Avg);
 			Current->SetNumberField(TEXT("fps_low1"), Low);
+			const double N = FMath::Max(1, S.Num());
+			Current->SetNumberField(TEXT("gpu_ms"), GpuMs / N);
+			Current->SetNumberField(TEXT("game_ms"), GameMs / N);
+			Current->SetNumberField(TEXT("render_ms"), RenderMs / N);
+			UE_LOG(LogDeadIron, Display, TEXT("lightref:%s: %.1f fps (1%% low %.1f): GPU %.1f ms, game thread %.1f ms, render thread %.1f ms a frame"), *M->Id, Avg, Low, GpuMs / N, GameMs / N, RenderMs / N);
+			if (bProfileGpu && GEngine) GEngine->Exec(World, TEXT("ProfileGPU"));
 			if (const UGameViewportClient* V = World->GetGameViewport())
 			{
 				FVector2D Size;

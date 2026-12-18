@@ -15,6 +15,7 @@ The numbers, per moment (all on the picture as shown, sRGB decoded to linear lig
                             up in): the spread of luminance minus its 3x3 neighbourhood, in stops; the path
                             tracer's figure is the floor a perfectly clean picture of that scene reaches
   fps, fps_low1             from the game
+  gpu_ms, game_ms, render_ms each frame's cost (GPU, game thread, render thread)
 Walks: step (largest brightness change between pictures, stops), overshoot (beyond where it settles, stops) and
 settle (seconds from arriving until within 1/6 stop of where it ends).
 
@@ -169,7 +170,7 @@ def main():
         before = {m["id"]: m for m in json.load(open(os.path.join(a.against, "report", "report.json")))["moments"]}
     rows = []
     for m in moments:
-        r = {k: m.get(k) for k in ("id", "title", "proves", "clock", "day", "weather", "fps", "fps_low1", "resolution", "failed", "path_seconds", "path_complete")}
+        r = {k: m.get(k) for k in ("id", "title", "proves", "clock", "day", "weather", "fps", "fps_low1", "gpu_ms", "game_ms", "render_ms", "resolution", "failed", "path_seconds", "path_complete")}
         g = os.path.join(a.dir, m.get("game") or "")
         if m.get("walk"):
             series = []
@@ -222,11 +223,11 @@ def main():
            "body{background:#151517;color:#ddd;font:14px system-ui;margin:20px}img{max-width:100%}h2{margin-top:36px}",
            "td,th{padding:3px 8px;border-bottom:1px solid #333;text-align:right}td:first-child,th:first-child{text-align:left}</style></head><body>",
            "<h1>Light references</h1><p>Each sheet: the game | path traced (the truth) | blue where the game is darker, red where brighter (2 stops = full colour).</p>",
-           "<table><tr><th>moment</th><th>fps</th><th>1% low</th><th>stops off</th><th>darks off</th><th>grit</th><th>grit (truth)</th><th>crushed</th><th>clipped</th></tr>"]
+           "<table><tr><th>moment</th><th>fps</th><th>1% low</th><th>GPU ms</th><th>game ms</th><th>stops off</th><th>darks off</th><th>grit</th><th>grit (truth)</th><th>crushed</th><th>clipped</th></tr>"]
     for r in rows:
         gs, ps = r.get("game_stats") or {}, r.get("path_stats") or {}
-        out.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
-            html.escape(r.get("title") or r["id"]), f(r.get("fps"), "%.0f"), f(r.get("fps_low1"), "%.0f"), f(r.get("stops_off"), "%+.2f"), f(r.get("dark_err"), "%+.2f"),
+        out.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+            html.escape(r.get("title") or r["id"]), f(r.get("fps"), "%.0f"), f(r.get("fps_low1"), "%.0f"), f(r.get("gpu_ms"), "%.1f"), f(r.get("game_ms"), "%.1f"), f(r.get("stops_off"), "%+.2f"), f(r.get("dark_err"), "%+.2f"),
             f(gs.get("grit"), "%.3f"), f(ps.get("grit"), "%.3f"), f((gs.get("crushed") or 0) * 100, "%.1f%%"), f((gs.get("clipped") or 0) * 100, "%.1f%%")))
     out.append("</table>")
     for r in rows:

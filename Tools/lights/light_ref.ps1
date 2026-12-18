@@ -29,6 +29,7 @@ param(
 	[string]$Against = "",
 	[string]$Python = "python",
 	[switch]$ProjectSettings,
+	[switch]$ProfileGpu,
 	[int]$TimeoutMin = 150
 )
 
@@ -59,6 +60,7 @@ foreach ($Map in $Maps)
 	Write-Host "== $Map : $($Here.Count) moments"
 	$RunArgs = $Pre + @("/Game/Maps/$Map", "-DILightRef=$Want", "-DILightRefSpp=$Spp", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-WinX=0", "-WinY=0", "-nosplash", "-DINoUpnp", "-unattended")
 	if ($NoPath) { $RunArgs += "-DILightRefNoPath" }
+	if ($ProfileGpu) { $RunArgs += "-DILightRefProfile" }
 	if (-not $ProjectSettings) { $RunArgs += "-DISettings" }
 	if ($OffScreen) { $RunArgs += "-RenderOffScreen" } else { $RunArgs += "-log" }
 	$P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
