@@ -292,7 +292,9 @@ void ADISkyRainTest::Tick(float DeltaSeconds)
 		}
 	}
 	LookUp();
-	bRainingAtShot = Wx->RainAt(Spot) > 0.0;
+	// (raining as drawn: the sky and the drops wear the weather as last applied to the camera, a moment
+	// behind the field; a front's first drops are judged with the cloud they fall from)
+	bRainingAtShot = Wx->GetSkyWeather().Rain > 0.0;
 	FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("skyrain_capture.png"), false, false);
 	bWaiting = true;
 	WaitAge = 0.0;

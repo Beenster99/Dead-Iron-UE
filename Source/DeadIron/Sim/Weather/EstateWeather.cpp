@@ -454,7 +454,7 @@ FRegime SpellRegime(const FWeatherState& W, double H)
 			const double Mean = D.Period > 0.0 ? Clamp(D.Burst / D.Period, 0.0, 1.0) : 1.0;
 			R.S.Rain = 3.0 * Mean;
 			R.S.Code = 81;
-			R.S.Visibility = 25000.0;
+			R.S.Visibility = 45000.0;   // (showery polar air is clear between the showers: they are seen from far off)
 			R.Showery = 1.0;
 			break;
 		}

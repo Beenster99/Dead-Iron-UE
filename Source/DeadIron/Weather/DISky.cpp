@@ -1273,7 +1273,7 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 				R.East = E;
 				R.North = N;
 				R.Strength = FMath::Lerp(0.35, 1.0, FMath::SmoothStep(0.0, 1.0, (C.Rain - Looks.ShaftRainMm) / FMath::Max(Looks.ShaftFullMm - Looks.ShaftRainMm, 0.1)));
-				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare;
+				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare * Wx->GetField().Looks().CellRainShare;   // (the rain's own width, under the middle of the cloud)
 				R.White = FMath::Max(TorqueStorm::Snowy(WeatherNow), C.bStorm ? 0.15 : 0.0);   // (snow's white curtains; hail in the storms')
 				Found.push_back(R);
 			}
