@@ -58,9 +58,11 @@ struct FFieldLooks
 	int CellsPerSlot = 32;            // places a cell can be born in a slot (over the whole domain)
 	double CellDomainM = 140000.0;    // the square they are born in (round the map's middle)
 	double CellLifeLoS = 110.0, CellLifeHiS = 300.0;      // a shower's life, sky seconds
-	double CellRadiusLoM = 2500.0, CellRadiusHiM = 6500.0;  // its cloud's radius
+	double CellRadiusLoM = 3800.0, CellRadiusHiM = 10000.0;  // its cloud's radius (the rain under it: x CellCoreShare x CellRainShare)
 	double CellCoreShare = 0.55;      // of its radius that rains
 	double CellRainLo = 3.0, CellRainHi = 14.0;   // mm/h at its heaviest, by CAPE (0 .. 1500 J/kg)
+	double CellRainShare = 0.65;      // rain falls inside this share of the closed core's radius
+	double CellCapeLeast = 300.0;     // a shower's cloud is a heaped tower however stable the day
 	double StormCape = 1000.0;        // a cell this unstable is a thunderstorm
 	double ShowerAreaMost = 0.35;     // the most of the land under rain at once in showers
 	// Fronts: cloud ahead of rain (hours ahead it shows, and how much).

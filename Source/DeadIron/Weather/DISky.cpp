@@ -724,7 +724,9 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	// heaps the low cloud up to it where the weather map's cloud is closed and unstable (mp.a, the CAPE).
 	double TopAsl = S.TopAsl;
 	double CellBaseN = 0.0, CellPerA = 0.0, CellMaxN = 0.0;
-	if (Wx && Wx->FieldNear().Valid() && In.bClouds)
+	// (-DINoCloudTowers: the layer as the sky model has it, for timing what the towers cost)
+	static const bool bNoTowers = FParse::Param(FCommandLine::Get(), TEXT("DINoCloudTowers"));
+	if (Wx && Wx->FieldNear().Valid() && In.bClouds && !bNoTowers)
 	{
 		const TorqueSky::KindLook& Tw = Looks.Kinds[TorqueSky::Towering];
 		auto TowerTop = [&](double Cape) {
@@ -737,7 +739,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		for (const FShowerCell& C : Wx->ShowersNow())
 		{
 			const double DE = C.East - CamAt.X / 100.0, DN = C.North + CamAt.Y / 100.0;
-			if (DE * DE + DN * DN > FMath::Square(60000.0 + C.RadiusM) || C.Strength < 0.2) continue;
+			if (DE * DE + DN * DN > FMath::Square(30000.0 + C.RadiusM) || C.Strength < 0.2) continue;
 			Tallest = FMath::Max(Tallest, TowerTop(C.Cape));
 		}
 		if (Tallest > TopAsl) TopAsl = Tallest;

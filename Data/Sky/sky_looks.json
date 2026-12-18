@@ -343,7 +343,7 @@
   "rainbow_rain_mm": 0.2,
   "base_fog_band_m": 300.0,
   "base_fog_boost": 3.0,
-  "map_px": 64,
+  "map_px": 128,
   "map_size_m": 90000.0,
   "map_repaint_s": 4.0,
   "map_move_m": 4000.0,

@@ -588,10 +588,10 @@ void ADIWeather::ApplySun()
 namespace
 {
 // The weather map's size and the grids painted for it (the sky's looks say the map's size).
-constexpr int32 NearN = 65;        // points a side: the weather map's 64 texels and one
+constexpr int32 NearN = 129;       // points a side: the weather map's 128 texels and one (700 m: a shower core is several)
 constexpr int32 WideN = 17;
 constexpr double WideStepM = 12000.0;
-constexpr int32 PaintRowsPerTick = 4;
+constexpr int32 PaintRowsPerTick = 8;
 constexpr double CellsEveryH = 0.004;   // the showers worked out again every 0.3 s of a normal day
 }
 

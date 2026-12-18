@@ -62,6 +62,8 @@ public:
 	double LightElevationAt(double SunElevation) const;
 	const TorqueSky::Sky& Now() const { return Last; }
 	const TorqueSky::Looks& GetLooks() const { return Looks; }
+	// The weather map the clouds wear now (BGRA: rain, mid, low, CAPE / 2000), for the sky rain check's pictures.
+	const std::vector<unsigned char>& ShownWeatherMap() const { return MapShown; }
 	// For the log.
 	FString Describe() const;
 	// The day's light (0 night .. 1 day) and how open to the sky the camera is (0 under a roof .. 1), as last

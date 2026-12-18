@@ -2,6 +2,7 @@
 
 #include "DeadIron.h"
 #include "Weather/DIWeather.h"
+#include "Weather/DISky.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -114,9 +115,52 @@ void ADISkyRainTest::StartCase(int32 Ix)
 	LookUp();
 }
 
+void ADISkyRainTest::DumpMaps(const FString& Name) const
+{
+	// What the clouds are drawn from: the weather field round the camera (its lowest low cloud, where it
+	// rains) and the map the cloud material wears (saved as a picture: red the low cloud, green the
+	// middle, blue the rain, so a hole in the sky can be found in the weather or in the drawing).
+	const ADIWeather* Wx = ADIWeather::Get(GetWorld());
+	if (Wx && Wx->FieldNear().Valid())
+	{
+		const TorqueWeather::Grid& G = Wx->FieldNear();
+		double Lowest = 1.0, LowestRaining = 1.0, Mean = 0.0;
+		int32 Raining = 0;
+		for (const TorqueWeather::State& P : G.Points)
+		{
+			Lowest = FMath::Min(Lowest, P.LowCloud);
+			Mean += P.LowCloud / G.Points.size();
+			if (P.Rain > 0.0) { ++Raining; LowestRaining = FMath::Min(LowestRaining, P.LowCloud); }
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky rain check %s: field %dx%d at %.0f m, low cloud lowest %.2f mean %.2f, raining at %d points (lowest low cloud there %.2f), %d showers"),
+			*Name, G.N, G.N, G.StepM, Lowest, Mean, Raining, LowestRaining, (int32)Wx->ShowersNow().size());
+	}
+	ADISky* Sky = nullptr;
+	for (TActorIterator<ADISky> It(GetWorld()); It; ++It) { Sky = *It; break; }
+	if (!Sky) return;
+	const std::vector<unsigned char>& M = Sky->ShownWeatherMap();
+	const int32 Px = FMath::RoundToInt(FMath::Sqrt((double)M.size() / 4.0));
+	if (Px < 2) return;
+	double Lowest = 1.0;
+	TArray<FColor> Colors;
+	Colors.SetNum(Px * Px);
+	for (int32 I = 0; I < Px * Px; ++I)
+	{
+		const unsigned char* T = &M[(size_t)I * 4];
+		Colors[I] = FColor(T[2], T[1], T[0], 255);
+		Lowest = FMath::Min(Lowest, T[2] / 255.0);
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky rain check %s: cloud map %d px, low cloud lowest %.2f"), *Name, Px, Lowest);
+	if (ShotDir.IsEmpty()) return;
+	TArray64<uint8> Png;
+	FImageUtils::PNGCompressImageArray(Px, Px, Colors, Png);
+	FFileHelper::SaveArrayToFile(Png, *FPaths::Combine(ShotDir, Name + TEXT("_map.png")));
+}
+
 void ADISkyRainTest::EndCase()
 {
 	FCase& C = Cases[CaseIx];
+	DumpMaps(C.Name);
 	const FString Got = FString::Printf(TEXT("%d frames, raining in %d (worst %.0f%% blue overhead, %d over %.0f%%), %d dry (%d sunny, bluest %.0f%%)"),
 		C.Frames, C.Raining, C.WorstBlue * 100.0, C.BlueRaining, BlueRaining * 100.0, C.Dry, C.Sunny, C.MostDryBlue * 100.0);
 	FString Why;

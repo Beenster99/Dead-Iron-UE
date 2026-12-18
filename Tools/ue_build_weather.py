@@ -448,7 +448,7 @@ float inMap = saturate(MapOn) * saturate(min(edge.x, edge.y) / 0.08);
 float covers[2] = { saturate(Cover + inMap * (mp.r - MapHereLow)), saturate(MidCover + inMap * (mp.g - MapHereMid)) };
 // [L4] a shower is a tower wherever it is: where the map's low cloud is closed and unstable (mp.a = CAPE /
 // 2000) the low layer heaps up to the shower's own top (CellBase + CAPE share x CellPerA, ADISky)
-float lift = inMap * saturate(mp.a * 4.0) * smoothstep(0.8, 0.95, mp.r);
+float lift = inMap * saturate(mp.a * 8.0) * smoothstep(0.8, 0.95, mp.r);
 float towerTop = min(CellBase + mp.a * CellPerA, CellMax);
 float tops[2] = { max(LowTop, lerp(LowTop, towerTop, lift)), MidTop };
 float kinds[2] = { lerp(Shape, 0.0, lift), MidShape };

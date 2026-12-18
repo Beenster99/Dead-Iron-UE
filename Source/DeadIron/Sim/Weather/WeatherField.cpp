@@ -94,7 +94,7 @@ std::vector<FShowerCell> FWeatherField::Cells(const FRegimeAt& Regime, double H)
 	const int64_t First = (int64_t)std::floor((Now - L.CellLifeHiS) / Slot);
 	const int64_t Last = (int64_t)std::floor(Now / Slot);
 	const double Half = L.CellDomainM * 0.5;
-	const double RMean = 0.5 * (L.CellRadiusLoM + L.CellRadiusHiM) * L.CellCoreShare;
+	const double RMean = 0.5 * (L.CellRadiusLoM + L.CellRadiusHiM) * L.CellCoreShare * L.CellRainShare;
 	const double CoreArea = Pi * RMean * RMean;
 	const double LifeMean = 0.5 * (L.CellLifeLoS + L.CellLifeHiS);
 	const double DomainArea = L.CellDomainM * L.CellDomainM;
@@ -180,12 +180,15 @@ TorqueWeather::State FWeatherField::At(const FRegimeAt& Regime, double East, dou
 		// The cloud: closed out to its core's edge, thinning to its rim.
 		const double Cover = 1.0 - Smooth(L.CellCoreShare, 1.0, D);
 		Low = std::max(Low, Cover * Lerp(0.85, 1.0, C.Strength));
+		// The heaped cloud's own air across its whole cloud (the drawn tower is as wide as its cloud).
+		Cape = std::max(Cape, std::max(C.Cape, L.CellCapeLeast) * Cover);
 		if (D < L.CellCoreShare)
 		{
 			Low = std::max(Low, L.ClosedCover);
-			const double Core = 1.0 - Smooth(L.CellCoreShare * 0.5, L.CellCoreShare, D);
+			// The rain falls from the middle of the closed core, so the cloud overhead stays closed a good
+			// way round where it rains (a shower's edge seen from under it is cloud, not blue sky).
+			const double Core = 1.0 - Smooth(L.CellCoreShare * L.CellRainShare * 0.5, L.CellCoreShare * L.CellRainShare, D);
 			CellRain += C.Rain * Core;
-			Cape = std::max(Cape, C.Cape * Core);
 			bStorm |= C.bStorm && Core > 0.3;
 		}
 	}

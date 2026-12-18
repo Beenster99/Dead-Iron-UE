@@ -134,6 +134,31 @@ int main()
 		CHECK(Lowest >= 0.95 - 1e-9, Buf);
 	}
 
+	{
+		// Looking up from under a shower's rain you see its cloud: closed for a kilometre round (Si-Beast
+		// 18 Dec: rain at a shower's very edge with a quarter of the view overhead blue).
+		const FRegimeAt R = Held(EWeatherKind::Showers);
+		int Wet = 0, Open = 0;
+		for (double H = 1.0; H < 24.0; H += 0.25)
+		{
+			const std::vector<FShowerCell> Cells = F.Cells(R, H);
+			for (double E = -30000.0; E <= 30000.0; E += 1500.0)
+				for (double N = -30000.0; N <= 30000.0; N += 1500.0)
+				{
+					if (F.At(R, E, N, H, Cells).Rain <= 0.0) continue;
+					++Wet;
+					for (int K = 0; K < 8; ++K)
+					{
+						const double A = K * 3.14159265358979 / 4.0;
+						if (F.At(R, E + 1000.0 * std::cos(A), N + 1000.0 * std::sin(A), H, Cells).LowCloud < 0.9) { ++Open; break; }
+					}
+				}
+		}
+		char Buf[160];
+		std::snprintf(Buf, sizeof(Buf), "under a shower's rain the cloud is closed a kilometre round (%d of %d raining places have a gap)", Open, Wet);
+		CHECK(Wet > 50 && Open <= Wet / 50, Buf);
+	}
+
 	SimTest::Section("Showers are clouds that come and go");
 	{
 		const FRegimeAt R = Held(EWeatherKind::Showers);
