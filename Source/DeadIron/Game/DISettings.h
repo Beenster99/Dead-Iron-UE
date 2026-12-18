@@ -85,6 +85,10 @@ struct FDISettings
 	// let go, the drive is taken up gently for you), 2 a full pedal (your foot is the clutch: find the bite, stall her,
 	// slip her, bump-start her; a rushed change on the heavy trucks grinds). Each player's own.
 	int32 ClutchMode = 0;
+	// (Motorbikes plan M0, 18 Dec 2026, Docs/Bikes.md) Riding realism: Torque Shed's Assist dial, 0 the full sim (you
+	// balance it, a clumsy throttle spins the back wheel up, a grabbed front brake tucks the front) .. 1 easy (the
+	// rider keeps it steady for you). Each player's own; the host's rides every bike in a co-op game.
+	float BikeAssist = 0.7f;
 
 	// --- Controller ---
 	float MouseLook = 1.0f;     // times the default

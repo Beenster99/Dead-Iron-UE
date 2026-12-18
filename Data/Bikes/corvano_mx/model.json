@@ -1,0 +1,386 @@
+{
+ "id": "corvano_mx",
+ "source": "torque-shed-ue Data/BikesV2/corvano_mx.glb (Corvano MX (working title X3))",
+ "frame": "x forward from the rear axle, y left, z up from the ground, m (Unreal: X forward, Y right, Z up)",
+ "points": {
+  "front_axle": [
+   1.48,
+   0.0,
+   0.353
+  ],
+  "rear_axle": [
+   0.0,
+   0.0,
+   0.34
+  ],
+  "steer_top": [
+   1.0547,
+   0.0,
+   1.1217
+  ],
+  "steer_bottom": [
+   1.1205,
+   0.0,
+   0.9925
+  ],
+  "fork_top": [
+   1.0714,
+   0.0,
+   1.1549
+  ],
+  "swing_pivot": [
+   0.5,
+   0.0,
+   0.47
+  ],
+  "hip": [
+   0.61,
+   0.0,
+   0.955
+  ],
+  "peg": [
+   0.6,
+   0.216,
+   0.404
+  ],
+  "grip": [
+   0.9873,
+   0.3207,
+   1.2448
+  ],
+  "shock_top": [
+   0.556,
+   0.0,
+   0.79
+  ],
+  "shock_bottom": [
+   0.47,
+   0.0,
+   0.452
+  ],
+  "tank_cap": [
+   0.966,
+   0.0,
+   1.037
+  ]
+ },
+ "forkDir": [
+  -0.45399,
+  0.0,
+  0.89101
+ ],
+ "stand": {
+  "pivot": [
+   0.65,
+   0.174,
+   0.36
+  ],
+  "axis": [
+   0.0926,
+   0.9339,
+   0.3453
+  ],
+  "angleDownDeg": -110.35
+ },
+ "pivots": {
+  "body": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "steer": [
+   1.1205,
+   0.0,
+   0.9925
+  ],
+  "front_hub": [
+   1.48,
+   0.0,
+   0.353
+  ],
+  "front_wheel": [
+   1.48,
+   0.0,
+   0.353
+  ],
+  "swingarm": [
+   0.5,
+   0.0,
+   0.47
+  ],
+  "rear_wheel": [
+   0.0,
+   0.0,
+   0.34
+  ],
+  "shock_top": [
+   0.556,
+   0.0,
+   0.79
+  ],
+  "shock_bottom": [
+   0.47,
+   0.0,
+   0.452
+  ],
+  "shock_spring": [
+   0.556,
+   0.0,
+   0.79
+  ],
+  "side_stand": [
+   0.65,
+   0.174,
+   0.36
+  ]
+ },
+ "groups": [
+  {
+   "id": "body",
+   "file": "parts/body.glb",
+   "triangles": 112953,
+   "slots": [
+    "black_metal__s012",
+    "alu_plate__s014",
+    "bakelite__s015",
+    "alu_plate__s016",
+    "raw_steel__s017",
+    "raw_steel__s018",
+    "raw_steel__s020",
+    "alu_plate__s025",
+    "bakelite__s026",
+    "alu_plate__s027",
+    "alu_plate__s029",
+    "alu_plate__s030",
+    "bakelite__s031",
+    "alu_plate__s034",
+    "raw_steel__s036",
+    "raw_steel__s037",
+    "lamp_lens__s038",
+    "raw_steel__s039",
+    "bakelite__s040",
+    "alu_plate__s084",
+    "alu_plate__s085",
+    "rubber__s086",
+    "raw_steel__s087",
+    "bakelite__s088",
+    "rubber__s089",
+    "rubber__s090",
+    "raw_steel__s091",
+    "raw_steel__s092",
+    "raw_steel__s093",
+    "alu_plate__s094",
+    "bakelite__s095",
+    "alu_plate__s096",
+    "bakelite__s097",
+    "raw_steel__s098",
+    "rubber__s099",
+    "rubber__s100",
+    "raw_steel__s101",
+    "alu_plate__s102",
+    "alu_plate__s103",
+    "alu_plate__s104",
+    "raw_steel__s105",
+    "rubber__s106",
+    "alu_plate__s107",
+    "black_metal__s108",
+    "bakelite__s109",
+    "black_metal__s110",
+    "alu_plate__s111",
+    "bakelite__s112",
+    "raw_steel__s113",
+    "rubber__s114",
+    "alu_plate__s115",
+    "black_metal__s116",
+    "bakelite__s117",
+    "bakelite__s118",
+    "rubber__s119",
+    "raw_steel__s120",
+    "rubber__s121",
+    "bakelite__s122",
+    "alu_plate__s123",
+    "raw_steel__s124",
+    "black_metal__s125",
+    "raw_steel__s126",
+    "rubber__s127",
+    "raw_steel__s139",
+    "raw_steel__s140",
+    "alu_plate__s141",
+    "rubber__s142",
+    "alu_plate__s143",
+    "raw_steel__s144",
+    "bakelite__s145",
+    "bakelite__s146",
+    "rubber__s147",
+    "alu_plate__s149",
+    "raw_steel__s150",
+    "rubber__s151",
+    "raw_steel__s160",
+    "rubber__s169",
+    "bakelite__s170",
+    "alu_plate__s171",
+    "black_metal__s175"
+   ]
+  },
+  {
+   "id": "steer",
+   "file": "parts/steer.glb",
+   "triangles": 20924,
+   "slots": [
+    "alu_plate__s032",
+    "alu_plate__s033",
+    "rubber__s035",
+    "rubber__s043",
+    "black_metal__s044",
+    "alu_plate__s045",
+    "raw_steel__s046",
+    "alu_plate__s060",
+    "alu_plate__s061",
+    "rubber__s065",
+    "rubber__s066",
+    "alu_plate__s067",
+    "raw_steel__s068",
+    "rubber__s069",
+    "bakelite__s070",
+    "rubber__s071",
+    "bakelite__s072",
+    "bakelite__s073",
+    "black_metal__s074",
+    "raw_steel__s075",
+    "rubber__s076",
+    "alu_plate__s077",
+    "black_metal__s078",
+    "rubber__s079",
+    "bakelite__s080",
+    "bakelite__s081",
+    "raw_steel__s082",
+    "rubber__s083",
+    "rubber__s164",
+    "bakelite__s165",
+    "glass__s166",
+    "chrome__s167",
+    "lamp_amber__s168"
+   ]
+  },
+  {
+   "id": "front_hub",
+   "file": "parts/front_hub.glb",
+   "triangles": 9293,
+   "slots": [
+    "alu_plate__s028",
+    "alu_plate__s041",
+    "chrome__s042",
+    "alu_plate__s047",
+    "raw_steel__s048",
+    "rubber__s049",
+    "raw_steel__s050",
+    "rubber__s051",
+    "raw_steel__s052",
+    "raw_steel__s062",
+    "rubber__s063",
+    "rubber__s064"
+   ]
+  },
+  {
+   "id": "front_wheel",
+   "file": "parts/front_wheel.glb",
+   "triangles": 29684,
+   "slots": [
+    "bakelite__s000",
+    "alu_plate__s001",
+    "raw_steel__s002",
+    "bakelite__s003",
+    "chrome__s004",
+    "black_metal__s005",
+    "raw_steel__s053",
+    "bakelite__s054",
+    "raw_steel__s055",
+    "rubber__s056",
+    "raw_steel__s057",
+    "rubber__s058",
+    "alu_plate__s059",
+    "rubber__s137"
+   ]
+  },
+  {
+   "id": "swingarm",
+   "file": "parts/swingarm.glb",
+   "triangles": 11727,
+   "slots": [
+    "alu_plate__s013",
+    "raw_steel__s019",
+    "raw_steel__s021",
+    "raw_steel__s133",
+    "rubber__s134",
+    "raw_steel__s135",
+    "raw_steel__s136",
+    "rubber__s148",
+    "raw_steel__s161",
+    "raw_steel__s162",
+    "alu_plate__s163"
+   ]
+  },
+  {
+   "id": "rear_wheel",
+   "file": "parts/rear_wheel.glb",
+   "triangles": 31564,
+   "slots": [
+    "bakelite__s006",
+    "alu_plate__s007",
+    "raw_steel__s008",
+    "bakelite__s009",
+    "chrome__s010",
+    "black_metal__s011",
+    "raw_steel__s128",
+    "bakelite__s129",
+    "raw_steel__s130",
+    "rubber__s131",
+    "alu_plate__s132",
+    "rubber__s138",
+    "raw_steel__s158",
+    "raw_steel__s159"
+   ]
+  },
+  {
+   "id": "shock_top",
+   "file": "parts/shock_top.glb",
+   "triangles": 1196,
+   "slots": [
+    "black_metal__s023",
+    "alu_plate__s024",
+    "raw_steel__s152",
+    "black_metal__s153",
+    "rubber__s155"
+   ]
+  },
+  {
+   "id": "shock_bottom",
+   "file": "parts/shock_bottom.glb",
+   "triangles": 1035,
+   "slots": [
+    "alu_plate__s022",
+    "chrome__s154",
+    "raw_steel__s156"
+   ]
+  },
+  {
+   "id": "shock_spring",
+   "file": "parts/shock_spring.glb",
+   "triangles": 2312,
+   "slots": [
+    "black_metal__s157"
+   ]
+  },
+  {
+   "id": "side_stand",
+   "file": "parts/side_stand.glb",
+   "triangles": 3000,
+   "slots": [
+    "raw_steel__s172",
+    "raw_steel__s173",
+    "black_metal__s174"
+   ]
+  }
+ ],
+ "triangles": 223688
+}

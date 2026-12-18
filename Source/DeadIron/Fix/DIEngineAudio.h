@@ -79,6 +79,9 @@ public:
 	// (ADITruck::VoiceSeed). Load: how hard she pulls, 0 coasting or free in neutral .. 1 full (the model's torque
 	// against her full torque at these revs). Both set every frame before Feed.
 	void SetVoice(uint32 Seed, float Load);
+	// (18 Dec 2026, motorbikes) The engine voice only: none of a truck's loops, starter or clunks are built (a motorbike's
+	// whole engine is its voice). Set before its first Feed.
+	void SetVoiceOnly(bool bOn) { bVoiceOnly = bOn; }
 	bool IsVoiced() const { return Voice != nullptr; }
 	// Data/Sounds/Engines/voice/voice.json's kinds, read once (empty if missing or bad).
 	static const TSet<FString>& VoiceKinds();
@@ -118,6 +121,7 @@ private:
 	bool bPetrol = false;
 	// The V3 pilot's loops: wanted, and in use (all imported).
 	bool bV3 = false;
+	bool bVoiceOnly = false;
 	bool bBedOn = false;
 	FLoop BedLoops[4];
 	UPROPERTY(Transient)

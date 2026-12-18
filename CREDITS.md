@@ -17,6 +17,8 @@ game is listed here with its licence. Add a line in the same pull request that b
 - **torque-shed-ue** (Beenster99/torque-shed-ue): project skeleton, co-op session, UPnP and EOS code,
   SimTest pattern, level-builder pattern, environment generators; the front end menus, settings pages
   and key bindings (`UI/DIMenus`, `Game/DISettings`, `Game/DIKeys`, after its `Front` code at 456b80e).
+  The motorbikes' riding sim (`Sim/Bike/`: BikeSim, TyreModel, BikeSpec, BikeContacts, BikeHeat, FuelModel, from its
+  `Source/TorqueShedProto/Sim`) and the Corvano MX model (`Data/BikesV2/corvano_mx.glb`), the person's own.
 - **FredDibnah** (Beenster99/HouseBuilder): environment models and their generator recipes.
 
 ## Engine and services
