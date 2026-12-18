@@ -120,8 +120,8 @@ def value_noise(shape, px, rng, octaves=3):
 
 
 # (Ground types, Tools/map/ground_types.py, Docs/GroundTypes.md) The layer each natural type paints, where a pack has
-# types: bog is peat, crags and boulder fields rock, the plantations' and felled ground forest floor, burnsides grass.
-LAYER_OF_TYPE = {1: 0, 2: 1, 3: 1, 4: 2, 5: 1, 6: 5, 7: 5, 8: 0, 9: 3, 10: 3, 11: 3}
+# types: bog is peat, crags rock, boulder fields moor among their drawn boulders (E0 17 Dec: rock here drew pale bare slabs), the plantations' and felled ground forest floor, burnsides grass.
+LAYER_OF_TYPE = {1: 0, 2: 1, 3: 1, 4: 2, 5: 1, 6: 1, 7: 5, 8: 0, 9: 3, 10: 3, 11: 3}
 
 
 def layer_weights(K, seed=11, Ty=None):
