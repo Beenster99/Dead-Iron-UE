@@ -67,6 +67,7 @@ public:
 
 	TArray<FMoment> Moments;
 	bool bPathTrace = true;
+	bool bProfileGpu = false;      // -DILightRefProfile: Unreal's GPU profile of each moment into the log
 	int32 Spp = 512;
 
 private:
@@ -78,7 +79,6 @@ private:
 	FString Pending;
 	TArray<float> Frames;          // frame times (s) while measuring
 	double GpuMs = 0.0, GameMs = 0.0, RenderMs = 0.0;   // summed while measuring (the GPU's, the game and render threads')
-	bool bProfileGpu = false;      // -DILightRefProfile: Unreal's GPU profile of each moment into the log
 	int32 PathFrames = 0;          // frames drawn since the path tracer started
 	int32 WalkShot = 0;
 	double NextWalkShot = 0.0;
