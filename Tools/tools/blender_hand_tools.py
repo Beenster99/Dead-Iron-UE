@@ -1195,6 +1195,70 @@ def build_kinetic_rope(M):
     return parts, {"name": "Kinetic rope", "grip": "the coil", "lying": "flat", "zoom": 1.6}
 
 
+
+# ---------------------------------------------------------------------------------------------
+# The lifting bag (Data/Kit/items.json "liftBag", Docs/Recovery.md "The lifting bag"; Dead Iron's exhaust jack):
+# carried as a heavy black rubberised kit bag, 16 kg, its hose coiled on its end and the exhaust cone strapped on
+# top, held by its webbing carry handle (the palm on top). Laid and blown up it is "liftBagTube": a yellow PVC
+# tube 2.0 m long and 1.8 m across when round (Data/Sim/Recovery/liftbag.json), its length along +x, its bottom
+# on z = 0 and its middle at the origin; the game squashes it to its height by scale (Recovery/DILiftBag.cpp),
+# and its hose mouth is at its +x end, as ADILiftBag::Mouth is.
+
+def build_lift_bag(M):
+    parts = []
+    # The kit bag: a fat roll 0.62 m long, 0.34 m across, lying along x below the handle, its ends capped.
+    L, R, top = 0.62, 0.17, -0.075
+    zc = top - R
+    prof = [(0.0, -L / 2), (R * 0.82, -L / 2), (R * 0.97, -L / 2 + 0.03), (R, -L / 2 + 0.07),
+            (R, L / 2 - 0.07), (R * 0.97, L / 2 - 0.03), (R * 0.82, L / 2), (0.0, L / 2)]
+    body = K.lathe("kitbag", prof, 40, M["rubber"], axis="X", smooth=30)
+    K.place(body, loc=(0.0, 0.0, zc))
+    parts.append(body)
+    # Two yellow webbing bands round it, sewn into the handle's ends.
+    for x in (-0.16, 0.16):
+        band = K.tube_ring("band", R + 0.004, R - 0.01, 0.05, 40, M["webbing"], axis="X", at=(x, 0.0, zc))
+        parts.append(band)
+    # The carry handle: webbing from band to band, padded with a rubber sleeve where the hand closes.
+    strap = K.pipe("strap", [(-0.16, 0.0, top + 0.002), (-0.12, 0.0, -0.02), (-0.06, 0.0, 0.0), (0.06, 0.0, 0.0), (0.12, 0.0, -0.02), (0.16, 0.0, top + 0.002)],
+                   0.006, M["webbing"], segs_per=8)
+    sleeve = K.cyl("sleeve", 0.014, 0.11, 24, M["plastic"], axis="X", at=(0.0, 0.0, 0.0), chamfer=0.004)
+    parts += [strap, sleeve]
+    # The hose coiled flat against its +x end; the exhaust cone strapped across its top, behind the handle.
+    coil = K.helix("hose", 0.12, 0.022, 0.13, 2.5, M["rubber"], at=(L / 2 + 0.07, 0.0, zc - 0.065), axis="X", n=36)
+    cone = K.lathe("cone", [(0.0, 0.0), (0.03, 0.0), (0.03, 0.04), (0.075, 0.16), (0.075, 0.175), (0.0, 0.175)], 32, M["red"], axis="Y", smooth=30)
+    K.place(cone, loc=(-0.25, -0.0875, top - 0.01))
+    parts += [coil, cone]
+    return parts, {"name": "Lifting bag", "grip": "the carry handle", "lying": "flat", "zoom": 1.8}
+
+
+def build_lift_bag_tube(M):
+    parts = []
+    # Blown round: 2.0 m long, 1.8 m across, its ends drawn in round a clamped seam; its middle at z = 0.9.
+    L, R = 2.0, 0.9
+    prof = [(0.0, -L / 2), (R * 0.45, -L / 2 + 0.01)]
+    for i in range(1, 9):
+        a = math.radians(90 * i / 8)
+        prof.append((R * 0.45 + R * 0.55 * math.sin(a), -L / 2 + 0.01 + 0.24 * (1 - math.cos(a))))
+    prof += [(R, 0.0)]
+    prof += [(r, -h) for (r, h) in reversed(prof[1:-1])] + [(0.0, L / 2)]
+    prof = sorted(prof, key=lambda p: p[1])
+    tube = K.lathe("tube", prof, 64, M["yellowrubber"], axis="X", smooth=40)
+    K.place(tube, loc=(0.0, 0.0, R))
+    parts.append(tube)
+    # Black wear bands round it where it takes a truck's weight.
+    for x in (-0.55, 0.0, 0.55):
+        band = K.tube_ring("band", R + 0.006, R - 0.03, 0.12, 64, M["rubber"], axis="X", at=(x, 0.0, R))
+        parts.append(band)
+    # The clamped end seams, and its hose mouth on the +x end.
+    for sx in (-1, 1):
+        seam = K.cyl("seam", R * 0.45, 0.02, 48, M["rubber"], axis="X", at=(sx * (L / 2 - 0.001), 0.0, R))
+        parts.append(seam)
+    mouth = K.cyl("mouth", 0.045, 0.12, 24, M["rubber"], axis="X", at=(L / 2 + 0.06, 0.0, R), chamfer=0.01)
+    collar = K.cyl("collar", 0.055, 0.03, 24, M["steel"], axis="X", at=(L / 2 + 0.035, 0.0, R))
+    parts += [mouth, collar]
+    return parts, {"name": "Lifting bag (laid and blown up)", "grip": "not held: laid under a truck", "lying": "as fitted", "zoom": 1.4, "fitted": True}
+
+
 # ---------------------------------------------------------------------------------------------
 # Supplies and equipment sold in the parts book (Data/Shop/shop.json) or kept in the backpack, which
 # were engine boxes until 2026-11-30 (the person: "a grey box has been delivered which should
@@ -2151,6 +2215,8 @@ TOOLS = {
     "headGasketSet": (build_head_gasket_set, 1024, 0.6),
     "impactWrench": (build_impact_wrench, 1024, 2.4),
     "sander": (build_sander, 1024, 1.3),
+    "liftBag": (build_lift_bag, 2048, 16.0),
+    "liftBagTube": (build_lift_bag_tube, 2048, 16.0),
     "handWinch": (build_hand_winch, 2048, 18.0),
     "handWinchBody": (build_hand_winch_body, 2048, 12.0),
     "handWinchLever": (build_hand_winch_lever, 512, 2.0),
@@ -2236,6 +2302,8 @@ HOLDS = {
     "rockerGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
     "sumpGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
     "headGasketSet": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
+    # (The lifting bag by the rubber sleeve on its carry handle, the palm on top.)
+    "liftBag": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.014, "wide": 0.014, "round": 0.014},
     # (The hand winch by the top bar of its carry handle, the palm on top, as the booster is carried.)
     "handWinch": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.012, "wide": 0.012, "round": 0.012},
     "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,

@@ -3,8 +3,8 @@ id: estate
 title: The estate
 section: The estate
 order: 1
-keywords: map, world, saddell, kintyre, scotland, yard, ford, bridge, quarry, shieling, bog, forest, forestry, hill, beinn an tuirc, glen, track, road, burn, river, trees
-covers: Docs/Map.md, Docs/Foliage.md
+keywords: map, off-road, off road, episode, wild, dead wood, windblow, logs, stumps, rocks, world, ground, heather, tussock, bracken, boulders, scree, crag, clear-fell, saddell, kintyre, scotland, yard, ford, bridge, quarry, shieling, bog, forest, forestry, hill, beinn an tuirc, glen, track, road, burn, river, trees, ride, firebreak, plantation
+covers: Docs/Map.md, Docs/Foliage.md, Docs/GroundTypes.md, Docs/Episodes.md, Docs/RocksAndDeadWood.md, Docs/Forest.md
 ---
 The estate is a 10 km square of Kintyre behind Saddell, on the west coast of Scotland, made from the real ground's survey. It runs from the shore of Kilbrannan Sound up to Beinn an Tuirc (454 m), through Glen Saddell and its forestry.
 
@@ -19,6 +19,14 @@ The estate is a 10 km square of Kintyre behind Saddell, on the west coast of Sco
 | **The shieling** | Old ruins on the west side |
 | **Peat bog** | The high flats on the open hill: soft, wet, and where trucks get stuck |
 | **Forestry** | Sitka spruce mostly, with larch, pine and a few broadleaves |
+
+**Reading the ground.** Off the tracks, what you see is what the truck gets. Short pasture is firm but greasy in the wet. Tussock and rush are lumpy and slow. Heather is firm and grippy, but it hides stones. Bog, the bright green and the cotton grass, is soft and gets worse after rain. Bracken hides what is under it. Boulder fields and clear-fell, with its stumps and brash, jolt and hang a truck up. Crags are hard, with sudden steps.
+
+**Rocks and dead wood.** The stones, stumps and logs you see are really there: your wheels climb over them, and a big boulder, a thick log or a blown tree's upturned roots will stop the truck dead or hang it up. Every player in a game meets the same ones. However rough a boulder field or clear-fell gets, there is always a way through or round for a truck, but it may not be the straight line.
+
+**The forestry.** The plantations are too tight to drive through, but most blocks have straight rides and wider firebreaks of rank grass between them: that is the way through. Blocks stand at different ages, from waist-high thicket to tall timber. Where the wind has blown a pocket flat, the fallen trees lie across the ground and you may need the winch. Alder, birch and willow line the burns.
+
+**Off the tracks.** Some wrecks lie well away from any track, out across the open hill. The way in may cross a bog, a boulder choke, a clear-fell, a rock step, a burn or a steep side slope, but there is always a longer way round the hard going. Rumours of harder places to reach come with harder jobs.
 
 There are 118 km of forestry and hill tracks, 23 km of road, 6 fords and 11 bridges. Burns rise after rain ([[weather]]).
 

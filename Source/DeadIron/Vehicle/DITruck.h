@@ -316,8 +316,12 @@ public:
 	// a recovery job's truck is meant to lie where it is put).
 	bool bRightIfPlacedOver = false;
 	// Host: stands her back on her wheels where she lies, facing the way she points (DeadIronSim::TruckSim::Right).
-	// Players do it with the Right-a-truck key (L) near her or in her seat (UDITruckRighting, OnRight).
+	// Only the game's own checks do it (a truck that goes over as she is placed, the drive and push tests): players stand
+	// a rolled truck up with the lifting bag (Recovery/DILiftBag; the person, 16 Dec 2026: no key rights a truck).
 	void RightHer();
+	// Host (tests: the lifting bag's, Recovery/DILiftBagTest): lays her over where she stands, Roll rad about her own
+	// length (+ onto her right side), as a recovery job lays its truck (DeadIronSim::SetUpJob OverTheEdge).
+	void LayOver(double Roll);
 	// Her drawn part by its id (vehicle.json, Dead Iron's register: doorL, wheel0, engine...), or null if
 	// she has no such part or its mesh is not imported. Both sides.
 	UStaticMeshComponent* PartMesh(FName Id) const;
@@ -896,9 +900,6 @@ private:
 	void OnHandThrottleDown();
 	void OnView();
 	void OnLeave();
-	void OnRight();
-	UFUNCTION(Server, Reliable)
-	void ServerRight();
 	// (A truck that lands on her side in her first seconds was stood on something: she rights herself.)
 	float SpawnAge = 0.f;
 	bool bSpawnChecked = false;

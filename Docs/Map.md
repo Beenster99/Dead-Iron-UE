@@ -79,6 +79,11 @@ What `build_ground.py` does, in order (it is Dead Iron's `tools/terrain/build.py
 Ground classes: 0 grass, 1 moor, 2 peat, 3 forest, 4 wood, 5 track, 6 road, 7 yard, 8 rock, 9 burn
 bed, 10 shore, 11 seabed, 12 rush, 13 mud, 14 bridge (left out of the terrain mesh), 15 ruin.
 
+- `Types/` (optional): the ground types, what every 2 m of open country is (pasture, tussock, heather, bog,
+  bracken, boulder, crag, burn, plantation, clear-fell, broadleaf, shore), made from the lie of the land by
+  `Tools/map/ground_types.py`; the plants, rocks, the ground's colours and what a tyre feels follow them.
+  Docs/GroundTypes.md.
+
 ## Frames
 
 The sim's (Dead Iron's): metres, x east and z **south** of the field's middle (BNG 174000, 632000),

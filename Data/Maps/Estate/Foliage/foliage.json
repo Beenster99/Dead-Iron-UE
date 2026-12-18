@@ -449,7 +449,7 @@
   },
   {
    "name": "pasture",
-   "share": 0.0389,
+   "share": 0.0322,
    "layers": [
     {
      "layer": 0,
@@ -517,7 +517,7 @@
   },
   {
    "name": "verge",
-   "share": 0.0099,
+   "share": 0.0263,
    "layers": [
     {
      "layer": 0,
@@ -575,7 +575,7 @@
   },
   {
    "name": "moor_grass",
-   "share": 0.236,
+   "share": 0.2358,
    "layers": [
     {
      "layer": 0,
@@ -665,7 +665,7 @@
   },
   {
    "name": "moor_heath",
-   "share": 0.0721,
+   "share": 0.1497,
    "layers": [
     {
      "layer": 0,
@@ -751,7 +751,7 @@
   },
   {
    "name": "moor_dry",
-   "share": 0.0725,
+   "share": 0.0117,
    "layers": [
     {
      "layer": 0,
@@ -841,7 +841,7 @@
   },
   {
    "name": "bog",
-   "share": 0.0403,
+   "share": 0.043,
    "layers": [
     {
      "layer": 0,
@@ -937,7 +937,7 @@
   },
   {
    "name": "rush",
-   "share": 0.019,
+   "share": 0.018,
    "layers": [
     {
      "layer": 0,
@@ -1015,7 +1015,7 @@
   },
   {
    "name": "bracken",
-   "share": 0.016,
+   "share": 0.0297,
    "layers": [
     {
      "layer": 0,
@@ -1083,7 +1083,7 @@
   },
   {
    "name": "forest_floor",
-   "share": 0.3077,
+   "share": 0.284,
    "layers": [
     {
      "layer": 7,
@@ -1127,7 +1127,7 @@
   },
   {
    "name": "forest_edge",
-   "share": 0.0595,
+   "share": 0.0385,
    "layers": [
     {
      "layer": 0,
@@ -1221,7 +1221,7 @@
   },
   {
    "name": "clearfell",
-   "share": 0.0837,
+   "share": 0.0915,
    "layers": [
     {
      "layer": 0,
@@ -1317,7 +1317,7 @@
   },
   {
    "name": "wood_floor",
-   "share": 0.0007,
+   "share": 0.0006,
    "layers": [
     {
      "layer": 0,
@@ -1385,7 +1385,7 @@
   },
   {
    "name": "burnside",
-   "share": 0.0081,
+   "share": 0.0032,
    "layers": [
     {
      "layer": 0,

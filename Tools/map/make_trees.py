@@ -59,6 +59,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, "Tools", "env", "torque_shed"))
 import foliage_land as FL   # noqa: E402
+import forester             # noqa: E402  (the woods' management: Docs/Forest.md)
 import geo                  # noqa: E402
 
 OUT = os.path.join(FL.ESTATE, "Trees")
@@ -82,10 +83,12 @@ CREDIT = ("Trees: canopy heights from Meta and World Resources Institute, High R
 # broadleaf as its last model (the tallest field and glen trees). Bare winter cuts of the broadleaves'
 # near models (tree_models.Mesh.season_cut), swapped in while the leaves are down.
 VARIANTS = {"spruce": 3, "larch": 3, "pine": 3, "oak": 3, "birch": 3, "ash": 3, "sycamore": 3, "beech": 2,
-            "alder": 3, "willow": 3, "rowan": 3, "hazel": 3, "holly": 2, "hawthorn": 3}
+            "alder": 3, "willow": 3, "rowan": 3, "hazel": 3, "holly": 2, "hawthorn": 3, "snag": 3}
 VETERANS = ("oak", "ash", "beech", "sycamore")
 SEASON_CUTS = (("_bare", 1.0),)
-CONIFERS = ("spruce", "larch", "pine")
+CONIFERS = ("spruce", "larch", "pine", "snag")
+# (17 Dec, E4) "snag": a dead standing spruce, the spruce models with every needle taken off (forester.py puts
+# them in tall timber and round the windblow). Its scanned stand-in is the Megaplants dead pine.
 
 # Plantation compartments: what each is planted with (Kintyre's forests are mostly Sitka spruce; the
 # Japanese larch among them, some lodgepole and Scots pine, and the odd compartment of birch and rowan
@@ -474,7 +477,28 @@ def trunk_radius(P, T, uv):
     return float(np.median(np.hypot(P[bark, 0], P[bark, 2]))) * 0.85
 
 
-def build_models(write=True):
+def leafless(mesh):
+    """The mesh with every leaf and needle taken off (UV0 x 1 or 2): its trunk and branches, a dead tree."""
+    import tree_models as TM
+    out = TM.Mesh()
+    base = 0
+    for P, T, C, UV, U1, U2, U3 in zip(mesh.P, mesh.T, mesh.C, mesh.UV, mesh.UV1, mesh.UV2, mesh.UV3):
+        t = T - base
+        base += len(P)
+        bark = np.abs(UV[:, 0]) < 0.5
+        t = t[bark[t].all(axis=1)]
+        if not len(t):
+            continue
+        used = np.unique(t)
+        remap = np.full(len(P), -1, np.int64); remap[used] = np.arange(len(used))
+        # (Grey, weathered: the bark's colour toward silver.)
+        c = C[used].copy()
+        c[:, :3] = c[:, :3] * 0.55 + 0.32
+        out.add(P[used], remap[t], c, UV[used], U1[used], U2[used], U3[used])
+    return out
+
+
+def build_models(write=True, only=None):
     """The models (tree_models.make), written to build/map/trees; their info by name."""
     import tree_models as TM
     from export_buttertubs import write_glb
@@ -482,15 +506,22 @@ def build_models(write=True):
         os.makedirs(MODELS, exist_ok=True)
     info = {}
     for sp, n in VARIANTS.items():
+        if only is not None and sp not in only:
+            continue
         for k in range(n + (1 if sp in VETERANS else 0)):
             t0 = time.time()
-            near, far, meta = TM.make(sp, 1000 + 37 * k + len(sp), k, n, veteran=k == n)
+            if sp == "snag":
+                near, far, meta = TM.make("spruce", 1000 + 37 * k + len("spruce"), k, VARIANTS["spruce"])
+                near, far = leafless(near), None
+            else:
+                near, far, meta = TM.make(sp, 1000 + 37 * k + len(sp), k, n, veteran=k == n)
             P, T, N, C, UV = near.arrays(weld=True)
             name = "SM_Tree_%s_%d" % (sp, k)
             info[name] = {"species": sp, "height": round(float(P[:, 1].max()), 2), "triangles": int(len(T)),
                           "radius": round(float(np.percentile(np.linalg.norm(P[P[:, 1] > 1][:, [0, 2]], axis=1), 98)), 2),
                           "trunk": round(trunk_radius(P, T, UV), 3), "veteran": k == n,
-                          "conifer": sp in CONIFERS, "evergreen": sp in ("spruce", "pine", "holly")}
+                          "conifer": sp in CONIFERS, "evergreen": sp in ("spruce", "pine", "holly", "snag"),
+                          "dead": sp == "snag"}
             if write:
                 near.write(os.path.join(MODELS, name + ".glb"), name, write_glb)
                 if far is not None:
@@ -571,6 +602,10 @@ def main():
         return
     if args.placement_only and os.path.exists(models_path):
         info = {m["name"]: m for m in json.load(open(models_path))["models"]}
+        new = sorted({n.split("_")[2] for n in model_names() if n not in info})
+        if new:
+            print("models not yet in trees.json, measured now (not written): %s" % new, flush=True)
+            info.update(build_models(False, only=new))
     else:
         info = build_models(not args.placement_only)
     names = model_names()
@@ -616,9 +651,22 @@ def main():
     T = np.concatenate([T, R, E])
     print("  young restock: %d, young growth by woods: %d" % (len(R), len(E)), flush=True)
 
+    # (17 Dec, E4) The forester: block ages, rides and firebreaks, belts, burnsides, windblow, dead trees, the
+    # hill's birch and rowan, old trees round the ruins (Tools/map/forester.py, Docs/Forest.md).
+    burns = FL.rasterise_lines(est, [np.asarray(s["line"])[:, [0, 1]] if np.asarray(s["line"]).shape[1] == 2
+                                     else np.asarray(s["line"])[:, [0, 2]] for s in est.features.get("streams", [])])
+    burns |= K == FL.BED
+    near_burn = FL.distance(burns, 15, est.cell)
+    ways = np.isin(K, (FL.TRACK, FL.ROAD, FL.YARD, FL.MUD, FL.BRIDGE))
+    ways_near = FL.dilate(ways, 6)
+    fords = [(f["x"], f["z"]) for f in est.features.get("fords", []) if "x" in f]
+    fords += [(c["x"], c["z"]) for c in est.features.get("culverts", []) if "x" in c]
+    plan = forester.plan(est, C, forest, wood, near_burn, region, seed)
+    T, young, forced, snag, fallen, tubes, fcounts = forester.replant(
+        est, plan, T, young, C, forest, wood, near_burn, region, rng, est.features.get("sites", {}), fords, ways_near)
+
     # Never on (or right next to) a way, the yard, a burn bed, the shore or under a bridge; not in the sea.
     bare = np.isin(K, FL.BARE)
-    ways = np.isin(K, (FL.TRACK, FL.ROAD, FL.YARD, FL.MUD, FL.BRIDGE))
     block = FL.dilate(bare, 1) | FL.dilate(ways, 1) | (est.H < est.sea + 0.5)
     j, i = est.point(T[:, 0], T[:, 1])
     keep = ~block[j, i]
@@ -634,16 +682,14 @@ def main():
         keep &= ~((a > -8) & (a < 29) & (np.abs(c) < 16))
     for b in est.features.get("bridges", []):
         keep &= np.hypot(T[:, 0] - b["x"], T[:, 1] - b["z"]) > b.get("span", 10) / 2 + 5
-    T, young = T[keep], young[keep]
+    T, young, forced, snag = T[keep], young[keep], forced[keep], snag[keep]
 
-    burns = FL.rasterise_lines(est, [np.asarray(s["line"])[:, [0, 1]] if np.asarray(s["line"]).shape[1] == 2
-                                     else np.asarray(s["line"])[:, [0, 2]] for s in est.features.get("streams", [])])
-    burns |= K == FL.BED
-    near_burn = FL.distance(burns, 15, est.cell)
     yard = sites.get("yard", {"x": 1e9, "z": 1e9})
     yard_d = np.hypot(T[:, 0] - yard["x"], T[:, 1] - yard["z"])
     sp = species_for(est, T, rng, near_burn, forest, wood, yard_d, region)
+    sp[forced != ""] = forced[forced != ""]
     sp[young] = "spruce"
+    sp[snag] = "snag"
     if region == "east":
         sp[young & (rng.uniform(0, 1, len(sp)) < 0.5)] = "pine"   # (restocked east with pine as often as spruce)
     print("  region: %s" % region, flush=True)
@@ -691,6 +737,17 @@ def main():
     print("  on steps too steep for a foot: %d of %d (was %d at a flat 0.9 m)" % (
         int((~ok).sum()), len(ok), int(((hi - lo) >= 0.9).sum())), flush=True)
     T, sp, model, scale, yawr, tr, Y, young = T[ok], sp[ok], model[ok], scale[ok], yawr[ok], tr[ok], Y[ok], young[ok]
+    # The windblown trees, as they lie (drawn by the dead-wood stage, E3), and the forest structure map.
+    jf, if_ = est.point(fallen["x"], fallen["z"])
+    fk = ~block[jf, if_]
+    fallen = {k: v[fk] for k, v in fallen.items()}
+    _, fcrop = compartments(fallen["x"].astype(np.float64), fallen["z"].astype(np.float64),
+                            table=EAST_COMPARTMENTS if region == "east" else COMPARTMENTS)
+    fsp = np.array([forester.FALLEN_SPECIES.index(c) if c in forester.FALLEN_SPECIES else forester.FALLEN_SPECIES.index("birch")
+                    for c in fcrop], np.uint8) if len(fcrop) else np.zeros(0, np.uint8)
+    frad = (0.05 + 0.012 * fallen["length"]).astype(np.float32)
+    fcounts["windblow_lying"] = int(len(fallen["x"]))
+    forester.write(OUT, est, plan["S"], fallen, fsp, frad, fcounts)
     counts = {s: int((sp == s).sum()) for s in VARIANTS if (sp == s).any()}
     flags = (tr >= ANCHOR_TRUNK).astype(np.uint8)
     yb = (np.round(yawr / (2 * math.pi) * 256).astype(int) % 256).astype(np.uint8)
@@ -720,7 +777,7 @@ def main():
     try:
         sh = np.clip(0.55 + 2.5 * (est.H[:, 1:] - est.H[:, :-1]).mean() + (est.H - est.H.mean()) / 900, 0.3, 0.9)
         img = np.zeros(est.H.shape + (3,), np.float32) + (sh * 200)[..., None] if np.ndim(sh) == 2 else np.full(est.H.shape + (3,), 150, np.float32)
-        col = {"spruce": (30, 80, 40), "larch": (190, 170, 60), "pine": (20, 55, 50)}
+        col = {"spruce": (30, 80, 40), "larch": (190, 170, 60), "pine": (20, 55, 50), "snag": (200, 200, 200)}
         jj, ii = est.point(T[:, 0], T[:, 1])
         for s in VARIANTS:
             m = sp == s

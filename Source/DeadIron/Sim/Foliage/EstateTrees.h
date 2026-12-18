@@ -25,6 +25,15 @@ struct FTreeModel
 	double Trunk = 0.2;    // the trunk's radius at its foot, m
 	bool bConifer = false;
 	bool bEvergreen = false;
+	// (Rocks and dead wood, Docs/RocksAndDeadWood.md: rocks.json / deadwood.json "shape") How it lies and what a
+	// wheel meets: Upright (a tree: its trunk); Dome (a rock: Low its mesh's lowest point, Height its span);
+	// Stump (stands, cut flat, Trunk the top's radius); Log (lies along its yaw, Length long, Trunk its radius);
+	// Windblow (a log whose root plate, Plate in radius, stands at its -x end, the trunk lifted toward it).
+	enum class EShape : uint8_t { Upright, Dome, Stump, Log, Windblow };
+	EShape Shape = EShape::Upright;
+	double Low = 0.0;
+	double Length = 0.0;
+	double Plate = 0.0;
 };
 
 struct FTree
@@ -33,13 +42,14 @@ struct FTree
 	uint8_t Model = 0;
 	uint8_t Yaw = 0;             // x 360/256 degrees about up
 	uint8_t Scale = 128;         // x 1/128
-	uint8_t Flags = 0;           // bit 0: solid (an obstacle and an anchor)
+	uint8_t Flags = 0;           // bit 0: solid (an obstacle and an anchor); bit 1: a wheel climbs it (rocks, dead wood); bit 2: the forest's own windblow (Docs/Forest.md)
 	double YawDegrees() const { return Yaw * (360.0 / 256.0); }
 	double ScaleFactor() const { return Scale / 128.0; }
 	bool IsSolid() const { return (Flags & 1) != 0; }
+	bool IsRide() const { return (Flags & 2) != 0; }
 };
 
-class FEstateTrees final : public IObstacleSource
+class FEstateTrees final : public IObstacleSource, public IClutterSource
 {
 public:
 	// Reads <Dir>/trees.json and every <Dir>/t_<i>_<j>.bin (Dir is Data/Maps/Estate/Trees).
@@ -71,10 +81,22 @@ public:
 
 	size_t NumSolid() const { return NumSolidTrees; }
 
+	// ---- IClutterSource (rocks and dead wood): the highest top of what a wheel climbs at (x, z) ----
+	bool ClutterTop(double X, double Z, double& Top) const override;
+	size_t NumRide() const { return NumRideItems; }
+	// The top of one piece at (x, z) (its shape's profile), or false off it.
+	bool TopOf(const FTree& T, double X, double Z, double& Top) const;
+	// A lying piece's long axis (unit, sim x and z) and half its length; a windblow's root plate's middle.
+	void Axis(const FTree& T, double& Dx, double& Dz, double& Half) const;
+	void PlateAt(const FTree& T, double& Px, double& Pz, double& R) const;
+
 private:
 	std::vector<FRange> Chunks;
 	// The solid trees by 8 m square (Dead Iron's GRID), as indices into Trees.
 	std::unordered_map<long long, std::vector<uint32_t>> Squares;
 	size_t NumSolidTrees = 0;
+	// (Rocks and dead wood) The pieces a wheel climbs, by 2 m square (a lying one in every square it crosses).
+	std::unordered_map<long long, std::vector<uint32_t>> RideSquares;
+	size_t NumRideItems = 0;
 };
 } // namespace DeadIronSim

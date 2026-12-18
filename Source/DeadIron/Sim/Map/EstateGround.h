@@ -85,6 +85,14 @@ public:
 	virtual void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const = 0;
 };
 
+// (Rocks and dead wood) What a wheel climbs at (x, z): FEstateTrees for the Rocks and DeadWood sets.
+class IClutterSource
+{
+public:
+	virtual ~IClutterSource() = default;
+	virtual bool ClutterTop(double X, double Z, double& Top) const = 0;
+};
+
 class FEstateGround final : public ITerrain
 {
 public:
@@ -104,6 +112,27 @@ public:
 	void SetSnow(const FGroundSnow& S) { Snow = S; }
 	const FGroundSnow& GetSnow() const { return Snow; }
 	void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const override;
+	bool ClutterTop(double X, double Z, double& Top) const override;
+	// (Ground types, Docs/GroundTypes.md: <Dir>/Types, Tools/map/ground_types.py.) Without them, 1 and 0.
+	double GripScale(double X, double Z) const override;
+	double Lumps(double X, double Z, bool* Hard = nullptr) const override;
+
+	// ---- Ground types (environment plan E1, Docs/GroundTypes.md) ----
+	// What each type does to a tyre (Types/ground_types.json): added to the dry softness, the share of the
+	// rain's softening it takes, its grip, its lumps' height and spacing, and how many of them are stone or stump.
+	struct FTypeFeel
+	{
+		double Soft = 0, Wet = 1, Grip = 1, Bump = 0, Pitch = 1, Hidden = 0;
+	};
+	static constexpr int MaxTypes = 32;
+	FTypeFeel TypeFeel[MaxTypes];
+	int TypeCount = 0;
+	// The type at every point (empty: the map has no types), as Class.
+	std::vector<uint8_t> Type;
+	bool HasTypes() const { return !Type.empty(); }
+	int TypeAt(double X, double Z) const;
+	int TypeAtPoint(int I, int J) const;
+	const FTypeFeel& FeelAt(double X, double Z) const;
 
 	// ---- The rest of what the map knows ----
 	// The terrain alone, exactly as its mesh draws it (the ground contract).
@@ -161,6 +190,8 @@ public:
 	// Another source of obstacles, asked after the ground's own (it must outlive its use here; null to take it away).
 	void AddObstacleSource(const IObstacleSource* S) { if (S) ObstacleSources.push_back(S); }
 	void RemoveObstacleSource(const IObstacleSource* S) { ObstacleSources.erase(std::remove(ObstacleSources.begin(), ObstacleSources.end(), S), ObstacleSources.end()); }
+	void AddClutterSource(const IClutterSource* S) { if (S) ClutterSources.push_back(S); }
+	void RemoveClutterSource(const IClutterSource* S) { ClutterSources.erase(std::remove(ClutterSources.begin(), ClutterSources.end(), S), ClutterSources.end()); }
 
 	// The field: points Nx by Nz, from (X0, Z0), CellSize apart.
 	int Nx = 0, Nz = 0;
@@ -190,6 +221,7 @@ private:
 	FGroundSnow Snow;
 	std::unordered_map<long long, std::vector<Obstacle>> Squares;
 	std::vector<const IObstacleSource*> ObstacleSources;
+	std::vector<const IClutterSource*> ClutterSources;
 };
 /** The estate's terrain as the rut patch's survey: FEstateGround::SurveyHeight. The ground must outlive it. */
 class FEstateSurvey final : public IGroundSurvey

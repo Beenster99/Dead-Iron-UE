@@ -3,6 +3,7 @@
   "files": {
     "Recovery/DIRecoveryState.cpp":     {"kind": "stand-in", "owner": "unowned (recovery kit models)", "why": "tree strap bands and the snatch block are a cylinder and a cube"},
     "Recovery/DIRecoveryPiece.cpp":     {"kind": "stand-in", "owner": "unowned (recovery kit models)", "why": "recovery pieces without a model are boxes and cylinders"},
+    "Recovery/DILiftBag.cpp": {"kind": "fallback", "why": "the lifting bag's tube is a cube only until SM_LiftBagTube is imported (Tools/tools/ue_import_tools.py); logged"},
     "Recovery/DIEstateJobs.cpp":        {"kind": "stand-in", "owner": "unowned (recovery kit models)", "why": "estate job posts are cylinders"},
     "Recovery/DIProvingGround.cpp":     {"kind": "stand-in", "owner": "unowned (recovery kit models)", "why": "proving ground anchors are cylinders and spheres"},
     "Kit/DIKitItem.cpp":                {"kind": "fallback", "owner": "", "why": "kit with no model is a coloured shape; the packaged check fails it"},

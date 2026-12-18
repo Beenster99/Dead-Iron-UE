@@ -7,3 +7,15 @@ di_sim_test(foliage_test foliage_test.cpp
   ${DI_SIM}/Map/EstateGround.cpp
   ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# Rocks and dead wood (Docs/RocksAndDeadWood.md, Data/Maps/Estate/Rocks and DeadWood): what a wheel climbs, the
+# lying colliders' axes, the root plates, the way-through rule, and a Ranger climbing a log.
+di_sim_test(clutter_test clutter_test.cpp
+  ${DI_SIM}/Foliage/EstateTrees.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp)

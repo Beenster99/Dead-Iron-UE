@@ -1184,6 +1184,83 @@
     "round": 0.013
    }
   },
+  "liftBag": {
+   "id": "liftBag",
+   "name": "Lifting bag",
+   "kg": 16.0,
+   "texture": 2048,
+   "lod0": "liftBag/liftBag_LOD0.glb",
+   "lod1": "liftBag/liftBag_LOD1.glb",
+   "lod2": "liftBag/liftBag_LOD2.glb",
+   "triangles": [
+    6000,
+    3000,
+    1200
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.325,
+     -0.174,
+     -0.4519
+    ],
+    "max": [
+     0.4668,
+     0.174,
+     0.014
+    ]
+   },
+   "grip": "the carry handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "half": 0.014,
+    "wide": 0.014,
+    "round": 0.014
+   }
+  },
+  "liftBagTube": {
+   "id": "liftBagTube",
+   "name": "Lifting bag (laid and blown up)",
+   "kg": 16.0,
+   "texture": 2048,
+   "lod0": "liftBagTube/liftBagTube_LOD0.glb",
+   "lod1": "liftBagTube/liftBagTube_LOD1.glb",
+   "lod2": "liftBagTube/liftBagTube_LOD2.glb",
+   "triangles": [
+    4640,
+    2320,
+    928
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -1.009,
+     -0.906,
+     -0.006
+    ],
+    "max": [
+     1.12,
+     0.906,
+     1.806
+    ]
+   },
+   "grip": "not held: laid under a truck",
+   "zFighting": 0,
+   "fitted": true
+  },
   "listeningRod": {
    "id": "listeningRod",
    "name": "Listening rod",

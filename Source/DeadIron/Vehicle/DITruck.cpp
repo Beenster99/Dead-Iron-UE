@@ -2015,7 +2015,7 @@ void ADITruck::MakeInput()
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
 	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
 	for (const TCHAR* Name : {TEXT("Handbrake"), TEXT("GearUp"), TEXT("GearDown"), TEXT("Range"), TEXT("FourWD"), TEXT("DiffLock"), TEXT("Master"),
-			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Right"), TEXT("Lights")})
+			 TEXT("Starter"), TEXT("Stop"), TEXT("HandUp"), TEXT("HandDown"), TEXT("View"), TEXT("Leave"), TEXT("Lights")})
 		Make(Name, B);
 	MapKeys();
 	// [front end] Settings > Controller (key bindings, look speeds, the steering stick): mapped again at once.
@@ -2063,7 +2063,6 @@ void ADITruck::MapKeys()
 	Keys(TEXT("View"), EDIKey::View);
 	Keys(TEXT("Leave"), EDIKey::Leave);
 	Keys(TEXT("Seat"), EDIKey::ChangeSeat);
-	Keys(TEXT("Right"), EDIKey::RightTruck);
 	Keys(TEXT("Lights"), EDIKey::Lights);
 }
 
@@ -2130,7 +2129,6 @@ void ADITruck::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("HandDown")), ETriggerEvent::Started, this, &ADITruck::OnHandThrottleDown);
 	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADITruck::OnView);
 	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADITruck::OnLeave);
-	In->BindAction(Action(TEXT("Right")), ETriggerEvent::Started, this, &ADITruck::OnRight);
 	In->BindAction(Action(TEXT("Lights")), ETriggerEvent::Started, this, &ADITruck::OnLights);
 }
 
@@ -2180,7 +2178,6 @@ void ADITruck::PadControls()
 	if (Just(EDIKey::HandThrottleUp)) OnHandThrottleUp();
 	if (Just(EDIKey::HandThrottleDown)) OnHandThrottleDown();
 	if (Just(EDIKey::View)) OnView();
-	if (Just(EDIKey::RightTruck)) OnRight();   // (no button by default: Dead Iron has none)
 	if (Just(EDIKey::Lights)) OnLights();      // (LB + X, Dead Iron's)
 	// The starter, held (LB + A): let go, it is the keys' again.
 	const bool bPadStarter = FDIKeys::PadDown(PC, EDIKey::Starter, true);
@@ -3112,6 +3109,18 @@ bool ADITruck::IsOver() const
 	return GetActorUpVector().Z < FMath::Cos(FMath::DegreesToRadians(OverLean));
 }
 
+void ADITruck::LayOver(double Roll)
+{
+	if (!HasAuthority() || !State) return;
+	State->Rot = DeadIronSim::Quat::Mul(State->Rot, DeadIronSim::Quat::FromAxisAngle(DeadIronSim::V3(0, 0, 1), -Roll)).Normalized();
+	State->Pos.y += FMath::Abs(FMath::Sin(Roll)) * 0.35;
+	State->Vel = State->AngVel = DeadIronSim::V3();
+	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
+	CurRot = PrevRot = DITruckFrame::ToUnreal(State->Rot);
+	SetActorLocationAndRotation(CurPos, CurRot, false, nullptr, ETeleportType::ResetPhysics);
+	UE_LOG(LogDITruckModel, Log, TEXT("%s laid over (a test) at %s"), *GetName(), *CurPos.ToString());
+}
+
 void ADITruck::RightHer()
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
@@ -3166,13 +3175,4 @@ void ADITruck::RightHer()
 	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels at %s"), *GetName(), *CurPos.ToString());
 }
 
-void ADITruck::OnRight()
-{
-	if (IsOver()) ServerRight();
-}
-
-void ADITruck::ServerRight_Implementation()
-{
-	if (IsOver()) RightHer();
-}
 

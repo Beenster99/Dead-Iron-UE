@@ -1,4 +1,5 @@
 #include "Fix/DIFixHands.h"
+#include "Recovery/DILiftBagHands.h"
 #include "Components/AudioComponent.h"
 #include "Fix/DIEngineAudio.h"
 #include "Game/DISoundReach.h"
@@ -473,6 +474,13 @@ void UDIFixHands::Local(float Dt)
 	// (A lever's or a screw's place is its pivot, inside the part it is on: the workshop's look stops at that
 	// part's skin first, a few centimetres nearer, and took the click to unbolt the part. Looking right at
 	// it, the place wins: 0.4.0, the person: "none of the levers in the engine can be interacted with".)
+	// (A lifting bag looked at last frame, nearer than this place: the click is the bag's. It lies against the
+	// truck it rights, and a click to roll it up took a part off the truck: liftbag_test rollup, 17 Dec 2026.)
+	if (K->ClaimedBy() == UDILiftBagHands::Claim && K->ClaimedAim() < AimDist - ClaimLead)
+	{
+		HoldOn = EDIServicePoint::None;
+		return;
+	}
 	K->ClaimAim(FMath::Max(1.f, AimDist - ClaimLead), FixClaim);
 	Describe();
 	Use(Dt);
