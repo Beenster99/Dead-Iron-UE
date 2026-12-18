@@ -365,6 +365,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("night_floor_deg"), V) && V > 5.0) NightFloorDeg = float(FMath::Min(V, 90.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_adapt"), V) && V >= 0.0) WhiteAdapt = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
@@ -627,7 +628,20 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const float Disc = (S.MoonTakeover > 0.5 || bNightFloor) ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon; the floor has no disc)
 		Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Disc, Disc, Disc, 1.0f));
 		const FLinearColor Base(SunColour);
-		const FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), bNightFloor ? 0.f : (float)S.SunWarm);
+		FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), bNightFloor ? 0.f : (float)S.SunWarm);
+		// [L4+ one picture] Through a closed deck the light loses the clear air's low-sun red (Budget.BeamColour turns
+		// from SunColour to the light through the cloud as the deck closes). Unreal already reddens the directional
+		// through its atmosphere, so only the budget's change is put on it: BeamColour / SunColour, at unit luminance.
+		// Open sky: no change. A low winter sun behind overcast: no more red beam under a blue sky light (the lilac).
+		if (!bNightFloor && Budget.SunColour.Luma() > 1e-6 && Budget.BeamColour.Luma() > 1e-6)
+		{
+			const double R = Budget.BeamColour.R / FMath::Max(Budget.SunColour.R, 1e-6), G = Budget.BeamColour.G / FMath::Max(Budget.SunColour.G, 1e-6),
+				Bl = Budget.BeamColour.B / FMath::Max(Budget.SunColour.B, 1e-6);
+			const double L = FMath::Max(0.2126 * R + 0.7152 * G + 0.0722 * Bl, 1e-6);
+			Warm = FLinearColor(Warm.R * float(R / L), Warm.G * float(G / L), Warm.B * float(Bl / L), 1.0f);
+			const float Top = FMath::Max3(Warm.R, Warm.G, Warm.B);
+			if (Top > 1.f) Warm = FLinearColor(Warm.R / Top, Warm.G / Top, Warm.B / Top, 1.0f);
+		}
 		if (!Sun->GetLightColor().Equals(Warm, 0.004f)) Sun->SetLightColor(Warm);
 		// The drawn clouds' shadows on the ground: on while the sky is broken, off as the deck closes.
 		const float Strength = (float)S.CloudShadows;
@@ -1115,6 +1129,11 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	const float BudgetK = Budget.WhiteK > 1000.0 ? float(Budget.WhiteK) : 6500.f;
 	const float DayWhiteK = FMath::Clamp(FMath::Lerp(6500.f, BudgetK, WhiteAdapt), 4000.f, 9500.f);
 	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, DayWhiteK, FMath::Clamp(DayLight, 0.f, 1.f));
+	// And its tint: lilac lies off the Planckian line (magenta, Duv < 0), which a temperature alone can't take out.
+	// Unreal's WhiteTint moves white along the isotherm by 0.05 uv per unit, so Duv / 0.05 x white_tint_sign
+	// (the sign checked on screen against the grey card in the reference moments), by day only.
+	PS.bOverride_WhiteTint = true;
+	PS.WhiteTint = FMath::Clamp(float(Budget.WhiteDuv / 0.05) * WhiteAdapt * WhiteTintSign * FMath::Clamp(DayLight, 0.f, 1.f), -1.f, 1.f);
 }
 
 UTexture2D* ADISky::MeterMask()
