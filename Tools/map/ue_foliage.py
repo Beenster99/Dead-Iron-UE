@@ -873,6 +873,8 @@ def prepare_scans():
         return
     for section, root_key in (("trees", "root"), ("plants", "plantsRoot")):
         for e in spec.get(section, {}).values():
+            if not e.get("find"):
+                continue   # (an entry of Fab ids alone: static meshes, nothing to copy here)
             sk = [w.lower() for w in spec.get("skip", []) if w.lower() not in [x.lower() for x in e.get("allow", [])]]
             limit = PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS
             for path in scanned_skeletons(spec[root_key], [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []), limit)[0]:
