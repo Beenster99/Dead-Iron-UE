@@ -39,6 +39,15 @@ struct FDICoverSpecies
 	    an Unreal asset, so no glb frame applies; Fit scales it to the game's own plant's height. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") TObjectPtr<UStaticMesh> Scanned = nullptr;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") float Fit = 1.0f;
+	/** More scanned variants of the same plant (a pack's other plants), each with its own Fit: every plant picks
+	    Scanned or one of these by a stable hash of where it stands, so a patch isn't one plant over and over. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") TArray<TObjectPtr<UStaticMesh>> ScannedMore;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") TArray<float> FitMore;
+
+	/** The scanned variants drawn: Scanned and the valid ScannedMore. */
+	int32 NumScanned() const { return Scanned ? 1 + ScannedMore.Num() : 0; }
+	UStaticMesh* ScannedAt(int32 I) const { return I <= 0 ? Scanned.Get() : (ScannedMore.IsValidIndex(I - 1) ? ScannedMore[I - 1].Get() : nullptr); }
+	float FitAt(int32 I) const { return I <= 0 ? Fit : (FitMore.IsValidIndex(I - 1) ? FitMore[I - 1] : Fit); }
 };
 
 UCLASS()

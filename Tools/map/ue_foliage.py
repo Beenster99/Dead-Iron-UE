@@ -70,6 +70,8 @@ BLADE_NORMAL = 0.2
 
 # How many of a scanned kind's whole plants are used (each takes a minute or more to convert, and memory in game).
 SCAN_VARIANTS = 2
+# A ground plant's scanned variants drawn (ADIFoliageCover picks one per plant; MaxVariants there): all a pack offers.
+PLANT_VARIANTS = 6
 
 def log(msg):
     unreal.log("[DeadIron] foliage: " + msg)
@@ -666,7 +668,7 @@ def scanned_spec():
     return spec
 
 
-def scanned_skeletons(root, find, skip, roots=None):
+def scanned_skeletons(root, find, skip, roots=None, limit=SCAN_VARIANTS):
     """The scans under `root` (and any other `roots`) whose names hold every word in `find` and none in
     `skip`, by name: the whole skeletal plants (the first SCAN_VARIANTS of them) and the static meshes."""
     reg = unreal.AssetRegistryHelpers.get_asset_registry()
@@ -686,14 +688,14 @@ def scanned_skeletons(root, find, skip, roots=None):
                 skels.append(path)
             elif cls == "StaticMesh" and not nm.endswith("_static"):
                 statics.append(path)
-    return sorted(skels)[:SCAN_VARIANTS], sorted(statics)
+    return sorted(skels)[:limit], sorted(statics)
 
 
-def scanned_meshes(root, find, skip, roots=None):
+def scanned_meshes(root, find, skip, roots=None, limit=SCAN_VARIANTS):
     """scanned_skeletons as static meshes. A Megaplants tree is a skeletal mesh (its wind is its skeleton);
     each is copied once into a Nanite static mesh (static_copy) for the instanced trees. Where a kind has
     whole skeletal plants, their loose static parts (twigs, leaf cards) are never taken for the plant."""
-    skels, statics = scanned_skeletons(root, find, skip, roots)
+    skels, statics = scanned_skeletons(root, find, skip, roots, limit)
     if skels:
         return sorted(static_copy(p) for p in skels if static_copy(p))
     return statics
@@ -871,8 +873,11 @@ def prepare_scans():
         return
     for section, root_key in (("trees", "root"), ("plants", "plantsRoot")):
         for e in spec.get(section, {}).values():
+            if not e.get("find"):
+                continue   # (an entry of Fab ids alone: static meshes, nothing to copy here)
             sk = [w.lower() for w in spec.get("skip", []) if w.lower() not in [x.lower() for x in e.get("allow", [])]]
-            for path in scanned_skeletons(spec[root_key], [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []))[0]:
+            limit = PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS
+            for path in scanned_skeletons(spec[root_key], [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []), limit)[0]:
                 name = path.split(".")[-1]
                 if path in _STATIC_COPIES or eal.does_asset_exist(SCAN_COPIES + "/" + name + "_Static"):
                     continue
@@ -894,7 +899,50 @@ def grass_textures(path):
     for a in eal.list_assets(folder, False):
         a = a.split(".")[0]
         out[a.rsplit("_", 1)[-1]] = a
-    return out if "BaseColor" in out and "Opacity" in out else {}
+    if "BaseColor" in out and "Opacity" in out:
+        return out
+    # Fab's newer plants (18 Dec: Clovers, Cotton Grass, Bilberry...): the meshes in StaticMeshes, the pictures
+    # in Textures beside it as T_<id>_4K_B (colour), _N (normal) and _ORT (opacity, roughness, translucency in
+    # red, green, blue), with a material of Fab's own whose cut-out our instanced Nanite copy lost. A value may
+    # be (picture, channel).
+    if folder.endswith("/StaticMeshes"):
+        new = {}
+        for a in eal.list_assets(folder.rsplit("/", 1)[0] + "/Textures", False):
+            a = a.split(".")[0]
+            if "billboard" not in a.lower():
+                new[a.rsplit("_", 1)[-1]] = a
+        if "B" in new and "ORT" in new:
+            out = {"BaseColor": new["B"], "Opacity": (new["ORT"], "r"), "Roughness": (new["ORT"], "g"),
+                   "Translucency": (new["ORT"], "b")}
+            if "N" in new:
+                out["Normal"] = new["N"]
+            return out
+    return {}
+
+
+def grass_chan(g, v, rgb=False):
+    """A picture's channel for grass_material: v is a picture (its red, or its colour with rgb) or (picture, channel)."""
+    if isinstance(v, tuple):
+        c = v[1]
+        return g.mask(grass_sample(g, v[0]), r=c == "r", g=c == "g", b=c == "b", al=c == "a")
+    return g.mask(grass_sample(g, v), r=True, g=rgb, b=rgb)
+
+
+def hidden_material():
+    """A material that draws nothing: for the billboard cards Fab's newer plants carry as a second section (for a
+    far view we draw with our own far plants), which showed near as flat dark squares (18 Dec)."""
+    if "hidden" in _GRASS_MATS:
+        return _GRASS_MATS["hidden"]
+    m = fresh("M_DIHidden", GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
+    g = Graph(m)
+    foliage_flags(m)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    try_set(m, "cast_shadow_as_masked", True)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    _GRASS_MATS["hidden"] = m
+    return m
 
 
 def grass_sample(g, path):
@@ -939,7 +987,7 @@ def grass_material(path):
     local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
     g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
     h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
-    base = g.mask(grass_sample(g, tex["BaseColor"]), r=True, g=True, b=True)
+    base = grass_chan(g, tex["BaseColor"], rgb=True)
     base = g.mul(base, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
     s = ground_colour(m)
     root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
@@ -951,14 +999,14 @@ def grass_material(path):
     base = g.op(unreal.MaterialExpressionMin, base, most)
     through = base
     if "Translucency" in tex:
-        t = g.mask(grass_sample(g, tex["Translucency"]), r=True, g=True, b=True)
+        t = grass_chan(g, tex["Translucency"], rgb=not isinstance(tex["Translucency"], tuple))
         through = g.lerp(g.op(unreal.MaterialExpressionMin, t, most), base, far)
     mel.connect_material_property(base, "", P.MP_BASE_COLOR)
     mel.connect_material_property(g.mul(through, g.const(LEAF_THROUGH)), "", P.MP_SUBSURFACE_COLOR)
-    mel.connect_material_property(g.mask(grass_sample(g, tex["Opacity"]), r=True), "", P.MP_OPACITY_MASK)
+    mel.connect_material_property(grass_chan(g, tex["Opacity"]), "", P.MP_OPACITY_MASK)
     if "AO" in tex:
-        mel.connect_material_property(g.mask(grass_sample(g, tex["AO"]), r=True), "", P.MP_AMBIENT_OCCLUSION)
-    dry = g.mask(grass_sample(g, tex["Roughness"]), r=True) if "Roughness" in tex else g.const(0.9)
+        mel.connect_material_property(grass_chan(g, tex["AO"]), "", P.MP_AMBIENT_OCCLUSION)
+    dry = grass_chan(g, tex["Roughness"]) if "Roughness" in tex else g.const(0.9)
     dry = g.op(unreal.MaterialExpressionMax, dry, g.const(0.6))
     mel.connect_material_property(g.lerp(dry, g.k(dry, 0.82), wp(g, "Wetness")), "", P.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.1), "", P.MP_SPECULAR)
@@ -967,7 +1015,7 @@ def grass_material(path):
         own = g.node(unreal.MaterialExpressionTransform)
         own.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT)
         own.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-        g.link(g.mask(grass_sample(g, tex["Normal"]), r=True, g=True, b=True), own)
+        g.link(grass_chan(g, tex["Normal"], rgb=True), own)
     else:
         own = g.node(unreal.MaterialExpressionVertexNormalWS)
     mel.connect_material_property(g.lerp(g.const((0.0, 0.0, 1.0)), own, g.const(BLADE_NORMAL)), "", P.MP_NORMAL)
@@ -989,8 +1037,11 @@ def grass_copy(path):
     if mesh is None:
         raise RuntimeError("couldn't copy the grass " + path)
     plant_nanite(mesh, material=mat)
-    for i in range(len(mesh.get_editor_property("static_materials"))):
-        mesh.set_material(i, mat)
+    src = unreal.load_asset(path)
+    for i, slot in enumerate(src.get_editor_property("static_materials")):
+        own = slot.get_editor_property("material_interface")
+        bill = own is not None and "billboard" in own.get_name().lower()
+        mesh.set_material(i, hidden_material() if bill else mat)
     eal.save_loaded_asset(mesh)
     e = mesh.get_bounds().box_extent
     log("  grass %s: %.0f x %.0f x %.0f cm, %d triangles" % (name, 2 * e.x, 2 * e.y, 2 * e.z, mesh.get_num_triangles(0)))
@@ -1320,12 +1371,46 @@ def mesh_height(mesh):
         return float(bb.max.z - bb.min.z)
 
 
-def scanned_set(models, meshes, frame, kind_of, section, root_key):
+def scanned_one(pick, nm, meshes, frame, section, hug=False):
+    """One scan for the game model `nm`: (our copy of it, its fit), or None if no material could be made."""
+    if section == "plants" and grass_textures(pick):
+        try:
+            scan = grass_copy(pick)
+        except Exception as e:  # noqa: BLE001
+            warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
+            return None
+    elif section == "plants" and "/Fab/Megascans/" in pick:
+        # A Megascans scan with a material of its own: a stone or branch among the plants (the litter), or one of
+        # Fab's newer plants (18 Dec: Bilberry, Cotton Grass, Clovers...; their instances are Fab's foliage master,
+        # whose parameters the leaf master doesn't share). Our copy, its own material made usable by instances.
+        scan = unreal.load_asset(rock_copy(pick, into=PLANT_COPIES + "/Megascans"))
+    elif section == "plants":
+        try:
+            scan = plant_copy(pick)
+        except Exception as e:  # noqa: BLE001
+            warn("no far look for %s (%s): it draws in its own material" % (pick.split(".")[-1], e))
+            scan = unreal.load_asset(pick)
+    else:
+        scan = unreal.load_asset(pick)
+    own = meshes.get(nm)
+    sh = mesh_height(scan) if scan else 0.0
+    oh = mesh_height(own) * float(frame[2]) if own else 0.0
+    fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
+    if section == "rocks" and scan and own:
+        fit = patch_fit(scan, own, frame[2]) if hug else rock_fit(scan, own, frame[2])
+        e = scan.get_bounds().box_extent
+        log("    %s -> %s: x%.2f, %.0f x %.0f x %.0f cm" % (nm, scan.get_name(), fit, 2 * e.x * fit, 2 * e.y * fit, 2 * e.z * fit))
+    return scan, fit
+
+
+def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
     """Per game model (name list `models`), (scan mesh or None, fit): the scan standing as tall as the model it
-    replaces in game (the model's own height times the glb frame's scale)."""
+    replaces in game (the model's own height times the glb frame's scale). With many > 1, per model a list of up to
+    `many` such pairs (the kind's variants, starting at the model's own), [] where there's none."""
     spec = scanned_spec()
+    none = [] if many > 1 else (None, 1.0)
     if not spec:
-        return [(None, 1.0)] * len(models)
+        return [none] * len(models)
     root = spec[root_key]
     skip = [w.lower() for w in spec.get("skip", [])]
     found, out, used = {}, [], {}
@@ -1333,17 +1418,20 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
         kind, idx = kind_of(nm)
         e = spec.get(section, {}).get(kind)
         if e is None:
-            out.append((None, 1.0))
+            out.append(none)
             continue
         if kind not in found:
             sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
             sk += [w.lower() for w in e.get("skip", [])]   # (an entry's own: a sawn stump is not a burnt one)
-            # "find": every word in the asset's name; "any": each word on its own (a list of Megascans ids).
-            finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
+            # "find": every word in the asset's name; "any": each word on its own (a list of Megascans ids). Both
+            # may be given: Fab's newer downloads are named by their id alone (SM_<id>_VarA, <id>_tier_1), 18 Dec.
+            finds = ([[w.lower() for w in e["find"]]] if e.get("find") else []) + [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits
-                         and not p.startswith((ROCK_COPIES, GRASS_COPIES))
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []),
+                                                   PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS) if p not in hits
+                         and not p.startswith((ROCK_COPIES, GRASS_COPIES, PLANT_COPIES))   # (our own copies:
+                         # 18 Dec a stale copy of Fab's clover in PLANT_COPIES was picked instead of Fab's own)
                          and ((section == "plants" and grass_textures(p)) or drawable(p))]
             hits = sorted(set(hits))   # (a folder under two of the roots is found twice)
             if e.get("lying"):
@@ -1354,33 +1442,24 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
             found[kind] = [rock_copy(p) for p in hits if e.get("hug") or is_rock(p)] if section == "rocks" else hits
         var = found[kind]
         if not var:
-            out.append((None, 1.0))
+            out.append(none)
             continue
-        pick = var[idx % len(var)]
-        if section == "plants" and grass_textures(pick):
-            try:
-                scan = grass_copy(pick)
-            except Exception as e:  # noqa: BLE001
-                warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
-                out.append((None, 1.0))
-                continue
-        elif section == "plants":
-            try:
-                scan = plant_copy(pick)
-            except Exception as e:  # noqa: BLE001
-                warn("no far look for %s (%s): it draws in its own material" % (pick.split(".")[-1], e))
-                scan = unreal.load_asset(pick)
+        pairs = []
+        for k in range(min(many, len(var))):
+            pair = scanned_one(var[(idx + k) % len(var)], nm, meshes, frame, section, bool(e.get("hug")))
+            if pair is not None:
+                pairs.append(pair)
+        if many > 1 and pairs:
+            # One scale for the whole pack (its median fit), so its plants keep their own sizes against each other
+            # (each fitted on its own, a small one was blown up 3x and a big one shrunk); "size": "own" keeps a
+            # species at the scan's own size (a plant we have no model of: our stand-in's size means nothing).
+            fits = sorted(f for _, f in pairs)
+            one = 1.0 if e.get("size") == "own" else fits[len(fits) // 2]
+            pairs = [(sc, one) for sc, _ in pairs]
+        if many > 1:
+            out.append(pairs)
         else:
-            scan = unreal.load_asset(pick)
-        own = meshes.get(nm)
-        sh = mesh_height(scan) if scan else 0.0
-        oh = mesh_height(own) * float(frame[2]) if own else 0.0
-        fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
-        if section == "rocks" and scan and own:
-            fit = patch_fit(scan, own, frame[2]) if e.get("hug") else rock_fit(scan, own, frame[2])
-            e = scan.get_bounds().box_extent
-            log("    %s -> %s: x%.2f, %.0f x %.0f x %.0f cm" % (nm, scan.get_name(), fit, 2 * e.x * fit, 2 * e.y * fit, 2 * e.z * fit))
-        out.append((scan, fit))
+            out.append(pairs[0] if pairs else (None, 1.0))
         used[kind] = len(var)
     for kind in sorted(set(kind_of(nm)[0] for nm in models)):
         if kind in used:
@@ -1488,12 +1567,20 @@ def place_plants(frame, baked, again):
         species.append(e)
     # The photo-scanned plants (Data/Foliage/scanned.json "plants"), species by species.
     pnames = [s["name"] for s in spec["species"]]
-    pscans = scanned_set(pnames, meshes, frame or (0.0, 1.0, 1.0), lambda nm: (nm, pnames.index(nm)), "plants", "plantsRoot")
-    for e, (scan, fit) in zip(species, pscans):
-        if scan is not None:
-            try_set(e, "scanned", scan)
-            try_set(e, "fit", float(fit))
-    log("ground plants: %d of %d species have a scanned stand-in" % (sum(1 for sc, _ in pscans if sc is not None), len(pnames)))
+    # Each species draws all its pack's variants (up to PLANT_VARIANTS), one per plant by where it stands.
+    pscans = scanned_set(pnames, meshes, frame or (0.0, 1.0, 1.0), lambda nm: (nm, pnames.index(nm)), "plants",
+                         "plantsRoot", PLANT_VARIANTS)
+    for e, pairs in zip(species, pscans):
+        if pairs:
+            try_set(e, "scanned", pairs[0][0])
+            try_set(e, "fit", float(pairs[0][1]))
+            try_set(e, "scanned_more", [sc for sc, _ in pairs[1:]])
+            try_set(e, "fit_more", [float(f) for _, f in pairs[1:]])
+    for nm, pairs in zip(pnames, pscans):
+        log("  %s: %s" % (nm, ", ".join("%s x%.2f" % (sc.get_name(), f) for sc, f in pairs) if pairs
+                          else "the game's own (no scan)"))
+    log("ground plants: %d of %d species have a scanned stand-in, %d scanned variants in all" % (
+        sum(1 for p in pscans if p), len(pnames), sum(len(p) for p in pscans)))
     cls = unreal.load_class(None, "/Script/DeadIron.DIFoliageCover")
     if cls is None:
         warn("no ADIFoliageCover class: compile the C++ first, then run this again")

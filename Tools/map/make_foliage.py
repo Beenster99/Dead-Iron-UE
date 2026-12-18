@@ -178,6 +178,147 @@ def brash(seed):
     return M
 
 
+# --- Small detail (environment plan E2, 18 Dec 2026): what lies on the ground between the plants ---------
+
+def _lump(M, T, rng, c, r, col, k=2, ao=0.55, squash=0.6):
+    """A rounded, knobbly lump (a pebble, a pellet): an icosphere k times subdivided, pushed in and out."""
+    t = (1 + 5 ** 0.5) / 2
+    V = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+         (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6),
+         (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    V = [np.array(v, float) / np.linalg.norm(v) for v in V]
+    for _ in range(k):
+        mid = {}
+        def m(a, b):
+            key = (min(a, b), max(a, b))
+            if key not in mid:
+                v = V[a] + V[b]; V.append(v / np.linalg.norm(v)); mid[key] = len(V) - 1
+            return mid[key]
+        F = [f for a, b, c_ in F for f in ((a, m(a, b), m(a, c_)), (b, m(b, c_), m(a, b)), (c_, m(a, c_), m(b, c_)), (m(a, b), m(b, c_), m(a, c_)))]
+    P = np.array(V)
+    bump = 1 + rng.normal(0, 0.09, len(P))
+    stretch = np.array([rng.uniform(0.8, 1.3), squash * rng.uniform(0.8, 1.1), rng.uniform(0.7, 1.1)])
+    N = P.copy()
+    P = P * bump[:, None] * stretch * r
+    P[:, 1] = np.maximum(P[:, 1], -0.25 * r)          # sat in the ground, flat below
+    P = P + c
+    shade = np.clip(0.75 + 0.25 * N[:, 1:2], 0, 1) * rng.uniform(0.92, 1.06, (len(P), 1))
+    C = np.concatenate([np.clip(col[None] * shade, 0, 1), np.clip(ao + (1 - ao) * (N[:, 1:2] * 0.5 + 0.5), 0, 1)], 1)
+    UV = np.stack([np.arctan2(N[:, 2], N[:, 0]) / (2 * math.pi) + 0.5, N[:, 1] * 0.5 + 0.5], 1) * r * 6
+    M.add(P, N, UV, C, np.array(F)[:, ::-1])
+
+
+def pebbles(seed, n=(4, 9), size=(0.015, 0.07), cols=((118, 116, 110), (96, 94, 90), (132, 126, 112), (84, 86, 80))):
+    """A few loose stones half sunk in the turf: grey schist and quartz, some with lichen's paler crust."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    for _ in range(int(rng.integers(*n))):
+        c = np.array([rng.normal(0, 0.18), 0, rng.normal(0, 0.18)])
+        r = rng.uniform(*size)
+        col = T.lin(cols[int(rng.integers(len(cols)))]) * rng.uniform(0.85, 1.1)
+        if rng.uniform() < 0.12:
+            col = T.lin((176, 172, 160))                 # quartz
+        _lump(M, T, rng, c + np.array([0, r * 0.2, 0]), r, col, squash=rng.uniform(0.45, 0.75))
+    return M
+
+
+def dung(seed):
+    """Sheep droppings on the grazing: a little scatter of dark pellets, some old and paler."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    old = rng.uniform() < 0.4
+    for _ in range(int(rng.integers(10, 22))):
+        c = np.array([rng.normal(0, 0.05), 0.004, rng.normal(0, 0.05)])
+        col = T.lin((92, 80, 60) if old else (40, 34, 26)) * rng.uniform(0.85, 1.15)
+        _lump(M, T, rng, c, rng.uniform(0.005, 0.008), col, k=1, ao=0.6, squash=0.85)
+    return M
+
+
+def twigs(seed, n=(6, 14), wood=(104, 92, 76)):
+    """Fallen twigs and small sticks, grey-brown, lying across each other in the litter."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    k = 4
+    for _ in range(int(rng.integers(*n))):
+        a = rng.uniform(0, 2 * math.pi)
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        L = rng.uniform(0.12, 0.55)
+        c = np.array([rng.normal(0, 0.2), 0, rng.normal(0, 0.2)])
+        t = np.linspace(-0.5, 0.5, k)
+        pts = c[None] + d[None] * (t[:, None] * L) + np.array([0, 1.0, 0]) * (0.004 + rng.uniform(0, 0.012) * (1 - (2 * t) ** 2))[:, None]
+        pts[:, [0, 2]] += rng.normal(0, 0.008, (k, 2))
+        r0 = rng.uniform(0.0025, 0.008)
+        col = T.lin(wood) * rng.uniform(0.7, 1.15)
+        T.tubes(M, pts[None], np.linspace(r0, r0 * 0.5, k)[None], np.broadcast_to(col, (1, k, 3)), np.full((1, k), 0.5),
+                sides=3, flex=np.zeros(1), rng=rng)
+    return M
+
+
+def cones(seed):
+    """Sitka spruce cones under the plantation: pale brown, a finger long, a few lying together."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    for _ in range(int(rng.integers(2, 6))):
+        a = rng.uniform(0, 2 * math.pi)
+        d = np.array([math.cos(a), 0.05, math.sin(a)])
+        L = rng.uniform(0.06, 0.09)
+        c = np.array([rng.normal(0, 0.12), 0.012, rng.normal(0, 0.12)])
+        col = T.lin((150, 112, 72)) * rng.uniform(0.8, 1.1)
+        side = T.normalize(np.cross(d, np.array([0, 1.0, 0])))
+        up = np.cross(side, d)
+        for j in range(26):                               # its scales, round the axis in a spiral
+            u = j / 25
+            th = j * 2.4
+            rad = 0.013 * math.sin(math.pi * (0.15 + 0.8 * u))
+            p = c + d * (u - 0.5) * L + (side * math.cos(th) + up * math.sin(th)) * rad
+            out = T.normalize(side * math.cos(th) + up * math.sin(th) + d * 0.5)
+            T.leaves(M, p[None], out[None], np.array([0.011]), np.array([0.009]), col[None], np.array([0.5]),
+                     np.zeros(1), rng)
+    return M
+
+
+def flowers(seed, kind):
+    """Small hill flowers on fine stems: tormentil (four yellow petals, in the grass and heath), bog asphodel
+    (yellow spikes in the bog), devil's-bit (blue-mauve heads in damp grass) or spear thistle (pasture)."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    spec = {"tormentil": ((236, 200, 40), 0.06, 0.14, 4, 0.009, 7),
+            "asphodel": ((226, 170, 40), 0.12, 0.22, 10, 0.006, 6),
+            "devilsbit": ((130, 104, 168), 0.18, 0.4, 14, 0.006, 5),
+            "thistle": ((150, 70, 140), 0.35, 0.7, 18, 0.011, 3)}[kind]
+    col, h0, h1, petals, plen, n = spec
+    stem = T.lin((70, 92, 42))
+    for _ in range(int(rng.integers(max(1, n - 2), n + 1))):
+        b = np.array([rng.normal(0, 0.06), 0, rng.normal(0, 0.06)])
+        h = rng.uniform(h0, h1)
+        k = 4
+        t = np.linspace(0, 1, k)
+        lean = rng.normal(0, 0.15, 2) * h
+        pts = np.stack([b[0] + lean[0] * t ** 2, h * t, b[2] + lean[1] * t ** 2], -1)
+        T.tubes(M, pts[None], np.full((1, k), 0.0012 if kind != "thistle" else 0.004), np.broadcast_to(stem, (1, k, 3)),
+                np.linspace(0.4, 0.9, k)[None], sides=3, rng=rng)
+        top = pts[-1]
+        if kind == "thistle":                             # its spiny leaves low on the stem
+            for _ in range(5):
+                a = rng.uniform(0, 2 * math.pi)
+                T.ribbons(M, b[None], np.array([a]), np.array([rng.uniform(0.12, 0.2)]), np.array([0.03]), np.array([1.2]),
+                          np.array([0.3]), (stem * 0.8)[None], stem[None], np.array([0.4]), 3, rng=rng)
+        dirs = T.normalize(rng.normal(0, 1, (petals, 3)) * np.array([1, 0.3, 1]) + np.array([0, 0.6 if kind != "tormentil" else 0.2, 0]))
+        if kind == "asphodel":                            # a spike: florets up the top of the stem
+            cen = top[None] - np.array([0, 1.0, 0]) * rng.uniform(0, 0.04, (petals, 1))
+        else:
+            cen = np.repeat(top[None], petals, 0)
+        T.leaves(M, cen, dirs, np.full(petals, plen), np.full(petals, plen * 0.7), T.lin(col)[None].repeat(petals, 0) * rng.uniform(0.9, 1.05),
+                 np.full(petals, 0.9), np.full(petals, h), rng)
+    return M
+
+
 NEW_SPECIES = {   # name: builder (made here; the rest are torque-shed's, in Data/Env/TorqueShed/Foliage)
     "cottongrass_a": lambda: cottongrass(201),
     "cottongrass_b": lambda: cottongrass(202),
@@ -185,6 +326,16 @@ NEW_SPECIES = {   # name: builder (made here; the rest are torque-shed's, in Dat
     "fern_b": lambda: fern(212, autumn=0.15),
     "brash_a": lambda: brash(221),
     "brash_b": lambda: brash(222),
+    "pebbles_a": lambda: pebbles(231),
+    "pebbles_b": lambda: pebbles(232, n=(2, 5), size=(0.04, 0.1)),
+    "dung": lambda: dung(241),
+    "twigs_a": lambda: twigs(251),
+    "twigs_b": lambda: twigs(252, n=(3, 7), wood=(120, 108, 92)),
+    "cones": lambda: cones(261),
+    "tormentil": lambda: flowers(271, "tormentil"),
+    "asphodel": lambda: flowers(272, "asphodel"),
+    "devilsbit": lambda: flowers(273, "devilsbit"),
+    "thistle": lambda: flowers(274, "thistle"),
 }
 
 
@@ -208,6 +359,9 @@ LAYERS = [
     ("moss", 1.5, 30.0, 0.0),
     ("fern", 1.1, 105.0, 0.0),
     ("brash", 2.6, 90.0, 0.0),
+    # E2's small sizes: loose stones, droppings, twigs and cones on the ground, and the hill's small flowers.
+    ("litter", 0.95, 26.0, 0.0),
+    ("flower", 1.25, 42.0, 0.0),
 ]
 
 SPECIES = {
@@ -237,7 +391,30 @@ SPECIES = {
     "fern_b": ("Data/Maps/Estate/Foliage/Meshes", 60, 1.4, True, 0.75, 1.25, 0.03, False, 0.5),
     "brash_a": ("Data/Maps/Estate/Foliage/Meshes", 90, 1.2, True, 0.8, 1.3, 0.05, True, 0.3),
     "brash_b": ("Data/Maps/Estate/Foliage/Meshes", 90, 1.2, True, 0.8, 1.3, 0.05, True, 0.3),
+    # Drawn only as photo-scans (the person's Megaplants, Data/Foliage/scanned.json "plants", 17 Dec: "use many as we
+    # can for variety"); with scans off each draws our nearest own plant (OWN_MESH).
+    "bilberry": (TS_FOLIAGE, 50, 1.4, False, 0.8, 1.25, 0.03, False, 0.3),
+    "lingonberry": (TS_FOLIAGE, 40, 1.4, False, 0.8, 1.25, 0.03, False, 0.3),
+    "nettle": ("Data/Maps/Estate/Foliage/Meshes", 60, 1.4, True, 0.8, 1.25, 0.03, False, 0.5),
+    "anemone": (TS_FOLIAGE, 28, 1.3, False, 0.8, 1.2, 0.02, False, 0.6),
+    # (18 Dec) Megascans Clovers / Clover Varieties and Ribbon Grass, for pasture and the verges.
+    "clover": (TS_FOLIAGE, 24, 1.3, False, 0.8, 1.2, 0.02, False, 0.5),
+    "ribbongrass": (TS_FOLIAGE, 40, 1.5, False, 0.75, 1.3, 0.03, False, 0.9),
+    # Small detail (E2, 18 Dec 2026): our own models (Data/Maps/Estate/Foliage/Meshes), scans where scanned.json finds one.
+    "pebbles_a": ("Data/Maps/Estate/Foliage/Meshes", 22, 1.3, False, 0.8, 1.3, 0.0, True, 0.1),
+    "pebbles_b": ("Data/Maps/Estate/Foliage/Meshes", 26, 1.3, True, 0.8, 1.3, 0.0, True, 0.1),
+    "dung": ("Data/Maps/Estate/Foliage/Meshes", 14, 1.3, False, 0.8, 1.2, 0.0, True, 0.0),
+    "twigs_a": ("Data/Maps/Estate/Foliage/Meshes", 20, 1.3, False, 0.8, 1.3, 0.0, True, 0.2),
+    "twigs_b": ("Data/Maps/Estate/Foliage/Meshes", 22, 1.3, False, 0.8, 1.3, 0.0, True, 0.2),
+    "cones": ("Data/Maps/Estate/Foliage/Meshes", 16, 1.3, False, 0.8, 1.2, 0.0, True, 0.1),
+    "tormentil": ("Data/Maps/Estate/Foliage/Meshes", 30, 1.4, False, 0.8, 1.2, 0.01, False, 0.4),
+    "asphodel": ("Data/Maps/Estate/Foliage/Meshes", 34, 1.4, False, 0.8, 1.2, 0.01, False, 0.4),
+    "devilsbit": ("Data/Maps/Estate/Foliage/Meshes", 36, 1.4, False, 0.8, 1.2, 0.01, False, 0.4),
+    "thistle": ("Data/Maps/Estate/Foliage/Meshes", 42, 1.4, True, 0.8, 1.25, 0.02, False, 0.5),
 }
+
+# A species with no mesh of its own draws this one of ours (the scans-off set): our nearest plant.
+OWN_MESH = {"bilberry": "heather_b", "lingonberry": "heather_twig_b", "nettle": "fern_a", "anemone": "tuft_b", "clover": "tuft_b", "ribbongrass": "tuft_a"}
 
 G = ("carpet_green",); MO = ("carpet_moor",); FG = ("carpet_far_green",); FM = ("carpet_far_moor",)
 
@@ -250,41 +427,76 @@ def L(p, **w):
 # Each community: what each layer grows there (layers it leaves out grow nothing).
 COMMUNITIES = [
     ("none", {}),
-    ("pasture", {"mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
-                 "clump": L(0.35, tuft_a=1, tuft_b=1), "farclump": L(0.5, far_a=1, far_b=1), "rush": L(0.04, rush_a=1, rush_b=1)}),
-    ("verge", {"mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
-               "clump": L(0.45, tuft_a=1, tuft_b=1, matgrass=0.3), "farclump": L(0.6, far_a=1, far_b=1)}),
-    ("moor_grass", {"mat": L(0.9, carpet_moor=1), "farmat": L(0.9, carpet_far_moor=1),
+    ("pasture", {"litter": L(0.10, dung=1, pebbles_a=0.3), "flower": L(0.10, tormentil=0.6, thistle=1), "mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
+                 "clump": L(0.35, tuft_a=1, tuft_b=1, clover=0.5), "farclump": L(0.5, far_a=1, far_b=1), "rush": L(0.04, rush_a=1, rush_b=1),
+                 "fern": L(0.015, nettle=1)}),
+    ("verge", {"litter": L(0.10, pebbles_a=1, pebbles_b=0.4, twigs_b=0.2), "flower": L(0.08, thistle=0.6, devilsbit=0.4, tormentil=0.5), "mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
+               "clump": L(0.45, tuft_a=1, tuft_b=1, matgrass=0.3, clover=0.3, ribbongrass=0.25), "farclump": L(0.6, far_a=1, far_b=1),
+               "fern": L(0.05, nettle=1)}),
+    ("moor_grass", {"litter": L(0.05, dung=1, pebbles_a=0.6), "flower": L(0.07, devilsbit=1, tormentil=0.8), "mat": L(0.9, carpet_moor=1), "farmat": L(0.9, carpet_far_moor=1),
                     "clump": L(0.7, tussock_a=1, tussock_b=1, tuft_a=0.25, matgrass=0.15), "farclump": L(0.85, far_a=1, far_b=1),
                     "rush": L(0.05, rush_a=1, rush_b=1), "heather": L(0.04, heather_a=1, heather_b=1)}),
-    ("moor_heath", {"mat": L(0.85, carpet_moor=1), "farmat": L(0.85, carpet_far_moor=1),
+    ("moor_heath", {"litter": L(0.07, pebbles_a=1, pebbles_b=0.5, dung=0.3), "flower": L(0.06, tormentil=1), "mat": L(0.85, carpet_moor=1), "farmat": L(0.85, carpet_far_moor=1),
                     "clump": L(0.3, matgrass=1, tuft_b=0.5, tussock_a=0.3), "farclump": L(0.55, far_a=1, far_b=1),
-                    "heather": L(0.65, heather_a=1.2, heather_b=1), "twig": L(0.45, heather_twig_a=1, heather_twig_b=1)}),
-    ("moor_dry", {"mat": L(0.9, carpet_moor=1, carpet_green=0.3), "farmat": L(0.9, carpet_far_moor=1),
+                    "heather": L(0.65, heather_a=1.2, heather_b=1, bilberry=0.35, lingonberry=0.2),
+                    "twig": L(0.45, heather_twig_a=1, heather_twig_b=1, lingonberry=0.25)}),
+    ("moor_dry", {"litter": L(0.10, pebbles_a=1, pebbles_b=0.6, dung=0.6), "flower": L(0.08, tormentil=1, thistle=0.15), "mat": L(0.9, carpet_moor=1, carpet_green=0.3), "farmat": L(0.9, carpet_far_moor=1),
                   "clump": L(0.55, matgrass=1, tuft_a=0.6, tuft_b=0.6), "farclump": L(0.75, far_a=1, far_b=1),
-                  "heather": L(0.12, heather_a=1, heather_b=1), "twig": L(0.06, heather_twig_a=1, heather_twig_b=1)}),
-    ("bog", {"mat": L(0.6, carpet_moor=1), "farmat": L(0.7, carpet_far_moor=1),
+                  "heather": L(0.16, heather_a=1, heather_b=1, bilberry=0.6, lingonberry=0.35),
+                  "twig": L(0.06, heather_twig_a=1, heather_twig_b=1)}),
+    ("bog", {"flower": L(0.14, asphodel=1, devilsbit=0.2), "mat": L(0.6, carpet_moor=1), "farmat": L(0.7, carpet_far_moor=1),
              "clump": L(0.3, cottongrass_a=1, cottongrass_b=1, tussock_b=0.4), "farclump": L(0.4, far_a=1, far_b=1),
-             "rush": L(0.08, rush_a=1, rush_b=1), "heather": L(0.18, heather_a=1, heather_b=1), "moss": L(0.65, moss=1)}),
-    ("rush", {"mat": L(0.85, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
+             "rush": L(0.08, rush_a=1, rush_b=1), "heather": L(0.3, heather_a=1, heather_b=1, lingonberry=0.45),
+             "twig": L(0.2, heather_twig_a=1, lingonberry=0.6)}),
+    # (No flat moss on open ground: our own sphagnum mat drew as smooth raised sheets in the bog (E0 pictures, 17 Dec);
+    # the bog's peat-moss look is the ground's scanned layer now. Moss stays under the trees.)
+    ("rush", {"litter": L(0.03, dung=1), "flower": L(0.08, devilsbit=1, asphodel=0.3), "mat": L(0.85, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
               "clump": L(0.25, tuft_a=1, tussock_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
-              "rush": L(0.7, rush_a=1, rush_b=1), "moss": L(0.3, moss=1)}),
-    ("bracken", {"mat": L(0.85, carpet_green=1, carpet_moor=0.4), "farmat": L(0.8, carpet_far_green=1),
+              "rush": L(0.7, rush_a=1, rush_b=1)}),
+    ("bracken", {"litter": L(0.05, pebbles_a=1, twigs_b=0.5), "mat": L(0.85, carpet_green=1, carpet_moor=0.4), "farmat": L(0.8, carpet_far_green=1),
                  "clump": L(0.2, tuft_a=1, tuft_b=1), "farclump": L(0.4, far_a=1, far_b=1), "fern": L(0.8, bracken=1)}),
-    ("forest_floor", {"moss": L(0.35, moss=1), "fern": L(0.03, fern_a=1, fern_b=1), "brash": L(0.03, brash_a=1, brash_b=1)}),
-    ("forest_edge", {"mat": L(0.75, carpet_moor=1, carpet_green=0.5), "farmat": L(0.7, carpet_far_moor=1),
+    ("forest_floor", {"litter": L(0.35, cones=1, twigs_a=1, twigs_b=0.6), "moss": L(0.35, moss=1), "fern": L(0.03, fern_a=1, fern_b=1), "brash": L(0.03, brash_a=1, brash_b=1),
+                      "heather": L(0.04, bilberry=1)}),
+    ("forest_edge", {"litter": L(0.15, twigs_a=1, cones=0.6, pebbles_a=0.3), "flower": L(0.04, tormentil=1), "mat": L(0.75, carpet_moor=1, carpet_green=0.5), "farmat": L(0.7, carpet_far_moor=1),
                      "clump": L(0.55, tussock_a=1, tussock_b=1, tuft_a=0.4), "farclump": L(0.6, far_a=1, far_b=1),
-                     "rush": L(0.12, rush_a=1, rush_b=1), "fern": L(0.2, fern_a=1, fern_b=1, bracken=0.5)}),
-    ("clearfell", {"mat": L(0.6, carpet_moor=1), "farmat": L(0.6, carpet_far_moor=1),
+                     "rush": L(0.12, rush_a=1, rush_b=1), "fern": L(0.2, fern_a=1, fern_b=1, bracken=0.5),
+                     "heather": L(0.15, bilberry=1, lingonberry=0.4), "twig": L(0.12, anemone=1)}),
+    ("clearfell", {"litter": L(0.25, twigs_a=1, twigs_b=1, cones=0.4, pebbles_a=0.3), "flower": L(0.05, devilsbit=0.5, thistle=1), "mat": L(0.6, carpet_moor=1), "farmat": L(0.6, carpet_far_moor=1),
                    "clump": L(0.4, tussock_a=1, tussock_b=1), "farclump": L(0.5, far_a=1, far_b=1),
                    "rush": L(0.1, rush_a=1, rush_b=1), "fern": L(0.06, fern_a=1, bracken=0.5), "brash": L(0.4, brash_a=1, brash_b=1)}),
-    ("wood_floor", {"mat": L(0.6, carpet_green=1), "farmat": L(0.5, carpet_far_green=1), "clump": L(0.12, tuft_a=1, tuft_b=1),
-                    "moss": L(0.4, moss=1), "fern": L(0.45, fern_a=1, fern_b=1, bracken=0.4)}),
-    ("burnside", {"mat": L(0.85, carpet_green=1), "farmat": L(0.8, carpet_far_green=1),
+    ("wood_floor", {"litter": L(0.30, twigs_a=1, twigs_b=1, pebbles_a=0.3), "mat": L(0.6, carpet_green=1), "farmat": L(0.5, carpet_far_green=1), "clump": L(0.12, tuft_a=1, tuft_b=1),
+                    "moss": L(0.4, moss=1), "fern": L(0.45, fern_a=1, fern_b=1, bracken=0.4),
+                    "heather": L(0.2, bilberry=1, lingonberry=0.4), "twig": L(0.35, anemone=1)}),
+    ("burnside", {"litter": L(0.10, pebbles_a=1, pebbles_b=1, twigs_b=0.5), "flower": L(0.07, devilsbit=1, thistle=0.3), "mat": L(0.85, carpet_green=1), "farmat": L(0.8, carpet_far_green=1),
                   "clump": L(0.45, tussock_a=1, tuft_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
-                  "rush": L(0.35, rush_a=1, rush_b=1), "moss": L(0.3, moss=1), "fern": L(0.25, fern_a=1, fern_b=1)}),
-    ("crag", {"clump": L(0.12, matgrass=1, tuft_b=1), "farclump": L(0.2, far_a=1, far_b=1), "moss": L(0.2, moss=1),
-              "heather": L(0.1, heather_a=1, heather_b=1)}),
+                  "rush": L(0.35, rush_a=1, rush_b=1), "fern": L(0.25, fern_a=1, fern_b=1, nettle=0.35)}),
+    ("crag", {"litter": L(0.30, pebbles_a=1, pebbles_b=1.2), "flower": L(0.04, tormentil=1), "clump": L(0.12, matgrass=1, tuft_b=1), "farclump": L(0.2, far_a=1, far_b=1),
+              "heather": L(0.14, heather_a=1, heather_b=1, bilberry=0.7, lingonberry=0.7)}),
+    # Nettles round the ruins, the shieling, the quarry and the yard (old dung and rubble: rich, disturbed ground).
+    ("nettle_bed", {"litter": L(0.12, pebbles_a=1, pebbles_b=0.8, twigs_b=0.4), "flower": L(0.05, thistle=1), "mat": L(0.9, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
+                    "clump": L(0.35, tuft_a=1, tussock_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
+                    "fern": L(0.5, nettle=1)}),
+    # A ride or firebreak through the plantation: rank grass and tussock, rush in the drains, bracken and bilberry
+    # creeping in from the trees' edge (forest.bin codes ride/firebreak, ground type RIDE).
+    ("ride", {"litter": L(0.10, twigs_a=1, cones=0.6, pebbles_a=0.3), "flower": L(0.06, devilsbit=1, tormentil=0.6, thistle=0.3), "mat": L(0.95, carpet_green=1, carpet_moor=0.6), "farmat": L(0.9, carpet_far_green=1, carpet_far_moor=0.5),
+              "clump": L(0.75, tussock_a=1, tussock_b=1, tuft_a=0.6, tuft_b=0.4, matgrass=0.3), "farclump": L(0.8, far_a=1, far_b=1),
+              "rush": L(0.22, rush_a=1, rush_b=0.6), "fern": L(0.12, bracken=1, fern_a=0.4),
+              "heather": L(0.08, bilberry=1, heather_a=0.4)}),
+    # A boulder field's ground between the stones (the stones are the rocks' own, Tools/map/make_rocks.py): short
+    # bitten grass, heather and berries in the shelter of the blocks, a little bracken.
+    ("boulder", {"litter": L(0.30, pebbles_a=1, pebbles_b=1.4, dung=0.3), "flower": L(0.06, tormentil=1), "mat": L(0.85, carpet_moor=1, carpet_green=0.3), "farmat": L(0.85, carpet_far_moor=1),
+                 "clump": L(0.4, matgrass=1, tuft_b=0.8, tuft_a=0.4), "farclump": L(0.6, far_a=1, far_b=1),
+                 "heather": L(0.3, heather_a=1, heather_b=0.8, bilberry=0.9, lingonberry=0.6),
+                 "twig": L(0.15, heather_twig_b=1, lingonberry=0.8), "fern": L(0.06, bracken=1)}),
+    # The foot of a dry-stone dyke (E2 edges): rank grass, nettles and ferns the sheep leave, stones fallen out of it.
+    ("wall_foot", {"mat": L(0.9, carpet_green=1, carpet_moor=0.4), "farmat": L(0.85, carpet_far_green=1),
+                   "clump": L(0.7, tussock_a=1, tuft_a=0.8, tuft_b=0.6), "farclump": L(0.7, far_a=1, far_b=1),
+                   "fern": L(0.3, nettle=1, fern_a=0.8, bracken=0.3), "litter": L(0.5, pebbles_b=1.5, pebbles_a=1),
+                   "flower": L(0.06, thistle=0.6, devilsbit=0.4)}),
+    # Under a fence (E2 edges): the line the sheep can't graze, taller grass and tussock.
+    ("fence_line", {"mat": L(0.95, carpet_green=1, carpet_moor=0.5), "farmat": L(0.9, carpet_far_green=1),
+                    "clump": L(0.8, tussock_a=1, tussock_b=0.6, tuft_a=0.8, matgrass=0.3), "farclump": L(0.8, far_a=1, far_b=1),
+                    "fern": L(0.05, bracken=1), "flower": L(0.08, thistle=1, devilsbit=0.5)}),
 ]
 CID = {name: k for k, (name, _) in enumerate(COMMUNITIES)}
 
@@ -359,8 +571,8 @@ def plan(est, C):
     Ty = GT.read(est.folder)
     if Ty is not None:
         by_type = {GT.PASTURE: "pasture", GT.TUSSOCK: "moor_grass", GT.HEATHER: "moor_heath", GT.BOG: "bog",
-                   GT.BRACKEN: "bracken", GT.BOULDER: "moor_dry", GT.CRAG: "crag", GT.CLEARFELL: "clearfell",
-                   GT.RIDE: "verge",   # (a ride's rank grass: the plants stage may give it its own mix)
+                   GT.BRACKEN: "bracken", GT.BOULDER: "boulder", GT.CRAG: "crag", GT.CLEARFELL: "clearfell",
+                   GT.RIDE: "ride",
                    GT.PATH: "verge", GT.ROCKY_PATH: "none"}   # (trails: grazed short turf beside the line; bare stones)
         for t, name in by_type.items():
             com[Ty == t] = CID[name]
@@ -375,6 +587,25 @@ def plan(est, C):
     for st in est.features.get("sites", {}).values():
         if st.get("bare"):
             com[np.hypot(X - st["x"], Z - st["z"]) < st["bare"]] = CID["none"]
+    # Edges (E2): the strip along a dyke's foot that the sheep and the mower never reach (rank grass, nettle,
+    # fern, stones fallen from the wall), and the ungrazed line under a fence (taller grass, rush where wet).
+    bar_path = os.path.join(est.folder, "Barriers", "barriers.json")
+    if os.path.exists(bar_path):
+        lines = json.load(open(bar_path)).get("lines", [])
+        dykes = FL.rasterise_lines(est, [np.asarray(b_["pts"]) for b_ in lines if b_.get("kind") == "dyke"])
+        fences = FL.rasterise_lines(est, [np.asarray(b_["pts"]) for b_ in lines if b_.get("kind") in ("stock", "deer")])
+        grassy = np.isin(com, (CID["pasture"], CID["verge"], CID["moor_grass"], CID["moor_dry"], CID["moor_heath"], CID["bracken"], CID["boulder"]))
+        dyke_d = FL.distance(dykes, 1, est.cell)
+        com[(dyke_d > 0) & (dyke_d <= est.cell) & grassy] = CID["wall_foot"]
+        com[fences & grassy & (wet <= 0.62)] = CID["fence_line"]
+        com[fences & grassy & (wet > 0.62)] = CID["rush"]
+    # Nettle beds: a ring round each site (ruins, the shieling, the quarry, the yard), patchy, on open grassy ground.
+    patch = noise.fbm(X, Z, 9.0, 70) > 0.45
+    for st in est.features.get("sites", {}).values():
+        r0 = float(st.get("bare", st.get("radius", 8)))
+        d = np.hypot(X - st["x"], Z - st["z"])
+        ring = (d > r0) & (d < r0 + 18) & patch & np.isin(com, (CID["pasture"], CID["verge"], CID["moor_grass"], CID["moor_dry"], CID["burnside"]))
+        com[ring] = CID["nettle_bed"]
     # Density: patchy at a few metres, thin at the very edge of a way, thinner on steep ground.
     # (In 16 steps, so the runs stay long: the game adds its own small-scale scatter.)
     dens = (0.75 + 0.25 * smooth_patches(noise, X, Z)) * np.clip(1.1 - np.maximum(slope - 0.6, 0) * 0.8, 0.3, 1.0)
@@ -408,6 +639,7 @@ def write_chunks(est, com, dens):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--meshes-only", action="store_true")
+    ap.add_argument("--spec-only", action="store_true", help="foliage.json alone (the cover chunks unchanged, shares as last measured)")
     ap.add_argument("--pack", help="a baked map's pack folder (Tools/mapbaker/bake.py): its cover map, the estate's plants")
     ap.add_argument("--canopy-file", help="the canopy on the grid, cached (make_trees.py --canopy-file)")
     ap.add_argument("--chm-cache", default=os.path.join(REPO, "build", "canopy"))
@@ -423,6 +655,13 @@ def main():
     ts_spec = {s["name"]: s for s in json.load(open(os.path.join(REPO, TS_FOLIAGE, "foliage.json")))["species"]}
     if args.meshes_only:
         return
+    if args.spec_only:
+        # foliage.json alone, the cover chunks as they are (their communities keep their ids: new ones are appended),
+        # each community's share as last measured. For a change to the mixes where the canopy cache isn't to hand.
+        old = {e["name"]: e["share"] for e in json.load(open(os.path.join(OUT, "foliage.json")))["communities"]}
+        write_spec(None, tris, ts_spec, old)
+        print("foliage.json only (chunks unchanged)")
+        return
     est = FL.Estate()
     cache = os.path.join(REPO, "build", "map", "canopy_2m.npy")
     if not os.path.exists(cache):
@@ -433,6 +672,13 @@ def main():
     C = np.load(cache)
     com, dens = plan(est, C)
     nbytes = write_chunks(est, com, dens)
+    write_spec(est, tris, ts_spec, {name: float((com == CID[name]).mean()) for name, _ in COMMUNITIES})
+    print("cover map %.1f MB in %s (%.0f s)" % (nbytes / 1e6, OUT, time.time() - t0))
+
+
+def write_spec(est, tris, ts_spec, shares):
+    """foliage.json: the layers, species and communities (with each one's share of the map)."""
+    chunk = est.chunk_cells * est.cell if est is not None else json.load(open(os.path.join(OUT, "foliage.json")))["chunkSize"]
     layer_index = {n: k for k, (n, *_r) in enumerate(LAYERS)}
     species_names = list(SPECIES)
     spec = {
@@ -442,7 +688,7 @@ def main():
                  "for that layer times the point's density (0..255) times the game's density setting, and takes one "
                  "of the layer's species by the community's weights. Source/DeadIron/Sim/Foliage/GroundCover.h.",
         "format": "DIC1",
-        "chunkSize": est.chunk_cells * est.cell,
+        "chunkSize": chunk,
         "layers": [{"name": n, "spacing": sp, "reach": r, "min_draw_m": md} for n, sp, r, md in LAYERS],
         "species": [],
         "communities": [],
@@ -450,17 +696,16 @@ def main():
     }
     for n in species_names:
         folder, cull, spread, shadow, lo, hi, sink, align, blend = SPECIES[n]
-        spec["species"].append({"name": n, "mesh": folder + "/" + n + ".glb", "cull_m": cull, "cull_spread": spread,
+        spec["species"].append({"name": n, "mesh": folder + "/" + OWN_MESH.get(n, n) + ".glb", "cull_m": cull, "cull_spread": spread,
                                 "shadow": shadow, "scale": [lo, hi], "sink_m": sink, "align": align, "ground_blend": blend,
-                                "triangles": tris.get(n, ts_spec.get(n, {}).get("triangles", 0))})
+                                "triangles": tris.get(OWN_MESH.get(n, n), ts_spec.get(OWN_MESH.get(n, n), {}).get("triangles", 0))})
     for name, layers in COMMUNITIES:
-        e = {"name": name, "share": round(float((com == CID[name]).mean()), 4), "layers": []}
+        e = {"name": name, "share": round(float(shares.get(name, 0.0)), 4), "layers": []}
         for ln, v in layers.items():
             e["layers"].append({"layer": layer_index[ln], "p": v["p"],
                                 "species": [[species_names.index(s), w] for s, w in v["species"].items()]})
         spec["communities"].append(e)
     json.dump(spec, open(os.path.join(OUT, "foliage.json"), "w"), indent=1)
-    print("cover map %.1f MB in %s (%.0f s)" % (nbytes / 1e6, OUT, time.time() - t0))
 
 
 def baked(args, t0):
@@ -486,7 +731,7 @@ def baked(args, t0):
     # A picture of the communities.
     pal = np.array([(90, 80, 70), (120, 160, 70), (150, 170, 90), (170, 160, 90), (110, 70, 90), (180, 170, 120),
                     (80, 70, 50), (70, 110, 60), (140, 110, 50), (30, 60, 35), (60, 120, 60), (150, 120, 90),
-                    (50, 100, 40), (60, 140, 140), (130, 130, 130)], np.uint8)
+                    (50, 100, 40), (60, 140, 140), (130, 130, 130), (90, 150, 60)], np.uint8)
     FL.preview(os.path.join(PREVIEW, "cover.png"), pal[np.minimum(com, len(pal) - 1)])
 
 
