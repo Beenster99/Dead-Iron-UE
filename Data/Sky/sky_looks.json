@@ -452,13 +452,14 @@
   "_about": "[Q2, Docs/Lighting.md 'Physical units'] The light is real since the photoreal lighting pass (8 Dec 2026): read by ADISky only (Weather/DISky.cpp LoadPhysical). sun_lux: the sun above the air (Unreal's sky atmosphere takes its share: about 100,000 lux on the ground at noon in summer). moon_full_lux: a full moon high up, on the ground (real: 0.2 to 0.3). night_sky_light: the sky light's share at night (1 by day): its capture of the night dome, clouds and haze glowed the far woods green (di.SkyNight tries values live). night_sky_scale: the star dome's glows (stars, Milky Way, the moon's disc, airglow, lightning) times their old nits at night. Tune on screen, no recompile.",
   "sun_lux": 120000,
   "moon_full_lux": 0.25,
+  "_night_18dec": "0.20.1 playtest (the person, at night: 'its absolutely pitch black, I thought we said moonlight?'): the meter stopped at EV100 -5 while a moonless overcast moor is darker, and the curve held it 2 stops under: everything but the lit shed went to black. Now the meter opens to EV100 -8, nights sit only 1.1-1.2 stops under (a night you can just see by), and the sky light keeps 4% of itself at night (was 2%).",
   "_eye": "[lighting plan L1, Docs/Lighting.md 'One exposure model', 17 Dec 2026] ONE model of the eye replaces the old day / night / under-a-roof / lamp-near rule sets (beenster: the shed dark on a bright day, the adjustment 'clunky or slow or poorly balanced'). ev_range: the EV100 the meter works over, the whole real range (a moonless moor to sun on wet rock). meter_low/high_percent: the histogram share it averages (the darkest tenth and brightest fifth left out: a lamp, a torch-lit hand or a glint no longer stops the scene down). meter_centre: the share of the meter's weight on the middle of the view (what you look at). exposure_bias: stops on every scene. exposure_curve: [scene EV100, stops]: how bright a scene LOOKS: a moonless night stays a night you can just see by (the person's choice), a shed under its lamps a little dim, a sunny day bright. adapt_to_bright / adapt_to_dark: stops a second the eye adjusts toward a brighter / darker scene (quick out into daylight, slower into the dark, as eyes do); adapt_ease_stops: the last stops of any change eased in (Unreal's exponential transition: no step, no overshoot, a cloud's shadow passes gently). local_*: Unreal's local exposure, the same by day and night, in the shed or out: highlight contrast (lower holds a sunlit doorway seen from the shed, a lamp-lit foreground at night), shadow contrast (lower lifts dark corners), detail, blur blend and kernel. Live trims: di.ExposureTrim, di.LocalHighlight, di.LocalShadow, di.MeterHigh, di.NightWhite.",
-  "ev_range": [-5.0, 17.0],
+  "ev_range": [-8.0, 17.0],
   "meter_low_percent": 10.0,
   "meter_high_percent": 80.0,
   "meter_centre": 0.6,
   "exposure_bias": 0.9,
-  "exposure_curve": [[-5, -2.0], [-3, -1.8], [-1, -1.5], [2, -1.0], [5, -0.5], [8, -0.15], [11, 0.15], [13, 0.25], [15, 0.1], [17, 0.0]],
+  "exposure_curve": [[-8, -1.2], [-5, -1.1], [-3, -1.1], [-1, -1.1], [2, -0.9], [5, -0.5], [8, -0.15], [11, 0.15], [13, 0.25], [15, 0.1], [17, 0.0]],
   "adapt_to_bright": 3.0,
   "adapt_to_dark": 1.2,
   "adapt_ease_stops": 1.5,
@@ -470,6 +471,6 @@
   "_white": "[0.16.0] night_white_k: the white balance at night (Unreal's WhiteTemp; 6,500 by day, eased by the day's light). At 6,500 the 3,200 K headlamps turned the grass mustard yellow and the rain mist they light brown (Si-Beast night pictures, 14 Dec); 4,300 reads them near white, as the eye does.",
   "night_white_k": 4300.0,
   "night_sky_scale": 0.045,
-  "night_sky_light": 0.02
+  "night_sky_light": 0.04
  }
 }
