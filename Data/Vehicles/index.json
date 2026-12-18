@@ -70,8 +70,8 @@
    "name": "Morvern Gunner: one-tonne forward-control gun tractor, V8 petrol",
    "manifest": "gunner/vehicle.json",
    "assembled": "gunner/gunner_assembled.glb",
-   "parts": 184,
-   "triangles": 696389,
+   "parts": 189,
+   "triangles": 626389,
    "zFighting": {
     "found": 24,
     "foundArea": 0.17845,

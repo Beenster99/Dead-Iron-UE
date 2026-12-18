@@ -62,6 +62,18 @@
    "spacing": 2.6,
    "reach": 90.0,
    "min_draw_m": 0.0
+  },
+  {
+   "name": "litter",
+   "spacing": 0.95,
+   "reach": 26.0,
+   "min_draw_m": 0.0
+  },
+  {
+   "name": "flower",
+   "spacing": 1.25,
+   "reach": 42.0,
+   "min_draw_m": 0.0
   }
  ],
  "species": [
@@ -439,6 +451,246 @@
    "align": true,
    "ground_blend": 0.3,
    "triangles": 11252
+  },
+  {
+   "name": "bilberry",
+   "mesh": "Data/Env/TorqueShed/Foliage/heather_b.glb",
+   "cull_m": 50,
+   "cull_spread": 1.4,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.25
+   ],
+   "sink_m": 0.03,
+   "align": false,
+   "ground_blend": 0.3,
+   "triangles": 3238
+  },
+  {
+   "name": "lingonberry",
+   "mesh": "Data/Env/TorqueShed/Foliage/heather_twig_b.glb",
+   "cull_m": 40,
+   "cull_spread": 1.4,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.25
+   ],
+   "sink_m": 0.03,
+   "align": false,
+   "ground_blend": 0.3,
+   "triangles": 11700
+  },
+  {
+   "name": "nettle",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/fern_a.glb",
+   "cull_m": 60,
+   "cull_spread": 1.4,
+   "shadow": true,
+   "scale": [
+    0.8,
+    1.25
+   ],
+   "sink_m": 0.03,
+   "align": false,
+   "ground_blend": 0.5,
+   "triangles": 1404
+  },
+  {
+   "name": "anemone",
+   "mesh": "Data/Env/TorqueShed/Foliage/tuft_b.glb",
+   "cull_m": 28,
+   "cull_spread": 1.3,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "sink_m": 0.02,
+   "align": false,
+   "ground_blend": 0.6,
+   "triangles": 780
+  },
+  {
+   "name": "clover",
+   "mesh": "Data/Env/TorqueShed/Foliage/tuft_b.glb",
+   "cull_m": 24,
+   "cull_spread": 1.3,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "sink_m": 0.02,
+   "align": false,
+   "ground_blend": 0.5,
+   "triangles": 780
+  },
+  {
+   "name": "ribbongrass",
+   "mesh": "Data/Env/TorqueShed/Foliage/tuft_a.glb",
+   "cull_m": 40,
+   "cull_spread": 1.5,
+   "shadow": false,
+   "scale": [
+    0.75,
+    1.3
+   ],
+   "sink_m": 0.03,
+   "align": false,
+   "ground_blend": 0.9,
+   "triangles": 900
+  },
+  {
+   "name": "pebbles_a",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/pebbles_a.glb",
+   "cull_m": 22,
+   "cull_spread": 1.3,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.3
+   ],
+   "sink_m": 0.0,
+   "align": true,
+   "ground_blend": 0.1,
+   "triangles": 1600
+  },
+  {
+   "name": "pebbles_b",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/pebbles_b.glb",
+   "cull_m": 26,
+   "cull_spread": 1.3,
+   "shadow": true,
+   "scale": [
+    0.8,
+    1.3
+   ],
+   "sink_m": 0.0,
+   "align": true,
+   "ground_blend": 0.1,
+   "triangles": 960
+  },
+  {
+   "name": "dung",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/dung.glb",
+   "cull_m": 14,
+   "cull_spread": 1.3,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "sink_m": 0.0,
+   "align": true,
+   "ground_blend": 0.0,
+   "triangles": 880
+  },
+  {
+   "name": "twigs_a",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/twigs_a.glb",
+   "cull_m": 20,
+   "cull_spread": 1.3,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.3
+   ],
+   "sink_m": 0.0,
+   "align": true,
+   "ground_blend": 0.2,
+   "triangles": 108
+  },
+  {
+   "name": "twigs_b",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/twigs_b.glb",
+   "cull_m": 22,
+   "cull_spread": 1.3,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.3
+   ],
+   "sink_m": 0.0,
+   "align": true,
+   "ground_blend": 0.2,
+   "triangles": 108
+  },
+  {
+   "name": "cones",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/cones.glb",
+   "cull_m": 16,
+   "cull_spread": 1.3,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "sink_m": 0.0,
+   "align": true,
+   "ground_blend": 0.1,
+   "triangles": 312
+  },
+  {
+   "name": "tormentil",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/tormentil.glb",
+   "cull_m": 30,
+   "cull_spread": 1.4,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "sink_m": 0.01,
+   "align": false,
+   "ground_blend": 0.4,
+   "triangles": 238
+  },
+  {
+   "name": "asphodel",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/asphodel.glb",
+   "cull_m": 34,
+   "cull_spread": 1.4,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "sink_m": 0.01,
+   "align": false,
+   "ground_blend": 0.4,
+   "triangles": 232
+  },
+  {
+   "name": "devilsbit",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/devilsbit.glb",
+   "cull_m": 36,
+   "cull_spread": 1.4,
+   "shadow": false,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "sink_m": 0.01,
+   "align": false,
+   "ground_blend": 0.4,
+   "triangles": 222
+  },
+  {
+   "name": "thistle",
+   "mesh": "Data/Maps/Estate/Foliage/Meshes/thistle.glb",
+   "cull_m": 42,
+   "cull_spread": 1.4,
+   "shadow": true,
+   "scale": [
+    0.8,
+    1.25
+   ],
+   "sink_m": 0.02,
+   "align": false,
+   "ground_blend": 0.5,
+   "triangles": 240
   }
  ],
  "communities": [
@@ -451,6 +703,34 @@
    "name": "pasture",
    "share": 0.0318,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.1,
+     "species": [
+      [
+       33,
+       1
+      ],
+      [
+       31,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.1,
+     "species": [
+      [
+       37,
+       0.6
+      ],
+      [
+       40,
+       1
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.95,
@@ -482,6 +762,10 @@
       [
        5,
        1
+      ],
+      [
+       29,
+       0.5
       ]
      ]
     },
@@ -512,6 +796,16 @@
        1
       ]
      ]
+    },
+    {
+     "layer": 8,
+     "p": 0.015,
+     "species": [
+      [
+       27,
+       1
+      ]
+     ]
     }
    ]
   },
@@ -519,6 +813,42 @@
    "name": "verge",
    "share": 0.0325,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.1,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       32,
+       0.4
+      ],
+      [
+       35,
+       0.2
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.08,
+     "species": [
+      [
+       40,
+       0.6
+      ],
+      [
+       39,
+       0.4
+      ],
+      [
+       37,
+       0.5
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.95,
@@ -554,6 +884,14 @@
       [
        8,
        0.3
+      ],
+      [
+       29,
+       0.3
+      ],
+      [
+       30,
+       0.25
       ]
      ]
     },
@@ -570,6 +908,16 @@
        1
       ]
      ]
+    },
+    {
+     "layer": 8,
+     "p": 0.05,
+     "species": [
+      [
+       27,
+       1
+      ]
+     ]
     }
    ]
   },
@@ -577,6 +925,34 @@
    "name": "moor_grass",
    "share": 0.2332,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.05,
+     "species": [
+      [
+       33,
+       1
+      ],
+      [
+       31,
+       0.6
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.07,
+     "species": [
+      [
+       39,
+       1
+      ],
+      [
+       37,
+       0.8
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.9,
@@ -668,6 +1044,34 @@
    "share": 0.1473,
    "layers": [
     {
+     "layer": 10,
+     "p": 0.07,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       32,
+       0.5
+      ],
+      [
+       33,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.06,
+     "species": [
+      [
+       37,
+       1
+      ]
+     ]
+    },
+    {
      "layer": 0,
      "p": 0.85,
      "species": [
@@ -730,6 +1134,14 @@
       [
        16,
        1
+      ],
+      [
+       25,
+       0.35
+      ],
+      [
+       26,
+       0.2
       ]
      ]
     },
@@ -744,6 +1156,10 @@
       [
        18,
        1
+      ],
+      [
+       26,
+       0.25
       ]
      ]
     }
@@ -753,6 +1169,38 @@
    "name": "moor_dry",
    "share": 0.0116,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.1,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       32,
+       0.6
+      ],
+      [
+       33,
+       0.6
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.08,
+     "species": [
+      [
+       37,
+       1
+      ],
+      [
+       40,
+       0.15
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.9,
@@ -811,7 +1259,7 @@
     },
     {
      "layer": 5,
-     "p": 0.12,
+     "p": 0.16,
      "species": [
       [
        15,
@@ -820,6 +1268,14 @@
       [
        16,
        1
+      ],
+      [
+       25,
+       0.6
+      ],
+      [
+       26,
+       0.35
       ]
      ]
     },
@@ -843,6 +1299,20 @@
    "name": "bog",
    "share": 0.043,
    "layers": [
+    {
+     "layer": 11,
+     "p": 0.14,
+     "species": [
+      [
+       38,
+       1
+      ],
+      [
+       39,
+       0.2
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.6,
@@ -911,7 +1381,7 @@
     },
     {
      "layer": 5,
-     "p": 0.18,
+     "p": 0.3,
      "species": [
       [
        15,
@@ -920,16 +1390,24 @@
       [
        16,
        1
+      ],
+      [
+       26,
+       0.45
       ]
      ]
     },
     {
-     "layer": 7,
-     "p": 0.65,
+     "layer": 6,
+     "p": 0.2,
      "species": [
       [
-       19,
+       17,
        1
+      ],
+      [
+       26,
+       0.6
       ]
      ]
     }
@@ -939,6 +1417,30 @@
    "name": "rush",
    "share": 0.0177,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.03,
+     "species": [
+      [
+       33,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.08,
+     "species": [
+      [
+       39,
+       1
+      ],
+      [
+       38,
+       0.3
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.85,
@@ -1000,16 +1502,6 @@
        1
       ]
      ]
-    },
-    {
-     "layer": 7,
-     "p": 0.3,
-     "species": [
-      [
-       19,
-       1
-      ]
-     ]
     }
    ]
   },
@@ -1017,6 +1509,20 @@
    "name": "bracken",
    "share": 0.0295,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.05,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       35,
+       0.5
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.85,
@@ -1086,6 +1592,24 @@
    "share": 0.2838,
    "layers": [
     {
+     "layer": 10,
+     "p": 0.35,
+     "species": [
+      [
+       36,
+       1
+      ],
+      [
+       34,
+       1
+      ],
+      [
+       35,
+       0.6
+      ]
+     ]
+    },
+    {
      "layer": 7,
      "p": 0.35,
      "species": [
@@ -1122,6 +1646,16 @@
        1
       ]
      ]
+    },
+    {
+     "layer": 5,
+     "p": 0.04,
+     "species": [
+      [
+       25,
+       1
+      ]
+     ]
     }
    ]
   },
@@ -1129,6 +1663,34 @@
    "name": "forest_edge",
    "share": 0.0384,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.15,
+     "species": [
+      [
+       34,
+       1
+      ],
+      [
+       36,
+       0.6
+      ],
+      [
+       31,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.04,
+     "species": [
+      [
+       37,
+       1
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.75,
@@ -1216,6 +1778,30 @@
        0.5
       ]
      ]
+    },
+    {
+     "layer": 5,
+     "p": 0.15,
+     "species": [
+      [
+       25,
+       1
+      ],
+      [
+       26,
+       0.4
+      ]
+     ]
+    },
+    {
+     "layer": 6,
+     "p": 0.12,
+     "species": [
+      [
+       28,
+       1
+      ]
+     ]
     }
    ]
   },
@@ -1223,6 +1809,42 @@
    "name": "clearfell",
    "share": 0.0913,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.25,
+     "species": [
+      [
+       34,
+       1
+      ],
+      [
+       35,
+       1
+      ],
+      [
+       36,
+       0.4
+      ],
+      [
+       31,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.05,
+     "species": [
+      [
+       39,
+       0.5
+      ],
+      [
+       40,
+       1
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.6,
@@ -1320,6 +1942,24 @@
    "share": 0.0006,
    "layers": [
     {
+     "layer": 10,
+     "p": 0.3,
+     "species": [
+      [
+       34,
+       1
+      ],
+      [
+       35,
+       1
+      ],
+      [
+       31,
+       0.3
+      ]
+     ]
+    },
+    {
      "layer": 0,
      "p": 0.6,
      "species": [
@@ -1380,6 +2020,30 @@
        0.4
       ]
      ]
+    },
+    {
+     "layer": 5,
+     "p": 0.2,
+     "species": [
+      [
+       25,
+       1
+      ],
+      [
+       26,
+       0.4
+      ]
+     ]
+    },
+    {
+     "layer": 6,
+     "p": 0.35,
+     "species": [
+      [
+       28,
+       1
+      ]
+     ]
     }
    ]
   },
@@ -1387,6 +2051,38 @@
    "name": "burnside",
    "share": 0.0032,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.1,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       32,
+       1
+      ],
+      [
+       35,
+       0.5
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.07,
+     "species": [
+      [
+       39,
+       1
+      ],
+      [
+       40,
+       0.3
+      ]
+     ]
+    },
     {
      "layer": 0,
      "p": 0.85,
@@ -1450,16 +2146,6 @@
      ]
     },
     {
-     "layer": 7,
-     "p": 0.3,
-     "species": [
-      [
-       19,
-       1
-      ]
-     ]
-    },
-    {
      "layer": 8,
      "p": 0.25,
      "species": [
@@ -1470,6 +2156,10 @@
       [
        22,
        1
+      ],
+      [
+       27,
+       0.35
       ]
      ]
     }
@@ -1479,6 +2169,30 @@
    "name": "crag",
    "share": 0.0017,
    "layers": [
+    {
+     "layer": 10,
+     "p": 0.3,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       32,
+       1.2
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.04,
+     "species": [
+      [
+       37,
+       1
+      ]
+     ]
+    },
     {
      "layer": 2,
      "p": 0.12,
@@ -1508,18 +2222,8 @@
      ]
     },
     {
-     "layer": 7,
-     "p": 0.2,
-     "species": [
-      [
-       19,
-       1
-      ]
-     ]
-    },
-    {
      "layer": 5,
-     "p": 0.1,
+     "p": 0.14,
      "species": [
       [
        15,
@@ -1528,6 +2232,592 @@
       [
        16,
        1
+      ],
+      [
+       25,
+       0.7
+      ],
+      [
+       26,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nettle_bed",
+   "share": 0.0,
+   "layers": [
+    {
+     "layer": 10,
+     "p": 0.12,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       32,
+       0.8
+      ],
+      [
+       35,
+       0.4
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.05,
+     "species": [
+      [
+       40,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 0,
+     "p": 0.9,
+     "species": [
+      [
+       0,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "p": 0.85,
+     "species": [
+      [
+       2,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "p": 0.35,
+     "species": [
+      [
+       4,
+       1
+      ],
+      [
+       6,
+       0.5
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "p": 0.5,
+     "species": [
+      [
+       11,
+       1
+      ],
+      [
+       12,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "p": 0.5,
+     "species": [
+      [
+       27,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ride",
+   "share": 0.0,
+   "layers": [
+    {
+     "layer": 10,
+     "p": 0.1,
+     "species": [
+      [
+       34,
+       1
+      ],
+      [
+       36,
+       0.6
+      ],
+      [
+       31,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.06,
+     "species": [
+      [
+       39,
+       1
+      ],
+      [
+       37,
+       0.6
+      ],
+      [
+       40,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 0,
+     "p": 0.95,
+     "species": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       0.6
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "p": 0.9,
+     "species": [
+      [
+       2,
+       1
+      ],
+      [
+       3,
+       0.5
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "p": 0.75,
+     "species": [
+      [
+       6,
+       1
+      ],
+      [
+       7,
+       1
+      ],
+      [
+       4,
+       0.6
+      ],
+      [
+       5,
+       0.4
+      ],
+      [
+       8,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "p": 0.8,
+     "species": [
+      [
+       11,
+       1
+      ],
+      [
+       12,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 4,
+     "p": 0.22,
+     "species": [
+      [
+       13,
+       1
+      ],
+      [
+       14,
+       0.6
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "p": 0.12,
+     "species": [
+      [
+       20,
+       1
+      ],
+      [
+       21,
+       0.4
+      ]
+     ]
+    },
+    {
+     "layer": 5,
+     "p": 0.08,
+     "species": [
+      [
+       25,
+       1
+      ],
+      [
+       15,
+       0.4
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "boulder",
+   "share": 0.0,
+   "layers": [
+    {
+     "layer": 10,
+     "p": 0.3,
+     "species": [
+      [
+       31,
+       1
+      ],
+      [
+       32,
+       1.4
+      ],
+      [
+       33,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.06,
+     "species": [
+      [
+       37,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 0,
+     "p": 0.85,
+     "species": [
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "p": 0.85,
+     "species": [
+      [
+       3,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "p": 0.4,
+     "species": [
+      [
+       8,
+       1
+      ],
+      [
+       5,
+       0.8
+      ],
+      [
+       4,
+       0.4
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "p": 0.6,
+     "species": [
+      [
+       11,
+       1
+      ],
+      [
+       12,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 5,
+     "p": 0.3,
+     "species": [
+      [
+       15,
+       1
+      ],
+      [
+       16,
+       0.8
+      ],
+      [
+       25,
+       0.9
+      ],
+      [
+       26,
+       0.6
+      ]
+     ]
+    },
+    {
+     "layer": 6,
+     "p": 0.15,
+     "species": [
+      [
+       18,
+       1
+      ],
+      [
+       26,
+       0.8
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "p": 0.06,
+     "species": [
+      [
+       20,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wall_foot",
+   "share": 0.0,
+   "layers": [
+    {
+     "layer": 0,
+     "p": 0.9,
+     "species": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       0.4
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "p": 0.85,
+     "species": [
+      [
+       2,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "p": 0.7,
+     "species": [
+      [
+       6,
+       1
+      ],
+      [
+       4,
+       0.8
+      ],
+      [
+       5,
+       0.6
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "p": 0.7,
+     "species": [
+      [
+       11,
+       1
+      ],
+      [
+       12,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "p": 0.3,
+     "species": [
+      [
+       27,
+       1
+      ],
+      [
+       21,
+       0.8
+      ],
+      [
+       20,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 10,
+     "p": 0.5,
+     "species": [
+      [
+       32,
+       1.5
+      ],
+      [
+       31,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.06,
+     "species": [
+      [
+       40,
+       0.6
+      ],
+      [
+       39,
+       0.4
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fence_line",
+   "share": 0.0,
+   "layers": [
+    {
+     "layer": 0,
+     "p": 0.95,
+     "species": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       0.5
+      ]
+     ]
+    },
+    {
+     "layer": 1,
+     "p": 0.9,
+     "species": [
+      [
+       2,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 2,
+     "p": 0.8,
+     "species": [
+      [
+       6,
+       1
+      ],
+      [
+       7,
+       0.6
+      ],
+      [
+       4,
+       0.8
+      ],
+      [
+       8,
+       0.3
+      ]
+     ]
+    },
+    {
+     "layer": 3,
+     "p": 0.8,
+     "species": [
+      [
+       11,
+       1
+      ],
+      [
+       12,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 8,
+     "p": 0.05,
+     "species": [
+      [
+       20,
+       1
+      ]
+     ]
+    },
+    {
+     "layer": 11,
+     "p": 0.08,
+     "species": [
+      [
+       40,
+       1
+      ],
+      [
+       39,
+       0.5
       ]
      ]
     }

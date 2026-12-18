@@ -39,7 +39,7 @@ bool UDIWorkLightSubsystem::Wanted()
 	const TCHAR* Cmd = FCommandLine::Get();
 	FString Shots;
 	return FParse::Param(Cmd, TEXT("DIWorkLightTest")) || FParse::Value(Cmd, TEXT("DIHelpShots="), Shots) || FParse::Param(Cmd, TEXT("DIHelpShots"))
-		|| FParse::Param(Cmd, TEXT("DIPropCheck"));
+		|| FParse::Param(Cmd, TEXT("DIPropCheck")) || FParse::Value(Cmd, TEXT("DILightRef="), Shots);   // (the lighting's reference moments: the shed at night with its work light)
 }
 
 FString UDIWorkLightSubsystem::MapOf(const UWorld* World)
@@ -171,7 +171,8 @@ bool UDIWorkLightSubsystem::StandLights(UWorld& World)
 	if (!bFloor) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: the shed's floor wasn't found; they stand where planned")); }
 	// The help's pictures show them lit (plugged into the wall).
 	FString Shots;
-	const bool bOn = FParse::Value(FCommandLine::Get(), TEXT("DIHelpShots="), Shots) || FParse::Param(FCommandLine::Get(), TEXT("DIHelpShots"));
+	const bool bOn = FParse::Value(FCommandLine::Get(), TEXT("DIHelpShots="), Shots) || FParse::Param(FCommandLine::Get(), TEXT("DIHelpShots"))
+		|| FParse::Value(FCommandLine::Get(), TEXT("DILightRef="), Shots);
 	for (const DeadIronLights::Spot& S : *Spots)
 	{
 		// (A baked map's shed is carried to its own yard at load: its lights with it.)

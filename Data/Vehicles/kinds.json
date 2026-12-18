@@ -35,11 +35,10 @@
    "class": "truck",
    "findOnly": true,
    "rarity": "uncommon",
-   "stage": "N3a own layout",
+   "stage": "N3b GS body",
    "standInFrom": "ranger",
    "standIns": [
     "baked",
-    "blender",
     "cabLights",
     "cabRadio",
     "cabs",
@@ -67,7 +66,6 @@
     "sim",
     "truckPrice",
     "water",
-    "wipers",
     "works"
    ]
   },
