@@ -113,7 +113,7 @@
       "note": "dead standing spruce (Tools/map/forester.py): the Megaplants dead pine"
     }
   },
-  "plantsAbout": "17 Dec 2026 (the person: 'use many as we can for variety'): each species draws all its pack's variants, up to PLANT_VARIANTS in Tools/map/ue_foliage.py, one per plant by where it stands. Left out of the library: Small Balsam and Japanese Knotweed (invasive, not on a Kintyre hill), Beach Rose, Greasewood, Huckleberry Oak (not this country's), European Spindle (a hedge shrub: no kind for it yet). Fab's newer downloads are named by id alone (SM_<id>_VarA, <id>_tier_1): \"any\" lists ids, beside \"find\" where both apply (18 Dec). Left out: Boxwood (a garden shrub); Dead Shrubs (vdknafgha) waits for a look as dead heather or brash.",
+  "plantsAbout": "17 Dec 2026 (the person: 'use many as we can for variety'): each species draws all its pack's variants, up to PLANT_VARIANTS in Tools/map/ue_foliage.py, one per plant by where it stands. Left out of the library: Small Balsam and Japanese Knotweed (invasive, not on a Kintyre hill), Beach Rose, Greasewood, Huckleberry Oak (not this country's), European Spindle (a hedge shrub: no kind for it yet). Fab's newer downloads are named by id alone (SM_<id>_VarA, <id>_tier_1): \"any\" lists ids, beside \"find\" where both apply (18 Dec). Left out: Boxwood (a garden shrub); Dead Shrubs (vdknafgha) waits for a look as dead heather or brash. Held back (18 Dec, in heldBack): Fab's newer plant scans (Cotton Grass, Bilberry, Toad Rush, Bracken Fern, Wild Grass, Clovers, Ribbon Grass, Dead Shrubs) drew as opaque dark squares in game (their leaf cut-out lost in our material copy); their stones, branches and moss mounds (solid meshes) stay.",
   "plants": {
     "heather_a": {
       "find": [
@@ -133,43 +133,47 @@
     "heather_twig_b": {
       "find": [
         "heather"
+      ],
+      "note": "Megascans downloaded 18 Dec: Dead Shrubs, tried as old dead heather (to be looked at).",
+      "heldBack": [
+        "vdknafgha"
       ]
     },
     "bracken": {
       "find": [
         "bracken"
       ],
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Bracken Fern.",
+      "heldBack": [
         "seeow"
-      ],
-      "note": "Megascans downloaded 18 Dec: Bracken Fern."
+      ]
     },
     "fern_a": {
       "find": [
         "bracken"
       ],
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Bracken Fern.",
+      "heldBack": [
         "seeow"
-      ],
-      "note": "Megascans downloaded 18 Dec: Bracken Fern."
+      ]
     },
     "fern_b": {
       "find": [
         "bracken"
       ],
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Bracken Fern.",
+      "heldBack": [
         "seeow"
-      ],
-      "note": "Megascans downloaded 18 Dec: Bracken Fern."
+      ]
     },
     "rush_a": {
       "find": [
         "bulrush"
       ],
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Toad Rush.",
+      "heldBack": [
         "vdtmcbeia"
-      ],
-      "note": "Megascans downloaded 18 Dec: Toad Rush."
+      ]
     },
     "rush_b": {
       "find": [
@@ -181,22 +185,22 @@
         "wild",
         "grass"
       ],
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Wild Grass x2.",
+      "heldBack": [
         "vczndjqja",
         "vdilbaiia"
-      ],
-      "note": "Megascans downloaded 18 Dec: Wild Grass x2."
+      ]
     },
     "tuft_b": {
       "find": [
         "wild",
         "grass"
       ],
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Wild Grass x2.",
+      "heldBack": [
         "vczndjqja",
         "vdilbaiia"
-      ],
-      "note": "Megascans downloaded 18 Dec: Wild Grass x2."
+      ]
     },
     "tussock_a": {
       "find": [
@@ -228,10 +232,10 @@
         "bilberry"
       ],
       "size": "own",
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Bilberry (a real bilberry scan).",
+      "heldBack": [
         "vldufeiha"
-      ],
-      "note": "Megascans downloaded 18 Dec: Bilberry (a real bilberry scan)."
+      ]
     },
     "lingonberry": {
       "find": [
@@ -293,18 +297,18 @@
       ]
     },
     "cottongrass_a": {
-      "any": [
-        "wlykecdia"
-      ],
       "note": "Megascans downloaded 18 Dec: Cotton Grass (9 variants), its own size.",
-      "size": "own"
+      "size": "own",
+      "heldBack": [
+        "wlykecdia"
+      ]
     },
     "cottongrass_b": {
-      "any": [
-        "wlykecdia"
-      ],
       "note": "Megascans downloaded 18 Dec: Cotton Grass (9 variants), its own size.",
-      "size": "own"
+      "size": "own",
+      "heldBack": [
+        "wlykecdia"
+      ]
     },
     "brash_a": {
       "any": [
@@ -337,19 +341,19 @@
       "note": "Megascans downloaded 18 Dec: Broken Branch, Birch Branch, fitted down to twigs."
     },
     "clover": {
-      "any": [
+      "note": "Megascans downloaded 18 Dec: Clovers, Clover Varieties.",
+      "size": "own",
+      "heldBack": [
         "rbdjz",
         "rbpof"
-      ],
-      "note": "Megascans downloaded 18 Dec: Clovers, Clover Varieties.",
-      "size": "own"
+      ]
     },
     "ribbongrass": {
-      "any": [
-        "tbdpec3r"
-      ],
       "note": "Megascans downloaded 18 Dec: Ribbon Grass.",
-      "size": "own"
+      "size": "own",
+      "heldBack": [
+        "tbdpec3r"
+      ]
     }
   },
   "alsoRoots": [
