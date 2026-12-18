@@ -3,8 +3,8 @@ id: estate
 title: The estate
 section: The estate
 order: 1
-keywords: map, off-road, off road, episode, wild, dead wood, windblow, logs, stumps, rocks, world, ground, heather, tussock, bracken, boulders, scree, crag, clear-fell, saddell, kintyre, scotland, yard, ford, bridge, quarry, shieling, bog, forest, forestry, hill, beinn an tuirc, glen, track, road, burn, river, trees, ride, firebreak, plantation, path, footpath, sheep trail, bridleway, stile, gate, footbridge, waymarker, jump
-covers: Docs/Map.md, Docs/Foliage.md, Docs/GroundTypes.md, Docs/Episodes.md, Docs/RocksAndDeadWood.md, Docs/Forest.md, Docs/Trails.md
+keywords: map, off-road, off road, episode, wild, dead wood, windblow, logs, stumps, rocks, world, ground, heather, tussock, bracken, boulders, scree, crag, clear-fell, saddell, kintyre, scotland, yard, ford, bridge, quarry, shieling, bog, forest, forestry, hill, beinn an tuirc, glen, track, road, burn, river, trees, ride, firebreak, plantation, path, footpath, sheep trail, bridleway, stile, gate, footbridge, waymarker, jump, fank, sheep pen, peat, grouse butt, bothy, trig point, standing stone, telegraph pole, culvert, jetty, log stack, landmark
+covers: Docs/Map.md, Docs/Foliage.md, Docs/GroundTypes.md, Docs/Episodes.md, Docs/RocksAndDeadWood.md, Docs/Forest.md, Docs/Trails.md, Docs/EstateScenes.md
 ---
 The estate is a 10 km square of Kintyre behind Saddell, on the west coast of Scotland, made from the real ground's survey. It runs from the shore of Kilbrannan Sound up to Beinn an Tuirc (454 m), through Glen Saddell and its forestry.
 
@@ -27,6 +27,8 @@ The estate is a 10 km square of Kintyre behind Saddell, on the west coast of Sco
 **The forestry.** The plantations are too tight to drive through, but most blocks have straight rides and wider firebreaks of rank grass between them: that is the way through. Blocks stand at different ages, from waist-high thicket to tall timber. Where the wind has blown a pocket flat, the fallen trees lie across the ground and you may need the winch. Alder, birch and willow line the burns.
 
 **Paths and sheep trails.** Footpaths and bridleways from the real map, and the sheep trails that wind between grazing, water and shelter, cross the open hill. They show on the paper map as dashed lines: dark for paths, faint brown for sheep trails. Paths are firm, but some run steep and rocky, littered with stones. Footpaths meet walls at stiles and kissing gates, bridleways at gates, and sheep trails slip through gaps in the dykes. Where a trail drops into a burn there is usually a ford, and in a few places a raised bank to jump it.
+
+**Landmarks and old workings.** The hill shows who worked it: sheep fanks of dry stone near the tracks, peat stacks drying at the bog's edge, lines of grouse butts along the heather, log stacks and forestry huts where the roads meet the trees, a dead tractor or trailer left on the in-bye, and the telegraph poles that carry the line along the glen road to the yard. A trig point stands on the highest top, a few standing stones on the knolls, a stone bothy by a remote burn, and a jetty where a track meets the shore. They are good for finding your way, and the big ones (walls, wrecks, stacks, huts, butts, stones) are solid: a truck stops against them. Small things like troughs, hurdles and drums get pushed aside.
 
 **Off the tracks.** Some wrecks lie well away from any track, out across the open hill. The way in may cross a bog, a boulder choke, a clear-fell, a rock step, a burn or a steep side slope, but there is always a longer way round the hard going. Rumours of harder places to reach come with harder jobs.
 
