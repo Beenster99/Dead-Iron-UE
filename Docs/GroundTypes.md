@@ -14,6 +14,7 @@ worked out as the yard's doorstep.
 | Rocks and dead wood follow the types | `Tools/map/make_rocks.py` `places`, `dw_places` (`Docs/RocksAndDeadWood.md`) |
 | The ground's colours follow the types | `Tools/map/make_terrain.py` `layer_weights(Ty=)`, `macro_map(Ty=)`; `bake.py ground_look` |
 | What a tyre feels | `Sim/Map/EstateGround` (`TypeFeel`, `GripScale`, `Lumps`, softness), `Sim/Vehicle/Truck.cpp` |
+| The forest's management (rides, felled, windblow, burnsides) | `Trees/forest.bin` from `make_trees.py` (`forester.py`, Docs/Forest.md), read by `ground_types.py` |
 | Checks | SimTest `ground_types_test`; `Tools/mapbaker/test_bake.py` (a whole bake makes `Types/`) |
 
 ## The types
@@ -34,6 +35,7 @@ worked out as the yard's doorstep.
 | 11 | broadleaf | oak, birch, moss | some roots | wood class |
 | 12 | shore | shingle, sand | | shore class |
 | 13 | water | sea and loch beds | | seabed class, below the sea |
+| 14 | ride | rank grass over old drains | firm-ish, greasy when wet, a few old stumps | a plantation's rides and firebreaks (`Trees/forest.bin`, Docs/Forest.md) |
 
 ## Rules
 

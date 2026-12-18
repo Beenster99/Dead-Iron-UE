@@ -42,7 +42,7 @@ struct FTree
 	uint8_t Model = 0;
 	uint8_t Yaw = 0;             // x 360/256 degrees about up
 	uint8_t Scale = 128;         // x 1/128
-	uint8_t Flags = 0;           // bit 0: solid (an obstacle and an anchor); bit 1: a wheel climbs it (rocks, dead wood)
+	uint8_t Flags = 0;           // bit 0: solid (an obstacle and an anchor); bit 1: a wheel climbs it (rocks, dead wood); bit 2: the forest's own windblow (Docs/Forest.md)
 	double YawDegrees() const { return Yaw * (360.0 / 256.0); }
 	double ScaleFactor() const { return Scale / 128.0; }
 	bool IsSolid() const { return (Flags & 1) != 0; }

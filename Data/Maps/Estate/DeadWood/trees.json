@@ -4,7 +4,7 @@
  "chunkSize": 1000.0,
  "baseHeight": -9,
  "anchorTrunk": 0.0,
- "flags": "bit 0 solid (a collider: upright for a dome or stump, lying along the yaw for a log, both for a windblow's trunk and plate); bit 1 a wheel climbs it (FEstateTrees::ClutterTop)",
+ "flags": "bit 0 solid (a collider: upright for a dome or stump, lying along the yaw for a log, both for a windblow's trunk and plate); bit 1 a wheel climbs it (FEstateTrees::ClutterTop); bit 2 the forest's own windblow (Docs/Forest.md)",
  "models": [
   {
    "name": "SM_DW_stump_spruce_a",
@@ -186,25 +186,25 @@
  ],
  "counts": {
   "places": {
-   "clearfell": 489728,
-   "clearfell_wood": 2374,
-   "oldfell": 196216,
-   "plantation": 86054,
-   "plantation_wood": 2200,
-   "broadleaf": 1237,
-   "burn": 113,
-   "bog": 769
+   "clearfell": 569784,
+   "clearfell_wood": 2710,
+   "oldfell": 187909,
+   "plantation": 123467,
+   "broadleaf": 1944,
+   "burn": 95,
+   "bog": 617,
+   "forest_windblow": 9883
   },
   "kinds": {
-   "stump": 481396,
-   "log": 1215,
-   "windblow": 237,
-   "oldstump": 237616,
-   "mossylog": 372,
-   "bogpine": 689
+   "stump": 557225,
+   "windblow": 8027,
+   "log": 3320,
+   "oldstump": 226374,
+   "mossylog": 374,
+   "bogpine": 598
   },
-  "solid": 657,
-  "ride": 721525,
-  "total": 721525
+  "solid": 9384,
+  "ride": 795918,
+  "total": 795918
  }
 }

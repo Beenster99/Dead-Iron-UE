@@ -101,6 +101,16 @@
       "find": [
         "hawthorn"
       ]
+    },
+    "snag": {
+      "find": [
+        "dead",
+        "pine"
+      ],
+      "allow": [
+        "dead"
+      ],
+      "note": "dead standing spruce (Tools/map/forester.py): the Megaplants dead pine"
     }
   },
   "plants": {

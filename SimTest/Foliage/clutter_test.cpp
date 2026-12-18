@@ -109,7 +109,8 @@ int main()
 			const FTreeModel& M = Wood.Models[T.Model];
 			if (!Blow && M.Shape == EShape::Windblow) Blow = &T;
 			// A solid log on near-level ground, 10 m clear of anything else solid: the drive below.
-			if (!Log && M.Shape == EShape::Log && T.IsSolid() && Wood.TrunkRadius(T) >= 0.15)
+			// (Not one of the forest's own windblown trees, bit 2: those lie in a plantation's pocket, among standing trees.)
+			if (!Log && M.Shape == EShape::Log && T.IsSolid() && !(T.Flags & 4) && Wood.TrunkRadius(T) >= 0.15)
 			{
 				double Dx, Dz, Half;
 				Wood.Axis(T, Dx, Dz, Half);
@@ -118,6 +119,8 @@ int main()
 				bool Flat = true;
 				for (double S = -12; S <= 12 && Flat; S += 2)
 					Flat = std::fabs(G.Height(T.X + Nx * S, T.Z + Nz * S) - G.Height(T.X, T.Z)) < 0.06 * std::fabs(S) + 0.3;
+				// (Smooth ground either side, so the lift is the log's: clear-fell's stumps and tussocks lift a truck too.)
+				if (Flat && G.FeelAt(T.X, T.Z).Bump > 0.1) Flat = false;
 				std::vector<Obstacle> Os;
 				G.ObstaclesNear(T.X, T.Z, 12, Os);
 				if (Flat && Os.empty()) Log = &T;
@@ -169,7 +172,20 @@ int main()
 		// linked run's span.
 		std::vector<Obstacle> Os;
 		Rocks.ObstaclesNear(3500, -900, 500, Os);
-		Wood.ObstaclesNear(3500, -900, 500, Os);
+		// (The forest's own windblow pockets, bit 2, are gone round, not thinned (Docs/Forest.md, make_rocks.py): they
+		// lie in tall timber, which no truck crosses anyway, so they are left out of the rule.)
+		for (const FTree& T : Wood.Trees)
+		{
+			if (!T.IsSolid() || (T.Flags & 4) || std::fabs(T.X - 3500) > 500 || std::fabs(T.Z + 900) > 500) continue;
+			if (Wood.Models[T.Model].Shape == EShape::Windblow)
+			{
+				double Px, Pz, Pr;
+				Wood.PlateAt(T, Px, Pz, Pr);
+				Os.push_back({Px, Pz, Pr});
+			}
+			else
+				Os.push_back({double(T.X), double(T.Z), Wood.TrunkRadius(T)});
+		}
 		const size_t N = Os.size();
 		std::vector<int> Parent(N);
 		for (size_t I = 0; I < N; ++I) Parent[I] = int(I);

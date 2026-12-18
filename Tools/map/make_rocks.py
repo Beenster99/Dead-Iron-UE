@@ -581,6 +581,7 @@ def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None):
     flags = np.zeros(n, np.uint8)
     flags |= np.uint8(2)                                                     # every piece: a wheel climbs it
     flags |= ((shape == "windblow") | ((shape == "log") & (trunk * 2 >= LOG_SOLID))).astype(np.uint8)
+    flags |= (fixed * 4).astype(np.uint8)   # bit 2: the forest's own windblow (forester.py; its pockets are gone round)
     wall = []   # (index, the points it stands on (k, 2), radius): what the way-through rule links
     # (The forest's windblow pockets are the forest thread's: a pocket is gone round, not thinned, so they stay out.)
     for k in np.flatnonzero((flags & 1) & ~fixed):
@@ -671,7 +672,7 @@ def write_set(est, out, S, about, name):
         "baseHeight": est.base,
         "anchorTrunk": 0.0,
         "flags": "bit 0 solid (a collider: upright for a dome or stump, lying along the yaw for a log, both for a "
-                 "windblow's trunk and plate); bit 1 a wheel climbs it (FEstateTrees::ClutterTop)",
+                 "windblow's trunk and plate); bit 1 a wheel climbs it (FEstateTrees::ClutterTop); bit 2 the forest's own windblow (Docs/Forest.md)",
         "models": S["models"],
         "counts": {"places": S["counts"], "kinds": per_kind, "solid": int((S["flags"] & 1).sum()),
                    "ride": int(((S["flags"] >> 1) & 1).sum()), "total": int(total)},

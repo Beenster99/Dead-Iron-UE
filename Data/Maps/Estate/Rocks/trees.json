@@ -4,7 +4,7 @@
  "chunkSize": 1000.0,
  "baseHeight": -9,
  "anchorTrunk": 0.0,
- "flags": "bit 0 solid (a collider: upright for a dome or stump, lying along the yaw for a log, both for a windblow's trunk and plate); bit 1 a wheel climbs it (FEstateTrees::ClutterTop)",
+ "flags": "bit 0 solid (a collider: upright for a dome or stump, lying along the yaw for a log, both for a windblow's trunk and plate); bit 1 a wheel climbs it (FEstateTrees::ClutterTop); bit 2 the forest's own windblow (Docs/Forest.md)",
  "models": [
   {
    "name": "SM_landscape.rock.scar_a",
@@ -336,24 +336,24 @@
    "crag": 781,
    "scree": 11580,
    "burn": 1140,
-   "moor": 94,
-   "heath": 9393,
-   "boulderfield": 13128,
-   "tussock": 1859,
-   "bracken": 471,
-   "bog": 140,
-   "clearfell": 1964,
-   "wood": 3305,
-   "shore": 48
+   "moor": 89,
+   "heath": 7063,
+   "boulderfield": 10385,
+   "tussock": 1612,
+   "bracken": 394,
+   "bog": 113,
+   "clearfell": 2430,
+   "wood": 3005,
+   "shore": 30
   },
   "kinds": {
-   "outcrop": 1113,
-   "boulder": 14717,
-   "stone": 21345,
+   "outcrop": 970,
+   "boulder": 12612,
+   "stone": 18312,
    "scree": 5419
   },
-  "solid": 15728,
-  "ride": 42594,
-  "total": 42594
+  "solid": 13500,
+  "ride": 37313,
+  "total": 37313
  }
 }
