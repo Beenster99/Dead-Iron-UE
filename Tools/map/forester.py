@@ -50,7 +50,9 @@ import foliage_land as FL  # noqa: E402
 COMPARTMENT_M = 320.0          # (make_trees.COMPARTMENT_M: the same cells)
 COMPARTMENT_SEED = 11          # (make_trees.compartments' default seed)
 AGES = (("tall", 0.50), ("pole", 0.28), ("thicket", 0.22))
-POLE_H = (8.0, 13.5)           # m: a pole-stage block's mean height (each tree +-10%)
+POLE_H = (8.0, 13.5)           # m: a pole-stage block's mean height (each tree +-10%), at most; but always
+POLE_OF_TALL = (0.45, 0.68)    # ... this share of the map's own tall timber (median of its trees 6 m and up),
+POLE_TALL_MIN = 6.0            #     so the pole stage stands clearly under the tall blocks where the canopy is low
 THICKET_H = (2.6, 5.5)         # m: a thicket's
 POLE_SPACING = 2.9             # m between trees (hexagonal): a pole stage after its first thinning
 THICKET_SPACING = 2.3          # m: as planted (2 m rows), a few lost
@@ -304,7 +306,17 @@ def replant(est, F, T, young, C, forest, wood, near_burn, region, rng, sites, fo
 
     # Young blocks replanted: pole stage and thicket, each block at its own height, on the stocked ground.
     stocked = F["stocked"] | ((C >= 1.0) & forest & ~np.isin(S, (CODE["felled"], CODE["felled_old"])))
-    for code_age, (lo, hi), sp in ((1, POLE_H, POLE_SPACING), (2, THICKET_H, THICKET_SPACING)):
+    # (The pole stage's heights from the map's own tall timber: on the estate the lidar's mature canopy is
+    # ~12.6 m, so fixed 8-13.5 m poles stood as tall as it.)
+    th = T[(s == CODE["tall"]) & ~young & ~snag, 2]
+    th = th[th >= POLE_TALL_MIN]
+    ref = float(np.median(th)) if len(th) > 200 else 20.0
+    plo = max(POLE_OF_TALL[0] * ref, THICKET_H[1])
+    phi = float(np.clip(POLE_OF_TALL[1] * ref, plo + 1.5, POLE_H[1]))
+    plo = min(plo, phi - 1.5, POLE_H[0])
+    counts["tall_ref_m"] = round(ref, 2)
+    counts["pole_h_m"] = [round(plo, 2), round(phi, 2)]
+    for code_age, (lo, hi), sp in ((1, (plo, phi), POLE_SPACING), (2, THICKET_H, THICKET_SPACING)):
         m = stocked & (age == code_age) & np.isin(S, (CODE["pole"], CODE["thicket"], CODE["belt"]))
         P = hex_in(est, m, sp, rng)
         jj, ii = est.point(P[:, 0], P[:, 1])

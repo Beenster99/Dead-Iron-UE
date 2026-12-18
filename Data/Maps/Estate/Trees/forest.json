@@ -42,6 +42,11 @@
   "cleared_from_rides": 97599,
   "windblow_down": 9940,
   "snags": 7983,
+  "tall_ref_m": 13.0,
+  "pole_h_m": [
+   5.85,
+   8.84
+  ],
   "replanted_pole": 1306626,
   "replanted_thicket": 1118644,
   "burnside_planted": 23600,
