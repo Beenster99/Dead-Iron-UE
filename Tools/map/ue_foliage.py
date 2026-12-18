@@ -1311,6 +1311,10 @@ def scanned_one(pick, nm, meshes, frame, section):
         except Exception as e:  # noqa: BLE001
             warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
             return None
+    elif section == "plants" and "/Megascans/3D/" in pick:
+        # A scanned stone among the plants (the litter's pebbles): our rock copy, its own material (the plant
+        # master is for leaves).
+        scan = unreal.load_asset(rock_copy(pick))
     elif section == "plants":
         try:
             scan = plant_copy(pick)

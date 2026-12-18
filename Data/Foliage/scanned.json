@@ -223,6 +223,24 @@
       ],
       "note": "in leaf all year here: the ground plants have no seasons yet",
       "size": "own"
+    },
+    "pebbles_a": {
+      "find": [
+        "small",
+        "limestone",
+        "rocks",
+        "pack"
+      ],
+      "note": "the Small Limestone Rocks pack (Megascans, 18 Dec), drawn as a rock, fitted to our pebbles' height"
+    },
+    "pebbles_b": {
+      "find": [
+        "small",
+        "limestone",
+        "rocks",
+        "pack"
+      ],
+      "note": "the Small Limestone Rocks pack (Megascans, 18 Dec), drawn as a rock, fitted to our pebbles' height"
     }
   },
   "alsoRoots": [
