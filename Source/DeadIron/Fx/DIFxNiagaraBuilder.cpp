@@ -707,3 +707,27 @@ FString UDIFxNiagaraBuilder::BuildShedAirNiagara()
 	return TEXT("BuildShedAirNiagara runs only in the editor");
 #endif
 }
+
+FString UDIFxNiagaraBuilder::BuildMidgesNiagara()
+{
+#if WITH_EDITOR
+	using namespace DIFxNiagaraBuild;
+	const FNiagaraTypeDefinition F = FNiagaraTypeDefinition::GetFloatDef();
+	const FNiagaraTypeDefinition V3 = FNiagaraTypeDefinition::GetVec3Def();
+	const FNiagaraTypeDefinition Pos = FNiagaraTypeDefinition::GetPositionDef();
+	// (Tools/wildlife/niagara_midges.hlsl says what each is.)
+	const TArray<FUserParam> P = {{TEXT("Origin"), Pos}, {TEXT("Radius"), F}, {TEXT("Level"), F}, {TEXT("Wind"), V3},
+		{TEXT("MidgeRate"), F}, {TEXT("Life"), F}, {TEXT("Dt"), F}};
+	FEmitterSpec M;
+	M.Name = TEXT("Midges");
+	M.Spawn = TEXT("MIDGE_SPAWN");
+	M.Update = TEXT("MIDGE_UPDATE");
+	M.Rate = TEXT("MidgeRate");
+	M.Material = TEXT("/Game/Wildlife/M_DIMidge.M_DIMidge");
+	M.Most = 1500;
+	M.Reach = 1500.0;
+	return BuildSystem(TEXT("/Game/Wildlife"), TEXT("NS_DIMidges"), TEXT("wildlife/niagara_midges.hlsl"), P, {M});
+#else
+	return TEXT("BuildMidgesNiagara runs only in the editor");
+#endif
+}

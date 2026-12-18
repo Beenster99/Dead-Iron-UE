@@ -1998,6 +1998,11 @@ def place(frame=None, baked=False):
         place_deadwood(again)   # (and its DeadWood, from the same tool)
     if os.environ.get("DI_BARRIERS", "on").lower() != "off":
         place_barriers(baked)
+    # The wildlife (environment plan E7, Docs/Wildlife.md): its models, materials, midges and the ADIWildlife that reads the
+    # pack's Wildlife/wildlife.json (a baked map's own, from Tools/mapbaker/bake.py's make_wildlife --pack).
+    if os.environ.get("DI_WILDLIFE", "on").lower() != "off":
+        import ue_wildlife
+        ue_wildlife.place(again)
     return frame
 
 
