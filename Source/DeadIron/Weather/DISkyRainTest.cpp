@@ -141,20 +141,31 @@ void ADISkyRainTest::DumpMaps(const FString& Name) const
 	const std::vector<unsigned char>& M = Sky->ShownWeatherMap();
 	const int32 Px = FMath::RoundToInt(FMath::Sqrt((double)M.size() / 4.0));
 	if (Px < 2) return;
-	double Lowest = 1.0;
-	TArray<FColor> Colors;
+	double Lowest = 1.0, CapeMost = 0.0, CapeMean = 0.0;
+	int32 Towers = 0;
+	TArray<FColor> Colors, Capes;
 	Colors.SetNum(Px * Px);
+	Capes.SetNum(Px * Px);
 	for (int32 I = 0; I < Px * Px; ++I)
 	{
 		const unsigned char* T = &M[(size_t)I * 4];
 		Colors[I] = FColor(T[2], T[1], T[0], 255);
+		Capes[I] = FColor(T[3], T[3], T[3], 255);
 		Lowest = FMath::Min(Lowest, T[2] / 255.0);
+		CapeMost = FMath::Max(CapeMost, T[3] / 255.0);
+		CapeMean += T[3] / 255.0 / (Px * Px);
+		// (where M_DICloud lifts the cloud into a tower: unstable and closed)
+		Towers += (T[3] / 255.0 * 8.0 > 0.5 && T[2] / 255.0 > 0.85);
 	}
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky rain check %s: cloud map %d px, low cloud lowest %.2f"), *Name, Px, Lowest);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky rain check %s: cloud map %d px, low cloud lowest %.2f, CAPE share most %.2f mean %.3f, tower texels %d; layer %.0f-%.0f m, low top %.2f, towers from %.2f + %.2f x CAPE share, most %.2f"),
+		*Name, Px, Lowest, CapeMost, CapeMean, Towers, Sky->DrawnBaseAsl, Sky->DrawnTopAsl, Sky->DrawnLowTop, Sky->DrawnCellBase, Sky->DrawnCellPerA, Sky->DrawnCellMax);
 	if (ShotDir.IsEmpty()) return;
 	TArray64<uint8> Png;
 	FImageUtils::PNGCompressImageArray(Px, Px, Colors, Png);
 	FFileHelper::SaveArrayToFile(Png, *FPaths::Combine(ShotDir, Name + TEXT("_map.png")));
+	TArray64<uint8> CapePng;
+	FImageUtils::PNGCompressImageArray(Px, Px, Capes, CapePng);
+	FFileHelper::SaveArrayToFile(CapePng, *FPaths::Combine(ShotDir, Name + TEXT("_cape.png")));
 }
 
 void ADISkyRainTest::EndCase()

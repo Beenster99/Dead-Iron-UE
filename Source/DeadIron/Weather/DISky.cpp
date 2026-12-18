@@ -788,6 +788,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const TorqueSky::Sky::Drawn& Mi = S.MidDrawn;
 		SetSkyMpc(TEXT("LowBottom"), (float)(Lo.Bottom * SpanScale));
 		SetSkyMpc(TEXT("LowTop"), (float)(Lo.Top * SpanScale));
+		DrawnBaseAsl = S.BaseAsl;
+		DrawnTopAsl = TopAsl;
+		DrawnLowTop = Lo.Top * SpanScale;
+		DrawnCellBase = CellBaseN;
+		DrawnCellPerA = CellPerA;
+		DrawnCellMax = CellMaxN;
 		SetSkyMpc(TEXT("CellBase"), (float)CellBaseN);
 		SetSkyMpc(TEXT("CellPerA"), (float)CellPerA);
 		SetSkyMpc(TEXT("CellMax"), (float)CellMaxN);
