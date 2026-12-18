@@ -705,6 +705,95 @@ def tyre_changer():
     return m
 
 
+def bike_lean_to():
+    """The motorbikes' lean-to against the yard barn's back wall (Docs/Bikes.md; the person, 18 Dec 2026: "parked in
+    a lean-to at the back of the shed ... a power washer fixed to its wall"): 6 m along the wall and 2.7 m out, a
+    mono-pitch roof of galvanised corrugated sheet on timber rafters, from a ledger bolted to the wall at 2.75 m down
+    to a steel beam at 2.15 m on two corner posts (nothing in the bikes' way), a gutter along the low edge, a
+    concrete slab the bikes stand on, a tyre rail along the wall, and a wall-mounted electric pressure washer with
+    its hose on a reel and the lance in a cradle. Its own frame: origin on the ground at the wall's foot in the middle
+    of its length, the wall at z 0, out along +z, along x +-3.0. Points: Bike0..4 (each bike's place on the slab, cm),
+    Washer (the lance's nozzle in its cradle)."""
+    import bmesh
+    import bpy
+    from mathutils import Matrix, Vector
+    m = Model("bike_lean_to")
+    half, out, hi, lo = 3.0, 2.70, 2.75, 2.15
+    wood, dark = "crate_wood", "crate_wood_dark"
+    # The slab: 10 cm proud of the yard, its edges chamfered.
+    m.box("concrete", (-half - 0.10, 0.0, 0.004), (half + 0.10, 0.10, out + 0.05), bevel=0.02)
+    # The ledger on the wall and its coach bolts.
+    m.box(wood, (-half - 0.05, hi - 0.22, 0.003), (half + 0.05, hi, 0.078), bevel=0.006)
+    for x in np.linspace(-half + 0.3, half - 0.3, 9):
+        m.bolt("steel_dark", (x, hi - 0.11, 0.078), (0, 0, 1), r=0.009)
+    # The posts on galvanised shoes, knee braces up to the steel beam across their heads.
+    for x in (-half + 0.06, half - 0.06):
+        s = 1 if x < 0 else -1
+        m.box("galvanised", (x - 0.06, 0.1001, out - 0.12), (x + 0.06, 0.18, out - 0.001), bevel=0.003)
+        m.box(wood, (x - 0.045, 0.18, out - 0.105), (x + 0.045, lo - 0.161, out - 0.015), bevel=0.008)
+        m.bolt("steel_dark", (x + s * 0.045, 0.14, out - 0.06), (s, 0, 0), r=0.007)
+        m.tube(dark, [(x + s * 0.03, lo - 0.75, out - 0.06), (x + s * 0.55, lo - 0.17, out - 0.06)], 0.03, segs=6)
+    m.box("steel_dark", (-half - 0.05, lo - 0.16, out - 0.13), (half + 0.05, lo - 0.005, out + 0.002), bevel=0.004)
+    slope = (hi - lo) / out
+    # Rafters from the ledger to over the beam; purlins across them for the sheets.
+    for x in np.linspace(-half + 0.04, half - 0.04, 9):
+        m.tube(wood, [(x, hi - 0.045, 0.09), (x, lo - 0.04 - slope * 0.25, out + 0.25)], 0.035, segs=4)
+    for z in (0.7, 1.5, 2.3):
+        y = hi - slope * z + 0.002
+        m.box(dark, (-half - 0.10, y, z - 0.03), (half + 0.10, y + 0.045, z + 0.03))
+    # The sheets: a corrugated (sine) section run down the slope, three lapped sheets, each a little higher.
+    n = 96
+    width = 2 * half + 0.30
+    wave = [(-width / 2 + width * k / n, 0.019 * math.sin(2 * math.pi * k / 12.0)) for k in range(n + 1)]
+    outline = wave + [(x, y + 0.006) for (x, y) in reversed(wave)]
+    run = out + 0.45
+    drop = slope * run
+    L = math.hypot(run, drop)
+    pitch = math.atan2(drop, run)
+    for k in range(3):
+        tmp = Model("sheet")
+        tmp.prism("galvanised", outline, "z", k * L / 3 - 0.04, (k + 1) * L / 3 + 0.04)
+        bmx = tmp.bm("galvanised")
+        # (Turned down about x by the pitch, the high edge on the ledger: prop (x, y, z) is Blender (x, -z, y).)
+        bmesh.ops.transform(bmx, matrix=Matrix.Rotation(pitch, 4, "X"), verts=bmx.verts)
+        bmesh.ops.translate(bmx, vec=Vector((0.0, -0.02, hi + 0.06 + 0.012 * k)), verts=bmx.verts)
+        me = bpy.data.meshes.new("tmp")
+        bmx.to_mesh(me)
+        m.bm("galvanised").from_mesh(me)
+        bpy.data.meshes.remove(me)
+    # The gutter along the low edge, its downpipe at the east end.
+    gy = lo - drop + slope * out - 0.03
+    m.cyl("galvanised", (-half - 0.12, gy, out + 0.47), (half + 0.12, gy, out + 0.47), 0.055, segs=14, bevel=0.004)
+    m.tube("galvanised", [(half + 0.08, gy - 0.05, out + 0.47), (half + 0.08, 0.30, out + 0.47), (half + 0.08, 0.14, out + 0.70)],
+           0.032, segs=10, round_corners=0.08)
+    # A tyre rail along the wall: the front wheels roll up to it.
+    m.box("steel_dark", (-half + 0.25, 0.1002, 0.20), (half - 0.25, 0.16, 0.26), bevel=0.006)
+    for x in np.linspace(-half + 0.3, half - 0.3, 7):
+        m.box("steel_dark", (x - 0.02, 0.1001, 0.006), (x + 0.02, 0.15, 0.199))
+    # The pressure washer fixed to the wall at the west end: back plate, red pump body, its switch, the hose reel, the lance's cradle.
+    wx = -half + 0.55
+    m.box("galvanised", (wx - 0.30, 0.85, 0.003), (wx + 0.30, 1.55, 0.015), bevel=0.003)
+    for (bx, by) in ((wx - 0.25, 0.9), (wx + 0.25, 0.9), (wx - 0.25, 1.5), (wx + 0.25, 1.5)):
+        m.bolt("steel_dark", (bx, by, 0.015), (0, 0, 1), r=0.006)
+    m.box("paint_red", (wx - 0.22, 1.05, 0.0155), (wx + 0.22, 1.45, 0.30), bevel=0.025)
+    m.cyl("paint_black", (wx - 0.15, 1.12, 0.299), (wx - 0.15, 1.12, 0.35), 0.035, segs=16, bevel=0.004)
+    m.box("plastic_black", (wx - 0.06, 1.30, 0.2995), (wx + 0.06, 1.40, 0.32), bevel=0.004)
+    m.cyl("plastic_yellow", (wx + 0.15, 1.36, 0.2995), (wx + 0.15, 1.36, 0.33), 0.025, segs=16, bevel=0.003)
+    m.box("galvanised", (wx - 0.12, 0.40, 0.003), (wx + 0.12, 0.84, 0.02))
+    m.lathe("plastic_grey", (wx - 0.10, 0.62, 0.20), (wx + 0.10, 0.62, 0.20),
+            [(0, 0.0), (0.0, 0.20), (0.08, 0.20), (0.09, 0.07), (0.91, 0.07), (0.92, 0.20), (1.0, 0.20), (1.0, 0.0)], segs=32)
+    m.lathe("rubber", (wx - 0.072, 0.62, 0.20), (wx + 0.072, 0.62, 0.20), [(0, 0.0), (0.0, 0.15), (1.0, 0.15), (1.0, 0.0)], segs=32)
+    m.cyl("steel_dark", (wx, 0.62, 0.02), (wx, 0.62, 0.10), 0.03, segs=12)
+    m.tube("rubber", [(wx + 0.06, 0.76, 0.24), (wx + 0.10, 0.98, 0.26), (wx + 0.10, 1.06, 0.30)], 0.012, segs=8, round_corners=0.05)
+    m.box("galvanised", (wx + 0.35, 1.10, 0.003), (wx + 0.45, 1.20, 0.10), bevel=0.004)
+    m.tube("steel", [(wx + 0.40, 1.16, 0.07), (wx + 0.40, 0.45, 0.07)], 0.009, segs=8)
+    m.box("paint_yellow", (wx + 0.37, 1.21, 0.05), (wx + 0.43, 1.34, 0.09), bevel=0.01)
+    m.point("Washer", (wx + 0.40, 0.45, 0.07))
+    for k in range(5):
+        m.point("Bike%d" % k, (-2.2 + 1.1 * k, 0.10, 1.25))
+    return m
+
+
 # ------------------------------------------------------------------------------------------------------------
 MODELS = {
     "creeper": creeper,
@@ -717,6 +806,7 @@ MODELS = {
     "parts_washer_tank": parts_washer_tank,
     "parts_washer_lid": parts_washer_lid,
     "tyre_changer": tyre_changer,
+    "bike_lean_to": bike_lean_to,
 }
 
 

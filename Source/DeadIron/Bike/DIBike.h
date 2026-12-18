@@ -1,0 +1,271 @@
+// A motorbike (Docs/Bikes.md): Torque Shed's riding sim (Sim/Bike/BikeSim) on an Unreal (Chaos) rigid body,
+// the model from Data/Bikes/<id> (Tools/bikes), a rider sat on it (the player's own body, Avatar/), and the
+// two views (first person and chase) on the View key.
+//
+// Physics as the trucks have it (Docs/TruckPhysics.md): the root is one simulated Chaos body whose centre of
+// mass is the root's origin; every Chaos substep (Bike/DIBikePhysics, on the physics thread) the sim reads the
+// body's pose and velocities, works out its wheels, tyres, engine and the rider's balance against the ground
+// (Bike/DIBikeGround: the trucks' ground, ITerrain, with its ruts and grip), and its push is added to the body
+// for Chaos to integrate (BikeSim::ExternalBody). The body's own shapes (frame, engine, the wheels as they
+// bottom out) meet the world, trucks and other bikes through Chaos, and once the rider is off it tumbles by
+// itself. Host only; a guest's copy is a Chaos body too, pulled to the host's by Unreal's physics replication,
+// and the snapshot (FDIBikeShow) carries what is drawn.
+//
+// On and off: the Board key (F) by a bike gets on (ADICharacter::ServerBoard); Leave gets off. Off the bike
+// (crashed), the rider is stood up beside it; the Board key by a fallen bike stands it up again.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "HAL/CriticalSection.h"
+#include "InputActionValue.h"
+#include "Templates/UniquePtr.h"
+#include "Sim/Bike/BikeSim.h"   // (the full type: the code Unreal generates for this class deletes it)
+#include "Bike/DIBikeGround.h"
+#include "DIBike.generated.h"
+
+class UBoxComponent;
+class USphereComponent;
+class UStaticMeshComponent;
+class USpotLightComponent;
+class UPointLightComponent;
+class UInputAction;
+class ULocalPlayer;
+class UInputMappingContext;
+class UDIBikeSubsystem;
+
+// What the rider asks for (owner's machine to the host).
+USTRUCT()
+struct FDIBikeInput
+{
+	GENERATED_BODY()
+	UPROPERTY() float Throttle = 0.f;
+	UPROPERTY() float Front = 0.f;    // front brake
+	UPROPERTY() float Rear = 0.f;     // back brake
+	UPROPERTY() float Lean = 0.f;     // -1 left .. 1 right
+	UPROPERTY() float Shift = 0.f;    // -1 weight back .. 1 forward
+	bool operator==(const FDIBikeInput& O) const
+	{
+		return Throttle == O.Throttle && Front == O.Front && Rear == O.Rear && Lean == O.Lean && Shift == O.Shift;
+	}
+};
+
+// What every machine draws and hears (host to all, about 30 times a second).
+USTRUCT()
+struct FDIBikeShow
+{
+	GENERATED_BODY()
+	UPROPERTY() float Steer = 0.f;            // rad, the sim's
+	UPROPERTY() float Comp[2] = {0.f, 0.f};   // m: front, rear
+	UPROPERTY() float Spin[2] = {0.f, 0.f};   // rad
+	UPROPERTY() float Rpm = 0.f;
+	UPROPERTY() float Speed = 0.f;            // m/s
+	UPROPERTY() float Throttle = 0.f;
+	UPROPERTY() float Lean = 0.f;             // rad, + right
+	UPROPERTY() float FuelLitres = 0.f;
+	UPROPERTY() int8 Gear = 1;
+	UPROPERTY() bool bEngine = false;
+	UPROPERTY() bool bCrashed = false;
+	UPROPERTY() bool bStand = true;           // on its side stand (parked)
+	UPROPERTY() bool bLights = false;
+	UPROPERTY() FVector_NetQuantize100 Force = FVector::ZeroVector;    // the host's last push (Unreal: kg cm/s^2)
+	UPROPERTY() FVector_NetQuantize100 Torque = FVector::ZeroVector;   // and turn (kg cm^2/s^2)
+};
+
+UCLASS()
+class ADIBike : public APawn
+{
+	GENERATED_BODY()
+
+public:
+	ADIBike();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void PossessedBy(AController* NewController) override;
+	virtual void UnPossessed() override;
+	virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+	virtual void PawnClientRestart() override;
+
+	// Which bike (Data/Bikes/<id>): set before it is spawned (UDIBikeSubsystem::HostSpawn).
+	UPROPERTY(Replicated)
+	FName BikeId = TEXT("corvano_mx");
+	FString Title() const { return BikeTitle; }
+	FString DisplayName() const { return BikeName; }
+
+	// Host: the walker gets on (possessed, his body sat on it). False: someone is on it, it is down, or too far.
+	bool Board(APawn* Walker);
+	// Host: the rider gets off on its left, the bike left on its side stand.
+	void Leave();
+	// Host: a fallen bike stood up where it lies (on the nearest clear level spot), engine off, no rider.
+	void StandUp();
+	// Host: put at a place (a spawn, the lean-to, a test), upright, still, on its stand.
+	void PlaceAt(const FVector& At, float YawDeg);
+	// Whether the point is close enough to get on (the bike's left side, by the seat) or to stand it up.
+	bool InReach(const FVector& Where) const;
+	bool IsDown() const { return Show.bCrashed; }
+	bool HasRider() const { return Rider != nullptr; }
+	APawn* RiderPawn() const { return Rider; }
+	const FDIBikeShow& Shown() const { return Show; }
+	bool InFirstPerson() const { return bFirstPerson; }
+	float SpeedMs() const { return Show.Speed; }
+
+	// The rider's body on the bike (Avatar/DIAvatarComponent): world places for his eye (body frame: x the bike's
+	// nose, y its right, z its up), his hips on the seat, his hands on the grips (palm middles) and his feet on the pegs.
+	struct FRiderPlaces
+	{
+		FTransform Eye;         // rotation: the rider's body frame
+		FVector Seat, Grip[2], Peg[2];   // world cm; [0] left, [1] right
+		float SteerRad = 0.f;   // the bars' turn
+	};
+	bool RiderPlaces(FRiderPlaces& Out) const;
+
+	// (Physics thread, Bike/DIBikePhysics) One substep of the host's sim on its body.
+	void PhysicsSubstep(double Dt);
+	// (Physics thread) A guest's body held by the host's last push between corrections.
+	void GuestSubstep();
+	bool UsesBody() const;
+
+	// (Tests) The sim, host only, and what it last did.
+	const TorqueSim::BikeSim* Sim() const { return SimPtr.Get(); }
+	FString TestLine() const;
+
+private:
+	// Body.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UBoxComponent> Root;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UBoxComponent> EngineBox;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USphereComponent> FrontStop;   // the front wheel bottomed out: what the frame lands on
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USphereComponent> RearStop;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USpotLightComponent> Headlight;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UPointLightComponent> TailLight;
+
+	// The model's moving groups (Data/Bikes/<id>/model.json "groups"), each a mesh on the root at its pivot.
+	struct FGroup
+	{
+		FName Id;
+		TObjectPtr<UStaticMeshComponent> Mesh;
+		FTransform Rest;   // on the root, as drawn (actor cm)
+	};
+	TArray<FGroup> Groups;
+	FGroup* Group(const TCHAR* Id);
+	// The model's points, actor frame (cm): from model.json.
+	FVector SteerPivot = FVector::ZeroVector, SteerAxis = FVector::UpVector, ForkDir = FVector::UpVector;
+	FVector SwingPivot = FVector::ZeroVector, FrontAxle = FVector::ZeroVector, RearAxle = FVector::ZeroVector;
+	FVector ShockTop = FVector::ZeroVector, ShockBottom = FVector::ZeroVector;
+	FVector HipAt = FVector::ZeroVector;
+	FVector GripAt[2] = {FVector::ZeroVector, FVector::ZeroVector};
+	FVector PegAt[2] = {FVector::ZeroVector, FVector::ZeroVector};
+	FVector StandPivot = FVector::ZeroVector;
+	double GroundBelowCom = 80.0;   // cm, the centre of mass over the ground at full extension
+	FVector StandAxis = FVector::ForwardVector;
+	float StandDownDeg = 110.f;
+	bool bModel = false;
+
+	bool LoadData();
+	void BuildModel(const TSharedPtr<class FJsonObject>& Model);
+	void SetupBody();
+	void ApplyMass();
+	void DrawModel(float Dt);
+
+	// The sim (host). Touched on the physics thread inside its substeps, by the game thread only under Lock.
+	TUniquePtr<TorqueSim::BikeSim> SimPtr;
+	TorqueSim::BikeSpec Spec;
+	double TankLitres = 6.0;
+	FString BikeTitle, BikeName;
+	mutable FCriticalSection Lock;
+	FDIBikeInput HostIn;              // (under Lock) what the physics thread steers with
+	bool bPlaceNext = false;          // (under Lock) the next substep resets the sim (a placing)
+	bool bStartAsk = false, bStopAsk = false;   // (under Lock) the key's asks, for the next substep
+	FDIBikeGround Ground;             // (physics thread)
+	FDIBikeShow Stepped;              // (under Lock) the physics thread's latest
+	UPROPERTY(ReplicatedUsing = OnRep_Show)
+	FDIBikeShow Show;
+	UFUNCTION()
+	void OnRep_Show();
+	float ShowSentAt = -1.f;
+
+	// Rider.
+	UPROPERTY(Replicated)
+	TObjectPtr<APawn> Rider;
+	FDIBikeInput Want;               // owner's machine
+	FDIBikeInput Sent;
+	UFUNCTION(Server, Unreliable)
+	void ServerInput(const FDIBikeInput& In);
+	UFUNCTION(Server, Reliable)
+	void ServerLeave();
+	UFUNCTION(Server, Reliable)
+	void ServerEngine(bool bOn);
+	UFUNCTION(Server, Reliable)
+	void ServerLights(bool bOn);
+	void HostCrashed();
+	// Host: parked on its side stand (a still, leaning, unsimulated body: nothing to balance it), or ridden.
+	void Park(const FVector& GroundAt, float NoseYawDeg);
+	void Unpark();
+	bool bParked = false;
+	bool GroundBelow(const FVector& At, FVector& Out) const;
+	float NoseYaw() const;
+	void Say(const FString& S) const;
+	float CrashedAt = -1.f;
+
+	// Input (Enhanced Input made in code, the trucks' driving keys: Game/DIKeys).
+	UPROPERTY(Transient)
+	TObjectPtr<UInputMappingContext> Mapping;
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UInputAction>> Actions;
+	UInputAction* Action(const TCHAR* Name);
+	void MakeInput();
+	void OnThrottle(const FInputActionValue& V) { KeyThrottle = FMath::Clamp(V.Get<float>(), 0.f, 1.f); }
+	void OnThrottleOff(const FInputActionValue&) { KeyThrottle = 0.f; }
+	void OnBrake(const FInputActionValue& V) { KeyFront = FMath::Clamp(V.Get<float>(), 0.f, 1.f); }
+	void OnBrakeOff(const FInputActionValue&) { KeyFront = 0.f; }
+	void OnRear(const FInputActionValue&) { KeyRear = 1.f; }
+	void OnRearOff(const FInputActionValue&) { KeyRear = 0.f; }
+	void OnLean(const FInputActionValue& V) { KeyLean = FMath::Clamp(V.Get<float>(), -1.f, 1.f); }
+	void OnLeanOff(const FInputActionValue&) { KeyLean = 0.f; }
+	void OnLook(const FInputActionValue& V);
+	void OnPadLook(const FInputActionValue& V);
+	void OnView(const FInputActionValue&);
+	void OnLeave(const FInputActionValue&);
+	void OnStarter(const FInputActionValue&);
+	void OnLights(const FInputActionValue&);
+	void PadControls();
+	void AddMapping();
+	void RemoveMapping();
+	bool bMappingAdded = false;
+	TWeakObjectPtr<ULocalPlayer> MappedFor;
+	float KeyShift = 0.f;
+	void OnShift(const FInputActionValue& V) { KeyShift = FMath::Clamp(V.Get<float>(), -1.f, 1.f); }
+	void OnShiftOff(const FInputActionValue&) { KeyShift = 0.f; }
+	void OnStop(const FInputActionValue&);
+	float KeyThrottle = 0.f, KeyFront = 0.f, KeyRear = 0.f, KeyLean = 0.f;
+
+	// The views.
+	bool bFirstPerson = true;
+	FRotator ChaseLook = FRotator::ZeroRotator;   // the chase camera's look about the bike, the mouse's
+	float ChaseYaw = 0.f;
+	bool bChaseYawKnown = false;
+	float LookIdle = 0.f;
+
+	// Fuel (host): burnt by what the engine makes (Sim/Bike/FuelModel.h); filled in the lean-to.
+	double Fuel = 6.0;
+	double Displacement = 450.0;
+public:
+	void FillUp() { Fuel = TankLitres; }
+	// The realism dial (Torque Shed's Assist: 0 full sim .. 1 easy).
+	static float Assist();
+	// The look about the bike (the mouse's or right stick's), owner's machine: the rider's head follows it.
+	FRotator RiderLook() const { return ChaseLook; }
+private:
+	bool bLights = false;
+	float SinceRide = 0.f;
+
+	friend class UDIBikeSubsystem;
+};
