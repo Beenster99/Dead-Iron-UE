@@ -66,6 +66,8 @@ TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
 	TEXT("The sky light's share at night (0..1); -1 uses Data/Sky/sky_looks.json physical.night_sky_light."));
 TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
 	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
+static TAutoConsoleVariable<float> CVarNightFloor(TEXT("di.NightFloor"), -1.f,
+	TEXT("The least light on the ground at night (lux), any moon; -1 uses Data/Sky/sky_looks.json physical.night_floor_lux."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 // (lighting plan L1) Live trims for tuning the moments on screen (L7), without a rebuild.
@@ -358,6 +360,8 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("moon_full_lux"), V) && V > 0.0) MoonFullLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_floor_lux"), V) && V >= 0.0) NightFloorLux = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_floor_deg"), V) && V > 5.0) NightFloorDeg = float(FMath::Min(V, 90.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
@@ -594,14 +598,25 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// (Q2: the moon's is real, a full moon high up MoonFullLux on the ground; the sky model gives its share of
 		// that, MoonLightOfSun of the sun's at full.)
 		const float MoonOfSun = (float)FMath::Max(Looks.MoonLightOfSun, 1e-9);
-		Sun->SetIntensity(S.MoonTakeover > 0.5 ? MoonFullLux * (float)S.MoonLight / MoonOfSun : SunLux * (float)S.SunScale);
+		float NightLux = S.MoonTakeover > 0.5 ? MoonFullLux * (float)S.MoonLight / MoonOfSun : SunLux * (float)S.SunScale;
+		// The night floor: whatever the moon (set, new, behind a closed deck), never less than the sky's own glow on
+		// the ground, so a night stays one you can just see by (the person's 17 Dec answer; 18 Dec: "it must not be
+		// pitch black"). Real figures: clear starlight and airglow about 0.002 lux, a UK sky with towns' glow on cloud
+		// 0.005-0.02 lux. ADIWeather points the light high (NightLightNow) whenever this floor is the light.
+		const bool bNightFloor = S.MoonTakeover <= 0.5 && bSkyClock && SunElevation < Looks.MoonTakesOverDeg;
+		if (bSkyClock && SunElevation < Looks.MoonTakesOverDeg)
+		{
+			const float FloorCvar = CVarNightFloor.GetValueOnGameThread();
+			NightLux = FMath::Max(NightLux, FloorCvar >= 0.f ? FloorCvar : NightFloorLux);
+		}
+		Sun->SetIntensity(NightLux);
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
 		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);
-		const float Disc = S.MoonTakeover > 0.5 ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon)
+		const float Disc = (S.MoonTakeover > 0.5 || bNightFloor) ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon; the floor has no disc)
 		Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Disc, Disc, Disc, 1.0f));
 		const FLinearColor Base(SunColour);
-		const FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), (float)S.SunWarm);
+		const FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), bNightFloor ? 0.f : (float)S.SunWarm);
 		if (!Sun->GetLightColor().Equals(Warm, 0.004f)) Sun->SetLightColor(Warm);
 		// The drawn clouds' shadows on the ground: on while the sky is broken, off as the deck closes.
 		const float Strength = (float)S.CloudShadows;
@@ -1366,6 +1381,18 @@ bool ADISky::MoonLightsNow(double SunElevation, double& MoonElevation, double& M
 	MoonElevation = MoonNow.Elevation;
 	MoonBearing = MoonNow.Bearing;
 	return bSkyClock && SunElevation < Looks.MoonTakesOverDeg && MoonNow.Elevation > 0.5;
+}
+
+bool ADISky::NightLightNow(double SunElevation, double& Elevation, double& Bearing) const
+{
+	if (MoonLightsNow(SunElevation, Elevation, Bearing)) return true;
+	if (!bSkyClock || SunElevation >= Looks.MoonTakesOverDeg || NightFloorLux <= 0.f) return false;
+	// (18 Dec, the person: "Whatever the state of the moon it must not be pitch black".) No moon: the light of
+	// the stars, the airglow and the towns' glow on the cloud comes from the whole sky, so the floor's light is
+	// high up (and its shadows faint and soft), not from a point low on the horizon.
+	Elevation = NightFloorDeg;
+	Bearing = 180.0;
+	return true;
 }
 
 void ADISky::TickStarDome()

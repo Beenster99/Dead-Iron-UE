@@ -55,6 +55,9 @@ public:
 	// gives the light now (the sun's gone and the moon is up), and where it stands.
 	void SetSkyClock(double UnixSeconds, double LatDeg, double LonDeg);
 	bool MoonLightsNow(double SunElevation, double& MoonElevation, double& MoonBearing) const;
+	// Where the night's light comes from once the sun's is gone: the moon when it's up, else the night floor's
+	// high soft light (physical.night_floor_*). False while the sun still lights the land.
+	bool NightLightNow(double SunElevation, double& Elevation, double& Bearing) const;
 	const TorqueNight::Moon& GetMoon() const { return MoonNow; }
 	// The day's light (0 night .. 1 day) and where the light points (degrees above the horizon) for the
 	// sun at this height.
@@ -128,6 +131,8 @@ private:
 	void ApplyExposure(struct FPostProcessSettings& PS, float DayLight);
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
+	float NightFloorLux = 0.01f;      // the least light on the ground at night, any moon (physical.night_floor_lux, di.NightFloor)
+	float NightFloorDeg = 60.f;       // the floor light's height (deg): high and wide, as a sky's glow
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
 	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
 	TArray<FVector2f> ExposureCurveKeys;
