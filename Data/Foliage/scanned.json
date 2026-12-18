@@ -201,10 +201,15 @@
   ],
   "rocksRoot": "/Game/Fab/Megascans",
   "rocks": {
-    "_about": "Megascans ids (the person's Fab library, added to Torque Shed 14 Dec 2026), any of them: boulders and outcrops for Tools/map/make_rocks.py's kinds. No sandstone (not local stone); Orange Moss Boulder waits for its licence check.",
+    "_about": "Megascans ids (the person's Fab library, added to Torque Shed 14 Dec 2026), any of them: boulders and outcrops for Tools/map/make_rocks.py's kinds. No sandstone (not local stone); Orange Moss Boulder waits for its licence check. 18 Dec: the person's Fab additions (copy E): mossy rocks, Icelandic sulfur boulder, mossy rock face, Nordic ledges, mossy embankments; scree from 3D rocky ground patches ('hug': kept although flat, fitted by width and tilted to the slope by ADIFoliage).",
     "outcrop": {
       "any": [
-        "vcsabjbfa"
+        "vcsabjbfa",
+        "ti2udfqda",
+        "tksucdtda",
+        "tlesfb1fa",
+        "thxwahida",
+        "ti1fbiifa"
       ]
     },
     "boulder": {
@@ -216,7 +221,10 @@
         "viurbeqaw",
         "weiqaahfa",
         "vivvbfhaw",
-        "vebhcduva"
+        "vebhcduva",
+        "tjcpaicda",
+        "tjmudcfda",
+        "yielbhy"
       ]
     },
     "stone": {
@@ -229,9 +237,19 @@
       ]
     },
     "scree": {
+      "hug": true,
       "any": [
         "ydzleai",
-        "vjdragpmw"
+        "vjdragpmw",
+        "ukniffg",
+        "uknmbblmw",
+        "vefhef2ga",
+        "vi1qbinmw",
+        "vi5jfctmw",
+        "vjboab3mw",
+        "vjepbafmw",
+        "ukmkcgo",
+        "viwsecgaw"
       ]
     }
   },
@@ -272,7 +290,7 @@
   },
   "deadwoodRoot": "/Game/Fab/Megascans",
   "deadwood": {
-    "_about": "Megascans 3D assets (the person's Fab library) for Tools/map/make_rocks.py's dead wood kinds (Docs/RocksAndDeadWood.md). 'find': every word in the asset's name; 'allow' lifts those words off the global skip list (which keeps stumps and logs out of the trees). A lying scan is turned so its long side lies along +x and scaled to our model's length (ue_foliage.deadwood_fit). None in the library yet (17 Dec 2026): until the person adds them, our own models (Tools/map/deadwood_models.py) stay.",
+    "_about": "Megascans 3D assets (the person's Fab library) for Tools/map/make_rocks.py's dead wood kinds (Docs/RocksAndDeadWood.md). 'find': every word in the asset's name (a Megascans 3D mesh is named by its id alone, so use 'any' for those); 'any': each a Megascans id; 'lying': a kind that lies (scans standing upright are dropped before the picking, so the lying ones fill the models); 'allow' lifts those words off the global skip list (which keeps stumps and logs out of the trees). A lying scan is turned so its long side lies along +x and scaled to our model's length (ue_foliage.deadwood_fit); one standing upright is left out. 18 Dec 2026 the person added stumps (broken pine, mossy), birch logs, a broken tree and ash/beech/birch/spruce trunks; no sawn stump, root plate or bog pine scans, so our own models stay for those.",
     "stump": {
       "find": [
         "stump"
@@ -283,12 +301,14 @@
       "skip": [
         "burnt",
         "mossy",
-        "rotten"
+        "rotten",
+        "broken"
       ]
     },
     "oldstump": {
-      "find": [
-        "stump"
+      "any": [
+        "rfcpK",
+        "ti3mdirda"
       ],
       "allow": [
         "stump"
@@ -305,23 +325,32 @@
       ]
     },
     "log": {
-      "find": [
-        "log"
+      "lying": true,
+      "any": [
+        "xeticd0ga",
+        "rcwbn"
       ],
       "allow": [
+        "trunk",
         "log"
       ]
     },
     "mossylog": {
-      "find": [
-        "mossy",
-        "log"
+      "lying": true,
+      "any": [
+        "thkpajbda",
+        "thksahyda",
+        "vfuqdbmaw",
+        "vlrnfeyaw",
+        "tkjpbivfa"
       ],
       "allow": [
+        "trunk",
         "log"
       ]
     },
     "windblow": {
+      "lying": true,
       "find": [
         "fallen",
         "tree"

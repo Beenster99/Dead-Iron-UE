@@ -71,6 +71,18 @@ a mossy log, a fallen broadleaf limb, two windblown spruce with root plates. Fla
 Megascans replace them where `scanned.json` `deadwood` finds them under `/Game/Fab/Megascans` (a lying scan is
 turned onto +x and scaled to our model's length; a stump by size, as the rocks).
 
+Scans in use (18 Dec 2026, the person's Fab additions): old stumps from Broken Pine Stump and Mossy Stump (by id:
+a Megascans 3D mesh is named by its id alone, so `find` words never match one); mossy and broadleaf logs from the two
+Birch Logs. The Nordic spruce trunk, Broken Tree and the ash, beech and birch trunks stand upright, so a kind marked
+`"lying"` drops them before its models pick (ue_foliage.lies) and spruce logs keep our own. No sawn stump, root
+plate or bog pine scan exists, so clear-fell rows, windblow and bog pine keep our own too. Rocks gain Mossy Rock(s), the Icelandic sulfur boulder, Mossy Rock Face, two Nordic
+ledges and two mossy embankments. Scree is now 3D rocky ground patches (Nordic Beach, Tundra Rocky Ground, Rocky
+Forest Path, Tundra mossy mixed): marked `"hug"` in `scanned.json`, they are kept although flat, fitted by width,
+and ADIFoliage tilts each to the ground's slope with its middle on the ground (`FDITreeModel::bHug`). (Run of 18 Dec
+in copy E: the two scree models take the first two of the eleven, ydzleai and ukniffg; three of the new outcrop and
+boulder scans, thxwahida, ti1fbiifa and tjmudcfda, are under a fifth as tall as wide and so are left out as
+patches of ground.)
+
 ## Drawing cost
 
 The DeadWood actor draws only chunks within 600 m (`NearDistance` 60000, `FarKeep` 0): stumps vanish at distance.

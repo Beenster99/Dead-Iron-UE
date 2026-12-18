@@ -306,6 +306,10 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 	const float KeepCvar = CVarTreeFarKeep.GetValueOnGameThread();
 	const float Keep = Look == EChunkLook::Far ? FMath::Clamp(KeepCvar >= 0.0f ? KeepCvar : FarKeep, 0.0f, 1.0f) : 1.0f;
 	const auto R = T.Chunk(I, J);
+	// (Scanned scree lies on the ground's slope: the estate's ground, when there is one, tilts it.)
+	const DeadIronSim::FEstateGround* HugGround = nullptr;
+	for (const FDITreeModel& HugModel : ScannedModels)
+		if (HugModel.bHug) { if (ADIEstate* HugEstate = ADIEstate::Find(this)) HugGround = HugEstate->MutableGround(); break; }
 	// Trees in a chunk are sorted by model: one component per run.
 	size_t K = R.Begin;
 	while (K < R.End)
@@ -316,6 +320,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 		UStaticMesh* Mesh = nullptr;
 		bool bScan = false;   // an Unreal asset (no glb frame), scaled by its Fit
 		float Fit = 1.0f, Lift = 0.0f, Turn = 0.0f;
+		bool bHug = false;
 		if (Models.IsValidIndex(Model))
 		{
 			const FDITreeModel& M = Models[Model];
@@ -331,7 +336,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 			const bool bOwnBare = Models.IsValidIndex(Model) && Models[Model].Bare;
 			UStaticMesh* Pick = Look == EChunkLook::Far ? S.Far.Get()
 				: Look == EChunkLook::NearBare && (S.Bare || bOwnBare) ? S.Bare.Get() : S.Near.Get();
-			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit, Lift = S.Lift, Turn = S.Turn;
+			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit, Lift = S.Lift, Turn = S.Turn, bHug = S.bHug;
 		}
 		if (Mesh)
 		{
@@ -343,6 +348,18 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 				const DeadIronSim::FTree& Tr = T.Trees[Q];
 				const float Sc = Tr.ScaleFactor() * (bScan ? Fit : FrameScale);
 				const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? Turn : FrameYaw) + float(Tr.YawDegrees())));
+				if (bHug && HugGround)
+				{
+					// (A scanned patch of scree: tilted to the ground's slope over 1 m either way, its middle on
+					// the ground and pressed in 3 cm. Sim x east, z south, y up -> Unreal x, y, z.)
+					const double Hx = (HugGround->Height(Tr.X + 1.0, Tr.Z) - HugGround->Height(Tr.X - 1.0, Tr.Z)) / 2.0;
+					const double Hz = (HugGround->Height(Tr.X, Tr.Z + 1.0) - HugGround->Height(Tr.X, Tr.Z - 1.0)) / 2.0;
+					const FVector Slope = FVector(-Hx, -Hz, 1.0).GetSafeNormal();
+					const double OnGround = HugGround->Height(Tr.X, Tr.Z) - 0.03;
+					Xf.Add(FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Slope) * Rot,
+						FVector(Tr.X * 100.0, Tr.Z * 100.0, OnGround * 100.0 + Lift * Sc), FVector(Sc)));
+					continue;
+				}
 				Xf.Add(FTransform(Rot, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + Lift * Sc), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
 			}
 			if (Xf.Num())
