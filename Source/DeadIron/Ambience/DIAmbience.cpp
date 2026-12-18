@@ -333,8 +333,9 @@ void ADIAmbience::Tick(float DeltaSeconds)
 	if (const ADIWeather* Wx = ADIWeather::Get(this))
 	{
 		const DeadIronSim::FWeatherNow Wn = Wx->GetNow();
-		LastEnv.Rain = Wn.Rain;
-		LastEnv.Cloud = Wn.Cloud;
+		// ([L4] the rain and cloud over the listener, from the weather field: a shower you are under, not the spell)
+		LastEnv.Rain = Wx->Rain01Here();
+		LastEnv.Cloud = FMath::Max(Wx->GetSkyWeather().LowCloud, Wx->GetSkyWeather().MidCloud);
 		LastEnv.Fog = Wn.Fog;
 		LastEnv.Hour = Wx->ClockHour();
 		LastEnv.Daylight = Wx->GetDayLight();

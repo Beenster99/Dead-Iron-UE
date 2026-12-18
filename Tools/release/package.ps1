@@ -75,6 +75,12 @@ if (-not (PyReady)) {
     & $PyExe -m pip install --no-warn-script-location numpy pillow 2>&1 | Select-Object -Last 2
     if (-not (PyReady)) { Fail "the map baker's Python in $Py can't import numpy and Pillow" }
 }
+# The place's real weather records (Tools/mapbaker/fetch_records.py: Open-Meteo's ERA5 copy on AWS) need omfiles and
+# fsspec with s3fs; added to a Python made before they were.
+if ((& $PyExe -I -c "import omfiles, fsspec, s3fs; print('ok')" 2>$null) -ne "ok") {
+    & $PyExe -m pip install --no-warn-script-location omfiles fsspec s3fs 2>&1 | Select-Object -Last 2
+    if ((& $PyExe -I -c "import omfiles, fsspec, s3fs; print('ok')" 2>$null) -ne "ok") { Fail "the map baker's Python in $Py can't import omfiles, fsspec and s3fs" }
+}
 # The baker runs there: its own checks, offline (as CI's Map baker job).
 $BakeCheck = & $PyExe -I (Join-Path $Repo "Tools\mapbaker\test_bake.py") 2>&1 | Select-Object -Last 1
 if ("$BakeCheck" -notmatch "map baker: PASS") { Fail "the map baker's checks with the game's Python: $BakeCheck" }
