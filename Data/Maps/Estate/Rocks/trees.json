@@ -308,19 +308,19 @@
    "crag": 383,
    "scree": 2989,
    "burn": 441,
-   "moor": 1152,
-   "heath": 1626,
-   "boulderfield": 587,
-   "wood": 2986,
+   "moor": 971,
+   "heath": 2149,
+   "boulderfield": 720,
+   "wood": 3058,
    "shore": 23
   },
   "kinds": {
-   "outcrop": 98,
-   "boulder": 3361,
-   "stone": 4694,
+   "outcrop": 100,
+   "boulder": 3440,
+   "stone": 5158,
    "scree": 1582
   },
-  "solid": 3459,
-  "total": 9735
+  "solid": 3540,
+  "total": 10280
  }
 }
