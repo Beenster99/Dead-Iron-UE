@@ -1957,7 +1957,8 @@ def place_barriers(baked=False):
             e.set_editor_property("scan_lift", float(lift))
         models.append(e)
     for a in actors.get_all_level_actors():
-        if a.get_class().get_name() == "DIBarriers":
+        # (Only ours: the scenes' ADIBarriers (place_scenes, BarriersDir Scenes) stays.)
+        if a.get_class().get_name() == "DIBarriers" and str(a.get_editor_property("barriers_dir")) == "Barriers":
             actors.destroy_actor(a)
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     a.set_actor_label("Barriers")
@@ -1970,6 +1971,140 @@ def place_barriers(baked=False):
     log("barriers: %d models (%d scanned), %s pieces on the estate (placed at Play)" % (
         len(models), len(scans), spec.get("counts", {}).get("items")))
 
+
+
+SCENES_DEST = "/Game/Env/Scenes"
+SURFACES = "/Game/Vehicles/Surfaces"
+
+
+def scene_materials():
+    """{slot key: material} for the scenes' models (Data/Env/Scenes/materials.json): a "surface" key an instance of the
+    vehicle surface library's M_DISurfaceSet (Tools/surfaces/ue_build_surfaces.py; real tileable colour, normal and
+    ARMH maps, UV0 in metres) with that set's textures, its tint and its tile; an "fd" key the environment set's own
+    slot material (Tools/env/ue_import_env.py: /Game/Env/Materials/FredDibnah/MI_Env_<slot>)."""
+    spec = json.load(open(os.path.join(project(), "Data", "Env", "Scenes", "materials.json")))["materials"]
+    parent = unreal.load_asset(SURFACES + "/M_DISurfaceSet") if eal.does_asset_exist(SURFACES + "/M_DISurfaceSet") else None
+    if parent is None:
+        warn("scenes: no %s/M_DISurfaceSet (run Tools/surfaces/ue_build_surfaces.py first): wood, paint and rust keys left as imported" % SURFACES)
+    out = {}
+    for key, m in spec.items():
+        if m.get("fd"):
+            path = "/Game/Env/Materials/FredDibnah/MI_Env_" + m["fd"]
+            if eal.does_asset_exist(path):
+                out[key] = unreal.load_asset(path)
+            else:
+                warn("scenes: no %s (Tools/env/ue_import_env.py)" % path)
+            continue
+        src_path = SURFACES + "/MI_DISurf_" + m["surface"]
+        if parent is None or not eal.does_asset_exist(src_path):
+            warn("scenes: no %s for %s" % (src_path, key))
+            continue
+        src = unreal.load_asset(src_path)
+        path = SCENES_DEST + "/Materials/MI_Scene_" + key
+        mi = unreal.load_asset(path) if eal.does_asset_exist(path) else None
+        if not isinstance(mi, unreal.MaterialInstanceConstant):
+            mi = asset_tools.create_asset("MI_Scene_" + key, SCENES_DEST + "/Materials", unreal.MaterialInstanceConstant,
+                                          unreal.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, parent)
+        for t in ("Color", "ARMH", "Normal"):
+            tex = mel.get_material_instance_texture_parameter_value(src, t)
+            if tex:
+                mel.set_material_instance_texture_parameter_value(mi, t, tex)
+        r, g, b = m.get("tint", [1, 1, 1])
+        mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(r, g, b, 1.0))
+        mel.set_material_instance_scalar_parameter_value(mi, "TilesPerMetreInv", float(m.get("tile_m", 0.5)))
+        mel.update_material_instance(mi)
+        eal.save_loaded_asset(mi)
+        out[key] = mi
+    return out
+
+
+def place_scenes(baked=False):
+    """The map's story scenes and landmarks (environment plan E6, Tools/map/make_scenes.py: <pack>/Scenes/barriers.json,
+    Docs/EstateScenes.md): a second ADIBarriers (BarriersDir "Scenes") drawing culvert ends, telegraph poles and their
+    wires, fanks, peat stacks, grouse butts, log stacks, forestry huts, farm wrecks, the yard's water, a trig point,
+    standing stones, a bothy and a jetty from our own Blender models (Data/Env/Scenes, Tools/env/scenes/scene_models.py)
+    and the walls' dry stone lengths. Its model list is the kit's (the same in every map): a baked map's level draws
+    whatever its pack's Scenes lists."""
+    spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Scenes", "barriers.json")
+    if not os.path.exists(spec_path):
+        warn("no %s: python Tools/map/make_scenes.py" % spec_path)
+        return
+    spec = json.load(open(spec_path))
+    cls = unreal.load_class(None, "/Script/DeadIron.DIBarriers")
+    if cls is None:
+        warn("no ADIBarriers class: compile the C++ first")
+        return
+    files = [(m["name"], os.path.join(project(), m["file"])) for m in spec["models"] if m["category"] == "Scenes"]
+    have = {}
+    if eal.does_directory_exist(SCENES_DEST):
+        for p_ in eal.list_assets(SCENES_DEST, recursive=True):
+            a_ = unreal.load_asset(p_)
+            if isinstance(a_, unreal.StaticMesh) and a_.get_name() in dict(files):
+                h = hashlib.sha1(open(dict(files)[a_.get_name()], "rb").read()).hexdigest()
+                if eal.get_metadata_tag(a_, "DI.GlbHash") == h:
+                    have[a_.get_name()] = a_
+    smesh, _ = import_glbs([f for f in files if f[0] not in have], SCENES_DEST, True)
+    for nm, mesh in smesh.items():
+        eal.set_metadata_tag(mesh, "DI.GlbHash", hashlib.sha1(open(dict(files)[nm], "rb").read()).hexdigest())
+    smesh.update(have)
+    mats = scene_materials()
+    wire = wire_material()
+    for nm, mesh in smesh.items():
+        for i, slot in enumerate(mesh.get_editor_property("static_materials")):
+            sn = str(slot.get_editor_property("material_slot_name"))
+            mi = wire if nm == "SM_Scene_pole_wire" else (mats.get(sn) or next((v for k, v in sorted(mats.items(), key=lambda kv: -len(kv[0]))
+                                                                                  if sn.lower().startswith(k.lower())), None))
+            if mi:
+                mesh.set_material(i, mi)
+            else:
+                warn("scenes: %s slot %s has no material" % (nm, sn))
+        nanite = mesh.get_editor_property("nanite_settings")
+        want = nm != "SM_Scene_pole_wire"      # (a wire is a few triangles: as the walls' wire spans)
+        if bool(nanite.get_editor_property("enabled")) != want:
+            nanite.set_editor_property("enabled", want)
+            mesh.set_editor_property("nanite_settings", nanite)
+        eal.save_loaded_asset(mesh)
+    meshes, missing = dict(smesh), []
+    for m in spec["models"]:
+        if m["name"] in meshes:
+            continue
+        if eal.does_asset_exist(m["mesh"]):
+            meshes[m["name"]] = unreal.load_asset(m["mesh"])
+        else:
+            missing.append(m["mesh"])
+    if missing:
+        warn("scenes: %d models not imported, e.g. %s: those aren't drawn" % (len(missing), missing[0]))
+    first = next((m for m in spec["models"] if m["category"] == "Scenes" and m["name"] in meshes and m["name"] != "SM_Scene_pole_wire"), None)
+    if first is None:
+        warn("scenes: no models imported; none drawn")
+        return
+    frame = find_frame(meshes[first["name"]], os.path.join(project(), first["file"]))
+    coll = {"all": unreal.DIBarrierCollision.ALL, "pawn": unreal.DIBarrierCollision.PAWN, "none": unreal.DIBarrierCollision.NONE}
+    models = []
+    for m in spec["models"]:
+        e = unreal.DIBarrierModel()
+        e.set_editor_property("name", m["name"])
+        if m["name"] in meshes:
+            e.set_editor_property("mesh", meshes[m["name"]])
+        e.set_editor_property("collision", coll[m["collision"]])
+        e.set_editor_property("draw_metres", float(m["draw"]))
+        e.set_editor_property("shadow", m["kind"] != "wire")
+        e.set_editor_property("traced", m["kind"] in ("dyke", "dyke_end", "bothy", "hut", "stone"))
+        models.append(e)
+    for a in actors.get_all_level_actors():
+        if a.get_class().get_name() == "DIBarriers" and str(a.get_editor_property("barriers_dir")) == "Scenes":
+            actors.destroy_actor(a)
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("Scenes")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("barriers_dir", "Scenes")
+    a.set_editor_property("models", models)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    log("scenes: %d models, %s pieces on the estate (placed at Play)" % (len(models), spec.get("counts", {}).get("items")))
 
 def clear_old():
     n = 0
@@ -1998,6 +2133,8 @@ def place(frame=None, baked=False):
         place_deadwood(again)   # (and its DeadWood, from the same tool)
     if os.environ.get("DI_BARRIERS", "on").lower() != "off":
         place_barriers(baked)
+    if os.environ.get("DI_SCENES", "on").lower() != "off":
+        place_scenes(baked)   # (environment plan E6: a baked map's pack has its own Scenes, bake.py runs make_scenes --pack)
     return frame
 
 
