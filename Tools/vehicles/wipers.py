@@ -95,6 +95,12 @@ def _pair(left):
 
 
 SPEC = {
+    # Separate GS blades follow the 14 degree screen. The existing mounting nut
+    # stays on the original shaft, behind the angled head of the arm.
+    'gunner': {'host': 'screenFrame', 'wipers': _pair({
+        'pivot': [0.256, 1.6265, 1.784], 'axis': [0.0, math.sin(math.radians(14)), math.cos(math.radians(14))],
+        'mount': ([0.0, 0.155, 0.9879], 0.0244), 'maxSweep': 34.0,
+        'box': ([0.23, 1.60, 1.72], [0.84, 1.76, 1.82]), 'paneL': 'screenL', 'paneR': 'screenR'})},
     'ranger': {'host': 'screenFrame', 'wipers': _pair({
         'pivot': [0.16, 2.105, 1.384], 'axis': list(norm((0, 0.155, 0.988))),
         'box': ([0.13, 2.07, 1.34], [0.89, 2.19, 1.42]), 'paneL': 'screenL', 'paneR': 'screenR'})},
@@ -440,13 +446,18 @@ def place(kind, w, data, finish):
     _, reach = park_dir(data, w['axis'])
     style = 'short' if reach <= 0.45 else 'long'
     pid = 'wiper' + w['side']
+    if 'mount' in w:
+        shaft, tip = w['mount']
+    else:
+        shaft = w['axis']
+        tip = round(float(max(0.004, spindle_tip(data, shaft))), 4)
     return style, {
         'id': pid, 'group': 'part', 'label': '%s wiper arm and blade' % SIDES[w['side']], 'file': 'parts/%s.glb' % pid,
         'triangles': tris, 'pivot': r4(pv), 'pivotUE': [round(pv[2] * 100, 2), round(-pv[0] * 100, 2), round(pv[1] * 100, 2)],
         'bounds': {'min': r4([lo[k] + pv[k] for k in range(3)]), 'max': r4([hi[k] + pv[k] for k in range(3)])},
         'surfaces': surfaces, 'fixing': 'bolts', 'drawn': 'body', 'mass': STYLES[style][0], 'grip': [0, 0, 0],
         # (One nut on the spindle's end, on its axis: the spindle's tip is the model's furthest point along it.)
-        'bolts': [r4(np.array(w['axis']) * round(float(max(0.004, spindle_tip(data, w['axis']))), 4))], 'boltOut': r4(w['axis']),
+        'bolts': [r4(np.array(shaft) * tip)], 'boltOut': r4(shaft),
         'on': [w['pane']], 'under': [], 'open': False, 'addon': False, 'maker': MAKER,
     }
 
@@ -564,7 +575,7 @@ def sweep_deg(w, data, pane, sense):
     lo = np.minimum(np.array(pane['min']) - [0.0, 0.0, 1.0], rest.min(0))
     hi = np.maximum(np.array(pane['max']) - [0.0, 0.01, -1.0], rest.max(0))
     best = 0.0
-    for deg in np.arange(1.0, SWEEP_DEG + 0.5, 1.0):
+    for deg in np.arange(1.0, w.get('maxSweep', SWEEP_DEG) + 0.5, 1.0):
         at = rotate(pts, ax, math.radians(deg * sense)) + piv
         if (at < lo - 1e-4).any() or (at > hi + 1e-4).any():
             break

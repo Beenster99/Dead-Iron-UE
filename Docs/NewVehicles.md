@@ -71,14 +71,11 @@ started from it passes every check the existing ones do.
    The cab's `xPiece` puts the seats outboard of the engine cover; `leverGroups` stand the floor levers on
    the cover and keep the hand throttle and winch lever within reach. Its driver's window is wound up, as the
    Drover's. Seats.json's floor is the one SimTest measured on it (91 cm).
-   **Its own body (N3b, the Gunner):** `Tools/vehicles/rebuild/blender/<kind>_body.py` builds the body parts
-   again in the vehicle's final frame, after relayout_meshes.py (every pivot and bolt it reads is already
-   the new vehicle's), and writes them over the moved stand-ins; then `Tools/vehicles/kit/swap_assembled.py
-   <kind> <parts>` puts them in the look-at `_assembled.glb`. The rest of the run is as above. The Gunner's:
-   flat roof (no hatch, the roof kits stand on it), cab sides, back, front-hinged doors with two sliding
-   panes, a two-pane screen, the flat front panel with the headlamps set back in square boxes and two
-   louvred intakes, a flat grille, flat-topped wings stepped down under the lamps, a channel bumper; and
-   `fixed` less the stand-in's bonnet seal. Engine cover, interior and V8 follow (N3c, N3d).
+   **Its own body (N3b, the Gunner).** [The GS build](MorvernGunner.md) uses
+   `Tools/vehicles/rebuild/blender/gunner.py` on the final layout. The earlier `gunner_body.py`
+   command leads to the same build. The two panes, posts and wipers follow the inclined screen.
+   The original service parts carry the cab, front guard, bed hardware and square tilt frames.
+   The engine cover, interior and V8 remain separate work (N3c, N3d).
 5. **N4.** Data/Sim/Vehicles/lr101.json on Chaos, water (swimming for the Stalwart style one), recovery.
 6. **N5.** Prices, look, help, despatcher, upgrades that fit it, the wreck's lie and rumour (Data/Director).
    Drop each place from `standIns` as it becomes the vehicle's own; `stage` moves on.
