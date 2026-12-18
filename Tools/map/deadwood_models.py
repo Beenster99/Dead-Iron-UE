@@ -140,7 +140,7 @@ def disc_plate(M, centre, normal, radius, thick, rng, sides=56):
     f = np.linspace(0.0, 1.0, 9)
     z = thick * (0.5 + 0.10 * (1 - f ** 2))[:, None] + lumps(f, thick * 0.05)
     front = centre + n * z[..., None] + rim[None] * (rr[None] * 0.94 * f[:, None])[..., None]
-    grid(M, "Moss", front)
+    grid(M, "Turf", front)
     # The rim and back: the turf's edge rolls over into soil, then the underside bulges out to its deepest at the
     # middle (the mass the roots held), pitted where stones fell out.
     g = np.linspace(0.0, 1.0, 12)
@@ -159,13 +159,14 @@ def disc_plate(M, centre, normal, radius, thick, rng, sides=56):
         stone(M, p - n * r * 0.3, r, rng)
 
 
-def stone(M, c, r, rng, rings=5, sides=8):
+def stone(M, c, r, rng, rings=7, sides=11):
     """A small lumpy stone (a squashed, jittered ball)."""
     th = np.linspace(0, math.pi, rings)[:, None]
     ph = np.linspace(0, 2 * math.pi, sides, endpoint=False)[None]
     d = np.stack([np.sin(th) * np.cos(ph), np.cos(th) * np.ones_like(ph), np.sin(th) * np.sin(ph)], -1)
-    rad = r * (1 + rng.normal(0, 0.15, (rings, sides)))[..., None] * np.array([1.0, 0.7, 1.0])
-    grid(M, "BarkGrey", c + d * rad)
+    rad = r * (1 + rng.normal(0, 0.08, (rings, sides)))[..., None] * np.array([1.0, 0.7, 1.0])
+    rad[0] = rad[0].mean(0); rad[-1] = rad[-1].mean(0)   # (its poles one point each: no pinched tips)
+    grid(M, "Stone", c + d * rad)
 
 
 def roots(M, base, up_axis, out_dirs, length, r0, rng, mat="Bark", droop=0.5, sides=5):

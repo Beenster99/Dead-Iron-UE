@@ -329,6 +329,102 @@
    "conifer": false,
    "evergreen": true,
    "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_b"
+  },
+  {
+   "name": "SM_landscape.rock.scree_a",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.372,
+   "radius": 0.797,
+   "trunk": 0.646,
+   "low": -0.161,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_a"
+  },
+  {
+   "name": "SM_landscape.rock.scree_b",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.416,
+   "radius": 0.732,
+   "trunk": 0.583,
+   "low": -0.173,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_b"
+  },
+  {
+   "name": "SM_landscape.rock.scree_a",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.372,
+   "radius": 0.797,
+   "trunk": 0.646,
+   "low": -0.161,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_a"
+  },
+  {
+   "name": "SM_landscape.rock.scree_b",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.416,
+   "radius": 0.732,
+   "trunk": 0.583,
+   "low": -0.173,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_b"
+  },
+  {
+   "name": "SM_landscape.rock.scree_a",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.372,
+   "radius": 0.797,
+   "trunk": 0.646,
+   "low": -0.161,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_a"
+  },
+  {
+   "name": "SM_landscape.rock.scree_b",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.416,
+   "radius": 0.732,
+   "trunk": 0.583,
+   "low": -0.173,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_b"
+  },
+  {
+   "name": "SM_landscape.rock.scree_a",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.372,
+   "radius": 0.797,
+   "trunk": 0.646,
+   "low": -0.161,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_a"
+  },
+  {
+   "name": "SM_landscape.rock.scree_b",
+   "species": "scree",
+   "shape": "dome",
+   "height": 0.416,
+   "radius": 0.732,
+   "trunk": 0.583,
+   "low": -0.173,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape_rock_scree_b"
   }
  ],
  "counts": {

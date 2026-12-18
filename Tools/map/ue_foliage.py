@@ -1294,11 +1294,14 @@ def lies(path):
     return False
 
 
+SCREE_SPREAD = 2.5   # a scanned scree patch spreads this many times as wide as our heap (flat: a spread, not a pile)
+
+
 def patch_fit(scan, own, scale):
     """A scanned patch of stony ground's scale to cover the ground ours does: by its width, not its bulk (a patch
     is a tenth as tall as it is wide; by bulk it would sprawl far past the stones the wheels climb)."""
     a, b = scan.get_bounds().box_extent, own.get_bounds().box_extent
-    return float(scale) * max(b.x, b.y) / max(a.x, a.y, 1e-3)
+    return float(scale) * SCREE_SPREAD * max(b.x, b.y) / max(a.x, a.y, 1e-3)
 
 
 def foot(mesh):
