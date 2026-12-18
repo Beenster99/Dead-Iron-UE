@@ -88,6 +88,10 @@ struct ShiftState
 	// Over once the clutch locks up, the foot comes off or another change starts.
 	bool Rejoin = false;
 	double RejoinTime = 0;
+	// (18 Dec 2026) A change DOWN made by the automatic clutch: out of gear, her foot blips the throttle to bring
+	// the revs up to what the lower gear will turn her at (as a driver double-declutching does), 0..1. Heard as the
+	// rise a change down makes, and the new gear goes in with the engine already near the road's speed.
+	double Blip = 0;
 };
 
 // A jack under her frame rather than under an axle end (Dead Iron UE: the workshop's other jacking
