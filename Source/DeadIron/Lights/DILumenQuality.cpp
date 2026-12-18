@@ -57,7 +57,7 @@ void Load()
 			for (const auto& Pair : (*Set)->Values)
 			{
 				double V = 0.0;
-				if (Pair.Value.IsValid() && Pair.Value->TryGetNumber(V)) Out.Add(Pair.Key, V);
+				if (Pair.Value.IsValid() && Pair.Value->TryGetNumber(V)) Out.Add(FString(*Pair.Key), V);
 			}
 		};
 		Read(TEXT("ppv"), T.Ppv);

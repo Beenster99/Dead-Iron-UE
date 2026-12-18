@@ -288,13 +288,16 @@ void ADILightRef::StandTruck(const FMoment& M)
 		// (Spawn's yaw is the nose's heading, 0 = +X; in the shed's frame 0 is nose to its open front, -y)
 		if (ShedFrame(O, ShedYaw)) Yaw += ShedYaw - 90.f;
 	}
-	// (anything already standing where it would: logged, a truck dropped onto another rolls over)
 	const FVector At = ToWorld(M.TruckFrame, M.TruckAt);
 	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
 	{
-		if (FVector::Dist2D(It->GetActorLocation(), At) < 600.0)
+		if (*It != Truck && !It->IsActorBeingDestroyed() && FVector::Dist2D(It->GetActorLocation(), At) < 800.0)
 		{
-			UE_LOG(LogDeadIron, Warning, TEXT("lightref:%s: %s already stands %.0f cm from where the moment's truck goes"), *M.Id, *It->GetName(), FVector::Dist2D(It->GetActorLocation(), At));
+			// (a truck dropped onto another rolls over: a test run, nothing saved, so the one in the way goes)
+			const FString Name = It->GetName();
+			const float Cm = FVector::Dist2D(It->GetActorLocation(), At);
+			const bool bGone = It->Destroy();
+			UE_LOG(LogDeadIron, Display, TEXT("lightref:%s: %s stood %.0f cm from where the moment's truck goes: taken out of the way (%s)"), *M.Id, *Name, Cm, bGone ? TEXT("destroyed") : TEXT("WOULDN'T GO"));
 		}
 	}
 	Truck = TruckSys->Spawn(FName(*M.TruckKind), At + FVector(0, 0, 60), Yaw);
@@ -331,13 +334,21 @@ void ADILightRef::PathParity(bool bOn)
 	// volumetric fog on (UE 5.8 PathTracing.cpp): logged, with any local fog volumes. All put back afterwards.
 	static IConsoleVariable* Fog = IConsoleManager::Get().FindConsoleVariable(TEXT("r.PathTracing.EnableReferenceClouds"));
 	// (the game's Niagara sprites, the shed's haze among them, are big see-through cards to a path tracer)
-	static const TCHAR* const NiagaraRt[] = {TEXT("r.RayTracing.Geometry.NiagaraSprites"), TEXT("r.RayTracing.Geometry.NiagaraRibbons"), TEXT("r.RayTracing.Geometry.NiagaraMeshes")};
+	// and the truth at the screen's own resolution: no upscaler's screen percentage, no dynamic resolution.
+	static const TCHAR* const ForPath[][2] = {{TEXT("r.RayTracing.Geometry.NiagaraSprites"), TEXT("0")}, {TEXT("r.RayTracing.Geometry.NiagaraRibbons"), TEXT("0")},
+		{TEXT("r.RayTracing.Geometry.NiagaraMeshes"), TEXT("0")}, {TEXT("r.DynamicRes.OperationMode"), TEXT("0")}, {TEXT("r.ScreenPercentage"), TEXT("100")}};
 	if (bOn)
 	{
 		if (Fog) { FogWas = Fog->GetInt(); Fog->Set(1, ECVF_SetByCode); }
-		NiagaraWas.Reset();
-		for (const TCHAR* N : NiagaraRt)
-			if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(N)) { NiagaraWas.Add(N, V->GetInt()); V->Set(0, ECVF_SetByCode); }
+		CVarWas.Reset();
+		for (const auto& N : ForPath)
+		{
+			if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(N[0]))
+			{
+				CVarWas.Add(N[0], V->GetString());
+				V->Set(N[1], ECVF_SetByCode);
+			}
+		}
 		Toggled.Reset();
 		int32 Plants = 0, Cards = 0;
 		const FVector Cam = Camera ? Camera->GetActorLocation() : FVector::ZeroVector;
@@ -356,17 +367,20 @@ void ADILightRef::PathParity(bool bOn)
 			}
 			if (!C->bVisibleInRayTracing || D2 > FMath::Square(30.0 * 100.0 + C->Bounds.SphereRadius)) continue;
 			bool bCard = C->GetNumMaterials() > 0, bSeeThrough = false;
+			const UMaterialInterface* SeeThrough = nullptr;
 			for (int32 I = 0; I < C->GetNumMaterials(); ++I)
 			{
 				const UMaterialInterface* M = C->GetMaterial(I);
 				const bool bT = M && M->GetBlendMode() != BLEND_Opaque && M->GetBlendMode() != BLEND_Masked;
 				bSeeThrough |= bT;
+				if (bT && !SeeThrough) SeeThrough = M;
 				bCard &= bT && M->GetShadingModels().IsUnlit();
 			}
 			// (what else near the camera is see-through to the path tracer: logged, to find any other stand-ins)
-			if (bSeeThrough && !bCard)
+			// (a truck's glass is meant to be: not logged)
+			if (bSeeThrough && !bCard && !Cast<ADITruck>(C->GetOwner()))
 			{
-				UE_LOG(LogDeadIron, Log, TEXT("lightref: see-through near the camera: %s (%s, %s)"), *C->GetName(), *GetNameSafe(C->GetOwner()), *GetNameSafe(C->GetMaterial(0)));
+				UE_LOG(LogDeadIron, Log, TEXT("lightref: see-through near the camera: %s (%s, %s)"), *C->GetName(), *GetNameSafe(C->GetOwner()), *GetNameSafe(SeeThrough));
 			}
 			if (!bCard) continue;
 			UE_LOG(LogDeadIron, Log, TEXT("lightref: path traced without %s (%s, %s): an unlit see-through card"), *C->GetName(), *GetNameSafe(C->GetOwner()), *GetNameSafe(C->GetMaterial(0)));
@@ -392,8 +406,10 @@ void ADILightRef::PathParity(bool bOn)
 		return;
 	}
 	if (Fog && FogWas >= 0) Fog->Set(FogWas, ECVF_SetByCode);
-	for (const TPair<FString, int32>& N : NiagaraWas)
-		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*N.Key)) V->Set(N.Value, ECVF_SetByCode);
+	for (const TPair<FString, FString>& N : CVarWas)
+	{
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(*N.Key)) V->Set(*N.Value, ECVF_SetByCode);
+	}
 	for (const TPair<TWeakObjectPtr<UPrimitiveComponent>, bool>& T : Toggled)
 		if (UPrimitiveComponent* C = T.Key.Get())
 		{

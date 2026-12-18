@@ -93,7 +93,7 @@ private:
 	void PathParity(bool bOn);
 	TArray<TPair<TWeakObjectPtr<class UPrimitiveComponent>, bool>> Toggled;
 	int32 FogWas = -1;
-	TMap<FString, int32> NiagaraWas;
+	TMap<FString, FString> CVarWas;
 	void Fail(const FString& Why);
 	void Finish(bool bOk);
 	void Quit();
