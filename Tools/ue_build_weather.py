@@ -445,10 +445,15 @@ float bottoms[2] = { LowBottom, MidBottom };
 float4 mp = WeatherMap.SampleLevel(WeatherMapSampler, saturate(MapUV), 0);
 float2 edge = min(MapUV, 1.0 - MapUV);
 float inMap = saturate(MapOn) * saturate(min(edge.x, edge.y) / 0.08);
-float covers[2] = { saturate(Cover + inMap * (mp.r - MapHereLow)), saturate(MidCover + inMap * (mp.g - MapHereMid)) };
+// (the map's own value over the camera, read from the same texture: the cover here is the camera's, and the
+// map only adds how other places differ from here. The CPU's MapHereLow/Mid stood in for this until 18 Dec,
+// and whatever the GPU's copy held differently from it opened holes over a closed sheet.)
+float2 hereUV = saturate(float2(MapX, MapY) / max(MapSize, 1.0) + 0.5);
+float4 mh = WeatherMap.SampleLevel(WeatherMapSampler, hereUV, 0);
+float covers[2] = { saturate(Cover + inMap * (mp.r - mh.r)), saturate(MidCover + inMap * (mp.g - mh.g)) };
 // [L4] a shower is a tower wherever it is: where the map's low cloud is closed and unstable (mp.a = CAPE /
 // 2000) the low layer heaps up to the shower's own top (CellBase + CAPE share x CellPerA, ADISky)
-float lift = inMap * saturate(mp.a * 8.0) * smoothstep(0.8, 0.95, mp.r);
+float lift = inMap * saturate(mp.a * 8.0) * smoothstep(0.8, 0.95, covers[0]);
 float towerTop = min(CellBase + mp.a * CellPerA, CellMax);
 float tops[2] = { max(LowTop, lerp(LowTop, towerTop, lift)), MidTop };
 float kinds[2] = { lerp(Shape, 0.0, lift), MidShape };
@@ -551,7 +556,7 @@ def cloud_material_v2():
     try_set(g.m, "used_with_volumetric_cloud", True)
     floats = ("NormAlt", "Cover", "Shape", "LowBottom", "LowTop", "LowRagged", "LowDensity",
               "MidCover", "MidBottom", "MidTop", "MidShape", "MidRagged", "MidDens",
-              "MapOn", "MapHereLow", "MapHereMid", "Anvil", "CellBase", "CellPerA", "CellMax",
+              "MapOn", "MapHereLow", "MapHereMid", "MapX", "MapY", "MapSize", "Anvil", "CellBase", "CellPerA", "CellMax",
               "Patchy", "Erode", "ErodeRagged", "EdgeSharp", "Billow", "Extinction", "DeckThin", "ClosedFrom", "ClosedFull", "DetailFadeKm", "LowDeepErode", "MidDeepErode")
     # (MPC_Sky's names for the inputs that aren't the same)
     mpc_name = {"LowDensity": "V2LowDensity", "MidDens": "V2MidDensity", "Patchy": "V2Patchy", "Erode": "V2Erode",
