@@ -77,11 +77,13 @@ int main()
 	const bool Ok = G.Load(Dir, &Err);
 	SIMTEST_CHECK(Ok, ("the estate's ground loads " + Err).c_str());
 	if (!Ok) return SimTest::Finish("ground_types_test");
-	SIMTEST_CHECK(G.HasTypes() && G.TypeCount == 14, "14 ground types, every point typed");
+	SIMTEST_CHECK(G.HasTypes() && G.TypeCount == 15, "15 ground types, every point typed");
 	std::vector<int> Count(32, 0);
 	for (int J = 0; J < G.Nz; J += 4)
 		for (int I = 0; I < G.Nx; I += 4) ++Count[size_t(G.TypeAtPoint(I, J))];
 	for (int K = 1; K <= 12; ++K) SIMTEST_CHECK(Count[size_t(K)] > 0, ("type " + std::to_string(K) + " lies somewhere on the estate").c_str());
+	// (E4, Docs/Forest.md) The plantations' rides and firebreaks are ground of their own, the way through the trees.
+	SIMTEST_CHECK(Count[14] > 0, "the plantations have rides (type 14)");
 	// The ways are made ground, as the map's classes say.
 	int Ways = 0, WaysMade = 0;
 	for (int J = 0; J < G.Nz; J += 9)

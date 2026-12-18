@@ -51,6 +51,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import foliage_land as FL   # noqa: E402
+import forester             # noqa: E402  (the woods' management, written with the trees: Docs/Forest.md)
 
 PREVIEW = os.path.join(REPO, "build", "map", "preview")
 CANOPY_CACHE = os.path.join(REPO, "build", "map", "canopy_2m.npy")
@@ -79,9 +80,12 @@ TYPES = [
     (11, "broadleaf", (70, 140, 60),      0.00, 1.0,  0.95, 0.07, 1.8, 0.25),
     (12, "shore",     (215, 200, 150),    0.00, 0.6,  0.95, 0.04, 1.2, 0.3),
     (13, "water",     (30, 60, 110),      0.00, 1.0,  1.00, 0.00, 1.0, 0.0),
+    # (17 Dec, E4) A plantation's rides and firebreaks (Tools/map/forester.py): rank grass over the old drains, the
+    # way through the trees; firmer than tussock, greasy when wet, a few hidden stumps of the first crop.
+    (14, "ride",      (205, 195, 120),    0.00, 1.15, 0.96, 0.06, 1.5, 0.1),
 ]
 T = {t[1]: t[0] for t in TYPES}
-MADE, PASTURE, TUSSOCK, HEATHER, BOG, BRACKEN, BOULDER, CRAG, BURN, PLANTATION, CLEARFELL, BROADLEAF, SHORE, WATER = range(14)
+MADE, PASTURE, TUSSOCK, HEATHER, BOG, BRACKEN, BOULDER, CRAG, BURN, PLANTATION, CLEARFELL, BROADLEAF, SHORE, WATER, RIDE = range(15)
 
 # The rules' numbers (Docs/GroundTypes.md "Rules").
 ROUTE_CELL = 2              # the flow is routed on every 2nd point (4 m)
@@ -245,6 +249,17 @@ def classify(est, C, seed=17):
     out[felled & recent] = CLEARFELL
     out[forest & ~canopy & FL.dilate(canopy, 2)] = PLANTATION
     out[K == FL.WOOD] = BROADLEAF
+    # (17 Dec, E4) Where the forester has managed the woods (make_trees.py wrote Trees/forest.bin), the ground is
+    # what it planted and cleared: rides and firebreaks, the felled blocks (lately, or gone back to grass), the
+    # windblow, the broadleaves kept along the burns, the plantations and their belts.
+    Fs = forester.read(est.folder)
+    if Fs is not None and Fs.shape == out.shape:
+        fc = forester.CODE
+        out[np.isin(Fs, forester.STANDS)] = PLANTATION
+        out[np.isin(Fs, (fc["felled"], fc["windblow"]))] = CLEARFELL
+        out[Fs == fc["felled_old"]] = TUSSOCK
+        out[Fs == fc["burnside"]] = BROADLEAF
+        out[np.isin(Fs, (fc["ride"], fc["firebreak"]))] = RIDE
     # (Crags inside a wood stay crag; the steepest ground in a plantation is unplanted rock.)
     out[(forest | (K == FL.WOOD)) & (slope > CRAG_SLOPE + 0.3)] = CRAG
     # Burns: the bed and its line always, and the cut banks either side where they are steep (a gully).
@@ -280,8 +295,8 @@ def _tidy(T):
     for dj in (-1, 0, 1):
         for di in (-1, 0, 1):
             nb = pad[1 + dj:1 + dj + T.shape[0], 1 + di:1 + di + T.shape[1]]
-            for k in range(1, len(TYPES) - 1):
-                if k != BURN:
+            for k in range(1, len(TYPES)):
+                if k not in (BURN, WATER):
                     counts[k] += nb == k
     best = counts.argmax(0).astype(np.uint8)
     out = T.copy()

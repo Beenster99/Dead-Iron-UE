@@ -50,7 +50,7 @@ INF = float("inf")
 GOING = {
     GT.MADE: 0.25, GT.PASTURE: 0.45, GT.TUSSOCK: 0.9, GT.HEATHER: 0.7, GT.BOG: 2.5, GT.BRACKEN: 0.8,
     GT.BOULDER: 2.2, GT.CRAG: 3.5, GT.BURN: 3.0, GT.PLANTATION: None, GT.CLEARFELL: 2.0, GT.BROADLEAF: 1.6,
-    GT.SHORE: 0.6, GT.WATER: None,
+    GT.SHORE: 0.6, GT.WATER: None, GT.RIDE: 0.6,
 }
 # The hard going: what an episode is made of (left out for the way round).
 HARD = (GT.BOG, GT.BOULDER, GT.CRAG, GT.BURN, GT.CLEARFELL)
@@ -71,6 +71,8 @@ def cells(est, Ty):
     T = Ty[: nz * s, : nx * s].reshape(nz, s, nx, s).transpose(0, 2, 1, 3).reshape(nz, nx, s * s)
     counts = np.stack([(T == k).sum(-1) for k in range(len(GT.TYPES))], -1)
     typ = counts.argmax(-1).astype(np.uint8)
+    # (A ride is 8 m across: a 10 m cell it runs through is a ride, so the rides join up through the plantations.)
+    typ[(counts[..., GT.RIDE] >= 0.3 * s * s) & (typ == GT.PLANTATION)] = GT.RIDE
     hard_share = counts[..., list(HARD)].sum(-1) / (s * s)
     way = counts[..., GT.MADE] >= 2
     H = est.H[: nz * s + 1: s, : nx * s + 1: s][:nz, :nx]
