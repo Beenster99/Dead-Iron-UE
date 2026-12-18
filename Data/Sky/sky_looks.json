@@ -168,8 +168,8 @@
   "density_rain": 1.6,
   "albedo_fair": 1.0,
   "albedo_rain": 0.7,
-  "deck_from": 0.7,
-  "deck_to": 0.95,
+  "deck_from": 0.9,
+  "deck_to": 0.96,
   "legacy_shadow": [
    [
     0,
@@ -284,7 +284,8 @@
    }
   },
   "extinction_scale": 8.0,
-  "deck_dims_sun": 0.0,
+  "_deck": "[L4, 18 Dec 2026] Once the cloud at the camera closes (sun block from deck_from to deck_to), the sun itself dims to sun_dim_dull / sun_dim_wet and widens by sun_wide_deg, and the drawn cloud shadows fade out (so it is never dimmed twice). deck_dims_sun 0 left the full 120,000 lux sun on the ground under steady rain (Si-Beast, 18 Dec): the volumetric cloud alone was too thin to take it out (lighting thread path-tracer references, drizzle-moor). The window starts at 0.9 so a broken sky's gaps still let the sun through; the weather field closes the cloud to 0.95 wherever it rains.",
+  "deck_dims_sun": 1.0,
   "_scatter": "How the cloud scatters the sun (build 147: grey, blotchy cumulus). cloud_phase_g the forward lobe (silver linings towards the sun), cloud_phase_g2 the back lobe, cloud_phase_blend between them; cloud_ms_* the light bounced about inside the cloud: its share, how much the cloud shades it, how forward it goes. cloud_ms_octaves (0..2) is built into the material: change it and rebuild the level. cloud_ms_dull: the share of the bounced light left under a dull sky (a deck's base stays grey).",
   "cloud_phase_g": 0.6,
   "cloud_phase_g2": -0.3,

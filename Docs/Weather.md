@@ -63,6 +63,13 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
   picture (`FieldNear`/`FieldWide` painted round the camera, `map_repaint_s` 4 s) and the things that get wet
   where they are (cab, wipers, leaks, ripples, mist, sounds: `Rain01At`/`Rain01Here`) all read it. The
   estate-wide sims (wetness, burns, mud drying) keep the area mean.
+- **Closed means closed** (18 Dec, after the first Si-Beast run): steady rain's deck is whole between its
+  bands (`weather_field_test`); the cloud material's edge detail can't eat through a closed sheet; once the
+  cloud at the camera closes (sun block 0.9 to 0.96, `deck_dims_sun` 1) the sun dims and widens and the drawn
+  cloud shadows fade, so no full 120,000 lux sun under rain.
+- **Showers are towers wherever they are**: the weather map's alpha is the CAPE; where the map's low cloud
+  is closed and unstable `M_DICloud` heaps the low layer up to that shower's own top (MPC_Sky `CellBase`,
+  `CellPerA`, `CellMax`), and `ADISky` raises the drawn layer to the tallest shower within 60 km.
 - **On-screen check**: `-DISkyRainTest` (Weather/DISkyRainTest) films the sky above the player through
   showers, a front arriving, steady rain and a storm, and fails if a raining frame is more than 12% blue
   sky (`-DISkyRainShots=<folder>` keeps the pictures).

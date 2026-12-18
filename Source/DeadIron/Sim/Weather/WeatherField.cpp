@@ -206,9 +206,11 @@ TorqueWeather::State FWeatherField::At(const FRegimeAt& Regime, double East, dou
 	}
 
 	S.Rain = Steady + CellRain;
-	if (Steady > 0.0)
+	if (StratiformRain(R) >= L.RainFloor)
 	{
-		// Frontal rain falls from a deep grey deck.
+		// Frontal rain falls from a deep grey deck, and the deck is whole between its bands of rain too
+		// (nimbostratus has no holes: Si-Beast 18 Dec saw 8-14% broken sky over steady rain).
+		Low = std::max(Low, L.ClosedCover);
 		Mid = std::max(Mid, 0.8);
 	}
 	// THE RULE: rain only under closed cloud.

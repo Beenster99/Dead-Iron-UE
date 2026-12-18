@@ -121,6 +121,18 @@ int main()
 		const FSweep S = Sweep(F, Held(EWeatherKind::Dry), L, 0.0, 24.0, 0.5);
 		CHECK(S.Raining == 0, "a dry day never rains anywhere");
 	}
+	{
+		// Steady rain's deck is whole between its bands of rain too (Si-Beast 18 Dec: holes in the rain cloud).
+		const FRegimeAt R = Held(EWeatherKind::Steady);
+		double Lowest = 1.0;
+		for (double H = 1.0; H < 24.0; H += 1.5)
+			for (double E = -40000.0; E <= 40000.0; E += 2500.0)
+				for (double N = -40000.0; N <= 40000.0; N += 2500.0)
+					Lowest = std::min(Lowest, F.At(R, E, N, H, F.Cells(R, H)).LowCloud);
+		char Buf[160];
+		std::snprintf(Buf, sizeof(Buf), "steady rain: the low cloud is closed everywhere, dry bands included (lowest %.2f)", Lowest);
+		CHECK(Lowest >= 0.95 - 1e-9, Buf);
+	}
 
 	SimTest::Section("Showers are clouds that come and go");
 	{
