@@ -899,7 +899,50 @@ def grass_textures(path):
     for a in eal.list_assets(folder, False):
         a = a.split(".")[0]
         out[a.rsplit("_", 1)[-1]] = a
-    return out if "BaseColor" in out and "Opacity" in out else {}
+    if "BaseColor" in out and "Opacity" in out:
+        return out
+    # Fab's newer plants (18 Dec: Clovers, Cotton Grass, Bilberry...): the meshes in StaticMeshes, the pictures
+    # in Textures beside it as T_<id>_4K_B (colour), _N (normal) and _ORT (opacity, roughness, translucency in
+    # red, green, blue), with a material of Fab's own whose cut-out our instanced Nanite copy lost. A value may
+    # be (picture, channel).
+    if folder.endswith("/StaticMeshes"):
+        new = {}
+        for a in eal.list_assets(folder.rsplit("/", 1)[0] + "/Textures", False):
+            a = a.split(".")[0]
+            if "billboard" not in a.lower():
+                new[a.rsplit("_", 1)[-1]] = a
+        if "B" in new and "ORT" in new:
+            out = {"BaseColor": new["B"], "Opacity": (new["ORT"], "r"), "Roughness": (new["ORT"], "g"),
+                   "Translucency": (new["ORT"], "b")}
+            if "N" in new:
+                out["Normal"] = new["N"]
+            return out
+    return {}
+
+
+def grass_chan(g, v, rgb=False):
+    """A picture's channel for grass_material: v is a picture (its red, or its colour with rgb) or (picture, channel)."""
+    if isinstance(v, tuple):
+        c = v[1]
+        return g.mask(grass_sample(g, v[0]), r=c == "r", g=c == "g", b=c == "b", al=c == "a")
+    return g.mask(grass_sample(g, v), r=True, g=rgb, b=rgb)
+
+
+def hidden_material():
+    """A material that draws nothing: for the billboard cards Fab's newer plants carry as a second section (for a
+    far view we draw with our own far plants), which showed near as flat dark squares (18 Dec)."""
+    if "hidden" in _GRASS_MATS:
+        return _GRASS_MATS["hidden"]
+    m = fresh("M_DIHidden", GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
+    g = Graph(m)
+    foliage_flags(m)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    mel.connect_material_property(g.const(0.0), "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    try_set(m, "cast_shadow_as_masked", True)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    _GRASS_MATS["hidden"] = m
+    return m
 
 
 def grass_sample(g, path):
@@ -944,7 +987,7 @@ def grass_material(path):
     local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
     g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
     h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
-    base = g.mask(grass_sample(g, tex["BaseColor"]), r=True, g=True, b=True)
+    base = grass_chan(g, tex["BaseColor"], rgb=True)
     base = g.mul(base, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
     s = ground_colour(m)
     root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
@@ -956,14 +999,14 @@ def grass_material(path):
     base = g.op(unreal.MaterialExpressionMin, base, most)
     through = base
     if "Translucency" in tex:
-        t = g.mask(grass_sample(g, tex["Translucency"]), r=True, g=True, b=True)
+        t = grass_chan(g, tex["Translucency"], rgb=not isinstance(tex["Translucency"], tuple))
         through = g.lerp(g.op(unreal.MaterialExpressionMin, t, most), base, far)
     mel.connect_material_property(base, "", P.MP_BASE_COLOR)
     mel.connect_material_property(g.mul(through, g.const(LEAF_THROUGH)), "", P.MP_SUBSURFACE_COLOR)
-    mel.connect_material_property(g.mask(grass_sample(g, tex["Opacity"]), r=True), "", P.MP_OPACITY_MASK)
+    mel.connect_material_property(grass_chan(g, tex["Opacity"]), "", P.MP_OPACITY_MASK)
     if "AO" in tex:
-        mel.connect_material_property(g.mask(grass_sample(g, tex["AO"]), r=True), "", P.MP_AMBIENT_OCCLUSION)
-    dry = g.mask(grass_sample(g, tex["Roughness"]), r=True) if "Roughness" in tex else g.const(0.9)
+        mel.connect_material_property(grass_chan(g, tex["AO"]), "", P.MP_AMBIENT_OCCLUSION)
+    dry = grass_chan(g, tex["Roughness"]) if "Roughness" in tex else g.const(0.9)
     dry = g.op(unreal.MaterialExpressionMax, dry, g.const(0.6))
     mel.connect_material_property(g.lerp(dry, g.k(dry, 0.82), wp(g, "Wetness")), "", P.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.1), "", P.MP_SPECULAR)
@@ -972,7 +1015,7 @@ def grass_material(path):
         own = g.node(unreal.MaterialExpressionTransform)
         own.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT)
         own.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-        g.link(g.mask(grass_sample(g, tex["Normal"]), r=True, g=True, b=True), own)
+        g.link(grass_chan(g, tex["Normal"], rgb=True), own)
     else:
         own = g.node(unreal.MaterialExpressionVertexNormalWS)
     mel.connect_material_property(g.lerp(g.const((0.0, 0.0, 1.0)), own, g.const(BLADE_NORMAL)), "", P.MP_NORMAL)
@@ -994,8 +1037,11 @@ def grass_copy(path):
     if mesh is None:
         raise RuntimeError("couldn't copy the grass " + path)
     plant_nanite(mesh, material=mat)
-    for i in range(len(mesh.get_editor_property("static_materials"))):
-        mesh.set_material(i, mat)
+    src = unreal.load_asset(path)
+    for i, slot in enumerate(src.get_editor_property("static_materials")):
+        own = slot.get_editor_property("material_interface")
+        bill = own is not None and "billboard" in own.get_name().lower()
+        mesh.set_material(i, hidden_material() if bill else mat)
     eal.save_loaded_asset(mesh)
     e = mesh.get_bounds().box_extent
     log("  grass %s: %.0f x %.0f x %.0f cm, %d triangles" % (name, 2 * e.x, 2 * e.y, 2 * e.z, mesh.get_num_triangles(0)))
