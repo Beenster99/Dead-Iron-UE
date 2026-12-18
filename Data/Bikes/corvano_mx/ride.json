@@ -8,6 +8,7 @@
   "rakeDeg": 27.0,
   "forkOffset": 0.055,
   "seatHeight": 0.955,
+  "intakeHeight": 0.6,
   "cdA": 0.55,
   "leanClearanceDeg": 55.0,
   "flick": 1.3,

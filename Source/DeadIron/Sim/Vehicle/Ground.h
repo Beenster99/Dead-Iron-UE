@@ -68,6 +68,9 @@ public:
 	// (Ground types, Docs/GroundTypes.md) How well a tyre grips this kind of ground, times its own grip: wet pasture
 	// and bracken greasy, heather and rock grippy. 1 where the ground has no types (Dead Iron's own).
 	virtual double GripScale(double X, double Z) const { (void)X, (void)Z; return 1.0; }
+	// (Ground types, Docs/GroundTypes.md) Which type of ground (x, z) is (0 made, 1 pasture .. 16 rocky path), or -1
+	// where the ground has no types. A motorbike's knobbly tyres read it (Data/Bikes/dirt.json); the trucks don't.
+	virtual int GroundType(double X, double Z) const { (void)X, (void)Z; return -1; }
 	// (Ground types) The lumps a wheel rides over at (x, z), m above the ground: tussocks, stones hidden in heather,
 	// stumps on the clear-fell, plantation furrows. Only the wheels feel them (they are what the plants and stones
 	// drawn there are). `Hard` says whether the lump there is stone or stump (it does not give). 0 by default.

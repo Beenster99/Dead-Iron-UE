@@ -69,6 +69,11 @@ struct FDIBikeShow
 	UPROPERTY() bool bCrashed = false;
 	UPROPERTY() bool bStand = true;           // on its side stand (parked)
 	UPROPERTY() bool bLights = false;
+	UPROPERTY() bool bStanding = false;       // (M1) the rider up on the pegs
+	UPROPERTY() bool bDrowned = false;        // (M1) water in the airbox
+	UPROPERTY() float Sink[2] = {0.f, 0.f};   // (M1) m down in soft ground: front, rear
+	UPROPERTY() float Wading = 0.f;           // (M1) m of water over the deeper wheel's foot
+	UPROPERTY() float RiderBob = 0.f;         // (M1) the standing rider's body on their legs, m
 	UPROPERTY() FVector_NetQuantize100 Force = FVector::ZeroVector;    // the host's last push (Unreal: kg cm/s^2)
 	UPROPERTY() FVector_NetQuantize100 Torque = FVector::ZeroVector;   // and turn (kg cm^2/s^2)
 };
@@ -190,6 +195,7 @@ private:
 	FDIBikeInput HostIn;              // (under Lock) what the physics thread steers with
 	bool bPlaceNext = false;          // (under Lock) the next substep resets the sim (a placing)
 	bool bStartAsk = false, bStopAsk = false;   // (under Lock) the key's asks, for the next substep
+	bool bResetGround = false;        // (under Lock) the wheels out of the mud at the next substep
 	FDIBikeGround Ground;             // (physics thread)
 	FDIBikeShow Stepped;              // (under Lock) the physics thread's latest
 	UPROPERTY(ReplicatedUsing = OnRep_Show)
@@ -211,6 +217,8 @@ private:
 	void ServerEngine(bool bOn);
 	UFUNCTION(Server, Reliable)
 	void ServerLights(bool bOn);
+	UFUNCTION(Server, Reliable)
+	void ServerStand(bool bUp);
 	void HostCrashed();
 	// Host: parked on its side stand (a still, leaning, unsimulated body: nothing to balance it), or ridden.
 	void Park(const FVector& GroundAt, float NoseYawDeg);
@@ -242,6 +250,7 @@ private:
 	void OnLeave(const FInputActionValue&);
 	void OnStarter(const FInputActionValue&);
 	void OnLights(const FInputActionValue&);
+	void OnStand(const FInputActionValue&);
 	void PadControls();
 	void AddMapping();
 	void RemoveMapping();
@@ -264,13 +273,17 @@ private:
 	double Fuel = 6.0;
 	double Displacement = 450.0;
 public:
-	void FillUp() { Fuel = TankLitres; }
+	// Fetched home: a full tank, the engine dried out, the wheels out of the mud.
+	void FillUp();
 	// The realism dial (Torque Shed's Assist: 0 full sim .. 1 easy).
 	static float Assist();
 	// The look about the bike (the mouse's or right stick's), owner's machine: the rider's head follows it.
 	FRotator RiderLook() const { return ChaseLook; }
 private:
 	bool bLights = false;
+	bool bStanding = false;     // (host) the rider's toggle
+	bool bDrowned = false;      // (host, under Lock) kept across placings: only a fetch home dries it
+	std::string StartRefused;   // (host, under Lock) why the engine wouldn't start, for the rider
 	float SinceRide = 0.f;
 
 	friend class UDIBikeSubsystem;

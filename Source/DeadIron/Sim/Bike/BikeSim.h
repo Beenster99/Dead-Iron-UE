@@ -34,6 +34,41 @@ struct RayHit
 	double Grip = 1.0;
 };
 
+// [Dead Iron, M1 off-road] What soft ground does to one tyre this step (the game's Bike/DIBikeGround answers it
+// from the trucks' own wheel-in-the-mud model, Sim/Ground/MudContact.h, with the knobbly tyre's own bite on each
+// ground type, Data/Bikes/dirt.json). In: where and how the tyre meets the ground. Out: what it changes.
+struct SoilIn
+{
+	int Wheel = 0;               // 0 front, 1 rear
+	V3 Point;                    // where it touches (world)
+	V3 Forward, Side;            // its heading and its side, unit, in the ground's plane
+	double VLong = 0, VLat = 0;  // ground speed along and across (m/s)
+	double Load = 0;             // what it carries (N)
+	double Radius = 0.3, Omega = 0, HalfWidth = 0.05;
+	double StaticLoad = 1000;    // what it carries standing (N): the load at which it settles fully into soft ground
+	double KappaPeak = 0.1, AlphaPeak = 0.1;   // the tyre's own slip and slip angle at peak grip
+	double Dt = 0;
+};
+struct SoilOut
+{
+	double Grip = 1.0;           // times the tyre's grip
+	double PeakSlip = 1.0;       // times the slip at which grip peaks (loose ground peaks later and holds on)
+	double PeakAngle = 1.0;      // and the slip angle
+	double Drag = 0.0;           // the mud against the tyre moving: the most it can hold it back (N, along; half across)
+	double Churn = 0.0;          // the work of turning the wheel in mud (N m, against its spin)
+	double Hold = 0.0;           // a rut's walls pushing it toward the deeper side (N, along Side)
+	double Sink = 0.0;           // how far it stands down in the ground now (m)
+};
+using SoilFn = std::function<void(const SoilIn& In, SoilOut& Out)>;
+
+// [Dead Iron, M1] The water at (x, z) (Sim/Water/Water.h IWater): false where there is none.
+struct WaterHit
+{
+	double Surface = 0.0, Depth = 0.0;
+	V3 Current;                  // m/s, world
+};
+using WaterFn = std::function<bool(double X, double Z, WaterHit& Out)>;
+
 // Casts a ray in the simulation's world frame: from, to. Set by the game (Unreal line traces) or a test.
 using RayFn = std::function<RayHit(const V3& From, const V3& To)>;
 
@@ -62,6 +97,9 @@ struct Wheel
 	double Kappa = 0.0, Alpha = 0.0, Sy = 0.0, Camber = 0.0, GripUsed = 0.0, Mu = 0.0, FSide = 0.0, REff = 0.3;
 	double SlipShare = 1.0;
 	double GroundGrip = 1.0;   // [Dead Iron] the ground's own grip under it (RayHit::Grip)
+	double Sink = 0.0;         // [Dead Iron, M1] how far it is down in soft ground (SoilOut::Sink)
+	double PeakNow = 0.0;      // [Dead Iron, M1] the slip at which it grips best on this ground (0: the tyre's own)
+	double Wading = 0.0;       // [Dead Iron, M1] water over its foot (m)
 	double PSlip = 0.0, PRoll = 0.0;   // W: the tyre's work sliding over the road, and flexing as it rolls (heat)
 	bool Eased = false;
 	V3 Force, FLat, LongDir{0, 0, -1}, ContactLocal, NormalLocal{0, 1, 0}, ContactPos, Normal{0, 1, 0};
@@ -78,6 +116,18 @@ public:
 
 	BikeSpec Build;
 	RayFn Ray;
+	// [Dead Iron, M1] Soft ground and water; none, firm dry ground as Torque Shed's.
+	SoilFn Soil;
+	WaterFn Water;
+	// [Dead Iron, M1] Standing on the pegs (the rider's toggle): the rider's weight goes through the pegs, low,
+	// and their legs soak the bumps (the rider's mass rides on them as a spring), at the cost of a little reach.
+	bool Standing = false;
+	double RiderBob = 0.0, RiderBobVel = 0.0;   // the rider's body up and down on its legs, m (0: settled)
+	// [Dead Iron, M1] Water in the airbox: the engine has drowned (stops; won't start until the bike is fetched
+	// home, Place). IntakeHeight: the airbox's mouth, m above the axles' line in the body frame (ride.json).
+	bool Drowned = false;
+	double IntakeHeight = 0.55;
+	V3 WaterForce;   // the water's push on the bike this step (N, world: tests)
 	std::vector<CattleGrid> Grids;
 	// Walls, props and other riders' bikes (BikeContacts.h), set by the game; none, the bike only meets
 	// the ground. The bike's probe spheres (frame, wheel bumpers, rider) are kept out of them.
@@ -240,6 +290,8 @@ private:
 		double IDt, const TyreParams& Tp);
 	double BrakeCare(bool IsFront) const;
 	void ApplyAero();
+	void ApplyWater(double Delta);
+	void ApplyStance(double Delta);
 	void ApplyRiderBalance(double Delta);
 	void UpdateFeet(double Delta);
 	void ApplyDonut(double Delta);
@@ -268,6 +320,8 @@ private:
 	double Seen[4] = {0, 0, 0, 0};
 	double Starting = 0.0, StoppedBrake = 0.0;
 	V3 BurnoutAt, FeetAt;
+	double StandUpV = 0.0, StandAccel = 0.0;   // [Dead Iron, M1] the bike's speed up its own axis last step, and its rise (ApplyStance)
+	bool StandHave = false;
 	double ClutchKick = 0.0;   // engine N m from the flywheel as the clutch bites on high revs (a clutch-up)
 	double ShiftTimer = 0.0, SinceShift = 0.0, Traction = 1.0, ShiftFromRpm = 0.0, ThrottleEff = 0.0, ShiftLoad = 0.0;
 };

@@ -175,6 +175,7 @@ std::vector<V3> CrashPoints(const BikeSpec& B)
 void BikeSim::Setup(const BikeSpec& Spec)
 {
 	Build = Spec;
+	IntakeHeight = Build.IntakeHeight;
 	Heat.Setup(Build);
 	BaseCom = V3(0.0, Build.ComHeight - Build.RearRadius, 0.06 + Build.ComOffset.z);
 	CenterOfMass = BaseCom;
@@ -244,8 +245,12 @@ void BikeSim::Place(const V3& Pos, double Heading)
 	Rpm = Build.IdleRpm;
 	ThrottleEff = 0.0;
 	Traction = 1.0;
+	Drowned = false;   // [Dead Iron, M1] (fetched home: dried out)
+	RiderBob = RiderBobVel = 0.0;
+	StandHave = false;
 	for (Wheel& W : Wheels)
 	{
+		W.Sink = W.Wading = 0.0;
 		W.Omega = W.Compression = W.Sy = W.Rx = W.Ry = 0.0;
 		W.Contact = W.HasContact = false;
 	}
@@ -387,6 +392,8 @@ void BikeSim::Step(double Delta)
 	MeasureGeometry(Delta);
 	ApplyWheelGyro();
 	ApplyAero();
+	ApplyWater(Delta);
+	ApplyStance(Delta);
 	ApplyRiderBalance(Delta);
 	ApplyFeet();
 	ApplyDonut(Delta);
@@ -920,8 +927,11 @@ void BikeSim::UpdateEngine(double Delta)
 	if (Build.TractionControl) TcFrom = Lerp(0.1, 0.06, Clamp(AidStrength, 0.0, 1.0));
 	else
 	{
-		TcFrom = Build.TyreRear.KappaPeak * RIDER_SPIN_FROM;
-		TcGain = RIDER_SPIN_FEEL / Build.TyreRear.KappaPeak;
+		// ([Dead Iron, M1] at the peak the ground gives it: loose and soft ground grips best spinning harder, and a
+		// rider there lets it spin; on firm ground the tyre's own.)
+		const double Kpk = Rear.PeakNow > 0.0 ? Rear.PeakNow : Build.TyreRear.KappaPeak;
+		TcFrom = Kpk * RIDER_SPIN_FROM;
+		TcGain = RIDER_SPIN_FEEL / Kpk;
 	}
 	if (Build.LeanTraction > 0.0)
 	{
@@ -1075,6 +1085,7 @@ std::string BikeSim::StartEngine(double Struggle)
 	if (EngineOn || Starting > 0.0) return "";
 	if (IsCrashed) return "Pick the bike up first.";
 	if (FuelLitres <= 0.0) return "Out of petrol.";
+	if (Drowned) return "The engine's full of water: fetch the bike back to the lean-to.";
 	Starting = START_TIME + (Struggle >= STRUGGLE_FROM ? STRUGGLE_CRANK * Clamp(Struggle, 0.0, 1.0) : 0.0);
 	return "";
 }
@@ -1185,8 +1196,12 @@ void BikeSim::WheelForces(Wheel& W, double Delta)
 		}
 	}
 
+	// [Dead Iron, M1] Sunk into soft ground: it stands that much lower (SoilOut::Sink, from the last step).
+	if (Hit.Hit && Soil) RawComp -= W.Sink / Slide;
+
 	if (RawComp < 0.0)
 	{
+		W.Sink = 0.0;
 		W.Contact = false;
 		W.Load = 0.0;
 		W.Compression = MoveToward(W.Compression, 0.0, Delta * 2.0);
@@ -1275,12 +1290,35 @@ void BikeSim::WheelForces(Wheel& W, double Delta)
 	const double VLong = VContact.Dot(LongDir);
 	const double VLat = VContact.Dot(LatDir);
 	const double VAbs = std::fabs(VLong);
-	const double MuSurf = Build.TyreGrip(IsFront, HitSurf) * Heat.TyreGrip(IsFront ? 0 : 1, HitSurf) * W.GroundGrip;   // [Dead Iron] x the ground's own grip; a cold tyre (or a cooked one) grips less
+	// [Dead Iron, M1] The soft ground under it: the knobbly's bite there, how it lets go, the mud's drag and the rut.
+	SoilOut So;
+	if (Soil)
+	{
+		SoilIn In;
+		In.Wheel = IsFront ? 0 : 1;
+		In.Point = Contact;
+		In.Forward = LongDir;
+		In.Side = LatDir;
+		In.VLong = VLong;
+		In.VLat = VLat;
+		In.Load = Fz;
+		In.Radius = REff;
+		In.Omega = W.Omega;
+		In.HalfWidth = Tp.Crown / std::max(Tp.Profile, 0.5);
+		In.StaticLoad = Build.TotalMass * G * (IsFront ? 0.45 : 0.55);
+		In.KappaPeak = Tp.KappaPeak;
+		In.AlphaPeak = Tp.AlphaPeak;
+		In.Dt = Delta;
+		Soil(In, So);
+		W.Sink = Clamp(So.Sink, 0.0, Radius * 0.6);
+	}
+	const double MuSurf = Build.TyreGrip(IsFront, HitSurf) * Heat.TyreGrip(IsFront ? 0 : 1, HitSurf) * W.GroundGrip * So.Grip;   // [Dead Iron] x the ground's own grip; a cold tyre (or a cooked one) grips less
 	const double Mu = TyreModel::MuAt(MuSurf, Fz, Build.TotalMass * G * 0.5, Tp);
 	const double FPeak = Mu * Fz;
 	const double Bc = TyreModel::StiffnessAtZero(Tp);
-	const double Kp = Tp.KappaPeak;
-	const double Ap = Tp.AlphaPeak;
+	const double Kp = Tp.KappaPeak * So.PeakSlip;
+	const double Ap = Tp.AlphaPeak * So.PeakAngle;
+	W.PeakNow = Kp;
 	W.Mu = Mu;
 
 	// Lateral: slip angle and camber thrust as one normalised slip, built over the relaxation length.
@@ -1306,6 +1344,7 @@ void BikeSim::WheelForces(Wheel& W, double Delta)
 	double Omega = W.Omega + W.DriveTorque * Delta / InertiaW;
 	const double OmegaDriven = Omega;
 	Omega = MoveToward(Omega, 0.0, W.BrakeTorque * Delta / InertiaW);
+	if (So.Churn > 0.0) Omega = MoveToward(Omega, 0.0, So.Churn * Delta / InertiaW);   // [Dead Iron, M1] turning it in mud
 	double OmegaNew = SolveSpin(Omega, VLong, Vden, REff, Kp, Sy, FPeak, InertiaW / Delta, Tp);
 	bool Eased = false;
 	const double Care = BrakeCare(IsFront);
@@ -1338,6 +1377,14 @@ void BikeSim::WheelForces(Wheel& W, double Delta)
 	W.PSlip = std::fabs(Fx * (OmegaNew * REff - VLong)) + std::fabs(Fy * VLat);
 	W.PRoll = RollK * Fz * VAbs;
 	Fx -= Sign(VLong) * RollK * Fz;
+	if (So.Drag > 0.0 || So.Hold != 0.0)
+	{
+		// [Dead Iron, M1] The mud holds it back (never more than stops it this step), and a rut's walls steer it.
+		const double Stop = Build.TotalMass * 0.5 / Delta;
+		Fx -= Sign(VLong) * std::min(So.Drag, VAbs * Stop);
+		Fy -= Sign(VLat) * std::min(0.5 * So.Drag, std::fabs(VLat) * Stop);
+		Fy += So.Hold;
+	}
 	W.Slip = SlipRatio;
 	W.Rx = Fx / std::max(Fz, 1.0);
 	W.Ry = Lerp(W.Ry, Fy / std::max(Fz, 1.0), 1.0 - std::exp(-Delta / 0.15));
@@ -1415,6 +1462,107 @@ void BikeSim::ApplyAero()
 	const double Across = Wind.Dot(Side);
 	WindForce = Side * (0.5 * AIR_DENSITY * Build.CdA * (SIDE_AREA - 1.0) * Across * std::fabs(Across));
 	ApplyCentralForce(WindForce);
+}
+
+// [Dead Iron, M1] Water: the burns and fords a bike crosses. Each wheel and the bike and rider's legs below the
+// surface are dragged through it (their speed through the water, which runs: a current pushes), and water at the
+// airbox's mouth drowns the engine.
+const double WATER_DENSITY = 1000.0;
+const double WHEEL_WATER_CD = 0.9, WHEEL_WATER_WIDTH = 0.14;   // a wheel's spokes, rim and tyre end on to the water
+const double BODY_WATER_CD = 1.05, BODY_WATER_WIDTH = 0.5;      // engine, frame, the rider's legs and boots: head on
+const double BODY_WATER_LENGTH = 1.2;                            // and side on
+const double BODY_WATER_FROM = 0.15;                             // m above the wheels' feet where the engine's sump is
+
+void BikeSim::ApplyWater(double Delta)
+{
+	(void)Delta;
+	WaterForce = V3();
+	for (Wheel& W : Wheels) W.Wading = 0.0;
+	if (!Water) return;
+	WaterHit H;
+	const V3 Up = Basis.Y;
+	auto Drag = [&](const V3& At, const V3& Normal, double Area, double Cd, const V3& Cur) {
+		V3 V = LinearVelocity + AngularVelocity.Cross(At - Position) - Cur;
+		V.y = 0.0;
+		const double Across = V.Dot(Normal);
+		const V3 F = Normal * (-0.5 * WATER_DENSITY * Cd * Area * Across * std::fabs(Across));
+		ApplyForce(F, At - Position);
+		WaterForce += F;
+	};
+	V3 Fwd = -Basis.Z, Side = Basis.X;
+	Fwd.y = Side.y = 0.0;
+	if (Fwd.Dot(Fwd) < 1e-6 || Side.Dot(Side) < 1e-6) return;
+	Fwd = Fwd.Normalized();
+	Side = Side.Normalized();
+	double Foot = 1e9;
+	for (Wheel& W : Wheels)
+	{
+		const V3 C = BodyToWorld(W.Centre);
+		const double Low = C.y - W.Radius;
+		Foot = std::min(Foot, Low);
+		if (!Water(C.x, C.z, H)) continue;
+		const double Over = H.Surface - Low;
+		if (Over <= 0.0) continue;
+		W.Wading = Over;
+		const double Wet = std::min(Over, 2.0 * W.Radius);
+		const V3 At(C.x, Low + Wet * 0.5, C.z);
+		// (Rolling through, a wheel meets the water end on; across, its whole side.)
+		Drag(At, Fwd, Wet * WHEEL_WATER_WIDTH, WHEEL_WATER_CD, H.Current);
+		Drag(At, Side, Wet * 2.0 * W.Radius, WHEEL_WATER_CD, H.Current);
+	}
+	if (Foot > 1e8 || !Water(Position.x, Position.z, H)) return;
+	const double Wet = Clamp(H.Surface - (Foot + BODY_WATER_FROM), 0.0, 1.2);
+	if (Wet > 0.0)
+	{
+		const V3 At(Position.x, Foot + BODY_WATER_FROM + Wet * 0.5, Position.z);
+		Drag(At, Fwd, Wet * BODY_WATER_WIDTH, BODY_WATER_CD, H.Current);
+		Drag(At, Side, Wet * BODY_WATER_LENGTH, BODY_WATER_CD, H.Current);
+	}
+	// Water at the airbox: the engine sucks it in and stops dead (hydraulic lock).
+	const V3 Intake = BodyToWorld(V3(0.0, IntakeHeight, 0.0));
+	if ((EngineOn || Starting > 0.0) && Water(Intake.x, Intake.z, H) && H.Surface > Intake.y && Up.y > 0.3)
+	{
+		Drowned = true;
+		StopEngine();
+	}
+}
+
+// [Dead Iron, M1] Standing on the pegs: the rider's body rides on their legs (a spring and damper, about 2 Hz)
+// rather than sitting rigid on the bike, so a bump lifts the bike under them without lifting all of them. The
+// difference from a rigid rider (the sim's mass carries the rider) is pushed on the bike at the pegs: their
+// share of the bike's rise (their mass doesn't have to follow it) less the legs' push. Seated, the legs settle.
+const double STAND_SPRUNG = 0.8;     // the rider's mass carried on their legs (the rest: boots and shins)
+const double STAND_HZ = 2.0, STAND_DAMP = 0.45;
+const double STAND_TRAVEL = 0.16;    // m: how far their knees and hips give either way
+
+void BikeSim::ApplyStance(double Delta)
+{
+	const V3 Up = Basis.Y;
+	const double Vup = LinearVelocity.Dot(Up);
+	const double Accel = StandHave ? (Vup - StandUpV) / std::max(Delta, 1e-4) : 0.0;
+	StandUpV = Vup;
+	StandHave = true;
+	StandAccel += (Accel - StandAccel) * std::min(1.0, Delta / 0.004);
+	const double M = Build.RiderMass * STAND_SPRUNG;
+	const double K = M * std::pow(TAU * STAND_HZ, 2.0);
+	const double C = 2.0 * STAND_DAMP * std::sqrt(K * M);
+	if (!Standing || IsCrashed)
+	{
+		RiderBob += (0.0 - RiderBob) * std::min(1.0, Delta / 0.25);
+		RiderBobVel = 0.0;
+		return;
+	}
+	// The rider: m (a + x'') = -k x - c x' (gravity held by the legs' own preload).
+	const double Legs = -K * RiderBob - C * RiderBobVel;
+	RiderBobVel += (Legs / M - StandAccel) * Delta;
+	RiderBob += RiderBobVel * Delta;
+	if (std::fabs(RiderBob) > STAND_TRAVEL)
+	{
+		RiderBob = Sign(RiderBob) * STAND_TRAVEL;
+		RiderBobVel = 0.0;   // (knees locked or bottomed: the rest goes through as a rigid rider)
+	}
+	const double Corr = Clamp(M * StandAccel - Legs, -M * 40.0, M * 40.0);
+	ApplyForce(Up * Corr, Basis * BaseCom);
 }
 
 void BikeSim::UpdateFeet(double Delta)

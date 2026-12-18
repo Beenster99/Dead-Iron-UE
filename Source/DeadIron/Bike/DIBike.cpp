@@ -19,6 +19,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
+#include "Water/DIWaterSubsystem.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
 #include "Game/DISettings.h"
@@ -227,6 +228,9 @@ bool ADIBike::LoadData()
 		Ground.Probe.World = GetWorld();
 		Ground.Probe.Ignore.Add(this);
 		S.Ray = [this](const V3& From, const V3& To) { return Ground.Ray(From, To); };
+		// (M1) The soft ground and the water, as the trucks' wheels feel them.
+		S.Soil = [this](const TorqueSim::SoilIn& In, TorqueSim::SoilOut& Out) { Ground.Soil(In, Out); };
+		S.Water = [this](double X, double Z, TorqueSim::WaterHit& Out) { return Ground.WaterAt(X, Z, Out); };
 	}
 
 	TSharedPtr<FJsonObject> Model;
@@ -422,6 +426,12 @@ void ADIBike::Tick(float DeltaSeconds)
 			FScopeLock L(&Lock);
 			HostIn = Rider ? HostIn : FDIBikeInput();
 			Now = Stepped;
+			Ground.Water = UDIWaterSubsystem::WaterOf(this);   // (the world's water, read on the physics thread)
+			if (!StartRefused.empty())
+			{
+				Say(UTF8_TO_TCHAR(StartRefused.c_str()));
+				StartRefused.clear();
+			}
 			// Fuel: what the engine burns for the power it makes (Torque Shed's FuelModel).
 			if (SimPtr->EngineOn)
 			{
@@ -490,7 +500,14 @@ void ADIBike::PhysicsSubstep(double Dt)
 	{
 		bPlaceNext = false;
 		S.Place(V3(), 0.0);
+		S.Drowned = bDrowned;   // (getting on doesn't dry it out)
 	}
+	if (bResetGround)
+	{
+		bResetGround = false;
+		Ground.Reset();
+	}
+	S.Standing = bStanding;
 	S.Throttle = HostIn.Throttle;
 	S.FrontBrake = HostIn.Front;
 	S.RearBrake = HostIn.Rear;
@@ -500,7 +517,7 @@ void ADIBike::PhysicsSubstep(double Dt)
 	if (bStartAsk)
 	{
 		bStartAsk = false;
-		S.StartEngine();
+		StartRefused = S.StartEngine();
 	}
 	if (bStopAsk)
 	{
@@ -513,6 +530,8 @@ void ADIBike::PhysicsSubstep(double Dt)
 	S.SetBody(Com, R, Vel, W);
 	S.Step(Dt);
 	Body.AddForceTorque(S.BodyForce, S.BodyTorque);
+	if (S.Drowned && !bDrowned) StartRefused = "Water in the airbox: the engine's drowned. Fetch the bike back to the lean-to.";
+	bDrowned = S.Drowned;
 
 	FDIBikeShow& O = Stepped;
 	O.Steer = float(S.Steer);
@@ -528,6 +547,11 @@ void ADIBike::PhysicsSubstep(double Dt)
 	O.Gear = int8(S.Gear);
 	O.bEngine = S.EngineOn;
 	O.bCranking = S.IsStarting();
+	O.bStanding = S.Standing;
+	O.bDrowned = S.Drowned;
+	O.RiderBob = float(S.RiderBob);
+	O.Wading = float(FMath::Max(S.Wheels[0].Wading, S.Wheels[1].Wading));
+	for (int32 I = 0; I < 2; ++I) O.Sink[I] = float(S.Wheels[I].Sink);
 	O.bCrashed = S.IsCrashed;
 	O.Force = ToUnreal(S.BodyForce);
 	O.Torque = AxialToUnreal(S.BodyTorque) * 10000.0;
@@ -674,6 +698,7 @@ void ADIBike::Leave()
 	AController* C = GetController();
 	APawn* Walker = Rider;
 	Rider = nullptr;
+	bStanding = false;   // (the next rider sits down first)
 	{
 		FScopeLock L(&Lock);
 		HostIn = FDIBikeInput();
@@ -740,6 +765,16 @@ void ADIBike::ServerEngine_Implementation(bool bOn)
 }
 
 void ADIBike::ServerLights_Implementation(bool bOn) { bLights = bOn; }
+void ADIBike::ServerStand_Implementation(bool bUp) { bStanding = bUp; }
+
+void ADIBike::FillUp()
+{
+	Fuel = TankLitres;
+	FScopeLock L(&Lock);
+	bDrowned = false;
+	if (SimPtr) SimPtr->Drowned = false;
+	bResetGround = true;
+}
 
 // ---- input ----
 
@@ -764,7 +799,7 @@ void ADIBike::MakeInput()
 	Make(TEXT("Shift"), EInputActionValueType::Axis1D);
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
 	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
-	for (const TCHAR* Name : {TEXT("Rear"), TEXT("Starter"), TEXT("Stop"), TEXT("View"), TEXT("Leave"), TEXT("Lights")})
+	for (const TCHAR* Name : {TEXT("Rear"), TEXT("Starter"), TEXT("Stop"), TEXT("View"), TEXT("Leave"), TEXT("Lights"), TEXT("Stand")})
 		Make(Name, EInputActionValueType::Boolean);
 
 	// The trucks' driving keys (Settings > Controller > Key bindings): throttle, front brake (the foot brake), back
@@ -788,6 +823,7 @@ void ADIBike::MakeInput()
 	Keys(TEXT("View"), EDIKey::View);
 	Keys(TEXT("Leave"), EDIKey::Leave);
 	Keys(TEXT("Lights"), EDIKey::Lights);
+	Keys(TEXT("Stand"), EDIKey::GearUp);   // (M1: the gears change by themselves, so gear up is sit or stand)
 }
 
 void ADIBike::AddMapping()
@@ -844,6 +880,7 @@ void ADIBike::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADIBike::OnView);
 	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADIBike::OnLeave);
 	In->BindAction(Action(TEXT("Lights")), ETriggerEvent::Started, this, &ADIBike::OnLights);
+	In->BindAction(Action(TEXT("Stand")), ETriggerEvent::Started, this, &ADIBike::OnStand);
 }
 
 void ADIBike::OnLook(const FInputActionValue& V)
@@ -876,6 +913,7 @@ void ADIBike::OnLeave(const FInputActionValue&) { ServerLeave(); }
 void ADIBike::OnStarter(const FInputActionValue&) { ServerEngine(!Show.bEngine); }
 void ADIBike::OnStop(const FInputActionValue&) { ServerEngine(false); }
 void ADIBike::OnLights(const FInputActionValue&) { ServerLights(!Show.bLights); }
+void ADIBike::OnStand(const FInputActionValue&) { ServerStand(!Show.bStanding); }
 
 void ADIBike::PadControls()
 {
@@ -886,6 +924,7 @@ void ADIBike::PadControls()
 	const FInputActionValue None;
 	if (Just(EDIKey::View)) OnView(None);
 	if (Just(EDIKey::Lights)) OnLights(None);
+	if (Just(EDIKey::GearUp)) OnStand(None);
 	if (Just(EDIKey::Starter)) OnStarter(None);
 	if (Just(EDIKey::Stop)) OnStop(None);
 	if (Just(EDIKey::Leave)) OnLeave(None);
@@ -933,8 +972,11 @@ bool ADIBike::RiderPlaces(FRiderPlaces& Out) const
 	const FTransform A = GetActorTransform();
 	const FQuat Bars(SteerAxis, Show.Steer);
 	const FQuat Body = A.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();
-	// His eye over his hips: sat, leant a little forward to the bars.
-	const FVector EyeLocal = HipAt + FVector(0.0, -14.0, 74.0);
+	// His eye over his hips: sat, leant a little forward to the bars. (M1) Up on the pegs: off the seat, knees and
+	// hips bent, further over the bars, his body riding on his legs as they soak the ground (Show.RiderBob). (M3
+	// brings the full motocross stance.)
+	const FVector EyeLocal = Show.bStanding ? HipAt + FVector(0.0, -24.0, 74.0 + 26.0 + Show.RiderBob * 100.0)
+											: HipAt + FVector(0.0, -14.0, 74.0);
 	Out.Eye = FTransform(Body, A.TransformPosition(EyeLocal));
 	Out.Seat = A.TransformPosition(HipAt);
 	for (int32 S = 0; S < 2; ++S)

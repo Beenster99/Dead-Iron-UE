@@ -1,6 +1,9 @@
 #include "Bike/DIBikeGround.h"
 
 #include "Engine/World.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Ground.h"
 #include "Vehicle/DITraceGround.h"
 #include "Vehicle/DITruckSubsystem.h"
@@ -109,4 +112,42 @@ RayHit FDIBikeGround::Ray(const V3& From, const V3& To) const
 		}
 	}
 	return Out;
+}
+
+// ---- M1: soft ground and water ----
+
+const TorqueSim::DirtTable& FDIBikeGround::Dirt()
+{
+	static TorqueSim::DirtTable Table;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Bikes/dirt.json"));
+		DeadIronSim::Json J;
+		std::string Err;
+		if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) Table = TorqueSim::DirtTable::FromJson(J);
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("DI BIKE: %s didn't read (%s): knobblies as on any ground"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+		}
+	}
+	return Table;
+}
+
+void FDIBikeGround::Soil(const TorqueSim::SoilIn& In, TorqueSim::SoilOut& Out)
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(World.Get());
+	if (!Trucks) return;
+	Mud.Step(Trucks->GetTuning(), Trucks->GroundAround(In.Point.y), Trucks->GetDig(), Dirt(), In, Out);
+}
+
+bool FDIBikeGround::WaterAt(double X, double Z, TorqueSim::WaterHit& Out) const
+{
+	DeadIronSim::WaterHere H;
+	if (!Water || !Water->At(X, Z, H)) return false;
+	Out.Surface = H.Surface;
+	Out.Depth = H.Depth;
+	Out.Current = TorqueSim::V3(H.CurrentX, 0.0, H.CurrentZ);
+	return true;
 }
