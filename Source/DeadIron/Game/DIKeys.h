@@ -39,7 +39,7 @@ enum class EDIKey : uint8
 	Master, Starter, Stop, HandThrottleUp, HandThrottleDown, View, Leave, SeatWork, SeatWorkBack, Horn, Lights,
 	CamCloser, CamFurther,
 	// Both.
-	Help, Menu, RightTruck, Map, Trucks, ChangeSeat, Ping, Talk,
+	Help, Menu, Map, Trucks, ChangeSeat, Ping, Talk,
 	// Driving (14 Dec 2026, added last so saved bindings keep their places): the clutch (Settings > Gameplay > Clutch).
 	Clutch,
 	// On foot (15 Dec 2026, added last so saved bindings keep their places): a truck crane's boom up and down,

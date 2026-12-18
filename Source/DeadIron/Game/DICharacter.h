@@ -24,7 +24,7 @@ class UCameraComponent;
 class UDIAvatarComponent;
 class UDIHandCompass;
 class UDIWadeComponent;
-class UDITruckRighting;
+class UDILiftBagHands;
 class UInputAction;
 class UInputMappingContext;
 class UMaterialInstanceDynamic;
@@ -106,9 +106,9 @@ private:
 	// In water: slowed and pushed by it (Wade/DIWadeComponent).
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDIWadeComponent> Wade;
-	// Righting a rolled truck near you (Vehicle/DITruckRighting).
+	// The lifting bag in his hands: laid by a rolled truck, its hose on an exhaust or the foot pump (Recovery/DILiftBagHands).
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UDITruckRighting> Righting;
+	TObjectPtr<UDILiftBagHands> LiftBagHands;
 	// The compass held up in his left hand while the Compass key (K) is held, on foot or sat in a truck (Compass/DIHandCompass).
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDIHandCompass> HandCompass;
