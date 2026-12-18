@@ -46,8 +46,12 @@ def node(m, cls, x, y, **props):
     return e
 
 
+BAD_LINKS = []   # (a graph with a loose end compiles all the same: place() fails on any)
+
+
 def link(a, a_out, b, b_in):
     if not mel.connect_material_expressions(a, a_out, b, b_in):
+        BAD_LINKS.append("%s -> %s.%s" % (a.get_name(), b.get_name(), b_in))
         warn("couldn't link %s.%s -> %s.%s" % (a.get_name(), a_out, b.get_name(), b_in))
 
 
@@ -76,13 +80,13 @@ def wildlife_material():
     link(hi, "", rough, "B")
     link(vc, "A", rough, "Alpha")
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-    fade = node(m, unreal.MaterialExpressionPerInstanceCustomData, -650, 700, data_index=0)
-    try:
-        fade.set_editor_property("default_value", 1.0)
-    except Exception:
-        pass
-    dith = node(m, unreal.MaterialExpressionDitherTemporalAA, -250, 700)
-    link(fade, "", dith, "Alpha")
+    fade = node(m, unreal.MaterialExpressionPerInstanceCustomData, -650, 700, data_index=0, const_default_value=1.0)
+    # (the dither is an engine material function, not an expression of its own)
+    dith = node(m, unreal.MaterialExpressionMaterialFunctionCall, -250, 700)
+    fn = unreal.load_asset("/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA")
+    if fn is None or not dith.set_material_function(fn):
+        raise RuntimeError("no DitherTemporalAA material function")
+    link(fade, "", dith, str(mel.get_material_expression_input_names(dith)[0]))   # ("Alpha Threshold")
     mel.connect_material_property(dith, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
@@ -132,7 +136,7 @@ def import_set(folder_name, spec_name, mat, again):
         return {}
     hand = json.load(open(spec_path)).get("hand_lods", [0.06, 0.015])
     files = sorted((n[:-4], os.path.join(folder, n)) for n in os.listdir(folder) if n.endswith(".glb"))
-    meshes = F.import_glbs(files, DIR + "/" + folder_name, again)
+    meshes, _ = F.import_glbs(files, DIR + "/" + folder_name, again)
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     out = {}
     for name, mesh in sorted(meshes.items()):
@@ -193,6 +197,9 @@ def place(again=None):
         unreal.log_error("[DeadIron] wildlife: no models imported")
         return False
     midge_material()
+    if BAD_LINKS:
+        unreal.log_error("[DeadIron] wildlife: material links not made: " + "; ".join(BAD_LINKS))
+        ok = False
     ns = None
     b = getattr(unreal, "DIFxNiagaraBuilder", None)
     if b is None:
@@ -213,6 +220,7 @@ def place(again=None):
             F.actors.destroy_actor(a)
     a = F.actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0))
     a.set_actor_label("Wildlife")
+    F.try_set(a, "is_spatially_loaded", False)   # (World Partition: one for the whole map, wherever the camera is)
     entries = []
     for name in sorted(models):
         e = unreal.DIWildlifeModel()
