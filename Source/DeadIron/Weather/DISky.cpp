@@ -364,6 +364,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("night_floor_lux"), V) && V >= 0.0) NightFloorLux = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_floor_deg"), V) && V > 5.0) NightFloorDeg = float(FMath::Min(V, 90.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_adapt"), V) && V >= 0.0) WhiteAdapt = float(FMath::Min(V, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
@@ -596,6 +597,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		B.Sky = S;
 		B.MoonLux = MoonFullLux * S.MoonLight / FMath::Max(Looks.MoonLightOfSun, 1e-9);
 		B.SnowCover = FMath::Clamp(WeatherState.SnowDepth / 0.03, 0.0, 1.0);   // (white from about 3 cm)
+		B.NightFloorLux = NightFloorLux;   // (the same floor the night's light keeps, NightLightNow)
 		Budget = DILight::Budget(B);
 	}
 	const float DayLight = Wx ? Wx->GetDayLight() : (float)S.DayLight;
@@ -1105,7 +1107,14 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	// lamps, 3,200 K headlamps read near white), eased by the day's light.
 	PS.bOverride_WhiteTemp = true;
 	const float WhiteCvar = CVarNightWhite.GetValueOnGameThread();
-	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, 6500.f, FMath::Clamp(DayLight, 0.f, 1.f));
+	// [L4+ one picture] By day the eye takes the light that is actually there for white: the light budget's mean
+	// colour (sun beam + sky + base, Sim/Weather/LightBudget WhiteK), white_adapt of the way from Unreal's 6,500 K.
+	// A low winter sun's red beam under a blue sky (the 0.20.1 lilac overcast) then reads as the eye sees it,
+	// near neutral, and a clear noon stays a touch warm. (Was a fixed 6,500 K by day, so the picture took the
+	// colour of every mix of lights the engine made.)
+	const float BudgetK = Budget.WhiteK > 1000.0 ? float(Budget.WhiteK) : 6500.f;
+	const float DayWhiteK = FMath::Clamp(FMath::Lerp(6500.f, BudgetK, WhiteAdapt), 4000.f, 9500.f);
+	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, DayWhiteK, FMath::Clamp(DayLight, 0.f, 1.f));
 }
 
 UTexture2D* ADISky::MeterMask()

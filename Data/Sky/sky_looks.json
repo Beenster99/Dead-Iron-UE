@@ -470,6 +470,8 @@
   "local_kernel_percent": 50.0,
   "_white": "[0.16.0] night_white_k: the white balance at night (Unreal's WhiteTemp; 6,500 by day, eased by the day's light). At 6,500 the 3,200 K headlamps turned the grass mustard yellow and the rain mist they light brown (Si-Beast night pictures, 14 Dec); 4,300 reads them near white, as the eye does.",
   "night_white_k": 4300.0,
+  "_white_adapt": "[18 Dec, one picture] white_adapt: by day the white balance goes this share of the way from 6,500 K to the light budget's WhiteK (the colour of the light actually there: sun beam, sky and cloud base mixed). 1 = the eye fully takes the light for white, 0 = the old fixed 6,500 K.",
+  "white_adapt": 0.75,
   "night_sky_scale": 0.045,
   "_night_floor": "[18 Dec, the person: 'Whatever the state of the moon it must not be pitch black'] night_floor_lux: the least light on the ground once the sun's is gone (sun below the moon's take-over), whatever the moon: set, new or behind a closed deck. Real: clear starlight + airglow ~0.002 lux, a UK sky with towns' glow on cloud 0.005-0.02 lux. The light then comes from night_floor_deg up (high and soft, as from the whole sky). di.NightFloor trims it live.",
   "night_floor_lux": 0.01,
