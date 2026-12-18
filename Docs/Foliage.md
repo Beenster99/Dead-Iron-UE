@@ -241,4 +241,6 @@ Two new layers carry the plan's small size of detail:
 
 They are our own models, made by `make_foliage.py` into `Data/Maps/Estate/Foliage/Meshes`. None of them has collision: anything a wheel should feel belongs to the rocks and dead wood (Docs/RocksAndDeadWood.md). Medium sizes are the clump, rush, heather, fern and brash layers already there. The large size (gorse, broom, bramble and juniper under 2 m) waits for models.
 
+Edges: the 2 m along each side of a dry-stone dyke is `wall_foot` (rank grass, nettles, fern, stones fallen from the wall). The line under a stock or deer fence is `fence_line`, the ungrazed strip of taller grass, or rush where it's wet. Both read the pack's `Barriers/barriers.json`. On a baked map the walls are made after the plants (bake step 9), so its plants have no wall edges yet. The other edges are already rules: burnside (with stones on the bank), forest_edge (bracken and berries in front of the trees) and verge.
+
 `make_foliage.py --spec-only` writes `foliage.json` alone and leaves the cover chunks as they are, with each community's share as last measured. Use it after a change to the mixes when the LiDAR canopy cache isn't to hand. New communities are appended to the list, so existing ids don't move. Until the full run on the PC, rides and boulder fields keep their old communities in the chunks.

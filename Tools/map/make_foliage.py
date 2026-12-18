@@ -485,6 +485,15 @@ COMMUNITIES = [
                  "clump": L(0.4, matgrass=1, tuft_b=0.8, tuft_a=0.4), "farclump": L(0.6, far_a=1, far_b=1),
                  "heather": L(0.3, heather_a=1, heather_b=0.8, bilberry=0.9, lingonberry=0.6),
                  "twig": L(0.15, heather_twig_b=1, lingonberry=0.8), "fern": L(0.06, bracken=1)}),
+    # The foot of a dry-stone dyke (E2 edges): rank grass, nettles and ferns the sheep leave, stones fallen out of it.
+    ("wall_foot", {"mat": L(0.9, carpet_green=1, carpet_moor=0.4), "farmat": L(0.85, carpet_far_green=1),
+                   "clump": L(0.7, tussock_a=1, tuft_a=0.8, tuft_b=0.6), "farclump": L(0.7, far_a=1, far_b=1),
+                   "fern": L(0.3, nettle=1, fern_a=0.8, bracken=0.3), "litter": L(0.5, pebbles_b=1.5, pebbles_a=1),
+                   "flower": L(0.06, thistle=0.6, devilsbit=0.4)}),
+    # Under a fence (E2 edges): the line the sheep can't graze, taller grass and tussock.
+    ("fence_line", {"mat": L(0.95, carpet_green=1, carpet_moor=0.5), "farmat": L(0.9, carpet_far_green=1),
+                    "clump": L(0.8, tussock_a=1, tussock_b=0.6, tuft_a=0.8, matgrass=0.3), "farclump": L(0.8, far_a=1, far_b=1),
+                    "fern": L(0.05, bracken=1), "flower": L(0.08, thistle=1, devilsbit=0.5)}),
 ]
 CID = {name: k for k, (name, _) in enumerate(COMMUNITIES)}
 
@@ -574,6 +583,18 @@ def plan(est, C):
     for st in est.features.get("sites", {}).values():
         if st.get("bare"):
             com[np.hypot(X - st["x"], Z - st["z"]) < st["bare"]] = CID["none"]
+    # Edges (E2): the strip along a dyke's foot that the sheep and the mower never reach (rank grass, nettle,
+    # fern, stones fallen from the wall), and the ungrazed line under a fence (taller grass, rush where wet).
+    bar_path = os.path.join(est.folder, "Barriers", "barriers.json")
+    if os.path.exists(bar_path):
+        lines = json.load(open(bar_path)).get("lines", [])
+        dykes = FL.rasterise_lines(est, [np.asarray(b_["pts"]) for b_ in lines if b_.get("kind") == "dyke"])
+        fences = FL.rasterise_lines(est, [np.asarray(b_["pts"]) for b_ in lines if b_.get("kind") in ("stock", "deer")])
+        grassy = np.isin(com, (CID["pasture"], CID["verge"], CID["moor_grass"], CID["moor_dry"], CID["moor_heath"], CID["bracken"], CID["boulder"]))
+        dyke_d = FL.distance(dykes, 1, est.cell)
+        com[(dyke_d > 0) & (dyke_d <= est.cell) & grassy] = CID["wall_foot"]
+        com[fences & grassy & (wet <= 0.62)] = CID["fence_line"]
+        com[fences & grassy & (wet > 0.62)] = CID["rush"]
     # Nettle beds: a ring round each site (ruins, the shieling, the quarry, the yard), patchy, on open grassy ground.
     patch = noise.fbm(X, Z, 9.0, 70) > 0.45
     for st in est.features.get("sites", {}).values():
