@@ -483,7 +483,10 @@ float best = 0.0;
         // (a shower's tower above the sky's own layer: heaped cloud carved by the noise, not a closed
         // column, so it stands up as cauliflower towers over the deck; Si-Beast 18 Dec saw only a ceiling)
         float above = ly == 0 ? smoothstep(LowTop, LowTop + 0.04, NormAlt) * lift : 0.0;
-        cvl *= lerp(1.0, 0.6, above);
+        // (round 7 pictures: 0.6 with the heaped profile carved the towers away entirely; a tower keeps
+        // most of its cover and narrows only in its upper part, cauliflower at the edges)
+        profile = lerp(profile, saturate(h / 0.03) * (1.0 - 0.6 * smoothstep(0.3, 1.0, h)), above);
+        cvl *= lerp(1.0, 0.85, above);
         float bc = saturate((base * profile - (1.0 - cvl)) / max(cvl, 0.001));
         // (a closed sky: cloud everywhere in the sheet, lumpy, no holes)
         float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl) * (1.0 - above);
