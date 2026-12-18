@@ -597,9 +597,9 @@ class Graph:
         # (kind "ao": the occlusion alone, the R of a scan's AO or packed ORM, as a grey.)
         channel = ".rrr" if kind == "ao" else ".rgb"
         code = HEX_TILE % {"init": "float2 acc = 0;" if normal else "float3 acc = 0;",
-                           "take": "{ float2 n = Tex.SampleGrad(TexSampler, u, mul(R, dx), mul(R, dy)).rg * 2.0 - 1.0; "
+                           "take": "{ float2 n = HEX_SAMPLE(u).rg * 2.0 - 1.0; "
                                    "acc += mul(transpose(R), n) * wk; }" if normal else
-                                   "{ acc += Tex.SampleGrad(TexSampler, u, mul(R, dx), mul(R, dy))%s * wk; }" % channel,
+                                   "{ acc += HEX_SAMPLE(u)%s * wk; }" % channel,
                            "out": "return float3(acc, sqrt(saturate(1.0 - dot(acc, acc))));" if normal else "return acc;"}
         e = self.custom(code, ["Tex", "UV"], F3, "Hex-tiled " + kind)
         to = self.node(unreal.MaterialExpressionTextureObject, -1100, texture=tex)
@@ -676,8 +676,18 @@ F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 # (E1) Hex tiling (Graph.hex_sample): the hex cell round UV, its three corners' random turns and shifts, and
 # their samples blended by sharpened barycentric weights. One cell is about one repeat of the scan.
 HEX_TILE = """
+// (18 Dec, 0.20.1 "Failed to compile Material for platform PCD3D_SM6": M_EstateGround, M_GroundPatch, M_EstateWater.)
+// The texture objects' own samplers counted against the 16 a material may hold (5 hexed layers x colour, normal
+// and AO is 15 on top of the rest): every sample here takes the shared world-group wrap sampler instead, as the
+// ordinary samples do (SSM_WRAP_WORLD_GROUP_SETTINGS). And ddx/ddy exist only in pixel shaders: a stage without
+// them (vertex, displacement, compute) samples the top mip.
 float2 uv = UV;
+#if PIXELSHADER
 float2 dx = ddx(uv), dy = ddy(uv);
+#define HEX_SAMPLE(u_) Tex.SampleGrad(GetMaterialSharedSampler(TexSampler, Material.Wrap_WorldGroupSettings), u_, mul(R, dx), mul(R, dy))
+#else
+#define HEX_SAMPLE(u_) Tex.SampleLevel(GetMaterialSharedSampler(TexSampler, Material.Wrap_WorldGroupSettings), u_, 0)
+#endif
 float2 st = mul(float2x2(1.0, 0.0, -0.57735027, 1.15470054), uv * 3.4641016);
 float2 b = floor(st);
 float3 t = float3(frac(st), 0.0);
@@ -704,6 +714,7 @@ float ws[3] = {w.x, w.y, w.z};
     float wk = ws[k];
     %(take)s
 }
+#undef HEX_SAMPLE
 %(out)s
 """
 
