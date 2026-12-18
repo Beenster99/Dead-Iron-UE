@@ -299,7 +299,7 @@
     "cottongrass_a": {
       "note": "Megascans downloaded 18 Dec: Cotton Grass (9 variants), its own size.",
       "size": "own",
-      "heldBack": [
+      "any": [
         "wlykecdia"
       ]
     },
@@ -344,8 +344,10 @@
       "note": "Megascans downloaded 18 Dec: Clovers, Clover Varieties.",
       "size": "own",
       "heldBack": [
-        "rbdjz",
         "rbpof"
+      ],
+      "any": [
+        "rbdjz"
       ]
     },
     "ribbongrass": {

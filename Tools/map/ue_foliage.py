@@ -1410,7 +1410,8 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
             for f in finds:
                 hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []),
                                                    PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS) if p not in hits
-                         and not p.startswith((ROCK_COPIES, GRASS_COPIES))
+                         and not p.startswith((ROCK_COPIES, GRASS_COPIES, PLANT_COPIES))   # (our own copies:
+                         # 18 Dec a stale copy of Fab's clover in PLANT_COPIES was picked instead of Fab's own)
                          and ((section == "plants" and grass_textures(p)) or drawable(p))]
             hits = sorted(set(hits))   # (a folder under two of the roots is found twice)
             found[kind] = [rock_copy(p) for p in hits if is_rock(p)] if section == "rocks" else hits
