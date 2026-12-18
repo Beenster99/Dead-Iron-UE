@@ -100,6 +100,18 @@ int main()
 	Ring.WideDriftS = 900.0;
 	Check(MostDiff(DIWeatherMap::Paint(Ring, Lat, Lon, L), TorqueSky::PaintWeatherMap(Ring, Lat, Lon, L)) <= 1, "wide only (the ring): the same map");
 	Check(!DIWeatherMap::Paint(TorqueSky::MapGrids(), Lat, Lon, L).Valid(), "no grids: no map");
+	// Towers only where it rains: a showery day's CAPE everywhere, rain in one patch.
+	{
+		const int Px = 16;
+		std::vector<unsigned char> B(static_cast<size_t>(Px) * Px * 4, 0);
+		for (int I = 0; I < Px * Px; ++I) { B[I * 4 + 2] = 230; B[I * 4 + 3] = 56; }   // (closed low cloud, CAPE 450)
+		B[(5 * Px + 5) * 4] = 26;   // (1 mm/h of a 10 mm/h map at one texel)
+		DIWeatherMap::TowersOnlyWhereItRains(B, Px, 0.3, 10.0);
+		Check(B[(5 * Px + 5) * 4 + 3] == 56, "towers: the raining texel keeps its CAPE");
+		Check(B[(5 * Px + 6) * 4 + 3] == 56, "towers: and its neighbour (a tower is wider than its rain)");
+		Check(B[(9 * Px + 9) * 4 + 3] == 0, "towers: dry closed cloud elsewhere doesn't heap up");
+		Check(B[(9 * Px + 9) * 4 + 2] == 230, "towers: the cover itself is untouched");
+	}
 	std::printf("%s\n", Fails ? "weather_map_fast_test FAILED" : "weather_map_fast_test PASS");
 	return Fails ? 1 : 0;
 }

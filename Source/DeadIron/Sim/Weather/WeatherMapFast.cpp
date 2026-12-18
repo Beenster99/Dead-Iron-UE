@@ -140,4 +140,29 @@ TorqueSky::WeatherMap Paint(const TorqueSky::MapGrids& G, double Lat, double Lon
 	M.HereMid = Clamp01(Here.Mid);
 	return M;
 }
+
+void TowersOnlyWhereItRains(std::vector<unsigned char>& Bgra, int Px, double RainMm, double MapRainMm)
+{
+	if (Px <= 0 || (int)Bgra.size() != Px * Px * 4) return;
+	const double Full = std::max(RainMm, 0.01) / std::max(MapRainMm, 0.1) * 255.0;
+	std::vector<unsigned char> Wet(static_cast<size_t>(Px) * Px, 0);
+	for (int Row = 0; Row < Px; ++Row)
+		for (int Col = 0; Col < Px; ++Col)
+		{
+			// (the wettest of the texel and its neighbours: a tower stands a little wider than its rain)
+			unsigned char Most = 0;
+			for (int DR = -1; DR <= 1; ++DR)
+				for (int DC = -1; DC <= 1; ++DC)
+				{
+					const int R = std::clamp(Row + DR, 0, Px - 1), C = std::clamp(Col + DC, 0, Px - 1);
+					Most = std::max(Most, Bgra[(static_cast<size_t>(R) * Px + C) * 4]);
+				}
+			Wet[static_cast<size_t>(Row) * Px + Col] = Most;
+		}
+	for (size_t I = 0; I < Wet.size(); ++I)
+	{
+		const double K = Smooth(Wet[I] / Full);
+		Bgra[I * 4 + 3] = static_cast<unsigned char>(std::lround(Bgra[I * 4 + 3] * K));
+	}
+}
 }

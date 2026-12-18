@@ -13,4 +13,10 @@ namespace DIWeatherMap
 {
 // The same map as TorqueSky::PaintWeatherMap(G, Lat, Lon, L).
 TorqueSky::WeatherMap Paint(const TorqueSky::MapGrids& G, double Lat, double Lon, const TorqueSky::Looks& L);
+// [L4, 18 Dec] Only showers heap up into towers: the map's CAPE (alpha) is kept where it rains (or within a
+// texel of it) and eased out where it doesn't. The CAPE is the day's (the regime's) everywhere, so without
+// this every closed patch of a showery day's cloud heaped up to the showers' tops: a dark, smeared deck
+// across the whole sky in 0.20.1 (dry at the cab, showers about). RainMm: the rain that makes a full tower;
+// MapRainMm: the map's full blue byte (Looks.MapRainMm).
+void TowersOnlyWhereItRains(std::vector<unsigned char>& Bgra, int Px, double RainMm, double MapRainMm);
 }

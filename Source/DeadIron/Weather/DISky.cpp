@@ -1210,6 +1210,8 @@ void ADISky::TickWeatherMap()
 				M.Bgra[I + 1] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 1] / 255.0), 0.0, 1.0));
 				M.Bgra[I + 2] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 2] / 255.0), 0.0, 1.0));
 			}
+			// [L4] Only the showers heap up into towers (not every closed patch of a showery day's cloud).
+			DIWeatherMap::TowersOnlyWhereItRains(M.Bgra, M.Px, 0.3, Looks.MapRainMm);
 			M.HereLow = FMath::Clamp(Looks.CoverShown.At(M.HereLow), 0.0, 1.0);
 			M.HereMid = FMath::Clamp(Looks.CoverShown.At(M.HereMid), 0.0, 1.0);
 			MapPaintedAt = Now;
