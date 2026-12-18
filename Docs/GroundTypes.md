@@ -82,3 +82,11 @@ carry most of the feel. SimTest `ground_types_test` drives in 4WD: bog much soft
 tussock far lumpier than pasture, a Ranger drives 20 s across both and is thrown about twice as much on tussock.
 
 Trucks on Chaos read the same (`Docs/TruckPhysics.md`: the wheels read `ITerrain`).
+
+## Scanned surfaces (E1, 18 Dec)
+
+`Tools/map/textures.json` `ue_find` lists, best first, the Megascans surfaces each terrain layer paints with
+(`ue_build_estate.py` takes the first one the copy has; a role's fixed `ue` block, then its ambientCG scan, are the
+fallbacks): peat (bog) Mossy_Swamp_Ground then Peat_Moss; forest floor (plantation, clear-fell, broadleaf) Nordic_Moss
+then Icelandic_Moss; rock (crag) Icelandic_Rocky_Ground then Layered_Rock; gravel (tracks) Ground_Gravel then
+Icelandic_Ground_Gravel. Each is held to its layer's albedo, so a swap changes detail, not brightness.
