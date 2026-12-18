@@ -71,6 +71,14 @@ a mossy log, a fallen broadleaf limb, two windblown spruce with root plates. Fla
 Megascans replace them where `scanned.json` `deadwood` finds them under `/Game/Fab/Megascans` (a lying scan is
 turned onto +x and scaled to our model's length; a stump by size, as the rocks).
 
+Scans in use (18 Dec 2026, the person's Fab additions): old stumps from Broken Pine Stump and Mossy Stump; logs from
+the Nordic spruce trunk and Broken Tree; mossy logs from two Birch Logs and the ash, beech and birch trunks (a trunk
+scan standing upright is left out). No sawn stump, root plate or bog pine scan exists, so clear-fell rows, windblow
+and bog pine keep our own. Rocks gain Mossy Rock(s), the Icelandic sulfur boulder, Mossy Rock Face, two Nordic
+ledges and two mossy embankments. Scree is now 3D rocky ground patches (Nordic Beach, Tundra Rocky Ground, Rocky
+Forest Path, Tundra mossy mixed): marked `"hug"` in `scanned.json`, they are kept although flat, fitted by width,
+and ADIFoliage tilts each to the ground's slope with its middle on the ground (`FDITreeModel::bHug`).
+
 ## Drawing cost
 
 The DeadWood actor draws only chunks within 600 m (`NearDistance` 60000, `FarKeep` 0): stumps vanish at distance.
