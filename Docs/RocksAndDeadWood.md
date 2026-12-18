@@ -28,7 +28,11 @@ about 650 an hectare); old felling (tussock in the forest) old mossy stumps in t
 plantation thinning stumps 40; broadleaf woods fallen limbs and old stumps 22; burn banks drift logs 3; bog
 bleached bog pine 2; logs and windblow on clear-fell 3.5. Plantation windblow: the forest's own
 (`<Trees>/windblow.bin`, DIW1, written by `make_trees.py`, thread E4: the standing trees are already gone there)
-when that file exists, else this tool's patches on exposed shoulders. About 720,000 pieces. Lying wood lies along
+when that file exists, else this tool's patches on exposed shoulders; a tree the wind snapped (not torn up) leaves
+an old jagged stump at its root. Where the forester wrote `<Trees>/forest.bin` (DIF1) the stumps follow it: sawn
+stumps in rows on the blocks it felled lately (code `felled`), old mossy ones on those felled long ago (`felled_old`),
+25 an hectare on its rides and firebreaks (cut through standing timber), and no sawn rows in its windblow pockets.
+About 813,000 pieces on the estate. Lying wood lies along
 the contour on a slope; windblow falls to the north-east. Nothing on a way (3 m wider), a burn bed, a bridge, a
 site, the trucks' way out of the yard or in the sea; dead wood never through a standing trunk.
 
