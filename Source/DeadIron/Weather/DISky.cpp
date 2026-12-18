@@ -3,6 +3,7 @@
 #include "Weather/DISky.h"
 #include "Game/DISettings.h"
 #include "Lights/DIGlare.h"
+#include "Lights/DILumenQuality.h"
 
 #include "Ambience/DIAmbience.h"
 
@@ -64,16 +65,17 @@ namespace
 // (Q2) The sky light at night, times sky_looks.json physical night_sky_light (-1: that), for tuning on screen.
 TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
 	TEXT("The sky light's share at night (0..1); -1 uses Data/Sky/sky_looks.json physical.night_sky_light."));
-// (0.16.0 night diagnosis) The night camera's lowest EV100 out under the sky and the meter's top share, for tuning
-// on screen (-99 / -1: sky_looks.json physical night_ev_open[0] / meter_high_percent).
-TAutoConsoleVariable<float> CVarNightEvLo(TEXT("di.NightEvLo"), -99.0f,
-	TEXT("The night camera's lowest EV100 out under the sky; -99 uses Data/Sky/sky_looks.json physical.night_ev_open[0]."));
 TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
 	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
-TAutoConsoleVariable<float> CVarNightHighlight(TEXT("di.NightHighlight"), -1.0f,
-	TEXT("Local exposure's highlight contrast at night (0..1, lower tames a lamp-lit foreground); -1 uses Data/Sky/sky_looks.json physical.night_local_highlight_contrast."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
+// (lighting plan L1) Live trims for tuning the moments on screen (L7), without a rebuild.
+TAutoConsoleVariable<float> CVarExposureTrim(TEXT("di.ExposureTrim"), 0.0f,
+	TEXT("Stops added to the one exposure model (+ brighter); 0 = Data/Sky/sky_looks.json physical as it is."));
+TAutoConsoleVariable<float> CVarLocalHighlight(TEXT("di.LocalHighlight"), -1.0f,
+	TEXT("Local exposure's highlight contrast (0..1, lower holds a bright doorway or a lamp-lit foreground); -1 uses sky_looks.json physical.local_highlight_contrast."));
+TAutoConsoleVariable<float> CVarLocalShadow(TEXT("di.LocalShadow"), -1.0f,
+	TEXT("Local exposure's shadow contrast (0..1, lower lifts dark corners); -1 uses sky_looks.json physical.local_shadow_contrast."));
 
 // The estate's middle (DIWeather's calendar: the field's middle at the level's origin).
 constexpr double MiddleLat = 55.53, MiddleLon = -5.55;
@@ -356,13 +358,19 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("sun_lux"), V) && V > 0.0) SunLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("moon_full_lux"), V) && V > 0.0) MoonFullLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
-		if ((*Phys)->TryGetNumberField(TEXT("night_local_shadow_contrast"), V) && V >= 0.0) NightLocalShadow = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
-		if ((*Phys)->TryGetNumberField(TEXT("night_lamp_ev_floor"), V)) NightLampEv = float(V);
-		if ((*Phys)->TryGetNumberField(TEXT("night_local_highlight_contrast"), V)) NightHighlight = float(FMath::Min(V, 1.0));
-		if ((*Phys)->TryGetNumberField(TEXT("lamp_near_m"), V) && V > 0.0) LampNearCm = float(V * 100.0);
-		if ((*Phys)->TryGetNumberField(TEXT("lamp_near_cd"), V) && V > 0.0) LampNearCd = float(V);
+		// (L1) the one exposure model
+		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
+		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_dark"), V) && V > 0.0) AdaptToDark = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("adapt_ease_stops"), V) && V >= 0.0) AdaptEaseStops = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("local_highlight_contrast"), V)) LocalHighlight = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("local_shadow_contrast"), V)) LocalShadow = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("local_detail"), V)) LocalDetail = float(FMath::Clamp(V, 0.0, 4.0));
+		if ((*Phys)->TryGetNumberField(TEXT("local_blur_blend"), V)) LocalBlurBlend = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("local_kernel_percent"), V)) LocalKernelPercent = float(FMath::Clamp(V, 1.0, 100.0));
+		if ((*Phys)->TryGetNumberField(TEXT("meter_centre"), V)) MeterCentre = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_low_percent"), V)) MeterLowPercent = float(FMath::Clamp(V, 0.0, 98.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_high_percent"), V)) MeterHighPercent = float(FMath::Clamp(V, double(MeterLowPercent) + 1.0, 100.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
@@ -374,8 +382,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 				Out[1] = FMath::Max(float((*A)[1]->AsNumber()), Out[0] + 0.5f);
 			}
 		};
-		Pair(TEXT("night_ev_open"), NightOpenEv);
-		Pair(TEXT("night_ev_roof"), NightRoofEv);
+		Pair(TEXT("ev_range"), EvRange);
 		const TArray<TSharedPtr<FJsonValue>>* Curve = nullptr;
 		if ((*Phys)->TryGetArrayField(TEXT("exposure_curve"), Curve) && Curve->Num() >= 2)
 		{
@@ -393,10 +400,8 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 	}
 	// The day's exposure figures were tuned under TunedLux: up by the same stops as the sun.
 	PhysStops = FMath::Log2(FMath::Max(SunLux, 1.f) / TunedLux);
-	ExposureMin += PhysStops;
-	ExposureMax += PhysStops;
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: physical light: sun %.0f lux (%+.2f stops on the tuned looks), full moon %.2f lux, night EV100 %.1f..%.1f out, %.1f..%.1f under a roof, %d exposure curve keys"),
-		SunLux, PhysStops, MoonFullLux, NightOpenEv[0], NightOpenEv[1], NightRoofEv[0], NightRoofEv[1], ExposureCurveKeys.Num());
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: physical light: sun %.0f lux (%+.2f stops on the tuned looks), full moon %.2f lux, the eye meters EV100 %.1f..%.1f, %d exposure curve keys"),
+		SunLux, PhysStops, MoonFullLux, EvRange[0], EvRange[1], ExposureCurveKeys.Num());
 }
 
 float ADISky::LumScale() const
@@ -487,22 +492,10 @@ void ADISky::Normalise()
 		float Trim = 0.0f;
 		FParse::Value(FCommandLine::Get(), TEXT("DIExposure="), Trim);
 		ExposureBias += Trim;
-		S.bOverride_AutoExposureBias = true;
-		S.bOverride_AutoExposureMinBrightness = true;
-		S.bOverride_AutoExposureMaxBrightness = true;
-		S.AutoExposureBias = FMath::Min(ExposureBias, ExposureBiasMost);
-		S.AutoExposureMinBrightness = ExposureMin;
-		S.AutoExposureMaxBrightness = ExposureMax;
-		// (Q2) Unreal's exposure compensation by the scene's EV100: a moonlit field is darker to the eye than a
-		// sunny one, not metered up to the same grey (sky_looks.json physical.exposure_curve).
-		if (!ExposureCurve)
-		{
-			ExposureCurve = NewObject<UCurveFloat>(this, TEXT("DIExposureCurve"), RF_Transient);
-			for (const FVector2f& K : ExposureCurveKeys) ExposureCurve->FloatCurve.AddKey(K.X, K.Y);
-		}
-		S.bOverride_AutoExposureBiasCurve = true;
-		S.AutoExposureBiasCurve = ExposureCurve;
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: exposure bias %.2f (trim %.2f), range %.1f to %.1f EV"), ExposureBias, Trim, ExposureMin, ExposureMax);
+		ApplyExposure(S, 1.0f);
+		DILumenQuality::ApplyPpv(S, DILumenQuality::GiQualityNow());
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: one exposure model: bias %.2f (trim %.2f), meter EV100 %.1f to %.1f, %d curve keys, adapts %.1f stops/s to bright, %.1f to dark"),
+			ExposureBias, Trim, EvRange[0], EvRange[1], ExposureCurveKeys.Num(), AdaptToBright, AdaptToDark);
 	}
 }
 
@@ -628,70 +621,20 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const float NightShare = CvarNight >= 0.f ? FMath::Min(CvarNight, 1.f) : NightSkyLight;
 		Sky->SetIntensity(SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
 	}
-	// A real camera opens up under cloud: the exposure follows.
+	// (lighting plan L1, Docs/Lighting.md "One exposure model") The eye, not a set of cases. One histogram meter over
+	// the whole real range of light (physical.ev_range, EV100: a moonless moor to the sun on wet rock), weighted to
+	// the middle of the view (what you look at), leaving out the darkest and brightest shares (a lamp or a glint
+	// doesn't stop the scene down). How bright the scene then LOOKS is one curve by its EV100 (physical.exposure_curve:
+	// a moonless night stays a night you can just see by, a sunny noon reads brighter than an overcast one). Local
+	// exposure, the same day and night, under a roof or not, holds a sunlit doorway seen from a dim shed (and a dim
+	// shed seen from the yard) as the eye does. The eye adjusts quickly toward the bright and more slowly toward the
+	// dark, easing into its last stops (adapt_*). Nothing here asks "under a roof?" or "night?": the shed by day,
+	// the walk in and out and the night all come from the light that is actually there.
 	if (Ppv)
 	{
-		FPostProcessSettings& PS = Ppv->Settings;
-		PS.bOverride_AutoExposureBias = true;
-		PS.bOverride_AutoExposureMinBrightness = true;
-		PS.bOverride_AutoExposureMaxBrightness = true;
-		// (capped: the level's bias and a dull sky's 1.6 to 1.9 stops together put an overcast day's
-		// mid-grey near white)
-		PS.AutoExposureBias = FMath::Min(ExposureBias + (float)S.ExposureStops, ExposureBiasMost);
-		// At night: under a roof, open up (the shed under its lights); out under the sky, held in a narrow
-		// band a little open, so the track shows in your lights but the night stays night.
-		const float Dull = (float)S.Dull;
-		const float Night = 1.0f - DayLight;
-		const float Out = FMath::Clamp(Open, 0.0f, 1.0f);
-		const float ShadeOpen = (float)S.ExposureOpenStops * FMath::Lerp(0.4f, 1.0f, Out);
-		// (Q2) At night the camera's range is real EV100 (sky_looks.json physical): out under the sky low enough
-		// for moonlight (the exposure curve keeps it dark to the eye), up to a headlamp-lit track; under a roof,
-		// the shed under its lamps.
-		const float EvLoCvar = CVarNightEvLo.GetValueOnGameThread();
-		const float OpenLo = FMath::Lerp(NightOpenEv[0], FMath::Max(NightOpenEv[0], NightLampEv), LampsNear());
-		const float NightLo = FMath::Lerp(NightRoofEv[0], EvLoCvar > -98.f ? EvLoCvar : OpenLo, Out);
-		// (0.17.0, "the back corner of the shed is almost black in daylight") By day under a roof the camera may open
-		// as far as it does in the same shed at night (night_ev_roof's low): the roof lamps are the same lamps day
-		// or night, and the daylight through the doors only adds. The old roof allowance was 2 stops under the open
-		// sky's lowest, tuned under the old 4,700 lux sun: once the sun went real (+4.67 stops) the day's lowest
-		// under the roof was EV100 11.2, while a corner under the roof lamps is about EV100 3 to 5, so it showed
-		// black. The meter (10th to 80th percent) still decides where in that range the camera sits: a view out of
-		// the doors stays a daylight view.
-		const float DayLo = FMath::Lerp(NightRoofEv[0], ExposureMin - 3.0f * Dull - ShadeOpen, Out);
-		const float Lo = FMath::Lerp(DayLo, NightLo, Night);
-		const float Hi = FMath::Lerp(ExposureMax, NightOpenEv[1], Night * Out);
-		PS.AutoExposureMinBrightness = Lo;
-		PS.AutoExposureMaxBrightness = FMath::Max(Hi, Lo + 0.5f);
-		PS.bOverride_LocalExposureShadowContrastScale = true;
-		PS.bOverride_LocalExposureHighlightContrastScale = true;
-		// (Q2) At night the eye's range, not a camera's: from the shed under its lamps a moonlit yard and the hills'
-		// line still show (a camera's single exposure left them black).
-		const float DayShadow = (float)FMath::Clamp(Looks.LocalShadowContrast, 0.0, 1.0);
-		PS.LocalExposureShadowContrastScale = NightLocalShadow >= 0.f ? FMath::Lerp(DayShadow, NightLocalShadow, Night) : DayShadow;
-		const float DayHighlight = (float)FMath::Clamp(Looks.LocalHighlightContrast, 0.0, 1.0);
-		const float HighlightCvar = CVarNightHighlight.GetValueOnGameThread();
-		const float NightHi = HighlightCvar >= 0.f ? FMath::Min(HighlightCvar, 1.f) : (NightHighlight >= 0.f ? NightHighlight : DayHighlight);
-		// (0.17.0) Under a roof by day too: the doorway's daylight seen from a lamp-lit shed is held like a lamp-lit
-		// foreground at night, not burnt white.
-		const float RoofDay = (1.0f - Out) * (1.0f - FMath::Clamp(Night, 0.f, 1.f));
-		PS.LocalExposureHighlightContrastScale = FMath::Lerp(FMath::Lerp(DayHighlight, NightHi, Night), FMath::Min(DayHighlight, NightHi), RoofDay);
-		PS.bOverride_AutoExposureSpeedUp = true;
-		PS.bOverride_AutoExposureSpeedDown = true;
-		PS.AutoExposureSpeedUp = (float)FMath::Clamp(Looks.ExposureSpeedUp, 0.05, 10.0);
-		PS.AutoExposureSpeedDown = (float)FMath::Clamp(Looks.ExposureSpeedDown, 0.05, 10.0);
-		// (0.16.0, "the brightness changes too sensitively") The meter leaves out the brightest share of the
-		// picture: a lamp, a torch-lit hand or a glint in view no longer darkens the whole scene.
-		// (0.16.0, "everything is mustard yellow under the headlamps") By night the eye takes the light it has for
-		// white, as a camera's white balance doesn't: 3,200 K headlamps and the shed's 4,300 K lamps read near
-		// white, moonlight a little blue. By day Unreal's own 6,500 K.
-		PS.bOverride_WhiteTemp = true;
-		const float WhiteCvar = CVarNightWhite.GetValueOnGameThread();
-		PS.WhiteTemp = FMath::Lerp(6500.f, WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, FMath::Clamp(Night, 0.f, 1.f));
-		PS.bOverride_AutoExposureLowPercent = true;
-		PS.bOverride_AutoExposureHighPercent = true;
-		PS.AutoExposureLowPercent = MeterLowPercent;
-		const float HighCvar = CVarMeterHigh.GetValueOnGameThread();
-		PS.AutoExposureHighPercent = HighCvar > 0.f ? FMath::Clamp(HighCvar, MeterLowPercent + 1.f, 100.f) : MeterHighPercent;
+		ApplyExposure(Ppv->Settings, DayLight);
+		// (lighting plan L2) Lumen's figures for the quality tier in use (Data/Lights/quality.json)
+		DILumenQuality::ApplyPpv(Ppv->Settings, DILumenQuality::GiQualityNow());
 	}
 	if (Fog)
 	{
@@ -1082,33 +1025,90 @@ void ADISky::TickDrift(float DeltaSeconds)
 	}
 }
 
-float ADISky::LampsNear()
+void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 {
-	// Twice a second: any lit lamp of a candela or so worth adapting to (a headlamp, a work light, the torch)
-	// within LampNearCm of the camera. Eased, as the eye is (the exposure's own speed eases it again).
-	UWorld* W = GetWorld();
-	const double Now = W ? W->GetTimeSeconds() : 0.0;
-	if (W && (LampCheckAt < 0.0 || Now - LampCheckAt > 0.5 || Now < LampCheckAt))
+	// (lighting plan L1) The one exposure model: see the comment in Apply (and Docs/Lighting.md).
+	PS.bOverride_AutoExposureMethod = true;
+	PS.AutoExposureMethod = EAutoExposureMethod::AEM_Histogram;
+	PS.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+	PS.AutoExposureApplyPhysicalCameraExposure = false;
+	// The meter: the whole real range, by EV100 (r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange), its
+	// histogram wide enough to see all of it.
+	PS.bOverride_AutoExposureMinBrightness = PS.bOverride_AutoExposureMaxBrightness = true;
+	PS.AutoExposureMinBrightness = EvRange[0];
+	PS.AutoExposureMaxBrightness = EvRange[1];
+	PS.bOverride_HistogramLogMin = PS.bOverride_HistogramLogMax = true;
+	PS.HistogramLogMin = EvRange[0] - 2.f;
+	PS.HistogramLogMax = EvRange[1] + 2.f;
+	PS.bOverride_AutoExposureLowPercent = PS.bOverride_AutoExposureHighPercent = true;
+	PS.AutoExposureLowPercent = MeterLowPercent;
+	const float HighCvar = CVarMeterHigh.GetValueOnGameThread();
+	PS.AutoExposureHighPercent = HighCvar > 0.f ? FMath::Clamp(HighCvar, MeterLowPercent + 1.f, 100.f) : MeterHighPercent;
+	// Weighted to the middle of the view: what you look at, as the eye does.
+	if (UTexture2D* Mask = MeterMask())
 	{
-		LampCheckAt = Now;
-		bLampNear = false;
-		FVector Cam;
-		double Lat = 0.0, Lon = 0.0;
-		if (CameraGeo(Cam, Lat, Lon))
-			for (TObjectIterator<USpotLightComponent> It; It && !bLampNear; ++It)
-			{
-				const USpotLightComponent* L = *It;
-				if (!L || L->GetWorld() != W || !L->IsVisible() || !L->IsRegistered()) continue;
-				if (FVector::DistSquared(L->GetComponentLocation(), Cam) > double(LampNearCm) * LampNearCm) continue;
-				const float Cd = L->IESTexture && L->bUseIESBrightness ? L->IESTexture->Brightness * L->IESBrightnessScale : L->Intensity;
-				bLampNear = Cd >= LampNearCd;
-			}
+		PS.bOverride_AutoExposureMeterMask = true;
+		PS.AutoExposureMeterMask = Mask;
 	}
-	// (eased by the time since the last look, whatever rate the weather applies the sky at)
-	const float Dt = LampEasedAt >= 0.0 && Now >= LampEasedAt ? float(Now - LampEasedAt) : 0.f;
-	LampEasedAt = Now;
-	LampShare = FMath::FInterpConstantTo(LampShare, bLampNear ? 1.f : 0.f, Dt, 0.5f);
-	return LampShare;
+	// How bright the scene looks: one bias, one curve by the scene's EV100.
+	PS.bOverride_AutoExposureBias = true;
+	PS.AutoExposureBias = ExposureBias + CVarExposureTrim.GetValueOnGameThread();
+	if (!ExposureCurve)
+	{
+		ExposureCurve = NewObject<UCurveFloat>(this, TEXT("DIExposureCurve"), RF_Transient);
+		for (const FVector2f& K : ExposureCurveKeys) ExposureCurve->FloatCurve.AddKey(K.X, K.Y);
+	}
+	PS.bOverride_AutoExposureBiasCurve = true;
+	PS.AutoExposureBiasCurve = ExposureCurve;
+	// The eye's adjustment: quick toward the bright, slower toward the dark (stops a second), easing into its last
+	// AdaptEaseStops (Unreal's exponential transition) so it never steps or overshoots.
+	PS.bOverride_AutoExposureSpeedUp = PS.bOverride_AutoExposureSpeedDown = true;
+	PS.AutoExposureSpeedUp = FMath::Clamp(AdaptToBright, 0.05f, 20.f);
+	PS.AutoExposureSpeedDown = FMath::Clamp(AdaptToDark, 0.05f, 20.f);
+	static IConsoleVariable* Ease = IConsoleManager::Get().FindConsoleVariable(TEXT("r.EyeAdaptation.ExponentialTransitionDistance"));
+	if (Ease && !FMath::IsNearlyEqual(Ease->GetFloat(), AdaptEaseStops)) Ease->Set(AdaptEaseStops, ECVF_SetByGameSetting);
+	// Local exposure: the eye's range in one frame, the same everywhere and at every hour.
+	const float HiCvar = CVarLocalHighlight.GetValueOnGameThread(), ShCvar = CVarLocalShadow.GetValueOnGameThread();
+	PS.bOverride_LocalExposureHighlightContrastScale = PS.bOverride_LocalExposureShadowContrastScale = true;
+	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : LocalHighlight;
+	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : LocalShadow;
+	PS.bOverride_LocalExposureDetailStrength = true;
+	PS.LocalExposureDetailStrength = LocalDetail;
+	PS.bOverride_LocalExposureBlurredLuminanceBlend = true;
+	PS.LocalExposureBlurredLuminanceBlend = LocalBlurBlend;
+	PS.bOverride_LocalExposureBlurredLuminanceKernelSizePercent = true;
+	PS.LocalExposureBlurredLuminanceKernelSizePercent = LocalKernelPercent;
+	// White: by day Unreal's own 6,500 K; by night the eye takes the light it has for white (the shed's 4,300 K
+	// lamps, 3,200 K headlamps read near white), eased by the day's light.
+	PS.bOverride_WhiteTemp = true;
+	const float WhiteCvar = CVarNightWhite.GetValueOnGameThread();
+	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, 6500.f, FMath::Clamp(DayLight, 0.f, 1.f));
+}
+
+UTexture2D* ADISky::MeterMask()
+{
+	// The meter's weights: MeterCentre of the weight in a soft middle spot (about a third of the view across), the
+	// rest even over the frame.
+	if (MeterMaskTex || MeterCentre <= 0.f) return MeterMaskTex;
+	constexpr int32 N = 64;
+	MeterMaskTex = UTexture2D::CreateTransient(N, N, PF_B8G8R8A8, TEXT("DIMeterMask"));
+	if (!MeterMaskTex) return nullptr;
+	MeterMaskTex->SRGB = false;
+	MeterMaskTex->Filter = TF_Bilinear;
+	FTexture2DMipMap& Mip = MeterMaskTex->GetPlatformData()->Mips[0];
+	FColor* Px = static_cast<FColor*>(Mip.BulkData.Lock(LOCK_READ_WRITE));
+	for (int32 Y = 0; Y < N; ++Y)
+		for (int32 X = 0; X < N; ++X)
+		{
+			const float U = (X + 0.5f) / N - 0.5f, V = (Y + 0.5f) / N - 0.5f;
+			const float R2 = (U * U + V * V) / (0.18f * 0.18f);
+			const float W = (1.f - MeterCentre) + MeterCentre * FMath::Exp(-R2);
+			const uint8 B = (uint8)FMath::Clamp(FMath::RoundToInt(W * 255.f), 1, 255);
+			Px[Y * N + X] = FColor(B, B, B, 255);
+		}
+	Mip.BulkData.Unlock();
+	MeterMaskTex->UpdateResource();
+	return MeterMaskTex;
 }
 
 bool ADISky::CameraGeo(FVector& Cam, double& Lat, double& Lon) const

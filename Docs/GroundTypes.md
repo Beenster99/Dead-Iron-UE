@@ -93,3 +93,11 @@ Trucks on Chaos read the same (`Docs/TruckPhysics.md`: the wheels read `ITerrain
 fallbacks): peat (bog) Mossy_Swamp_Ground then Peat_Moss; forest floor (plantation, clear-fell, broadleaf) Nordic_Moss
 then Icelandic_Moss; rock (crag) Icelandic_Rocky_Ground then Layered_Rock; gravel (tracks) Ground_Gravel then
 Icelandic_Ground_Gravel. Each is held to its layer's albedo, so a swap changes detail, not brightness.
+
+No grid from the repeat (18 Dec): from 30 m up the bog's Mossy Swamp Ground showed its 3.5 m tile as a grid (one pale
+stone and the dark hollows on every repeat; the scan itself has no seam). Roles marked `hex` in textures.json (grass,
+moor, peat, forest floor, rock) now sample colour, normal and occlusion hex-tiled (`Graph.hex_sample`, after Mikkelsen
+2022): three samples per point, one per corner of the hex cell round it, each turned and shifted at random, blended by
+sharpened weights, with the unturned UVs' gradients so the mips don't jump. Fab's newer surfaces (`T_<id>_4K_B`, `_N`,
+`_ORM`, `_H`) are found too: roughness from the ORM's G, occlusion from its R. Every sampler's type follows its
+texture's compression (`sampler_for`), so a packed ORM samples as Masks.

@@ -3,6 +3,7 @@
 #include "DeadIron.h"
 #include "Front/FrontRules.h"
 #include "Lights/DIGlare.h"
+#include "Lights/DILumenQuality.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
 #include "Weather/DIWeatherFx.h"
@@ -21,6 +22,7 @@
 #include "GenericPlatform/GenericApplication.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "Containers/Ticker.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
@@ -126,6 +128,8 @@ void FDISettings::Load()
 	Clamp(Quality, 0, 4);
 	Clamp(WindowMode, 0, 2);
 	Clamp(Upscaler, 0, 1);
+	// (a test run can try another preset without touching the saved settings: -DIQuality=0..4, with -DISettings)
+	FParse::Value(FCommandLine::Get(), TEXT("DIQuality="), Quality);
 	Clamp(UpscaleMode, 0, 4);
 	Clamp(FrameCap, 0, 1000);
 	Clamp(Brightness, 0.5f, 1.5f);
@@ -154,6 +158,14 @@ void FDISettings::Load()
 		bReflex = false;
 		bRayRecon = true;
 	}
+	{
+		// (lighting plan L2, 18 Dec) Frame generation on by default: the person's rule, "if 60 fps can't hold at 4K, turn
+		// frame generation on first", and DLSS-RR at 4K costs 13-15 ms of GPU before frame generation (dynamic resolution
+		// was pulling it to 50%). Saved settings from before get it once (its own key: the settings version is shared).
+		bool bFrameGenDefaulted = false;
+		GConfig->GetBool(Section, TEXT("FrameGenDefaulted"), bFrameGenDefaulted, Ini);
+		if (bSaved && !bFrameGenDefaulted) bFrameGen = true;
+	}
 	// [L5] Before 5 the default was Dead Iron's made-up weather; now the place's real weather is (the person,
 	// 17 Dec 2026: "The settings in the menu need to be more realistic or we use live weather").
 	if (bSaved && WasVersion < 5 && Weather == TEXT("changing")) Weather = TEXT("real");
@@ -178,6 +190,7 @@ void FDISettings::Save()
 	GConfig->SetInt(Section, TEXT("ResX"), Resolution.X, Ini);
 	GConfig->SetInt(Section, TEXT("ResY"), Resolution.Y, Ini);
 	GConfig->SetInt(Section, TEXT("Version"), FormatVersion, Ini);
+	GConfig->SetBool(Section, TEXT("FrameGenDefaulted"), true, Ini);
 	GConfig->Flush(false, Ini);
 }
 
@@ -236,9 +249,9 @@ void FDISettings::Apply(UWorld* InWorld) const
 		return;
 	}
 	++Applied;
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: applying preset %d%s, %s at %.1f%%, hold 60 %d, AA %d, fov %.0f, volumes %.2f/%.2f/%.2f/%.2f"),
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: applying preset %d%s, %s at %.1f%%, frame generation %s, hold 60 %d, AA %d, fov %.0f, volumes %.2f/%.2f/%.2f/%.2f"),
 		Quality, bPerformance ? TEXT(" (Performance)") : TEXT(""), Upscaler == 1 && HasDlss() ? (bRayRecon && HasRayRecon() ? TEXT("DLSS-RR") : TEXT("DLSS")) : TEXT("TSR"), ScreenPercent(UpscaleMode),
-		bHold60 ? 1 : 0, AntiAliasing, Fov, Master, Engine, Sfx, Ambience);
+		bFrameGen ? (HasFrameGen() ? TEXT("on") : TEXT("asked, not available")) : TEXT("off"), bHold60 ? 1 : 0, AntiAliasing, Fov, Master, Engine, Sfx, Ambience);
 	UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (G && IsMenuTest())
 	{
@@ -305,8 +318,36 @@ void FDISettings::Apply(UWorld* InWorld) const
 		SetCVar(TEXT("r.MegaLights.Allowed"), Q.ShadowQuality >= 2 ? 1 : 0, ECVF_SetByCode);
 		SetCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bPerformance && GlobalIllumination < 0 ? 0 : 1, ECVF_SetByCode);
 		SetCVar(TEXT("r.ReflectionMethod"), bPerformance && Reflections < 0 ? 2 : 1, ECVF_SetByCode);
+		// (lighting plan L2) Lumen by tier on top of Unreal's scalability: Data/Lights/quality.json; ADISky puts the
+		// volume's half on each frame.
+		DILumenQuality::Reload();
+		if (!bPerformance || GlobalIllumination >= 0) DILumenQuality::ApplyCVars(Q.GlobalIlluminationQuality);
 	}
-	if (HasFrameGen()) SetCVar(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1 : 0, ECVF_SetByCode);
+	if (HasFrameGen())
+	{
+		SetCVar(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1 : 0, ECVF_SetByCode);
+		// (18 Dec, Si-Beast) Asked for while the window was still becoming full screen (Streamline's "fullscreen iFlip is
+		// 0"), frame generation stayed off for the whole run; asked again once the window had settled, it ran. So it's
+		// asked again, off and on, 3 s after the settings are applied.
+		if (bFrameGen)
+		{
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float) {
+				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")))
+				{
+					if (V->GetInt() == 1)
+					{
+						V->Set(0, ECVF_SetByCode);
+						FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float) {
+							if (IConsoleVariable* W = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable"))) W->Set(1, ECVF_SetByCode);
+							UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: frame generation asked for again once the window settled"));
+							return false;
+						}), 0.25f);
+					}
+				}
+				return false;
+			}), 3.0f);
+		}
+	}
 	if (HasReflex()) SetCVar(TEXT("t.Streamline.Reflex.Enable"), (bReflex || bFrameGen) ? 1 : 0, ECVF_SetByCode);
 	static const int32 AaMethods[4] = {4, 2, 1, 0};
 	SetCVar(TEXT("r.AntiAliasingMethod"), bDlss ? 4 : AaMethods[FMath::Clamp(AntiAliasing, 0, 3)], ECVF_SetByCode);
@@ -314,7 +355,11 @@ void FDISettings::Apply(UWorld* InWorld) const
 	// Holding 60: Unreal's dynamic resolution, between half the screen and the chosen render resolution,
 	// aiming at a frame in 16.6 ms (it needs a temporal upscaler: TSR or DLSS).
 	SetCVar(TEXT("r.DynamicRes.OperationMode"), bHold60 ? 2 : 0, ECVF_SetByCode);
-	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 14.0f, ECVF_SetByCode);
+	// (with frame generation each rendered frame is shown twice: 16 ms renders about 60 a second, about 120 on the
+	// person's 120 Hz screen. Measured 18 Dec at 4K: DLSS Quality at Epic takes ~26 ms, so resolution floats between
+	// Performance and Quality to keep 60 rendered; 20 ms let it sit at ~30 rendered.)
+	const bool bGenerating = bFrameGen && HasFrameGen();
+	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), bGenerating ? 16.0f : 14.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), 50.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), ScreenPercent(UpscaleMode), ECVF_SetByCode);
 	if (HasDlss()) SetCVar(TEXT("r.NGX.DLSS.Enable"), bDlss ? 1 : 0);

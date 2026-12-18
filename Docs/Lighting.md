@@ -20,13 +20,8 @@ grey, lit-up dusk. Now:
 |---|---|---|
 | Sun, above the air | 120,000 lux (about 100,000 on the ground at a summer noon after Unreal's atmosphere) | `Data/Sky/sky_looks.json` `physical.sun_lux` |
 | Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
-| Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
-| Camera at night, out under the sky | EV100 -3 to 3.5 (moonlight up to a headlamp-lit track; was 4.5 until 0.16.0) | `physical.night_ev_open` |
+| The eye (exposure) | ONE model since the lighting plan's L1 (17 Dec 2026): see "One exposure model" below | `physical.ev_range`, `exposure_curve`, `adapt_*`, `local_*`, `meter_*` |
 | White balance at night | 4,300 K (6,500 by day): the eye takes the 3,200 K headlamps and 4,300 K shed lamps for near white; at 6,500 the grass went mustard and lit rain mist brown (0.16.0) | `physical.night_white_k` (`di.NightWhite` live) |
-| Night with lamps by you | the camera's night floor rises to EV100 0.5 while a lit lamp (1,000 cd or more) is within 30 m, and local exposure's highlight contrast is 0.5 at night: a headlamp-lit foreground no longer burns white (0.16.0) | `physical.night_lamp_ev_floor`, `night_local_highlight_contrast`, `lamp_near_m`, `lamp_near_cd` (`di.NightEvLo`, `di.NightHighlight` live) |
-| Exposure meter | averages the histogram's 10th to 80th percent (Unreal's 90 let a lamp or a torch-lit hand darken the scene) | `physical.meter_low_percent`, `meter_high_percent` |
-| Camera under a roof | at night EV100 1 to 9 (the shed under its lamps); by day the lowest is the same EV100 1, so a corner lit only by the roof lamps shows (it was 2 stops under the open sky's lowest, EV100 11.2 under the real sun: near black, 0.17.0), and local exposure's highlight contrast is the night's 0.5 so the doorway holds | `physical.night_ev_roof` |
-| Exposure compensation | by the scene's EV100: -2 stops at EV -4, 0 from EV 8 up (a moonlit field stays dark to the eye) | `physical.exposure_curve` |
 | Star dome glows at night | their old nits times 0.045 for the darker camera; by day they rise with the sun | `physical.night_sky_scale` |
 
 The sky light is captured from the sky atmosphere in real time, so it follows the sun. The far height fog is lit
@@ -115,6 +110,89 @@ the sun or a glint on wet paint glares in proportion to how far over the scene i
 * **Beams**: lamps scatter into the volumetric fog (scattering 1, shadowed), so headlamps and work lights show
   beams in mist, rain and fog. The work lights' drawn beam cones are only shown when a player turns volumetric
   fog off. Volumetric fog High is now 4 px cells, 128 slices.
+
+## Lumen quality by tier (lighting plan L2, 17 Dec 2026)
+
+On top of Unreal's own scalability, `Data/Lights/quality.json` gives each global illumination level a tier
+(`Lights/DILumenQuality`): the post-process volume's Lumen figures (`ppv`: scene lighting quality and detail, final
+gather quality, reflection quality, how far Lumen traces and sees, how fast it updates, and the roughest surface
+that still gets traced reflections) and a few console variables (`cvars`). ADISky puts the volume's figures on each
+frame; the settings put the console variables on when they're applied. Levels without a tier, and keys a tier
+leaves out, stay as Unreal has them. The file is read each time the settings are applied, so tuning needs no
+rebuild. A console variable the engine doesn't have is logged once (`lumen quality: no console variable`) and
+skipped.
+
+- Epic (3): a little above Unreal's: final gather 1.25 (less noise in shaded grass).
+- Cinematic (4), the top tier for an RTX 4090: scene lighting, final gather and reflections at 1.5, updates 1.5 times
+  as fast (the walk into the shed and the sun through cloud), a 12-ray virtual
+  shadow map sun, hardware ray traced short-range shadowing and contact shadows. (The first try, everything at 2 out
+  to 400 m with 16-ray sun and lamp shadows, ran at 5.6-17 fps at 4K: GPU 50-160 ms, the render thread as slow.)
+
+Measured 18 Dec (Si-Beast, Epic, DLSS-RR, 4K window): 13-15 ms of GPU a frame (DLSS-RR's upscale alone 2.7 ms),
+so "hold 60" pulled the render down to 50%. Frame generation is now on by default (the person's rule: frame
+generation first), and with it dynamic resolution aims at 16 ms a rendered frame (about 60 rendered, 120 on screen; full screen at
+4K, DLSS Quality at Epic took ~26 ms, so the render resolution floats between DLSS Performance and Quality). Frame
+generation is asked for again 3 s after the settings apply: asked while the window was still going full screen, it
+never started. Saved settings get
+it once (`FrameGenDefaulted`). `-DIQuality=0..4` (with `-DISettings`; light_ref.ps1 `-Quality`) tries a preset in a
+test run without saving it.
+
+Traced reflections stay at roughness 0.3 in every tier (`r.Lumen.Reflections.MaxRoughnessToTrace` in
+DefaultEngine.ini, the person's choice for the shed's frame rate, 14 Dec).
+
+Whether Cinematic holds 60 fps at 4K with DLSS is measured by the reference run (`light_ref.ps1`, which now applies
+the player's settings); if it doesn't, frame generation goes on first (the person's answer in the plan).
+
+## One exposure model (lighting plan L1, 17 Dec 2026)
+
+Until L1 the exposure was a stack of cases added one playtest at a time: a day range, a night range out under the
+sky, another under a roof, a third under a roof by day, a floor raised when a lamp was near, a dull-sky bias, a
+compensation curve, and local exposure switched between day, night and roof values. Stepping in and out of the
+shed switched rule sets (clunky), and the shed went black by day when the sun was made real. Now `ADISky::ApplyExposure`
+is one model of the eye, with no "under a roof?" or "night?" in it:
+
+- **Meter:** Unreal's histogram over the whole real range (`ev_range`, EV100 -5 to 17), its darkest tenth and
+  brightest fifth left out, weighted to the middle of the view (`meter_centre`: a soft spot about a third of the
+  view across, a runtime mask texture). What you look at sets the exposure.
+- **How bright it looks:** `exposure_bias` and one curve by the scene's EV100 (`exposure_curve`): a moonless night
+  is a night you can just see by (the person's choice), the shed under its lamps a little dim, overcast a touch
+  brighter than metered grey, sun as metered.
+- **Adjustment:** toward a brighter scene 3 stops a second, toward a darker one 1.2 (eyes adapt to light fast and
+  to dark slowly), the last 1.5 stops of every change eased in (`r.EyeAdaptation.ExponentialTransitionDistance`):
+  no step, no overshoot, a cloud's shadow passing is gentle. The old 0.8 / 0.6 took about 10 s to walk into the shed.
+- **Local exposure:** the same everywhere and at every hour: highlight contrast 0.6 (a sunlit doorway from the
+  shed, a lamp-lit foreground at night), shadow contrast 0.65 (corners), detail 1, blurred luminance blend 0.6.
+- **Live trims** for the on-screen tuning (L7): `di.ExposureTrim`, `di.LocalHighlight`, `di.LocalShadow`,
+  `di.MeterHigh`, `di.NightWhite`. Gone: `di.NightEvLo`, `di.NightHighlight`, `night_ev_open`, `night_ev_roof`,
+  `night_lamp_ev_floor`, `night_local_*`, `lamp_near_*`, and the sky model's dull-sky exposure stops (still used
+  for the fog's light).
+
+Pass marks (the light references' walks and shed moments, `Tools/lights/light_ref.ps1 -Against before-L1`): from
+the yard at noon the shed's back wall and a truck inside are readable; inside, corners show detail and the doorway
+is not burnt white; walking in and out, brightness changes smoothly, settles in about a second toward bright and
+a few seconds toward dark, never overshoots.
+
+## Reference moments (lighting plan L0, 17 Dec 2026)
+
+The lighting, sky and weather plan (Claude Doc "Dead Iron UE: lighting, sky and weather plan", thread "Build AAA
+lighting and picture") tunes the picture against the truth rather than by description. Data/Lights/moments.json
+lists the key moments (dawn mist in the glen, clear noon in the yard, the shed by day from outside and from
+inside, walking in and out of the shed, drizzle on the moor, a shower over the hill, storm at dusk, golden hour on
+a wet track, under the spruce at noon, a moonlit and a moonless night, the shed at night, the cab by day and by
+night). `ADILightRef` (Source/DeadIron/Lights/DILightRef.h) stands a camera at each (in the world, the shed's frame or
+a truck's), holds the clock, sets the weather, stands a Ranger if the moment wants one (lamps, cab light, the
+shed's work lights), and records the frame rate, the game's picture and the same view path traced by Unreal's
+path tracer (`r.PathTracing=True` in DefaultEngine.ini: its shaders only, not used in play). The walks record a
+picture every 0.2 s for the eye-adjustment curve.
+
+    powershell -ExecutionPolicy Bypass -File Tools\lights\light_ref.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" -Tag before-L1
+
+`Tools/lights/light_ref_report.py` then writes Saved/LightRef/runs/<tag>/report/: per moment a sheet (game | path
+traced | blue where the game is darker, red where brighter), the walk curves, and report.json (stops off the
+truth overall and in the darks, grit in the darker half against the path tracer's, crushed and clipped shares,
+fps and 1% low; walks: largest step, overshoot, settle time). `-Against <tag>` compares with an earlier run.
+The path tracer does not draw everything the game does (Niagara rain, some water), so a reference is the guide
+for light and shadow, not a pixel target. Welding and the torch up close need the tool in hand: judged in L7.
 
 ## On-screen check (Si-Beast)
 
