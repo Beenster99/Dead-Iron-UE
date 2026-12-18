@@ -60,9 +60,10 @@ int main()
 
 	SIMTEST_SECTION("Weather presets");
 	SIMTEST_CHECK(WeatherPresets().size() >= 8, "Dead Iron's dealing three ways, and six held skies");
-	SIMTEST_CHECK(!WeatherPresets()[0].bHeld && std::string(WeatherPresets()[0].Key) == "changing", "the first is Dead Iron's own");
+	SIMTEST_CHECK(!WeatherPresets()[0].bHeld && std::string(WeatherPresets()[0].Key) == "real" && WeatherPresets()[0].Source == WeatherRecords, "the first is the place's real weather (the default)");
+	SIMTEST_CHECK(WeatherPresets()[WeatherPresetIndex("live")].Source == WeatherLive && !WeatherPresets()[WeatherPresetIndex("changing")].bHeld, "then the live weather, then Dead Iron's own dealing");
 	SIMTEST_CHECK(WeatherPresetIndex("storm") > 0 && WeatherPresets()[WeatherPresetIndex("storm")].bStorm, "storm is a held thunderstorm");
-	SIMTEST_CHECK(WeatherPresetIndex("nonsense") == 0, "an unknown key falls back to changing");
+	SIMTEST_CHECK(WeatherPresetIndex("nonsense") == 0, "an unknown key falls back to the real weather");
 	for (size_t I = 0; I < WeatherPresets().size(); ++I)
 		SIMTEST_CHECK(WeatherPresetIndex(WeatherPresets()[I].Key) == (int)I, "each preset's key finds it");
 	{

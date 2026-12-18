@@ -122,6 +122,8 @@ def value_noise(shape, px, rng, octaves=3):
 # (Ground types, Tools/map/ground_types.py, Docs/GroundTypes.md) The layer each natural type paints, where a pack has
 # types: bog is peat, crags rock, boulder fields moor among their drawn boulders (E0 17 Dec: rock here drew pale bare slabs), the plantations' and felled ground forest floor, burnsides grass.
 LAYER_OF_TYPE = {1: 0, 2: 1, 3: 1, 4: 2, 5: 1, 6: 1, 7: 5, 8: 0, 9: 3, 10: 3, 11: 3, 14: 0}
+# (Trails: types 15 path, 16 rocky path) the layer their line shows and its share of the cell it runs through.
+TRAIL_LOOK = {15: (4, 0.45), 16: (7, 0.6)}
 
 
 def layer_weights(K, seed=11, Ty=None):
@@ -161,6 +163,14 @@ def layer_weights(K, seed=11, Ty=None):
     for n, k in enumerate(NATURAL):
         # (Where the noise left no layer at all, the plain 4 m blur's share.)
         W[k] = np.where(tot > 1e-3, raw[n] / np.maximum(tot, 1e-3), plain[n]) * nat
+    if Ty is not None:
+        # (18 Dec, motorbikes M5) Trails (Tools/map/make_trails.py, Docs/Trails.md) are narrower than a cell: their
+        # worn earth (the track layer) or stones a share over the ground they cross, never a hard 2 m band.
+        for t, (layer, share) in TRAIL_LOOK.items():
+            m = (Ty == t) & np.isin(lut[K], NATURAL)
+            if m.any():
+                W[:, m] *= 1 - share
+                W[layer, m] += share
     return W
 
 

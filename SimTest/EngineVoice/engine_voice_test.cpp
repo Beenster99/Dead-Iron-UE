@@ -327,5 +327,50 @@ int main(int Argc, char** Argv)
 				WriteWav(RenderDir + "/" + Kind + (Src == EVoiceSource::Recorded ? "_recorded.wav" : "_simulated.wav"),
 					Drive(Lib, *K, Kind, 3, Src));
 	}
+
+	// Motorbikes: simulated only until the person's own recordings come in, so the recordings setting plays the same
+	// simulated voice (not silence). A single's revs reach 12,000.
+	for (const char* Kind : {"corvano_mx"})
+	{
+		const VoiceKind* K = Lib.Kind(Kind);
+		SIMTEST_CHECK(K != nullptr, (std::string(Kind) + ": in voice.json").c_str());
+		if (!K) continue;
+		SIMTEST_CHECK(Lib.Set(K->Simulated) != nullptr, (std::string(Kind) + ": its simulated set loads").c_str());
+		for (EVoiceSource Src : {EVoiceSource::Recorded, EVoiceSource::Simulated})
+		{
+			const std::string Name = std::string(Kind) + (Src == EVoiceSource::Recorded ? " (recordings setting)" : " (simulated)");
+			SIMTEST_SECTION(Name.c_str());
+			EngineVoice V;
+			SIMTEST_CHECK(V.Setup(Lib, Kind, 7, Src), (Name + ": sets up").c_str());
+			Script S{V, {}, {}};
+			S.Run(0.5);
+			SIMTEST_CHECK(Rms(S.Out, 0, S.Out.size()) < 1e-6, (Name + ": silent while it is off").c_str());
+			S.In.Cranking = true, S.In.CrankRpm = 900, S.In.Rpm = 900;
+			const size_t C0 = S.Out.size();
+			S.Run(0.6);
+			SIMTEST_CHECK(Db(Rms(S.Out, C0 + Rate / 5, S.Out.size())) > -45, (Name + ": the starter is heard while cranking").c_str());
+			S.In.Cranking = false, S.In.Running = true, S.In.CrankRpm = 0, S.In.CoolantC = 60, S.In.Rpm = K->IdleRpm;
+			S.Run(2.0);
+			const size_t I0 = S.Out.size();
+			S.Run(1.5);
+			const double IdleDb = Db(Rms(S.Out, I0, S.Out.size()));
+			SIMTEST_CHECK(IdleDb > -40, (Name + ": heard at idle (" + std::to_string(IdleDb) + " dB)").c_str());
+			S.In.Throttle = 1, S.In.Load = 1;
+			S.Ramp(K->MaxRpm, 1.0);
+			const size_t M0 = S.Out.size();
+			S.Run(1.0);
+			const double TopDb = Db(Rms(S.Out, M0, S.Out.size()));
+			SIMTEST_CHECK(TopDb - IdleDb >= 6, (Name + ": louder at the top than at idle (" + std::to_string(TopDb - IdleDb) + " dB)").c_str());
+			float Peak = 0;
+			for (float X : S.Out) Peak = std::max(Peak, std::fabs(X));
+			SIMTEST_CHECK(Peak < 0.999f, (Name + ": never clipped").c_str());
+		}
+		const std::vector<float> A = Drive(Lib, *K, Kind, 11, EVoiceSource::Simulated);
+		const std::vector<float> B = Drive(Lib, *K, Kind, 12, EVoiceSource::Simulated);
+		double D = 0, N0 = 0;
+		for (size_t I = 0; I < std::min(A.size(), B.size()); ++I) D += (A[I] - B[I]) * (A[I] - B[I]), N0 += A[I] * A[I];
+		SIMTEST_CHECK(D / (N0 + 1e-12) > 0.3, (std::string(Kind) + ": two bikes of a kind sound different").c_str());
+		if (!RenderDir.empty()) WriteWav(RenderDir + "/" + Kind + "_simulated.wav", Drive(Lib, *K, Kind, 3, EVoiceSource::Simulated));
+	}
 	return SimTest::Finish("engine_voice_test");
 }

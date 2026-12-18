@@ -1335,6 +1335,26 @@ def rock_fit(scan, own, scale):
     return float(scale) * ((b.x * b.y * b.z) / max(a.x * a.y * a.z, 1e-3)) ** (1.0 / 3.0)
 
 
+def lies(path):
+    """Whether a scanned trunk or log lies along the ground (longer than it is tall), as a fallen one must."""
+    e = unreal.load_asset(path).get_bounds().box_extent
+    if e.z <= max(e.x, e.y):
+        return True
+    warn("dead wood scan %s stands upright (%.0f cm tall, %.0f long): left out" % (
+        path.split(".")[-1], 2 * e.z, 2 * max(e.x, e.y)))
+    return False
+
+
+SCREE_SPREAD = 2.5   # a scanned scree patch spreads this many times as wide as our heap (flat: a spread, not a pile)
+
+
+def patch_fit(scan, own, scale):
+    """A scanned patch of stony ground's scale to cover the ground ours does: by its width, not its bulk (a patch
+    is a tenth as tall as it is wide; by bulk it would sprawl far past the stones the wheels climb)."""
+    a, b = scan.get_bounds().box_extent, own.get_bounds().box_extent
+    return float(scale) * SCREE_SPREAD * max(b.x, b.y) / max(a.x, a.y, 1e-3)
+
+
 def foot(mesh):
     """cm, a mesh's lowest point from its own origin."""
     b = mesh.get_bounds()
@@ -1351,7 +1371,7 @@ def mesh_height(mesh):
         return float(bb.max.z - bb.min.z)
 
 
-def scanned_one(pick, nm, meshes, frame, section):
+def scanned_one(pick, nm, meshes, frame, section, hug=False):
     """One scan for the game model `nm`: (our copy of it, its fit), or None if no material could be made."""
     if section == "plants" and grass_textures(pick):
         try:
@@ -1377,7 +1397,7 @@ def scanned_one(pick, nm, meshes, frame, section):
     oh = mesh_height(own) * float(frame[2]) if own else 0.0
     fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
     if section == "rocks" and scan and own:
-        fit = rock_fit(scan, own, frame[2])
+        fit = patch_fit(scan, own, frame[2]) if hug else rock_fit(scan, own, frame[2])
         e = scan.get_bounds().box_extent
         log("    %s -> %s: x%.2f, %.0f x %.0f x %.0f cm" % (nm, scan.get_name(), fit, 2 * e.x * fit, 2 * e.y * fit, 2 * e.z * fit))
     return scan, fit
@@ -1414,14 +1434,19 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
                          # 18 Dec a stale copy of Fab's clover in PLANT_COPIES was picked instead of Fab's own)
                          and ((section == "plants" and grass_textures(p)) or drawable(p))]
             hits = sorted(set(hits))   # (a folder under two of the roots is found twice)
-            found[kind] = [rock_copy(p) for p in hits if is_rock(p)] if section == "rocks" else hits
+            if e.get("lying"):
+                # (A lying kind's scans standing upright are dropped before the picking, so the lying ones fill
+                # its models: picked after, an upright trunk sorted first would leave its model with none.)
+                hits = [p for p in hits if lies(p)]
+            # (Scree "hug": patches of stony ground are kept, and lie on the slope: ADIFoliage tilts them.)
+            found[kind] = [rock_copy(p) for p in hits if e.get("hug") or is_rock(p)] if section == "rocks" else hits
         var = found[kind]
         if not var:
             out.append(none)
             continue
         pairs = []
         for k in range(min(many, len(var))):
-            pair = scanned_one(var[(idx + k) % len(var)], nm, meshes, frame, section)
+            pair = scanned_one(var[(idx + k) % len(var)], nm, meshes, frame, section, bool(e.get("hug")))
             if pair is not None:
                 pairs.append(pair)
         if many > 1 and pairs:
@@ -1610,6 +1635,7 @@ def place_rocks(again):
         seen[k] = seen.get(k, -1) + 1
         return k, seen[k]
     scans = scanned_set(names, meshes, frame, rock_kind, "rocks", "rocksRoot")
+    rock_spec = (scanned_spec() or {}).get("rocks", {})
     scanned = []
     for nm, (scan, fit) in zip(names, scans):
         e = unreal.DITreeModel()
@@ -1618,8 +1644,12 @@ def place_rocks(again):
             e.set_editor_property("near", scan)
             e.set_editor_property("far", scan)
             e.set_editor_property("fit", float(fit))
-            lift = foot(meshes[nm]) * float(frame[2]) / fit - foot(scan)
+            hug = bool(rock_spec.get(kind_of_name[nm], {}).get("hug"))
+            # (A patch lies with its underside on the ground under its middle; a rock's foot where ours is.)
+            lift = -foot(scan) if hug else foot(meshes[nm]) * float(frame[2]) / fit - foot(scan)
             e.set_editor_property("lift", lift)
+            if hug:
+                try_set(e, "hug", True)
             log("    %s: foot %.0f cm, ours %.0f cm: raised %.0f cm" % (scan.get_name(), foot(scan), foot(meshes[nm]), lift))
         scanned.append(e)
     log("rocks: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
@@ -1661,6 +1691,9 @@ def deadwood_material(slot, rgb, rough):
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     return m
+
+
+DW_FIT_MOST = (0.4, 2.5)   # a lying scan's scale to our model's length, within which it may stand in for it
 
 
 def deadwood_fit(scan, own, shape, frame_scale):
@@ -1743,12 +1776,24 @@ def place_deadwood(again):
         models.append(e)
         s_ = unreal.DITreeModel()
         s_.set_editor_property("name", nm)
+        if scan is not None and shape_of[nm] in ("log", "windblow"):
+            ex_ = scan.get_bounds().box_extent
+            if ex_.z > max(ex_.x, ex_.y):
+                # (A scanned trunk standing up is not a fallen one: ours stays rather than one stood on end.)
+                warn("dead wood scan %s stands upright (%.0f cm tall, %.0f long): not used for %s" % (
+                    scan.get_name(), 2 * ex_.z, 2 * max(ex_.x, ex_.y), nm))
+                scan = None
         if scan is not None:
             try:
                 scan = unreal.load_asset(rock_copy(scan.get_path_name(), into=DEADWOOD_COPIES))
             except Exception as ex:  # noqa: BLE001
                 warn("dead wood scan %s not copied (%s): drawn as it is" % (scan.get_name(), ex))
             fit, turn = deadwood_fit(scan, meshes[nm], shape_of[nm], frame[2])
+            if shape_of[nm] in ("log", "windblow") and not (DW_FIT_MOST[0] <= fit / float(frame[2]) <= DW_FIT_MOST[1]):
+                # (A short scanned log stretched to our long one grows as fat as a tree: ours stays.)
+                warn("dead wood scan %s would be scaled x%.2f to %s's length: not used" % (scan.get_name(), fit, nm))
+                scanned.append(s_)
+                continue
             s_.set_editor_property("near", scan)
             s_.set_editor_property("far", scan)
             s_.set_editor_property("fit", float(fit))
@@ -1756,7 +1801,7 @@ def place_deadwood(again):
             s_.set_editor_property("lift", foot(meshes[nm]) * float(frame[2]) / fit - foot(scan))
             log("    %s -> %s: x%.2f, turned %.0f" % (nm, scan.get_name(), fit, turn))
         scanned.append(s_)
-    log("dead wood: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
+    log("dead wood: %d of %d models have a scanned stand-in" % (sum(1 for s_ in scanned if s_.get_editor_property("near")), len(names)))
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     a.set_actor_label("DeadWood")
     a.set_folder_path("Foliage")

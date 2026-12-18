@@ -22,6 +22,11 @@
    "set": "upgrades",
    "tris": 6624
   },
+  "bike_lean_to": {
+   "file": "Data/Upgrades/Models/bike_lean_to.glb",
+   "set": "upgrades",
+   "tris": 7932
+  },
   "cb_aerial": {
    "file": "Data/Upgrades/Models/cb_aerial.glb",
    "set": "upgrades",
@@ -1390,6 +1395,43 @@
       "DIShedSupplies"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "yard",
+     "label": "bike lean-to",
+     "loc": [
+      -500.0,
+      1900.0,
+      -2.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "bike_lean_to",
+     "set": "upgrades",
+     "tags": [],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "bike places",
+     "loc": [
+      -500.0,
+      2025.0,
+      8.0
+     ],
+     "marker": "DIBikeLeanTo",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIBikeLeanTo"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "none",
@@ -4426,6 +4468,43 @@
      "yaw": 0.0
     },
     {
+     "collide": "box",
+     "cull": 0,
+     "group": "yard",
+     "label": "bike lean-to",
+     "loc": [
+      -500.0,
+      1900.0,
+      -2.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "bike_lean_to",
+     "set": "upgrades",
+     "tags": [],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "bike places",
+     "loc": [
+      -500.0,
+      2025.0,
+      8.0
+     ],
+     "marker": "DIBikeLeanTo",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIBikeLeanTo"
+     ],
+     "yaw": 90.0
+    },
+    {
      "collide": "none",
      "cull": 0,
      "group": "inside",
@@ -7456,6 +7535,43 @@
       "DIShedSupplies"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "yard",
+     "label": "bike lean-to",
+     "loc": [
+      -500.0,
+      1900.0,
+      -2.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "bike_lean_to",
+     "set": "upgrades",
+     "tags": [],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "bike places",
+     "loc": [
+      -500.0,
+      2025.0,
+      8.0
+     ],
+     "marker": "DIBikeLeanTo",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIBikeLeanTo"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "none",

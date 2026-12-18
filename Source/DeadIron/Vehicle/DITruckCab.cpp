@@ -308,7 +308,7 @@ void UDITruckCab::ShowRain(ADITruck* T, float Dt)
 	if (!W) return;
 	// Rain on her where the sky is over her (a roof over her, the shed's or a bridge's, looked for every 2 s).
 	const ADIWeather* Wx = ADIWeather::Get(this);
-	const double Rain = Wx ? Wx->GetNow().Rain : 0.0;
+	const double Rain = Wx ? Wx->Rain01At(T->GetActorLocation()) : 0.0;   // ([L4] the rain where she is: under a shower or not)
 	CoverWait -= Dt;
 	if (CoverWait <= 0.f)
 	{

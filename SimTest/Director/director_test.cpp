@@ -515,6 +515,21 @@ int main()
 		const DeadIronDirector::Line& W = F.Ways[size_t(Pool[0].Way)];
 		const uint8_t* On = Px(W.Pts[W.Pts.size() / 2].X, W.Pts[W.Pts.size() / 2].Z);
 		SIMTEST_CHECK(On[0] < 120 || (On[0] > 150 && On[1] < 100), "a way is inked on it");
+		// (Motorbikes M5, Docs/Trails.md) The trails are on it: a footpath's dashes somewhere along it.
+		SIMTEST_CHECK(F.Trails.size() > 100, ("the map's trails are read beside its features: " + std::to_string(F.Trails.size())).c_str());
+		{
+			int Inked = 0, Tried = 0;
+			for (const DeadIronDirector::Line& T : F.Trails)
+			{
+				if (T.Kind == "sheep") continue;
+				for (size_t K = 0; K < T.Pts.size(); K += 3, ++Tried)
+				{
+					const uint8_t* P = Px(T.Pts[K].X, T.Pts[K].Z);
+					Inked += P[0] < 110 && P[1] < 110;
+				}
+			}
+			SIMTEST_CHECK(Tried > 0 && Inked > 0, ("a footpath is inked in dashes (" + std::to_string(Inked) + " of " + std::to_string(Tried) + " points)").c_str());
+		}
 		const uint8_t* Yd = Px(Yard.X + 60, Yard.Z + 60);
 		SIMTEST_CHECK(!(Yd[2] > Yd[0] + 20), "the yard is on dry land");
 		SIMTEST_CHECK(Ms < 5000, "it prints in a few seconds at most (once a game, on every machine)");

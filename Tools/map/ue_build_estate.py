@@ -444,19 +444,25 @@ def import_textures():
     fetch_missing(spec, root)
     ar = unreal.AssetRegistryHelpers.get_asset_registry()
     for role, r in spec.items():
-        if "ue_find" in r and "ue" not in r:
-            found = {}
-            for a in ar.get_assets_by_path("/Game/Fab/Megascans/Surfaces", recursive=True):
-                path = str(a.package_name)
-                folder = path.split("/")[-2] if path.count("/") >= 2 else ""
-                if not folder.lower().startswith(r["ue_find"].lower() + "_"):
-                    continue
-                for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO"),
-                                    ("height", "_Displacement"), ("height", "_Height")):
-                    if path.endswith(suffix) and key not in found:
-                        found[key] = path
-            if "color" in found:
-                r["ue"] = found
+        if "ue_find" in r:
+            # (A name or a list, best first: the first Megascans surface found wins over a fixed 'ue' block, which
+            # stays the fallback, so a copy without the newer scans still draws the older one.)
+            surfaces = [str(a.package_name) for a in ar.get_assets_by_path("/Game/Fab/Megascans/Surfaces", recursive=True)]
+            for want in ([r["ue_find"]] if isinstance(r["ue_find"], str) else r["ue_find"]):
+                found = {}
+                for path in sorted(surfaces):
+                    folder = path.split("/")[-2] if path.count("/") >= 2 else ""
+                    if not folder.lower().startswith(want.lower() + "_"):
+                        continue
+                    # (Fab's newer surfaces, 18 Dec: T_<id>_4K_B, _N, _ORM (occlusion, roughness, metal) and _H.)
+                    for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO"),
+                                        ("height", "_Displacement"), ("height", "_Height"),
+                                        ("color", "_B"), ("normal", "_N"), ("orm", "_ORM"), ("height", "_H")):
+                        if path.endswith(suffix) and key not in found:
+                            found[key] = path
+                if "color" in found:
+                    r["ue"] = found
+                    break
         if "ue" in r:
             maps = {}
             for k, v in r["ue"].items():
@@ -575,17 +581,36 @@ class Graph:
         return e
 
     def sample(self, tex, uv, kind):
-        st = {"color": unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
-              "normal": unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL}.get(kind, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-        e = self.node(unreal.MaterialExpressionTextureSample, -1000, texture=tex, sampler_type=st,
+        e = self.node(unreal.MaterialExpressionTextureSample, -1000, texture=tex, sampler_type=sampler_for(tex, kind),
                       sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
         self.link(uv, e, "UVs")
         return e
 
+    def hex_sample(self, tex, uv, kind):
+        """(E1, 18 Dec) A scan sampled without its repeat showing: hex tiling (Mikkelsen 2022, "Practical
+        Real-Time Hex-Tiling"). Each point blends three samples, one per corner of the hex cell round it, each
+        turned and shifted at random, with weights sharpened so the blend keeps the scan's contrast. Gradients
+        from the unturned UVs, so the mips don't jump at the cells' edges. kind "normal" turns each sample's
+        slope back and rebuilds z. (From 30 m up the bog's Mossy Swamp Ground showed its 3.5 m tile as a grid:
+        one pale stone and the dark hollows on every repeat; Si-Beast 18 Dec.)"""
+        normal = kind == "normal"
+        # (kind "ao": the occlusion alone, the R of a scan's AO or packed ORM, as a grey.)
+        channel = ".rrr" if kind == "ao" else ".rgb"
+        code = HEX_TILE % {"init": "float2 acc = 0;" if normal else "float3 acc = 0;",
+                           "take": "{ float2 n = Tex.SampleGrad(TexSampler, u, mul(R, dx), mul(R, dy)).rg * 2.0 - 1.0; "
+                                   "acc += mul(transpose(R), n) * wk; }" if normal else
+                                   "{ acc += Tex.SampleGrad(TexSampler, u, mul(R, dx), mul(R, dy))%s * wk; }" % channel,
+                           "out": "return float3(acc, sqrt(saturate(1.0 - dot(acc, acc))));" if normal else "return acc;"}
+        e = self.custom(code, ["Tex", "UV"], F3, "Hex-tiled " + kind)
+        to = self.node(unreal.MaterialExpressionTextureObject, -1100, texture=tex)
+        try_set(to, "sampler_type", sampler_for(tex, kind))
+        self.link(to, e, "Tex")
+        self.link(uv, e, "UV")
+        return e
+
     def mean(self, tex, kind):
         """The texture's average colour: its smallest mip (the GPU clamps the level asked to the last one)."""
-        st = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR if kind == "color" else unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
-        e = self.node(unreal.MaterialExpressionTextureSample, -1000, texture=tex, sampler_type=st,
+        e = self.node(unreal.MaterialExpressionTextureSample, -1000, texture=tex, sampler_type=sampler_for(tex, kind),
                       sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS,
                       mip_value_mode=unreal.TextureMipValueMode.TMVM_MIP_LEVEL, const_mip_value=16)
         self.link(self.const2((0.5, 0.5)), e, "UVs")
@@ -626,8 +651,62 @@ class Graph:
         return self.node(unreal.MaterialExpressionCollectionParameter, collection=mpc, parameter_name=name)
 
 
+def sampler_for(tex, kind):
+    """The sampler type a texture's compression asks for (UE refuses a material whose sampler doesn't match):
+    a packed ORM is Masks, a height Alpha or Grayscale, a normal Normal, a colour Color or Linear Color."""
+    S = unreal.MaterialSamplerType
+    try:
+        cs = tex.get_editor_property("compression_settings")
+        srgb = bool(tex.get_editor_property("srgb"))
+    except Exception:  # noqa: BLE001
+        cs, srgb = None, kind == "color"
+    T = unreal.TextureCompressionSettings
+    table = {T.TC_NORMALMAP: S.SAMPLERTYPE_NORMAL, T.TC_MASKS: S.SAMPLERTYPE_MASKS, T.TC_ALPHA: S.SAMPLERTYPE_ALPHA,
+             T.TC_GRAYSCALE: S.SAMPLERTYPE_GRAYSCALE if srgb else S.SAMPLERTYPE_LINEAR_GRAYSCALE}
+    if cs in table:
+        return table[cs]
+    if kind == "normal":
+        return S.SAMPLERTYPE_NORMAL
+    return S.SAMPLERTYPE_COLOR if srgb else S.SAMPLERTYPE_LINEAR_COLOR
+
+
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
 F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+
+# (E1) Hex tiling (Graph.hex_sample): the hex cell round UV, its three corners' random turns and shifts, and
+# their samples blended by sharpened barycentric weights. One cell is about one repeat of the scan.
+HEX_TILE = """
+float2 uv = UV;
+float2 dx = ddx(uv), dy = ddy(uv);
+float2 st = mul(float2x2(1.0, 0.0, -0.57735027, 1.15470054), uv * 3.4641016);
+float2 b = floor(st);
+float3 t = float3(frac(st), 0.0);
+t.z = 1.0 - t.x - t.y;
+float3 w;
+float2 v1, v2, v3;
+if (t.z > 0.0) { w = float3(t.z, t.y, t.x); v1 = b; v2 = b + float2(0, 1); v3 = b + float2(1, 0); }
+else { w = float3(-t.z, 1.0 - t.y, 1.0 - t.x); v1 = b + float2(1, 1); v2 = b + float2(1, 0); v3 = b + float2(0, 1); }
+w = w * w * w;
+w /= max(w.x + w.y + w.z, 1e-5);
+float2 vs[3] = {v1, v2, v3};
+float ws[3] = {w.x, w.y, w.z};
+%(init)s
+[unroll] for (int k = 0; k < 3; ++k)
+{
+    float2 q = vs[k];
+    float3 p3 = frac(float3(q.x, q.y, q.x) * float3(0.1031, 0.1030, 0.0973));   // (Hoskins' hash: no sin, so far
+    p3 += dot(p3, p3.yzx + 33.33);                                                  // from the origin it stays random)
+    float2 h = frac((p3.xx + p3.yz) * p3.zy);
+    float a = h.x * 6.2831853;
+    float c = cos(a), sn = sin(a);
+    float2x2 R = float2x2(c, -sn, sn, c);
+    float2 u = mul(R, uv) + h;
+    float wk = ws[k];
+    %(take)s
+}
+%(out)s
+"""
+
 
 # The eight layers' blend: each weight over the sum (the vertex weights are a 3 x 3 box of the classes, so
 # they sum to 1 already; the division only guards their compression).
@@ -669,7 +748,13 @@ def ground_layers(g, tex, spec):
             continue
         maps = tex[role]
         uv = g.world_uv(r["tile_m"])
-        col = g.sample(maps["color"], uv, "color")
+        hexed = r.get("hex", False)
+        col = g.hex_sample(maps["color"], uv, "color") if hexed else g.sample(maps["color"], uv, "color")
+        # (Fab's packed _ORM: occlusion in R, roughness in G.)
+        if "orm" in maps:
+            maps = dict(maps)
+            maps.setdefault("ao", maps["orm"])
+            maps.setdefault("rough", maps["orm"])
         # The repeat hidden from afar: larger samples of the same colour. (14 Dec) One sample at 5.3 x, on
         # the world's axes, drew its own repeat as faint parallel lines across a far treeless wood slope
         # (Si-Beast run3): now two, each turned (31 and -58 degrees) and at unrelated sizes (5.3 x, 13.7 x),
@@ -679,13 +764,19 @@ def ground_layers(g, tex, spec):
         far = g.lerp(far_a, far_b, g.const(0.5))
         col = g.lerp(col, far, g.const(0.35))
         mean = g.mean(maps["color"], "color")
-        if "ao" in maps:
+        if "ao" in maps and hexed:
+            col = g.mul(col, g.hex_sample(maps["ao"], uv, "ao"))
+            mean = g.mul(mean, g.mean(maps["ao"], "ao"), b_out="R")
+        elif "ao" in maps:
             col = g.mul(col, g.sample(maps["ao"], uv, "ao"), b_out="R")
             mean = g.mul(mean, g.mean(maps["ao"], "ao"), b_out="R")
         col = g.calibrated(col, mean, r.get("albedo"), r.get("tint"))
-        nrm = g.sample(maps["normal"], uv, "normal") if "normal" in maps else g.const((0.0, 0.0, 1.0))
+        if "normal" in maps:
+            nrm = g.hex_sample(maps["normal"], uv, "normal") if hexed else g.sample(maps["normal"], uv, "normal")
+        else:
+            nrm = g.const((0.0, 0.0, 1.0))
         rough = g.sample(maps["rough"], uv, "rough") if "rough" in maps else g.const(0.85)
-        rough_out = "R" if "rough" in maps else ""
+        rough_out = ("G" if maps.get("rough") is maps.get("orm") else "R") if "rough" in maps else ""
         if r.get("rough"):
             # A vegetated layer: the scan's roughness laid into its range (textures.json 'rough'), matt
             # whatever the scan (build 23's grass, a wet grass scan, shone and mirrored the tree line).

@@ -242,6 +242,14 @@ void UDIEngineAudio::Build()
 	// (15 Dec 2026) Her engine voice, where it can play her: the rest below is still built for what stays (knock and
 	// tap), its engine voices held quiet in Feed.
 	BuildVoice();
+	if (bVoiceOnly)
+	{
+		if (!Voice)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] engine voice: %s has no voice (voice.json kind or MS_DIEngineVoice missing): it is silent"), *RecKind);
+		}
+		return;
+	}
 	USoundBase* M = bV3 || RK || Voice ? nullptr : SoundOf(TEXT("Fix"), TEXT("MS_Engine"));
 	if (M)
 	{
@@ -303,6 +311,14 @@ int32 UDIEngineAudio::EngineSoundsNow()
 	return Forced >= 0 ? Forced : FMath::Clamp(FDISettings::Get().EngineSounds, 0, 1);
 }
 
+namespace { TSet<FString> GVoiceRecorded; }   // (the kinds with a recorded set: VoiceKinds fills it)
+
+static bool VoiceHasRecorded(const FString& Kind)
+{
+	UDIEngineAudio::VoiceKinds();
+	return GVoiceRecorded.Contains(Kind);
+}
+
 const TSet<FString>& UDIEngineAudio::VoiceKinds()
 {
 	static TSet<FString> Kinds;
@@ -318,7 +334,12 @@ const TSet<FString>& UDIEngineAudio::VoiceKinds()
 		return Kinds;
 	}
 	if (const DeadIronSim::Json* K = J.Get("kinds"))
-		for (const auto& Pair : K->O) Kinds.Add(UTF8_TO_TCHAR(Pair.first.c_str()));
+		for (const auto& Pair : K->O)
+		{
+			Kinds.Add(UTF8_TO_TCHAR(Pair.first.c_str()));
+			const DeadIronSim::Json* R = Pair.second.Get("recorded");
+			if (R && !R->S.empty()) GVoiceRecorded.Add(UTF8_TO_TCHAR(Pair.first.c_str()));
+		}
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] engine voice: %d kind(s) in Data/Sounds/Engines/voice/voice.json"), Kinds.Num());
 	return Kinds;
 }
@@ -351,7 +372,7 @@ void UDIEngineAudio::BuildVoice()
 	Voice->SetIntParameter(TEXT("Seed"), int32(VoiceSeed ? VoiceSeed : 1u));
 	Voice->SetIntParameter(TEXT("Source"), VoiceSource);
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] engine voice: %s (seed %u) plays her engine from %s"), *RecKind, VoiceSeed,
-		VoiceSource == 1 ? TEXT("Engine Simulator's renders") : TEXT("the person's recordings"));
+		VoiceSource == 1 || !VoiceHasRecorded(RecKind) ? TEXT("Engine Simulator's renders") : TEXT("the person's recordings"));
 }
 
 void UDIEngineAudio::BuildGrains()
@@ -800,7 +821,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			if (!bCranking && Vol[5] < 0.002f && Starter->IsPlaying()) Starter->Stop();
 		}
 	}
-	if (bWasCranking && !bCranking) PlayShot(TEXT("Fix"), TEXT("starterOff"), DeadIronSim::EReach::Hand, StarterGain * 0.7f);
+	if (bWasCranking && !bCranking && !bVoiceOnly) PlayShot(TEXT("Fix"), TEXT("starterOff"), DeadIronSim::EReach::Hand, StarterGain * 0.7f);
 	bWasCranking = bCranking;
 }
 

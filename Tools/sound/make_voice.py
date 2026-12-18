@@ -100,6 +100,19 @@ def marks(env, period):
             return out
         out.append(a + int(np.argmax(env[a:b])))
 
+# Motorbikes (Data/Bikes/<id>/ride.json): Engine Simulator only until the person's own recordings come in ("recorded"
+# stays "" and the voice plays the simulated set on either setting). A single's firing is sharp and high: little sub.
+BIKES = {
+    "corvano_mx": dict(recorded="", simulated="corvano_mx", cylinders=1, pitch=1.0, sub=0.15, sub_hz=70),
+}
+
+
+def bike_kind(k, spec, sets):
+    V = json.load(open(os.path.join(ROOT, "Data", "Bikes", k, "ride.json")))["engine"]
+    return {"recorded": spec["recorded"], "simulated": "sim_" + spec["simulated"] if "sim_" + spec["simulated"] in sets else "",
+            "cylinders": spec["cylinders"], "idle_rpm": V["idleRpm"], "max_rpm": V["redline"],
+            "pitch": spec["pitch"], "sub": spec["sub"], "sub_hz": spec["sub_hz"], "bike": True}
+
 
 def recorded_set(name, spec, write, report):
     x = E.read(os.path.join(MIXED, spec["take"] + ".wav"))
@@ -139,15 +152,30 @@ def sim_set(eid, pack, write, report):
     report.append("sim %-9s %d clips (%s), %d-%d rpm" % (eid, len(clips), J.get("style", ""), J["idleRpm"], J["maxRpm"]))
     return {"type": "simulated", "dir": "sim/" + eid, "cylinders": J["cylinders"], "idle_rpm": J["idleRpm"],
             "max_rpm": J["maxRpm"], "starter_rpm": J.get("starterRpm", 170), "clips": clips,
-            "from": "Engine Simulator (EngineSoundSimulator v0.1.0 release pack): " + J.get("label", eid)}
+            "from": "Engine Simulator (EngineSoundSimulator, " + os.path.basename(os.path.normpath(pack)) + "): " + J.get("label", eid)}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pack", help="the unzipped EngineSoundPack-0.1.0 folder (keeps the simulated sets as they are if left out)")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--bike", help="add or refresh only this bike's simulated set and kind (needs --pack); the rest of "
+                                   "voice.json is kept as it is")
     a = ap.parse_args()
     write = not a.report
+    if a.bike:
+        if not a.pack or a.bike not in BIKES:
+            sys.exit("--bike needs --pack and one of: " + ", ".join(BIKES))
+        plan = json.load(open(os.path.join(OUT, "voice.json")))
+        report, spec = [], BIKES[a.bike]
+        plan["sets"]["sim_" + spec["simulated"]] = sim_set(spec["simulated"], a.pack, write, report)
+        plan["kinds"][a.bike] = bike_kind(a.bike, spec, plan["sets"])
+        if write:
+            with open(os.path.join(OUT, "voice.json"), "w") as f:
+                json.dump(plan, f, indent=1)
+                f.write("\n")
+        print("\n".join(report))
+        return
     report, sets, kinds = [], {}, {}
     if write:
         os.makedirs(OUT, exist_ok=True)
@@ -167,6 +195,13 @@ def main():
                     "cylinders": spec.get("cylinders", V["cylinders"]), "idle_rpm": V["idleRpm"], "max_rpm": V["maxRpm"],
                     "pitch": spec["pitch"], "sub": spec["sub"], "sub_hz": spec["sub_hz"],
                     **{key: spec[key] for key in ("body_hz", "body_db", "gain_db", "rev_db", "rev_pitch") if key in spec}}
+    for k, spec in BIKES.items():
+        eid = spec["simulated"]
+        if a.pack and os.path.isdir(os.path.join(a.pack, eid)):
+            sets["sim_" + eid] = sim_set(eid, a.pack, write, report)
+        elif "sim_" + eid in old:
+            sets["sim_" + eid] = old["sim_" + eid]
+        kinds[k] = bike_kind(k, spec, sets)
     plan = {"_about": "The engine voice (Tools/sound/make_voice.py, Sim/TruckSound/EngineVoice): each kind's recorded family "
                       "(the person's own idle takes, fired firing by firing at the model's revs) and its Engine Simulator "
                       "render (steady loops by revs and load). Made live from the engine model: nothing here plays by itself.",

@@ -129,7 +129,10 @@ def hillside(p, seed=3):
     burn = [(p.e0 + 400.0, p.n1 - 300 - k * 20.0) for k in range(int((W - 600) / 20))]
     osm = {"credits": "test", "ways": [
         {"id": 1, "tags": {"highway": "track"}, "pts": track, "closed": False},
-        {"id": 2, "tags": {"waterway": "stream"}, "pts": burn, "closed": False}],
+        {"id": 2, "tags": {"waterway": "stream"}, "pts": burn, "closed": False},
+        # (A hill path over the burn: Docs/Trails.md.)
+        {"id": 3, "tags": {"highway": "path", "sac_scale": "mountain_hiking"},
+         "pts": [(p.e0 + 250.0 + k * 15.0, p.n1 - 900.0 - k * 6.0) for k in range(60)], "closed": False}],
         "relations": [], "nodes": []}
     return H, osm, (p.e0 + cx, p.n1 - cy)
 
@@ -181,15 +184,19 @@ def whole_bake(keep=None):
         canopy[400:700, 200:500] = 14
         canopy[1200:1600:37, 1200:1600:41] = 9
         np.save(os.path.join(cache, "canopy_2m.npy"), canopy)
-        real = (B.fetch_osm, B.survey)
-        B.fetch_osm, B.survey = fake_osm, fake_survey
+        def fake_weather(pack, lat, lon, cache):
+            os.makedirs(os.path.join(pack, "Weather"), exist_ok=True)
+            open(os.path.join(pack, "Weather", "records.bin"), "wb").write(b"DIWR")
+            return True
+        real = (B.fetch_osm, B.survey, B.fetch_weather)
+        B.fetch_osm, B.survey, B.fetch_weather = fake_osm, fake_survey, fake_weather
         try:
             args = types.SimpleNamespace(lat=None, lon=None, e=250000.0, n=750000.0, size=4000, shorten=1.0, seed=11,
                                          name="Test Hill", place="", id="", out=maps,
                                          cache=os.path.join(tmp, "cache"))
             out = B.bake(args)
         finally:
-            B.fetch_osm, B.survey = real
+            B.fetch_osm, B.survey, B.fetch_weather = real
         check(os.path.basename(out) == "test-hill" and not os.path.exists(out + ".baking"), "landed in Maps/test-hill")
         mp = json.load(open(os.path.join(out, "map.json")))
         check(mp["id"] == "test-hill" and mp["baked"] and mp["level"] == "/Game/Maps/Baked" and mp["format"] == 1,
@@ -197,6 +204,8 @@ def whole_bake(keep=None):
         check(mp["seed"] == 11 and mp["shorten"] == 1.0 and mp["place"]["size"] == 4000, "keeps its seed and square")
         check(any("LiDAR" in c for c in mp["credits"]) and any("OpenStreetMap" in c for c in mp["credits"]),
               "credits the survey and OpenStreetMap")
+        check(any("ERA5" in c for c in mp["credits"]) and os.path.exists(os.path.join(out, "Weather", "records.bin")),
+              "the place's weather records, credited")
         t = json.load(open(os.path.join(out, "Trees", "trees.json")))
         tc = sorted(f for f in os.listdir(os.path.join(out, "Trees")) if f.startswith("t_"))
         check(len(tc) == 16 and t["counts"]["total"] > 1000, "trees in every chunk's file (%d of them)" % t["counts"]["total"])
@@ -234,6 +243,14 @@ def whole_bake(keep=None):
         check(bool(y) and abs(y["x"] - (ye - p0.ec)) < 1 and abs(y["z"] - (p0.nc - yn)) < 1,
               "the yard is in features.json where the baker put it")
         check(os.path.isfile(os.path.join(out, "Types", "ground_types.json")), "the ground types are baked (Docs/GroundTypes.md)")
+        tr = json.load(open(os.path.join(out, "Trails", "trails.json")))
+        c = tr.get("counts", {})
+        check(c.get("sheep", 0) >= 10 and c.get("km_sheep", 0) > 2, "sheep trails are baked over the hill (Docs/Trails.md): %s" % c)
+        check(c.get("osm", 0) >= 1 and any(x["trail"] < c["osm"] for x in tr["crossings"]), "OpenStreetMap's path is in, crossing its burn")
+        check(all(0.3 <= t["width"] <= 3.0 and len(t["line"]) == len(t["y"]) == len(t["rocky"]) for t in tr["trails"]),
+              "every trail has its width, heights and rocky along it")
+        ty = json.load(open(os.path.join(out, "Types", "ground_types.json")))
+        check(ty.get("share", {}).get("path", 0) > 0, "and they are worn into the ground's types")
         ep = json.load(open(os.path.join(out, "episodes.json")))
         check(len(ep.get("sites", [])) >= 50, "off-road places are baked for the director (Docs/Episodes.md)")
 

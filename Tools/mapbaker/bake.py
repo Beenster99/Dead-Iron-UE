@@ -33,6 +33,8 @@ What it does, in order:
   6. map.json: the pack's id, name, the baked level, the seed, the shortening, the credits for the data used.
   7. The trees and ground plants: Tools/map/make_trees.py and make_foliage.py --pack, the estate's own
      models and plant communities placed from Meta's 1 m canopy height map over the pack's ground.
+  7a. The ground types and the trails (Tools/map/make_trails.py --pack: ground_types' rules, then OpenStreetMap's paths and the
+     rule-made sheep trails, their burn crossings and jumps, Docs/Trails.md), before the plants.
   8. The rocks and dead wood (Tools/map/make_rocks.py --pack), the walls, fences and gates (make_barriers.py --pack), and the
      ground's look as the estate's (ground_look: make_terrain's ecotone weights and macro picture).
 
@@ -88,7 +90,7 @@ class Failed(Exception):
 
 STEPS = (("Finding the place", 0, 2, 5), ("OpenStreetMap", 2, 10, 60), ("Heights", 10, 60, 240), ("The yard", 60, 64, 10),
          ("Shaping the ground", 64, 86, 180), ("Places", 86, 88, 20), ("Trees", 88, 93, 90), ("Ground plants", 93, 95, 60),
-         ("Rocks and walls", 95, 99, 60), ("Writing the map", 99, 100, 5))
+         ("Rocks and walls", 95, 98, 60), ("Weather and writing the map", 98, 100, 60))
 
 
 class Progress:
@@ -651,7 +653,27 @@ def credits(used):
     out.append("Tracks, roads, burns, woods, buildings: (c) OpenStreetMap contributors, ODbL 1.0")
     if "canopy" in used:
         out.append("Trees: canopy heights from Meta and World Resources Institute, High Resolution Canopy Height Maps (2024), CC BY 4.0")
+    if "weather" in used:
+        out.append(WEATHER_CREDIT)
     return out
+
+
+WEATHER_CREDIT = ("Weather: ERA5 hourly reanalysis (Hersbach et al. 2020), Copernicus Climate Change Service, ECMWF, "
+                  "via Open-Meteo's open data, CC BY 4.0")
+
+
+def fetch_weather(pack, lat, lon, cache):
+    """The place's real weather, hour by hour for 1975-1989 (Tools/mapbaker/fetch_records.py, about a minute),
+    into <pack>/Weather/records.bin: the game's weather follows it (Docs/Weather.md "Real weather records").
+    True if it came. A map without one still plays, on Dead Iron's made-up weather."""
+    try:
+        run_tool(os.path.join(HERE, "fetch_records.py"), ["--lat", "%.4f" % lat, "--lon", "%.4f" % lon,
+                 "--out", os.path.join(pack, "Weather", "records.bin"), "--cache", os.path.join(cache, "weather")],
+                 "the weather records")
+        return True
+    except Failed as e:
+        print("  (no weather records: %s; the map plays on the made-up weather)" % e, flush=True)
+        return False
 
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q="
@@ -781,9 +803,11 @@ def _bake(args):
         P.begin(step, "starting")
         if tool == "make_foliage.py":
             # The ground types first (environment plan E1, Docs/GroundTypes.md): what every 2 m of open country is,
-            # from the lie of the land, as on the estate; the plants, rocks and the ground's look read them.
-            run_tool("ground_types.py", ["--pack", tmp, "--canopy-file", canopy, "--chm-cache", os.path.join(args.cache, "canopy"),
-                                         "--no-preview"], "the ground types")
+            # from the lie of the land, as on the estate; the plants, rocks and the ground's look read them. With them
+            # the trails (motorbikes M5, Docs/Trails.md): OpenStreetMap's paths and the sheep trails the rules wear
+            # over the hill, their burn crossings and jumps (a built lip raises the ground), stamped into the types.
+            run_tool("make_trails.py", ["--pack", tmp, "--osm", os.path.join(cache, "osm", "osm.json"), "--canopy-file", canopy,
+                                        "--chm-cache", os.path.join(args.cache, "canopy"), "--no-preview"], "the ground types and trails")
             P.at(0.4, "starting")
         run_tool(tool, ["--pack", tmp, "--canopy-file", canopy, "--chm-cache", os.path.join(args.cache, "canopy")], what)
     # The estate's terrain pass on the pack (16 Dec 2026): rocks, the walls and fences (OpenStreetMap's and the
@@ -799,7 +823,12 @@ def _bake(args):
     # its going rated and always a way round the hard stretch.
     P.at(0.9, "the off-road places")
     run_tool("make_episodes.py", ["--pack", tmp, "--no-preview"], "the off-road places")
-    P.begin(9, "the credits, then into place")
+    P.begin(9, "the place's real weather")
+    if fetch_weather(tmp, lat, lon, args.cache):
+        used.add("weather")
+        mp["credits"] = credits(used)
+        json.dump(mp, open(os.path.join(tmp, "map.json"), "w"), indent=1)
+    P.at(0.9, "the credits, then into place")
     meta = json.load(open(os.path.join(tmp, "estate_ground.json")))
     meta["credits"] = ". ".join(credits(used)) + "."
     json.dump(meta, open(os.path.join(tmp, "estate_ground.json"), "w"), indent=1)

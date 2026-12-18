@@ -17,6 +17,8 @@
 #include "Vehicle/DITruckReach.h"
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Bike/DIBike.h"
+#include "Bike/DIBikeSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -678,6 +680,19 @@ void ADICharacter::ServerBoard_Implementation()
 			RearDist = D;
 		}
 	}
+	// A motorbike's seat within reach (Docs/Bikes.md), nearer than the truck door found: on it, or a fallen one picked up.
+	if (UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this))
+		if (ADIBike* Bike = Bikes->InReach(GetActorLocation()))
+		{
+			const double BikeD = FVector::Dist2D(Bike->GetActorLocation(), GetActorLocation());
+			const double DoorD = Best ? FVector::Dist2D(bPassengerSide ? Best->PassengerDoorPoint() : Best->DoorPoint(), GetActorLocation()) : 1e18;
+			if (BikeD < DoorD)
+			{
+				if (Bike->IsDown()) Bike->StandUp();
+				else Bike->Board(this);
+				return;
+			}
+		}
 	if (Rear)
 	{
 		const FVector Front = Best ? (bPassengerSide ? Best->PassengerDoorPoint() : Best->DoorPoint()) : FVector::ZeroVector;

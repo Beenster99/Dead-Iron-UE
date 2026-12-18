@@ -49,7 +49,11 @@ struct FWeatherPreset
 	bool bStorm;         // a held heavy spell that is a thunderstorm
 	DeadIronSim::EWeatherDifficulty Difficulty;   // the dealing's (for the changing ones)
 	double Chill = 0.0;  // C off the air (the snow presets: cold enough to snow whatever the date)
+	// [L5] Where the weather comes from: 0 Dead Iron's made-up dealing (and the held skies), 1 the map place's
+	// real weather records (Docs/Weather.md "Real weather records"), 2 the live weather there now.
+	int Source = 0;
 };
+enum EWeatherSourceKind { WeatherMadeUp = 0, WeatherRecords = 1, WeatherLive = 2 };
 const std::vector<FWeatherPreset>& WeatherPresets();
 // The preset with this key, or the first (Dead Iron's changeable weather).
 int WeatherPresetIndex(const std::string& Key);

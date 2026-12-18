@@ -31,6 +31,7 @@
 #include "Misc/Paths.h"
 #include "Vehicle/Cab.h"
 #include "Vehicle/DITruck.h"
+#include "Bike/DIBike.h"
 #include "Vehicle/DITruckFrame.h"
 
 namespace DIAvatarDetail
@@ -282,13 +283,22 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 		return;
 	}
 	if (!Body->CastShadow) Body->SetCastShadow(true);
+	// Sat on a motorbike: attached to it (Bike/DIBike Board) on every machine.
+	ADIBike* OnBike = Now ? nullptr : Cast<ADIBike>(GetOwner()->GetAttachParentActor());
+	if (OnBike != Bike.Get())
+	{
+		if (ADIBike* Was = Bike.Get()) PrimaryComponentTick.RemovePrerequisite(Was, Was->PrimaryActorTick);
+		if (OnBike) PrimaryComponentTick.AddPrerequisite(OnBike, OnBike->PrimaryActorTick);
+		Bike = OnBike;
+	}
 
 	// Whose eyes: his own view (on his machine, looking from his eyes or from her cab).
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const AActor* Viewing = PC ? PC->GetViewTarget() : nullptr;
 	// (A passenger: attached to her too, but still his own pawn, seeing from his own eyes in her seat.)
 	const int32 RideSeat = Now ? Now->RiderSeatOf(Pawn) : -1;
-	bFirstPerson = Now && RideSeat < 0 ? (Now->IsLocallyControlled() && Now->InCabView() && Viewing == Now)
+	if (OnBike) bFirstPerson = OnBike->IsLocallyControlled() && OnBike->InFirstPerson() && Viewing == OnBike;
+	else bFirstPerson = Now && RideSeat < 0 ? (Now->IsLocallyControlled() && Now->InCabView() && Viewing == Now)
 					   : (Pawn && Pawn->IsLocallyControlled() && Viewing == Pawn);
 
 	// Far from the camera: posed 20 times a second.
@@ -300,6 +310,7 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	Skipped = 0.f;
 
 	if (Now) GatherSeated(Now, Dt, RideSeat);
+	else if (OnBike) GatherOnBike(OnBike, Dt);
 	else Gather(Dt);
 	Poser_->Step(In, Posed);
 	// (Lying, he reaches 1.6 m back from where he stands: his bounds grown so his legs aren't culled.)
@@ -586,9 +597,47 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt, int32 Seat)
 	LeftHandToCompass(true);
 }
 
+void UDIAvatarComponent::GatherOnBike(ADIBike* B, float Dt)
+{
+	// Sat on it (M0; standing on the pegs, the elbows out and a foot out in the turns are M3's): his eye where the bike
+	// puts it, his hands round the grips, the balls of his feet on the pegs, all relative to his eye.
+	In = DeadIronAvatar::FAvatarIn();
+	In.Dt = Dt;
+	In.bSeated = true;
+	ADIBike::FRiderPlaces P;
+	if (!B->RiderPlaces(P))
+	{
+		Gather(Dt);
+		return;
+	}
+	Frame = P.Eye;
+	auto Rel = [this](const FVector& W) { return ToV(Frame.InverseTransformPosition(W)); };
+	for (int32 H = 0; H < 2; ++H)
+	{
+		DeadIronAvatar::FHandTarget& T = In.Hand[H];
+		T.bOn = true;
+		// (A round grip, 32 mm across, along the bars: the palm on its top, the fingers round it.)
+		const DeadIronAvatar::V3 Mid = Rel(P.Grip[H]);
+		T.Mid = Mid;
+		T.Along = (Rel(P.Grip[1]) - Rel(P.Grip[0])).Normalized();
+		T.Half = T.Wide = T.Round = 1.6;
+		T.At = Mid + DeadIronAvatar::V3(0.0, 0.0, 1.6);
+		T.Palm = DeadIronAvatar::V3(0, 0, -1);
+		T.Fingers = DeadIronAvatar::V3(1, 0, 0);
+		T.Grip = 0.9;
+		// (The ankle over the peg: a little back of it and up, the ball of the foot on it.)
+		In.Foot[H] = Rel(P.Peg[H]) + DeadIronAvatar::V3(-9.0, 0.0, 8.5);
+	}
+	In.bFeetOnFloor = true;
+	In.SeatBelowEye = -Rel(P.Seat).z;
+	const FRotator Look = B->IsLocallyControlled() ? B->RiderLook() : FRotator::ZeroRotator;
+	In.LookPitch = FMath::Clamp(double(Look.Pitch), -60.0, 60.0);
+	In.LookYaw = FMath::Clamp(double(Look.Yaw), -75.0, 75.0);
+}
+
 void UDIAvatarComponent::Place()
 {
-	if (Truck.IsValid())
+	if (Truck.IsValid() || Bike.IsValid())
 	{
 		// His eye at her seat's.
 		const FVector EyeAt = Frame.GetLocation();

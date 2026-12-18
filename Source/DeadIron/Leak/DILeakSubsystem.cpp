@@ -536,7 +536,7 @@ double UDILeakSubsystem::HostBodyWater(ADITruck* T, FHostTruck& H, float Dt)
 	// Soaked by the rain, or by a ford up to her sills and over.
 	const double Soak = FMath::Max(B.RainWet, B.Wet * FMath::Clamp(B.WetLine / 0.9, 0.0, 1.0));
 	const ADIWeather* Wx = ADIWeather::Get(this);
-	const bool bRainedOn = !Wet->HostCovered(T) && Wx && Wx->GetNow().Rain > 0.05;
+	const bool bRainedOn = !Wet->HostCovered(T) && Wx && Wx->Rain01At(T->GetActorLocation()) > 0.05;   // ([L4] rain where she is)
 	H.Water = FMath::Max(H.Water, Holds * Soak);
 	H.WaterRate = 0;
 	if (bRainedOn || H.Water < 0.01 || T->GetVelocity().Size() > 300.0) return 0.0;   // (still in the rain, or driving: it blows off her)

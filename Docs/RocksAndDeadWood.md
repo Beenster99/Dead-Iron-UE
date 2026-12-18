@@ -28,7 +28,13 @@ about 650 an hectare); old felling (tussock in the forest) old mossy stumps in t
 plantation thinning stumps 40; broadleaf woods fallen limbs and old stumps 22; burn banks drift logs 3; bog
 bleached bog pine 2; logs and windblow on clear-fell 3.5. Plantation windblow: the forest's own
 (`<Trees>/windblow.bin`, DIW1, written by `make_trees.py`, thread E4: the standing trees are already gone there)
-when that file exists, else this tool's patches on exposed shoulders. About 720,000 pieces. Lying wood lies along
+when that file exists, else this tool's patches on exposed shoulders; a tree the wind snapped (not torn up) leaves
+an old jagged stump at its root. Where the forester wrote `<Trees>/forest.bin` (DIF1) the stumps follow it: sawn
+stumps in rows on the blocks it felled lately (code `felled`), old mossy ones on those felled long ago (`felled_old`),
+25 an hectare on its rides and firebreaks (cut through standing timber), and no sawn rows in its windblow pockets.
+No stump stands through lying wood or a root plate: every stump but a snapped tree's own keeps its
+trunk radius + 0.2 m clear of each log's line and of each windblow's plate (`on_lying`); a snapped tree's log lies
+with its butt 0.45 m past its stump. About 810,000 pieces on the estate. Lying wood lies along
 the contour on a slope; windblow falls to the north-east. Nothing on a way (3 m wider), a burn bed, a bridge, a
 site, the trucks' way out of the yard or in the sea; dead wood never through a standing trunk.
 
@@ -66,6 +72,21 @@ a mossy log, a fallen broadleaf limb, two windblown spruce with root plates. Fla
 `ue_foliage.deadwood_material` (`M_DIDeadWoodBark` and so on, darker when wet). They are stand-ins: the person's
 Megascans replace them where `scanned.json` `deadwood` finds them under `/Game/Fab/Megascans` (a lying scan is
 turned onto +x and scaled to our model's length; a stump by size, as the rocks).
+
+Scans in use (18 Dec 2026, the person's Fab additions): old stumps from Broken Pine Stump and Mossy Stump (by id:
+a Megascans 3D mesh is named by its id alone, so `find` words never match one); mossy and broadleaf logs from the two
+Birch Logs. The Nordic spruce trunk, Broken Tree and the ash, beech and birch trunks stand upright, so a kind marked
+`"lying"` drops them before its models pick (ue_foliage.lies) and spruce logs keep our own. No sawn stump, root
+plate or bog pine scan exists, so clear-fell rows, windblow and bog pine keep our own too. Rocks gain Mossy Rock(s), the Icelandic sulfur boulder, Mossy Rock Face, two Nordic
+ledges and two mossy embankments. Scree is now 3D rocky ground patches (Nordic Beach, Tundra Rocky Ground, Rocky
+Forest Path, Tundra mossy mixed): marked `"hug"` in `scanned.json`, they are kept although flat, fitted by width,
+and ADIFoliage tilts each to the ground's slope with its middle on the ground (`FDITreeModel::bHug`). Ten scree slots (our two
+heaps five times over), so each of the nine big patches is used; a patch spreads 2.5 times as wide as our heap
+(`SCREE_SPREAD`), a spread rather than a pile. Root plates: a dull turf face, soil back, grey stones (`Turf`, `Soil`,
+`Stone` in `deadwood_mats.py`). (Run of 18 Dec
+in copy E: the two scree models take the first two of the eleven, ydzleai and ukniffg; three of the new outcrop and
+boulder scans, thxwahida, ti1fbiifa and tjmudcfda, are under a fifth as tall as wide and so are left out as
+patches of ground.)
 
 ## Drawing cost
 
