@@ -31,6 +31,7 @@ param(
 	[switch]$ProjectSettings,
 	[switch]$ProfileGpu,
 	[switch]$FullScreen,
+	[string[]]$Extra = @(),
 	[int]$Quality = -1,
 	[int]$TimeoutMin = 150
 )
@@ -66,6 +67,8 @@ foreach ($Map in $Maps)
 	if ($NoPath) { $RunArgs += "-DILightRefNoPath" }
 	if ($ProfileGpu) { $RunArgs += "-DILightRefProfile" }
 	if ($Quality -ge 0) { $RunArgs += "-DIQuality=$Quality" }
+	# (-Extra: more of the game's own arguments, e.g. log categories for a diagnosis)
+	$RunArgs += $Extra
 	if (-not $ProjectSettings) { $RunArgs += "-DISettings" }
 	if ($OffScreen) { $RunArgs += "-RenderOffScreen" } else { $RunArgs += "-log" }
 	$P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
