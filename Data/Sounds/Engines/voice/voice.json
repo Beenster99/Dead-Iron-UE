@@ -86,6 +86,17 @@
    "sub_hz": 38,
    "body_hz": 170,
    "body_db": 8
+  },
+  "corvano_mx": {
+   "recorded": "",
+   "simulated": "sim_corvano_mx",
+   "cylinders": 1,
+   "idle_rpm": 1900.0,
+   "max_rpm": 12000.0,
+   "pitch": 1.0,
+   "sub": 0.15,
+   "sub_hz": 70,
+   "bike": true
   }
  },
  "sets": {
@@ -4409,6 +4420,438 @@
     }
    ],
    "from": "Engine Simulator (EngineSoundSimulator v0.1.0 release pack): Colossus, big diesel V8"
+  },
+  "sim_corvano_mx": {
+   "type": "simulated",
+   "dir": "sim/corvano_mx",
+   "cylinders": 1,
+   "idle_rpm": 1900,
+   "max_rpm": 12000,
+   "starter_rpm": 720,
+   "clips": [
+    {
+     "name": "idle",
+     "layer": "idle",
+     "rpm": 1911.8,
+     "seconds": 4.021,
+     "file": "idle.wav",
+     "loop": {
+      "start": 0,
+      "length": 177337,
+      "seamCorrelation": 0.966
+     }
+    },
+    {
+     "name": "crank",
+     "layer": "crank",
+     "rpm": 912.3,
+     "seconds": 3.946,
+     "file": "crank.wav",
+     "loop": {
+      "start": 0,
+      "length": 174028,
+      "seamCorrelation": 0.967
+     },
+     "battery": "good"
+    },
+    {
+     "name": "crank_flat",
+     "layer": "crank_flat",
+     "rpm": 639.4,
+     "seconds": 3.932,
+     "file": "crank_flat.wav",
+     "loop": {
+      "start": 0,
+      "length": 173412,
+      "seamCorrelation": 0.965
+     },
+     "battery": "flat"
+    },
+    {
+     "name": "crank_weak",
+     "layer": "crank_weak",
+     "rpm": 770.1,
+     "seconds": 4.057,
+     "file": "crank_weak.wav",
+     "loop": {
+      "start": 0,
+      "length": 178899,
+      "seamCorrelation": 0.968
+     },
+     "battery": "weak"
+    },
+    {
+     "name": "catch",
+     "layer": "catch",
+     "rpm": 1466.7,
+     "seconds": 3.94,
+     "file": "catch.wav",
+     "events": {
+      "catch": 1.044
+     }
+    },
+    {
+     "name": "coast_01900rpm",
+     "layer": "coast",
+     "rpm": 1900,
+     "seconds": 3.979,
+     "file": "coast_01900rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 175474,
+      "seamCorrelation": 0.97
+     }
+    },
+    {
+     "name": "coast_03000rpm",
+     "layer": "coast",
+     "rpm": 3000,
+     "seconds": 4,
+     "file": "coast_03000rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176400,
+      "seamCorrelation": 0.968
+     }
+    },
+    {
+     "name": "coast_04100rpm",
+     "layer": "coast",
+     "rpm": 4100,
+     "seconds": 4.01,
+     "file": "coast_04100rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176828,
+      "seamCorrelation": 0.963
+     }
+    },
+    {
+     "name": "coast_05200rpm",
+     "layer": "coast",
+     "rpm": 5200,
+     "seconds": 3.992,
+     "file": "coast_05200rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176062,
+      "seamCorrelation": 0.97
+     }
+    },
+    {
+     "name": "coast_06300rpm",
+     "layer": "coast",
+     "rpm": 6300,
+     "seconds": 4,
+     "file": "coast_06300rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176400,
+      "seamCorrelation": 0.97
+     }
+    },
+    {
+     "name": "coast_07400rpm",
+     "layer": "coast",
+     "rpm": 7400,
+     "seconds": 4.005,
+     "file": "coast_07400rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176637,
+      "seamCorrelation": 0.966
+     }
+    },
+    {
+     "name": "coast_08500rpm",
+     "layer": "coast",
+     "rpm": 8500,
+     "seconds": 3.995,
+     "file": "coast_08500rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176192,
+      "seamCorrelation": 0.972
+     }
+    },
+    {
+     "name": "coast_09600rpm",
+     "layer": "coast",
+     "rpm": 9600,
+     "seconds": 4.0,
+     "file": "coast_09600rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176401,
+      "seamCorrelation": 0.962
+     }
+    },
+    {
+     "name": "coast_10700rpm",
+     "layer": "coast",
+     "rpm": 10700,
+     "seconds": 4.004,
+     "file": "coast_10700rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176565,
+      "seamCorrelation": 0.96
+     }
+    },
+    {
+     "name": "coast_11800rpm",
+     "layer": "coast",
+     "rpm": 11800,
+     "seconds": 3.997,
+     "file": "coast_11800rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176250,
+      "seamCorrelation": 0.961
+     }
+    },
+    {
+     "name": "full_01900rpm",
+     "layer": "full",
+     "rpm": 1900,
+     "seconds": 3.979,
+     "file": "full_01900rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 175472,
+      "seamCorrelation": 0.976
+     }
+    },
+    {
+     "name": "full_03000rpm",
+     "layer": "full",
+     "rpm": 3000,
+     "seconds": 4.0,
+     "file": "full_03000rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176405,
+      "seamCorrelation": 0.957
+     }
+    },
+    {
+     "name": "full_04100rpm",
+     "layer": "full",
+     "rpm": 4100,
+     "seconds": 4.01,
+     "file": "full_04100rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176829,
+      "seamCorrelation": 0.952
+     }
+    },
+    {
+     "name": "full_05200rpm",
+     "layer": "full",
+     "rpm": 5200,
+     "seconds": 3.992,
+     "file": "full_05200rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176061,
+      "seamCorrelation": 0.956
+     }
+    },
+    {
+     "name": "full_06300rpm",
+     "layer": "full",
+     "rpm": 6300,
+     "seconds": 4,
+     "file": "full_06300rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176400,
+      "seamCorrelation": 0.964
+     }
+    },
+    {
+     "name": "full_07400rpm",
+     "layer": "full",
+     "rpm": 7400,
+     "seconds": 4.005,
+     "file": "full_07400rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176639,
+      "seamCorrelation": 0.969
+     }
+    },
+    {
+     "name": "full_08500rpm",
+     "layer": "full",
+     "rpm": 8500,
+     "seconds": 3.995,
+     "file": "full_08500rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176192,
+      "seamCorrelation": 0.959
+     }
+    },
+    {
+     "name": "full_09600rpm",
+     "layer": "full",
+     "rpm": 9600,
+     "seconds": 4,
+     "file": "full_09600rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176400,
+      "seamCorrelation": 0.956
+     }
+    },
+    {
+     "name": "full_10700rpm",
+     "layer": "full",
+     "rpm": 10700,
+     "seconds": 4.004,
+     "file": "full_10700rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176564,
+      "seamCorrelation": 0.955
+     }
+    },
+    {
+     "name": "full_11800rpm",
+     "layer": "full",
+     "rpm": 11800,
+     "seconds": 3.997,
+     "file": "full_11800rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176251,
+      "seamCorrelation": 0.951
+     }
+    },
+    {
+     "name": "part_01900rpm",
+     "layer": "part",
+     "rpm": 1900,
+     "seconds": 3.979,
+     "file": "part_01900rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 175474,
+      "seamCorrelation": 0.967
+     }
+    },
+    {
+     "name": "part_03000rpm",
+     "layer": "part",
+     "rpm": 3000,
+     "seconds": 4.0,
+     "file": "part_03000rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176405,
+      "seamCorrelation": 0.959
+     }
+    },
+    {
+     "name": "part_04100rpm",
+     "layer": "part",
+     "rpm": 4100,
+     "seconds": 4.01,
+     "file": "part_04100rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176831,
+      "seamCorrelation": 0.955
+     }
+    },
+    {
+     "name": "part_05200rpm",
+     "layer": "part",
+     "rpm": 5200,
+     "seconds": 3.992,
+     "file": "part_05200rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176061,
+      "seamCorrelation": 0.956
+     }
+    },
+    {
+     "name": "part_06300rpm",
+     "layer": "part",
+     "rpm": 6300,
+     "seconds": 4.0,
+     "file": "part_06300rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176399,
+      "seamCorrelation": 0.953
+     }
+    },
+    {
+     "name": "part_07400rpm",
+     "layer": "part",
+     "rpm": 7400,
+     "seconds": 4.005,
+     "file": "part_07400rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176638,
+      "seamCorrelation": 0.966
+     }
+    },
+    {
+     "name": "part_08500rpm",
+     "layer": "part",
+     "rpm": 8500,
+     "seconds": 3.995,
+     "file": "part_08500rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176192,
+      "seamCorrelation": 0.954
+     }
+    },
+    {
+     "name": "part_09600rpm",
+     "layer": "part",
+     "rpm": 9600,
+     "seconds": 4,
+     "file": "part_09600rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176400,
+      "seamCorrelation": 0.952
+     }
+    },
+    {
+     "name": "part_10700rpm",
+     "layer": "part",
+     "rpm": 10700,
+     "seconds": 4.004,
+     "file": "part_10700rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176564,
+      "seamCorrelation": 0.95
+     }
+    },
+    {
+     "name": "part_11800rpm",
+     "layer": "part",
+     "rpm": 11800,
+     "seconds": 3.997,
+     "file": "part_11800rpm.wav",
+     "loop": {
+      "start": 0,
+      "length": 176252,
+      "seamCorrelation": 0.947
+     }
+    }
+   ],
+   "from": "Engine Simulator (EngineSoundSimulator, EngineSoundPack-0.1.3): Corvano MX, 450 single"
   }
  }
 }

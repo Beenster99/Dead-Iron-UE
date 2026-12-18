@@ -209,7 +209,7 @@ SKY_PARAMS = (
     ("DriftY", 0.0),    # and along y (south)
     # Stage 3: the kinds of cloud. The figures above are the low layer's; the volume also holds a middle
     # layer, each in its own band (0 .. 1 of the volume's height), and a high sheet over the sky.
-    ("LowBottom", 0.0), ("LowTop", 1.0),
+    ("LowBottom", 0.0), ("LowTop", 1.0), ("CellBase", 0.0), ("CellPerA", 0.0), ("CellMax", 0.0),
     ("LowLumps", 0.5),  # 0 big shapes .. 1 small ones
     ("LowRagged", 0.4), # how much the fine noise eats the edges
     ("LowBaseDark", 0.2),   # how much darker the base is than the top
@@ -442,12 +442,21 @@ float3 shapes3[2] = { LS, MS };
 float3 billows3[2] = { LB, MB };
 float3 details3[2] = { LD, MD };
 float bottoms[2] = { LowBottom, MidBottom };
-float tops[2] = { LowTop, MidTop };
 float4 mp = WeatherMap.SampleLevel(WeatherMapSampler, saturate(MapUV), 0);
 float2 edge = min(MapUV, 1.0 - MapUV);
 float inMap = saturate(MapOn) * saturate(min(edge.x, edge.y) / 0.08);
-float covers[2] = { saturate(Cover + inMap * (mp.r - MapHereLow)), saturate(MidCover + inMap * (mp.g - MapHereMid)) };
-float kinds[2] = { Shape, MidShape };
+// (the map's own value over the camera, read from the same texture: the cover here is the camera's, and the
+// map only adds how other places differ from here. The CPU's MapHereLow/Mid stood in for this until 18 Dec,
+// and whatever the GPU's copy held differently from it opened holes over a closed sheet.)
+float2 hereUV = saturate(float2(MapX, MapY) / max(MapSize, 1.0) + 0.5);
+float4 mh = WeatherMap.SampleLevel(WeatherMapSampler, hereUV, 0);
+float covers[2] = { saturate(Cover + inMap * (mp.r - mh.r)), saturate(MidCover + inMap * (mp.g - mh.g)) };
+// [L4] a shower is a tower wherever it is: where the map's low cloud is closed and unstable (mp.a = CAPE /
+// 2000) the low layer heaps up to the shower's own top (CellBase + CAPE share x CellPerA, ADISky)
+float lift = inMap * saturate(mp.a * 8.0) * smoothstep(0.8, 0.95, covers[0]);
+float towerTop = min(CellBase + mp.a * CellPerA, CellMax);
+float tops[2] = { max(LowTop, lerp(LowTop, towerTop, lift)), MidTop };
+float kinds[2] = { lerp(Shape, 0.0, lift), MidShape };
 float raggeds[2] = { LowRagged, MidRagged };
 float densities[2] = { LowDensity, MidDens };
 float broad = V.S(ShapeTex, ShapeTexSampler, float3(BR.xy, 0.0), 128.0, 16.0, 8.0).r;
@@ -473,7 +482,8 @@ float best = 0.0;
         base = lerp(base, bil, saturate(Billow));
         float bc = saturate((base * profile - (1.0 - cvl)) / max(cvl, 0.001));
         // (a closed sky: cloud everywhere in the sheet, lumpy, no holes)
-        bc = max(bc, profile * (0.45 + 0.55 * base) * smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl));
+        float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl);
+        bc = max(bc, profile * (0.45 + 0.55 * base) * closedK);
         [branch] if (bc > 0.0)
         {
             float3 d = V.S(DetailTex, DetailTexSampler, details3[ly], 32.0, 8.0, 4.0).rgb;
@@ -483,6 +493,8 @@ float best = 0.0;
             // sparkles from frame to frame, build 155 "a constant shimmering")
             float er = md * (Erode + ErodeRagged * saturate(raggeds[ly])) * (ly == 0 ? LowDeepErode : MidDeepErode) * (1.0 - 0.5 * saturate(DistKm / max(DetailFadeKm, 0.1)));
             bc = saturate((bc - er) / max(1.0 - er, 0.001));
+            // (the edge detail never eats through a closed sheet: Si-Beast 18 Dec saw holes in rain cloud)
+            bc = max(bc, profile * 0.3 * closedK);
         }
         // (soft skins far off, and on a deep layer: it is marched in long steps, and crisp skins between
         // them only sparkle)
@@ -544,7 +556,7 @@ def cloud_material_v2():
     try_set(g.m, "used_with_volumetric_cloud", True)
     floats = ("NormAlt", "Cover", "Shape", "LowBottom", "LowTop", "LowRagged", "LowDensity",
               "MidCover", "MidBottom", "MidTop", "MidShape", "MidRagged", "MidDens",
-              "MapOn", "MapHereLow", "MapHereMid", "Anvil",
+              "MapOn", "MapHereLow", "MapHereMid", "MapX", "MapY", "MapSize", "Anvil", "CellBase", "CellPerA", "CellMax",
               "Patchy", "Erode", "ErodeRagged", "EdgeSharp", "Billow", "Extinction", "DeckThin", "ClosedFrom", "ClosedFull", "DetailFadeKm", "LowDeepErode", "MidDeepErode")
     # (MPC_Sky's names for the inputs that aren't the same)
     mpc_name = {"LowDensity": "V2LowDensity", "MidDens": "V2MidDensity", "Patchy": "V2Patchy", "Erode": "V2Erode",

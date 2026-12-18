@@ -49,6 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import foliage_land as FL
 import ground_types as GT   # noqa: E402
+import forester             # noqa: E402
 
 REPO = FL.REPO
 FD = os.path.join(REPO, "Data", "Env", "FredDibnah", "Models", "landscape")
@@ -76,7 +77,10 @@ KINDS = {
     # (Four times over: eight slots, so each of the eight scanned boulders that stand in for ours is used.)
     "boulder": (["landscape.rock.boulder_3", "landscape.rock.boulder_2"] * 4, (0.8, 2.2)),
     "stone": (["landscape.rock.gritstone_%02d" % k for k in range(12)] + ["landscape.rock.boulder_1"], (0.25, 0.8)),
-    "scree": (["landscape.rock.scree_a", "landscape.rock.scree_b"], (0.25, 0.6)),
+    # (Five times over: ten slots, so each scanned rocky ground patch that stands in for ours is used.)
+    "scree": (["landscape.rock.scree_a", "landscape.rock.scree_b"] * 5, (0.25, 0.6)),
+    # (18 Dec, motorbikes M5) The stones a rocky path is worn down to (Docs/Trails.md): a wheel climbs them, none solid.
+    "cobble": (["landscape.rock.gritstone_%02d" % k for k in range(12)], (0.12, 0.42)),
 }
 # Per place: (count per hectare of that ground, {kind: share}, group size (mean, a cluster of rocks round a
 # point), group spread m). (E3, 17 Dec: thicker everywhere, the boulder fields thickest.)
@@ -94,6 +98,7 @@ PLACES = {
     "clearfell": (3.0, {"boulder": 0.3, "stone": 0.7}, 1.5, 3.0),
     "wood": (1.5, {"boulder": 0.5, "stone": 0.5}, 1.5, 3.0),
     "shore": (8.0, {"boulder": 0.6, "stone": 0.4}, 2.0, 4.0),
+    "trail": (2500.0, {"cobble": 1.0}, 3.0, 0.5),
 }
 
 # Dead wood kinds: (models (Data/Env/DeadWood), scale range).
@@ -110,6 +115,7 @@ DW_PLACES = {
     "clearfell": (650.0, {"stump": 1.0}, "rows"),
     "clearfell_wood": (3.5, {"log": 0.8, "windblow": 0.2}, 1.0, 4.0),
     "oldfell": (220.0, {"oldstump": 1.0}, "rows"),
+    "ridecut": (25.0, {"oldstump": 0.7, "stump": 0.3}, 1.0, 2.0),
     "plantation": (40.0, {"oldstump": 1.0}, 1.0, 2.0),
     "plantation_wood": (1.2, {"windblow": 0.7, "log": 0.3}, 2.5, 8.0),
     "broadleaf": (22.0, {"mossylog": 0.5, "oldstump": 0.5}, 1.5, 5.0),
@@ -135,6 +141,8 @@ def models():
     """The model list (rocks.json "models": the model byte indexes it) and each kind's model indices."""
     out, by_kind = [], {}
     for kind, (files, _) in KINDS.items():
+        if kind == "cobble":
+            continue   # (the stones' own models, smaller: no entries of its own, so the model list is as it was)
         for f in files:
             p = os.path.join(FD, f + ".glb")
             if not os.path.exists(p):
@@ -146,6 +154,7 @@ def models():
                         "radius": round(max(w, d) / 2, 3), "trunk": round(0.42 * min(w, d), 3), "low": round(low, 3),
                         "conifer": False, "evergreen": True,
                         "mesh": "/Game/Env/FredDibnah/landscape/SM_" + f.replace(".", "_")})
+    by_kind["cobble"] = [k for k in by_kind.get("stone", []) if "gritstone" in out[k]["name"]]
     return out, by_kind
 
 
@@ -199,6 +208,7 @@ def places(est, Ty=None):
         out["clearfell"] = (Ty == GT.CLEARFELL) & rest
         out["moor"] = moor & (Ty == GT.PASTURE)
         out["wood"] = wood & np.isin(Ty, (GT.PLANTATION, GT.BROADLEAF))
+        out["trail"] = Ty == GT.ROCKY_PATH
     return out
 
 
@@ -212,10 +222,22 @@ def burn_banks(est, s):
     return FL.dilate(beds, step(BURN_M)) & ~FL.dilate(beds, 1) & (s > 0.15)
 
 
-def dw_places(est, Ty, s):
-    """Each dead wood place's mask on the grid (from the types; without them, the map's classes)."""
+def dw_places(est, Ty, s, Fs=None):
+    """Each dead wood place's mask on the grid (from the types; without them, the map's classes). Where the forester
+    has managed the woods (Trees/forest.bin, Fs), the stumps go where it felled: rows on the blocks felled lately
+    (code felled) and long ago (felled_old), a few on the rides and firebreaks it cut through standing timber, and
+    none in rows in its windblow pockets (the wind threw those, nobody sawed them)."""
     K = est.K
     burn = burn_banks(est, s)
+    if Fs is not None and Fs.shape == K.shape and Ty is not None:
+        fc = forester.CODE
+        felled = Fs == fc["felled"]
+        return {
+            "clearfell": felled, "clearfell_wood": felled, "oldfell": Fs == fc["felled_old"],
+            "ridecut": np.isin(Fs, (fc["ride"], fc["firebreak"])),
+            "plantation": Ty == GT.PLANTATION, "plantation_wood": Ty == GT.PLANTATION,
+            "broadleaf": Ty == GT.BROADLEAF, "burn": burn & (Ty != GT.CRAG), "bog": Ty == GT.BOG,
+        }
     if Ty is None:
         forest = K == FL.FOREST
         return {"plantation": forest, "plantation_wood": forest, "broadleaf": K == FL.WOOD, "burn": burn,
@@ -411,6 +433,9 @@ def place_rocks(est, Ty, rng, block):
     jj, ii = est.point(X, Z)
     keep &= ~block[jj, ii]
     keep &= slope_of(est)[jj, ii] <= np.where(kind == "outcrop", STEEP_OUTCROP, STEEP)
+    if Ty is not None:
+        # (A trail is worn round the rocks: only its own stones lie on it.)
+        keep &= ~(np.isin(Ty[jj, ii], (GT.PATH, GT.ROCKY_PATH)) & (kind != "cobble"))
     X, Z, kind = X[keep], Z[keep], kind[keep]
 
     n = len(X)
@@ -468,11 +493,37 @@ def read_windblow(folder):
                                    ("r", "<f4"), ("sp", "u1"), ("rooted", "u1"), ("pad", "<u2")], count=n, offset=8)
 
 
-def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None):
+def on_lying(X, Z, shape, dx, dz, length, trunk, plate, alive, cell=0.5):
+    """Each piece: whether it stands on lying wood (within a lying piece's trunk radius + 0.2 m of its line, or
+    a windblow's root plate and its pit), by 0.5 m cells along every lying piece still kept (`alive`)."""
+    L = np.flatnonzero((shape != "stump") & alive)
+    keys = []
+    for k in L:
+        t = np.arange(-length[k] / 2, length[k] / 2 + 0.01, cell)
+        px, pz = X[k] + dx[k] * t, Z[k] + dz[k] * t
+        reach = int(math.ceil((trunk[k] + 0.2) / cell))
+        ci, cj = np.floor(px / cell).astype(np.int64), np.floor(pz / cell).astype(np.int64)
+        for di in range(-reach, reach + 1):
+            for dj in range(-reach, reach + 1):
+                keys.append((ci + di) * 4000003 + (cj + dj))
+        if plate[k] > 0:
+            bi, bj = int(math.floor((X[k] - dx[k] * length[k] / 2) / cell)), int(math.floor((Z[k] - dz[k] * length[k] / 2) / cell))
+            pr = int(math.ceil((plate[k] + 0.3) / cell))
+            ii, jj = np.meshgrid(np.arange(-pr, pr + 1), np.arange(-pr, pr + 1))
+            ring = ii ** 2 + jj ** 2 <= pr * pr
+            keys.append((bi + ii[ring]) * 4000003 + (bj + jj[ring]))
+    if not keys:
+        return np.zeros(len(X), bool)
+    taken = np.unique(np.concatenate(keys))
+    q = np.floor(X / cell).astype(np.int64) * 4000003 + np.floor(Z / cell).astype(np.int64)
+    return np.isin(q, taken)
+
+
+def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None, Fs=None):
     spec_models, by_kind = dw_models()
     s = slope_of(est)
     gz, gx = np.gradient(est.H, est.cell)
-    P = dw_places(est, Ty, s)
+    P = dw_places(est, Ty, s, Fs)
     # Exposure (windblow comes with it): how far the ground stands above its 200 m round. (Cheap: a box mean.)
     exposed = est.H - FL.box_mean(est.H, 50)
     Xs, Zs, kinds = [], [], []
@@ -502,8 +553,19 @@ def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None):
         k = rng.choice(len(names), len(pts), p=w)
         Xs.append(pts[:, 0]); Zs.append(pts[:, 1]); kinds.append(np.array(names, object)[k])
         counts[place] = int(len(pts))
+    if blown is not None and len(blown):
+        # A tree the wind snapped leaves its jagged stump standing at the root (a torn-up one took its root with it).
+        sn = blown["rooted"] == 0
+        if sn.any():
+            snap_from = sum(len(x_) for x_ in Xs)
+            Xs.append(blown["x"][sn].astype(float)); Zs.append(blown["z"][sn].astype(float))
+            kinds.append(np.full(int(sn.sum()), "oldstump", object))
+            counts["snapped_stump"] = int(sn.sum())
     X = np.concatenate(Xs); Z = np.concatenate(Zs); kind = np.concatenate(kinds)
     n = len(X)
+    snapped = np.zeros(n, bool)   # (a snapped tree's own stump: it stands at its log's butt, as it should)
+    if "snapped_stump" in counts:
+        snapped[snap_from:snap_from + counts["snapped_stump"]] = True
     model = np.zeros(n, np.int64); scale = np.ones(n)
     fixed = np.zeros(n, bool)     # (the forest's own windblow: its place, yaw and size are given)
     fixed_yaw = np.zeros(n)
@@ -525,11 +587,14 @@ def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None):
             m_idx[k_] = q
             sc[k_] = np.clip(L_ / spec_models[q]["length"], 0.5, 1.9)
         Lh = np.array([spec_models[q]["length"] for q in m_idx]) * sc / 2
+        # (A snapped one's butt lies just past its own stump, which stands at the root, not through it.)
+        Lh = Lh + np.where(blown["rooted"] == 1, 0.0, 0.45)
         bx = blown["x"] + np.cos(blown["yaw"]) * Lh; bz = blown["z"] + np.sin(blown["yaw"]) * Lh
         X = np.concatenate([X, bx]); Z = np.concatenate([Z, bz])
         kind = np.concatenate([kind, np.where(blown["rooted"] == 1, "windblow", "log").astype(object)])
         model = np.concatenate([model, m_idx]); scale = np.concatenate([scale, sc])
         fixed = np.concatenate([fixed, np.ones(len(blown), bool)])
+        snapped = np.concatenate([snapped, np.zeros(len(blown), bool)])
         fixed_yaw = np.concatenate([fixed_yaw, np.degrees(blown["yaw"].astype(float))])
         counts["forest_windblow"] = int(len(blown))
         n = len(X)
@@ -551,6 +616,11 @@ def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None):
     keep &= ~block[jj, ii]
     # Standing trees: a stump not within a metre of a trunk; lying wood clear along its whole length.
     keep &= ~trunks.near(X, Z, 1) | fixed
+    # No stump through a lying trunk or against its side (a windblow pocket's logs over its old stumps): every
+    # stump but a snapped tree's own keeps clear of the lying wood by its radius and a hand's breadth.
+    keep &= ~(on_lying(X, Z, shape, dx, dz, length, np.array([spec_models[k]["trunk"] for k in model]) * scale,
+                       np.array([spec_models[k].get("plate", 0.0) for k in model]) * scale, keep)
+              & (shape == "stump") & ~snapped)
     Y = np.zeros(n)
     stump = ~lying
     if stump.any():
@@ -750,7 +820,7 @@ def main():
     R = place_rocks(est, Ty, rng, block)
     trunks = Trunks(est, os.path.join(est_dir, "Trees"))
     D = place_deadwood(est, Ty, np.random.default_rng(seed + 2000), block, trunks, FL.Noise(seed + 3000),
-                       read_windblow(os.path.join(est_dir, "Trees")))
+                       read_windblow(os.path.join(est_dir, "Trees")), forester.read(est.folder))
     removed = way_through(est, R, D)
     apply_removed(R, D, removed, R["models"])
     rc = write_set(est, out, R, "The estate's rocks, made by Tools/map/make_rocks.py (its docstring): DIT1 chunk files "

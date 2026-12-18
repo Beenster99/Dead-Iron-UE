@@ -601,6 +601,10 @@
    "name": "Lean-to",
    "about": "A tall roof on posts by the shed: walk or drive under it, out of the rain"
   },
+  "prop:bike_lean_to": {
+   "name": "Bike lean-to",
+   "about": "The motorbikes' shelter and pressure washer: a lost bike is fetched back here"
+  },
   "prop:cb_aerial": {
    "name": "CB aerial",
    "about": "A tall whip on a pole up the back wall: the shed's set hears further and clearer"

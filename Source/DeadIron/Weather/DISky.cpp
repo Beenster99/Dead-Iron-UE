@@ -54,6 +54,7 @@
 #include "TextureResource.h"
 #include "UObject/EnumProperty.h"
 #include "UObject/UnrealType.h"
+#include <algorithm>
 
 using namespace DeadIronSim;
 
@@ -718,11 +719,43 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		Atmo->SetRayleighScatteringScale(Rayleigh * (float)S.RayleighScale);
 	}
 	// The clouds: the drawn layer's base and depth, above the planet's top.
+	// [L4] The showers in view are towers, wherever they are (the sky model heaps the cloud only by the
+	// camera's own air): the drawn layer reaches up to the tallest one near enough to see, and the material
+	// heaps the low cloud up to it where the weather map's cloud is closed and unstable (mp.a, the CAPE).
+	double TopAsl = S.TopAsl;
+	double CellBaseN = 0.0, CellPerA = 0.0, CellMaxN = 0.0;
+	// (-DINoCloudTowers: the layer as the sky model has it, for timing what the towers cost)
+	static const bool bNoTowers = FParse::Param(FCommandLine::Get(), TEXT("DINoCloudTowers"));
+	if (Wx && Wx->FieldNear().Valid() && In.bClouds && !bNoTowers)
+	{
+		const TorqueSky::KindLook& Tw = Looks.Kinds[TorqueSky::Towering];
+		auto TowerTop = [&](double Cape) {
+			const double Heap = Looks.LowHeapM + FMath::Min(FMath::Max(Cape, 0.0) / 100.0 * Looks.CapeDepthPer100, Looks.CapeMostM);
+			return S.Low.BaseAsl + Tw.DepthM + Tw.CapeDepth * Heap;
+		};
+		FVector CamAt = FVector::ZeroVector;
+		if (const APlayerController* PC = W->GetFirstPlayerController(); PC && PC->PlayerCameraManager) CamAt = PC->PlayerCameraManager->GetCameraLocation();
+		double Tallest = 0.0;
+		for (const FShowerCell& C : Wx->ShowersNow())
+		{
+			const double DE = C.East - CamAt.X / 100.0, DN = C.North + CamAt.Y / 100.0;
+			if (DE * DE + DN * DN > FMath::Square(30000.0 + C.RadiusM) || C.Strength < 0.2) continue;
+			Tallest = FMath::Max(Tallest, TowerTop(C.Cape));
+		}
+		if (Tallest > TopAsl) TopAsl = Tallest;
+		const double Span = FMath::Max(TopAsl - S.BaseAsl, 1.0);
+		// (the map's alpha is CAPE / 2000: a tower's top from it, as a share of the drawn layer)
+		CellBaseN = FMath::Clamp((TowerTop(0.0) - S.BaseAsl) / Span, 0.0, 1.0);
+		CellPerA = FMath::Max((TowerTop(2000.0) - TowerTop(0.0)) / Span, 0.0);
+		CellMaxN = FMath::Clamp((TowerTop(1e6) - S.BaseAsl) / Span, 0.0, 1.0);
+	}
+	// (the sky model's layer shares were of its own span: rescaled if the layer grew for the towers)
+	const double SpanScale = (S.TopAsl - S.BaseAsl) / FMath::Max(TopAsl - S.BaseAsl, 1.0);
 	if (Cloud && In.bClouds)
 	{
 		const double Ground = PlanetAsl();
 		const float BottomKm = (float)FMath::Max((S.BaseAsl - Ground) / 1000.0, 0.05);
-		const float HeightKm = (float)FMath::Max((S.TopAsl - S.BaseAsl) / 1000.0, 0.2);
+		const float HeightKm = (float)FMath::Max((TopAsl - S.BaseAsl) / 1000.0, 0.2);
 		if (FMath::Abs(AppliedBottomKm - BottomKm) > 0.005f || FMath::Abs(AppliedHeightKm - HeightKm) > 0.005f)
 		{
 			AppliedBottomKm = BottomKm;
@@ -753,14 +786,17 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		SetSkyMpc(TEXT("Shape"), (float)S.Shape);
 		const TorqueSky::Sky::Drawn& Lo = S.LowDrawn;
 		const TorqueSky::Sky::Drawn& Mi = S.MidDrawn;
-		SetSkyMpc(TEXT("LowBottom"), (float)Lo.Bottom);
-		SetSkyMpc(TEXT("LowTop"), (float)Lo.Top);
+		SetSkyMpc(TEXT("LowBottom"), (float)(Lo.Bottom * SpanScale));
+		SetSkyMpc(TEXT("LowTop"), (float)(Lo.Top * SpanScale));
+		SetSkyMpc(TEXT("CellBase"), (float)CellBaseN);
+		SetSkyMpc(TEXT("CellPerA"), (float)CellPerA);
+		SetSkyMpc(TEXT("CellMax"), (float)CellMaxN);
 		SetSkyMpc(TEXT("LowLumps"), (float)Lo.Look.Lumps);
 		SetSkyMpc(TEXT("LowRagged"), (float)Lo.Look.Ragged);
 		SetSkyMpc(TEXT("LowBaseDark"), (float)Lo.Look.BaseDark);
 		SetSkyMpc(TEXT("MidCover"), (float)Mi.CoverShown);
-		SetSkyMpc(TEXT("MidBottom"), (float)Mi.Bottom);
-		SetSkyMpc(TEXT("MidTop"), (float)Mi.Top);
+		SetSkyMpc(TEXT("MidBottom"), (float)(Mi.Bottom * SpanScale));
+		SetSkyMpc(TEXT("MidTop"), (float)(Mi.Top * SpanScale));
 		SetSkyMpc(TEXT("MidDensity"), (float)FMath::Min(Mi.Look.Density * Looks.ExtinctionScale, DensityMost));
 		SetSkyMpc(TEXT("MidShape"), (float)Mi.Look.Shape);
 		SetSkyMpc(TEXT("MidLumps"), (float)Mi.Look.Lumps);
@@ -935,6 +971,15 @@ void ADISky::TickRing()
 	// machine: from the spell's start), so the showers can be seen coming, with their shafts and storms.
 	const ADIWeather* Wx = Weather();
 	if (!Wx || !bApplied) return;
+	// [L4] With the weather field there is no made-up ring: its showers are real and the rain falls from them.
+	if (Wx->FieldNear().Valid())
+	{
+		if (Ring.N != 0) Ring = TorqueWeather::Grid();
+		RingMadeFor = -1.0;
+		RainNear = 0.0;
+		for (const FShowerCell& C : Wx->ShowersNow()) RainNear = FMath::Max(RainNear, C.Rain);
+		return;
+	}
 	const FWeatherState& State = Wx->GetState();
 	const FSpell* Spell = SpellAt(State, State.Hours);
 	const bool bWant = Spell && (Spell->Kind == EWeatherKind::Showers || Spell->Kind == EWeatherKind::Heavy);
@@ -973,6 +1018,14 @@ void ADISky::TickRing()
 TorqueSky::MapGrids ADISky::Grids() const
 {
 	TorqueSky::MapGrids G;
+	// [L4] The weather field, painted round the camera by ADIWeather: the one weather the rain falls from.
+	// (It carries its own drift: its showers move on the wind as they are painted.)
+	if (const ADIWeather* Wx = Weather(); Wx && Wx->FieldNear().Valid())
+	{
+		G.Near = &Wx->FieldNear();
+		if (Wx->FieldWide().Valid()) G.Wide = &Wx->FieldWide();
+		return G;
+	}
 	if (Ring.Valid())
 	{
 		G.Wide = &Ring;
@@ -1204,7 +1257,31 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 		ShaftsFoundAt = Now;
 		const TorqueSky::MapGrids G = Grids();
 		const bool bOn = CloudsDrawn() && G.Any() && Last.Low.Cover > 0.02;
-		const std::vector<TorqueSky::RainShaft> Found = bOn ? TorqueSky::FindRainShafts(G, Lat, Lon, Looks) : std::vector<TorqueSky::RainShaft>();
+		std::vector<TorqueSky::RainShaft> Found;
+		const ADIWeather* Wx = Weather();
+		if (bOn && Wx && Wx->FieldNear().Valid())
+		{
+			// [L4] A shaft under each shower of the field (they are the clouds drawn), carried with it.
+			const double CamE = Cam.X / 100.0, CamN = -Cam.Y / 100.0;
+			for (const FShowerCell& C : Wx->ShowersNow())
+			{
+				if (C.Rain < Looks.ShaftRainMm) continue;
+				const double E = C.East - CamE, N = C.North - CamN;
+				const double Dist = FMath::Sqrt(E * E + N * N);
+				if (Dist < Looks.ShaftNearestM + C.RadiusM * 0.5 || Dist > Looks.ShaftFarthestM) continue;
+				TorqueSky::RainShaft R;
+				R.East = E;
+				R.North = N;
+				R.Strength = FMath::Lerp(0.35, 1.0, FMath::SmoothStep(0.0, 1.0, (C.Rain - Looks.ShaftRainMm) / FMath::Max(Looks.ShaftFullMm - Looks.ShaftRainMm, 0.1)));
+				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare;
+				R.White = FMath::Max(TorqueStorm::Snowy(WeatherNow), C.bStorm ? 0.15 : 0.0);   // (snow's white curtains; hail in the storms')
+				Found.push_back(R);
+			}
+			std::sort(Found.begin(), Found.end(), [](const TorqueSky::RainShaft& A, const TorqueSky::RainShaft& B) { return A.Strength > B.Strength; });
+			if (Found.size() > static_cast<size_t>(Looks.ShaftMost)) Found.resize(static_cast<size_t>(Looks.ShaftMost));
+		}
+		else if (bOn)
+			Found = TorqueSky::FindRainShafts(G, Lat, Lon, Looks);
 		for (FShaftSlot& Slot : Shafts) Slot.bSeen = false;
 		const double Ground = GroundAslNow - 300.0;   // (down into the glens round about; it fades into the land)
 		const double TopZ = Last.Low.BaseAsl * 100.0 + 20000.0;   // (up into the base)

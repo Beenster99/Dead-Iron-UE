@@ -1,0 +1,7 @@
+{
+  "about": "Where the bikes stand (Docs/Bikes.md): the bike lean-to at the back of the shed (the person, 18 Dec 2026: bikes are free, parked in a lean-to at the back of the shed with a power washer on its wall; a lost bike is sent back by clicking in the lean-to). The lean-to's marker (tag DIBikeLeanTo, Data/Shed/layout.json) is its floor's middle, its +X out from the shed wall, +Y along it. Each bike in 'bikes' stands at y = (i - (n - 1) / 2) * spacing cm, nose out (+X), on its side stand.",
+  "leanTo": {
+    "spacing": 110,
+    "bikes": ["corvano_mx"]
+  }
+}

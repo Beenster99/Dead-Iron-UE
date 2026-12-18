@@ -161,10 +161,10 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_windblow_a",
    "glb": "Data/Env/DeadWood/windblow_a.glb",
    "shape": "windblow",
-   "height": 2.108,
-   "low": -0.559,
-   "length": 11.531,
-   "radius": 5.766,
+   "height": 2.396,
+   "low": -0.568,
+   "length": 11.854,
+   "radius": 5.927,
    "trunk": 0.15,
    "plate": 1.3
   },
@@ -176,35 +176,37 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_windblow_b",
    "glb": "Data/Env/DeadWood/windblow_b.glb",
    "shape": "windblow",
-   "height": 2.748,
-   "low": -0.742,
-   "length": 14.618,
-   "radius": 7.309,
+   "height": 2.802,
+   "low": -0.626,
+   "length": 14.901,
+   "radius": 7.45,
    "trunk": 0.173,
    "plate": 1.6
   }
  ],
  "counts": {
   "places": {
-   "clearfell": 569784,
-   "clearfell_wood": 2710,
-   "oldfell": 187909,
-   "plantation": 123467,
-   "broadleaf": 1944,
-   "burn": 95,
-   "bog": 617,
+   "clearfell": 557881,
+   "clearfell_wood": 2632,
+   "oldfell": 210755,
+   "ridecut": 3342,
+   "plantation": 123083,
+   "broadleaf": 1922,
+   "burn": 94,
+   "bog": 476,
+   "snapped_stump": 2015,
    "forest_windblow": 9883
   },
   "kinds": {
-   "stump": 557225,
-   "windblow": 8027,
-   "log": 3320,
-   "oldstump": 226374,
-   "mossylog": 374,
-   "bogpine": 598
+   "stump": 544888,
+   "log": 3255,
+   "windblow": 8040,
+   "oldstump": 252668,
+   "mossylog": 328,
+   "bogpine": 468
   },
-  "solid": 9384,
-  "ride": 795918,
-  "total": 795918
+  "solid": 9342,
+  "ride": 809647,
+  "total": 809647
  }
 }

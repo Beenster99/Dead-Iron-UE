@@ -10,6 +10,7 @@
 #include "Map/EstateGround.h"
 #include "Map/GroundMesher.h"
 #include "Map/MapPack.h"
+#include "Map/Trails.h"
 #include "Vehicle/SimJson.h"
 #include "simtest.h"
 
@@ -108,6 +109,23 @@ int main(int argc, char** argv)
 		int Some = 0;
 		for (int K = 0; K < 50; ++K) Some += C.CommunityAt(-1800.0 + K * 70.0, 300.0) > 0 ? 1 : 0;
 		SIMTEST_CHECK(Some > 25, "plants grow across the field");
+	}
+
+	// (Motorbikes M5, Docs/Trails.md) Its trails, as the estate's: they read, and the ground under them is their type.
+	SIMTEST_SECTION("The trails");
+	FTrails Tr;
+	const bool TrOk = Tr.Load(Dir + "/Trails/trails.json", &Err);
+	SIMTEST_CHECK(TrOk && Tr.All().size() >= 10, ("the trails read " + Err).c_str());
+	if (TrOk && !Tr.All().empty())
+	{
+		int On = 0, Pts = 0;
+		for (const FTrails::FTrail& R : Tr.All())
+			for (size_t K = 0; K < R.X.size(); K += 5, ++Pts)
+			{
+				const int Ty = G.TypeAt(R.X[K], R.Z[K]);
+				On += Ty == 15 || Ty == 16 || Ty == 0 || Ty == 8 || Ty == 13;
+			}
+		SIMTEST_CHECK(On > Pts * 0.95, "the ground under a trail is its type (15 path, 16 rocky path)");
 	}
 	return SimTest::Finish("baked_pack_check");
 }

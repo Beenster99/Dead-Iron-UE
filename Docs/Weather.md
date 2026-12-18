@@ -40,11 +40,62 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
 - A level without an `ADIWeather` gets one spawned on the host (`UDIWeatherSpawner`) if it has a sun.
 - All light is dynamic: Lumen for the bounce and the sky, virtual shadow maps for the sun's and the moon's
   shadows (the same directional light turns to the moon once the sun's light has gone and the moon is up).
-- Under showers and heavy rain `ADISky` lays a made-up ring of showers round the estate (from the spell's
-  start, the same on every machine) so showers can be seen coming, with their rain shafts and, in a
-  thunderstorm (about a third of heavy spells), their lightning and thunder.
+- The clouds and the rain come from one place, the weather field (below), so it never rains from a blue
+  sky. The old made-up ring of showers (`TickRing`) stands only if the field isn't up.
 - Every game minute the estate's ground takes the weather's wetness:
   `ADIEstate::Find(World)->MutableGround()->SetWetness({Open, Forest})` on every machine.
+
+## The weather field (L4, 17 Dec 2026)
+
+`Sim/Weather/WeatherField.h`, `SimTest/Weather/weather_field_test.cpp`. Before it the rain was switched on
+estate-wide in bursts while the sky drew its clouds on its own, so a shower burst often fell from a blue sky.
+
+- **The regime**: the weather over the whole area for a game hour (cloud at three heights, rain as an area
+  mean, wind, air, how showery). It comes from the spells (`SpellRegime`), from the place's records or from
+  the live feed (below). Places upwind see it first: a front crosses at `FrontKmPerHour` (6 km a game hour),
+  with high cloud about 3 game hours ahead and mid cloud 1.5 ahead.
+- **Shower cells**: in showery weather cells are dealt from a hash of the time slot (the same on every
+  machine, nothing sent), live 110-300 real seconds and drift with the real wind. Rain falls only from a
+  cell's core, and wherever it rains the low cloud is forced to `ClosedCover` (0.95, a closed sheet in
+  `M_DICloud`). Steady rain falls from patches of a moving noise inside the regime's sheet.
+- **One answer for everything**: `ADIWeather::WeatherAt(location)` is the weather at a place. The sky
+  (`ApplySky`, at the camera), the rain shafts (`ADISky::TickRainShafts` from `ShowersNow()`), the cloud
+  picture (`FieldNear`/`FieldWide` painted round the camera, `map_repaint_s` 4 s) and the things that get wet
+  where they are (cab, wipers, leaks, ripples, mist, sounds: `Rain01At`/`Rain01Here`) all read it. The
+  estate-wide sims (wetness, burns, mud drying) keep the area mean.
+- **Closed means closed** (18 Dec, after the first Si-Beast run): steady rain's deck is whole between its
+  bands (`weather_field_test`); the cloud material's edge detail can't eat through a closed sheet; once the
+  cloud at the camera closes (sun block 0.9 to 0.96, `deck_dims_sun` 1) the sun dims and widens and the drawn
+  cloud shadows fade, so no full 120,000 lux sun under rain.
+- **Showers are towers wherever they are**: the weather map's alpha is the CAPE; where the map's low cloud
+  is closed and unstable `M_DICloud` heaps the low layer up to that shower's own top (MPC_Sky `CellBase`,
+  `CellPerA`, `CellMax`), and `ADISky` raises the drawn layer to the tallest shower within 60 km.
+- **On-screen check**: `-DISkyRainTest` (Weather/DISkyRainTest) films the sky above the player through
+  showers, a front arriving, steady rain and a storm, and fails if a raining frame is more than 12% blue
+  sky (`-DISkyRainShots=<folder>` keeps the pictures).
+
+## Real weather records (L5, 17 Dec 2026)
+
+The Weather setting's first choice, and the default, is **Real weather for this place**:
+`<map>/Weather/records.bin` (`Sim/Weather/WeatherRecords.h`, `SimTest/Weather/weather_records_test.cpp`)
+holds every hour of 1975-1989 for the map's middle from ERA5 (Copernicus/ECMWF, via Open-Meteo's open data
+on AWS, CC BY 4.0, credited in the map's credits): low, mid and high cloud, rain, snow, air, dew point,
+wind at 10 m and 100 m, gusts, pressure. About 3.4 MB a map.
+
+- A game date plays the same date of a record year: record year = 1975 + ((year + offset) mod 15), the
+  offset dealt from the weather seed and kept in the save (`RecordYear`), so each game has its own run of
+  years. A game hour is a record hour.
+- The records give the regime (cloud, rain, wind aloft, fog when the air is saturated and calm) and
+  Dead Iron's spells for the forecast card, the ground and the burns (`SpellsFromReal`, every 0.1 game h);
+  the snow reads the real air (`FWeatherState::AirSea`).
+- **Live weather** (needs the internet): the host fetches Open-Meteo's forecast for the place every half
+  hour (yesterday, today and tomorrow, hourly) and plays it from the real time now; joined players get the
+  hours with the weather. If it doesn't come, the records stand in. Open-Meteo's free service is for
+  non-commercial use.
+- Made-up weather (settled, changes by itself, wet) is still there, as before.
+- Making records: `python -I Tools/mapbaker/fetch_records.py --lat <lat> --lon <lon> --out <map>/Weather/records.bin`
+  (needs numpy, omfiles, fsspec and s3fs; about a minute). The map baker runs it for every baked map
+  (step "Weather and writing the map"); a map without records plays on the made-up weather.
 
 ## Rain and snow
 

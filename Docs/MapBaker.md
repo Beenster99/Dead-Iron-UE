@@ -65,8 +65,10 @@ asking Overpass for everything in the square, silently, for many minutes).
    `ADIBakedGround::BuildPlaces` stands them up at load, each a static mesh with collision, in the importer's
    frame `ue_build_baked.py` finds (`PlacesYaw`, `PlacesMirror`, `PlacesScale`). Nothing simulates, so every
    machine has the same.
-8. **Trees, ground types and ground plants**: `Tools/map/make_trees.py --pack`, then `ground_types.py --pack` (what every
-   2 m of open country is, from the lie of the land: Docs/GroundTypes.md), then `make_foliage.py --pack`, the estate's
+8. **Trees, ground types, trails and ground plants**: `Tools/map/make_trees.py --pack`, then `make_trails.py --pack` (the
+   ground types, what every 2 m of open country is, from the lie of the land: Docs/GroundTypes.md; then OpenStreetMap's
+   paths and the rule-made sheep trails, their burn crossings and built jumps, stamped in: Docs/Trails.md), then
+   `make_foliage.py --pack`, the estate's
    own tree models and plant communities, placed from Meta's 1 m canopy height map over the pack's ground
    and from its seed (`Trees/`, `Foliage/`, read by the same `ADIFoliage` and `ADIFoliageCover`). The species
    follow the map's region (`region_of`, from where it is): east of the Great Glen and north of the Highland
@@ -150,7 +152,8 @@ in `/Game/Maps/Baked` not knowing the map, so it draws no ground, and its contro
 ## Licences
 
 LiDAR for Scotland: Scottish Government, Open Government Licence v3.0. Copernicus DEM GLO-30: ESA, free
-use with credit. OpenStreetMap: ODbL 1.0. Each pack's `credits` lists the ones its bake used, and the game
+use with credit. OpenStreetMap: ODbL 1.0. Weather records: ERA5 (Copernicus Climate Change Service, ECMWF)
+via Open-Meteo, CC BY 4.0 (`Weather/records.bin`, `fetch_records.py`; Docs/Weather.md). Each pack's `credits` lists the ones its bake used, and the game
 shows them with the map.
 
 ## Checks

@@ -99,32 +99,74 @@ def tube(M, mat, pts, radius, sides, rng, wobble=0.08, cap0=None, cap1=None, fla
     return P
 
 
-def disc_plate(M, centre, normal, radius, thick, rng, sides=22):
-    """A root plate: a ragged, thick disc of soil and stones torn up with the roots, face along `normal`."""
+def grid(M, mat, P):
+    """A surface from a (rings, sides, 3) grid of points, closed round the sides, with smooth normals (each point's
+    the mean of its faces')."""
+    k, n = P.shape[:2]
+    idx = np.arange(k * n).reshape(k, n)
+    i0, i1 = idx[:-1], np.roll(idx, -1, axis=1)[:-1]
+    i2, i3 = np.roll(idx, -1, axis=1)[1:], idx[1:]
+    T = np.concatenate([np.stack([i0, i1, i2], -1).reshape(-1, 3), np.stack([i0, i2, i3], -1).reshape(-1, 3)])
+    V = P.reshape(-1, 3)
+    fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    N = np.zeros_like(V)
+    for c in range(3):
+        np.add.at(N, T[:, c], fn)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    a = np.linspace(0, 1, n, endpoint=False)
+    UV = np.stack([np.broadcast_to(a[None] * 4.0, (k, n)), np.broadcast_to(np.linspace(0, 1, k)[:, None], (k, n))], -1)
+    M.add(mat, V, N, UV.reshape(-1, 2), T)
+
+
+def disc_plate(M, centre, normal, radius, thick, rng, sides=56):
+    """A root plate torn up on edge: its face along `normal` (the old ground surface, toward the trunk) a turf of
+    moss over a lumpy rim, its back (what was underground) a bulging, pitted mass of soil, smooth shaded."""
     n = normal / np.linalg.norm(normal)
     u = np.cross(n, [0, 1.0, 0]); u /= np.linalg.norm(u)
     v = np.cross(n, u)
     a = np.linspace(0, 2 * math.pi, sides, endpoint=False)
-    rr = radius * (1 + 0.18 * np.sin(3 * a + rng.uniform(0, 6)) + rng.normal(0, 0.07, sides))
+    ph = rng.uniform(0, 2 * math.pi, 4)
+    # The outline: ragged (torn roots pull lobes out of it) and flatter at its foot, where it sits in its pit.
+    rr = radius * (1 + 0.14 * np.sin(3 * a + ph[0]) + 0.08 * np.sin(7 * a + ph[1]) + rng.normal(0, 0.035, sides))
     rim = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v
-    front = centre + n * thick * 0.5 + rim * rr[:, None] * 0.92
-    back = centre - n * thick * 0.5 + rim * rr[:, None]
-    # Faces: front and back fans (lumpy: their middles pushed out), and the rim band.
-    for face, sgn in ((front, 1), (back, -1)):
-        c = centre + n * sgn * thick * (0.5 + rng.uniform(0.2, 0.5))
-        P = np.concatenate([[c], face])
-        N = np.broadcast_to(n * sgn, P.shape)
-        UV = np.concatenate([[[0, 0]], np.stack([np.cos(a), np.sin(a)], -1) * rr[:, None]])
-        tri = np.stack([np.zeros(sides, int), 1 + np.arange(sides), 1 + (np.arange(sides) + 1) % sides], -1)
-        if sgn < 0:
-            tri = tri[:, [0, 2, 1]]
-        M.add("Soil", P, N, UV, tri)
-    P = np.concatenate([front, back])
-    N = np.concatenate([rim, rim])
-    UV = np.concatenate([np.stack([a * radius, np.zeros(sides)], -1), np.stack([a * radius, np.full(sides, thick)], -1)])
-    i = np.arange(sides); j = (i + 1) % sides
-    tri = np.concatenate([np.stack([i, j, sides + j], -1), np.stack([i, sides + j, sides + i], -1)])
-    M.add("Soil", P, N, UV, tri)
+
+    def lumps(f, k, k_mid=False):
+        # (Smooth toward the middle, where the grid's rings meet: no star of creases there.)
+        w = np.sqrt(np.clip(np.minimum(f, 1 - f) * 4, 0, 1))[:, None] if k_mid else np.sqrt(f)[:, None]
+        return (0.5 * np.sin(5 * a[None] + ph[2] + 3 * f[:, None]) * np.cos(4 * f[:, None] * math.pi + ph[3])
+                + rng.normal(0, 0.35, (len(f), sides))) * k * w
+
+    # Turf face: from its middle (where the trunk was) out to the rim, nearly flat, gently domed and lumpy.
+    f = np.linspace(0.0, 1.0, 9)
+    z = thick * (0.5 + 0.10 * (1 - f ** 2))[:, None] + lumps(f, thick * 0.05)
+    front = centre + n * z[..., None] + rim[None] * (rr[None] * 0.94 * f[:, None])[..., None]
+    grid(M, "Turf", front)
+    # The rim and back: the turf's edge rolls over into soil, then the underside bulges out to its deepest at the
+    # middle (the mass the roots held), pitted where stones fell out.
+    g = np.linspace(0.0, 1.0, 12)
+    out = 0.94 + 0.10 * np.sin(np.clip(g * 3.0, 0, 1) * math.pi / 2) * (1 - g) ** 0.5
+    rad = rr[None] * (out * np.cos(np.clip(g - 0.15, 0, None) / 0.85 * math.pi / 2))[:, None]
+    zb = thick * (0.5 - 1.0 * np.sin(np.clip(g, 0, 1) * math.pi / 2) - 0.55 * g ** 2)[:, None] + lumps(1 - g, thick * 0.12)
+    zb[0] = z[-1]
+    back = centre + n * zb[..., None] + rim[None] * rad[..., None]
+    back[0] = front[-1]
+    grid(M, "Soil", back)
+    # Stones the roots tore up with them, half in the soil of the back and the rim.
+    for _ in range(int(10 + radius * 8)):
+        k_ = rng.integers(3, 11); s_ = rng.integers(0, sides)
+        p = back[k_, s_]
+        r = rng.uniform(0.04, 0.11) * radius
+        stone(M, p - n * r * 0.3, r, rng)
+
+
+def stone(M, c, r, rng, rings=7, sides=11):
+    """A small lumpy stone (a squashed, jittered ball)."""
+    th = np.linspace(0, math.pi, rings)[:, None]
+    ph = np.linspace(0, 2 * math.pi, sides, endpoint=False)[None]
+    d = np.stack([np.sin(th) * np.cos(ph), np.cos(th) * np.ones_like(ph), np.sin(th) * np.sin(ph)], -1)
+    rad = r * (1 + rng.normal(0, 0.08, (rings, sides)))[..., None] * np.array([1.0, 0.7, 1.0])
+    rad[0] = rad[0].mean(0); rad[-1] = rad[-1].mean(0)   # (its poles one point each: no pinched tips)
+    grid(M, "Stone", c + d * rad)
 
 
 def roots(M, base, up_axis, out_dirs, length, r0, rng, mat="Bark", droop=0.5, sides=5):
@@ -245,7 +287,7 @@ def windblow(seed, L, dia, plate):
     c = np.array([-L / 2 - 0.05, plate * 0.6, 0.0])
     disc_plate(M, c, np.array([1.0, 0, 0]), plate, plate * 0.28, rng)
     # Roots torn out round the plate's face, and the broken ones sticking out of its back.
-    n = 14
+    n = 22
     ang = np.linspace(0, 2 * math.pi, n, endpoint=False) + rng.uniform(0, 1)
     for a in ang:
         out = np.array([0, math.sin(a), math.cos(a)])
@@ -253,11 +295,11 @@ def windblow(seed, L, dia, plate):
         dirs = [out * 0.8 + np.array([rng.uniform(-0.4, 0.1), 0, 0])]
         dirs = [d / np.linalg.norm(d) for d in dirs]
         roots(M, base, np.array([1.0, 0, 0]), dirs, plate * 0.45, 0.03, rng, droop=-0.1, sides=4)
-    for _ in range(8):
+    for _ in range(26):
         a = rng.uniform(0, 2 * math.pi)
-        base = c + np.array([-0.1, math.sin(a), math.cos(a)]) * plate * rng.uniform(0.1, 0.6)
-        roots(M, base, np.array([0, 1.0, 0]), [np.array([-1.0, rng.normal(0, 0.3), rng.normal(0, 0.3)]) / 1.1],
-              plate * 0.3, 0.025, rng, droop=0.1, sides=4)
+        base = c + np.array([-0.25, math.sin(a), math.cos(a)]) * plate * rng.uniform(0.1, 0.6)
+        roots(M, base, np.array([0, 1.0, 0]), [np.array([-1.0, rng.normal(0, 0.4), rng.normal(0, 0.4)]) / 1.15],
+              plate * rng.uniform(0.25, 0.5), rng.uniform(0.025, 0.05), rng, droop=0.1, sides=5)
     return M
 
 

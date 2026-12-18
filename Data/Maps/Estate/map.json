@@ -18,6 +18,8 @@
     "Far hills: Copernicus DEM GLO-30 (ESA)",
     "Tracks, roads, burns, woods: (c) OpenStreetMap contributors, ODbL 1.0",
     "Trees: Meta and World Resources Institute canopy height map, CC BY 4.0",
-    "Ground textures: ambientCG, CC0"
+    "Ground textures: ambientCG, CC0",
+    "Weather: ERA5 hourly reanalysis (Hersbach et al. 2020), Copernicus Climate Change Service, ECMWF, via Open-Meteo's open data, CC BY 4.0",
+    "Live weather (when chosen): Open-Meteo.com, CC BY 4.0"
   ]
 }

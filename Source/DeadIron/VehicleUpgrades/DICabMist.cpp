@@ -41,7 +41,7 @@ void UDICabMistSubsystem::Tick(float DeltaTime)
 	if (Wx)
 	{
 		const DeadIronSim::FWeatherNow Now = Wx->GetNow();
-		Damp = FMath::Max(Now.Rain, Now.Fog);
+		Damp = FMath::Max(Wx->Rain01Here(), Now.Fog);   // ([L4] the rain here, from the weather field)
 		Cold = 1.0 - double(Wx->GetDayLight());
 	}
 	const UWorld* W = GetWorld();

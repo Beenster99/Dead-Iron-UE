@@ -877,6 +877,33 @@
       60,
       450
      ]
+    },
+    {
+     "label": "bike lean-to",
+     "prop": "bike_lean_to",
+     "at": [
+      -500,
+      1900
+     ],
+     "origin": true,
+     "yaw": 0,
+     "z": -2,
+     "group": "yard",
+     "about": "The motorbikes' lean-to on the barn's back wall (Docs/Bikes.md; the person, 18 Dec 2026: bikes parked in a lean-to at the back of the shed, a power washer fixed to its wall)."
+    },
+    {
+     "label": "bike places",
+     "marker": "DIBikeLeanTo",
+     "at": [
+      -500,
+      2025
+     ],
+     "yaw": 90,
+     "zo": 8,
+     "group": "yard",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "about": "Where the bikes stand in the lean-to (Data/Bikes/places.json, along the marker's +y; its +x out from the wall)."
     }
    ]
   },

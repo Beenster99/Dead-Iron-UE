@@ -79,6 +79,14 @@ KIT += [("SM_boundary_post_timber_1200", "FredDibnah/Models/boundary/boundary.po
         ("SM_DIFenceWire_Deer", "Barriers/SM_DIFenceWire_Deer.glb", "wire_deer", "none", 900),
         ("SM_boundary_gate_field", "FredDibnah/Models/boundary/boundary.gate.field.glb", "gate", "pawn", 1500),
         ("SM_landscape_hedge_h1800", "FredDibnah/Models/landscape/landscape.hedge.h1800.glb", "hedge", "pawn", 3000)]
+# (18 Dec, motorbikes M5) Where the trails meet the walls and burns (Tools/map/make_trails.py, Docs/Trails.md): stiles
+# and kissing gates on the footpaths, a bridle gate on the bridleways, footbridges, waymarker posts.
+KIT += [("SM_boundary_gate_stile_%s" % c, "FredDibnah/Models/boundary/boundary.gate.stile_%s.glb" % c, "stile", "all", 1500)
+        for c in "abc"]
+KIT += [("SM_boundary_gate_kissing_a", "FredDibnah/Models/boundary/boundary.gate.kissing_a.glb", "kissing", "all", 1500),
+        ("SM_boundary_gate_dales_field", "FredDibnah/Models/boundary/boundary.gate.dales_field.glb", "bridlegate", "pawn", 1500),
+        ("SM_bridge_span_footbridge_20", "FredDibnah/Models/bridge/bridge.span.footbridge_20.glb", "footbridge", "all", 3000),
+        ("Waymarker_post", "FredDibnah/Models/boundary/boundary.post.timber_1200.glb", "waymarker", "pawn", 1200)]
 # The ruins' lengths: the same stone, their own entries (so a scanned ruin set can stand in for them alone).
 KIT += [("Ruin_wall_%s" % c, "FredDibnah/Models/boundary/boundary.dry_stone.wall_%s.glb" % c, "ruin", "all", 4000)
         for c in "abcdefgh"]
@@ -359,8 +367,13 @@ def inferred_lines(est, mapped):
 
 # ---- breaking lines ------------------------------------------------------------------------------------------
 
-def blockers(est):
-    """Per grid point: 0 fine, 1 a way (gate or gap), 2 water/bed/sea/steep/site (a gap, no gate)."""
+TRAIL_CODE = {"sheep": 3, "path": 4, "footway": 4, "steps": 4, "bridleway": 5, "cycleway": 5}
+
+
+def blockers(est, trails=None):
+    """Per grid point: 0 fine, 1 a way (gate or gap), 2 water/bed/sea/steep/site (a gap, no gate), and where a trail
+    crosses (Docs/Trails.md): 3 a sheep trail (a gap: the sheep's own), 4 a footpath (a stile or kissing gate), 5 a
+    bridleway or cycle track (a bridle gate)."""
     K = est.K
     s = np.hypot(*np.gradient(est.H, est.cell))
     B = np.zeros(K.shape, np.uint8)
@@ -368,6 +381,12 @@ def blockers(est):
     B[FL.dilate(np.isin(K, (FL.TRACK, FL.ROAD, FL.YARD, FL.MUD, FL.BRIDGE)), step(1.5))] = 1
     B[FL.dilate((K == FL.BED) | (K == FL.SEABED) | (K == FL.SHORE) | (est.H < est.sea + 0.3), step(1.0))] = 2
     B[(K == FL.ROCK) | (s > STEEP)] = 2
+    for t in (trails or {}).get("trails", []):
+        code = TRAIL_CODE.get(t["kind"], 4)
+        m = FL.rasterise_lines(est, [t["line"]])
+        if code == 5:
+            m = FL.dilate(m, 1)   # (a bridle gate's 3.4 m)
+        B[m & (B == 0)] = code
     return B, K
 
 
@@ -389,6 +408,8 @@ def runs(est, kind, P, B, K, feats, rng):
         a = (x - st["x"]) * fx + (z - st["z"]) * fz
         c = -(x - st["x"]) * fz + (z - st["z"]) * fx
         b[(a > -15) & (a < 60) & (np.abs(c) < 20)] = 2
+    if kind in ("stock", "deer"):
+        b[b == 3] = 0   # (a sheep trail stops at a fence, or runs along it: the wires stay whole)
     out, gates = [], []
     k = 0
     while k < len(R):
@@ -402,12 +423,13 @@ def runs(est, kind, P, B, K, feats, rng):
             e = k
             while e < len(R) and b[e] == b[k]:
                 e += 1
-            if b[k] == 1 and kind in ("dyke", "stock", "deer") and k > 0 and e < len(R):
-                # A way through: a gate (fences and dykes) swung open along the line, hinged at the far side.
+            if b[k] in (1, 4, 5) and kind in ("dyke", "stock", "deer") and k > 0 and e < len(R):
+                # A way through: a gate (fences and dykes) swung open along the line, hinged at the far side; on a
+                # trail, its stile, kissing gate or bridle gate.
                 mid = (k + e) // 2
                 d = R[min(e + 2, len(R) - 1)] - R[max(k - 2, 0)]
                 yaw = math.degrees(math.atan2(d[1], d[0]))
-                gates.append((R[mid, 0], R[mid, 1], yaw, R[k], R[e - 1]))
+                gates.append((R[mid, 0], R[mid, 1], yaw, R[k], R[e - 1], int(b[k])))
             k = e
     res = []
     for a, e in out:
@@ -561,7 +583,9 @@ def lay_hedge(o, R, rng):
 def lay_gate(o, g, kind, rng):
     """A field gate in the gap: its hinge post at one side, swung open (60-100 degrees) along the line, clear of
     the way; for a dyke, stone stoops either side would be the set's (posts here)."""
-    x, z, yaw, pa, pb = g
+    x, z, yaw, pa, pb, code = g
+    if code != 1:
+        return lay_trail_gate(o, g, kind, rng)
     d = np.array(pb) - np.array(pa)
     L = float(np.hypot(*d))
     if L > 9.0 or L < 2.0:
@@ -570,6 +594,61 @@ def lay_gate(o, g, kind, rng):
         o.add("SM_boundary_post_timber_1800", p[0], float(o.est.height(*p)) - 0.5, p[1], rng.uniform(0, 360), 0, 0, 1.6, 1.6, 1.0)
     open_by = rng.uniform(70, 100) * (1 if rng.uniform() < 0.5 else -1)
     o.add("SM_boundary_gate_field", pa[0], float(o.est.height(*pa)), pa[1], yaw + 180 + open_by, 0, 0, 1, 1, 1)
+
+
+def lay_trail_gate(o, g, kind, rng):
+    """Where a trail meets a wall or fence (Docs/Trails.md): a footpath climbs a stile (a dyke) or goes through a kissing
+    gate (a fence, or a dyke now and then); a bridleway has a bridle gate, swung open. A bike gets through a gate,
+    never over a stile or through a kissing gate: some paths need a way round. (A sheep trail just has its gap.)"""
+    x, z, yaw, pa, pb, code = g
+    y = float(o.est.height(x, z))
+    if code == 5:
+        for p in (pa, pb):
+            o.add("SM_boundary_post_timber_1800", p[0], float(o.est.height(*p)) - 0.5, p[1], rng.uniform(0, 360), 0, 0, 1.6, 1.6, 1.0)
+        open_by = rng.uniform(70, 100) * (1 if rng.uniform() < 0.5 else -1)
+        o.add("SM_boundary_gate_dales_field", pa[0], float(o.est.height(*pa)), pa[1], yaw + open_by, 0, 0, 1, 1, 1)
+        return
+    if kind == "dyke" and rng.uniform() < 0.75:
+        o.add("SM_boundary_gate_stile_%s" % "abc"[int(rng.integers(0, 3))], x, y, z, yaw, 0, 0, 1, 1, 1)
+    else:
+        o.add("SM_boundary_gate_kissing_a", x, y, z, yaw, 0, 0, 1, 1, 1)
+
+
+def lay_trail_furniture(o, trails, rng):
+    """Footbridges where a path crosses deep or wide water; a waymarker post where a mapped path leaves a track or road
+    (and every so often along a long one). Returns (footbridges, waymarkers)."""
+    est = o.est
+    nb = nw = 0
+    for c in trails.get("crossings", []):
+        if c["kind"] != "footbridge":
+            continue
+        span = max(4.0, float(c.get("gap") or c["width"] + 3.0) + 2.0)
+        dx, dz = math.sin(c["yaw"]), -math.cos(c["yaw"])
+        ends = [est.height(c["x"] - dx * span / 2, c["z"] - dz * span / 2), est.height(c["x"] + dx * span / 2, c["z"] + dz * span / 2)]
+        deck = max(max(ends), c.get("water", min(ends)) + 0.6)
+        # (The model's length runs along its z: turned so it lies along the trail, scaled to the span.)
+        yaw = math.degrees(math.atan2(dz, dx)) + 90.0
+        o.add("SM_bridge_span_footbridge_20", c["x"], deck - 0.25, c["z"], yaw, 0, 0, 1.0, span / 20.0, 1.0)
+        nb += 1
+    K = est.K
+    for t in trails.get("trails", []):
+        if t["source"] != "osm":
+            continue
+        L = np.asarray(t["line"], np.float64)
+        for k in (0, len(L) - 1):
+            j, i = est.point(*L[k])
+            near_way = np.isin(K[max(0, j - 3):j + 4, max(0, i - 3):i + 4], (FL.TRACK, FL.ROAD)).any()
+            if near_way:
+                q = L[min(k + 3, len(L) - 1)] if k == 0 else L[max(k - 3, 0)]
+                o.add("Waymarker_post", q[0] + 1.0, float(est.height(*q)) - 0.3, q[1], rng.uniform(0, 360), 0, 0, 1.4, 1.4, 1.0)
+                nw += 1
+        d = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]
+        for at in np.arange(400.0, d[-1] - 200.0, 400.0):
+            k = int(np.searchsorted(d, at))
+            q = L[min(k, len(L) - 1)]
+            o.add("Waymarker_post", q[0] + 0.9, float(est.height(*q)) - 0.3, q[1], rng.uniform(0, 360), 0, 0, 1.4, 1.4, 1.0)
+            nw += 1
+    return nb, nw
 
 
 # ---- ruins (the estate) -------------------------------------------------------------------------------------
@@ -690,7 +769,9 @@ def main():
     mapped, gate_pts = osm_lines(osm, (origin["e"], origin["n"]))
     mapped_pts = np.concatenate([resample(P, 5.0) for _, P, _ in mapped]) if mapped else np.zeros((0, 2))
     inferred = inferred_lines(est, mapped_pts)
-    B, K = blockers(est)
+    import make_trails
+    trails = make_trails.read(est_dir) or {}
+    B, K = blockers(est, trails)
     lines_out = []
     length = {}
     n_gates = 0
@@ -711,6 +792,7 @@ def main():
         for g in gates:
             lay_gate(o, g, kind, rng)
             n_gates += 1
+    n_bridges, n_markers = lay_trail_furniture(o, trails, rng)
     n_ruins = n_ruin_pieces = 0
     ruin_sites = []
     if not a.pack and not a.no_ruins and osm["ways"]:
@@ -729,7 +811,7 @@ def main():
         "format": 1,
         "models": o.models,
         "counts": {"items": len(o.items), "byModel": by_model, "metres": {k: round(v) for k, v in length.items()},
-                   "gates": n_gates, "ruins": n_ruins, "treesCleared": cleared, "ruinPieces": n_ruin_pieces, "obstacles": len(o.obst)},
+                   "gates": n_gates, "footbridges": n_bridges, "waymarkers": n_markers, "ruins": n_ruins, "treesCleared": cleared, "ruinPieces": n_ruin_pieces, "obstacles": len(o.obst)},
         "lines": lines_out,
         "items": o.items,
     }

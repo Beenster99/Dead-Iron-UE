@@ -23,6 +23,7 @@
 #include "DIAvatarComponent.generated.h"
 
 class ADITruck;
+class ADIBike;
 class UMaterialInstanceDynamic;
 class UPoseableMeshComponent;
 
@@ -84,6 +85,7 @@ private:
 	DeadIronAvatar::FAvatarIn In;
 	DeadIronAvatar::FPose Posed;
 	TWeakObjectPtr<ADITruck> Truck;
+	TWeakObjectPtr<ADIBike> Bike;   // (sat on a motorbike: Bike/DIBike, Docs/Bikes.md)
 	bool bFirstPerson = false;
 	FTransform Frame;
 	FVector Nudge = FVector::ZeroVector;
@@ -110,6 +112,7 @@ private:
 	void Gather(float Dt);
 	// Seat: her driver's (-1) or a passenger seat's (ADITruck::Riders).
 	void GatherSeated(ADITruck* T, float Dt, int32 Seat = -1);
+	void GatherOnBike(ADIBike* B, float Dt);
 	void HandToTool();
 	void LeftHandToTorch();
 	// The hand compass held up (Compass/DIHandCompass, the Compass key): his left hand round it, before his eyes or in

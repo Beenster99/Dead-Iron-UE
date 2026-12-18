@@ -1,0 +1,1007 @@
+#include "Bike/DIBike.h"
+
+#include "Bike/DIBikeFrame.h"
+#include "Bike/DIBikeHands.h"
+#include "Bike/DIBikePhysics.h"
+#include "Bike/DIBikeSubsystem.h"
+#include "Components/BoxComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SphereComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/IAssetRegistry.h"
+#include "Camera/CameraTypes.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DIKeys.h"
+#include "Game/DIPlayerController.h"
+#include "Game/DISettings.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/PlayerController.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Net/UnrealNetwork.h"
+#include "Pad/DIPad.h"
+#include "Physics/PhysicsInterfaceCore.h"
+#include "PhysicsEngine/BodyInstance.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Sim/Bike/BikeData.h"
+#include "Sim/Bike/FuelModel.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Vehicle/DITruckPhysics.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDIBikeRide, Log, All);
+
+using TorqueSim::M3;
+using TorqueSim::V3;
+using namespace DIBikeFrame;
+
+namespace DIBikeDetail
+{
+constexpr float ShowEvery = 1.f / 30.f;       // the snapshot's rate
+constexpr double StandLeanDeg = 9.0;          // parked on the side stand, leaning on it to the left
+constexpr double ParkSag = 0.03;              // m, each end's springs under the bike alone
+constexpr float LeaveSpeed = 3.f;             // m/s: slower than this to get off
+constexpr float ReachCm = 160.f;              // the Board key's reach, from the seat
+constexpr float ChaseBack = 330.f, ChaseUp = 140.f;
+
+// "corvano_mx" -> "CorvanoMx" (the importer's folder and mesh names: Tools/bikes/ue_import_bikes.py).
+FString TitleOf(const FString& Id)
+{
+	FString Out;
+	bool bUp = true;
+	for (const TCHAR C : Id)
+	{
+		if (C == TEXT('_'))
+		{
+			bUp = true;
+			continue;
+		}
+		Out.AppendChar(bUp ? FChar::ToUpper(C) : C);
+		bUp = false;
+	}
+	return Out;
+}
+
+UStaticMesh* MeshOf(const FString& Title, const FString& Group)
+{
+	const FString Name = FString::Printf(TEXT("SM_%s_%s"), *Title, *Group);
+	const FString Folder = FString(TEXT("/Game/Bikes")) / Title;
+	if (UStaticMesh* M = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet)))
+		return M;
+	// (Interchange may file it in a subfolder: found by name.)
+	TArray<FAssetData> List;
+	if (IAssetRegistry* Registry = IAssetRegistry::Get()) Registry->GetAssetsByPath(FName(*Folder), List, true);
+	for (const FAssetData& A : List)
+		if (A.AssetName.ToString() == Name) return Cast<UStaticMesh>(A.GetAsset());
+	return nullptr;
+}
+
+bool ReadJson(const FString& Path, TSharedPtr<FJsonObject>& Out)
+{
+	FString Text;
+	return FFileHelper::LoadFileToString(Text, *Path) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Out) && Out.IsValid();
+}
+
+FVector ModelPoint(const TSharedPtr<FJsonObject>& Points, const TCHAR* Key)
+{
+	const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+	if (!Points || !Points->TryGetArrayField(Key, A) || A->Num() < 3) return FVector::ZeroVector;
+	return FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
+}
+
+// About a line through Pivot (actor cm): a transform on the root turned by Q there.
+FTransform TurnAbout(const FTransform& Rest, const FVector& Pivot, const FQuat& Q)
+{
+	return FTransform(Q * Rest.GetRotation(), Pivot + Q.RotateVector(Rest.GetLocation() - Pivot), Rest.GetScale3D());
+}
+} // namespace DIBikeDetail
+using namespace DIBikeDetail;
+
+ADIBike::ADIBike()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	bReplicates = true;
+	// Its body is Chaos's on every machine, as a truck's: the host's simulates it, a guest's is pulled to the host's.
+	SetReplicatingMovement(true);
+	SetPhysicsReplicationMode(EPhysicsReplicationMode::PredictiveInterpolation);
+	SetNetUpdateFrequency(30.f);
+	SetNetCullDistanceSquared(FMath::Square(150000.f));
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	bUseControllerRotationYaw = bUseControllerRotationPitch = bUseControllerRotationRoll = false;
+
+	Root = CreateDefaultSubobject<UBoxComponent>(TEXT("Chassis"));
+	Root->SetMobility(EComponentMobility::Movable);
+	Root->InitBoxExtent(FVector(5.f));
+	// (No shape of its own that touches anything: the welded frame and stops are its shape.)
+	Root->SetCollisionObjectType(ECC_Vehicle);
+	Root->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Root->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+	Root->SetGenerateOverlapEvents(false);
+	Root->SetHiddenInGame(true);
+	Root->SetLinearDamping(0.f);
+	Root->SetAngularDamping(0.f);
+	Root->BodyInstance.bUseCCD = true;
+	RootComponent = Root;
+
+	auto Solid = [](UPrimitiveComponent* C) {
+		C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		C->SetCollisionObjectType(ECC_Vehicle);
+		C->SetCollisionResponseToAllChannels(ECR_Ignore);
+		for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Pawn, ECC_Visibility, ECC_Camera})
+			C->SetCollisionResponseToChannel(Ch, ECR_Block);
+		C->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+		C->SetGenerateOverlapEvents(false);
+		C->SetHiddenInGame(true);
+	};
+	EngineBox = CreateDefaultSubobject<UBoxComponent>(TEXT("Frame"));
+	EngineBox->SetupAttachment(Root);
+	Solid(EngineBox);
+	FrontStop = CreateDefaultSubobject<USphereComponent>(TEXT("FrontStop"));
+	FrontStop->SetupAttachment(Root);
+	Solid(FrontStop);
+	RearStop = CreateDefaultSubobject<USphereComponent>(TEXT("RearStop"));
+	RearStop->SetupAttachment(Root);
+	Solid(RearStop);
+
+	EngineSound = CreateDefaultSubobject<UDIEngineAudio>(TEXT("EngineSound"));
+	EngineSound->SetupAttachment(Root);
+	EngineSound->SetVoiceOnly(true);
+	Headlight = CreateDefaultSubobject<USpotLightComponent>(TEXT("Headlight"));
+	Headlight->SetupAttachment(Root);
+	Headlight->SetIntensityUnits(ELightUnits::Candelas);
+	Headlight->SetIntensity(6000.f);
+	Headlight->SetAttenuationRadius(6000.f);
+	Headlight->SetOuterConeAngle(28.f);
+	Headlight->SetInnerConeAngle(12.f);
+	Headlight->SetLightColor(FLinearColor(1.f, 0.95f, 0.85f));
+	Headlight->SetVisibility(false);
+	TailLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("TailLight"));
+	TailLight->SetupAttachment(Root);
+	TailLight->SetIntensityUnits(ELightUnits::Candelas);
+	TailLight->SetIntensity(4.f);
+	TailLight->SetAttenuationRadius(300.f);
+	TailLight->SetLightColor(FLinearColor(1.f, 0.05f, 0.02f));
+	TailLight->SetVisibility(false);
+}
+
+void ADIBike::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADIBike, BikeId);
+	DOREPLIFETIME(ADIBike, Show);
+	DOREPLIFETIME(ADIBike, Rider);
+}
+
+float ADIBike::Assist()
+{
+	// (Settings > Gameplay > Riding realism: 0 full sim .. 1 easy.)
+	return FMath::Clamp(FDISettings::Get().BikeAssist, 0.f, 1.f);
+}
+
+// ---- data and model ----
+
+bool ADIBike::LoadData()
+{
+	const FString Id = BikeId.ToString();
+	const FString Dir = FPaths::ProjectDir() / TEXT("Data/Bikes") / Id;
+	BikeTitle = TitleOf(Id);
+	BikeName = BikeTitle;
+	std::string Error;
+	DeadIronSim::Json J;
+	const FString RidePath = FPaths::ConvertRelativePathToFull(Dir / TEXT("ride.json"));
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*RidePath), J, &Error) || !TorqueSim::BikeSpecFromJson(J, Spec, &Error))
+	{
+		UE_LOG(LogDIBikeRide, Error, TEXT("DI BIKE: %s: %s"), *RidePath, UTF8_TO_TCHAR(Error.c_str()));
+		return false;
+	}
+	if (const DeadIronSim::Json* N = J.Get("name"); N && !N->S.empty()) BikeName = UTF8_TO_TCHAR(N->S.c_str());
+	TankLitres = FMath::Max(1.0, TorqueSim::BikeTankLitres(J));
+	if (const DeadIronSim::Json* E = J.Get("engine")) Displacement = E->Num("displacement", 450.0);
+	Fuel = TankLitres;
+
+	// The sim, on the host (a guest draws from the snapshot).
+	if (HasAuthority())
+	{
+		SimPtr = MakeUnique<TorqueSim::BikeSim>();
+		TorqueSim::BikeSim& S = *SimPtr;
+		S.Setup(Spec);
+		S.ExternalBody = true;
+		S.AutoShift = true;
+		S.StopEngine();
+		S.FuelLitres = Fuel;
+		Ground.World = GetWorld();
+		Ground.Probe.World = GetWorld();
+		Ground.Probe.Ignore.Add(this);
+		S.Ray = [this](const V3& From, const V3& To) { return Ground.Ray(From, To); };
+	}
+
+	TSharedPtr<FJsonObject> Model;
+	if (ReadJson(Dir / TEXT("model.json"), Model))
+	{
+		BuildModel(Model);
+	}
+	else
+	{
+		UE_LOG(LogDIBikeRide, Warning, TEXT("DI BIKE: %s has no model.json (Tools/bikes/split_bike.py)"), *Id);
+	}
+	SetupBody();
+	return true;
+}
+
+ADIBike::FGroup* ADIBike::Group(const TCHAR* Id)
+{
+	const FName N(Id);
+	for (FGroup& G : Groups)
+		if (G.Id == N) return &G;
+	return nullptr;
+}
+
+void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
+{
+	const TSharedPtr<FJsonObject>* PointsP = nullptr;
+	const TSharedPtr<FJsonObject>* PivotsP = nullptr;
+	Model->TryGetObjectField(TEXT("points"), PointsP);
+	Model->TryGetObjectField(TEXT("pivots"), PivotsP);
+	const TSharedPtr<FJsonObject> Points = PointsP ? *PointsP : nullptr;
+	const TSharedPtr<FJsonObject> Pivots = PivotsP ? *PivotsP : nullptr;
+	const V3 Com = SimPtr ? SimPtr->BodyCom() : V3(0.0, Spec.ComHeight - Spec.RearRadius, 0.06 + Spec.ComOffset.z);
+	// A model point (m: forward from the rear axle, left, up) in the actor's frame (cm).
+	auto At = [&](const FVector& P) { return BodyToActor(ModelToBody(P.X, P.Y, P.Z, Spec.Wheelbase, Spec.RearRadius), Com); };
+	auto Point = [&](const TCHAR* K) { return At(ModelPoint(Points, K)); };
+	const FVector SteerTop = Point(TEXT("steer_top"));
+	SteerPivot = Point(TEXT("steer_bottom"));
+	SteerAxis = (SteerTop - SteerPivot).GetSafeNormal();
+	if (SteerAxis.IsNearlyZero()) SteerAxis = DirToUnreal(V3(0.0, std::cos(TorqueSim::DegToRad(Spec.RakeDeg)), std::sin(TorqueSim::DegToRad(Spec.RakeDeg))));
+	ForkDir = DirToUnreal(Spec.ForkPath).GetSafeNormal();
+	FrontAxle = Point(TEXT("front_axle"));
+	RearAxle = Point(TEXT("rear_axle"));
+	SwingPivot = Point(TEXT("swing_pivot"));
+	ShockTop = Point(TEXT("shock_top"));
+	ShockBottom = Point(TEXT("shock_bottom"));
+	HipAt = Point(TEXT("hip"));
+	const FVector Grip = ModelPoint(Points, TEXT("grip")), Peg = ModelPoint(Points, TEXT("peg"));
+	for (int32 S = 0; S < 2; ++S)
+	{
+		// ([0] left: the model's +y; [1] right.)
+		const double Side = S == 0 ? 1.0 : -1.0;
+		GripAt[S] = At(FVector(Grip.X, FMath::Abs(Grip.Y) * Side, Grip.Z));
+		PegAt[S] = At(FVector(Peg.X, FMath::Abs(Peg.Y) * Side, Peg.Z));
+	}
+	GroundBelowCom = (Com.y + Spec.RearRadius) * 100.0;
+	const TSharedPtr<FJsonObject>* StandP = nullptr;
+	if (Model->TryGetObjectField(TEXT("stand"), StandP))
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Ax = nullptr;
+		if ((*StandP)->TryGetArrayField(TEXT("axis"), Ax) && Ax->Num() >= 3)
+		{
+			// (Model axes: forward, left, up. Its turn in the actor: a direction through ModelToBody's swap, which
+			// is a reflection, so a turn's axis is negated too: Docs/Bikes.md "Frames".)
+			const V3 D(-(*Ax)[1]->AsNumber(), (*Ax)[2]->AsNumber(), -(*Ax)[0]->AsNumber());
+			StandAxis = -DirToUnreal(D).GetSafeNormal();
+		}
+		StandDownDeg = float((*StandP)->GetNumberField(TEXT("angleDownDeg")));
+		const TArray<TSharedPtr<FJsonValue>>* Pv = nullptr;
+		if ((*StandP)->TryGetArrayField(TEXT("pivot"), Pv) && Pv->Num() >= 3) StandPivot = At(FVector((*Pv)[0]->AsNumber(), (*Pv)[1]->AsNumber(), (*Pv)[2]->AsNumber()));
+	}
+
+	// The groups' meshes, each hung on the root at its pivot, turned as the model's axes are (X forward is the nose, -Y).
+	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+	if (!Model->TryGetArrayField(TEXT("groups"), List)) return;
+	const FQuat ModelTurn = FRotator(0.f, -90.f, 0.f).Quaternion();
+	int32 Made = 0;
+	for (const TSharedPtr<FJsonValue>& V : *List)
+	{
+		const TSharedPtr<FJsonObject> G = V->AsObject();
+		if (!G) continue;
+		const FString Id = G->GetStringField(TEXT("id"));
+		FGroup Gr;
+		Gr.Id = FName(*Id);
+		const FVector Pivot = At(ModelPoint(Pivots, *Id));
+		Gr.Rest = FTransform(ModelTurn, Pivot);
+		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this, FName(*(TEXT("Part_") + Id)));
+		M->SetupAttachment(Root);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetRelativeTransform(Gr.Rest);
+		if (UStaticMesh* Mesh = MeshOf(BikeTitle, Id))
+		{
+			M->SetStaticMesh(Mesh);
+			++Made;
+		}
+		M->RegisterComponent();
+		Gr.Mesh = M;
+		Groups.Add(Gr);
+	}
+	bModel = Made > 0;
+	if (Made < Groups.Num())
+	{
+		UE_LOG(LogDIBikeRide, Warning, TEXT("DI BIKE: %s: %d of %d parts imported (run Tools/bikes/ue_import_bikes.py in the editor)"), *BikeId.ToString(), Made, Groups.Num());
+	}
+
+	// The lamps: the headlight at the front of the bars, the tail light over the back of the seat.
+	Headlight->SetRelativeLocation(SteerPivot + SteerAxis * 25.f + FVector(0.f, -15.f, 0.f));
+	Headlight->SetRelativeRotation(FRotator(-4.f, -90.f, 0.f));
+	TailLight->SetRelativeLocation(At(FVector(-0.05, 0.0, 0.95)));
+}
+
+void ADIBike::SetupBody()
+{
+	// The frame and engine as one box: from the swingarm pivot forward to the steering head, the sump to the seat.
+	const V3 Com = SimPtr ? SimPtr->BodyCom() : V3(0.0, Spec.ComHeight - Spec.RearRadius, 0.06 + Spec.ComOffset.z);
+	auto At = [&](double X, double Z) { return BodyToActor(ModelToBody(X, 0.0, Z, Spec.Wheelbase, Spec.RearRadius), Com); };
+	const FVector A = At(0.40, 0.30), B = At(1.12, 1.00);
+	EngineBox->SetRelativeLocation((A + B) * 0.5);
+	EngineSound->SetRelativeLocation((A + B) * 0.5);   // (its voice from the engine, in the frame)
+	EngineBox->SetBoxExtent(FVector(14.f, FMath::Abs(A.Y - B.Y) * 0.5f, FMath::Abs(A.Z - B.Z) * 0.5f));
+	// The wheels as they bottom out (full travel): what it lands on when the springs can give no more.
+	const V3 FrontFull = V3(0.0, 0.0, -Spec.Wheelbase * 0.5) + Spec.ForkPath * Spec.FrontTravel;
+	const V3 RearFull = Spec.RearAxleAt(Spec.RearTravel);
+	FrontStop->SetRelativeLocation(BodyToActor(FrontFull, Com));
+	FrontStop->SetSphereRadius(float(Spec.FrontRadius * 100.0 - 3.0));
+	RearStop->SetRelativeLocation(BodyToActor(RearFull, Com));
+	RearStop->SetSphereRadius(float(Spec.RearRadius * 100.0 - 3.0));
+	for (UPrimitiveComponent* C : {(UPrimitiveComponent*)EngineBox.Get(), (UPrimitiveComponent*)FrontStop.Get(), (UPrimitiveComponent*)RearStop.Get()})
+		C->WeldTo(Root);
+}
+
+void ADIBike::ApplyMass()
+{
+	if (!Root || !Root->IsSimulatingPhysics()) return;
+	FBodyInstance* BI = Root->GetBodyInstance();
+	if (!BI || !BI->ActorHandle) return;
+	const double M = Spec.TotalMass;
+	if (FMath::Abs(double(BI->GetBodyMass()) - M) < 0.5) return;
+	// The sim's inertia (pitch about x, yaw about y, roll about z: kg m^2) on Unreal's axes (+X right, +Y back, +Z up), kg cm^2.
+	const FVector Inertia(Spec.Inertia.x * 1e4, Spec.Inertia.z * 1e4, Spec.Inertia.y * 1e4);
+	FPhysicsCommand::ExecuteWrite(BI->ActorHandle, [&](const FPhysicsActorHandle& Actor) {
+		FPhysicsInterface::SetMass_AssumesLocked(Actor, float(M));
+		FPhysicsInterface::SetMassSpaceInertiaTensor_AssumesLocked(Actor, Inertia);
+		FPhysicsInterface::SetComLocalPose_AssumesLocked(Actor, FTransform::Identity);
+	});
+}
+
+// ---- life ----
+
+void ADIBike::BeginPlay()
+{
+	Super::BeginPlay();
+	LoadData();
+	if (UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this)) Bikes->Register(this);
+	// (Spawned parked: PlaceAt. A guest's copy simulates once the host's does: OnRep_Show.)
+	if (!HasAuthority()) Root->SetSimulatePhysics(false);
+}
+
+void ADIBike::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this)) Bikes->Unregister(this);
+	RemoveMapping();
+	Super::EndPlay(Reason);
+}
+
+bool ADIBike::UsesBody() const { return Root && Root->IsSimulatingPhysics(); }
+
+void ADIBike::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// The rider's controls, from his machine.
+	if (IsLocallyControlled())
+	{
+		PadControls();
+		const APlayerController* PC = Cast<APlayerController>(GetController());
+		Want.Throttle = FMath::Max(KeyThrottle, PC ? FDIKeys::PadValue(PC, EDIKey::Throttle, true) : 0.f);
+		Want.Front = FMath::Max(KeyFront, PC ? FDIKeys::PadValue(PC, EDIKey::Brake, true) : 0.f);
+		Want.Rear = FMath::Max(KeyRear, (PC && FDIKeys::PadDown(PC, EDIKey::Handbrake, true)) ? 1.f : 0.f);
+		Want.Lean = KeyLean;
+		Want.Shift = KeyShift;
+		if (!(Want == Sent))
+		{
+			Sent = Want;
+			ServerInput(Want);
+		}
+		LookIdle += DeltaSeconds;
+		// (Let go of the look: it comes back ahead after a moment.)
+		if (LookIdle > 1.5f) ChaseLook = FMath::RInterpTo(ChaseLook, FRotator::ZeroRotator, DeltaSeconds, 2.f);
+	}
+	if (HasAuthority() && SimPtr)
+	{
+		FDIBikeShow Now;
+		{
+			FScopeLock L(&Lock);
+			HostIn = Rider ? HostIn : FDIBikeInput();
+			Now = Stepped;
+			// Fuel: what the engine burns for the power it makes (Torque Shed's FuelModel).
+			if (SimPtr->EngineOn)
+			{
+				TorqueSim::FuelModel F;
+				F.Displacement = Displacement;
+				const double FullKw = Spec.PeakTorque * Spec.PeakTorqueRpm * TorqueSim::TAU / 60.0 / 1000.0;
+				Fuel = FMath::Max(0.0, Fuel - F.LitresPerHour(SimPtr->EngineKw, SimPtr->Rpm, FullKw) * DeltaSeconds / 3600.0);
+				if (Fuel <= 0.0) bStopAsk = true;
+			}
+			SimPtr->FuelLitres = Fuel;
+		}
+		Now.FuelLitres = float(Fuel);
+		Now.bLights = bLights;
+		Now.bStand = bParked;
+		if (bParked)
+		{
+			Now.Comp[0] = Now.Comp[1] = float(ParkSag);
+			Now.Speed = 0.f;
+			Now.Steer = -0.35f;   // parked with the bars turned to the left, as on a side stand
+		}
+		const float T = GetWorld()->GetTimeSeconds();
+		if (T - ShowSentAt >= ShowEvery)
+		{
+			ShowSentAt = T;
+			Show = Now;
+		}
+		if (Now.bCrashed && Rider) HostCrashed();
+		ApplyMass();
+	}
+	Headlight->SetVisibility(Show.bLights);
+	TailLight->SetVisibility(Show.bLights);
+	{
+		// (The host hears its own sim every frame; a guest, the 30-a-second snapshot, which the voice eases between.)
+		FDIBikeShow Heard = Show;
+		if (HasAuthority() && SimPtr)
+		{
+			FScopeLock L(&Lock);
+			Heard = Stepped;
+		}
+		FeedSound(Heard, DeltaSeconds);
+	}
+	DrawModel(DeltaSeconds);
+}
+
+void ADIBike::OnRep_Show()
+{
+	FScopeLock L(&Lock);
+	Stepped.Force = Show.Force;
+	Stepped.Torque = Show.Torque;
+	Stepped.bStand = Show.bStand;
+	Stepped.bCrashed = Show.bCrashed;
+	// A guest's copy simulates while the host's does (pulled to it by the physics replication), still when parked.
+	if (Root && Root->IsSimulatingPhysics() == Show.bStand) Root->SetSimulatePhysics(!Show.bStand);
+}
+
+// ---- physics thread ----
+
+void ADIBike::PhysicsSubstep(double Dt)
+{
+	if (!SimPtr || bParked) return;
+	const DIBikePhysics::FBody Body = DIBikePhysics::BodyOf(Root);
+	if (!Body.Valid() || !Body.IsDynamic()) return;
+	FScopeLock L(&Lock);
+	TorqueSim::BikeSim& S = *SimPtr;
+	if (bPlaceNext)
+	{
+		bPlaceNext = false;
+		S.Place(V3(), 0.0);
+	}
+	S.Throttle = HostIn.Throttle;
+	S.FrontBrake = HostIn.Front;
+	S.RearBrake = HostIn.Rear;
+	S.LeanInput = HostIn.Lean;
+	S.BodyShift = HostIn.Shift;
+	S.Assist = Assist();
+	if (bStartAsk)
+	{
+		bStartAsk = false;
+		S.StartEngine();
+	}
+	if (bStopAsk)
+	{
+		bStopAsk = false;
+		S.StopEngine();
+	}
+	V3 Com, Vel, W;
+	M3 R;
+	Body.Read(Com, R, Vel, W);
+	S.SetBody(Com, R, Vel, W);
+	S.Step(Dt);
+	Body.AddForceTorque(S.BodyForce, S.BodyTorque);
+
+	FDIBikeShow& O = Stepped;
+	O.Steer = float(S.Steer);
+	for (int32 I = 0; I < 2; ++I)
+	{
+		O.Comp[I] = float(S.Wheels[I].Compression);
+		O.Spin[I] = float(S.Wheels[I].Spin);
+	}
+	O.Rpm = float(S.Rpm);
+	O.Speed = float(S.Speed);
+	O.Throttle = float(S.ThrottleNow());
+	O.Lean = float(S.LeanAngle);
+	O.Gear = int8(S.Gear);
+	O.bEngine = S.EngineOn;
+	O.bCranking = S.IsStarting();
+	O.bCrashed = S.IsCrashed;
+	O.Force = ToUnreal(S.BodyForce);
+	O.Torque = AxialToUnreal(S.BodyTorque) * 10000.0;
+}
+
+void ADIBike::FeedSound(const FDIBikeShow& Now, float Dt)
+{
+	if (!EngineSound) return;
+	// Its kind in voice.json is its id; its seed, the same on every machine and for its life (one of each bike in the
+	// lean-to); how hard it pulls, the throttle while it drives (free in neutral or with the clutch in at a standstill).
+	EngineSound->SetRecorded(BikeId.ToString(), float(Spec.Redline));
+	EngineSound->SetVoice(GetTypeHash(BikeId) | 1u, Now.Gear != 0 && Now.Speed > 1.f ? FMath::Clamp(Now.Throttle, 0.f, 1.f) : 0.f);
+	EngineSound->Feed(Now.Rpm, Now.Throttle, Now.bCranking, Now.bEngine, 0.f, 80.f, float(Spec.IdleRpm), Dt);
+}
+
+void ADIBike::GuestSubstep()
+{
+	const DIBikePhysics::FBody Body = DIBikePhysics::BodyOf(Root);
+	if (!Body.Valid() || !Body.IsDynamic()) return;
+	FScopeLock L(&Lock);
+	if (Stepped.bStand || Stepped.bCrashed) return;
+	Body.AddUnrealForceTorque(Stepped.Force, Stepped.Torque);
+}
+
+// ---- parked, placed, stood up ----
+
+float ADIBike::NoseYaw() const { return GetActorRotation().Yaw - 90.f; }
+
+bool ADIBike::GroundBelow(const FVector& At, FVector& Out) const
+{
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeGround), false, this);
+	if (Rider) Q.AddIgnoredActor(Rider);
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 400), ECC_Visibility, Q))
+	{
+		Out = Hit.ImpactPoint;
+		return true;
+	}
+	Out = At;
+	return false;
+}
+
+void ADIBike::Park(const FVector& GroundAt, float NoseYawDeg)
+{
+	bParked = true;
+	Root->SetSimulatePhysics(false);
+	// Upright, then leant over to its left on the stand about the line its tyres stand on.
+	const FQuat Up = FRotator(0.f, NoseYawDeg + 90.f, 0.f).Quaternion();
+	const FQuat Lean = FQuat(FVector::YAxisVector, -FMath::DegreesToRadians(StandLeanDeg));
+	const FQuat Q = Up * Lean;
+	const FVector Com = GroundAt + Q.RotateVector(FVector(0.0, 0.0, GroundBelowCom - ParkSag * 100.0));
+	SetActorLocationAndRotation(Com, Q, false, nullptr, ETeleportType::TeleportPhysics);
+	FScopeLock L(&Lock);
+	HostIn = FDIBikeInput();
+	bStopAsk = true;
+	Stepped.bCrashed = false;
+	Stepped.Speed = 0.f;
+	Stepped.Force = Stepped.Torque = FVector::ZeroVector;
+	if (SimPtr)
+	{
+		SimPtr->Place(V3(), 0.0);
+		SimPtr->StopEngine();
+	}
+}
+
+void ADIBike::Unpark()
+{
+	if (!bParked) return;
+	// Off its stand and upright, on its wheels, ready to ride.
+	FVector G;
+	GroundBelow(GetActorLocation(), G);
+	const FQuat Up = FRotator(0.f, NoseYaw() + 90.f, 0.f).Quaternion();
+	SetActorLocationAndRotation(G + FVector(0.0, 0.0, GroundBelowCom + 3.0), Up, false, nullptr, ETeleportType::TeleportPhysics);
+	bParked = false;
+	Root->SetSimulatePhysics(true);
+	Root->SetPhysicsLinearVelocity(FVector::ZeroVector);
+	Root->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+	ApplyMass();
+	FScopeLock L(&Lock);
+	bPlaceNext = true;
+}
+
+void ADIBike::PlaceAt(const FVector& At, float YawDeg)
+{
+	if (!HasAuthority()) return;
+	if (Rider) Leave();
+	FVector G;
+	GroundBelow(At, G);
+	Park(G, YawDeg);
+	ForceNetUpdate();
+}
+
+void ADIBike::StandUp()
+{
+	if (!HasAuthority() || Rider) return;
+	// Picked up where it lies, facing the way it lay.
+	const FVector Fwd = GetActorQuat().RotateVector(FVector(0.0, -1.0, 0.0));
+	const float Yaw = Fwd.Size2D() > 0.2 ? float(FMath::RadiansToDegrees(FMath::Atan2(Fwd.Y, Fwd.X))) : NoseYaw();
+	PlaceAt(GetActorLocation(), Yaw);
+}
+
+bool ADIBike::InReach(const FVector& Where) const
+{
+	const FVector Seat = GetActorTransform().TransformPosition(HipAt);
+	return FVector::Dist2D(Seat, Where) < ReachCm && FMath::Abs(Seat.Z - Where.Z) < 220.f;
+}
+
+// ---- on and off ----
+
+bool ADIBike::Board(APawn* Walker)
+{
+	if (!HasAuthority() || !Walker || Rider || GetController() || Show.bCrashed) return false;
+	AController* C = Walker->GetController();
+	if (!C) return false;
+	Unpark();
+	Rider = Walker;
+	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->DisableMovement();
+	Walker->SetActorEnableCollision(false);
+	// (His body sits on it, drawn by Avatar/DIAvatarComponent while he is attached to it.)
+	Walker->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
+	C->SetControlRotation(FRotator(-8.f, NoseYaw(), 0.f));
+	bChaseYawKnown = false;
+	C->Possess(this);
+	ForceNetUpdate();
+	return true;
+}
+
+void ADIBike::ServerLeave_Implementation()
+{
+	if (FMath::Abs(Show.Speed) > LeaveSpeed)
+	{
+		Say(TEXT("Slow down to get off"));
+		return;
+	}
+	Leave();
+	FVector G;
+	GroundBelow(GetActorLocation(), G);
+	Park(G, NoseYaw());
+}
+
+void ADIBike::Leave()
+{
+	if (!HasAuthority()) return;
+	AController* C = GetController();
+	APawn* Walker = Rider;
+	Rider = nullptr;
+	{
+		FScopeLock L(&Lock);
+		HostIn = FDIBikeInput();
+	}
+	if (!IsValid(Walker)) return;
+	Walker->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	// Stood on the bike's left, by the seat, facing its way.
+	const FVector Left = GetActorQuat().RotateVector(FVector(-1.0, 0.0, 0.0)).GetSafeNormal2D();
+	FVector G;
+	GroundBelow(GetActorTransform().TransformPosition(HipAt) + Left * 70.0, G);
+	Walker->SetActorLocationAndRotation(G + FVector(0.f, 0.f, 100.f), FRotator(0.f, NoseYaw(), 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	Walker->SetActorEnableCollision(true);
+	if (ACharacter* Ch = Cast<ACharacter>(Walker)) Ch->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	if (C)
+	{
+		C->SetControlRotation(FRotator(0.f, NoseYaw(), 0.f));
+		C->Possess(Walker);
+	}
+	ForceNetUpdate();
+}
+
+void ADIBike::HostCrashed()
+{
+	// Off: the rider thrown clear (M3 brings the ragdoll and the respawn at the fall), the bike left to tumble.
+	APawn* Walker = Rider;
+	Leave();
+	if (UDIBikeHands* H = UDIBikeHands::Of(Walker)) H->Tell(TEXT("Off! The Board key by the bike picks it up"));
+}
+
+void ADIBike::Say(const FString& S) const
+{
+	if (UDIBikeHands* H = UDIBikeHands::Of(Rider)) H->Tell(S);
+}
+
+void ADIBike::PossessedBy(AController* NewController) { Super::PossessedBy(NewController); }
+
+void ADIBike::UnPossessed()
+{
+	Super::UnPossessed();
+	RemoveMapping();
+	FScopeLock L(&Lock);
+	HostIn = FDIBikeInput();
+}
+
+void ADIBike::ServerInput_Implementation(const FDIBikeInput& In)
+{
+	FScopeLock L(&Lock);
+	HostIn.Throttle = FMath::Clamp(In.Throttle, 0.f, 1.f);
+	HostIn.Front = FMath::Clamp(In.Front, 0.f, 1.f);
+	HostIn.Rear = FMath::Clamp(In.Rear, 0.f, 1.f);
+	HostIn.Lean = FMath::Clamp(In.Lean, -1.f, 1.f);
+	HostIn.Shift = FMath::Clamp(In.Shift, -1.f, 1.f);
+}
+
+void ADIBike::ServerEngine_Implementation(bool bOn)
+{
+	FScopeLock L(&Lock);
+	if (bOn && Fuel <= 0.0)
+	{
+		Say(TEXT("Out of petrol: fetch it back to the lean-to"));
+		return;
+	}
+	(bOn ? bStartAsk : bStopAsk) = true;
+}
+
+void ADIBike::ServerLights_Implementation(bool bOn) { bLights = bOn; }
+
+// ---- input ----
+
+UInputAction* ADIBike::Action(const TCHAR* Name)
+{
+	const TObjectPtr<UInputAction>* A = Actions.Find(FName(Name));
+	return A ? A->Get() : nullptr;
+}
+
+void ADIBike::MakeInput()
+{
+	if (Mapping) return;
+	Mapping = NewObject<UInputMappingContext>(this, TEXT("DIRiding"));
+	auto Make = [this](const TCHAR* Name, EInputActionValueType Type) {
+		UInputAction* A = NewObject<UInputAction>(this, FName(FString(TEXT("DIBike")) + Name));
+		A->ValueType = Type;
+		Actions.Add(FName(Name), A);
+	};
+	Make(TEXT("Throttle"), EInputActionValueType::Axis1D);
+	Make(TEXT("Brake"), EInputActionValueType::Axis1D);
+	Make(TEXT("Lean"), EInputActionValueType::Axis1D);
+	Make(TEXT("Shift"), EInputActionValueType::Axis1D);
+	Make(TEXT("Look"), EInputActionValueType::Axis2D);
+	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
+	for (const TCHAR* Name : {TEXT("Rear"), TEXT("Starter"), TEXT("Stop"), TEXT("View"), TEXT("Leave"), TEXT("Lights")})
+		Make(Name, EInputActionValueType::Boolean);
+
+	// The trucks' driving keys (Settings > Controller > Key bindings): throttle, front brake (the foot brake), back
+	// brake (the handbrake), lean (the steering), and the pad's left stick for both lean and the rider's weight.
+	auto Keys = [this](const TCHAR* Name, EDIKey K) { FDIKeys::MapInto(Mapping, Action(Name), K); };
+	Keys(TEXT("Throttle"), EDIKey::Throttle);
+	Keys(TEXT("Brake"), EDIKey::Brake);
+	Keys(TEXT("Rear"), EDIKey::Handbrake);
+	Keys(TEXT("Lean"), EDIKey::SteerRight);
+	FDIKeys::MapInto(Mapping, Action(TEXT("Lean")), EDIKey::SteerLeft,
+		[this](FEnhancedActionKeyMapping& M) { M.Modifiers.Add(NewObject<UInputModifierNegate>(this)); });
+	FDIPad::MapSteer(this, Mapping, Action(TEXT("Lean")));
+	Mapping->MapKey(Action(TEXT("Shift")), EKeys::Gamepad_LeftY);
+	const FDISettings& S = FDISettings::Get();
+	UInputModifierScalar* LookScale = NewObject<UInputModifierScalar>(this);
+	LookScale->Scalar = S.LookScale(false);
+	Mapping->MapKey(Action(TEXT("Look")), EKeys::Mouse2D).Modifiers.Add(LookScale);
+	Mapping->MapKey(Action(TEXT("PadLook")), EKeys::Gamepad_Right2D);
+	Keys(TEXT("Starter"), EDIKey::Starter);
+	Keys(TEXT("Stop"), EDIKey::Stop);
+	Keys(TEXT("View"), EDIKey::View);
+	Keys(TEXT("Leave"), EDIKey::Leave);
+	Keys(TEXT("Lights"), EDIKey::Lights);
+}
+
+void ADIBike::AddMapping()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	ULocalPlayer* LP = PC ? PC->GetLocalPlayer() : nullptr;
+	UEnhancedInputLocalPlayerSubsystem* Input = LP ? LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (!Input) return;
+	MakeInput();
+	if (!Input->HasMappingContext(Mapping)) Input->AddMappingContext(Mapping, 10);
+	bMappingAdded = true;
+	MappedFor = LP;
+}
+
+void ADIBike::RemoveMapping()
+{
+	if (!bMappingAdded) return;
+	bMappingAdded = false;
+	if (ULocalPlayer* LP = MappedFor.Get())
+		if (UEnhancedInputLocalPlayerSubsystem* Input = LP->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+			if (Mapping) Input->RemoveMappingContext(Mapping);
+}
+
+void ADIBike::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+	Want = Sent = FDIBikeInput();
+	KeyThrottle = KeyFront = KeyRear = KeyLean = KeyShift = 0.f;
+	ChaseLook = FRotator::ZeroRotator;
+	bFirstPerson = FDISettings::Get().DrivingView == 0;
+	AddMapping();
+}
+
+void ADIBike::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	MakeInput();
+	UEnhancedInputComponent* In = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (!In) return;
+	In->BindAction(Action(TEXT("Throttle")), ETriggerEvent::Triggered, this, &ADIBike::OnThrottle);
+	In->BindAction(Action(TEXT("Throttle")), ETriggerEvent::Completed, this, &ADIBike::OnThrottleOff);
+	In->BindAction(Action(TEXT("Brake")), ETriggerEvent::Triggered, this, &ADIBike::OnBrake);
+	In->BindAction(Action(TEXT("Brake")), ETriggerEvent::Completed, this, &ADIBike::OnBrakeOff);
+	In->BindAction(Action(TEXT("Rear")), ETriggerEvent::Triggered, this, &ADIBike::OnRear);
+	In->BindAction(Action(TEXT("Rear")), ETriggerEvent::Completed, this, &ADIBike::OnRearOff);
+	In->BindAction(Action(TEXT("Lean")), ETriggerEvent::Triggered, this, &ADIBike::OnLean);
+	In->BindAction(Action(TEXT("Lean")), ETriggerEvent::Completed, this, &ADIBike::OnLeanOff);
+	In->BindAction(Action(TEXT("Shift")), ETriggerEvent::Triggered, this, &ADIBike::OnShift);
+	In->BindAction(Action(TEXT("Shift")), ETriggerEvent::Completed, this, &ADIBike::OnShiftOff);
+	In->BindAction(Action(TEXT("Look")), ETriggerEvent::Triggered, this, &ADIBike::OnLook);
+	In->BindAction(Action(TEXT("PadLook")), ETriggerEvent::Triggered, this, &ADIBike::OnPadLook);
+	In->BindAction(Action(TEXT("Starter")), ETriggerEvent::Started, this, &ADIBike::OnStarter);
+	In->BindAction(Action(TEXT("Stop")), ETriggerEvent::Started, this, &ADIBike::OnStop);
+	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADIBike::OnView);
+	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADIBike::OnLeave);
+	In->BindAction(Action(TEXT("Lights")), ETriggerEvent::Started, this, &ADIBike::OnLights);
+}
+
+void ADIBike::OnLook(const FInputActionValue& V)
+{
+	if (const ADIPlayerController* PC = Cast<ADIPlayerController>(GetController()); PC && PC->IsMenuUp()) return;
+	const FVector2D D = V.Get<FVector2D>();
+	const float Up = FDISettings::Get().bInvertLook ? -D.Y : D.Y;
+	ChaseLook.Yaw = FMath::Clamp(ChaseLook.Yaw + D.X, -150.f, 150.f);
+	ChaseLook.Pitch = FMath::Clamp(ChaseLook.Pitch + Up, -60.f, 50.f);
+	LookIdle = 0.f;
+}
+
+void ADIBike::OnPadLook(const FInputActionValue& V)
+{
+	const FVector2D D = V.Get<FVector2D>();
+	if (D.Size() < 0.15f || !GetWorld()) return;
+	const float Dt = GetWorld()->GetDeltaSeconds();
+	ChaseLook.Yaw = FMath::Clamp(ChaseLook.Yaw + D.X * 160.f * Dt, -150.f, 150.f);
+	ChaseLook.Pitch = FMath::Clamp(ChaseLook.Pitch + D.Y * 110.f * Dt, -60.f, 50.f);
+	LookIdle = 0.f;
+}
+
+void ADIBike::OnView(const FInputActionValue&)
+{
+	bFirstPerson = !bFirstPerson;
+	bChaseYawKnown = false;
+}
+
+void ADIBike::OnLeave(const FInputActionValue&) { ServerLeave(); }
+void ADIBike::OnStarter(const FInputActionValue&) { ServerEngine(!Show.bEngine); }
+void ADIBike::OnStop(const FInputActionValue&) { ServerEngine(false); }
+void ADIBike::OnLights(const FInputActionValue&) { ServerLights(!Show.bLights); }
+
+void ADIBike::PadControls()
+{
+	// The pad's buttons as the trucks' (Dead Iron's layout): read here, so the LB combinations hold.
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC) return;
+	auto Just = [PC](EDIKey A) { return FDIKeys::PadJust(PC, A, true); };
+	const FInputActionValue None;
+	if (Just(EDIKey::View)) OnView(None);
+	if (Just(EDIKey::Lights)) OnLights(None);
+	if (Just(EDIKey::Starter)) OnStarter(None);
+	if (Just(EDIKey::Stop)) OnStop(None);
+	if (Just(EDIKey::Leave)) OnLeave(None);
+}
+
+// ---- views ----
+
+void ADIBike::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
+{
+	OutResult.FOV = 85.f;
+	FRiderPlaces P;
+	const FQuat Body = GetActorQuat() * FRotator(0.f, -90.f, 0.f).Quaternion();   // x the nose, y right, z up
+	const FRotator BodyRot = Body.Rotator();
+	if (bFirstPerson && RiderPlaces(P))
+	{
+		// From his eyes: the bike's heading and pitch, half its lean (a rider's head stays nearer level), the look on top.
+		OutResult.Location = P.Eye.GetLocation();
+		OutResult.Rotation = FRotator(BodyRot.Pitch + ChaseLook.Pitch, BodyRot.Yaw + ChaseLook.Yaw, BodyRot.Roll * 0.5f);
+		return;
+	}
+	// Behind it, following its heading (eased), level, the look swinging round it.
+	const float Yaw = BodyRot.Yaw;
+	if (!bChaseYawKnown)
+	{
+		ChaseYaw = Yaw;
+		bChaseYawKnown = true;
+	}
+	ChaseYaw = ChaseYaw + FMath::FindDeltaAngleDegrees(ChaseYaw, Yaw) * FMath::Clamp(DeltaTime * 4.f, 0.f, 1.f);
+	const FRotator Look(-12.f + ChaseLook.Pitch, ChaseYaw + ChaseLook.Yaw, 0.f);
+	const FVector Pivot = GetActorLocation() + FVector(0, 0, 60);
+	FVector CamAt = Pivot - Look.Vector() * ChaseBack + FVector(0, 0, ChaseUp - 60);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeCamera), false, this);
+	if (Rider) Q.AddIgnoredActor(Rider);
+	FHitResult Hit;
+	if (GetWorld()->SweepSingleByChannel(Hit, Pivot, CamAt, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Q)) CamAt = Hit.Location;
+	OutResult.Location = CamAt;
+	OutResult.Rotation = Look;
+}
+
+// ---- the rider's places and the model ----
+
+bool ADIBike::RiderPlaces(FRiderPlaces& Out) const
+{
+	if (HipAt.IsZero()) return false;
+	const FTransform A = GetActorTransform();
+	const FQuat Bars(SteerAxis, Show.Steer);
+	const FQuat Body = A.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();
+	// His eye over his hips: sat, leant a little forward to the bars.
+	const FVector EyeLocal = HipAt + FVector(0.0, -14.0, 74.0);
+	Out.Eye = FTransform(Body, A.TransformPosition(EyeLocal));
+	Out.Seat = A.TransformPosition(HipAt);
+	for (int32 S = 0; S < 2; ++S)
+	{
+		Out.Grip[S] = A.TransformPosition(SteerPivot + Bars.RotateVector(GripAt[S] - SteerPivot));
+		Out.Peg[S] = A.TransformPosition(PegAt[S]);
+	}
+	Out.SteerRad = Show.Steer;
+	return true;
+}
+
+void ADIBike::DrawModel(float Dt)
+{
+	if (Groups.Num() == 0) return;
+	const FDIBikeShow& S = Show;
+	// The bars, fork and front wheel turned about the steering axis (the sim's front frame turns by -Steer about its
+	// axis, which in Unreal's numbers is +Steer about ours: Docs/Bikes.md "Frames").
+	const FQuat Bars(SteerAxis, S.Steer);
+	const FVector Slide = ForkDir * (S.Comp[0] * 100.f);
+	// The swingarm about its pivot, to where the sim's rear axle is at this compression.
+	const V3 SP = Spec.SwingPivot;
+	const FVector A0 = DirToUnreal(Spec.RearAxleAt(0.0) - SP), A1 = DirToUnreal(Spec.RearAxleAt(S.Comp[1]) - SP);
+	const FQuat Swing = FQuat::FindBetweenNormals(A0.GetSafeNormal(), A1.GetSafeNormal());
+	const FVector RearNow = SwingPivot + Swing.RotateVector(RearAxle - SwingPivot);
+	const FQuat SpinF(FVector::XAxisVector, S.Spin[0]), SpinR(FVector::XAxisVector, S.Spin[1]);
+	FVector ShockBottomNow = SwingPivot + Swing.RotateVector(ShockBottom - SwingPivot);
+	for (FGroup& G : Groups)
+	{
+		FTransform T = G.Rest;
+		const FName& Id = G.Id;
+		if (Id == TEXT("steer")) T = TurnAbout(G.Rest, SteerPivot, Bars);
+		else if (Id == TEXT("front_hub"))
+		{
+			T.AddToTranslation(Slide);
+			T = TurnAbout(T, SteerPivot, Bars);
+		}
+		else if (Id == TEXT("front_wheel"))
+		{
+			T = FTransform(SpinF * G.Rest.GetRotation(), G.Rest.GetLocation() + Slide);
+			T = TurnAbout(T, SteerPivot, Bars);
+		}
+		else if (Id == TEXT("swingarm")) T = TurnAbout(G.Rest, SwingPivot, Swing);
+		else if (Id == TEXT("rear_wheel")) T = FTransform(SpinR * G.Rest.GetRotation(), RearNow);
+		else if (Id == TEXT("shock_top") || Id == TEXT("shock_spring"))
+		{
+			// (The shock aimed at its bottom eye; the spring squashed along it.)
+			const FVector Rest = (ShockBottom - ShockTop).GetSafeNormal(), Now = (ShockBottomNow - ShockTop).GetSafeNormal();
+			T = TurnAbout(G.Rest, ShockTop, FQuat::FindBetweenNormals(Rest, Now));
+		}
+		else if (Id == TEXT("shock_bottom"))
+		{
+			const FVector Rest = (ShockBottom - ShockTop).GetSafeNormal(), Now = (ShockBottomNow - ShockTop).GetSafeNormal();
+			T = FTransform(FQuat::FindBetweenNormals(Rest, Now) * G.Rest.GetRotation(), ShockBottomNow);
+		}
+		else if (Id == TEXT("side_stand"))
+		{
+			// Folded up when ridden; down when parked (Tools/bikes/split_bike.py "stand": its turn down).
+			const float Down = S.bStand ? 1.f : 0.f;
+			T = TurnAbout(G.Rest, G.Rest.GetLocation(), FQuat(StandAxis, FMath::DegreesToRadians(FMath::Abs(StandDownDeg)) * Down));
+		}
+		if (G.Mesh) G.Mesh->SetRelativeTransform(T);
+	}
+}
+
+FString ADIBike::TestLine() const
+{
+	return FString::Printf(TEXT("%s speed %.1f m/s gear %d rpm %.0f lean %.1f deg steer %.2f comp %.0f/%.0f mm fuel %.2f l%s%s%s"), *BikeId.ToString(), Show.Speed,
+		int32(Show.Gear), Show.Rpm, FMath::RadiansToDegrees(Show.Lean), Show.Steer, Show.Comp[0] * 1000.f, Show.Comp[1] * 1000.f, Show.FuelLitres,
+		Show.bEngine ? TEXT(" engine") : TEXT(""), Show.bCrashed ? TEXT(" DOWN") : TEXT(""), Show.bStand ? TEXT(" parked") : TEXT(""));
+}

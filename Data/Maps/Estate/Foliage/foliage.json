@@ -696,12 +696,12 @@
  "communities": [
   {
    "name": "none",
-   "share": 0.034,
+   "share": 0.0344,
    "layers": []
   },
   {
    "name": "pasture",
-   "share": 0.032,
+   "share": 0.0318,
    "layers": [
     {
      "layer": 10,
@@ -811,7 +811,7 @@
   },
   {
    "name": "verge",
-   "share": 0.01,
+   "share": 0.0325,
    "layers": [
     {
      "layer": 10,
@@ -923,7 +923,7 @@
   },
   {
    "name": "moor_grass",
-   "share": 0.2349,
+   "share": 0.2332,
    "layers": [
     {
      "layer": 10,
@@ -1041,7 +1041,7 @@
   },
   {
    "name": "moor_heath",
-   "share": 0.1493,
+   "share": 0.1473,
    "layers": [
     {
      "layer": 10,
@@ -1167,7 +1167,7 @@
   },
   {
    "name": "moor_dry",
-   "share": 0.0008,
+   "share": 0.0116,
    "layers": [
     {
      "layer": 10,
@@ -1415,7 +1415,7 @@
   },
   {
    "name": "rush",
-   "share": 0.018,
+   "share": 0.0177,
    "layers": [
     {
      "layer": 10,
@@ -1507,7 +1507,7 @@
   },
   {
    "name": "bracken",
-   "share": 0.0294,
+   "share": 0.0295,
    "layers": [
     {
      "layer": 10,
@@ -1589,7 +1589,7 @@
   },
   {
    "name": "forest_floor",
-   "share": 0.284,
+   "share": 0.2838,
    "layers": [
     {
      "layer": 10,
@@ -1661,7 +1661,7 @@
   },
   {
    "name": "forest_edge",
-   "share": 0.0385,
+   "share": 0.0384,
    "layers": [
     {
      "layer": 10,
@@ -1807,7 +1807,7 @@
   },
   {
    "name": "clearfell",
-   "share": 0.0915,
+   "share": 0.0913,
    "layers": [
     {
      "layer": 10,
@@ -2247,7 +2247,7 @@
   },
   {
    "name": "nettle_bed",
-   "share": 0.0001,
+   "share": 0.0,
    "layers": [
     {
      "layer": 10,
@@ -2339,7 +2339,7 @@
   },
   {
    "name": "ride",
-   "share": 0.0162,
+   "share": 0.0,
    "layers": [
     {
      "layer": 10,
@@ -2491,7 +2491,7 @@
   },
   {
    "name": "boulder",
-   "share": 0.0108,
+   "share": 0.0,
    "layers": [
     {
      "layer": 10,
@@ -2627,7 +2627,7 @@
   },
   {
    "name": "wall_foot",
-   "share": 0.0007,
+   "share": 0.0,
    "layers": [
     {
      "layer": 0,
@@ -2735,7 +2735,7 @@
   },
   {
    "name": "fence_line",
-   "share": 0.0011,
+   "share": 0.0,
    "layers": [
     {
      "layer": 0,

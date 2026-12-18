@@ -50,6 +50,27 @@ void DrawLine(Sheet& S, const DeadIronDirector::Line& L, double Width, const Ink
 		for (int K = 0; K <= Steps; ++K) Stamp(S, X0 + (X1 - X0) * K / Steps, Y0 + (Y1 - Y0) * K / Steps, std::max(0.6, Width / Scale * 0.5), C, A);
 	}
 }
+// A line in dashes: Dash px drawn, Gap px left, carried on round the bends (the sheet's own pixels).
+void DrawDashed(Sheet& S, const DeadIronDirector::Line& L, double Width, const Ink& C, double A, double Dash, double Gap)
+{
+	const double Scale = S.Size / S.Pixels;
+	double Phase = 0;
+	for (size_t I = 1; I < L.Pts.size(); ++I)
+	{
+		double U0, V0, U1, V1;
+		S.ToSheet(L.Pts[I - 1].X, L.Pts[I - 1].Z, U0, V0);
+		S.ToSheet(L.Pts[I].X, L.Pts[I].Z, U1, V1);
+		const double X0 = U0 * S.Pixels, Y0 = V0 * S.Pixels, X1 = U1 * S.Pixels, Y1 = V1 * S.Pixels;
+		const double Len = std::hypot(X1 - X0, Y1 - Y0);
+		const int Steps = std::max(1, int(std::ceil(Len / 0.5)));
+		for (int K = 0; K < Steps; ++K)
+		{
+			if (std::fmod(Phase, Dash + Gap) < Dash)
+				Stamp(S, X0 + (X1 - X0) * K / Steps, Y0 + (Y1 - Y0) * K / Steps, std::max(0.5, Width / Scale * 0.5), C, A);
+			Phase += Len / Steps;
+		}
+	}
+}
 } // namespace
 
 void PrintTuning::Read(const DeadIronSim::Json& J)
@@ -129,7 +150,14 @@ void Print(const DeadIronDirector::IGround& G, const DeadIronDirector::Features&
 			P[2] = uint8_t(std::clamp(B, 0.0, 255.0));
 			P[3] = 255;
 		}
-	// The burns, then the ways over them.
+	// The trails under the burns (a footpath's dashes, a sheep trail's faint dots: Docs/Trails.md), then the burns, then
+	// the ways over them.
+	for (const DeadIronDirector::Line& L : F.Trails)
+	{
+		const bool bSheep = L.Kind == "sheep";
+		DrawDashed(Out, L, bSheep ? 3.0 : 6.0, bSheep ? Ink{110, 80, 50} : Ink{40, 36, 30}, bSheep ? 0.4 : 0.9,
+		           bSheep ? 1.2 : 3.0, bSheep ? 2.4 : 2.0);
+	}
 	for (const DeadIronDirector::Line& L : F.Streams) DrawLine(Out, L, std::max(L.Width, 3.0) * 1.6, {79, 143, 176}, 0.9);
 	for (const DeadIronDirector::Line& L : F.Ways)
 	{

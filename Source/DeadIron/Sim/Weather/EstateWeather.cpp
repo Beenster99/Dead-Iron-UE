@@ -440,6 +440,51 @@ FLeafSeason LeafSeason(int DayOfYear)
 	return S;
 }
 
+FRegime SpellRegime(const FWeatherState& W, double H)
+{
+	auto One = [H](const FSpell& S) {
+		FRegime R;
+		R.S = SpellSky(S, H, 0.0);
+		switch (S.Kind)
+		{
+		case EWeatherKind::Showers:
+		{
+			// The bursts' mean (the field's showers come and go by themselves).
+			const FWeatherKindDef& D = Def(S.Kind);
+			const double Mean = D.Period > 0.0 ? Clamp(D.Burst / D.Period, 0.0, 1.0) : 1.0;
+			R.S.Rain = 3.0 * Mean;
+			R.S.Code = 81;
+			R.S.Visibility = 25000.0;
+			R.Showery = 1.0;
+			break;
+		}
+		case EWeatherKind::Heavy:
+			R.Showery = IsThunderSpell(S) ? 0.5 : 0.0;
+			break;
+		default:
+			R.Showery = 0.0;
+			break;
+		}
+		return R;
+	};
+	if (W.Spells.empty())
+	{
+		FSpell Dry;
+		return One(Dry);
+	}
+	const FSpell* S = SpellAt(W, H);
+	const size_t Index = (size_t)(S - W.Spells.data());
+	const FRegime A = One(*S);
+	if (Index + 1 >= W.Spells.size()) return A;
+	const double Blend = Clamp(1.0 - (S->To - H) / 0.5, 0.0, 1.0);
+	if (Blend <= 0.0) return A;
+	const FRegime B = One(W.Spells[Index + 1]);
+	FRegime Out;
+	Out.S = TorqueWeather::Blend(A.S, B.S, Blend);
+	Out.Showery = A.Showery + (B.Showery - A.Showery) * Blend;
+	return Out;
+}
+
 TorqueWeather::State SkyWeather(const FWeatherState& W, const FEstateClock& Clock, const FEstateCalendar& C)
 {
 	double SunE = 0.0, SunB = 0.0;

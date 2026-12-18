@@ -15,6 +15,7 @@ worked out as the yard's doorstep.
 | The ground's colours follow the types | `Tools/map/make_terrain.py` `layer_weights(Ty=)`, `macro_map(Ty=)`; `bake.py ground_look` |
 | What a tyre feels | `Sim/Map/EstateGround` (`TypeFeel`, `GripScale`, `Lumps`, softness), `Sim/Vehicle/Truck.cpp` |
 | The forest's management (rides, felled, windblow, burnsides) | `Trees/forest.bin` from `make_trees.py` (`forester.py`, Docs/Forest.md), read by `ground_types.py` |
+| The trails (types 15, 16) | `Tools/map/make_trails.py` (Docs/Trails.md): classify, then the trails stamped in; `classify` stamps them again from `Trails/trails.json` on any rerun |
 | Checks | SimTest `ground_types_test`; `Tools/mapbaker/test_bake.py` (a whole bake makes `Types/`) |
 
 ## The types
@@ -36,6 +37,8 @@ worked out as the yard's doorstep.
 | 12 | shore | shingle, sand | | shore class |
 | 13 | water | sea and loch beds | | seabed class, below the sea |
 | 14 | ride | rank grass over old drains | firm-ish, greasy when wet, a few old stumps | a plantation's rides and firebreaks (`Trees/forest.bin`, Docs/Forest.md) |
+| 15 | path | a trodden line: bare earth, short grazed turf beside it | firmer and smoother than the hill round it | OpenStreetMap's paths and the rule-made sheep trails (`Trails/trails.json`, Docs/Trails.md), stamped after the tidy |
+| 16 | rocky path | a trail worn to its stones | firm, lumpy with hard stones (the stones are rocks a wheel climbs) | where a trail crosses boulders, crags, burn banks, knolls or steep ground, or is tagged rocky (Docs/Trails.md) |
 
 ## Rules
 
@@ -82,3 +85,19 @@ carry most of the feel. SimTest `ground_types_test` drives in 4WD: bog much soft
 tussock far lumpier than pasture, a Ranger drives 20 s across both and is thrown about twice as much on tussock.
 
 Trucks on Chaos read the same (`Docs/TruckPhysics.md`: the wheels read `ITerrain`).
+
+## Scanned surfaces (E1, 18 Dec)
+
+`Tools/map/textures.json` `ue_find` lists, best first, the Megascans surfaces each terrain layer paints with
+(`ue_build_estate.py` takes the first one the copy has; a role's fixed `ue` block, then its ambientCG scan, are the
+fallbacks): peat (bog) Mossy_Swamp_Ground then Peat_Moss; forest floor (plantation, clear-fell, broadleaf) Nordic_Moss
+then Icelandic_Moss; rock (crag) Icelandic_Rocky_Ground then Layered_Rock; gravel (tracks) Ground_Gravel then
+Icelandic_Ground_Gravel. Each is held to its layer's albedo, so a swap changes detail, not brightness.
+
+No grid from the repeat (18 Dec): from 30 m up the bog's Mossy Swamp Ground showed its 3.5 m tile as a grid (one pale
+stone and the dark hollows on every repeat; the scan itself has no seam). Roles marked `hex` in textures.json (grass,
+moor, peat, forest floor, rock) now sample colour, normal and occlusion hex-tiled (`Graph.hex_sample`, after Mikkelsen
+2022): three samples per point, one per corner of the hex cell round it, each turned and shifted at random, blended by
+sharpened weights, with the unturned UVs' gradients so the mips don't jump. Fab's newer surfaces (`T_<id>_4K_B`, `_N`,
+`_ORM`, `_H`) are found too: roughness from the ORM's G, occlusion from its R. Every sampler's type follows its
+texture's compression (`sampler_for`), so a packed ORM samples as Masks.

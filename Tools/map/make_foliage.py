@@ -572,7 +572,8 @@ def plan(est, C):
     if Ty is not None:
         by_type = {GT.PASTURE: "pasture", GT.TUSSOCK: "moor_grass", GT.HEATHER: "moor_heath", GT.BOG: "bog",
                    GT.BRACKEN: "bracken", GT.BOULDER: "boulder", GT.CRAG: "crag", GT.CLEARFELL: "clearfell",
-                   GT.RIDE: "ride"}
+                   GT.RIDE: "ride",
+                   GT.PATH: "verge", GT.ROCKY_PATH: "none"}   # (trails: grazed short turf beside the line; bare stones)
         for t, name in by_type.items():
             com[Ty == t] = CID[name]
         com[(Ty == GT.TUSSOCK) & (wet > 0.62)] = CID["rush"]

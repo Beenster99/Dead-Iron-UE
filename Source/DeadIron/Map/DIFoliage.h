@@ -52,6 +52,9 @@ struct FDITreeModel
 	/** Scanned set only: degrees the scan is turned about up before the piece's own yaw, so a scanned log lies
 	    along the line the game's own model does (+x). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") float Turn = 0.0f;
+	/** Scanned set only: a patch of stony ground (scree), not a standing rock: it lies tilted to the ground's
+	    slope, its middle on the ground, instead of standing upright with its foot on the lowest point. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") bool bHug = false;
 };
 
 UCLASS()
