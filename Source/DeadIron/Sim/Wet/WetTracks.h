@@ -79,20 +79,29 @@ public:
 	// is pressed) covers the whole texel; the ways' old prints (WornGround.h PrintsAt, laid in every cell as it
 	// comes into the window) carry their own edges, so two crossing tracks both show.
 	float PrintAt(int Tx, int Ty, int Slot) const { return Prints[2 * (size_t(Ty) * Cfg.Size + Tx) + size_t(Slot)]; }
-	void Head(double X, double Z, double Half, double Hx, double Hz);
+	// A live tyre at (X, Z) heading (Hx, Hz), its tread TreadHalf m either side of its middle: its print laid over
+	// every cell within Half m, each with the tyre's own line and width (LivePattern), so the ground draws its lugs
+	// only under the tyre. (18 Dec: a live print used to fill whole 25 cm cells, so its lugs were cut into the rut's
+	// walls and the mud pushed up beside it, past the tyre's sides: fins of mud standing up round the wheels.)
+	void Head(double X, double Z, double Half, double TreadHalf, double Hx, double Hz);
+	// The pattern a live tyre's print carries (blocks, drawn only where the rut is pressed; WornGround.h's six
+	// patterns are the ways' old prints). A code with Half 0 is a live print from before 0.20.2: the whole texel.
+	static constexpr int LivePattern = 7;
 	// The ways' old prints. Null for none. Not owned.
 	void SetWorn(const IWornGround* InWorn);
 
 	// A print's code, exact in a 32-bit float (the ground's material decodes it, Tools/ue_build_ground.py
 	// RUT_COMMON): 1 + ((((Dir * 8 + Pattern) * 64 + Off) * 64 + Half) * 4 + Deep), Dir the heading in 5 degree
 	// steps (0..71, from +x towards +z), Off the print's middle from the texel's middle along the heading's left
-	// in 2 cm steps (+31), Half its half width in cm (0: a live tyre's, the whole texel), Deep 0..3.
+	// in 2 cm steps (+31), Half its half width in cm (0: an old live tyre's, the whole texel), Deep 0..3.
 	static float PrintCode(double Hx, double Hz, double OffM, double HalfM, int Pattern, int Deep);
 	struct FPrintBits
 	{
 		int Dir = 0, Pattern = 0, Off = 31, Half = 0, Deep = 0;
 	};
 	static bool DecodePrint(float Code, FPrintBits& Out);
+	// Whether a print is a live tyre's (LivePattern, or an old whole-texel code).
+	static bool IsLive(const FPrintBits& B) { return B.Half == 0 || B.Pattern == LivePattern; }
 
 private:
 	bool Inside(int I, int J) const { return I >= Oi && I < Oi + Cfg.Size && J >= Oj && J < Oj + Cfg.Size; }
