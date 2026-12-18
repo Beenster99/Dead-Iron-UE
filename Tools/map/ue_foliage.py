@@ -1603,6 +1603,9 @@ def deadwood_material(slot, rgb, rough):
     return m
 
 
+DW_FIT_MOST = (0.4, 2.5)   # a lying scan's scale to our model's length, within which it may stand in for it
+
+
 def deadwood_fit(scan, own, shape, frame_scale):
     """(fit, turn) for a scanned piece of dead wood standing in for ours: a lying one by its length (its long
     axis turned onto +x), a stump by overall size, as the rocks."""
@@ -1696,6 +1699,11 @@ def place_deadwood(again):
             except Exception as ex:  # noqa: BLE001
                 warn("dead wood scan %s not copied (%s): drawn as it is" % (scan.get_name(), ex))
             fit, turn = deadwood_fit(scan, meshes[nm], shape_of[nm], frame[2])
+            if shape_of[nm] in ("log", "windblow") and not (DW_FIT_MOST[0] <= fit / float(frame[2]) <= DW_FIT_MOST[1]):
+                # (A short scanned log stretched to our long one grows as fat as a tree: ours stays.)
+                warn("dead wood scan %s would be scaled x%.2f to %s's length: not used" % (scan.get_name(), fit, nm))
+                scanned.append(s_)
+                continue
             s_.set_editor_property("near", scan)
             s_.set_editor_property("far", scan)
             s_.set_editor_property("fit", float(fit))
