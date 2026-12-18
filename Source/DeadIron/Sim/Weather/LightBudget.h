@@ -49,7 +49,10 @@ struct FLightBudget
 	double Transmit = 1.0;         // the share of the light above a cloud that comes through it, diffuse
 	// The ground's light (horizontal), lux.
 	double SunLux = 0.0;           // the sun's (or moon's) direct beam where no drawn cloud shades it
-	FRgb SunColour;
+	FRgb SunColour;                // its colour through clear air (a low sun's red)
+	FRgb BeamColour;               // the directional light's colour to use: SunColour, turning to the light that
+	                               // comes through the cloud (the sun and sky above it mixed, no tint of its
+	                               // own) as the deck closes: under a closed deck the light is the cloud's
 	double SkyLux = 0.0;           // diffuse: the clear part of the sky, the clouds' undersides and sides
 	FRgb SkyColour;
 	double GlobalLux = 0.0;        // the mean on open ground (sun share + sky), what a light meter reads
@@ -64,9 +67,13 @@ struct FLightBudget
 	bool bNight = false;           // the moon's or the floor's light, not the sun's
 	// The light's colour as a temperature (for white balance), kelvin.
 	double WhiteK = 6500.0;
+	double WhiteDuv = 0.0;         // and its tint: off the Planckian line, + green, - magenta (lilac is negative)
 };
 
 FLightBudget Budget(const FBudgetInputs& In);
 // The temperature (K) of a linear Rec.709 colour (McCamy's formula through CIE xy), 1500 .. 25000.
 double Kelvin(const FRgb& C);
+// The tint (Duv, CIE 1960 uv) of a linear Rec.709 colour: its distance off the Planckian locus at its own
+// temperature, + above (green), - below (magenta); daylight sits within +-0.005.
+double Duv(const FRgb& C);
 }

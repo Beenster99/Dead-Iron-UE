@@ -64,6 +64,7 @@ int main()
 	const FLightBudget Storm = Budget(Moment(EWx::Storm, 45.0));
 	const FLightBudget Broken = Budget(Moment(EWx::Broken, 45.0));
 	std::printf("     noon global: clear %.0f, broken %.0f, overcast %.0f, rain %.0f, storm %.0f lux\n", Clear.GlobalLux, Broken.GlobalLux, Over.GlobalLux, Rain.GlobalLux, Storm.GlobalLux);
+	std::printf("     Duv clear %.4f overcast %.4f\n", Clear.WhiteDuv, Over.WhiteDuv);
 	std::printf("     shade ratio clear %.2f broken %.2f; base cd/m2 overcast %.0f rain %.0f storm %.0f; WhiteK clear %.0f overcast %.0f\n",
 		Clear.ShadeRatio, Broken.ShadeRatio, Over.BaseLum, Rain.BaseLum, Storm.BaseLum, Clear.WhiteK, Over.WhiteK);
 	Check(Over.GlobalLux > 0.15 * Clear.GlobalLux && Over.GlobalLux < 0.45 * Clear.GlobalLux, "overcast stratocumulus: 15-45% of a clear noon (measured 20-35%)");
@@ -74,6 +75,14 @@ int main()
 	Check(Over.BaseLum > Rain.BaseLum && Rain.BaseLum > Storm.BaseLum, "bases darken stratocumulus > nimbostratus > storm");
 	Check(Over.WhiteK > 5500.0 && Over.WhiteK < 8000.0, "overcast light is neutral daylight (5500-8000 K): no lilac or amber cast");
 	Check(Clear.WhiteK > 5000.0 && Clear.WhiteK < 7500.0, "clear noon light 5000-7500 K");
+	Check(std::fabs(Duv(FRgb{1.0, 1.0, 1.0})) < 0.004, "Duv: D65 white sits on the daylight line (|Duv| < 0.004)");
+	Check(Duv(FRgb{1.0, 0.8, 1.1}) < -0.01, "Duv: a lilac colour is magenta (Duv < -0.01)");
+	Check(std::fabs(Over.WhiteDuv) < 0.008 && std::fabs(Clear.WhiteDuv) < 0.008, "overcast and clear light: no tint off the daylight line (|Duv| < 0.008)");
+	{
+		FBudgetInputs Dusk = Moment(EWx::Overcast, 2.0);
+		const FLightBudget D = Budget(Dusk);
+		Check(Kelvin(D.BeamColour) > Kelvin(D.SunColour) + 500.0, "low sun under a closed deck: the beam's colour is the cloud's, not the red sun's");
+	}
 	const FLightBudget Low = Budget(Moment(EWx::Clear, 3.0));
 	Check(Kelvin(Low.SunColour) < 4000.0, "a low sun's beam is warm (< 4000 K)");
 	const FLightBudget Snow = Budget(Moment(EWx::Overcast, 20.0, 1.0)), Grass = Budget(Moment(EWx::Overcast, 20.0, 0.0));

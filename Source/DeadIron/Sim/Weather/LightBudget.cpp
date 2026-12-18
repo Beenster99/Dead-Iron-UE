@@ -66,6 +66,48 @@ double Kelvin(const FRgb& C)
 	return std::clamp(K, 1500.0, 25000.0);
 }
 
+namespace
+{
+void XyOf(const FRgb& C, double& x, double& y)
+{
+	const double X = 0.4124 * C.R + 0.3576 * C.G + 0.1805 * C.B;
+	const double Y = 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B;
+	const double Z = 0.0193 * C.R + 0.1192 * C.G + 0.9505 * C.B;
+	const double Sum = std::max(X + Y + Z, 1e-9);
+	x = X / Sum;
+	y = Y / Sum;
+}
+// The Planckian locus in xy (Kim et al. 2002, 1667 .. 25000 K).
+void PlanckXy(double T, double& x, double& y)
+{
+	T = std::clamp(T, 1667.0, 25000.0);
+	const double I = 1e3 / T, I2 = I * I, I3 = I2 * I;
+	x = T <= 4000.0 ? -0.2661239 * I3 - 0.2343589 * I2 + 0.8776956 * I + 0.179910
+					: -3.0258469 * I3 + 2.1070379 * I2 + 0.2226347 * I + 0.240390;
+	const double x2 = x * x, x3 = x2 * x;
+	y = T <= 2222.0 ? -1.1063814 * x3 - 1.34811020 * x2 + 2.18555832 * x - 0.20219683
+	  : T <= 4000.0 ? -0.9549476 * x3 - 1.37418593 * x2 + 2.09137015 * x - 0.16748867
+					:  3.0817580 * x3 - 5.87338670 * x2 + 3.75112997 * x - 0.37001483;
+}
+void UvOf(double x, double y, double& u, double& v)
+{
+	const double D = -2.0 * x + 12.0 * y + 3.0;
+	u = 4.0 * x / D;
+	v = 6.0 * y / D;
+}
+}
+
+double Duv(const FRgb& C)
+{
+	double x = 0.0, y = 0.0, px = 0.0, py = 0.0, u = 0.0, v = 0.0, pu = 0.0, pv = 0.0;
+	XyOf(C, x, y);
+	PlanckXy(Kelvin(C), px, py);
+	UvOf(x, y, u, v);
+	UvOf(px, py, pu, pv);
+	const double D = std::sqrt((u - pu) * (u - pu) + (v - pv) * (v - pv));
+	return v >= pv ? D : -D;
+}
+
 FLightBudget Budget(const FBudgetInputs& In)
 {
 	const TorqueSky::Sky& S = In.Sky;
@@ -116,6 +158,7 @@ FLightBudget Budget(const FBudgetInputs& In)
 	const double HighThin = std::exp(-CH * TauHigh / Mu);
 	B.SunLux = DirTop * HighThin * Lerp(1.0, std::exp(-B.Tau / Mu), B.Closed);
 	B.SunColour = DirColour;
+	B.BeamColour = Mix(DirColour, 1.0 - B.Closed, Mix(DirColour, DirTop, DiffColour, DiffTop), B.Closed);
 	// Diffuse: the clear part's sky, and what the cloudy part lets through (all of the light above it,
 	// beam included, scattered). The ground and the cloud base pass light back and forth: E / (1 - A R C).
 	const double Reflect = 1.0 - B.Transmit;
@@ -154,6 +197,7 @@ FLightBudget Budget(const FBudgetInputs& In)
 	B.HazeLum = Lerp(1.15 * B.SkyLux / Pi, std::max(B.BaseLum, B.SkyLux / Pi), B.Closed);
 	B.HazeColour = Mix(B.SkyColour, 1.0 - B.Closed, B.BaseColour, B.Closed);
 	B.WhiteK = Kelvin(Light);
+	B.WhiteDuv = Duv(Light);
 	return B;
 }
 }
