@@ -6,9 +6,11 @@
 #
 #   powershell -ExecutionPolicy Bypass -File G:\Dev\Dead-Iron-UE-A\Tools\release\install_scans.ps1
 #
+# Sources, in order (18 Dec): the Torque Shed project, then the main Dead Iron project, where the person now adds
+# Fab downloads too; -From takes any list. What's in several is copied from each (newer wins, robocopy /XO).
 # Copies only what's missing or newer (robocopy); deletes nothing. Ends "DI SCANS PASS: <files>" or
 # "DI SCANS FAILED: <why>". Without them the game draws its own trees and plants (the same as the setting off).
-param([string]$From = "G:\Dev\torque-shed-ue\Content")
+param([string[]]$From = @("G:\Dev\torque-shed-ue\Content", "G:\Dev\Dead-Iron-UE\Content"))
 $ErrorActionPreference = "Stop"
 function Fail($why) { Write-Output "DI SCANS FAILED: $why"; exit 1 }
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -19,15 +21,20 @@ $Total = 0
 $Needed = @("Megaplant_Library", "Fab\Megascans")
 $Shared = @("Fab\Materials", "Fab\MaterialFunctions", "Fab\MaterialParameterCollection", "Fab\Textures")
 foreach ($Sub in $Needed + $Shared) {
-    $Src = Join-Path $From $Sub
     $Dst = Join-Path (Join-Path $Repo "Content") $Sub
-    if (-not (Test-Path $Src)) {
-        if ($Needed -contains $Sub) { Fail "no $Src (the scans come from the Torque Shed project's Content)" }
-        Write-Output "scans: no $Sub in Torque Shed (skipped)"
+    $Got = 0
+    foreach ($F in $From) {
+        $Src = Join-Path $F $Sub
+        if ((-not (Test-Path $Src)) -or ((Resolve-Path $Src).Path -eq $Dst)) { continue }
+        robocopy $Src $Dst /E /XO /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { Fail "robocopy $Src -> $Dst failed ($LASTEXITCODE)" }
+        $Got++
+    }
+    if ($Got -eq 0) {
+        if ($Needed -contains $Sub) { Fail "no $Sub in any of $($From -join ', ') (the scans come from those projects' Content)" }
+        Write-Output "scans: no $Sub in the sources (skipped)"
         continue
     }
-    robocopy $Src $Dst /E /XO /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { Fail "robocopy $Src -> $Dst failed ($LASTEXITCODE)" }
     $N = (Get-ChildItem $Dst -Recurse -File -Filter *.uasset).Count
     Write-Output "scans: $Sub, $N assets"
     $Total += $N
