@@ -85,3 +85,6 @@ landscape's own collision, not a dug-ground patch; deep ruts want the patch.)
 - `Tools/bikes/ue_import_bikes.py` (editor, after `Tools/ue_build_vehicle_materials.py`): imports them to
   `/Game/Bikes/<Title>/SM_<Title>_<group>` (Nanite, the trucks' bare materials). Then the shed builder
   (`Tools/shed/ue_shed.py`) for the lean-to.
+  Run all three with `UnrealEditor-Cmd ... -ExecutePythonScript="G:/Dev/<copy>/Tools/bikes/ue_import_bikes.py all"
+  -RenderOffScreen` (forward slashes: a `\b` in the path is eaten). Not `-run=pythonscript -nullrhi`: there the
+  materials don't compile and the editor subsystem that sets Nanite is missing (Si-Beast, 18 Dec).
