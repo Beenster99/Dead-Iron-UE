@@ -2,22 +2,17 @@
 of a 1970s one-tonne gun tractor, an original design. Flat panels only, folded edges, rivets and bolts, in the
 raw industrial style of the fleet.
 
-The Gunner began as a copy of the Ranger moved onto its own layout (N3a, Data/Vehicles/gunner/layout.json).
-This builds the body parts again on that layout, in the truck's final frame (after relayout.py and
-relayout_meshes.py, so every pivot and bolt read from vehicle.json is already the Gunner's), and writes their
-meshes over the moved stand-ins:
-
-    .bpy/bin/python Tools/vehicles/rebuild/blender/gunner_body.py [--only a,b]
-    python3 Tools/vehicles/kit/swap_assembled.py gunner <the same parts>
+Run gunner.py for the complete GS build. This file supplies the base panels.
 
 Frame (design, glTF): metres, x the truck's left, y up, z forward; the origin on the ground between the axles.
 The cab: 1.84 m wide over its sides, its back at z 0.255, its flat front at z 1.80, roof 2.2 m; the front
 wheels are under the seats (wheel centre z 1.28, top 0.80), the door over them.
 """
+import math
 import os
 import sys
 
-import bpy  # (first: it makes bmesh and mathutils importable)
+import bpy  # noqa: F401 (first: it makes bmesh and mathutils importable)
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,9 +21,6 @@ import kit_vehicle as kv  # noqa: E402
 
 T = kv.Truck("gunner")
 
-PARTS = ["fixed", "roof", "cabSideL", "cabSideR", "cabBack", "doorL", "doorR", "screenFrame", "scuttle", "grille",
-         "wingL", "wingR", "bumper"]
-
 # The cab's main lines.
 XO, XI = 0.92, 0.886          # side skins, outer and inner
 ZB, ZF = 0.255, 1.80          # back face, front face
@@ -36,12 +28,13 @@ YR = 2.10                     # roof's underside (the top rail's top)
 YS = 0.955                    # the sill's underside, over the wings
 # The door's opening (the door's own box: vehicle.json bounds).
 DZ0, DZ1, DY0, DY1, DBELT = 0.405, 1.608, 0.985, 2.072, 1.55
-# The windscreen: the panes' front face slopes back from z 1.752 at y 1.636 to 1.675 at 2.093.
+# The windscreen: the panes' front face slopes back from z 1.752 at y 1.636 at 14 degrees from vertical.
+SCREEN_RAKE = math.radians(14)
 SY0, SY1 = 1.636, 2.093
 
 
 def screen_z(y):
-    return 1.752 - (1.752 - 1.675) * (y - SY0) / (SY1 - SY0)
+    return 1.752 - (y - SY0) * math.tan(SCREEN_RAKE)
 
 
 # The headlamp (a rigid part, kept as it is): its bezel's centre and outer radius on the front.
@@ -200,7 +193,6 @@ def build_door(P, s):
     P.box((X(s, xi), ya, za), (X(s, xo), ya + 0.003, zb), "paint", 0.0008)
     P.box((X(s, xi), ya, za), (X(s, xo), yb, za + 0.003), "paint", 0.0008)
     P.box((X(s, xi), ya, zb - 0.003), (X(s, xo), yb, zb), "paint", 0.0008)
-    P.box((X(s, xo), 1.255, za + 0.04), (X(s, xo + 0.002), 1.27, zb - 0.04), "paint", 0.0)       # swage line
     P.box((X(s, xi), yb, za), (X(s, xo + 0.003), yb + 0.025, zb), "paint", 0.0015)               # belt rail
     # Window frame: square tube round the opening.
     f0, f1 = xi + 0.006, xo - 0.003
@@ -274,7 +266,7 @@ def build_screen_frame():
 
 # ---------------------------------------------------------------------------------------------------------
 # Front panel (the part the old trucks call the scuttle): the cab's flat nose under the screen, full width,
-# with the headlamps set back in square boxes at its lower corners, two louvred air intakes, the folded ledge
+# with the headlamps set back in square boxes at its lower corners, the folded ledge
 # under the screen with the washer jets, rivets on every seam, and the brackets its bolts go through.
 # ---------------------------------------------------------------------------------------------------------
 def build_scuttle():
@@ -301,17 +293,6 @@ def build_scuttle():
                                  (hx0 - 0.015, hx0, hy0, hy1), (hx1, hx1 + 0.015, hy0, hy1)):
             a2, b2 = xs(s, x0, x1)
             P.box((a2, y0, ZF + t), (b2, y1, ZF + t + 0.004), "paint", 0.0008)
-        # Air intake: a frame, black mesh behind, six louvres sloping down.
-        ix0, ix1, iy0, iy1 = 0.48, 0.80, 1.26, 1.49
-        a, b = xs(s, ix0, ix1)
-        for (x0, x1, y0, y1) in ((ix0, ix1, iy0, iy0 + 0.015), (ix0, ix1, iy1 - 0.015, iy1), (ix0, ix0 + 0.015, iy0, iy1), (ix1 - 0.015, ix1, iy0, iy1)):
-            a2, b2 = xs(s, x0, x1)
-            P.box((a2, y0, ZF + t), (b2, y1, ZF + t + 0.012), "paint", 0.0008)
-        P.mesh_grid(a + 0.015, b - 0.015, iy0 + 0.015, iy1 - 0.015, ZF + t + 0.002, 0.012, 0.002, "black_metal", depth=0.002)
-        for k in range(6):
-            y = iy0 + 0.03 + k * 0.034
-            P.hull([(x, y, ZF + t + 0.004) for x in (a + 0.016, b - 0.016)] + [(x, y + 0.026, ZF + t + 0.004) for x in (a + 0.016, b - 0.016)]
-                   + [(x, y, ZF + t + 0.016) for x in (a + 0.016, b - 0.016)], "paint", 0.0)
     # Shelf behind the panel's top, under the screen, back to the dash (the fixtures stand on it).
     P.box((-0.88, 1.594, 1.62), (0.88, 1.597, 1.72), "paint", 0.0)
     P.box((-0.88, top - 0.05, 1.717), (0.88, 1.597, 1.72), "paint", 0.0)
@@ -335,29 +316,6 @@ def build_scuttle():
                  (b.z - 0.04, b.y - 0.003)], "x", b.x - 0.003, b.x + 0.003, "paint_frame", 0.0)
         P.box((b.x - 0.025, b.y - 0.007, b.z - 0.03), (b.x + 0.025, b.y - 0.003, min(1.729, b.z + 0.025)), "paint_frame", 0.0008)
         P.bolt((b.x, b.y - 0.003, b.z), (0, 1, 0), "paint_frame", s=0.011, h=0.004, stud=0)
-    return [P]
-
-
-# ---------------------------------------------------------------------------------------------------------
-# Grille: a flat rectangular frame on the nose under the front panel, black mesh behind seven flat bars,
-# a vertical centre bar, the maker's plate, its bolts on the frame.
-# ---------------------------------------------------------------------------------------------------------
-def build_grille():
-    P = T.part("grille")
-    x, y0, y1, z0, z1 = 0.39, 0.62, 1.20, 1.782, 1.815
-    w = 0.04
-    for (a, b) in (((-x, y0), (x, y0 + w)), ((-x, y1 - w), (x, y1)), ((-x, y0 + w), (-x + w, y1 - w)), ((x - w, y0 + w), (x, y1 - w))):
-        P.box((a[0], a[1], z0), (b[0], b[1], z1), "paint", 0.002)
-    P.mesh_grid(-x + w, x - w, y0 + w, y1 - w, z1 - 0.018, 0.02, 0.003, "black_metal", depth=0.003)
-    n = 7
-    for k in range(n):
-        y = y0 + w + (k + 0.5) * (y1 - y0 - 2 * w) / n
-        P.box((-x + w, y - 0.009, z1 - 0.014), (x - w, y + 0.009, z1 - 0.002), "paint", 0.0012)
-    P.box((-0.012, y0 + w, z1 - 0.014), (0.012, y1 - w, z1), "paint", 0.0012)
-    P.box((-0.07, y1 - 0.034, z1), (0.07, y1 - 0.008, z1 + 0.003), "black_metal", 0.0008)
-    P.box((-0.064, y1 - 0.030, z1 + 0.003), (0.064, y1 - 0.012, z1 + 0.0045), "chrome", 0.0005)
-    for b in T.bolts("grille"):
-        P.bolt((b.x, b.y, z1), (0, 0, 1), "paint", s=0.012, h=0.005, stud=0.003)
     return [P]
 
 
@@ -443,35 +401,7 @@ def build_bumper():
     return [P]
 
 
-def build_fixed():
-    """The stand-in's `fixed` less the Ranger's bonnet seal, which the flat front would leave showing."""
-    ob = T.import_old("fixed")
-
-    def keep(tag, pts):
-        if tag == "rubber" and min(p.z for p in pts) > 1.78 and min(p.y for p in pts) > 1.2 and max(p.y for p in pts) < 1.5:
-            return False
-        return True
-    return T.drop_pieces(ob, "fixed", keep)
-
-
-def main():
-    only = kv.only_arg()
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = []
-    parts += build_roof()
-    parts += T.pair("cabSideL", "cabSideR", build_cab_side)
-    parts += build_cab_back()
-    parts += T.pair("doorL", "doorR", build_door)
-    parts += build_screen_frame()
-    parts += build_scuttle()
-    parts += build_grille()
-    parts += T.pair("wingL", "wingR", build_wing)
-    parts += build_bumper()
-    objs = {P.id: P.build() for P in parts if not only or P.id in only}
-    if not only or "fixed" in only:
-        objs["fixed"] = build_fixed()
-    T.write(objs, only)
-
-
 if __name__ == "__main__":
-    main()
+    # Keep the N3b entry point building the same panels as the full truck.
+    import gunner
+    gunner.main()

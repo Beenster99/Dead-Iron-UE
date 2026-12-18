@@ -373,6 +373,126 @@
     "bounds"
    ],
    "why": "detail (the person, 2 Dec 17:49): a small spacer seats each dash switch, clip and lamp base on the surface behind it, so nothing hangs in the air"
+  },
+  {
+   "part": "hoops",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "GS low square bows with tensioned canvas, side lights and rear drop curtain"
+  },
+  {
+   "part": "grille",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The rectangular wire guard extends up to the folded scuttle"
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Front recovery hardware and reinforced return plates"
+  },
+  {
+   "part": "bedSideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Full height pressed stakes, stepped rails and GS tilt buttons"
+  },
+  {
+   "part": "bedSideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Full height pressed stakes, stepped rails and GS tilt buttons"
+  },
+  {
+   "part": "screenFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "14 degree GS screen, matching rails, gutters and A posts"
+  },
+  {
+   "part": "screenL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "14 degree GS screen, matching rails, gutters and A posts"
+  },
+  {
+   "part": "screenR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "14 degree GS screen, matching rails, gutters and A posts"
+  },
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "14 degree GS screen, matching rails, gutters and A posts"
+  },
+  {
+   "part": "cabSideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "14 degree GS screen, matching rails, gutters and A posts"
+  },
+  {
+   "part": "cabSideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "14 degree GS screen, matching rails, gutters and A posts"
+  },
+  {
+   "part": "wiperL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Wipers follow the GS glass plane at the original spindles"
+  },
+  {
+   "part": "wiperR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Wipers follow the GS glass plane at the original spindles"
+  },
+  {
+   "part": "tailgate",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Latch chains and maker plate on the drop panel"
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Bulkhead cut away behind the removable headlamps and grille, with instrument stays"
   }
  ],
  "addSurfaces": [
@@ -510,6 +630,116 @@
    "part": "fixed",
    "tag": "knob_red",
    "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
+  },
+  {
+   "part": "hoops",
+   "tag": "glass",
+   "why": "GS sewn tilt, window lights, eyelets and lacing"
+  },
+  {
+   "part": "hoops",
+   "tag": "raw_steel",
+   "why": "GS sewn tilt, window lights, eyelets and lacing"
+  },
+  {
+   "part": "hoops",
+   "tag": "black_metal",
+   "why": "GS sewn tilt, window lights, eyelets and lacing"
+  },
+  {
+   "part": "hoops",
+   "tag": "brass",
+   "why": "GS sewn tilt, window lights, eyelets and lacing"
+  },
+  {
+   "part": "scuttle",
+   "tag": "lamp_amber",
+   "why": "Paired markers, bridge disc, shovel and clasps"
+  },
+  {
+   "part": "scuttle",
+   "tag": "lamp_lens",
+   "why": "Paired markers, bridge disc, shovel and clasps"
+  },
+  {
+   "part": "scuttle",
+   "tag": "paint_yellow",
+   "why": "Paired markers, bridge disc, shovel and clasps"
+  },
+  {
+   "part": "scuttle",
+   "tag": "label_white",
+   "why": "Paired markers, bridge disc, shovel and clasps"
+  },
+  {
+   "part": "scuttle",
+   "tag": "wood",
+   "why": "Paired markers, bridge disc, shovel and clasps"
+  },
+  {
+   "part": "scuttle",
+   "tag": "raw_steel",
+   "why": "Paired markers, bridge disc, shovel and clasps"
+  },
+  {
+   "part": "grille",
+   "tag": "raw_steel",
+   "why": "GS welded mesh and Morvern badge"
+  },
+  {
+   "part": "grille",
+   "tag": "label_white",
+   "why": "GS welded mesh and Morvern badge"
+  },
+  {
+   "part": "bedSideL",
+   "tag": "raw_steel",
+   "why": "Galvanised drop rails and latch pins"
+  },
+  {
+   "part": "bedSideR",
+   "tag": "raw_steel",
+   "why": "Galvanised drop rails and latch pins"
+  },
+  {
+   "part": "tailgate",
+   "tag": "label_white",
+   "why": "Morvern model plate"
+  },
+  {
+   "part": "tailgate",
+   "tag": "black_metal",
+   "why": "Morvern model plate"
+  },
+  {
+   "part": "bumper",
+   "tag": "black_metal",
+   "why": "Recovery shackle, pin and dark front crossmember"
+  },
+  {
+   "part": "bumper",
+   "tag": "raw_steel",
+   "why": "Recovery shackle, pin and dark front crossmember"
+  },
+  {
+   "part": "bumper",
+   "tag": "knob_red",
+   "why": "Recovery shackle, pin and dark front crossmember"
+  },
+  {
+   "part": "roof",
+   "tag": "canvas",
+   "why": "GS canvas edging over retained load-bearing cab roof"
+  },
+  {
+   "part": "wingL",
+   "tag": "rubber",
+   "why": "Mud flaps behind the steer wheels"
+  },
+  {
+   "part": "wingR",
+   "tag": "rubber",
+   "why": "Mud flaps behind the steer wheels"
   }
  ],
  "floating": [
@@ -533,8 +763,6 @@
   },
   {
    "parts": [
-    "fixed",
-    "scuttle",
     "upg_airHorns",
     "upg_cableLong",
     "upg_jerryRack",
@@ -558,7 +786,7 @@
     "upg_workLamps",
     "upg_rockSliders"
    ],
-   "why": "stand-in (new vehicles N3a, 17 Dec): the Ranger's body, frame and upgrade meshes stretched onto the Gunner's own forward-control layout (Data/Vehicles/gunner/layout.json) part from each other where two layout groups meet, and the upgrade meshes still have the Ranger's shapes; N3b builds the Gunner's own body and kit_upgrades meshes in Blender, and this entry goes then"
+   "why": "Existing Ranger upgrade stand-ins on the Gunner layout, pending their own brackets. The GS body and frame are checked without this exemption."
   }
  ]
 }
