@@ -181,31 +181,10 @@ def nose():
     plaque(p, 0.626, 1.262, 1.861, "GUNNER", 0.044)
     for x in (0.435, 0.836):
         p.rivet((x, 1.262, 1.86), Z, "chrome")
-    # Shovel retained by two over-centre clips, with socket, wood D grip and dished steel blade.
+    # A pressed step across the panel (no shovel: kit is bought and loaded per job, not given with the truck).
     p.prism(
         [(1.802, 1.413), (1.849, 1.413), (1.849, 1.425), (1.81, 1.547), (1.802, 1.547)], "x", -0.39, 0.39, green, 0.002
     )
-    y, z = 1.493, 1.862
-    rod(p, (-0.48, y, z), (0.286, y, z), 0.018, "wood", 20)
-    for x in (-0.318, 0.198):
-        p.box((x - 0.024, y - 0.047, 1.821), (x + 0.024, y + 0.034, z - 0.015), dark, 0.0018)
-        ring(p, (x, y, z), X, 0.017, 0.023, 0.035, black)
-        p.box((x - 0.013, y - 0.03, z + 0.012), (x + 0.013, y + 0.015, z + 0.025), silver, 0.002)
-        p.bolt((x, y - 0.017, z + 0.025), Z, black, 0.009, 0.004, stud=0)
-    for s in (-1, 1):
-        rod(p, (-0.449, y + s * 0.009, z), (-0.556, y + s * 0.061, z), 0.009, dark)
-    rod(p, (-0.556, y - 0.066, z), (-0.556, y + 0.066, z), 0.015, "wood")
-    rod(p, (0.226, y, z), (0.367, y, z), 0.021, dark)
-    for s in (-1, 1):
-        kv.slab(
-            p,
-            [(0.33, y, z), (0.604, y, z), (0.57, y + s * 0.077, z + 0.025), (0.343, y + s * 0.075, z + 0.025)],
-            Z,
-            0.005,
-            dark,
-            0.001,
-        )
-    rod(p, (0.334, y, z), (0.514, y, z + 0.005), 0.009, silver)
     put(p)
     p = T.part("grille")
     p.box((-0.378, 0.914, 1.777), (0.378, 1.414, 1.781), black, 0.001)
@@ -714,7 +693,8 @@ def wheels():
             p.cyl(pt(0.109, 0.211, t), n, 0.007, 0.010, silver, 6, 0.0007)
         # Pressed perforated step around the front nave with open centre and draining slots.
         if i < 2:
-            ring(p, c + n * 0.075, n, 0.121, 0.133, 0.019, green, 64)
+            # (Its inner edge clear of the studs, so the wheel nuts show: Tools/workshop/wheel_nuts.py.)
+            ring(p, c + n * 0.075, n, 0.124, 0.133, 0.019, green, 64)
             ring(p, c + n * 0.141, n, 0.122, 0.136, 0.011, silver, 64)
             for j in range(26):
                 t = j * pi / 13

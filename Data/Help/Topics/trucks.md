@@ -4,7 +4,7 @@ title: The trucks
 section: Driving
 order: 10
 keywords: find, finds, found, wreck only, rare, surveyor iii, v3, pilot, tyres, tires, flat, pressure, squash, materials, ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, kinds, vehicles, lorry, wrecker, fleet
-covers: Docs/VEHICLES.md, Docs/NewVehicles.md, Docs/VehicleLook.md, Docs/NewTruck.md, Docs/VehicleRebuild.md, Docs/ScoutRebuild.md, Docs/WayfarerRebuild.md, Docs/ColossusRebuild.md, Docs/V3.md
+covers: Docs/VEHICLES.md, Docs/NewVehicles.md, Docs/MorvernGunner.md, Docs/VehicleLook.md, Docs/NewTruck.md, Docs/VehicleRebuild.md, Docs/ScoutRebuild.md, Docs/WayfarerRebuild.md, Docs/ColossusRebuild.md, Docs/V3.md
 ---
 Every truck is made of real parts that come off: doors, wings, bonnet, wheels, the engine. A truck ordered from the parts book comes whole: every part on it but its add-ons (the snorkel), roof and glass included. Each has its own engine, gearbox and weight, and its own winch where it has one.
 

@@ -28,7 +28,7 @@
  "wheelRadius": 0.445,
  "wheelWidth": 0.29,
  "mass": 7000,
- "triangles": 626389,
+ "triangles": 624469,
  "zFighting": {
   "found": 24,
   "foundArea": 0.17845,
@@ -5936,7 +5936,7 @@
    "group": "part",
    "label": "Scuttle",
    "file": "parts/scuttle.glb",
-   "triangles": 19428,
+   "triangles": 17508,
    "pivot": [
     0.0,
     1.5921,
@@ -5956,7 +5956,7 @@
     "max": [
      0.92,
      1.597,
-     1.8927
+     1.884
     ]
    },
    "surfaces": [
@@ -6066,18 +6066,6 @@
       0.82,
       0.8,
       0.7
-     ]
-    },
-    {
-     "tag": "wood",
-     "finish": "wood",
-     "paintable": false,
-     "metallic": 0,
-     "roughness": 0.85,
-     "color": [
-      0.2747,
-      0.2542,
-      0.2016
      ]
     },
     {

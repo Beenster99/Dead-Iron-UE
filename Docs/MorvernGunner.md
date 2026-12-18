@@ -1,14 +1,14 @@
 # Morvern Gunner GS
 
 The GS exterior uses the Gunner's existing forward-control layout. The two flat panes lean back
-14° from vertical, about 114 mm over their height. This is an estimate from the reference views.
+14Â° from vertical, about 114 mm over their height. This is an estimate from the reference views.
 The hard cab roof retains the roof kit seats. Both wipers are separate service parts. Their arms
 follow the glass while the mounting nuts keep their original positions and removal directions.
 
 The four square frames, canvas, window lights and curtains belong to the existing `hoops` part.
 It keeps `leftOff`, so the truck still appears with its open bed in normal play. The tilt test
 places it against the bed sides, headboard and tailgate without changing the catalogue.
-The shovel travels with the scuttle and the front mesh guard comes off with the grille.
+The front mesh guard comes off with the grille. There is no shovel on it: kit is bought and loaded per job.
 
 ## Rebuild in a checkout with Git LFS
 

@@ -904,11 +904,11 @@
    "src": "47b1f2a25f33055c"
   },
   "scuttle": {
-   "area_m2": 6.5249,
-   "cover": 0.341,
-   "glb": "7c7b6600846f913f",
+   "area_m2": 6.2354,
+   "cover": 0.324,
+   "glb": "23fbba8a6383983e",
    "res": 2048,
-   "src": "b7cd0d98776e9328"
+   "src": "5c8cfde4bf67224c"
   },
   "shackle0": {
    "area_m2": 0.0476,
@@ -1604,18 +1604,18 @@
    "src": "2113bbf089be070d"
   },
   "wheel0": {
-   "area_m2": 5.5936,
+   "area_m2": 5.5893,
    "cover": 0.3,
-   "glb": "c3572810644f3e17",
+   "glb": "ab2ded2499d86a0c",
    "res": 2048,
-   "src": "30093a776da8520b"
+   "src": "7d3e27d26711bf8b"
   },
   "wheel1": {
-   "area_m2": 5.5936,
-   "cover": 0.301,
-   "glb": "699f2b5970936e2b",
+   "area_m2": 5.5893,
+   "cover": 0.3,
+   "glb": "07531297325483c5",
    "res": 2048,
-   "src": "76410ea77f4c81b0"
+   "src": "2636553adb8ef737"
   },
   "wheel2": {
    "area_m2": 5.4536,
