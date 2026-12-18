@@ -65,6 +65,7 @@ struct FDIBikeShow
 	UPROPERTY() float FuelLitres = 0.f;
 	UPROPERTY() int8 Gear = 1;
 	UPROPERTY() bool bEngine = false;
+	UPROPERTY() bool bCranking = false;       // the starter turning it over
 	UPROPERTY() bool bCrashed = false;
 	UPROPERTY() bool bStand = true;           // on its side stand (parked)
 	UPROPERTY() bool bLights = false;
@@ -146,6 +147,11 @@ private:
 	TObjectPtr<USpotLightComponent> Headlight;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> TailLight;
+	// Its engine's voice (Fix/DIEngineAudio, Sim/TruckSound/EngineVoice): voice.json kind = its id, made live from the
+	// sim's revs, throttle and starter. Engine Simulator's render until the person's own recordings come in.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<class UDIEngineAudio> EngineSound;
+	void FeedSound(const FDIBikeShow& Now, float Dt);
 
 	// The model's moving groups (Data/Bikes/<id>/model.json "groups"), each a mesh on the root at its pivot.
 	struct FGroup

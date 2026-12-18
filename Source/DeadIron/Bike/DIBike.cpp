@@ -18,6 +18,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Fix/DIEngineAudio.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
 #include "Game/DISettings.h"
@@ -156,6 +157,9 @@ ADIBike::ADIBike()
 	RearStop->SetupAttachment(Root);
 	Solid(RearStop);
 
+	EngineSound = CreateDefaultSubobject<UDIEngineAudio>(TEXT("EngineSound"));
+	EngineSound->SetupAttachment(Root);
+	EngineSound->SetVoiceOnly(true);
 	Headlight = CreateDefaultSubobject<USpotLightComponent>(TEXT("Headlight"));
 	Headlight->SetupAttachment(Root);
 	Headlight->SetIntensityUnits(ELightUnits::Candelas);
@@ -340,6 +344,7 @@ void ADIBike::SetupBody()
 	auto At = [&](double X, double Z) { return BodyToActor(ModelToBody(X, 0.0, Z, Spec.Wheelbase, Spec.RearRadius), Com); };
 	const FVector A = At(0.40, 0.30), B = At(1.12, 1.00);
 	EngineBox->SetRelativeLocation((A + B) * 0.5);
+	EngineSound->SetRelativeLocation((A + B) * 0.5);   // (its voice from the engine, in the frame)
 	EngineBox->SetBoxExtent(FVector(14.f, FMath::Abs(A.Y - B.Y) * 0.5f, FMath::Abs(A.Z - B.Z) * 0.5f));
 	// The wheels as they bottom out (full travel): what it lands on when the springs can give no more.
 	const V3 FrontFull = V3(0.0, 0.0, -Spec.Wheelbase * 0.5) + Spec.ForkPath * Spec.FrontTravel;
@@ -448,6 +453,16 @@ void ADIBike::Tick(float DeltaSeconds)
 	}
 	Headlight->SetVisibility(Show.bLights);
 	TailLight->SetVisibility(Show.bLights);
+	{
+		// (The host hears its own sim every frame; a guest, the 30-a-second snapshot, which the voice eases between.)
+		FDIBikeShow Heard = Show;
+		if (HasAuthority() && SimPtr)
+		{
+			FScopeLock L(&Lock);
+			Heard = Stepped;
+		}
+		FeedSound(Heard, DeltaSeconds);
+	}
 	DrawModel(DeltaSeconds);
 }
 
@@ -512,9 +527,20 @@ void ADIBike::PhysicsSubstep(double Dt)
 	O.Lean = float(S.LeanAngle);
 	O.Gear = int8(S.Gear);
 	O.bEngine = S.EngineOn;
+	O.bCranking = S.IsStarting();
 	O.bCrashed = S.IsCrashed;
 	O.Force = ToUnreal(S.BodyForce);
 	O.Torque = AxialToUnreal(S.BodyTorque) * 10000.0;
+}
+
+void ADIBike::FeedSound(const FDIBikeShow& Now, float Dt)
+{
+	if (!EngineSound) return;
+	// Its kind in voice.json is its id; its seed, the same on every machine and for its life (one of each bike in the
+	// lean-to); how hard it pulls, the throttle while it drives (free in neutral or with the clutch in at a standstill).
+	EngineSound->SetRecorded(BikeId.ToString(), float(Spec.Redline));
+	EngineSound->SetVoice(GetTypeHash(BikeId) | 1u, Now.Gear != 0 && Now.Speed > 1.f ? FMath::Clamp(Now.Throttle, 0.f, 1.f) : 0.f);
+	EngineSound->Feed(Now.Rpm, Now.Throttle, Now.bCranking, Now.bEngine, 0.f, 80.f, float(Spec.IdleRpm), Dt);
 }
 
 void ADIBike::GuestSubstep()

@@ -612,7 +612,8 @@ bool EngineVoice::Setup(const VoiceLibrary& Lib, const std::string& Kind, uint32
 	I.Sets[1] = Lib.Set(K->Simulated);
 	I.Valid = I.Sets[0] || I.Sets[1];
 	I.Source = Source;
-	I.SourceMix = Source == EVoiceSource::Simulated && I.Sets[1] ? 1 : 0;
+	// (a kind with one source plays it on either setting: a motorbike is simulated only until its recordings come in)
+	I.SourceMix = !I.Sets[0] || (Source == EVoiceSource::Simulated && I.Sets[1]) ? 1 : 0;
 	// Her own character, for life (from her seed): a hair of pitch, each cylinder's strength and timing, her exhaust's
 	// colour, her bass's note, her tappets.
 	I.Life = Rng(uint64_t(Seed) * 2654435761ull + 7);

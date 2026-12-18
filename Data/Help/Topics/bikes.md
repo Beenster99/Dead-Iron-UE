@@ -33,4 +33,6 @@ The gears change by themselves. A controller rides best: the triggers give you a
 
 > Settings, Gameplay, **Riding realism** sets how much the rider helps you: from **Full sim** (you balance it, a clumsy throttle spins the back wheel, a grabbed front brake has you off) to **Easy**.
 
+Its engine sound is made live from how it runs: the starter while it cranks, the revs and how hard you open it up.
+
 Petrol: the tank lasts a long ride. When it runs dry, fetch the bike back to the lean-to.

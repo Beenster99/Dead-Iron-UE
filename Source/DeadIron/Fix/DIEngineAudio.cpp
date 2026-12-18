@@ -242,6 +242,14 @@ void UDIEngineAudio::Build()
 	// (15 Dec 2026) Her engine voice, where it can play her: the rest below is still built for what stays (knock and
 	// tap), its engine voices held quiet in Feed.
 	BuildVoice();
+	if (bVoiceOnly)
+	{
+		if (!Voice)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] engine voice: %s has no voice (voice.json kind or MS_DIEngineVoice missing): it is silent"), *RecKind);
+		}
+		return;
+	}
 	USoundBase* M = bV3 || RK || Voice ? nullptr : SoundOf(TEXT("Fix"), TEXT("MS_Engine"));
 	if (M)
 	{
@@ -800,7 +808,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			if (!bCranking && Vol[5] < 0.002f && Starter->IsPlaying()) Starter->Stop();
 		}
 	}
-	if (bWasCranking && !bCranking) PlayShot(TEXT("Fix"), TEXT("starterOff"), DeadIronSim::EReach::Hand, StarterGain * 0.7f);
+	if (bWasCranking && !bCranking && !bVoiceOnly) PlayShot(TEXT("Fix"), TEXT("starterOff"), DeadIronSim::EReach::Hand, StarterGain * 0.7f);
 	bWasCranking = bCranking;
 }
 

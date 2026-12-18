@@ -19,9 +19,23 @@ Owner: the thread "Build the motorbikes plan" (plan doc: "Dead Iron UE: motorbik
   sim .. 1 easy. The host's is used.
 - Fuel burns by Torque Shed's `FuelModel` for the power made; a dry tank stops the engine.
 
-Not yet (later stages): the engine's sound (next: a 450 single voice), off-road ground feel and the dug-ground patch
+Not yet (later stages): the person's own recorded bike engine (it slots in as the voice's recorded set), off-road ground feel and the dug-ground patch
 under a bike (M1), air control, whips and jumps (M2), standing on the pegs, the foot out, ragdoll and the respawn
 at the fall (M3), the other bikes (M4: the bought models stay on the PC, never in git), recce beacons (M6), races (M7).
+
+## Engine sound
+
+The bike's engine is the engine voice the trucks have (`Sim/TruckSound/EngineVoice`, `UDIEngineAudio` with
+`SetVoiceOnly`: none of a truck's loops, starter or clunks), kind = the bike's id in
+`Data/Sounds/Engines/voice/voice.json`, fed from the sim's revs, throttle and starter every frame (`ADIBike::FeedSound`;
+a guest from the 30 Hz snapshot). Its seed is the id's hash, the same on every machine.
+
+The sound is Engine Simulator's: the EngineSoundSimulator repo's `corvano_mx` engine (`tools/sync_game.py` reads
+`Data/Bikes/*/ride.json`; character `single_450`: 96 x 62.1 mm, 12.5:1, four valves, open race silencer), rendered
+and packed there, then `python3 Tools/sound/make_voice.py --bike corvano_mx --pack <EngineSoundPack-x.y.z>` adds only
+its set and kind. A kind with no recorded set plays its simulated one on either Settings choice
+(`EngineVoice::Setup`). When the person's own recordings come in, they become its recorded set (`BIKES` in
+make_voice.py).
 
 ## Riding sim
 
