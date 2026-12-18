@@ -1,6 +1,7 @@
 #include "EstateGround.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -107,6 +108,55 @@ bool FEstateGround::Load(const std::string& Dir, std::string* Error)
 				}
 			}
 		}
+	// The ground types (environment plan E1, Docs/GroundTypes.md): <Dir>/Types, optional. Any fault leaves the map
+	// without them (Dead Iron's ground), never half-read.
+	Type.clear();
+	TypeCount = 0;
+	{
+		Json T;
+		if (Json::ParseFile(Dir + "/Types/ground_types.json", T, nullptr))
+		{
+			if (const Json* Ts = T.Get("types"))
+				for (const Json& E : Ts->A)
+				{
+					const int Id = int(E.Num("id", -1));
+					if (Id < 0 || Id >= MaxTypes) continue;
+					FTypeFeel& F = TypeFeel[Id];
+					F.Soft = E.Num("soft", 0.0);
+					F.Wet = E.Num("wet", 1.0);
+					F.Grip = E.Num("grip", 1.0);
+					F.Bump = E.Num("bump", 0.0);
+					F.Pitch = std::max(0.5, E.Num("pitch", 1.0));
+					F.Hidden = std::clamp(E.Num("hidden", 0.0), 0.0, 1.0);
+					TypeCount = std::max(TypeCount, Id + 1);
+				}
+			std::vector<uint8_t> All(N, 0);
+			bool bOk = TypeCount > 0;
+			for (int Cj = 0; bOk && Cj < CZ; ++Cj)
+				for (int Ci = 0; bOk && Ci < CX; ++Ci)
+				{
+					char Name[64];
+					std::snprintf(Name, sizeof(Name), "/Types/t_%d_%d.bin", Ci, Cj);
+					// DIT1: "DIT1", u16 cols, u16 rows, u32 byte length, runs of (u8 count - 1, u8 type).
+					if (!ReadFile(Dir + Name, B) || B.size() < 12 || B[0] != 'D' || B[1] != 'I' || B[2] != 'T' || B[3] != '1') { bOk = false; break; }
+					const int Cols = B[4] | (B[5] << 8), Rows = B[6] | (B[7] << 8);
+					const size_t Len = size_t(B[8]) | (size_t(B[9]) << 8) | (size_t(B[10]) << 16) | (size_t(B[11]) << 24);
+					if (Cols != Side || Rows != Side || B.size() != 12 + Len || Len % 2) { bOk = false; break; }
+					size_t K = 0;
+					for (size_t R = 0; R < Len; R += 2)
+					{
+						const int Count = B[12 + R] + 1;
+						const uint8_t V = B[12 + R + 1] < TypeCount ? B[12 + R + 1] : uint8_t(0);
+						for (int Q = 0; Q < Count && K < Per; ++Q, ++K)
+							All[Index(Ci * CH + int(K % Side), Cj * CH + int(K / Side))] = V;
+					}
+					if (K != Per) bOk = false;
+				}
+			if (bOk) Type = std::move(All);
+			else TypeCount = 0;
+		}
+	}
+
 	// Bridges' decks: features.json.
 	Decks.clear();
 	{
@@ -209,7 +259,12 @@ double FEstateGround::DrySoftness(double X, double Z) const
 	auto S = [&](int A, int B) {
 		const size_t K = Index(A, B);
 		const uint8_t C = Class[K];
-		return (C == ClassTrack || C == ClassRoad) ? WaySoil(X0 + A * CellSize, Z0 + B * CellSize) : Soft[K] / 255.0;
+		if (C == ClassTrack || C == ClassRoad) return WaySoil(X0 + A * CellSize, Z0 + B * CellSize);
+		// (Ground types: bog wetter, crag and boulder ground firmer, as the map was made.)
+		// (Toward bog by its share of what is left to go, toward hard by its share of what it has.)
+		if (Type.empty()) return Soft[K] / 255.0;
+		const double S0 = Soft[K] / 255.0, D = TypeFeel[Type[K]].Soft;
+		return D >= 0 ? S0 + D * (1 - S0) : S0 * (1 + D);
 	};
 	return (S(I, J) * (1 - U) + S(I + 1, J) * U) * (1 - V) + (S(I, J + 1) * (1 - U) + S(I + 1, J + 1) * U) * V;
 }
@@ -245,7 +300,84 @@ double FEstateGround::Softness(double X, double Z) const
 	// (Frozen ground carries a wheel: game loop L5, Docs/Loop.md "Weather windows".)
 	const double Frozen = Snow.AnyFrost() ? FGroundSnow::FrostFirm(Snow.FrostAt(Height(X, Z))) : 1.0;
 	if (Wet.Open == NormalWet && Wet.Forest == NormalWet) return S0 * Frozen;
-	return WetSoftness(S0, IsForest(X, Z) ? Wet.Forest : Wet.Open, Surface(X, Z)) * Frozen;
+	const double S = WetSoftness(S0, IsForest(X, Z) ? Wet.Forest : Wet.Open, Surface(X, Z));
+	// (Ground types: how much of the weather's change it takes: bog and tussock swell more after rain, rock sheds it.)
+	if (Type.empty()) return S * Frozen;
+	return std::clamp(S0 + (S - S0) * FeelAt(X, Z).Wet, 0.0, 1.0) * Frozen;
+}
+
+int FEstateGround::TypeAtPoint(int I, int J) const { return Type.empty() ? 0 : Type[Index(I, J)]; }
+
+int FEstateGround::TypeAt(double X, double Z) const
+{
+	return TypeAtPoint(int(std::lround((X - X0) / CellSize)), int(std::lround((Z - Z0) / CellSize)));
+}
+
+const FEstateGround::FTypeFeel& FEstateGround::FeelAt(double X, double Z) const
+{
+	static const FTypeFeel None;
+	if (Type.empty()) return None;
+	return TypeFeel[TypeAt(X, Z)];
+}
+
+double FEstateGround::GripScale(double X, double Z) const
+{
+	if (Type.empty() || DeckAt(X, Z) || InFirm(X, Z)) return 1.0;
+	// (Bilinear between the four points round it, so the grip changes over a cell, not at a line.)
+	const double Fx = (X - X0) / CellSize, Fz = (Z - Z0) / CellSize;
+	const int I = int(std::floor(Fx)), J = int(std::floor(Fz));
+	const double U = std::clamp(Fx - I, 0.0, 1.0), V = std::clamp(Fz - J, 0.0, 1.0);
+	auto G = [&](int A, int B) { return TypeFeel[TypeAtPoint(A, B)].Grip; };
+	return (G(I, J) * (1 - U) + G(I + 1, J) * U) * (1 - V) + (G(I, J + 1) * (1 - U) + G(I + 1, J + 1) * U) * V;
+}
+
+namespace
+{
+// A stable hash of a lattice cell (the same on every machine: co-op players feel the same lumps).
+inline uint32_t LumpHash(int64_t A, int64_t B, uint32_t Salt)
+{
+	uint64_t H = uint64_t(A) * 0x9E3779B97F4A7C15ull ^ (uint64_t(B) + 0x632BE59BD9B4E019ull) * 0xC2B2AE3D27D4EB4Full ^ Salt;
+	H ^= H >> 29; H *= 0xBF58476D1CE4E5B9ull; H ^= H >> 32;
+	return uint32_t(H);
+}
+inline double Unit(uint32_t H) { return (H & 0xFFFFFF) / double(0x1000000); }
+} // namespace
+
+double FEstateGround::Lumps(double X, double Z, bool* Hard) const
+{
+	if (Hard) *Hard = false;
+	if (Type.empty() || DeckAt(X, Z) || InFirm(X, Z)) return 0.0;
+	// Lumps on a 1 m lattice: in each cell maybe one, somewhere in it, kept by the type at its middle with a share
+	// that makes them its `Pitch` apart on average; a smooth dome `Bump` high (half to all of it) and about 0.45 of
+	// its pitch across (tussocks and stumps are about as wide as they are apart). The highest under (x, z) counts.
+	const double L = 1.0;
+	const int64_t Ci = int64_t(std::floor(X / L)), Cj = int64_t(std::floor(Z / L));
+	double Best = 0;
+	bool bHard = false;
+	for (int64_t Dj = -1; Dj <= 1; ++Dj)
+		for (int64_t Di = -1; Di <= 1; ++Di)
+		{
+			const int64_t A = Ci + Di, B = Cj + Dj;
+			const uint32_t H = LumpHash(A, B, 0x5EEDu);
+			const double Px = (double(A) + 0.15 + 0.7 * Unit(H)) * L, Pz = (double(B) + 0.15 + 0.7 * Unit(H >> 8 | H << 24)) * L;
+			const FTypeFeel& F = TypeFeel[TypeAt(Px, Pz)];
+			if (F.Bump <= 0) continue;
+			const double Keep = std::min(1.0, (L * L) / (F.Pitch * F.Pitch));
+			const uint32_t H2 = LumpHash(A, B, 0xB0B5u);
+			if (Unit(H2) >= Keep) continue;
+			const double R = std::max(0.25, 0.45 * F.Pitch);
+			const double D2 = ((X - Px) * (X - Px) + (Z - Pz) * (Z - Pz)) / (R * R);
+			if (D2 >= 1) continue;
+			const double Height = F.Bump * (0.5 + 0.5 * Unit(H2 >> 7 | H2 << 25));
+			const double Dome = Height * (1 - D2) * (1 - D2);
+			if (Dome > Best)
+			{
+				Best = Dome;
+				bHard = Unit(LumpHash(A, B, 0x570Eu)) < F.Hidden;
+			}
+		}
+	if (Hard) *Hard = bHard;
+	return Best;
 }
 
 bool FEstateGround::SnowAt(double X, double Z, SnowPatch& Out) const
@@ -293,6 +425,17 @@ void FEstateGround::ObstaclesNear(double X, double Z, double R, std::vector<Obst
 	// Then the others' (the trees), appended.
 	for (const IObstacleSource* S : ObstacleSources)
 		if (S) S->ObstaclesNear(X, Z, R, Out);
+}
+
+bool FEstateGround::ClutterTop(double X, double Z, double& Top) const
+{
+	bool bAny = false;
+	for (const IClutterSource* S : ClutterSources)
+	{
+		double T;
+		if (S && S->ClutterTop(X, Z, T) && (!bAny || T > Top)) Top = T, bAny = true;
+	}
+	return bAny;
 }
 
 void FEstateGround::PressSnow(double X, double Z, double HalfLen, double HalfWid, double Yaw, double Amount, bool bMud) const

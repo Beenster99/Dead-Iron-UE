@@ -1260,6 +1260,14 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Setting(TEXT("Clutch"), Modes[M], Hint,
 				[&S](int32 D) { S.ClutchMode = Wrap(FMath::Clamp(S.ClutchMode, 0, 2) + D, 3); });
 		}
+		{
+			// (Docs/Bikes.md) The motorbikes' riding realism, in fifths.
+			const int32 Step = FMath::Clamp(FMath::RoundToInt(S.BikeAssist * 5.f), 0, 5);
+			static const TCHAR* Names[] = {TEXT("Full sim"), TEXT("Hard"), TEXT("Firm"), TEXT("Steady"), TEXT("Helpful"), TEXT("Easy")};
+			Setting(TEXT("Riding realism"), Names[Step],
+				TEXT("How much the rider helps you on a motorbike: full sim, you balance it and a clumsy throttle or a grabbed front brake has you off; easy, it stays steady under you"),
+				[&S](int32 D) { S.BikeAssist = FMath::Clamp(FMath::Clamp(FMath::RoundToInt(S.BikeAssist * 5.f), 0, 5) + D, 0, 5) / 5.f; });
+		}
 		Heading(TEXT("CONTROLS"));
 		Action(TEXT("Key bindings"), TEXT("Every action and its keys: pick one and press the new key"), [this]() { KeySlot = 0; GoTo(EPage::Keys); });
 		Action(TEXT("Controller check"), TEXT("The sticks, triggers and buttons as the game reads them"), [this]() { GoTo(EPage::PadCheck); });

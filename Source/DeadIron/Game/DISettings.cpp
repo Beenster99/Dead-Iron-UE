@@ -40,7 +40,7 @@ const TCHAR* Section = TEXT("DeadIron.Settings");
 // The settings file's format: 2 from 0.2.1 (the truck found healthy by default), 3 when the day became
 // 24 real hours by default (a file older than that still on Dead Iron's 30 minutes takes the new default),
 // 4 when DLSS (with ray reconstruction) became the default upscaler and Reflex the player's to turn on.
-constexpr int32 FormatVersion = 4;
+constexpr int32 FormatVersion = 5;
 
 void SetCVar(const TCHAR* Name, float Value, EConsoleVariableFlags By = ECVF_SetByGameSetting)
 {
@@ -106,7 +106,7 @@ bool FDISettings::IsMenuTest()
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) X(Bool, bLightGlare) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) X(Int, EngineSounds) \
-	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, Economy) X(Bool, bShowPrompts) X(Int, ClutchMode) \
+	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(String, Economy) X(Bool, bShowPrompts) X(Int, ClutchMode) X(Float, BikeAssist) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
 	X(String, Name) X(Int, Colour)
 
@@ -166,6 +166,9 @@ void FDISettings::Load()
 		GConfig->GetBool(Section, TEXT("FrameGenDefaulted"), bFrameGenDefaulted, Ini);
 		if (bSaved && !bFrameGenDefaulted) bFrameGen = true;
 	}
+	// [L5] Before 5 the default was Dead Iron's made-up weather; now the place's real weather is (the person,
+	// 17 Dec 2026: "The settings in the menu need to be more realistic or we use live weather").
+	if (bSaved && WasVersion < 5 && Weather == TEXT("changing")) Weather = TEXT("real");
 	Weather = UTF8_TO_TCHAR(DeadIronFront::WeatherPresets()[DeadIronFront::WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))].Key);
 	Clamp(MouseLook, 0.1f, 10.0f);
 	Clamp(PadLook, 0.25f, 3.0f);
@@ -545,11 +548,12 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 		const FWeatherPreset& P = WeatherPresets()[WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))];
 		Wx->SetDifficulty(P.Difficulty);
 		Wx->SetChill(P.Chill);
+		Wx->SetSource(P.Source);   // ([L5] real records, live, or made up)
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
 		// The snow presets start with snow lying (a fresh fall: 6 cm, a blizzard's 15), deepening as it goes: chosen
 		// "Always snowing", the world should be white, not wait an hour of play for it to build.
 		if (P.bHeld && P.Chill <= -10.0) Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
-		else
+		else if (P.Source == DeadIronFront::WeatherMadeUp)
 		{
 			// Back to Dead Iron's dealing: the spell now ends within the hour and the rest are dealt.
 			const DeadIronSim::FWeatherNow Now = Wx->GetNow();

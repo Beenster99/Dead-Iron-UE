@@ -594,6 +594,31 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			const V3 US(-UF.z, 0, UF.x);
 			auto Under = [&](double X, double Z) {
 				double H = bDugUnder ? Ground.Height(X, Z) + MudContact::StandsAt(*Dig, X, Z, UF, US, R, T.Wheel.Width * 0.5, w.Sink) : Ground.Height(X, Z) - w.Sink;
+				// (Ground types, Docs/GroundTypes.md: the lumps it rides over. A tussock gives under a wheel, a stone or a
+				// stump doesn't; a wheel sunk in pressed ground has flattened what was there.)
+				{
+					bool bHardLump = false;
+					const double Lump = Ground.Lumps(X, Z, &bHardLump);
+					if (Lump > 0) H += Lump * (bHardLump ? 1.0 : 0.6) * Clamp(1 - w.Sink / std::max(0.05, Lump), 0, 1);
+				}
+				// (Rocks and dead wood, Docs/RocksAndDeadWood.md: the map's rocks, stumps and logs, hard. A round tyre
+				// meets one before its contact point reaches it: the highest of what lies within 0.8 of its radius ahead
+				// and behind, less how far the tyre's curve stands above its contact point there.)
+				{
+					double Best = 0;
+					bool bAny = false;
+					for (int Ahead = -2; Ahead <= 2; ++Ahead)
+					{
+						const double D = 0.4 * Ahead * R;
+						double Top;
+						if (Ground.ClutterTop(X + UF.x * D, Z + UF.z * D, Top))
+						{
+							Top -= R - std::sqrt(std::max(0.0, R * R - D * D));
+							if (!bAny || Top > Best) Best = Top, bAny = true;
+						}
+					}
+					if (bAny && Best > H) H = Best;
+				}
 				OnBoard = -1;
 				double Top, Gap;
 				int Which;
@@ -729,6 +754,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double OnRim = 1 - TY.FlatGripLoss * Clamp((TY.Rim - w.Pressure) / TY.Rim, 0, 1);
 		const double Hard = (Ground.Surface(c.Point.x, c.Point.z) == SurfaceHard ? TY.HardGrip * DeadIronBench::Tyres::HardGrip(Tread) : 1.0);
 		c.Mu = Off ? RG.DrumGrip : MudContact::Grip(W, TY.Mu * Hard, TY.SoftLoss, DeadIronBench::Tyres::SoftLossMul(Tread), In.Spread, OnRim, c.Soft);
+		// (Ground types, Docs/GroundTypes.md: wet pasture and bracken greasy, heather and rock grippy. 1 without them.)
+		if (!Off && !c.Made) c.Mu *= Ground.GripScale(c.Point.x, c.Point.z);
 		// (Snow, Docs/Weather.md "Snow": less grip, worse packed or on ice, set by the difficulty; a mud
 		// tread or tracks lose less. Deep snow drags like soft ground. None where no snow lies: Dead Iron's own.)
 		{

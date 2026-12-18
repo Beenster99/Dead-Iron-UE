@@ -1,8 +1,8 @@
-# Where the player and the truck start, and righting a truck
+# Where the player and the truck start
 
 Owner: the spawn thread ("Fix truck and player spawn"); the empty start and the noticeboard are the shed's
 (Docs/Shed.md). Files: `Source/DeadIron/Game/DISpawnTest.*`,
-`Source/DeadIron/Vehicle/DITruckRighting.*`, `Tools/spawn_test.ps1`, plus small parts of
+`Tools/spawn_test.ps1`, plus small parts of
 `Game/DIGameMode.cpp`, `Net/DISession.cpp` (Start Solo), `Vehicle/DITruckSubsystem.cpp` (the truck bay),
 `Vehicle/DITraceGround.cpp` (no roofs as ground), `Vehicle/DITruck.*` (IsOver, RightHer) and
 `Tools/ue_build_yard.py` (starts and the bay).
@@ -18,9 +18,9 @@ Owner: the spawn thread ("Fix truck and player spawn"); the empty start and the 
   imported model, on her wheels. A level whose shed has no noticeboard yet (not dressed since) still gets
   the Ranger in the bay at the start, and so do the hands-off tests, all but the spawn check and the start
   check (`-DISpawnTest`, `-DIStartTest`), which order theirs at the board.
-- **Backspace** near a truck on her side or roof (within 9 m), or in her seat, stands her back on her wheels
-  (`ADITruck::RightHer`, host; `DeadIronSim::TruckSim::Right`). The prompt says so. Rebindable in
-  Settings > Controller > Keys. The start's truck (the bay's, or the one placed near the start) rights herself if she goes over in her first 3 to 10 s; other trucks, such as a recovery job's, are left as placed.
+- Righting a rolled truck is the lifting bag's job (Docs/Recovery.md "The lifting bag"); the old **Backspace**
+  auto-right was removed (the person, 16 Dec 2026). `ADITruck::RightHer` (host; `DeadIronSim::TruckSim::Right`)
+  stays only for placement and the tests: the start's truck (the bay's, or the one placed near the start) rights itself if it goes over in its first 3 to 10 s; other trucks, such as a recovery job's, are left as placed.
 
 ## A level's contract
 

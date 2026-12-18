@@ -4,10 +4,12 @@
  "chunkSize": 1000.0,
  "baseHeight": -9,
  "anchorTrunk": 0.0,
+ "flags": "bit 0 solid (a collider: upright for a dome or stump, lying along the yaw for a log, both for a windblow's trunk and plate); bit 1 a wheel climbs it (FEstateTrees::ClutterTop); bit 2 the forest's own windblow (Docs/Forest.md)",
  "models": [
   {
    "name": "SM_landscape.rock.scar_a",
    "species": "outcrop",
+   "shape": "dome",
    "height": 3.876,
    "radius": 3.063,
    "trunk": 1.43,
@@ -19,6 +21,7 @@
   {
    "name": "SM_landscape.rock.scar_b",
    "species": "outcrop",
+   "shape": "dome",
    "height": 4.298,
    "radius": 3.246,
    "trunk": 1.439,
@@ -30,6 +33,7 @@
   {
    "name": "SM_landscape.rock.scar_c",
    "species": "outcrop",
+   "shape": "dome",
    "height": 3.978,
    "radius": 3.005,
    "trunk": 1.471,
@@ -41,6 +45,7 @@
   {
    "name": "SM_landscape.rock.scar_d",
    "species": "outcrop",
+   "shape": "dome",
    "height": 4.32,
    "radius": 3.473,
    "trunk": 1.496,
@@ -52,6 +57,7 @@
   {
    "name": "SM_landscape.rock.boulder_3",
    "species": "boulder",
+   "shape": "dome",
    "height": 1.131,
    "radius": 0.829,
    "trunk": 0.595,
@@ -63,6 +69,7 @@
   {
    "name": "SM_landscape.rock.boulder_2",
    "species": "boulder",
+   "shape": "dome",
    "height": 0.583,
    "radius": 0.394,
    "trunk": 0.328,
@@ -74,6 +81,7 @@
   {
    "name": "SM_landscape.rock.boulder_3",
    "species": "boulder",
+   "shape": "dome",
    "height": 1.131,
    "radius": 0.829,
    "trunk": 0.595,
@@ -85,6 +93,7 @@
   {
    "name": "SM_landscape.rock.boulder_2",
    "species": "boulder",
+   "shape": "dome",
    "height": 0.583,
    "radius": 0.394,
    "trunk": 0.328,
@@ -96,6 +105,7 @@
   {
    "name": "SM_landscape.rock.boulder_3",
    "species": "boulder",
+   "shape": "dome",
    "height": 1.131,
    "radius": 0.829,
    "trunk": 0.595,
@@ -107,6 +117,7 @@
   {
    "name": "SM_landscape.rock.boulder_2",
    "species": "boulder",
+   "shape": "dome",
    "height": 0.583,
    "radius": 0.394,
    "trunk": 0.328,
@@ -118,6 +129,7 @@
   {
    "name": "SM_landscape.rock.boulder_3",
    "species": "boulder",
+   "shape": "dome",
    "height": 1.131,
    "radius": 0.829,
    "trunk": 0.595,
@@ -129,6 +141,7 @@
   {
    "name": "SM_landscape.rock.boulder_2",
    "species": "boulder",
+   "shape": "dome",
    "height": 0.583,
    "radius": 0.394,
    "trunk": 0.328,
@@ -140,6 +153,7 @@
   {
    "name": "SM_landscape.rock.gritstone_00",
    "species": "stone",
+   "shape": "dome",
    "height": 0.681,
    "radius": 0.463,
    "trunk": 0.352,
@@ -151,6 +165,7 @@
   {
    "name": "SM_landscape.rock.gritstone_01",
    "species": "stone",
+   "shape": "dome",
    "height": 0.535,
    "radius": 0.459,
    "trunk": 0.356,
@@ -162,6 +177,7 @@
   {
    "name": "SM_landscape.rock.gritstone_02",
    "species": "stone",
+   "shape": "dome",
    "height": 0.768,
    "radius": 0.559,
    "trunk": 0.447,
@@ -173,6 +189,7 @@
   {
    "name": "SM_landscape.rock.gritstone_03",
    "species": "stone",
+   "shape": "dome",
    "height": 0.627,
    "radius": 0.496,
    "trunk": 0.375,
@@ -184,6 +201,7 @@
   {
    "name": "SM_landscape.rock.gritstone_04",
    "species": "stone",
+   "shape": "dome",
    "height": 0.805,
    "radius": 0.485,
    "trunk": 0.337,
@@ -195,6 +213,7 @@
   {
    "name": "SM_landscape.rock.gritstone_05",
    "species": "stone",
+   "shape": "dome",
    "height": 0.736,
    "radius": 0.543,
    "trunk": 0.38,
@@ -206,6 +225,7 @@
   {
    "name": "SM_landscape.rock.gritstone_06",
    "species": "stone",
+   "shape": "dome",
    "height": 0.615,
    "radius": 0.375,
    "trunk": 0.307,
@@ -217,6 +237,7 @@
   {
    "name": "SM_landscape.rock.gritstone_07",
    "species": "stone",
+   "shape": "dome",
    "height": 0.718,
    "radius": 0.512,
    "trunk": 0.426,
@@ -228,6 +249,7 @@
   {
    "name": "SM_landscape.rock.gritstone_08",
    "species": "stone",
+   "shape": "dome",
    "height": 0.708,
    "radius": 0.481,
    "trunk": 0.403,
@@ -239,6 +261,7 @@
   {
    "name": "SM_landscape.rock.gritstone_09",
    "species": "stone",
+   "shape": "dome",
    "height": 0.518,
    "radius": 0.545,
    "trunk": 0.374,
@@ -250,6 +273,7 @@
   {
    "name": "SM_landscape.rock.gritstone_10",
    "species": "stone",
+   "shape": "dome",
    "height": 0.844,
    "radius": 0.504,
    "trunk": 0.41,
@@ -261,6 +285,7 @@
   {
    "name": "SM_landscape.rock.gritstone_11",
    "species": "stone",
+   "shape": "dome",
    "height": 0.625,
    "radius": 0.401,
    "trunk": 0.323,
@@ -272,6 +297,7 @@
   {
    "name": "SM_landscape.rock.boulder_1",
    "species": "stone",
+   "shape": "dome",
    "height": 0.282,
    "radius": 0.245,
    "trunk": 0.162,
@@ -283,6 +309,7 @@
   {
    "name": "SM_landscape.rock.scree_a",
    "species": "scree",
+   "shape": "dome",
    "height": 0.372,
    "radius": 0.797,
    "trunk": 0.646,
@@ -294,6 +321,7 @@
   {
    "name": "SM_landscape.rock.scree_b",
    "species": "scree",
+   "shape": "dome",
    "height": 0.416,
    "radius": 0.732,
    "trunk": 0.583,
@@ -305,20 +333,29 @@
  ],
  "counts": {
   "places": {
-   "crag": 399,
-   "scree": 2919,
-   "burn": 422,
-   "moor": 1809,
-   "wood": 3120,
-   "shore": 18
+   "crag": 781,
+   "scree": 11546,
+   "burn": 1171,
+   "moor": 111,
+   "heath": 6783,
+   "boulderfield": 10524,
+   "tussock": 1557,
+   "bracken": 422,
+   "bog": 106,
+   "clearfell": 2390,
+   "wood": 3060,
+   "shore": 29,
+   "trail": 6465
   },
   "kinds": {
-   "outcrop": 72,
-   "boulder": 3015,
-   "stone": 3602,
-   "scree": 1496
+   "outcrop": 985,
+   "boulder": 12648,
+   "stone": 18054,
+   "scree": 5342,
+   "cobble": 6334
   },
-  "solid": 3087,
-  "total": 8185
+  "solid": 13532,
+  "ride": 39135,
+  "total": 43363
  }
 }

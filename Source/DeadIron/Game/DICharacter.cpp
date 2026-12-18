@@ -12,11 +12,13 @@
 #include "Game/DISettings.h"
 #include "Pad/DIPad.h"
 #include "Vehicle/DITruck.h"
-#include "Vehicle/DITruckRighting.h"
+#include "Recovery/DILiftBagHands.h"
 #include "Sim/Vehicle/BodyReach.h"
 #include "Vehicle/DITruckReach.h"
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Bike/DIBike.h"
+#include "Bike/DIBikeSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -87,7 +89,7 @@ ADICharacter::ADICharacter()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Shape(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	Wade = CreateDefaultSubobject<UDIWadeComponent>(TEXT("Wade"));
-	Righting = CreateDefaultSubobject<UDITruckRighting>(TEXT("Righting"));
+	LiftBagHands = CreateDefaultSubobject<UDILiftBagHands>(TEXT("LiftBagHands"));
 	Avatar = CreateDefaultSubobject<UDIAvatarComponent>(TEXT("Avatar"));
 	HandCompass = CreateDefaultSubobject<UDIHandCompass>(TEXT("HandCompass"));
 	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
@@ -678,6 +680,19 @@ void ADICharacter::ServerBoard_Implementation()
 			RearDist = D;
 		}
 	}
+	// A motorbike's seat within reach (Docs/Bikes.md), nearer than the truck door found: on it, or a fallen one picked up.
+	if (UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this))
+		if (ADIBike* Bike = Bikes->InReach(GetActorLocation()))
+		{
+			const double BikeD = FVector::Dist2D(Bike->GetActorLocation(), GetActorLocation());
+			const double DoorD = Best ? FVector::Dist2D(bPassengerSide ? Best->PassengerDoorPoint() : Best->DoorPoint(), GetActorLocation()) : 1e18;
+			if (BikeD < DoorD)
+			{
+				if (Bike->IsDown()) Bike->StandUp();
+				else Bike->Board(this);
+				return;
+			}
+		}
 	if (Rear)
 	{
 		const FVector Front = Best ? (bPassengerSide ? Best->PassengerDoorPoint() : Best->DoorPoint()) : FVector::ZeroVector;

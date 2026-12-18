@@ -64,15 +64,28 @@ struct Landmark
 	double Height = 0;  // filled in by FillHeights from the ground
 };
 
+// (E5) A wild site from the map's episodes.json (Tools/map/make_episodes.py).
+struct WildSite
+{
+	double X = 0, Z = 0, WayX = 0, WayZ = 0;
+	int Difficulty = 1;
+	std::string Type;    // the ground type it stands on
+};
+
 // The estate's features the director reads: features.json (ways, streams, fords, bridges, lochs, sites)
 // and Data/Director/landmarks.json (the names a map has none for: hills, farms).
 struct Features
 {
 	std::vector<Line> Ways, Streams;
+	// (Motorbikes M5, Docs/Trails.md) The map's trails, from Trails/trails.json beside features.json if the map has
+	// one: Kind "sheep" (made by the rules) or OpenStreetMap's path, footway, bridleway, cycleway, steps.
+	std::vector<Line> Trails;
 	std::vector<Landmark> Fords, Bridges, Landmarks;
 	Point Yard;
 	double YardR = 34;
 	double SeaLevel = 0;
+	// (E5) Wild sites, from episodes.json beside features.json if the map has one.
+	std::vector<WildSite> Wild;
 
 	bool Read(const DeadIronSim::Json& FeaturesJson, std::string* Error = nullptr);
 	// The landmarks file ({"landmarks": [{"kind", "name", "x", "z"}]}). Adds to Landmarks.
@@ -87,6 +100,8 @@ enum class Spot : uint8_t
 	Edge,
 	Slope,
 	Ford,
+	// (Environment plan E5, Docs/Episodes.md) Open country off the tracks, anywhere a truck can get to: episodes.json.
+	Wild,
 	Count
 };
 const char* SpotName(Spot S);
@@ -104,6 +119,8 @@ struct Site
 	std::string Setting; // trees or open (Dead Iron's Setting): what the caller sees round her
 	int Way = -1;        // the way she is by
 	double FromYard = 0; // straight-line metres from the yard
+	int Difficulty = 0;  // (Wild) 1 easy going in, 2 an off-road episode with a way round, 3 a long way round
+	double WayX = 0, WayZ = 0; // (Wild) where to leave the track for it
 };
 
 // How the pool is found (Data/Director/director.json "sites").

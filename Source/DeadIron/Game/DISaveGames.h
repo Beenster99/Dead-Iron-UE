@@ -65,6 +65,9 @@ public:
 	// Frost in the ground at the five heights (game loop L5).
 	UPROPERTY(SaveGame) TArray<double> Frost;
 	UPROPERTY(SaveGame) float TimeScale = 1.0f;
+	// Where the weather comes from (0 made up, 1 real records, 2 live) and which record year this game follows.
+	UPROPERTY(SaveGame) int32 WeatherSource = 0;
+	UPROPERTY(SaveGame) int32 RecordYear = 0;
 	UPROPERTY(SaveGame) FString WeatherPreset;
 	// "Saturday 7 September 2026, 14:30" for the Load list.
 	UPROPERTY(SaveGame) FString InGameWhen;

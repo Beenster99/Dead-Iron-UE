@@ -322,7 +322,7 @@ void UDIWetSubsystem::HostTruck(ADITruck* Truck, FHostTruck& H, float Dt, double
 	}
 
 	const ADIWeather* Wx = ADIWeather::Get(this);
-	In.Rain = Wx ? Wx->GetNow().Rain : 0.0;
+	In.Rain = Wx ? Wx->Rain01At(Truck->GetActorLocation()) : 0.0;   // ([L4] the rain where she is, from the weather field)
 	In.DryRate = DryRate();
 	// A roof over her (the workshop, a shed, a bridge): looked for every two seconds.
 	const double Now = GetWorld()->GetTimeSeconds();
@@ -683,7 +683,7 @@ void UDIWetSubsystem::SetCollection()
 	const double Look = WetLookOf(N.Open);
 	const bool bLook = CVarWetLook.GetValueOnGameThread() != 0;
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("Puddles"),
-		FLinearColor(bLook ? float(Fill) : 0.f, float(N.Rain), float(FMath::Fmod(World->GetTimeSeconds(), 600.0)), float(Look)));
+		FLinearColor(bLook ? float(Fill) : 0.f, float(Wx ? Wx->Rain01Here() : 0.0), float(FMath::Fmod(World->GetTimeSeconds(), 600.0)), float(Look)));
 	{
 		const FSpateConfig& Sc = SpateConfig();
 		const double B = Floods[(int32)EWaterClass::Burn], R = Floods[(int32)EWaterClass::River];

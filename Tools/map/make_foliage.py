@@ -42,6 +42,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, "Tools", "env", "torque_shed"))
 import foliage_land as FL   # noqa: E402
+import ground_types as GT   # noqa: E402
 
 OUT = os.path.join(FL.ESTATE, "Foliage")
 MESHES = os.path.join(OUT, "Meshes")
@@ -353,6 +354,18 @@ def plan(est, C):
     com[felled & (wet > 0.62)] = CID["rush"]
     com[(K == FL.WOOD)] = CID["wood_floor"]
     com[(K == FL.WOOD) & ~under] = CID["forest_edge"]
+    # The ground types (Tools/map/ground_types.py, Docs/GroundTypes.md), where the pack has them: the plants
+    # follow what the ground IS, so what you see is what the truck finds. (Woods keep the canopy's own rules.)
+    Ty = GT.read(est.folder)
+    if Ty is not None:
+        by_type = {GT.PASTURE: "pasture", GT.TUSSOCK: "moor_grass", GT.HEATHER: "moor_heath", GT.BOG: "bog",
+                   GT.BRACKEN: "bracken", GT.BOULDER: "moor_dry", GT.CRAG: "crag", GT.CLEARFELL: "clearfell",
+                   GT.RIDE: "verge",   # (a ride's rank grass: the plants stage may give it its own mix)
+                   GT.PATH: "verge", GT.ROCKY_PATH: "none"}   # (trails: grazed short turf beside the line; bare stones)
+        for t, name in by_type.items():
+            com[Ty == t] = CID[name]
+        com[(Ty == GT.TUSSOCK) & (wet > 0.62)] = CID["rush"]
+        com[(Ty == GT.BURN) & open_ & ~burns] = CID["burnside"]
     # Verges, then nothing on the ways, the yard, burn beds, the shore, the sea, under bridges.
     vg = open_ & (way_d > 0) & (way_d <= 4) & ~under
     com[vg & ~np.isin(com, (CID["bog"], CID["rush"]))] = CID["verge"]

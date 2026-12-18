@@ -93,6 +93,7 @@ const char* SpotName(Spot S)
 	case Spot::Edge: return "edge";
 	case Spot::Slope: return "slope";
 	case Spot::Ford: return "ford";
+	case Spot::Wild: return "wild";
 	default: return "?";
 	}
 }
@@ -201,6 +202,37 @@ bool Features::Load(const std::string& FeaturesPath, const std::string& Landmark
 	if (!Read(J, Error)) return false;
 	DeadIronSim::Json L;
 	if (!LandmarksPath.empty() && DeadIronSim::Json::ParseFile(LandmarksPath, L, nullptr)) ReadLandmarks(L);
+	// (E5, Docs/Episodes.md) The wild sites, beside features.json. A map without them deals by the tracks only.
+	Wild.clear();
+	Trails.clear();
+	const size_t Slash = FeaturesPath.find_last_of("/\\");
+	// (Motorbikes M5, Docs/Trails.md) The trails, for the paper map.
+	DeadIronSim::Json Tr;
+	if (Slash != std::string::npos && DeadIronSim::Json::ParseFile(FeaturesPath.substr(0, Slash + 1) + "Trails/trails.json", Tr, nullptr))
+		if (const DeadIronSim::Json* Ts = Tr.Get("trails"))
+			for (const DeadIronSim::Json& Q : Ts->A)
+			{
+				Line Tl;
+				ReadLine(Q, Tl);
+				if (Tl.Pts.size() >= 2) Trails.push_back(std::move(Tl));
+			}
+	DeadIronSim::Json E;
+	if (Slash != std::string::npos && DeadIronSim::Json::ParseFile(FeaturesPath.substr(0, Slash + 1) + "episodes.json", E, nullptr))
+		if (const DeadIronSim::Json* Ss = E.Get("sites"))
+			for (const DeadIronSim::Json& Q : Ss->A)
+			{
+				WildSite W;
+				W.X = Q.Num("x");
+				W.Z = Q.Num("z");
+				W.Difficulty = std::clamp(int(Q.Num("difficulty", 1)), 1, 3);
+				if (const DeadIronSim::Json* Wy = Q.Get("way"))
+				{
+					W.WayX = Wy->Num("x");
+					W.WayZ = Wy->Num("z");
+				}
+				if (const DeadIronSim::Json* Ty = Q.Get("type"); Ty && !Ty->IsNull()) W.Type = Ty->S;
+				Wild.push_back(W);
+			}
 	return true;
 }
 
@@ -457,6 +489,19 @@ std::vector<Site> FindSites(const IGround& G, const Features& F, const SiteTunin
 		}
 		if (Way < 0) continue;
 		Add(Spot::Ford, Fd.X, Fd.Z, Yaw, Fd.X + std::sin(Yaw) * 15, Fd.Z - std::cos(Yaw) * 15, 6, Way);
+	}
+	// (E5, Docs/Episodes.md) The wild sites: off the tracks, anywhere a truck can get to. She faces away from where
+	// you leave the track (the way she went in); no way of her own.
+	for (const WildSite& W : F.Wild)
+	{
+		// Off the tracks, so the map's rules chose the ground; still never in water, below the sea or on a trunk.
+		if (IsWet(G.Class(W.X, W.Z)) || G.Height(W.X, W.Z) < F.SeaLevel + T.AboveSea || G.TreesWithin(W.X, W.Z, T.Clear) > 0) continue;
+		if (!Allowed(W.X, W.Z) || !Free(Spot::Wild, W.X, W.Z)) continue;
+		const double Yaw = std::atan2(W.X - W.WayX, -(W.Z - W.WayZ));
+		Add(Spot::Wild, W.X, W.Z, Yaw, W.X, W.Z, 6, -1);
+		Out.back().Difficulty = W.Difficulty;
+		Out.back().WayX = W.WayX;
+		Out.back().WayZ = W.WayZ;
 	}
 	return Out;
 }

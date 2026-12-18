@@ -25,6 +25,7 @@
     {"name": "pit", "script": "Tools/shed/pit_test.ps1", "verdict": "PIT TEST", "package": "pit", "areas": ["shed"]},
     {"name": "pad", "script": "Tools/pad_test.ps1", "verdict": "PAD TEST", "package": "pad", "areas": ["ui", "vehicle"]},
     {"name": "push", "script": "Tools/push_test.ps1", "verdict": "PUSH TEST", "package": "push", "areas": ["Source/DeadIron/Push/", "vehicle"]},
+    {"name": "liftbag", "script": "Tools/liftbag_test.ps1", "verdict": "LIFTBAG TEST", "timeout": 10, "areas": ["Source/DeadIron/Recovery/DILiftBag", "Source/DeadIron/Sim/Recovery/LiftBag", "Data/Sim/Recovery/liftbag.json", "vehicle"]},
     {"name": "shop", "script": "Tools/shop_test.ps1", "verdict": "SHOP TEST", "package": "shop", "areas": ["Source/DeadIron/Shop/", "Data/Shop/", "Tools/shop/", "Source/DeadIron/Gear/", "shed"]},
     {"name": "bay", "script": "Tools/bay_test.ps1", "verdict": "BAY TEST", "package": "bay", "areas": ["vehicle", "Source/DeadIron/Recovery/", "Data/Recovery/", "Tools/recovery_sim/"]},
     {"name": "torque", "script": "Tools/torque_test.ps1", "verdict": "TORQUE TEST", "package": "torque", "areas": ["workshop", "vehicle"]},

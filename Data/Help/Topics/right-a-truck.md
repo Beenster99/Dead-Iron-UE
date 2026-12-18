@@ -1,22 +1,38 @@
 ---
 id: right-a-truck
-title: Standing a truck back on its wheels
+title: Righting a truck with the lifting bag
 section: Driving
 order: 40
-keys: Backspace
-keywords: rolled, roll, over, tipped, side, roof, upside down, flip, unflip, right, upright, stuck, start, shed, barn, spawn
+keys: Left mouse
+keywords: rolled, roll, over, tipped, side, roof, upside down, flip, unflip, right, upright, stuck, lifting bag, air bag, exhaust jack, bag, inflate, blow up, foot pump, exhaust, hose, start, shed, barn, spawn
 covers: Docs/Spawn.md
 ---
-If a truck ends up on its side or its roof, walk up to it and press **Backspace**: it is stood back on its wheels where it lies, facing the way it pointed.
+A truck that ends up on its side has to be pushed back onto its wheels with the **lifting bag**: a long rubber bag you lay against it and blow up, from its exhaust if its engine runs or with the foot pump if not. There is no key that stands it up for you.
 
-## How
+Every player carries a lifting bag and a foot pump, free, in the backpack (**Tab**, [[hot-bar]]).
 
-- Within about 9 m of a truck that is over, the prompt at the bottom of the screen says "**Backspace**: stand the truck back on its wheels".
-- Press **Backspace** on foot near it, or in its seat if you are still in it.
-- Anyone in a co-op game can do it; everyone sees it come back up.
-- **Backspace** can be changed in **Settings > Controller > Keys** ("Stand a truck on its side or roof back on its wheels").
+## Lay the bag
 
-> Righting it is free and instant. A truck that is only leaning on a slope, still on its wheels, is not "over": use the winch ([[winch]]) to pull it round instead.
+1. Take the lifting bag in your hands and walk up to the truck lying on its side.
+2. Look at it: the prompt under the dot says "**Left mouse**: lay the lifting bag under the ...". Click.
+3. The bag is laid along it, on the side its roof is lying, just past its middle, with its hose end toward the exhaust.
+
+## Blow it up
+
+- **From an exhaust** (fast). With empty hands, **Left mouse** at the hose end puts the hose on the nearest exhaust within 6 m: the truck's own, or another truck's parked beside it. Start that engine ([[wont-start]]) and keep the revs up (hand throttle **]**, [[driving]]): more revs fill it faster.
+- **With the foot pump** (slow). Take the foot pump, look at the bag and hold **Left mouse** to pump. It only fills while you keep pumping and stand by it.
+
+The bag swells and pushes on the truck's side until it rolls back onto its wheels. A relief valve stops it bursting. Look at the bag to read its pressure and how high it stands.
+
+> The foot pump rights the lighter trucks (Scout, Ranger, Wayfarer, Carrier). The Surveyor, the Drover and the Colossus are too heavy for it: the pump only lifts them a little. Blow their bag from a running exhaust, their own or another truck's.
+
+## Afterwards
+
+- **Left mouse** at the hose end with empty hands takes the hose off; the bag lets itself down.
+- Once it is down, **Left mouse** at it (whoever laid it) rolls it up and puts it back in your backpack.
+- Anyone in a co-op game can pump a bag or put its hose on; only the one who laid it rolls it up.
+
+A truck still on its wheels but leaning on a slope is not "over": pull it round with the winch ([[winch]]) instead.
 
 ## Where you start
 

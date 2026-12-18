@@ -301,6 +301,10 @@
    "name": "Kinetic rope",
    "about": "Stretchy tow rope for snatching a stuck truck free"
   },
+  "kit:liftBag": {
+   "name": "Lifting bag",
+   "about": "Blown up from an exhaust or the foot pump, it rolls a truck on its side back onto its wheels"
+  },
   "prop:Barrel_01": {
    "name": "Oil drum",
    "about": "A steel drum of oil"
@@ -596,6 +600,10 @@
   "prop:lean_to": {
    "name": "Lean-to",
    "about": "A tall roof on posts by the shed: walk or drive under it, out of the rain"
+  },
+  "prop:bike_lean_to": {
+   "name": "Bike lean-to",
+   "about": "The motorbikes' shelter and pressure washer: a lost bike is fetched back here"
   },
   "prop:cb_aerial": {
    "name": "CB aerial",

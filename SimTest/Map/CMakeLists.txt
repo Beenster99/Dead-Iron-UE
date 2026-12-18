@@ -68,3 +68,23 @@ di_sim_test(worn_ways_test worn_ways_test.cpp
   ${DI_SIM}/Vehicle/Driveline.cpp
   ${DI_SIM}/Vehicle/Engine.cpp
   ${DI_SIM}/Vehicle/Truck.cpp)
+
+# The ground types (environment plan E1, Docs/GroundTypes.md): the type map beside the ground, what each type
+# does to a tyre (softness, the rain, grip, lumps), and a truck feeling them.
+di_sim_test(ground_types_test ground_types_test.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp)
+
+# The map's trails (Sim/Map/Trails, Docs/Trails.md, Tools/map/make_trails.py): the estate's paths and sheep trails,
+# their crossings of burns and their jumps read; the ground under them is their type and a built lip is in its
+# heights; the bike's questions (the trail under it, the jump ahead) answer.
+di_sim_test(trails_test trails_test.cpp
+  ${DI_SIM}/Map/Trails.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)

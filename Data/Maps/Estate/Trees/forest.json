@@ -1,0 +1,61 @@
+{
+ "about": "The forest's management (Tools/map/forester.py, Docs/Forest.md). forest.bin (DIF1): the structure code of every 2 m grid point, whole map, runs of (u8 count - 1, u8 code) row by row from the north-west. windblow.bin (DIW1): the trees lying where the wind threw them, 28-byte records (f32 x, z, y, yaw, length, radius; u8 species, u8 rooted, u16 0); yaw is the way the top points (radians from +x toward +z).",
+ "codes": {
+  "0": "none",
+  "1": "tall",
+  "2": "pole",
+  "3": "thicket",
+  "4": "ride",
+  "5": "firebreak",
+  "6": "felled",
+  "7": "felled_old",
+  "8": "windblow",
+  "9": "burnside",
+  "10": "belt",
+  "11": "hill"
+ },
+ "share": {
+  "none": 0.46073,
+  "tall": 0.14948,
+  "pole": 0.09746,
+  "thicket": 0.05106,
+  "ride": 0.0097,
+  "firebreak": 0.00666,
+  "felled": 0.08736,
+  "felled_old": 0.09902,
+  "windblow": 0.00198,
+  "burnside": 0.00984,
+  "belt": 0.02203,
+  "hill": 0.00467
+ },
+ "species": [
+  "spruce",
+  "larch",
+  "pine",
+  "birch",
+  "alder",
+  "oak",
+  "other"
+ ],
+ "windWhence": 225.0,
+ "counts": {
+  "cleared_from_rides": 97599,
+  "windblow_down": 9940,
+  "snags": 7983,
+  "tall_ref_m": 13.0,
+  "pole_h_m": [
+   5.85,
+   8.84
+  ],
+  "replanted_pole": 1306626,
+  "replanted_thicket": 1118644,
+  "burnside_planted": 23600,
+  "glen_strips": 9091,
+  "hill_seedlings": 40180,
+  "lone_thorns": 34,
+  "veterans_round_ruins": 29,
+  "trees_before": 2327450,
+  "trees_after": 3738127,
+  "windblow_lying": 9883
+ }
+}

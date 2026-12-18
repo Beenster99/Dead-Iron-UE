@@ -628,6 +628,6 @@
   "handThrottle": "dashLevers"
  },
  "dashRigid": false,
- "applied": true,
- "_levers": "`leverGroups`: a lever (and its cab control) goes by its own group, not the cab's: the floor levers stand on the engine cover (`levers`), the hand throttle and winch lever stay in the driver's reach (`dashLevers`, the cab's map without its x stretch). `dashRigid` false: the dials go point by point."
+ "_levers": "`leverGroups`: a lever (and its cab control) goes by its own group, not the cab's: the floor levers stand on the engine cover (`levers`), the hand throttle and winch lever stay in the driver's reach (`dashLevers`, the cab's map without its x stretch). `dashRigid` false: the dials go point by point.",
+ "applied": true
 }

@@ -104,9 +104,12 @@ const std::vector<FWeatherPreset>& WeatherPresets()
 	using K = EWeatherKind;
 	using D = EWeatherDifficulty;
 	static const std::vector<FWeatherPreset> P = {
-		{"changing", "Changes by itself", "West-coast weather: spells of dry, showers, rain and fog dealt ahead, the forecast on the yard radio", false, K::Dry, false, D::Changeable},
-		{"settled", "Changes by itself: settled", "A settled autumn: longer dry spells, the ground firmer", false, K::Dry, false, D::Settled},
-		{"wet", "Changes by itself: wet", "A wet autumn: more rain, the burns up more often, soft ground", false, K::Dry, false, D::Wet},
+		// [L5] Real weather first: the map's own place's records (1975-89, hour by hour), the default; then the live weather.
+		{"real", "Real weather for this place", "This place's real weather from the records, hour by hour along the calendar: its blue skies, cloud, rain and storms, real temperatures and winds", false, K::Dry, false, D::Changeable, 0.0, WeatherRecords},
+		{"live", "Live weather (needs the internet)", "The real weather at this place right now, fetched every half hour (Open-Meteo); the records stand in when there's no connection", false, K::Dry, false, D::Changeable, 0.0, WeatherLive},
+		{"changing", "Made up: changes by itself", "West-coast weather: spells of dry, showers, rain and fog dealt ahead, the forecast on the yard radio", false, K::Dry, false, D::Changeable},
+		{"settled", "Made up: settled", "A settled autumn: longer dry spells, the ground firmer", false, K::Dry, false, D::Settled},
+		{"wet", "Made up: wet", "A wet autumn: more rain, the burns up more often, soft ground", false, K::Dry, false, D::Wet},
 		{"dry", "Always dry", "A dry day held, the ground drying out", true, K::Dry, false, D::Changeable},
 		{"showers", "Always showers", "Showers coming and going, held", true, K::Showers, false, D::Changeable},
 		{"steady", "Always steady rain", "Steady rain held: the ground softens and the burns rise", true, K::Steady, false, D::Changeable},

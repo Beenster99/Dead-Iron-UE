@@ -444,19 +444,23 @@ def import_textures():
     fetch_missing(spec, root)
     ar = unreal.AssetRegistryHelpers.get_asset_registry()
     for role, r in spec.items():
-        if "ue_find" in r and "ue" not in r:
-            found = {}
-            for a in ar.get_assets_by_path("/Game/Fab/Megascans/Surfaces", recursive=True):
-                path = str(a.package_name)
-                folder = path.split("/")[-2] if path.count("/") >= 2 else ""
-                if not folder.lower().startswith(r["ue_find"].lower() + "_"):
-                    continue
-                for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO"),
-                                    ("height", "_Displacement"), ("height", "_Height")):
-                    if path.endswith(suffix) and key not in found:
-                        found[key] = path
-            if "color" in found:
-                r["ue"] = found
+        if "ue_find" in r:
+            # (A name or a list, best first: the first Megascans surface found wins over a fixed 'ue' block, which
+            # stays the fallback, so a copy without the newer scans still draws the older one.)
+            surfaces = [str(a.package_name) for a in ar.get_assets_by_path("/Game/Fab/Megascans/Surfaces", recursive=True)]
+            for want in ([r["ue_find"]] if isinstance(r["ue_find"], str) else r["ue_find"]):
+                found = {}
+                for path in sorted(surfaces):
+                    folder = path.split("/")[-2] if path.count("/") >= 2 else ""
+                    if not folder.lower().startswith(want.lower() + "_"):
+                        continue
+                    for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO"),
+                                        ("height", "_Displacement"), ("height", "_Height")):
+                        if path.endswith(suffix) and key not in found:
+                            found[key] = path
+                if "color" in found:
+                    r["ue"] = found
+                    break
         if "ue" in r:
             maps = {}
             for k, v in r["ue"].items():
