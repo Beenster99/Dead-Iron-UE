@@ -127,6 +127,8 @@ void FDISettings::Load()
 	Clamp(Quality, 0, 4);
 	Clamp(WindowMode, 0, 2);
 	Clamp(Upscaler, 0, 1);
+	// (a test run can try another preset without touching the saved settings: -DIQuality=0..4, with -DISettings)
+	FParse::Value(FCommandLine::Get(), TEXT("DIQuality="), Quality);
 	Clamp(UpscaleMode, 0, 4);
 	Clamp(FrameCap, 0, 1000);
 	Clamp(Brightness, 0.5f, 1.5f);
@@ -155,6 +157,14 @@ void FDISettings::Load()
 		bReflex = false;
 		bRayRecon = true;
 	}
+	{
+		// (lighting plan L2, 18 Dec) Frame generation on by default: the person's rule, "if 60 fps can't hold at 4K, turn
+		// frame generation on first", and DLSS-RR at 4K costs 13-15 ms of GPU before frame generation (dynamic resolution
+		// was pulling it to 50%). Saved settings from before get it once (its own key: the settings version is shared).
+		bool bFrameGenDefaulted = false;
+		GConfig->GetBool(Section, TEXT("FrameGenDefaulted"), bFrameGenDefaulted, Ini);
+		if (bSaved && !bFrameGenDefaulted) bFrameGen = true;
+	}
 	Weather = UTF8_TO_TCHAR(DeadIronFront::WeatherPresets()[DeadIronFront::WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))].Key);
 	Clamp(MouseLook, 0.1f, 10.0f);
 	Clamp(PadLook, 0.25f, 3.0f);
@@ -176,6 +186,7 @@ void FDISettings::Save()
 	GConfig->SetInt(Section, TEXT("ResX"), Resolution.X, Ini);
 	GConfig->SetInt(Section, TEXT("ResY"), Resolution.Y, Ini);
 	GConfig->SetInt(Section, TEXT("Version"), FormatVersion, Ini);
+	GConfig->SetBool(Section, TEXT("FrameGenDefaulted"), true, Ini);
 	GConfig->Flush(false, Ini);
 }
 
@@ -316,7 +327,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 	// Holding 60: Unreal's dynamic resolution, between half the screen and the chosen render resolution,
 	// aiming at a frame in 16.6 ms (it needs a temporal upscaler: TSR or DLSS).
 	SetCVar(TEXT("r.DynamicRes.OperationMode"), bHold60 ? 2 : 0, ECVF_SetByCode);
-	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 14.0f, ECVF_SetByCode);
+	// (with frame generation the rendered frame may take longer: each is shown twice. 20 ms renders at least 50 a second,
+	// 100 or more on screen, so the picture keeps the chosen render resolution rather than falling to half)
+	const bool bGenerating = bFrameGen && HasFrameGen();
+	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), bGenerating ? 20.0f : 14.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), 50.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), ScreenPercent(UpscaleMode), ECVF_SetByCode);
 	if (HasDlss()) SetCVar(TEXT("r.NGX.DLSS.Enable"), bDlss ? 1 : 0);

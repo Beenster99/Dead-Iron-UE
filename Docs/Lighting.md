@@ -129,6 +129,12 @@ skipped.
   0.6, sharper virtual shadow map sun and lamp shadows (16 rays), hardware ray traced short-range shadowing and
   contact shadows.
 
+Measured 18 Dec (Si-Beast, Epic, DLSS-RR, 4K window): 13-15 ms of GPU a frame (DLSS-RR's upscale alone 2.7 ms),
+so "hold 60" pulled the render down to 50%. Frame generation is now on by default (the person's rule: frame
+generation first), and with it dynamic resolution aims at 20 ms a rendered frame (100+ on screen). Saved settings get
+it once (`FrameGenDefaulted`). `-DIQuality=0..4` (with `-DISettings`; light_ref.ps1 `-Quality`) tries a preset in a
+test run without saving it.
+
 Whether Cinematic holds 60 fps at 4K with DLSS is measured by the reference run (`light_ref.ps1`, which now applies
 the player's settings); if it doesn't, frame generation goes on first (the person's answer in the plan).
 
