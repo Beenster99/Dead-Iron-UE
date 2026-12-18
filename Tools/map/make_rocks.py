@@ -49,6 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import foliage_land as FL
 import ground_types as GT   # noqa: E402
+import forester             # noqa: E402
 
 REPO = FL.REPO
 FD = os.path.join(REPO, "Data", "Env", "FredDibnah", "Models", "landscape")
@@ -110,6 +111,7 @@ DW_PLACES = {
     "clearfell": (650.0, {"stump": 1.0}, "rows"),
     "clearfell_wood": (3.5, {"log": 0.8, "windblow": 0.2}, 1.0, 4.0),
     "oldfell": (220.0, {"oldstump": 1.0}, "rows"),
+    "ridecut": (25.0, {"oldstump": 0.7, "stump": 0.3}, 1.0, 2.0),
     "plantation": (40.0, {"oldstump": 1.0}, 1.0, 2.0),
     "plantation_wood": (1.2, {"windblow": 0.7, "log": 0.3}, 2.5, 8.0),
     "broadleaf": (22.0, {"mossylog": 0.5, "oldstump": 0.5}, 1.5, 5.0),
@@ -212,10 +214,22 @@ def burn_banks(est, s):
     return FL.dilate(beds, step(BURN_M)) & ~FL.dilate(beds, 1) & (s > 0.15)
 
 
-def dw_places(est, Ty, s):
-    """Each dead wood place's mask on the grid (from the types; without them, the map's classes)."""
+def dw_places(est, Ty, s, Fs=None):
+    """Each dead wood place's mask on the grid (from the types; without them, the map's classes). Where the forester
+    has managed the woods (Trees/forest.bin, Fs), the stumps go where it felled: rows on the blocks felled lately
+    (code felled) and long ago (felled_old), a few on the rides and firebreaks it cut through standing timber, and
+    none in rows in its windblow pockets (the wind threw those, nobody sawed them)."""
     K = est.K
     burn = burn_banks(est, s)
+    if Fs is not None and Fs.shape == K.shape and Ty is not None:
+        fc = forester.CODE
+        felled = Fs == fc["felled"]
+        return {
+            "clearfell": felled, "clearfell_wood": felled, "oldfell": Fs == fc["felled_old"],
+            "ridecut": np.isin(Fs, (fc["ride"], fc["firebreak"])),
+            "plantation": Ty == GT.PLANTATION, "plantation_wood": Ty == GT.PLANTATION,
+            "broadleaf": Ty == GT.BROADLEAF, "burn": burn & (Ty != GT.CRAG), "bog": Ty == GT.BOG,
+        }
     if Ty is None:
         forest = K == FL.FOREST
         return {"plantation": forest, "plantation_wood": forest, "broadleaf": K == FL.WOOD, "burn": burn,
@@ -468,11 +482,11 @@ def read_windblow(folder):
                                    ("r", "<f4"), ("sp", "u1"), ("rooted", "u1"), ("pad", "<u2")], count=n, offset=8)
 
 
-def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None):
+def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None, Fs=None):
     spec_models, by_kind = dw_models()
     s = slope_of(est)
     gz, gx = np.gradient(est.H, est.cell)
-    P = dw_places(est, Ty, s)
+    P = dw_places(est, Ty, s, Fs)
     # Exposure (windblow comes with it): how far the ground stands above its 200 m round. (Cheap: a box mean.)
     exposed = est.H - FL.box_mean(est.H, 50)
     Xs, Zs, kinds = [], [], []
@@ -502,6 +516,13 @@ def place_deadwood(est, Ty, rng, block, trunks, noise, blown=None):
         k = rng.choice(len(names), len(pts), p=w)
         Xs.append(pts[:, 0]); Zs.append(pts[:, 1]); kinds.append(np.array(names, object)[k])
         counts[place] = int(len(pts))
+    if blown is not None and len(blown):
+        # A tree the wind snapped leaves its jagged stump standing at the root (a torn-up one took its root with it).
+        sn = blown["rooted"] == 0
+        if sn.any():
+            Xs.append(blown["x"][sn].astype(float)); Zs.append(blown["z"][sn].astype(float))
+            kinds.append(np.full(int(sn.sum()), "oldstump", object))
+            counts["snapped_stump"] = int(sn.sum())
     X = np.concatenate(Xs); Z = np.concatenate(Zs); kind = np.concatenate(kinds)
     n = len(X)
     model = np.zeros(n, np.int64); scale = np.ones(n)
@@ -750,7 +771,7 @@ def main():
     R = place_rocks(est, Ty, rng, block)
     trunks = Trunks(est, os.path.join(est_dir, "Trees"))
     D = place_deadwood(est, Ty, np.random.default_rng(seed + 2000), block, trunks, FL.Noise(seed + 3000),
-                       read_windblow(os.path.join(est_dir, "Trees")))
+                       read_windblow(os.path.join(est_dir, "Trees")), forester.read(est.folder))
     removed = way_through(est, R, D)
     apply_removed(R, D, removed, R["models"])
     rc = write_set(est, out, R, "The estate's rocks, made by Tools/map/make_rocks.py (its docstring): DIT1 chunk files "
