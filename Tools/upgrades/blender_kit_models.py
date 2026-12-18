@@ -742,9 +742,12 @@ def bike_lean_to():
         y = hi - slope * z + 0.002
         m.box(dark, (-half - 0.10, y, z - 0.03), (half + 0.10, y + 0.045, z + 0.03))
     # The sheets: a corrugated (sine) section run down the slope, three lapped sheets, each a little higher.
-    n = 96
+    # (A real sheet's corrugations: 76 mm apart, 18 mm deep, eight points to each. 0.20.1 had them 0.8 m apart: the
+    # person saw a warped roof.)
     width = 2 * half + 0.30
-    wave = [(-width / 2 + width * k / n, 0.019 * math.sin(2 * math.pi * k / 12.0)) for k in range(n + 1)]
+    pitch_c, per = 0.0762, 8
+    n = int(round(width / pitch_c)) * per
+    wave = [(-width / 2 + width * k / n, 0.009 * math.sin(2 * math.pi * k / per)) for k in range(n + 1)]
     outline = wave + [(x, y + 0.006) for (x, y) in reversed(wave)]
     run = out + 0.45
     drop = slope * run

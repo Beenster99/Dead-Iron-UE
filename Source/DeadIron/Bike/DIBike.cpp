@@ -624,12 +624,17 @@ bool ADIBike::GroundBelow(const FVector& At, FVector& Out) const
 {
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeGround), false, this);
 	if (Rider) Q.AddIgnoredActor(Rider);
-	FHitResult Hit;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 400), ECC_Visibility, Q))
-	{
-		Out = Hit.ImpactPoint;
-		return true;
-	}
+	// The first face looking up below a little over the point (a bike's place, or where it lies): not from far above,
+	// under a roof (0.20.1: from 1.5 m up, a trace begun inside the lean-to's box stood the bike on its roof), and
+	// never a hit the trace began inside.
+	TArray<FHitResult> Hits;
+	GetWorld()->LineTraceMultiByChannel(Hits, At + FVector(0, 0, 60), At - FVector(0, 0, 400), ECC_Visibility, Q);
+	for (const FHitResult& H : Hits)
+		if (!H.bStartPenetrating && H.ImpactNormal.Z > 0.5f)
+		{
+			Out = H.ImpactPoint;
+			return true;
+		}
 	Out = At;
 	return false;
 }
