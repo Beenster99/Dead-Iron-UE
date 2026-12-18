@@ -16,6 +16,13 @@ title shut. Everything below then happened in play, all at once:
 | Textures and Nanite | Streamed up from their lowest mips in the first seconds. |
 | Lumen, distance fields, virtual shadow maps | Built from nothing: several heavy frames on any card. |
 
+## 18 Dec 2026: the splash over the running game is off
+
+The person, playing 0.20.1: "it sits there waiting for stable frames - for a long time. Please remove it and
+just load the game." `UDILoadingScreen::Begin` now only reads the menu files (`FDIStyle::Warm`) and returns
+(`DILoadingDetail::bWarmOverlay = false`). What is left is the movie player's splash during a blocking map
+load. The waits described below are kept in the code, unused.
+
 ## What the game does now
 
 - **During a blocking map load** (the game's start, hosting, joining, leaving to the title) Unreal's movie
