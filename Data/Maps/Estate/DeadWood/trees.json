@@ -161,10 +161,10 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_windblow_a",
    "glb": "Data/Env/DeadWood/windblow_a.glb",
    "shape": "windblow",
-   "height": 2.108,
-   "low": -0.559,
-   "length": 11.531,
-   "radius": 5.766,
+   "height": 2.199,
+   "low": -0.582,
+   "length": 11.831,
+   "radius": 5.915,
    "trunk": 0.15,
    "plate": 1.3
   },
@@ -176,10 +176,10 @@
    "mesh": "/Game/Env/DeadWood/SM_DW_windblow_b",
    "glb": "Data/Env/DeadWood/windblow_b.glb",
    "shape": "windblow",
-   "height": 2.748,
-   "low": -0.742,
-   "length": 14.618,
-   "radius": 7.309,
+   "height": 2.804,
+   "low": -0.957,
+   "length": 14.8,
+   "radius": 7.4,
    "trunk": 0.173,
    "plate": 1.6
   }
@@ -200,13 +200,13 @@
   "kinds": {
    "stump": 547904,
    "log": 3255,
-   "windblow": 8043,
+   "windblow": 8040,
    "oldstump": 252771,
    "mossylog": 328,
    "bogpine": 468
   },
-  "solid": 9345,
-  "ride": 812769,
-  "total": 812769
+  "solid": 9342,
+  "ride": 812766,
+  "total": 812766
  }
 }
