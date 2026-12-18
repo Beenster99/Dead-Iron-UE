@@ -204,7 +204,18 @@ bool Features::Load(const std::string& FeaturesPath, const std::string& Landmark
 	if (!LandmarksPath.empty() && DeadIronSim::Json::ParseFile(LandmarksPath, L, nullptr)) ReadLandmarks(L);
 	// (E5, Docs/Episodes.md) The wild sites, beside features.json. A map without them deals by the tracks only.
 	Wild.clear();
+	Trails.clear();
 	const size_t Slash = FeaturesPath.find_last_of("/\\");
+	// (Motorbikes M5, Docs/Trails.md) The trails, for the paper map.
+	DeadIronSim::Json Tr;
+	if (Slash != std::string::npos && DeadIronSim::Json::ParseFile(FeaturesPath.substr(0, Slash + 1) + "Trails/trails.json", Tr, nullptr))
+		if (const DeadIronSim::Json* Ts = Tr.Get("trails"))
+			for (const DeadIronSim::Json& Q : Ts->A)
+			{
+				Line Tl;
+				ReadLine(Q, Tl);
+				if (Tl.Pts.size() >= 2) Trails.push_back(std::move(Tl));
+			}
 	DeadIronSim::Json E;
 	if (Slash != std::string::npos && DeadIronSim::Json::ParseFile(FeaturesPath.substr(0, Slash + 1) + "episodes.json", E, nullptr))
 		if (const DeadIronSim::Json* Ss = E.Get("sites"))

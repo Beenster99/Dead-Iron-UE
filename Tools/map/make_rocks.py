@@ -78,6 +78,8 @@ KINDS = {
     "boulder": (["landscape.rock.boulder_3", "landscape.rock.boulder_2"] * 4, (0.8, 2.2)),
     "stone": (["landscape.rock.gritstone_%02d" % k for k in range(12)] + ["landscape.rock.boulder_1"], (0.25, 0.8)),
     "scree": (["landscape.rock.scree_a", "landscape.rock.scree_b"], (0.25, 0.6)),
+    # (18 Dec, motorbikes M5) The stones a rocky path is worn down to (Docs/Trails.md): a wheel climbs them, none solid.
+    "cobble": (["landscape.rock.gritstone_%02d" % k for k in range(12)], (0.12, 0.42)),
 }
 # Per place: (count per hectare of that ground, {kind: share}, group size (mean, a cluster of rocks round a
 # point), group spread m). (E3, 17 Dec: thicker everywhere, the boulder fields thickest.)
@@ -95,6 +97,7 @@ PLACES = {
     "clearfell": (3.0, {"boulder": 0.3, "stone": 0.7}, 1.5, 3.0),
     "wood": (1.5, {"boulder": 0.5, "stone": 0.5}, 1.5, 3.0),
     "shore": (8.0, {"boulder": 0.6, "stone": 0.4}, 2.0, 4.0),
+    "trail": (2500.0, {"cobble": 1.0}, 3.0, 0.5),
 }
 
 # Dead wood kinds: (models (Data/Env/DeadWood), scale range).
@@ -137,6 +140,8 @@ def models():
     """The model list (rocks.json "models": the model byte indexes it) and each kind's model indices."""
     out, by_kind = [], {}
     for kind, (files, _) in KINDS.items():
+        if kind == "cobble":
+            continue   # (the stones' own models, smaller: no entries of its own, so the model list is as it was)
         for f in files:
             p = os.path.join(FD, f + ".glb")
             if not os.path.exists(p):
@@ -148,6 +153,7 @@ def models():
                         "radius": round(max(w, d) / 2, 3), "trunk": round(0.42 * min(w, d), 3), "low": round(low, 3),
                         "conifer": False, "evergreen": True,
                         "mesh": "/Game/Env/FredDibnah/landscape/SM_" + f.replace(".", "_")})
+    by_kind["cobble"] = [k for k in by_kind.get("stone", []) if "gritstone" in out[k]["name"]]
     return out, by_kind
 
 
@@ -201,6 +207,7 @@ def places(est, Ty=None):
         out["clearfell"] = (Ty == GT.CLEARFELL) & rest
         out["moor"] = moor & (Ty == GT.PASTURE)
         out["wood"] = wood & np.isin(Ty, (GT.PLANTATION, GT.BROADLEAF))
+        out["trail"] = Ty == GT.ROCKY_PATH
     return out
 
 
@@ -425,6 +432,9 @@ def place_rocks(est, Ty, rng, block):
     jj, ii = est.point(X, Z)
     keep &= ~block[jj, ii]
     keep &= slope_of(est)[jj, ii] <= np.where(kind == "outcrop", STEEP_OUTCROP, STEEP)
+    if Ty is not None:
+        # (A trail is worn round the rocks: only its own stones lie on it.)
+        keep &= ~(np.isin(Ty[jj, ii], (GT.PATH, GT.ROCKY_PATH)) & (kind != "cobble"))
     X, Z, kind = X[keep], Z[keep], kind[keep]
 
     n = len(X)

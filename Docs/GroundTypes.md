@@ -15,6 +15,7 @@ worked out as the yard's doorstep.
 | The ground's colours follow the types | `Tools/map/make_terrain.py` `layer_weights(Ty=)`, `macro_map(Ty=)`; `bake.py ground_look` |
 | What a tyre feels | `Sim/Map/EstateGround` (`TypeFeel`, `GripScale`, `Lumps`, softness), `Sim/Vehicle/Truck.cpp` |
 | The forest's management (rides, felled, windblow, burnsides) | `Trees/forest.bin` from `make_trees.py` (`forester.py`, Docs/Forest.md), read by `ground_types.py` |
+| The trails (types 15, 16) | `Tools/map/make_trails.py` (Docs/Trails.md): classify, then the trails stamped in; `classify` stamps them again from `Trails/trails.json` on any rerun |
 | Checks | SimTest `ground_types_test`; `Tools/mapbaker/test_bake.py` (a whole bake makes `Types/`) |
 
 ## The types
@@ -36,6 +37,8 @@ worked out as the yard's doorstep.
 | 12 | shore | shingle, sand | | shore class |
 | 13 | water | sea and loch beds | | seabed class, below the sea |
 | 14 | ride | rank grass over old drains | firm-ish, greasy when wet, a few old stumps | a plantation's rides and firebreaks (`Trees/forest.bin`, Docs/Forest.md) |
+| 15 | path | a trodden line: bare earth, short grazed turf beside it | firmer and smoother than the hill round it | OpenStreetMap's paths and the rule-made sheep trails (`Trails/trails.json`, Docs/Trails.md), stamped after the tidy |
+| 16 | rocky path | a trail worn to its stones | firm, lumpy with hard stones (the stones are rocks a wheel climbs) | where a trail crosses boulders, crags, burn banks, knolls or steep ground, or is tagged rocky (Docs/Trails.md) |
 
 ## Rules
 
