@@ -41,8 +41,14 @@ ADIBarriers* ADIBarriers::Find(const UObject* WorldContext)
 {
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 	if (!World) return nullptr;
-	for (TActorIterator<ADIBarriers> It(World); It; ++It) return *It;
-	return nullptr;
+	// (The walls' own: a level also has the story scenes' ADIBarriers (BarriersDir "Scenes", Docs/EstateScenes.md).)
+	ADIBarriers* Any = nullptr;
+	for (TActorIterator<ADIBarriers> It(World); It; ++It)
+	{
+		if (It->BarriersDir == TEXT("Barriers")) return *It;
+		if (!Any) Any = *It;
+	}
+	return Any;
 }
 
 bool ADIBarriers::bScannedNow() const

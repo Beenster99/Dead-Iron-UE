@@ -35,7 +35,8 @@ What it does, in order:
      models and plant communities placed from Meta's 1 m canopy height map over the pack's ground.
   7a. The ground types and the trails (Tools/map/make_trails.py --pack: ground_types' rules, then OpenStreetMap's paths and the
      rule-made sheep trails, their burn crossings and jumps, Docs/Trails.md), before the plants.
-  8. The rocks and dead wood (Tools/map/make_rocks.py --pack), the walls, fences and gates (make_barriers.py --pack), and the
+  8. The rocks and dead wood (Tools/map/make_rocks.py --pack), the walls, fences and gates (make_barriers.py --pack), the
+     story scenes and landmarks (make_scenes.py --pack: Docs/EstateScenes.md), and the
      ground's look as the estate's (ground_look: make_terrain's ecotone weights and macro picture).
 
 The pack lands in <out>/<id>. The cache keeps downloads for the next bake (a 6 km square is about
@@ -817,6 +818,10 @@ def _bake(args):
     run_tool("make_rocks.py", ["--pack", tmp], "the rocks and dead wood")
     P.at(0.3, "walls and fences")
     run_tool("make_barriers.py", ["--pack", tmp, "--osm", os.path.join(cache, "osm", "osm.json"), "--no-ruins"], "the walls and fences")
+    # The story scenes and landmarks (environment plan E6, Docs/EstateScenes.md): culvert ends, the power line to
+    # the yard, fanks, peat banks, grouse butts, log stacks, farm junk, a trig point, standing stones, a bothy.
+    P.at(0.5, "fanks, poles and bothies")
+    run_tool("make_scenes.py", ["--pack", tmp, "--no-preview"], "the scenes")
     P.at(0.6, "the ground's colours")
     ground_look(tmp)
     # The off-road places (environment plan E5, Docs/Episodes.md): wild sites for the director, each with
