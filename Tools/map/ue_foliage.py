@@ -1284,6 +1284,16 @@ def rock_fit(scan, own, scale):
     return float(scale) * ((b.x * b.y * b.z) / max(a.x * a.y * a.z, 1e-3)) ** (1.0 / 3.0)
 
 
+def lies(path):
+    """Whether a scanned trunk or log lies along the ground (longer than it is tall), as a fallen one must."""
+    e = unreal.load_asset(path).get_bounds().box_extent
+    if e.z <= max(e.x, e.y):
+        return True
+    warn("dead wood scan %s stands upright (%.0f cm tall, %.0f long): left out" % (
+        path.split(".")[-1], 2 * e.z, 2 * max(e.x, e.y)))
+    return False
+
+
 def patch_fit(scan, own, scale):
     """A scanned patch of stony ground's scale to cover the ground ours does: by its width, not its bulk (a patch
     is a tenth as tall as it is wide; by bulk it would sprawl far past the stones the wheels climb)."""
@@ -1333,6 +1343,10 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
                          and not p.startswith((ROCK_COPIES, GRASS_COPIES))
                          and ((section == "plants" and grass_textures(p)) or drawable(p))]
             hits = sorted(set(hits))   # (a folder under two of the roots is found twice)
+            if e.get("lying"):
+                # (A lying kind's scans standing upright are dropped before the picking, so the lying ones fill
+                # its models: picked after, an upright trunk sorted first would leave its model with none.)
+                hits = [p for p in hits if lies(p)]
             # (Scree "hug": patches of stony ground are kept, and lie on the slope: ADIFoliage tilts them.)
             found[kind] = [rock_copy(p) for p in hits if e.get("hug") or is_rock(p)] if section == "rocks" else hits
         var = found[kind]
