@@ -603,7 +603,7 @@
   },
   "prop:bike_lean_to": {
    "name": "Bike lean-to",
-   "about": "The motorbikes' shelter on the back wall, with a pressure washer: a lost bike is fetched back here"
+   "about": "The motorbikes' shelter and pressure washer: a lost bike is fetched back here"
   },
   "prop:cb_aerial": {
    "name": "CB aerial",
