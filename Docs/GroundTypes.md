@@ -11,7 +11,7 @@ worked out as the yard's doorstep.
 | The estate's type map | `Data/Maps/Estate/Types/` (`ground_types.json`, `t_<i>_<j>.bin`) |
 | Baked maps | `Tools/mapbaker/bake.py` runs `ground_types.py --pack` after the trees, before the plants |
 | Plants follow the types | `Tools/map/make_foliage.py` `plan` (communities by type) |
-| Rocks follow the types | `Tools/map/make_rocks.py` `places` (`boulderfield`, `heath`) |
+| Rocks and dead wood follow the types | `Tools/map/make_rocks.py` `places`, `dw_places` (`Docs/RocksAndDeadWood.md`) |
 | The ground's colours follow the types | `Tools/map/make_terrain.py` `layer_weights(Ty=)`, `macro_map(Ty=)`; `bake.py ground_look` |
 | What a tyre feels | `Sim/Map/EstateGround` (`TypeFeel`, `GripScale`, `Lumps`, softness), `Sim/Vehicle/Truck.cpp` |
 | The forest's management (rides, felled, windblow, burnsides) | `Trees/forest.bin` from `make_trees.py` (`forester.py`, Docs/Forest.md), read by `ground_types.py` |
