@@ -45,6 +45,9 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 POINTS = {
     'ranger':     {'front': 120, 'roof': 80, 'cab': 25, 'bed': 1500, 'rear': 300, 'bay': 60, 'under': 150, 'axle': 400, 'pto': 50,
                    'cover': 400, 'cage': 80, 'bedAt': (1.47, -0.35, -3.30, 2.2)},
+    # (The Morvern Gunner, a one-tonne forward control: Docs/NewVehicles.md N3a, its own layout.)
+    'gunner':     {'front': 80, 'roof': 40, 'cab': 20, 'bed': 1000, 'rear': 200, 'bay': 40, 'under': 100, 'axle': 250, 'pto': 30,
+                   'cover': 300, 'cage': 60, 'bedAt': (1.12, 0.14, -2.25, 1.62)},
     'surveyor':   {'front': 150, 'roof': 80, 'cab': 25, 'bed': 2000, 'rear': 400, 'bay': 70, 'under': 200, 'axle': 450, 'pto': 60,
                    'bedAt': (1.47, -0.30, -4.50, 2.2)},
     'carrier':    {'front': 150, 'roof': 80, 'cab': 25, 'bed': 6000, 'rear': 600, 'bay': 70, 'under': 250, 'axle': 500, 'pto': 60,
@@ -1063,6 +1066,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=os.path.join(ROOT, 'Data', 'Vehicles'))
     ap.add_argument('--check', action='store_true', help='change nothing: fail if anything would change')
+    ap.add_argument('--kind', help='only this kind (a new vehicle after its layout moved; the room check then sees only it)')
     a = ap.parse_args()
     book = json.load(open(os.path.join(ROOT, 'Data', 'VehicleUpgrades', 'upgrades.json')))
     tune = book['tuning']
@@ -1078,7 +1082,7 @@ def main():
     stale, clashes = [], []
     for kind in sorted(os.listdir(a.out)):
         f = os.path.join(a.out, kind, 'vehicle.json')
-        if not os.path.isfile(f) or kind not in POINTS:
+        if not os.path.isfile(f) or kind not in POINTS or (a.kind and kind != a.kind):
             continue
         was = open(f).read()
         m = json.loads(was)

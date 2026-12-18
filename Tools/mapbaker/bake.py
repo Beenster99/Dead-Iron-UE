@@ -779,6 +779,12 @@ def _bake(args):
     canopy = os.path.join(cache, "canopy_2m.npy")
     for step, what, tool in ((6, "trees", "make_trees.py"), (7, "ground plants", "make_foliage.py")):
         P.begin(step, "starting")
+        if tool == "make_foliage.py":
+            # The ground types first (environment plan E1, Docs/GroundTypes.md): what every 2 m of open country is,
+            # from the lie of the land, as on the estate; the plants, rocks and the ground's look read them.
+            run_tool("ground_types.py", ["--pack", tmp, "--canopy-file", canopy, "--chm-cache", os.path.join(args.cache, "canopy"),
+                                         "--no-preview"], "the ground types")
+            P.at(0.4, "starting")
         run_tool(tool, ["--pack", tmp, "--canopy-file", canopy, "--chm-cache", os.path.join(args.cache, "canopy")], what)
     # The estate's terrain pass on the pack (16 Dec 2026): rocks, the walls and fences (OpenStreetMap's and the
     # plantation's deer fence and in-bye head dyke the ground implies), and the ground's look as the estate's:
@@ -789,6 +795,10 @@ def _bake(args):
     run_tool("make_barriers.py", ["--pack", tmp, "--osm", os.path.join(cache, "osm", "osm.json"), "--no-ruins"], "the walls and fences")
     P.at(0.6, "the ground's colours")
     ground_look(tmp)
+    # The off-road places (environment plan E5, Docs/Episodes.md): wild sites for the director, each with
+    # its going rated and always a way round the hard stretch.
+    P.at(0.9, "the off-road places")
+    run_tool("make_episodes.py", ["--pack", tmp, "--no-preview"], "the off-road places")
     P.begin(9, "the credits, then into place")
     meta = json.load(open(os.path.join(tmp, "estate_ground.json")))
     meta["credits"] = ". ".join(credits(used)) + "."
@@ -810,11 +820,12 @@ def ground_look(pack, px=2048):
     joining player fetches the pack)."""
     import make_terrain as MT
     meta, H, K, _ = MT.load_field(pack)
-    W = MT.layer_weights(K, seed=int(meta.get("seed", 11) or 11))
+    Ty = MT.GT.read(pack)   # (the ground types, when the pack has them: Docs/GroundTypes.md)
+    W = MT.layer_weights(K, seed=int(meta.get("seed", 11) or 11), Ty=Ty)
     MT.WEIGHT_PX = px
     MT.weight_maps(pack, W)
     MT.MACRO_PX = px // 2   # (swathes tens of metres across: 1024 px is plenty, and a third of the bytes)
-    MT.macro_map(pack, meta, H, K)
+    MT.macro_map(pack, meta, H, K, Ty=Ty)
 
 
 def run_tool(tool, argv, what):

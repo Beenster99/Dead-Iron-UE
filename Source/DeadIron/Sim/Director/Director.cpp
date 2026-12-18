@@ -268,6 +268,8 @@ bool Director::Fits(const Site& S, const TypeRule& R, Source From, const std::ve
 	if (std::find(R.Spots.begin(), R.Spots.end(), S.Kind) == R.Spots.end()) return false;
 	// (A tier's reach is from the yard; a cab's call-in is wherever the cab is.)
 	if (From != Source::Chance && S.FromYard > Tune.TierFar[std::clamp(R.Tier, 1, 5) - 1] * (From == Source::CB ? Tune.CBFar : 1.0)) return false;
+	// (E5) A wild site's going is the type's tier at most: an easy walk-in for tier 1, an episode from tier 2.
+	if (S.Kind == Spot::Wild && S.Difficulty > std::max(1, R.Tier)) return false;
 	if (std::find(RecentSites.begin(), RecentSites.end(), S.Id) != RecentSites.end()) return false;
 	for (const Deal& D : Deals)
 	{

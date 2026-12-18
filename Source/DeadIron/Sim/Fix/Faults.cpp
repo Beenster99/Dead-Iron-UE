@@ -5,6 +5,7 @@
 
 #include "Fix/MachineRules.h"
 #include "Vehicle/EngineModel.h"
+#include "Vehicle/EngineParts.h"
 #include "Vehicle/OilLeaks.h"
 
 namespace DeadIronFix
@@ -67,7 +68,8 @@ std::vector<FaultDef> MakeFaults()
 		[](const T_& T, const F_&, const S_&) { return T.Systems.Tank <= 0.5 ? 1.0 : 0.0; }});
 	L.push_back({"airInLine", ESystem::Fuel, "fuelFilter", 1, "The fuel line, filter and pump are full of air: she cranks with no smoke (bleed and prime).", true, true,
 		[](T_& T, F_&, const S_&, const Random&) { T.Systems.Primed = 0; },
-		[](const T_& T, const F_&, const S_& S) { return Max0(S.Truck->FuelSystem.SolidAt - T.Systems.Primed); }});
+		// (Not while her fuel pump is dead, the Gunner's deadTankPump: that is the cause, and a new pump primes her.)
+		[](const T_& T, const F_&, const S_& S) { return DeadIronSim::FuelPumpDead(T) ? 0.0 : Max0(S.Truck->FuelSystem.SolidAt - T.Systems.Primed); }});
 	L.push_back({"waterInFilter", ESystem::Fuel, "fuelFilter", 1,
 		"Water in the fuel filter's bowl: she cranks with white smoke and will not fire, or runs rough and dies.", true, true,
 		[](T_& T, F_&, const S_& S, const Random& R) { T.SetFault("fuelFilter", "water", Between(S.WaterDealt, R())); },

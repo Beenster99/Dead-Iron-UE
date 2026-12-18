@@ -148,9 +148,9 @@
   "part": "wiperL",
   "pane": "screenL",
   "pivot": [
-   0.16,
-   2.105,
-   1.384
+   0.256,
+   1.6265,
+   1.784
   ],
   "axis": [
    0.0,
@@ -164,7 +164,7 @@
   ],
   "reach": 0.704,
   "bladeFrom": 0.223,
-  "sweepDeg": 35.0,
+  "sweepDeg": 34.0,
   "cycle": 1.4
  },
  "wiper_gunner_R": {
@@ -172,9 +172,9 @@
   "part": "wiperR",
   "pane": "screenR",
   "pivot": [
-   -0.16,
-   2.105,
-   1.384
+   -0.256,
+   1.6265,
+   1.784
   ],
   "axis": [
    0.0,
@@ -188,7 +188,7 @@
   ],
   "reach": 0.704,
   "bladeFrom": 0.223,
-  "sweepDeg": -35.0,
+  "sweepDeg": -34.0,
   "cycle": 1.4
  },
  "wiper_ranger_L": {

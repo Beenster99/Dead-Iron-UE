@@ -23,6 +23,28 @@ def load(p):
         return json.load(f)
 
 
+def only_variant(kind):
+    """The V3 variant that replaced its base kind (Data/V3/pilot.json "only": true, e.g. the Carrick Surveyor III
+    is the only Surveyor since 15 Dec 2026): its book carries the variant's name and description, or None."""
+    p = os.path.join(REPO, 'Data', 'V3', 'pilot.json')
+    if not os.path.exists(p):
+        return None
+    for var in load('Data/V3/pilot.json').get('variants', {}).values():
+        if var.get('kind') == kind and var.get('only'):
+            return var
+    return None
+
+
+def book_name(kind, v):
+    """(name, about) for a kind's book: the vehicle's own, or its only variant's."""
+    about = load('Data/Vehicles/index.json')['kinds'][kind]['name']
+    var = only_variant(kind)
+    if var:
+        about = var['name']
+        return about.split(':', 1)[0].strip(), about
+    return v['name'].split(':', 1)[0].strip(), about
+
+
 # ---- The chapters: which of its parts each covers (body panels left out by the person's ask) ----------------
 # A part list may end in '*': every part of that name with a number (plug0, plug1, ...). A job or chapter with
 # none of its parts on a vehicle is left out of that vehicle's book. {engine} in a blurb becomes "the diesel six".
@@ -423,7 +445,8 @@ def main(kind, out):
                              fixing=fixing, torque=spec_torque(q), spec=spec, finish=', '.join(fin)))
 
     eng = sim.get('engine') or {}
-    data = dict(kind=kind, name=v['name'], fuel=fuel, trailer=trailer, tracked=tracked, about=load('Data/Vehicles/index.json')['kinds'][kind]['name'], cylinders=cyl, engineWords=engine_words, axleCount=n_axles, mass=v['mass'], wheels=v['wheels'], wheelRadius=v['wheelRadius'],
+    name, about = book_name(kind, v)
+    data = dict(kind=kind, name=name, fuel=fuel, trailer=trailer, tracked=tracked, about=about, cylinders=cyl, engineWords=engine_words, axleCount=n_axles, mass=v['mass'], wheels=v['wheels'], wheelRadius=v['wheelRadius'],
                 allowance=v.get('upgradeAllowanceKg'), engine=eng, chapters=chapters, jobs=jobs,
                 faultFinding=ff, upgrades=upgrades, upgradeFaults=upgrade_faults, otherFaults=other_faults, diesel=diesel, sim=dict(gears=sim['gearbox'], fuel=sim['fuelSystem']['capacity'], steering=sim['steering'], volts=sim['electrics']['restVolts'], axles=sim['axles'], brakes=sim['brakes'], idle=eng.get('idleRpm'), maxRpm=eng.get('maxRpm'), torque=eng.get('torqueCurve'), winch=(sim.get('winch') or {}).get('pull')), families=fams, tools=tools, manifest=manifest,
                 faultCount=len(faults), partCount=sum(1 for p in v['parts'] if p.get('group') == 'part'))

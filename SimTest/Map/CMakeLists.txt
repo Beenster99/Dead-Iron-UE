@@ -68,3 +68,14 @@ di_sim_test(worn_ways_test worn_ways_test.cpp
   ${DI_SIM}/Vehicle/Driveline.cpp
   ${DI_SIM}/Vehicle/Engine.cpp
   ${DI_SIM}/Vehicle/Truck.cpp)
+
+# The ground types (environment plan E1, Docs/GroundTypes.md): the type map beside the ground, what each type
+# does to a tyre (softness, the rain, grip, lumps), and a truck feeling them.
+di_sim_test(ground_types_test ground_types_test.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp)

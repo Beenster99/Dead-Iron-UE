@@ -129,7 +129,8 @@
   "soft": "it's off the track on soft ground",
   "edge": "it's at the edge of the track, by a drop",
   "slope": "it's on a steep slope",
-  "ford": "it's sat in the middle of a ford"
+  "ford": "it's sat in the middle of a ford",
+  "wild": "it's out across the open hill, well off the track"
  },
  "settings": {
   "trees": "in among the trees",

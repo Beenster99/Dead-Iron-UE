@@ -33,6 +33,11 @@
 //   waterPump            failed           her water barely moves: she runs hot, and it whines
 //   fanBelt              slack / snapped  slips and squeals (poor charge, hot under load) / drives nothing
 //   hoseTop, hoseBottom  perished         weeps water once she is hot and under pressure
+// (The Morvern Gunner's, Docs/NewVehicles.md N2b; dealt only by name, like the V3 pilot's:)
+//   fuelPump             dead             her electric pump has stopped: no fuel reaches her, she never fires
+//   carburettor (petrol) diaphragm        the piston's diaphragm split: the piston stays down, gutless revved
+//   engine               followers        worn cam followers: every valve lifts short, a clatter, gutless revved
+//   cylinderHead         manifold         her exhaust manifold blows at the head: a chuff and soot at the joint
 #pragma once
 
 #include <string>
@@ -59,6 +64,8 @@ double FuelSupply(const VehicleSpec& T, const TruckState& t);
 // The part of it that reaches her final filter (the lift pump through the gauze and the line): what a pipe cracked at
 // the filter shows. (V3: a blocked final filter cuts what goes on past it, not this.)
 double FuelToFilter(const VehicleSpec& T, const TruckState& t);
+// (Gunner) Her fuel pump dead: nothing reaches her, primed or not (FuelToFilter 0).
+bool FuelPumpDead(const TruckState& t);
 // (V3) A diesel's injection pump that has failed: fuel reaches it, none leaves it, so she never fires.
 bool InjectionFailed(const VehicleSpec& T, const TruckState& t);
 // What she asks of it now (her rack times her revs over her top revs).
@@ -98,6 +105,9 @@ double ThermostatOpen(const VehicleSpec& T, const TruckState& t, double open);
 double HoseLeakShare(const VehicleSpec& T, const TruckState& t);
 
 // ---- what the faults add to each firing ----
+// (Gunner) Her exhaust manifold blowing at the head, 0..1 (a chuff at the joint, for her sound).
+double ManifoldBlow(const TruckState& t);
+
 // How likely cylinder Cyl misses on this stroke beyond her usual misses, at these revs and rack (0..1).
 double ExtraMiss(const VehicleSpec& T, const TruckState& t, int Cyl, double rpm, double fuel);
 // How much faster she must turn to catch (1: as she is): a retarded timing, a flooded carburettor.
@@ -154,5 +164,9 @@ constexpr double BlockedFinal = 0.8;      // a blocked final fuel filter passes 
 constexpr double SealWeep = 0.0005;       // a water pump's weeping seal loses this share a second, running hot
 constexpr double FinsBlock = 0.6;         // radiator fins packed solid pass this much less air
 constexpr double PickupStarve = 0.6;      // a sludged pickup screen loses this much oil pressure, hot and revved
+// (The Morvern Gunner's, Docs/NewVehicles.md N2b; dealt only by name.)
+constexpr double DiaphragmPower = 0.6;    // a split diaphragm's piston stays down: this much power lost at her top revs
+constexpr double FollowerPower = 0.4;     // worn cam followers lift every valve short: this much power lost at her top revs
+constexpr double ManifoldPower = 0.06;    // a blowing manifold loses a little of her exhaust's scavenge
 } // namespace EngineFaultTuning
 } // namespace DeadIronSim

@@ -33,6 +33,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerController.h"
+#include "Game/DIPlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputAction.h"
 #include "InputActionValue.h"
@@ -2138,6 +2139,8 @@ void ADITruck::OnSteer(const FInputActionValue& V) { SteerIn = FMath::Clamp(V.Ge
 void ADITruck::OnLook(const FInputActionValue& V)
 {
 	const FVector2D D = V.Get<FVector2D>();
+	// A menu or panel up has the mouse: the view stays put behind it.
+	if (const ADIPlayerController* PC = Cast<ADIPlayerController>(GetController()); PC && PC->IsMenuUp()) return;
 	// A lever or the wheel in the mouse's hand: the mouse works it instead of looking (Dead Iron's takeWork).
 	if (bCabView && !GripId.IsEmpty())
 	{

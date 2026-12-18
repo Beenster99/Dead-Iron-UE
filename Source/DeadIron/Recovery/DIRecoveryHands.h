@@ -57,6 +57,12 @@ public:
 	UFUNCTION(Server, Reliable) void ServerShovel(FVector_NetQuantize10 At);
 	UFUNCTION(Server, Reliable) void ServerLayPlank(FVector_NetQuantize10 At, float YawDeg);
 	UFUNCTION(Client, Reliable) void ClientSay(const FString& S);
+	// The hand winch (Docs/Recovery.md "The hand winch").
+	UFUNCTION(Server, Reliable) void ServerSlingWinch(int32 Anchor);
+	UFUNCTION(Server, Reliable) void ServerHookWinch(ADITruck* Truck, int32 Point);
+	UFUNCTION(Server, Reliable) void ServerUnhookWinch();
+	UFUNCTION(Server, Reliable) void ServerPackWinch(bool bInHand);
+	UFUNCTION(Server, Reliable) void ServerHaulWinch(int32 Piece, int8 InDir);
 
 	// The owner's machine: what the hands would do with H now (for the HUD and the test).
 	FString PromptNow() const { return Prompt; }
@@ -91,6 +97,9 @@ private:
 		RopeEnd,  // a rope's end on a tow hook (Piece, End)
 		KitBox,   // a truck's kit at her tail
 		Ground,   // the ground, for the shovel or a plank
+		WinchBody, // a rigged hand winch's casing at its tree: its levers (Piece); or your own, its hook in hand, to unsling
+		WinchHook, // your rigged hand winch's hook on a truck, to take off (Piece)
+		WinchLaid, // your hand winch lying broken, to pick up (Piece)
 	};
 	struct FAim
 	{
@@ -125,6 +134,9 @@ private:
 	ADITruck* BoxAimed(APawn* P, FVector& Knob, float& Along) const;
 	void LetGoBox();
 	int32 Choice = 0; // the kit kind chosen at a tail (EKit)
+	// The hand winch's own hands (the tool in hand, or its hook): true if they had the frame.
+	bool WinchHands(APawn* P, class UDIKitComponent* K);
+	double LastHaul = -10.0; // (real seconds: a swing of its lever each DeskStroke while the button is held)
 	FString Prompt;
 	FDelegateHandle HudHandle;
 	void DrawHud(AHUD* Hud, UCanvas* Canvas);

@@ -1,0 +1,633 @@
+{
+ "_doc": "The Morvern Gunner's own layout (Docs/NewVehicles.md N3a), read by Tools/vehicles/kit/relayout.py: how each place of its stand-in donor (the Tarbert Ranger, a bonneted 3.9 m wheelbase truck) moves to a forward-control one-tonne: wheelbase 2565 mm, track 1524/1549, 9.00-16 tyres, 4330 x 1842 mm, 2138 mm to the screen top, the cab over the front axle and the V8 under a cover between the seats (workbook BC01-BC07). glTF frame, metres: x its left, y up, z forward, origin on the ground between the axles. Each group maps a point p to `to + S (p - from)`, S the scale per axis; `xPiece` (on |x|, mirrored), `yPiece` or `zPiece` replace the scale on that axis with a piecewise-linear map of [old, new] pairs. A part goes by its `parts` list; anything else (points in other files, a whole-truck mesh's vertices) by the first region box it falls in, else `default`.",
+ "donor": "ranger",
+ "wheels": {
+  "radius": 0.445,
+  "width": 0.29
+ },
+ "groups": {
+  "frontAxle": {
+   "from": [
+    0,
+    0,
+    1.95
+   ],
+   "to": [
+    0,
+    0,
+    1.2825
+   ],
+   "scale": [
+    0.802,
+    0.73,
+    0.73
+   ],
+   "parts": [
+    "axle0",
+    "spring0",
+    "spring1",
+    "wheel0",
+    "wheel1",
+    "drum0",
+    "drum1",
+    "hub0",
+    "hub1",
+    "shoes0",
+    "shoes1",
+    "brakeHose0",
+    "brakeHose1",
+    "damper0",
+    "damper1",
+    "shackle0",
+    "shackle1",
+    "trackRodEnd0",
+    "trackRodEnd1",
+    "steeringBox",
+    "joint0"
+   ]
+  },
+  "rearAxle": {
+   "from": [
+    0,
+    0,
+    -1.95
+   ],
+   "to": [
+    0,
+    0,
+    -1.2825
+   ],
+   "scale": [
+    0.816,
+    0.73,
+    0.73
+   ],
+   "parts": [
+    "axle1",
+    "spring2",
+    "spring3",
+    "wheel2",
+    "wheel3",
+    "drum2",
+    "drum3",
+    "hub2",
+    "hub3",
+    "shoes2",
+    "shoes3",
+    "halfShaft2",
+    "halfShaft3",
+    "brakeHose2",
+    "brakeHose3",
+    "damper2",
+    "damper3",
+    "shackle2",
+    "shackle3",
+    "joint1",
+    "rearWingL",
+    "rearWingR"
+   ]
+  },
+  "chassis": {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.79,
+    0.73,
+    1
+   ],
+   "zPiece": [
+    [
+     -3.6,
+     -2.46
+    ],
+    [
+     -1.95,
+     -1.2825
+    ],
+    [
+     1.95,
+     1.2825
+    ],
+    [
+     3.6,
+     1.98
+    ]
+   ],
+   "parts": [
+    "tankGauze",
+    "fuelLine"
+   ]
+  },
+  "engine": {
+   "from": [
+    0,
+    1.3,
+    2.15
+   ],
+   "to": [
+    0,
+    0.95,
+    0.72
+   ],
+   "scale": [
+    0.8,
+    0.85,
+    0.6
+   ],
+   "parts": [
+    "engine",
+    "plug0",
+    "plug1",
+    "plug2",
+    "plug3",
+    "plug4",
+    "plug5",
+    "plug6",
+    "plug7",
+    "lead0",
+    "lead1",
+    "lead2",
+    "lead3",
+    "lead4",
+    "lead5",
+    "lead6",
+    "lead7",
+    "sump",
+    "sumpPlug",
+    "oilFilter",
+    "rearSeal",
+    "cylinderHead",
+    "rockerCover",
+    "carburettor",
+    "fuelPump",
+    "fuelFilter",
+    "charging",
+    "airFilter",
+    "intakeHose",
+    "oilPump",
+    "reliefValve",
+    "thermostat",
+    "waterPump",
+    "fanBelt",
+    "fan",
+    "hoseTop",
+    "hoseBottom",
+    "distributor",
+    "condenser",
+    "points",
+    "rotor",
+    "distCap",
+    "coil",
+    "starter",
+    "earthStrap",
+    "regulator",
+    "fuseBox",
+    "fuse0",
+    "fuse1",
+    "masterCylinder",
+    "clutch",
+    "releaseBearing"
+   ]
+  },
+  "gearbox": {
+   "from": [
+    0,
+    1.0,
+    1.08
+   ],
+   "to": [
+    0,
+    0.7,
+    -0.06
+   ],
+   "scale": [
+    1.0,
+    0.85,
+    0.8
+   ],
+   "parts": [
+    "gearbox"
+   ]
+  },
+  "frontShaft": {
+   "from": [
+    -0.22,
+    0.74,
+    0.16
+   ],
+   "to": [
+    -0.22,
+    0.5,
+    -0.3
+   ],
+   "scale": [
+    1.0,
+    0.8,
+    0.98
+   ],
+   "parts": [
+    "shaft0"
+   ]
+  },
+  "rearShaft": {
+   "from": [
+    -0.22,
+    0.74,
+    -0.46
+   ],
+   "to": [
+    -0.22,
+    0.55,
+    -0.4
+   ],
+   "scale": [
+    1.0,
+    0.8,
+    0.52
+   ],
+   "parts": [
+    "shaft1"
+   ]
+  },
+  "front": {
+   "from": [
+    0,
+    0.72,
+    3.1
+   ],
+   "to": [
+    0,
+    0.62,
+    1.8
+   ],
+   "scale": [
+    0.78,
+    0.5,
+    0.6
+   ],
+   "parts": [
+    "grille",
+    "radiator",
+    "lampL",
+    "lampR",
+    "bulbL",
+    "bulbR",
+    "bumper"
+   ]
+  },
+  "cover": {
+   "from": [
+    0,
+    1.93,
+    2.18
+   ],
+   "to": [
+    0,
+    1.5,
+    0.75
+   ],
+   "scale": [
+    0.62,
+    0.8,
+    0.5
+   ],
+   "parts": [
+    "bonnetTop",
+    "bonnetL",
+    "bonnetR"
+   ]
+  },
+  "wings": {
+   "from": [
+    0,
+    0.71,
+    1.95
+   ],
+   "to": [
+    0,
+    0.62,
+    1.2825
+   ],
+   "scale": [
+    0.75,
+    0.55,
+    0.55
+   ],
+   "parts": [
+    "wingL",
+    "wingR",
+    "innerWingL",
+    "innerWingR"
+   ]
+  },
+  "cab": {
+   "from": [
+    0,
+    1.09,
+    -0.15
+   ],
+   "to": [
+    0,
+    0.95,
+    0.25
+   ],
+   "scale": [
+    0.79,
+    1.0,
+    1.0
+   ],
+   "xPiece": [
+    [
+     0,
+     0
+    ],
+    [
+     0.25,
+     0.4
+    ],
+    [
+     0.75,
+     0.84
+    ],
+    [
+     1.01,
+     0.87
+    ],
+    [
+     1.16,
+     0.92
+    ],
+    [
+     1.6,
+     1.15
+    ]
+   ],
+   "parts": [
+    "cabSideL",
+    "cabSideR",
+    "doorL",
+    "doorR",
+    "roof",
+    "screenFrame",
+    "screenL",
+    "screenR",
+    "scuttle",
+    "wiperL",
+    "wiperR",
+    "mirrorL",
+    "mirrorR",
+    "cabBack",
+    "snorkel"
+   ],
+   "yPiece": [
+    [
+     0.5,
+     0.38
+    ],
+    [
+     1.09,
+     0.97
+    ],
+    [
+     1.645,
+     1.175
+    ],
+    [
+     2.5875,
+     2.1
+    ],
+    [
+     2.8,
+     2.205
+    ]
+   ]
+  },
+  "bed": {
+   "from": [
+    0,
+    1.42,
+    -0.27
+   ],
+   "to": [
+    0,
+    1.1,
+    0.2
+   ],
+   "scale": [
+    0.736,
+    0.46,
+    0.81
+   ],
+   "parts": [
+    "bedSideL",
+    "bedSideR",
+    "headboard",
+    "tailgate",
+    "load"
+   ]
+  },
+  "hoops": {
+   "from": [
+    0,
+    1.8,
+    -0.21
+   ],
+   "to": [
+    0,
+    1.3,
+    0.2
+   ],
+   "scale": [
+    0.736,
+    0.66,
+    0.81
+   ],
+   "parts": [
+    "hoops"
+   ]
+  },
+  "levers": {
+   "from": [
+    0,
+    1.22,
+    0.44
+   ],
+   "to": [
+    0,
+    1.47,
+    0.7
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "dashLevers": {
+   "from": [
+    0,
+    1.09,
+    -0.15
+   ],
+   "to": [
+    0,
+    0.95,
+    0.25
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "yPiece": [
+    [
+     0.5,
+     0.38
+    ],
+    [
+     1.09,
+     0.97
+    ],
+    [
+     1.645,
+     1.175
+    ],
+    [
+     2.5875,
+     2.1
+    ],
+    [
+     2.8,
+     2.205
+    ]
+   ]
+  }
+ },
+ "regions": [
+  {
+   "group": "cover",
+   "min": [
+    -0.66,
+    1.7,
+    1.45
+   ],
+   "max": [
+    0.66,
+    2.0,
+    2.98
+   ]
+  },
+  {
+   "group": "engine",
+   "min": [
+    -0.5,
+    0.75,
+    1.4
+   ],
+   "max": [
+    0.5,
+    1.95,
+    2.98
+   ]
+  },
+  {
+   "group": "front",
+   "min": [
+    -9,
+    0.55,
+    2.95
+   ],
+   "max": [
+    9,
+    9,
+    9
+   ]
+  },
+  {
+   "group": "wings",
+   "min": [
+    0.45,
+    0.6,
+    1.4
+   ],
+   "max": [
+    9,
+    1.6,
+    2.98
+   ],
+   "mirror": true
+  },
+  {
+   "group": "cab",
+   "min": [
+    -9,
+    1.05,
+    -0.2
+   ],
+   "max": [
+    9,
+    9,
+    1.5
+   ]
+  },
+  {
+   "group": "hoops",
+   "min": [
+    -9,
+    2.42,
+    -9
+   ],
+   "max": [
+    9,
+    9,
+    -0.2
+   ]
+  },
+  {
+   "group": "bed",
+   "min": [
+    -9,
+    1.05,
+    -9
+   ],
+   "max": [
+    9,
+    9,
+    -0.2
+   ]
+  }
+ ],
+ "default": "chassis",
+ "_rigid": "Parts that move whole with their pivot and keep their shape (round lamps stay round, mirror glass and wipers keep their size).",
+ "rigid": [
+  "lampL",
+  "lampR",
+  "bulbL",
+  "bulbR",
+  "mirrorL",
+  "mirrorR",
+  "wiperL",
+  "wiperR"
+ ],
+ "_cab": "The cab's heights go by `yPiece`: from its floor to the seat cushions the stand-in's legroom is pressed to 0.37 (the Gunner's floor sits high over its front wheels, as the real one's), and from the cushions up nearly full size (0.98) so the player sits as in any truck; its roof comes down to 2.2 m (the real one 2.14). Levers and pedals are squashed with the legroom until N3c builds its own interior.",
+ "leverGroups": {
+  "gear": "levers",
+  "range": "levers",
+  "fourWD": "levers",
+  "diffLock": "levers",
+  "handbrake": "levers",
+  "winch": "dashLevers",
+  "handThrottle": "dashLevers"
+ },
+ "dashRigid": false,
+ "_levers": "`leverGroups`: a lever (and its cab control) goes by its own group, not the cab's: the floor levers stand on the engine cover (`levers`), the hand throttle and winch lever stay in the driver's reach (`dashLevers`, the cab's map without its x stretch). `dashRigid` false: the dials go point by point.",
+ "applied": true
+}

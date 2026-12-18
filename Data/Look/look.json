@@ -113,6 +113,10 @@
    "name": "Screwdriver",
    "about": "Takes out the screws on panels and small fittings"
   },
+  "kit:handWinch": {
+   "name": "Hand winch",
+   "about": "A 3.2 t lever winch: sling it round a tree and pull a truck out"
+  },
   "kit:jack": {
    "name": "Jack",
    "about": "Lifts a corner of a truck off the ground"

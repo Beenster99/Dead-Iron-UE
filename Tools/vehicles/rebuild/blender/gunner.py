@@ -199,7 +199,7 @@ def build_cab_back():
 
 # ---------------------------------------------------------------------------------------------------------
 # Doors: a box door: outer skin with a pressed panel, inner skin, folded edges, the belt rail strip, the window
-# frame of folded channel (window wound down), knuckle hinges with bolted leaves at the old bolts, the outer
+# frame of folded channel (window wound up), knuckle hinges with bolted leaves at the old bolts, the outer
 # handle on an escutcheon with its lock barrel, the inside pull and the arm rest on two posts, the trim card.
 # ---------------------------------------------------------------------------------------------------------
 def build_door(P, s):
@@ -225,7 +225,7 @@ def build_door(P, s):
     for (y0, y1, z0, z1) in ((2.515, 2.52, 0.045, 1.155), (1.962, 1.967, 0.045, 1.155)):
         P.box((X(1.075), y0, z0), (X(1.078), y1, z1), "paint", 0.0)
         P.box((X(1.098), y0, z0), (X(1.101), y1, z1), "paint", 0.0)
-    gtop = 2.01 if s > 0 else 2.52     # (the left one wound down)
+    gtop = 2.52     # (both wound up, as the Drover's and Surveyor's since the person's choice of 16 Dec 2026)
     P.box((X(1.0865), 1.95, 0.045), (X(1.0895), gtop, 1.155), "glass", 0.0005)
     # Rubber run channel in the frame (both sides of the glass) and the waist seals.
     for xx in (1.0835, 1.0895):

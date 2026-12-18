@@ -563,6 +563,9 @@ public:
 	// (Physics thread: parked and still for RestAfter substeps, held asleep: UDITruckSubsystem::StepGroup.)
 	int32 StillSubsteps = 0;
 	bool bResting = false;
+	// (Physics thread: her jacks and axle stands as last stepped, UDITruckSubsystem::JackSignature. A jack pumped or
+	// let down under her wakes her: resting, her forces are kept off her body and the jack lifted nothing, 17 Dec.)
+	double JackSig = 0;
 	// (Game thread: no player within UDITruckSubsystem::FarM of her, until one comes within NearM.)
 	bool bFar = false;
 	bool bSaidAsleep = false;   // (logged once: her body found asleep while she was awake)

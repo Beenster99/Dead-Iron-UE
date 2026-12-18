@@ -94,6 +94,41 @@ Vehicle upgrades (Docs/VehicleUpgrades.md "Recovery gear") give a truck her own 
 and `RecoveryWorld::Retarget`. `WinchSpec::Electric` (not Dead Iron's) is off on every kind as she comes,
 so the traces below are untouched.
 
+## The hand winch
+
+Dead Iron's hand winch (`src/sim/handWinch.ts`, `CONFIG.kit.puller`), ported to `RecoveryWorld` (`SlingPuller`,
+`HookPuller`, `UnhookPuller`, `PackPuller`, `HaulPuller`, stepped in `StepPullers` each tick beside the ropes). The
+person, 16 Dec 2026: "Add hand winch (same as in original dead iron game). A tool we have for free which we can use to
+attach a vehicle to a tree or something solid and hand winch the vehicle out."
+
+- **A player's own tool**, not a truck's kit: `Data/Kit/items.json` row `handWinch` (category tool, so every player has
+  one and the shop shows it as already carried). In the sim it is the piece `puller@<player>` (`EKit::Puller`), made the
+  first time it is slung; no truck's loadout lays one.
+- **Slung** round a post or tree with nothing else round it (one thing to an anchor: a strap and a winch never share
+  one), its hook in the hand (the kit's hands busy, `handWinch`). **Hooked** on any truck's tow point (its roof rails
+  and side rails too) within its 20 m of wire (`cable`, +0.3 m), hand-tight.
+- **The wire** is a spring that only pulls (`stiffness` 60 kN/m, `damping` 6 kN s/m) between the anchor and the tow
+  point, pushed on the truck as one of its `Pulls`; pulled past `strength` (50 kN, a truck rolling away on it) it parts.
+- **The lever**: a swing draws in `stroke` (4 cm), at most one every `strokeTime` (0.35 s); the game sends one every
+  `deskStroke` (0.55 s) while the button is held. A swing that would make the wire pull past `shear` (40 kN, its
+  rating `rated` 3.2 t with a margin) breaks the **shear pin**: the winch lies broken by its tree. Its owner picks it
+  up and it is mended (a spare pin from its handle: the person wants repair forgiving). The reverse lever lets out a
+  stroke at a time.
+- Nothing decides a truck comes free: the force goes into the truck model. It rights a Scout or a Ranger on its side and
+  rolls a Drover with its brakes off, and breaks its pin on a Drover on its side (SimTest, below). 3.2 t is the
+  person's choice (16 Dec 2026); Dead Iron's was 1.6 t.
+
+In the game (`Recovery/DIRecoveryHands` `WinchHands`, `UDIRecoverySubsystem::Host*Winch`): the tool in hand,
+**Left mouse** at a tree or post slings it; with its hook in hand, **Left mouse** at a tow point hooks it on, at the
+winch unslings it into the hand, and **1** puts it straight back in the pack. At a rigged winch, hold **Left mouse**
+(or **U**) to wind in and **Right mouse** (or **Y**) to let out; anyone may work it, only its owner takes it down.
+`ADIRecoveryState` draws it (`FDIPullerSnap`, `DrawPullers`): the casing `SM_handWinchBody` on its sling round the
+trunk, pulled straight along its wire, the lever `SM_handWinchLever` swinging on its `Fwd` (or `Rev`) socket a stroke
+at a time, the wire a Chaos rope (`Physics/DIRope`, kind `winchWire`) taut or slack, and the forged hook. The models are
+`Tools/tools/blender_hand_tools.py` `handWinch` (carried), `handWinchBody` and `handWinchLever`. Its sounds are
+ElevenLabs takes (`Tools/sound/make_elevenlabs.py` `handwinch_in`, `handwinch_out`, `shear_pin`; events `PullerIn`,
+`PullerOut`, `ShearPin`). F1 topic `hand-winch`.
+
 ## The tests: traces from Dead Iron
 
 `SimTest/Recovery/data/traces/*.json`, recorded on Dead Iron's proving ground: `winch_post` (she

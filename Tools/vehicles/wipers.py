@@ -135,7 +135,37 @@ def _stand_ins():
         return
     for k, v in kinds.items():
         if k not in SPEC and v.get('standInFrom') in SPEC and 'wipers' in v.get('standIns', []):
-            SPEC[k] = SPEC[v['standInFrom']]
+            SPEC[k] = _laid_out(k, SPEC[v['standInFrom']])
+
+
+def _laid_out(kind, spec):
+    """The donor's wipers moved onto a new vehicle's own layout (Data/Vehicles/<kind>/layout.json, written for
+    N3a by Tools/vehicles/kit/relayout.py), if it has one: each spindle goes where its wiper part's group sends it,
+    and its axis (the glass's normal) turns with that group's stretch; the wiper models keep their shape."""
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+    if not os.path.exists(os.path.join(root, 'Data', 'Vehicles', kind, 'layout.json')):
+        return spec
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kit'))
+    from relayout import Layout
+    cwd = os.getcwd()
+    os.chdir(root)
+    try:
+        L = Layout(kind)
+    finally:
+        os.chdir(cwd)
+    out = []
+    for w in spec['wipers']:
+        g = L.group('wiper' + w['side'], w['pivot'])
+        S = L.L['groups'][g]['scale']
+        lo, hi = L.box(w['box'][0], w['box'][1], g)
+        e = dict(w, pivot=[round(v, 4) for v in L.map(w['pivot'], g)], box=(lo, hi),
+                 axis=list(norm([w['axis'][i] / S[i] for i in range(3)])))
+        if w.get('keep'):
+            e['keep'] = [L.box(a, b, g) for a, b in w['keep']]
+        if w.get('claws'):
+            e['claws'] = [L.map([c, w['pivot'][1], w['pivot'][2]], g)[0] for c in w['claws']]
+        out.append(e)
+    return dict(spec, wipers=out)
 
 
 _stand_ins()

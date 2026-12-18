@@ -103,6 +103,15 @@ int main()
 	SIMTEST_CHECK(Count[int(Spot::Slope)] >= 10, "steep slopes with a top above them");
 	SIMTEST_CHECK(Count[int(Spot::Ford)] >= 1, "a ford a truck can reach");
 	{
+		// (E5) Wild places from episodes.json: off the tracks, each harder kind with a way round.
+		int ByDiff[4] = {0};
+		for (const Site& S : Pool)
+			if (S.Kind == Spot::Wild) ByDiff[std::clamp(S.Difficulty, 0, 3)]++;
+		std::printf("       wild %d (easy %d, episode %d, long way round %d)\n", Count[int(Spot::Wild)], ByDiff[1], ByDiff[2], ByDiff[3]);
+		SIMTEST_CHECK(F.Wild.size() >= 1000, "the estate's episodes.json loads");
+		SIMTEST_CHECK(Count[int(Spot::Wild)] >= 300 && ByDiff[1] > 0 && ByDiff[2] > 0, "plenty of wild places off the tracks, easy and harder");
+	}
+	{
 		const std::vector<Site> Again = FindSites(G, F, D.PlaceTuning());
 		bool bSame = Again.size() == Pool.size();
 		for (size_t I = 0; bSame && I < Pool.size(); ++I) bSame = Again[I].X == Pool[I].X && Again[I].Z == Pool[I].Z && Again[I].Kind == Pool[I].Kind;
@@ -119,7 +128,16 @@ int main()
 			if (S.FromYard < T.FromYard) bYard = false;
 			for (const SiteTuning::Avoid& A : T.Avoids)
 				if (DistanceTo(S.X, S.Z, A.X, A.Z) < A.R) bAvoid = false;
-			if (S.Way < 0 || !Reach[size_t(S.Way)]) bWay = false;
+			if (S.Kind == Spot::Wild)
+			{
+				// (E5) Off the tracks: where it leaves a way the yard reaches.
+				double Near = 1e9;
+				for (size_t W = 0; W < F.Ways.size(); ++W)
+					if (Reach[W])
+						for (const Point& P : F.Ways[W].Pts) Near = std::min(Near, DistanceTo(P.X, P.Z, S.WayX, S.WayZ));
+				if (Near > 120) bWay = false;
+			}
+			else if (S.Way < 0 || !Reach[size_t(S.Way)]) bWay = false;
 			else
 			{
 				double Near = 1e9;
@@ -208,8 +226,8 @@ int main()
 		D3.Load("Data/Director/director.json");
 		D3.Begin(1234, Pool, Yard);
 		std::set<std::string> Types;
-		bool bFar = true, bRule = true;
-		int Calls = 0;
+		bool bFar = true, bRule = true, bWildFit = true;
+		int Calls = 0, Wilds = 0;
 		for (double Now = 0; Now < 8 * 3600; Now += 5)
 		{
 			for (const Deal& X : D3.Step(Now, AtYard, 2))
@@ -219,6 +237,11 @@ int main()
 				const TypeRule* R = D3.Rule(X.Type);
 				if (!R || !R->From[int(X.From)]) bRule = false;
 				if (R && D3.SiteOf(X)->FromYard > D3.Tuning().TierFar[R->Tier - 1]) bFar = false;
+				if (D3.SiteOf(X)->Kind == Spot::Wild)
+				{
+					Wilds++;
+					if (R && D3.SiteOf(X)->Difficulty > std::max(1, R->Tier)) bWildFit = false;
+				}
 			}
 			// (Each contract is over two game hours after it's dealt.)
 			for (const Deal& X : D3.All())
@@ -228,6 +251,9 @@ int main()
 		SIMTEST_CHECK(Types.size() >= 7, "over a few days every kind of job turns up");
 		SIMTEST_CHECK(Calls >= 20, "the CB keeps calling");
 		SIMTEST_CHECK(bRule, "each comes only by the ways its type may arrive");
+		std::printf("       %d of them out in the wild, off the tracks\n", Wilds);
+		SIMTEST_CHECK(Wilds >= 1, "(E5) some work lies off the tracks");
+		SIMTEST_CHECK(bWildFit, "(E5) a wild place is no harder to reach than its job's tier");
 		SIMTEST_CHECK(bFar, "no tier reaches farther than it may");
 		for (const Source S : {Source::Board, Source::CB})
 			SIMTEST_CHECK(D3.Live(S) <= D3.Tuning().Open[int(S)], "never more live than its source may have");
