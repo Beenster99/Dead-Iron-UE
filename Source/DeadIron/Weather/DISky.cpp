@@ -1190,9 +1190,19 @@ void ADISky::TickWeatherMap()
 		const FVector Centre(FMath::RoundToDouble(Cam.X / TexelCm) * TexelCm, FMath::RoundToDouble(Cam.Y / TexelCm) * TexelCm, Cam.Z);
 		double CLat = Lat, CLon = Lon, CAsl = 0.0;
 		GeoAt(Centre, CLat, CLon, CAsl);
-		const TorqueSky::WeatherMap M = TorqueSky::PaintWeatherMap(G, CLat, CLon, Looks);
+		TorqueSky::WeatherMap M = TorqueSky::PaintWeatherMap(G, CLat, CLon, Looks);
 		if (M.Valid() && M.Px == MapTex->GetSizeX())
 		{
+			// [L4] The map's cloud as drawn (the cover_shown curve the camera's own Cover goes through), so a
+			// shower's closed cloud far off draws as closed as one overhead: the material adds how a place
+			// differs from here, and both now speak the same cover.
+			for (size_t I = 0; I + 3 < M.Bgra.size(); I += 4)
+			{
+				M.Bgra[I + 1] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 1] / 255.0), 0.0, 1.0));
+				M.Bgra[I + 2] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 2] / 255.0), 0.0, 1.0));
+			}
+			M.HereLow = FMath::Clamp(Looks.CoverShown.At(M.HereLow), 0.0, 1.0);
+			M.HereMid = FMath::Clamp(Looks.CoverShown.At(M.HereMid), 0.0, 1.0);
 			MapPaintedAt = Now;
 			const bool bFirst = MapShown.size() != M.Bgra.size();
 			MapFrom = bFirst ? M.Bgra : MapShown;
