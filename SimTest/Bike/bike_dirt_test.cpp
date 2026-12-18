@@ -6,6 +6,7 @@
 #include "Bike/BikeData.h"
 #include "Bike/BikeSim.h"
 #include "Bike/BikeSoil.h"
+#include "Mud/MudFling.h"
 #include "Ground/DigMap.h"
 
 #include <cmath>
@@ -287,6 +288,118 @@ int main()
 		}
 		SIMTEST_CHECK(!Off[0] && !Off[1], "still on, both ways");
 		SIMTEST_CHECK(Spread[1] < Spread[0] * 0.85, "stood up, the rider is shaken less");
+	}
+	SimTest::Section("roost: the back tyre throws the mud it spins in (Sim/Mud/MudFling, as the trucks')");
+	{
+		// The bits the back tyre throws in 5 s: pulling away flat out on a bog, and on a dry firm track.
+		auto Throw = [](double Soft, int Type, double Gas, double& Slip) {
+			Field G;
+			G.Soft = Soft;
+			G.Type = Type;
+			Ride R(G);
+			DeadIronSim::FMudFling Fling;
+			R.Run(2.0);
+			R.S.Throttle = Gas;
+			int Bits = 0, N = 0;
+			Slip = 0.0;
+			R.Run(5.0, [&] {
+				const Wheel& W = R.S.Wheels[1];
+				using DV = DeadIronSim::V3;
+				const V3 Hub = R.S.BodyToWorld(W.Centre), Hv = R.S.LinearVelocity;
+				DeadIronSim::FMudWheelIn In;
+				In.Id = 1;
+				In.Hub = DV(Hub.x, Hub.y, Hub.z);
+				In.Up = DV(0, 1, 0);
+				In.Forward = DV(0, 0, -1);
+				In.HubVel = DV(Hv.x, Hv.y, Hv.z);
+				In.Radius = W.Radius;
+				In.Width = 0.12;
+				In.Spin = W.Omega;
+				In.bContact = W.Contact;
+				In.Soft = W.Soft;
+				const DeadIronSim::FMudThrown T = Fling.Wheel(In, Dt);
+				Bits += T.Globs + T.Specks;
+				Slip += W.Omega * W.Radius - std::fabs(R.S.LinearVelocity.z);
+				++N;
+			});
+			Slip /= std::max(1, N);
+			return Bits;
+		};
+		double SlipBog = 0.0, SlipFirm = 0.0, SlipEasy = 0.0;
+		const int Bog = Throw(0.86, 4, 1.0, SlipBog);
+		const int Easy = Throw(0.86, 4, 0.2, SlipEasy);
+		const int Firm = Throw(0.08, 1, 1.0, SlipFirm);
+		std::printf("       5 s: flat out on a bog %d bits (tread %.1f m/s over its speed), easing across it %d (%.1f), flat out on firm turf %d (%.1f)\n",
+			Bog, SlipBog, Easy, SlipEasy, Firm, SlipFirm);
+		SIMTEST_CHECK(Bog > 20, "flat out in the bog, it roosts");
+		SIMTEST_CHECK(Bog > Easy * 2, "far more than easing across it");
+		SIMTEST_CHECK(Bog > Firm * 3, "and far more than on firm turf");
+	}
+
+	SimTest::Section("skids: the back wheel locks and slides on loose ground, the bike stays up");
+	{
+		for (int Loose = 0; Loose < 2; ++Loose)
+		{
+			Field G;
+			G.Soft = Loose ? 0.5 : 0.08;
+			G.Type = Loose ? 10 : 1;
+			Ride R(G);
+			R.Run(2.0);
+			R.S.Throttle = 1.0;
+			R.Run(5.0);
+			R.S.Throttle = 0.0;
+			const double V0 = R.S.Speed;
+			const double Z0 = R.S.Position.z;
+			R.S.RearBrake = 1.0;
+			double Locked = 0.0;
+			int N = 0;
+			R.Run(1.5, [&] {
+				const Wheel& W = R.S.Wheels[1];
+				if (R.S.Speed > 2.0 && std::fabs(W.Omega * W.Radius) < 0.5 * R.S.Speed) Locked += Dt;
+				++N;
+			});
+			std::printf("       %s, %.1f m/s, back brake on: locked %.2f s of 1.5, down to %.1f m/s in %.1f m%s\n", Loose ? "clear-fell" : "firm turf", V0,
+				Locked, R.S.Speed, std::fabs(R.S.Position.z - Z0), R.S.IsCrashed ? ", DOWN" : "");
+			SIMTEST_CHECK(!R.S.IsCrashed, Loose ? "loose: still on" : "firm: still on");
+			SIMTEST_CHECK(R.S.Speed < V0, Loose ? "loose: it slows" : "firm: it slows");
+			if (Loose) SIMTEST_CHECK(Locked > 0.3, "loose: the back wheel locks and skids");
+		}
+	}
+	SimTest::Section("power slide: leaned over flat out on loose ground, the back steps out");
+	{
+		double Rear[2] = {0, 0}, Front[2] = {0, 0};
+		bool Off[2] = {false, false};
+		for (int Gas = 0; Gas < 2; ++Gas)
+		{
+			Field G;
+			G.Soft = 0.5;
+			G.Type = 10;
+			Ride R(G);
+			R.Run(2.0);
+			R.S.Throttle = 0.6;
+			R.Run(3.0);
+			R.S.Throttle = 0.3;
+			// (The game's own Riding realism, and a 12 degree lean: the rider here holds the lean whatever happens, so
+			// flat out leaned further over it lowsides, as it did before M1 on firm ground too. A real rider eases off.)
+			R.S.Assist = 0.7;
+			R.S.LeanInput = 0.3;
+			R.Run(1.5);
+			R.S.Throttle = Gas ? 1.0 : 0.25;
+			int N = 0;
+			R.Run(1.5, [&] {
+				Rear[Gas] += std::fabs(R.S.Wheels[1].Alpha);
+				Front[Gas] += std::fabs(R.S.Wheels[0].Alpha);
+				++N;
+			});
+			Rear[Gas] /= N;
+			Front[Gas] /= N;
+			Off[Gas] = R.S.IsCrashed;
+			std::printf("       %s: slip angle back %.1f deg, front %.1f deg, lean %.0f deg at %.1f m/s%s\n", Gas ? "flat out" : "steady", Rear[Gas] * 57.3,
+				Front[Gas] * 57.3, R.S.LeanAngle * 57.3, R.S.Speed, Off[Gas] ? ", DOWN" : "");
+		}
+		SIMTEST_CHECK(!Off[0] && !Off[1], "through the turn: still on, both ways");
+		SIMTEST_CHECK(Rear[1] > Rear[0] * 1.3, "opened up, the back tyre slides more");
+		SIMTEST_CHECK(Rear[1] - Front[1] > Rear[0] - Front[0], "and steps out against the front");
 	}
 	return SimTest::Finish("bike_dirt_test");
 }

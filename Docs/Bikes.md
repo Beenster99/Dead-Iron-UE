@@ -63,8 +63,45 @@ bodies (`ADIBike::PhysicsSubstep`), a guest's get the host's last push between c
 
 The wheels see the ground through `Bike/DIBikeGround`: the trucks' `GroundAround` (survey, lumps, rocks and logs),
 the dig map's ruts, and the trucks' wheel probe for made things (decks, ramps, planks). Ground types map to Torque
-Shed's surfaces: hard = tarmac, gravel and earth = gravel, the rest grass. (M1: the bike's body still meets the
-landscape's own collision, not a dug-ground patch; deep ruts want the patch.)
+Shed's surfaces: hard = tarmac, gravel and earth = gravel, the rest grass. (The bike's body still meets the
+landscape's own collision, not a dug-ground patch: the wheels sink at most 0.6 of a radius, well clear of its
+frame and stops.)
+
+## Off-road (M1)
+
+The knobblies on every ground type go through the trucks' own wheel in the mud (`Sim/Ground/MudContact.h`), so a
+bike and a truck feel the same bog, and the ruts one leaves the other drives in.
+
+- `Sim/Bike/BikeSoil`: each wheel, each substep (`BikeSim::Soil`): MudContact's Read, Grip, Peaks, Churn, Drag, Hold
+  and Sink with the world's tuning (`Data/Sim/Vehicles/_world.json` "mud"), at a bike's weight. What comes back
+  (`SoilOut`): the grip times the tyre's, how late its grip peaks (loose ground peaks later and holds on, so it slides
+  and digs in rather than letting go), the mud's drag and churn, a rut's walls (Hold) and how far it sinks. The sink
+  presses the dig map (`IDig`), so a bike leaves ruts the trucks feel; it rides lower in a rut already pressed.
+- `Data/Bikes/dirt.json`: the knobbly's bite on each ground type (`bite` x grip, `softLoss` how much soft ground takes
+  off, `peak` x its slip peak) and the truck model's drag, churn and bearing scaled to a bike ("tyre"). Swept in
+  `bike_dirt_test` (DI_BIKE_SWEEP=1): from rest, 6 s flat out, firm 25-29 m/s, soft 0.54 15 m/s, dry bog 6.6, wet bog 4.8.
+- The rider's traction control (Assist) cuts the throttle at the slip the ground grips best at (`Wheel::PeakNow`),
+  not the dry tyre's: otherwise it never lets the back wheel dig in a bog.
+- Water (`BikeSim::Water`, from the game's `IWater`): drag on each wheel and on the bike's body above 0.15 m, end on
+  and side on to the current, which pushes it downstream. Water over the airbox (`intakeHeight` in ride.json, 0.6 m on
+  the Corvano) while the engine runs drowns it (`Drowned`): it won't start until fetched back to the lean-to
+  (`ADIBike::FillUp`). The trails' burn crossings are about 0.22 m deep: ride them, slowly.
+- Standing on the pegs (`BikeSim::Standing`, Left Shift / RB toggles it): the rider's body rides on their legs, a
+  spring and damper (2 Hz, 0.16 m of travel) between the pegs and the body, so the bumps reach them softened. Sat
+  down, the rider is part of the bike. The camera's eye rises with them (`RiderPlaces`, `RiderBob`).
+- Roost: each bike's wheels go into the mud fling (`UDIMudSubsystem`, `Sim/Mud/MudFling`, NS_DIMudFling) as a truck's
+  do, at a knobbly's size (`ADIBike::MudWheels`). No coat on the bike yet (no tile; truck index -9 in the feed); its
+  mud strikes trucks, walls and the ground. No bow wave or smears.
+- Skids and power slides come out of the tyre model on loose ground: a locked back wheel slides (back brake), and
+  flat out leaned over the back tyre spins past its peak and steps out.
+
+In the game, `Tools/bike_test.ps1` (`-DIBikeTest`, `Bike/DIBikeTest`): the player gets on a bike stood on a clear run
+near them, starts it and rides it through the same inputs as the keys (`ADIBike::TestInput`): half throttle on the
+estate's ground, then a bog made round it (softness 0.86, ground type bog), stood on the pegs and flat out (the back
+wheel sinks, its tyres throw mud), both brakes to a stop, off. It logs the fps while riding. In tests.json (`bike`).
+
+`SimTest/Bike/bike_dirt_test.cpp`: firm ground as M0, a bog (knobbly against a plain tread, the sink, the rut), a ford
+(drag, current, drowning, the fetch home), standing on the pegs, the roost and the skids.
 
 ## Frames
 

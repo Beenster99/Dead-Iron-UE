@@ -1311,6 +1311,7 @@ void BikeSim::WheelForces(Wheel& W, double Delta)
 		In.Dt = Delta;
 		Soil(In, So);
 		W.Sink = Clamp(So.Sink, 0.0, Radius * 0.6);
+		W.Soft = So.Soft;
 	}
 	const double MuSurf = Build.TyreGrip(IsFront, HitSurf) * Heat.TyreGrip(IsFront ? 0 : 1, HitSurf) * W.GroundGrip * So.Grip;   // [Dead Iron] x the ground's own grip; a cold tyre (or a cooked one) grips less
 	const double Mu = TyreModel::MuAt(MuSurf, Fz, Build.TotalMass * G * 0.5, Tp);

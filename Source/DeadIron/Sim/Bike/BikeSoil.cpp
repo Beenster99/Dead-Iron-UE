@@ -69,5 +69,6 @@ void BikeSoil::Step(const DeadIronSim::SimWorld& W, const DeadIronSim::ITerrain&
 	// (What it stands in that the ground's height doesn't already carry: the ride height has the ruts' floor in it.)
 	const double Pressed = Dig ? std::max(0.0, -Dig->HeightAt(In.Point.x, In.Point.z)) : 0.0;
 	Out.Sink = std::max(0.0, St.Sink - Pressed);
+	Out.Soft = C.Soft;
 }
 } // namespace TorqueSim

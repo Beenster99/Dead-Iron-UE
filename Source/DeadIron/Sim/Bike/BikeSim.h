@@ -58,6 +58,7 @@ struct SoilOut
 	double Churn = 0.0;          // the work of turning the wheel in mud (N m, against its spin)
 	double Hold = 0.0;           // a rut's walls pushing it toward the deeper side (N, along Side)
 	double Sink = 0.0;           // how far it stands down in the ground now (m)
+	double Soft = 0.0;           // how soft the ground is under it, 0 firm .. 1 bog (its mud's throw: the roost)
 };
 using SoilFn = std::function<void(const SoilIn& In, SoilOut& Out)>;
 
@@ -100,6 +101,7 @@ struct Wheel
 	double Sink = 0.0;         // [Dead Iron, M1] how far it is down in soft ground (SoilOut::Sink)
 	double PeakNow = 0.0;      // [Dead Iron, M1] the slip at which it grips best on this ground (0: the tyre's own)
 	double Wading = 0.0;       // [Dead Iron, M1] water over its foot (m)
+	double Soft = 0.0;         // [Dead Iron, M1] the ground's softness under it (SoilOut::Soft), for its thrown mud
 	double PSlip = 0.0, PRoll = 0.0;   // W: the tyre's work sliding over the road, and flexing as it rolls (heat)
 	bool Eased = false;
 	V3 Force, FLat, LongDir{0, 0, -1}, ContactLocal, NormalLocal{0, 1, 0}, ContactPos, Normal{0, 1, 0};

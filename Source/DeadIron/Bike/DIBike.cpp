@@ -410,6 +410,7 @@ void ADIBike::Tick(float DeltaSeconds)
 		Want.Rear = FMath::Max(KeyRear, (PC && FDIKeys::PadDown(PC, EDIKey::Handbrake, true)) ? 1.f : 0.f);
 		Want.Lean = KeyLean;
 		Want.Shift = KeyShift;
+		if (bTestIn) Want = TestIn;
 		if (!(Want == Sent))
 		{
 			Sent = Want;
@@ -551,7 +552,13 @@ void ADIBike::PhysicsSubstep(double Dt)
 	O.bDrowned = S.Drowned;
 	O.RiderBob = float(S.RiderBob);
 	O.Wading = float(FMath::Max(S.Wheels[0].Wading, S.Wheels[1].Wading));
-	for (int32 I = 0; I < 2; ++I) O.Sink[I] = float(S.Wheels[I].Sink);
+	O.Touch = 0;
+	for (int32 I = 0; I < 2; ++I)
+	{
+		O.Sink[I] = float(S.Wheels[I].Sink);
+		O.Soft[I] = uint8(FMath::Clamp(S.Wheels[I].Soft, 0.0, 1.0) * 255.0 + 0.5);
+		O.Touch |= S.Wheels[I].Contact ? uint8(1 << I) : uint8(0);
+	}
 	O.bCrashed = S.IsCrashed;
 	O.Force = ToUnreal(S.BodyForce);
 	O.Torque = AxialToUnreal(S.BodyTorque) * 10000.0;
@@ -1039,6 +1046,41 @@ void ADIBike::DrawModel(float Dt)
 		}
 		if (G.Mesh) G.Mesh->SetRelativeTransform(T);
 	}
+	// (M1) Where its hubs are as drawn, and how fast each tyre turns, for the mud it throws (MudWheels).
+	const FTransform& A = GetActorTransform();
+	HubDrawn[0] = A.TransformPosition(SteerPivot + Bars.RotateVector(FrontAxle + Slide - SteerPivot));
+	HubDrawn[1] = A.TransformPosition(RearNow);
+	for (int32 I = 0; I < 2; ++I)
+	{
+		SpinRate[I] = bHubsDrawn && Dt > 1e-4f ? FMath::FindDeltaAngleRadians(SpinWas[I], S.Spin[I]) / Dt : 0.f;
+		SpinWas[I] = S.Spin[I];
+	}
+	bHubsDrawn = true;
+}
+
+bool ADIBike::MudWheels(FMudWheel Out[2]) const
+{
+	if (!bHubsDrawn || !bModel) return false;
+	const FTransform& A = GetActorTransform();
+	const FVector Up = A.GetUnitAxis(EAxis::Z);
+	const FVector Nose = -A.GetUnitAxis(EAxis::Y);
+	for (int32 I = 0; I < 2; ++I)
+	{
+		FMudWheel& W = Out[I];
+		W.Hub = HubDrawn[I];
+		// (The front tyre rolls the way the bars point.)
+		W.Forward = I == 0 ? A.TransformVectorNoScale(FQuat(SteerAxis, Show.Steer).RotateVector(FVector(0, -1, 0))) : Nose;
+		W.Forward = (W.Forward - Up * FVector::DotProduct(W.Forward, Up)).GetSafeNormal(1e-4, Nose);
+		W.Up = Up;
+		W.Radius = float(I == 0 ? Spec.FrontRadius : Spec.RearRadius);
+		W.Width = I == 0 ? 0.09f : 0.12f;   // (a 90/100-21 front and a 120/90-19 rear: the motocross knobblies)
+		W.SpinRate = SpinRate[I];
+		W.Sink = Show.Sink[I];
+		W.Soft = Show.Soft[I] / 255.f;
+		W.Water = Show.Wading;
+		W.bContact = (Show.Touch >> I) & 1;
+	}
+	return true;
 }
 
 FString ADIBike::TestLine() const

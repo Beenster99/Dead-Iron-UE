@@ -107,6 +107,8 @@ public:
 	int64 BitsThrown() const { return TotalBits; }
 	/** Bits of bow wave thrown up off her wheels' fronts since the start (deep mud, puddles). */
 	int64 BowsThrown() const { return TotalBows; }
+	// (M1) Bits the motorbikes' tyres have thrown (their roost and spray), all told.
+	int64 BikeBitsThrown() const { return BikeBits; }
 	/** About how many bits are in the air now (what was thrown in the last second and a half). */
 	int32 InAir() const;
 	/** A wheel's tread (her wheel I): how much mud it carries, 0..1. */
@@ -209,6 +211,8 @@ private:
 	double JetClock = 0;
 	TArray<TPair<double, int32>> Recent; // (Clock, bits thrown) for InAir
 	int64 TotalGlobs = 0, TotalBits = 0, TotalBows = 0;
+	int64 BikeBits = 0;
+	TMap<int64, FVector> BikeHubs;   // (M1) each bike wheel's hub last frame (world cm), for its velocity
 	bool bBegun = false;
 	bool bSaidHello = false;
 	double TileClock = -1e9; // when the coat tiles were last shared out by distance (ShareTiles)

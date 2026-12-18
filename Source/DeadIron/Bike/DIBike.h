@@ -74,6 +74,8 @@ struct FDIBikeShow
 	UPROPERTY() float Sink[2] = {0.f, 0.f};   // (M1) m down in soft ground: front, rear
 	UPROPERTY() float Wading = 0.f;           // (M1) m of water over the deeper wheel's foot
 	UPROPERTY() float RiderBob = 0.f;         // (M1) the standing rider's body on their legs, m
+	UPROPERTY() uint8 Soft[2] = {0, 0};       // (M1) the ground's softness under each wheel x 255 (its roost)
+	UPROPERTY() uint8 Touch = 0;              // (M1) bit 0 the front tyre on the ground, bit 1 the rear
 	UPROPERTY() FVector_NetQuantize100 Force = FVector::ZeroVector;    // the host's last push (Unreal: kg cm/s^2)
 	UPROPERTY() FVector_NetQuantize100 Torque = FVector::ZeroVector;   // and turn (kg cm^2/s^2)
 };
@@ -128,11 +130,33 @@ public:
 	};
 	bool RiderPlaces(FRiderPlaces& Out) const;
 
+	// (M1) Its wheels for the thrown mud (Mud/DIMudSubsystem: the roost off the back tyre, the front's spray): world
+	// places as drawn this frame, [0] front, [1] rear.
+	struct FMudWheel
+	{
+		FVector Hub = FVector::ZeroVector, Forward = FVector::ForwardVector, Up = FVector::UpVector;   // cm; units
+		float Radius = 0.3f, Width = 0.12f;   // m
+		float SpinRate = 0.f;                 // rad/s, + rolling forward
+		float Sink = 0.f, Soft = 0.f, Water = 0.f;
+		bool bContact = false;
+	};
+	bool MudWheels(FMudWheel Out[2]) const;
+
 	// (Physics thread, Bike/DIBikePhysics) One substep of the host's sim on its body.
 	void PhysicsSubstep(double Dt);
 	// (Physics thread) A guest's body held by the host's last push between corrections.
 	void GuestSubstep();
 	bool UsesBody() const;
+
+	// (Tests: -DIBikeTest, Bike/DIBikeTest) Ridden by these inputs in place of the keys (null: the keys again), and
+	// the starter and the pegs as their keys work them. On the rider's own machine.
+	void TestInput(const FDIBikeInput* In)
+	{
+		bTestIn = In != nullptr;
+		if (In) TestIn = *In;
+	}
+	void TestEngine(bool bOn) { ServerEngine(bOn); }
+	void TestStand(bool bUp) { ServerStand(bUp); }
 
 	// (Tests) The sim, host only, and what it last did.
 	const TorqueSim::BikeSim* Sim() const { return SimPtr.Get(); }
@@ -185,6 +209,9 @@ private:
 	void SetupBody();
 	void ApplyMass();
 	void DrawModel(float Dt);
+	FVector HubDrawn[2] = {FVector::ZeroVector, FVector::ZeroVector};   // (M1) world, cm, as last drawn
+	float SpinWas[2] = {0.f, 0.f}, SpinRate[2] = {0.f, 0.f};   // (M1) the drawn spin and its rate (rad/s)
+	bool bHubsDrawn = false;
 
 	// The sim (host). Touched on the physics thread inside its substeps, by the game thread only under Lock.
 	TUniquePtr<TorqueSim::BikeSim> SimPtr;
@@ -208,6 +235,8 @@ private:
 	UPROPERTY(Replicated)
 	TObjectPtr<APawn> Rider;
 	FDIBikeInput Want;               // owner's machine
+	FDIBikeInput TestIn;             // (TestInput) what the test rides with
+	bool bTestIn = false;
 	FDIBikeInput Sent;
 	UFUNCTION(Server, Unreliable)
 	void ServerInput(const FDIBikeInput& In);
