@@ -19,7 +19,7 @@ has found the canopy's trees and before it picks species, on the estate and on e
 | Code | Name | What it is | Trees |
 | --- | --- | --- | --- |
 | 1 | tall | tall timber | the canopy map's own trees and heights |
-| 2 | pole | pole stage | replanted 2.9 m apart (hexagonal), the block's own height 8-13.5 m, each tree +-10% |
+| 2 | pole | pole stage | replanted 2.9 m apart (hexagonal), the block's own height, 0.45-0.68 of the map's tall timber (estate 5.7-8.6 m; at most 8-13.5 m), each tree +-10% |
 | 3 | thicket | thicket | replanted 2.3 m apart, 2.6-5.5 m |
 | 4 | ride | ride, 8 m trunk to trunk | none: the way through a plantation (and the only way through a thicket) |
 | 5 | firebreak | firebreak, 18 m | none |

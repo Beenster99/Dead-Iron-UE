@@ -7,7 +7,7 @@
  "models": [
   {
    "name": "SM_Tree_spruce_0",
-   "count": 772270,
+   "count": 772243,
    "species": "spruce",
    "height": 18.15,
    "triangles": 91942,
@@ -19,7 +19,7 @@
   },
   {
    "name": "SM_Tree_spruce_1",
-   "count": 772066,
+   "count": 772044,
    "species": "spruce",
    "height": 18.15,
    "triangles": 99726,
@@ -31,7 +31,7 @@
   },
   {
    "name": "SM_Tree_spruce_2",
-   "count": 770747,
+   "count": 770734,
    "species": "spruce",
    "height": 18.15,
    "triangles": 88050,
@@ -43,7 +43,7 @@
   },
   {
    "name": "SM_Tree_larch_0",
-   "count": 179330,
+   "count": 179328,
    "species": "larch",
    "height": 17.15,
    "triangles": 57334,
@@ -55,7 +55,7 @@
   },
   {
    "name": "SM_Tree_larch_1",
-   "count": 179516,
+   "count": 179512,
    "species": "larch",
    "height": 17.15,
    "triangles": 57334,
@@ -67,7 +67,7 @@
   },
   {
    "name": "SM_Tree_larch_2",
-   "count": 180215,
+   "count": 180214,
    "species": "larch",
    "height": 17.15,
    "triangles": 54254,
@@ -91,7 +91,7 @@
   },
   {
    "name": "SM_Tree_pine_1",
-   "count": 148514,
+   "count": 148516,
    "species": "pine",
    "height": 16.86,
    "triangles": 123910,
@@ -103,7 +103,7 @@
   },
   {
    "name": "SM_Tree_pine_2",
-   "count": 148333,
+   "count": 148334,
    "species": "pine",
    "height": 16.81,
    "triangles": 157064,
@@ -367,7 +367,7 @@
   },
   {
    "name": "SM_Tree_willow_0",
-   "count": 17491,
+   "count": 17492,
    "species": "willow",
    "height": 11.26,
    "triangles": 97920,
@@ -391,7 +391,7 @@
   },
   {
    "name": "SM_Tree_willow_2",
-   "count": 17237,
+   "count": 17239,
    "species": "willow",
    "height": 10.42,
    "triangles": 195180,
@@ -574,24 +574,24 @@
   }
  ],
  "counts": {
-  "spruce": 2315083,
-  "larch": 539061,
-  "pine": 445273,
+  "spruce": 2315021,
+  "larch": 539054,
+  "pine": 445276,
   "oak": 13785,
   "birch": 142975,
   "ash": 15623,
   "sycamore": 5754,
   "beech": 2213,
   "alder": 40836,
-  "willow": 52111,
+  "willow": 52114,
   "rowan": 72456,
   "hazel": 805,
   "holly": 323,
   "hawthorn": 45419,
   "snag": 7942,
-  "total": 3699659,
+  "total": 3699596,
   "young": 45160,
-  "solid": 2631309
+  "solid": 2604984
  },
  "credits": [
   "Trees: canopy heights from Meta and World Resources Institute, High Resolution Canopy Height Maps (2024), CC BY 4.0, https://registry.opendata.aws/dataforgood-fb-forests/",
