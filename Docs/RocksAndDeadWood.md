@@ -37,7 +37,7 @@ site, the trucks' way out of the yard or in the sea; dead wood never through a s
 
 ## What a truck meets
 
-Flags in the DIT1 record: bit 0 solid, bit 1 a wheel climbs it.
+Flags in the DIT1 record: bit 0 solid, bit 1 a wheel climbs it, bit 2 one of the forest's own windblown trees (`Trees/windblow.bin`, Docs/Forest.md): its pocket is gone round, so the way-through rule neither thins it nor counts it.
 
 - **A wheel climbs** every rock standing 15 cm or more proud, every stump and every log. The ground answers
   `ClutterTop(x, z)`: a rock is a dome from its mesh's lowest point to its top over 0.8 of its half width; a stump is
