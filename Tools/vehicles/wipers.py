@@ -70,8 +70,8 @@ def norm(v):
 # region (lo, hi) a wiper's pieces lie wholly inside; keep: boxes of pieces in there that stay on the frame (a
 # motor's housing, the frame's screws); claws: x of each blade claw where two wipers' boxes overlap; pane: the
 # screen part it wipes. Coordinates as the Blender scripts lay them (see each script's wiper lines).
-_WAY = screen_z(1.27, 0.652, 1.27 + 1.0, 0.652 - 0.754)   # the Wayfarer's raked glass (wayfarer.py scr)
-_WAY_N = norm((0, 0.754, 1.0))
+# The spindle's original service stud stays fixed. The carrier follows the new glass normal.
+_WAY_N = norm((0, 0.105, 1.0))
 _CAR_Z = lambda y: 1.393 - 0.1656 * (y - 2.045)  # noqa: E731  (carrier.py zf_screen)
 
 
@@ -112,11 +112,11 @@ SPEC = {
         # rail as it swings, as a top-hung wiper's does: only the blade must stay on the glass. 0.13.0 playtest,
         # "windscreen wipers need to clear more of the windscreen": blades lengthened to reach the glass's foot.)
         'pivot': [0.62, 1.80, 0.493], 'axis': [0.0, 0.0, 1.0], 'overRail': 0.15,
-        'box': ([0.605, 1.44, 0.475], [0.66, 1.812, 0.52]), 'paneL': 'screen', 'paneR': 'screen'})},
+        'box': ([0.397, 1.39, 0.475], [0.698, 1.812, 0.52]), 'paneL': 'screen', 'paneR': 'screen'})},
     'wayfarer': {'host': 'screenFrame', 'wipers': _pair({
-        # (A post splits her screen: each wipes its own half. Until 14 Dec 2026 the right one, its spindle by the post,
-        # lay parked across it and swung through it: "one windscreen wiper appears to be on the inside of the cabin".)
-        'pivot': list(np.array([0.14, 1.262, _WAY(1.262)]) + _WAY_N * 0.018), 'axis': list(_WAY_N),
+        # The centre post separates the two blades. Keep both service bolts on the original brackets.
+        'pivot': [0.14, 1.2728, 0.6724], 'axis': list(_WAY_N),
+        'mount': ([0.0, 0.0108, 0.0144], [0.0, 0.602, 0.7985]),
         'box': ([0.12, 1.25, 0.63], [0.51, 1.33, 0.70]), 'claws': [0.18 + k * 0.075 for k in range(5)],
         'paneL': 'screen', 'paneR': 'screen'})},
     'colossus': {'host': 'screen', 'wipers': _pair({
@@ -437,6 +437,12 @@ def place(kind, w, data, finish):
                          'color': r4(pbr.get('baseColorFactor', [0.5, 0.5, 0.5, 1])[:3]),
                          'metallic': round(pbr.get('metallicFactor', 0), 3), 'roughness': round(pbr.get('roughnessFactor', 0.7), 3)})
     pv = w['pivot']
+    # The service fixing can be on a bracket angled relative to the swept pane.
+    if 'mount' in w:
+        bolt, out = w['mount']
+    else:
+        tip = round(float(max(0.004, spindle_tip(data, w['axis']))), 4)
+        bolt, out = r4(np.array(w['axis']) * tip), r4(w['axis'])
     _, reach = park_dir(data, w['axis'])
     style = 'short' if reach <= 0.45 else 'long'
     pid = 'wiper' + w['side']
@@ -445,8 +451,7 @@ def place(kind, w, data, finish):
         'triangles': tris, 'pivot': r4(pv), 'pivotUE': [round(pv[2] * 100, 2), round(-pv[0] * 100, 2), round(pv[1] * 100, 2)],
         'bounds': {'min': r4([lo[k] + pv[k] for k in range(3)]), 'max': r4([hi[k] + pv[k] for k in range(3)])},
         'surfaces': surfaces, 'fixing': 'bolts', 'drawn': 'body', 'mass': STYLES[style][0], 'grip': [0, 0, 0],
-        # (One nut on the spindle's end, on its axis: the spindle's tip is the model's furthest point along it.)
-        'bolts': [r4(np.array(w['axis']) * round(float(max(0.004, spindle_tip(data, w['axis']))), 4))], 'boltOut': r4(w['axis']),
+        'bolts': [bolt], 'boltOut': out,
         'on': [w['pane']], 'under': [], 'open': False, 'addon': False, 'maker': MAKER,
     }
 
