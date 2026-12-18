@@ -104,6 +104,26 @@ public:
 	void SetSnow(const FGroundSnow& S) { Snow = S; }
 	const FGroundSnow& GetSnow() const { return Snow; }
 	void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const override;
+	// (Ground types, Docs/GroundTypes.md: <Dir>/Types, Tools/map/ground_types.py.) Without them, 1 and 0.
+	double GripScale(double X, double Z) const override;
+	double Lumps(double X, double Z, bool* Hard = nullptr) const override;
+
+	// ---- Ground types (environment plan E1, Docs/GroundTypes.md) ----
+	// What each type does to a tyre (Types/ground_types.json): added to the dry softness, the share of the
+	// rain's softening it takes, its grip, its lumps' height and spacing, and how many of them are stone or stump.
+	struct FTypeFeel
+	{
+		double Soft = 0, Wet = 1, Grip = 1, Bump = 0, Pitch = 1, Hidden = 0;
+	};
+	static constexpr int MaxTypes = 32;
+	FTypeFeel TypeFeel[MaxTypes];
+	int TypeCount = 0;
+	// The type at every point (empty: the map has no types), as Class.
+	std::vector<uint8_t> Type;
+	bool HasTypes() const { return !Type.empty(); }
+	int TypeAt(double X, double Z) const;
+	int TypeAtPoint(int I, int J) const;
+	const FTypeFeel& FeelAt(double X, double Z) const;
 
 	// ---- The rest of what the map knows ----
 	// The terrain alone, exactly as its mesh draws it (the ground contract).

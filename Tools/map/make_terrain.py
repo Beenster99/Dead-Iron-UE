@@ -42,6 +42,7 @@ sys.path.insert(0, HERE)
 from glb import write_glb  # noqa: E402
 from build_ground import unpack_chunk, CLASSES  # noqa: E402
 from geo import osgb_to_wgs  # noqa: E402
+import ground_types as GT  # noqa: E402  (the ground types: Docs/GroundTypes.md)
 sys.path.insert(0, os.path.join(REPO, "Tools", "water"))
 import ford_water  # noqa: E402  (the water's own: Docs/Water.md)
 import water_bodies  # noqa: E402  (the Water plugin's sea, lochs and rivers: Docs/Water.md)
@@ -118,7 +119,12 @@ def value_noise(shape, px, rng, octaves=3):
     return out / tot
 
 
-def layer_weights(K, seed=11):
+# (Ground types, Tools/map/ground_types.py, Docs/GroundTypes.md) The layer each natural type paints, where a pack has
+# types: bog is peat, crags rock, boulder fields moor among their drawn boulders (E0 17 Dec: rock here drew pale bare slabs), the plantations' and felled ground forest floor, burnsides grass.
+LAYER_OF_TYPE = {1: 0, 2: 1, 3: 1, 4: 2, 5: 1, 6: 1, 7: 5, 8: 0, 9: 3, 10: 3, 11: 3}
+
+
+def layer_weights(K, seed=11, Ty=None):
     """The eight layers' weights at every point. Tracks, roads, yards and beds keep hard edges of their own
     (a 3 x 3 box: a 2 m edge eased over 4 m; gravel doesn't bleed onto heather a cell away). The natural
     ground (grass, moor, bog, forest floor, crags) grows into its neighbours over an ecotone some 10-20 m wide,
@@ -130,6 +136,11 @@ def layer_weights(K, seed=11):
     for cid, nm in names.items():
         lut[cid] = LAYER_OF.get(nm, 0)
     L = lut[K]
+    if Ty is not None:
+        # (Only the natural ground: the ways, the yard, beds and the shore keep their class's layer.)
+        nat_pts = np.isin(L, NATURAL)
+        for t, layer in LAYER_OF_TYPE.items():
+            L[nat_pts & (Ty == t)] = layer
     W = np.zeros((8,) + K.shape, np.float32)
     for k in range(8):
         W[k] = blur(L == k, 1, passes=1)
@@ -383,7 +394,7 @@ def weight_maps(out, W):
 MACRO_PX = 2048   # the ground's macro picture (about 5 m a pixel over the field)
 
 
-def macro_map(out, meta, H, K, seed=23):
+def macro_map(out, meta, H, K, seed=23, Ty=None):
     """Macro.png over the field (RGBA, linear, row 0 north): what a hillside is made of beyond its class, for
     the ground's material to colour by (ue_build_estate.py MACRO). R: lightness, 0.5 even (big soft swathes and
     smaller patches). G: heather's share of the moor (dry knolls, ridges and the tops; patchy). B: dead bracken's
@@ -410,6 +421,16 @@ def macro_map(out, meta, H, K, seed=23):
     light = 0.5 + 0.16 * value_noise(h.shape, 120, rng, octaves=2) + 0.08 * value_noise(h.shape, 10, rng)
     moor = (k == C_MOOR) | (k == C_PEAT)
     heather = np.where(moor | (k == C_ROCK), heather, heather * 0.3)
+    if Ty is not None:
+        # (Ground types: the swathes follow what the ground IS, so the colour you steer by is what the truck finds:
+        # heather where it is heather, rust where the bracken is, straw over the tussock and the bog's wet. The
+        # shape-led patches above still break them up inside.)
+        t = Ty[::2, ::2]
+        r = max(1, int(6 / cell))
+        heather = np.clip(0.75 * blur(t == 3, r) + 0.35 * heather * blur(np.isin(t, (2, 3, 6)), r), 0, 1)
+        bracken = np.clip(0.85 * blur(t == 5, r) + 0.25 * bracken * blur(t == 5, 3 * r), 0, 1)
+        wet = np.clip(np.maximum(0.85 * blur(t == 4, r), 0.45 * blur(t == 2, r)) + 0.35 * wet * blur(np.isin(t, (1, 2, 4)), r), 0, 1)
+        moor = moor | np.isin(t, (2, 3, 4, 5))
     chans = [light, heather, bracken, wet]
     img = [Image.fromarray(np.clip(ch * 255 + 0.5, 0, 255).astype(np.uint8), "L").resize((MACRO_PX, MACRO_PX), Image.BILINEAR)
            for ch in chans]
@@ -797,7 +818,7 @@ def main():
         cut = shed_bays.cells_cut(meta, shed_bays.estate_ground_holes(REPO))
         print("pit: %d ground cells left out under the shed's inspection pit" % len(cut))
         man["pit_cells"] = sorted([list(c) for c in cut])   # (Tools/shed/ue_shed.py checks the tiles have them out)
-        W = layer_weights(K)   # (a minute: only for the tiles and their weight pictures)
+        W = layer_weights(K, Ty=GT.read(a.data))   # (a minute: only for the tiles and their weight pictures)
         for tj in range(nt):
             for ti in range(nt):
                 prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj, cut)
@@ -809,7 +830,7 @@ def main():
         weight_maps(a.out, W)
         man["weights"] = {"files": ["Weights_A.png", "Weights_B.png"], "x0": meta["x0"] * 100, "z0": meta["z0"] * 100,
                           "size": meta["sizeX"] * 100}
-        macro_map(a.out, meta, H, K)
+        macro_map(a.out, meta, H, K, Ty=GT.read(a.data))
         man["macro"] = {"file": "Macro.png", "x0": meta["x0"] * 100, "z0": meta["z0"] * 100, "size": meta["sizeX"] * 100}
     if a.only in ("", "far") and os.path.isdir(a.far):
         for name, prim in far_ring(meta, H, a.far):

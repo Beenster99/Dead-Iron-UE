@@ -65,7 +65,8 @@ asking Overpass for everything in the square, silently, for many minutes).
    `ADIBakedGround::BuildPlaces` stands them up at load, each a static mesh with collision, in the importer's
    frame `ue_build_baked.py` finds (`PlacesYaw`, `PlacesMirror`, `PlacesScale`). Nothing simulates, so every
    machine has the same.
-8. **Trees and ground plants**: `Tools/map/make_trees.py --pack` and `make_foliage.py --pack`, the estate's
+8. **Trees, ground types and ground plants**: `Tools/map/make_trees.py --pack`, then `ground_types.py --pack` (what every
+   2 m of open country is, from the lie of the land: Docs/GroundTypes.md), then `make_foliage.py --pack`, the estate's
    own tree models and plant communities, placed from Meta's 1 m canopy height map over the pack's ground
    and from its seed (`Trees/`, `Foliage/`, read by the same `ADIFoliage` and `ADIFoliageCover`). The species
    follow the map's region (`region_of`, from where it is): east of the Great Glen and north of the Highland
@@ -77,7 +78,8 @@ asking Overpass for everything in the square, silently, for many minutes).
    `ADIBarriers`, Docs/Foliage.md), and the ground's look as the estate's (`bake.py ground_look`: make_terrain's
    layer weights with their 10-20 m ecotones as `Weights_A.png`/`Weights_B.png`, 2048 px, and its macro picture
    `Macro.png`, 1024 px; `ADIBakedGround` reads them in place of the weights it would build from the classes, and
-   sets `M_BakedGround`'s Macro and MacroOn).
+   sets `M_BakedGround`'s Macro and MacroOn). Last, `make_episodes.py --pack` (`episodes.json`: the wild places off
+   the tracks the director deals rumoured wrecks to, each with its difficulty and a way round: Docs/Episodes.md).
 
 Downloads stay in the cache (`Saved/MapBakerCache`, one folder per square) for the next bake. The pack goes
 to `Saved/Maps/<id>`; it's built in `<id>.baking` and only renamed into place when complete.

@@ -1,0 +1,232 @@
+{
+ "about": "The ground types (Tools/map/ground_types.py, Docs/GroundTypes.md): what every 2 m of the map is, from the lie of the land. Chunks t_<i>_<j>.bin are DIT1: 'DIT1', u16 cols, u16 rows, u32 byte length, runs of (u8 count - 1, u8 type), row by row from the north-west, edges shared as Ground/. Each type: soft (added to the dry softness), wet (share of the rain's softening it takes), grip (times the tyre's), bump (m, the lumps a wheel rides over), pitch (m between them), hidden (the share that are stone or stump).",
+ "format": "DIT1",
+ "types": [
+  {
+   "id": 0,
+   "name": "made",
+   "colour": [
+    150,
+    140,
+    120
+   ],
+   "soft": 0.0,
+   "wet": 1.0,
+   "grip": 1.0,
+   "bump": 0.0,
+   "pitch": 1.0,
+   "hidden": 0.0
+  },
+  {
+   "id": 1,
+   "name": "pasture",
+   "colour": [
+    120,
+    170,
+    70
+   ],
+   "soft": 0.0,
+   "wet": 1.1,
+   "grip": 1.0,
+   "bump": 0.03,
+   "pitch": 1.6,
+   "hidden": 0.0
+  },
+  {
+   "id": 2,
+   "name": "tussock",
+   "colour": [
+    165,
+    160,
+    95
+   ],
+   "soft": 0.0,
+   "wet": 1.2,
+   "grip": 0.97,
+   "bump": 0.16,
+   "pitch": 1.1,
+   "hidden": 0.0
+  },
+  {
+   "id": 3,
+   "name": "heather",
+   "colour": [
+    120,
+    75,
+    95
+   ],
+   "soft": -0.04,
+   "wet": 0.8,
+   "grip": 1.05,
+   "bump": 0.08,
+   "pitch": 1.3,
+   "hidden": 0.35
+  },
+  {
+   "id": 4,
+   "name": "bog",
+   "colour": [
+    60,
+    120,
+    95
+   ],
+   "soft": 0.12,
+   "wet": 1.35,
+   "grip": 0.9,
+   "bump": 0.1,
+   "pitch": 1.4,
+   "hidden": 0.0
+  },
+  {
+   "id": 5,
+   "name": "bracken",
+   "colour": [
+    175,
+    110,
+    50
+   ],
+   "soft": 0.0,
+   "wet": 1.0,
+   "grip": 0.95,
+   "bump": 0.06,
+   "pitch": 1.5,
+   "hidden": 0.15
+  },
+  {
+   "id": 6,
+   "name": "boulder",
+   "colour": [
+    150,
+    150,
+    150
+   ],
+   "soft": -0.1,
+   "wet": 0.5,
+   "grip": 1.05,
+   "bump": 0.22,
+   "pitch": 1.8,
+   "hidden": 0.9
+  },
+  {
+   "id": 7,
+   "name": "crag",
+   "colour": [
+    95,
+    95,
+    100
+   ],
+   "soft": -0.25,
+   "wet": 0.2,
+   "grip": 1.1,
+   "bump": 0.1,
+   "pitch": 2.4,
+   "hidden": 1.0
+  },
+  {
+   "id": 8,
+   "name": "burn",
+   "colour": [
+    70,
+    110,
+    170
+   ],
+   "soft": 0.0,
+   "wet": 1.0,
+   "grip": 0.92,
+   "bump": 0.18,
+   "pitch": 1.2,
+   "hidden": 0.8
+  },
+  {
+   "id": 9,
+   "name": "plantation",
+   "colour": [
+    25,
+    70,
+    40
+   ],
+   "soft": 0.0,
+   "wet": 0.9,
+   "grip": 0.95,
+   "bump": 0.14,
+   "pitch": 2.0,
+   "hidden": 0.3
+  },
+  {
+   "id": 10,
+   "name": "clearfell",
+   "colour": [
+    130,
+    95,
+    60
+   ],
+   "soft": 0.0,
+   "wet": 1.1,
+   "grip": 0.95,
+   "bump": 0.12,
+   "pitch": 1.6,
+   "hidden": 0.15
+  },
+  {
+   "id": 11,
+   "name": "broadleaf",
+   "colour": [
+    70,
+    140,
+    60
+   ],
+   "soft": 0.0,
+   "wet": 1.0,
+   "grip": 0.95,
+   "bump": 0.07,
+   "pitch": 1.8,
+   "hidden": 0.25
+  },
+  {
+   "id": 12,
+   "name": "shore",
+   "colour": [
+    215,
+    200,
+    150
+   ],
+   "soft": 0.0,
+   "wet": 0.6,
+   "grip": 0.95,
+   "bump": 0.04,
+   "pitch": 1.2,
+   "hidden": 0.3
+  },
+  {
+   "id": 13,
+   "name": "water",
+   "colour": [
+    30,
+    60,
+    110
+   ],
+   "soft": 0.0,
+   "wet": 1.0,
+   "grip": 1.0,
+   "bump": 0.0,
+   "pitch": 1.0,
+   "hidden": 0.0
+  }
+ ],
+ "share": {
+  "made": 0.0077,
+  "pasture": 0.034,
+  "tussock": 0.2997,
+  "heather": 0.2094,
+  "bog": 0.0557,
+  "bracken": 0.0397,
+  "boulder": 0.0138,
+  "crag": 0.0021,
+  "burn": 0.0124,
+  "plantation": 0.2221,
+  "clearfell": 0.0759,
+  "broadleaf": 0.0068,
+  "shore": 0.0009,
+  "water": 0.0198
+ }
+}
