@@ -42,6 +42,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, "Tools", "env", "torque_shed"))
 import foliage_land as FL   # noqa: E402
+import ground_types as GT   # noqa: E402
 
 OUT = os.path.join(FL.ESTATE, "Foliage")
 MESHES = os.path.join(OUT, "Meshes")
@@ -277,10 +278,13 @@ COMMUNITIES = [
                   "twig": L(0.06, heather_twig_a=1, heather_twig_b=1)}),
     ("bog", {"mat": L(0.6, carpet_moor=1), "farmat": L(0.7, carpet_far_moor=1),
              "clump": L(0.3, cottongrass_a=1, cottongrass_b=1, tussock_b=0.4), "farclump": L(0.4, far_a=1, far_b=1),
-             "rush": L(0.08, rush_a=1, rush_b=1), "heather": L(0.18, heather_a=1, heather_b=1), "moss": L(0.65, moss=1)}),
+             "rush": L(0.08, rush_a=1, rush_b=1), "heather": L(0.3, heather_a=1, heather_b=1, lingonberry=0.45),
+             "twig": L(0.2, heather_twig_a=1, lingonberry=0.6)}),
+    # (No flat moss on open ground: our own sphagnum mat drew as smooth raised sheets in the bog (E0 pictures, 17 Dec);
+    # the bog's peat-moss look is the ground's scanned layer now. Moss stays under the trees.)
     ("rush", {"mat": L(0.85, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
               "clump": L(0.25, tuft_a=1, tussock_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
-              "rush": L(0.7, rush_a=1, rush_b=1), "moss": L(0.3, moss=1)}),
+              "rush": L(0.7, rush_a=1, rush_b=1)}),
     ("bracken", {"mat": L(0.85, carpet_green=1, carpet_moor=0.4), "farmat": L(0.8, carpet_far_green=1),
                  "clump": L(0.2, tuft_a=1, tuft_b=1), "farclump": L(0.4, far_a=1, far_b=1), "fern": L(0.8, bracken=1)}),
     ("forest_floor", {"moss": L(0.35, moss=1), "fern": L(0.03, fern_a=1, fern_b=1), "brash": L(0.03, brash_a=1, brash_b=1),
@@ -297,13 +301,25 @@ COMMUNITIES = [
                     "heather": L(0.2, bilberry=1, lingonberry=0.4), "twig": L(0.35, anemone=1)}),
     ("burnside", {"mat": L(0.85, carpet_green=1), "farmat": L(0.8, carpet_far_green=1),
                   "clump": L(0.45, tussock_a=1, tuft_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
-                  "rush": L(0.35, rush_a=1, rush_b=1), "moss": L(0.3, moss=1), "fern": L(0.25, fern_a=1, fern_b=1, nettle=0.35)}),
-    ("crag", {"clump": L(0.12, matgrass=1, tuft_b=1), "farclump": L(0.2, far_a=1, far_b=1), "moss": L(0.2, moss=1),
+                  "rush": L(0.35, rush_a=1, rush_b=1), "fern": L(0.25, fern_a=1, fern_b=1, nettle=0.35)}),
+    ("crag", {"clump": L(0.12, matgrass=1, tuft_b=1), "farclump": L(0.2, far_a=1, far_b=1),
               "heather": L(0.14, heather_a=1, heather_b=1, bilberry=0.7, lingonberry=0.7)}),
     # Nettles round the ruins, the shieling, the quarry and the yard (old dung and rubble: rich, disturbed ground).
     ("nettle_bed", {"mat": L(0.9, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
                     "clump": L(0.35, tuft_a=1, tussock_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
                     "fern": L(0.5, nettle=1)}),
+    # A ride or firebreak through the plantation: rank grass and tussock, rush in the drains, bracken and bilberry
+    # creeping in from the trees' edge (forest.bin codes ride/firebreak, ground type RIDE).
+    ("ride", {"mat": L(0.95, carpet_green=1, carpet_moor=0.6), "farmat": L(0.9, carpet_far_green=1, carpet_far_moor=0.5),
+              "clump": L(0.75, tussock_a=1, tussock_b=1, tuft_a=0.6, tuft_b=0.4, matgrass=0.3), "farclump": L(0.8, far_a=1, far_b=1),
+              "rush": L(0.22, rush_a=1, rush_b=0.6), "fern": L(0.12, bracken=1, fern_a=0.4),
+              "heather": L(0.08, bilberry=1, heather_a=0.4)}),
+    # A boulder field's ground between the stones (the stones are the rocks' own, Tools/map/make_rocks.py): short
+    # bitten grass, heather and berries in the shelter of the blocks, a little bracken.
+    ("boulder", {"mat": L(0.85, carpet_moor=1, carpet_green=0.3), "farmat": L(0.85, carpet_far_moor=1),
+                 "clump": L(0.4, matgrass=1, tuft_b=0.8, tuft_a=0.4), "farclump": L(0.6, far_a=1, far_b=1),
+                 "heather": L(0.3, heather_a=1, heather_b=0.8, bilberry=0.9, lingonberry=0.6),
+                 "twig": L(0.15, heather_twig_b=1, lingonberry=0.8), "fern": L(0.06, bracken=1)}),
 ]
 CID = {name: k for k, (name, _) in enumerate(COMMUNITIES)}
 
@@ -373,6 +389,17 @@ def plan(est, C):
     com[felled & (wet > 0.62)] = CID["rush"]
     com[(K == FL.WOOD)] = CID["wood_floor"]
     com[(K == FL.WOOD) & ~under] = CID["forest_edge"]
+    # The ground types (Tools/map/ground_types.py, Docs/GroundTypes.md), where the pack has them: the plants
+    # follow what the ground IS, so what you see is what the truck finds. (Woods keep the canopy's own rules.)
+    Ty = GT.read(est.folder)
+    if Ty is not None:
+        by_type = {GT.PASTURE: "pasture", GT.TUSSOCK: "moor_grass", GT.HEATHER: "moor_heath", GT.BOG: "bog",
+                   GT.BRACKEN: "bracken", GT.BOULDER: "boulder", GT.CRAG: "crag", GT.CLEARFELL: "clearfell",
+                   GT.RIDE: "ride"}
+        for t, name in by_type.items():
+            com[Ty == t] = CID[name]
+        com[(Ty == GT.TUSSOCK) & (wet > 0.62)] = CID["rush"]
+        com[(Ty == GT.BURN) & open_ & ~burns] = CID["burnside"]
     # Verges, then nothing on the ways, the yard, burn beds, the shore, the sea, under bridges.
     vg = open_ & (way_d > 0) & (way_d <= 4) & ~under
     com[vg & ~np.isin(com, (CID["bog"], CID["rush"]))] = CID["verge"]

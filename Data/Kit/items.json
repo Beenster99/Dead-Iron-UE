@@ -27,6 +27,7 @@
     { "id": "thermometer", "name": "Thermometer",        "category": "tool", "size": "small",  "kg": 0.15, "owner": "fix" },
     { "id": "rag", "mat": "canvas",         "name": "Rag",                "category": "tool", "size": "small",  "kg": 0.1, "owner": "leak" },
     { "id": "degreaser", "mat": "plastic",   "name": "Engine degreaser",   "category": "tool", "size": "small",  "kg": 0.6, "owner": "leak" },
+    { "id": "liftBag", "mat": "rubber",      "name": "Lifting bag",        "category": "tool", "size": "large",  "kg": 16,  "owner": "recovery" },
     { "id": "jerry",       "name": "Jerry can of diesel","category": "supply", "size": "large",  "kg": 4,   "density": 0.84, "capacity": 20, "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },
     { "id": "petrol",      "name": "Jerry can of petrol","category": "supply", "size": "large",  "kg": 4,   "density": 0.74, "capacity": 20, "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },
     { "id": "water", "mat": "plastic",       "name": "Big bottle of water","category": "supply", "size": "large",  "kg": 1.5, "density": 1.0,  "capacity": 10, "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },

@@ -30,6 +30,7 @@ What it makes:
 Z-fighting: none of this lies flat on anything. Plants and trees are standing geometry; mats and moss
 cushions are sunk 2 cm into the ground and drawn as blades and domes, never as a plane on the terrain.
 """
+import hashlib
 import json
 import math
 import os
@@ -1348,6 +1349,7 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
             continue
         if kind not in found:
             sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
+            sk += [w.lower() for w in e.get("skip", [])]   # (an entry's own: a sawn stump is not a burnt one)
             # "find": every word in the asset's name; "any": each word on its own (a list of Megascans ids).
             finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
             hits = []
@@ -1584,6 +1586,143 @@ def place_rocks(again):
     log("rocks: %d models, %s rocks (placed at Play)" % (len(models), spec.get("counts", {}).get("total")))
 
 
+DEADWOOD_DEST = "/Game/Env/DeadWood"
+DEADWOOD_COPIES = SCAN_COPIES + "/DeadWood"
+
+
+def deadwood_material(slot, rgb, rough):
+    """M_DI<slot>: one of our own dead wood's flat materials (bark, cut wood, soil, moss: Tools/map/deadwood_models.py
+    MATS), darker when wet; a little world-position noise so a stack of the same log isn't one colour."""
+    m = fresh("M_DI" + slot, DEADWOOD_DEST, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "used_with_nanite", True)
+    g = Graph(m)
+    # (Noise unlinked samples the world position itself; 5.8 refuses a WorldPosition link to its Position pin.)
+    noise = g.node(unreal.MaterialExpressionNoise, scale=0.02, levels=3, output_min=0.8, output_max=1.15)
+    base = g.mul(g.const(tuple(float(c) for c in rgb)), noise)
+    base = wet_darken(g, base, "Wetness")
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(g.const(float(rough)), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m)
+    return m
+
+
+def deadwood_fit(scan, own, shape, frame_scale):
+    """(fit, turn) for a scanned piece of dead wood standing in for ours: a lying one by its length (its long
+    axis turned onto +x), a stump by overall size, as the rocks."""
+    a, b = scan.get_bounds().box_extent, own.get_bounds().box_extent
+    if shape in ("log", "windblow"):
+        turn = 0.0 if a.x >= a.y else -90.0
+        return float(frame_scale) * max(b.x, b.y) / max(a.x, a.y, 1e-3), turn
+    return rock_fit(scan, own, frame_scale), 0.0
+
+
+def place_deadwood(again):
+    """The estate's dead wood (Tools/map/make_rocks.py: Data/Maps/Estate/DeadWood, Docs/RocksAndDeadWood.md): a third
+    ADIFoliage drawing stumps, logs, windblow and bog pine near the camera (none far off: a stump is nothing at
+    600 m), from our own models (Data/Env/DeadWood, Tools/map/deadwood_models.py) or the person's Megascans
+    (Data/Foliage/scanned.json "deadwood") by the same Settings switch. Solid pieces get colliders as the rocks:
+    lying ones laid along their yaw, a windblow's root plate upright (ADIFoliage::BuildColliders)."""
+    spec_path = os.path.join(project(), "Data", "Maps", "Estate", "DeadWood", "deadwood.json")
+    if not os.path.exists(spec_path):
+        warn("no %s: python Tools/map/make_rocks.py" % spec_path)
+        return
+    spec = json.load(open(spec_path))
+    sys.path.insert(0, os.path.join(project(), "Tools", "map"))
+    from deadwood_mats import MATS   # (numpy-free: deadwood_models itself needs numpy, which the editor lacks)
+    mats = {k: deadwood_material(v["name"].replace("DeadWood_", "DeadWood"), v["rgb"], v["rough"]) for k, v in MATS.items()}
+    by_slot = {v["name"]: mats[k] for k, v in MATS.items()}
+    files = [(m["name"], os.path.join(project(), m["glb"])) for m in spec["models"]]
+    # (Interchange files each import in a subfolder of its own: find those already there anywhere under the folder.)
+    have = {}
+    if not again and eal.does_directory_exist(DEADWOOD_DEST):
+        for p_ in eal.list_assets(DEADWOOD_DEST, recursive=True):
+            a_ = unreal.load_asset(p_)
+            if isinstance(a_, unreal.StaticMesh) and a_.get_name() in dict(files):
+                # (Only if made from the glb as it is now: its hash is kept on the mesh.)
+                h = hashlib.sha1(open(dict(files)[a_.get_name()], "rb").read()).hexdigest()
+                if eal.get_metadata_tag(a_, "DI.GlbHash") == h:
+                    have[a_.get_name()] = a_
+    meshes, fresh_ = import_glbs([f for f in files if f[0] not in have], DEADWOOD_DEST, True)   # (a mesh not current is made afresh)
+    meshes.update(have)
+    for nm, mesh in meshes.items():
+        if nm not in have:
+            eal.set_metadata_tag(mesh, "DI.GlbHash", hashlib.sha1(open(dict(files)[nm], "rb").read()).hexdigest())
+    for nm, mesh in meshes.items():
+        for i, slot in enumerate(mesh.get_editor_property("static_materials")):
+            sn = str(slot.get_editor_property("material_slot_name"))
+            mi = by_slot.get(sn) or next((v for k, v in by_slot.items() if k.lower() in sn.lower()), None)
+            if mi:
+                mesh.set_material(i, mi)
+        nanite = mesh.get_editor_property("nanite_settings")
+        if not nanite.get_editor_property("enabled"):
+            nanite.set_editor_property("enabled", True)
+            mesh.set_editor_property("nanite_settings", nanite)
+        eal.save_loaded_asset(mesh)
+    if len(meshes) < len(files):
+        warn("dead wood: %d of %d models imported; none drawn" % (len(meshes), len(files)))
+        return
+    first = spec["models"][0]
+    frame = find_frame(meshes[first["name"]], os.path.join(project(), first["glb"]))
+    cls = unreal.load_class(None, "/Script/DeadIron.DIFoliage")
+    if cls is None:
+        warn("no ADIFoliage class: compile the C++ first")
+        return
+    models, scanned = [], []
+    names = [m["name"] for m in spec["models"]]
+    kind_of_name = {m["name"]: m["species"] for m in spec["models"]}
+    shape_of = {m["name"]: m["shape"] for m in spec["models"]}
+    seen = {}
+
+    def kind(nm):
+        k = kind_of_name[nm]
+        seen[k] = seen.get(k, -1) + 1
+        return k, seen[k]
+    scans = scanned_set(names, meshes, frame, kind, "deadwood", "deadwoodRoot")
+    for nm, (scan, _fit) in zip(names, scans):
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", nm)
+        e.set_editor_property("near", meshes[nm])
+        e.set_editor_property("far", meshes[nm])
+        models.append(e)
+        s_ = unreal.DITreeModel()
+        s_.set_editor_property("name", nm)
+        if scan is not None:
+            try:
+                scan = unreal.load_asset(rock_copy(scan.get_path_name(), into=DEADWOOD_COPIES))
+            except Exception as ex:  # noqa: BLE001
+                warn("dead wood scan %s not copied (%s): drawn as it is" % (scan.get_name(), ex))
+            fit, turn = deadwood_fit(scan, meshes[nm], shape_of[nm], frame[2])
+            s_.set_editor_property("near", scan)
+            s_.set_editor_property("far", scan)
+            s_.set_editor_property("fit", float(fit))
+            s_.set_editor_property("turn", float(turn))
+            s_.set_editor_property("lift", foot(meshes[nm]) * float(frame[2]) / fit - foot(scan))
+            log("    %s -> %s: x%.2f, turned %.0f" % (nm, scan.get_name(), fit, turn))
+        scanned.append(s_)
+    log("dead wood: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("DeadWood")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("trees_dir", "DeadWood")
+    try_set(a, "is_trees", False)
+    try_set(a, "collider_fits_height", True)
+    # (Near only: three quarters of a million stumps; within 600 m a chunk draws them, beyond nothing.)
+    try_set(a, "near_distance", 60000.0)
+    try_set(a, "far_keep", 0.0)
+    a.set_editor_property("models", models)
+    try_set(a, "scanned_models", scanned)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder")
+    if cyl:
+        a.set_editor_property("trunk_collider", cyl)
+    log("dead wood: %d models (%d imported now), %s pieces (placed at Play)" % (len(models), len(fresh_), spec.get("counts", {}).get("total")))
+
+
 def wire_material():
     """M_DIGalvanisedWire: galvanised fence wire, dull zinc going to rust in patches along the fence (world
     position), darker when wet."""
@@ -1756,6 +1895,7 @@ def place(frame=None, baked=False):
     frame = place_plants(frame, baked, again) or frame
     if os.environ.get("DI_ROCKS", "on").lower() != "off":
         place_rocks(again)   # (a baked map's pack has its own Rocks: Tools/mapbaker/bake.py runs make_rocks --pack)
+        place_deadwood(again)   # (and its DeadWood, from the same tool)
     if os.environ.get("DI_BARRIERS", "on").lower() != "off":
         place_barriers(baked)
     return frame

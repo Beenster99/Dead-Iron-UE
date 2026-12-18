@@ -301,6 +301,10 @@
    "name": "Kinetic rope",
    "about": "Stretchy tow rope for snatching a stuck truck free"
   },
+  "kit:liftBag": {
+   "name": "Lifting bag",
+   "about": "Blown up from an exhaust or the foot pump, it rolls a truck on its side back onto its wheels"
+  },
   "prop:Barrel_01": {
    "name": "Oil drum",
    "about": "A steel drum of oil"

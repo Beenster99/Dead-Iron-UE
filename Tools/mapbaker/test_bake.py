@@ -211,6 +211,10 @@ def whole_bake(keep=None):
         # (16 Dec 2026) The estate's terrain pass: rocks, walls and fences, the ground's look pictures.
         r = json.load(open(os.path.join(out, "Rocks", "rocks.json")))
         check(r["counts"]["total"] > 0 and os.path.exists(os.path.join(out, "Rocks", "trees.json")), "rocks (%d)" % r["counts"]["total"])
+        # (17 Dec 2026, E3) Dead wood beside them, from the same tool: what a wheel climbs is flagged.
+        dw = json.load(open(os.path.join(out, "DeadWood", "deadwood.json")))
+        check(dw["counts"]["total"] > 0 and dw["counts"]["ride"] > 0 and os.path.exists(os.path.join(out, "DeadWood", "trees.json")),
+              "dead wood (%d: %s)" % (dw["counts"]["total"], dw["counts"]["kinds"]))
         b = json.load(open(os.path.join(out, "Barriers", "barriers.json")))
         check(b["format"] == 1 and b["models"] and all(0 <= it[0] < len(b["models"]) for it in b["items"]),
               "walls and fences (%d pieces, %s m)" % (len(b["items"]), b["counts"]["metres"]))
@@ -229,6 +233,9 @@ def whole_bake(keep=None):
         ye, yn = B.find_yard(p0, H, osm)[:2]
         check(bool(y) and abs(y["x"] - (ye - p0.ec)) < 1 and abs(y["z"] - (p0.nc - yn)) < 1,
               "the yard is in features.json where the baker put it")
+        check(os.path.isfile(os.path.join(out, "Types", "ground_types.json")), "the ground types are baked (Docs/GroundTypes.md)")
+        ep = json.load(open(os.path.join(out, "episodes.json")))
+        check(len(ep.get("sites", [])) >= 50, "off-road places are baked for the director (Docs/Episodes.md)")
 
 
 def rect(e, n, L, W, a=0.3):

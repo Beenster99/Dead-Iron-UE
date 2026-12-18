@@ -46,7 +46,8 @@
    "rough": [
     0.72,
     0.92
-   ]
+   ],
+   "ue_find": "Peat_Moss"
   },
   "forest": {
    "id": "Ground078",

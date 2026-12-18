@@ -105,7 +105,6 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("CamFurther"), TEXT("The view from behind her: further off"), D, Driving, {EKeys::MouseScrollDown, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	{TEXT("Help"), TEXT("Help (the in-game manual)"), FD, Anywhere, {EKeys::F1, FKey()}, {PAD_(Gamepad_DPad_Up), PAD_(Gamepad_Special_Right)}},
 	{TEXT("Menu"), TEXT("The Esc menu (Esc on the keyboard always opens it)"), FD, Anywhere, {FKey(), FKey()}, {PAD_(Gamepad_Special_Right), LB_(Gamepad_Special_Right)}},
-	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::BackSpace, FKey()}, {NO_, NO_}},
 	{TEXT("Map"), TEXT("The paper map and the CB radio"), FD, Anywhere, {EKeys::M, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	// (The person, 30 Nov 2026: the build sheets on a screen of their own on Tab. LB + View: free in both places.)
 	{TEXT("Trucks"), TEXT("Your trucks: each one's upgrades and their wear"), FD, Anywhere, {EKeys::F2, FKey()}, {LB_(Gamepad_Special_Left), LB_(Gamepad_Special_Left)}},
