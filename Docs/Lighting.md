@@ -122,10 +122,9 @@ leaves out, stay as Unreal has them. The file is read each time the settings are
 rebuild. A console variable the engine doesn't have is logged once (`lumen quality: no console variable`) and
 skipped.
 
-- Epic (3): a little above Unreal's: final gather 1.25 (less noise in shaded grass), traced reflections up to
-  roughness 0.5.
+- Epic (3): a little above Unreal's: final gather 1.25 (less noise in shaded grass).
 - Cinematic (4), the top tier for an RTX 4090: scene lighting, final gather and reflections at 1.5, updates 1.5 times
-  as fast (the walk into the shed and the sun through cloud), traced reflections to roughness 0.6, a 12-ray virtual
+  as fast (the walk into the shed and the sun through cloud), a 12-ray virtual
   shadow map sun, hardware ray traced short-range shadowing and contact shadows. (The first try, everything at 2 out
   to 400 m with 16-ray sun and lamp shadows, ran at 5.6-17 fps at 4K: GPU 50-160 ms, the render thread as slow.)
 
@@ -134,6 +133,9 @@ so "hold 60" pulled the render down to 50%. Frame generation is now on by defaul
 generation first), and with it dynamic resolution aims at 20 ms a rendered frame (100+ on screen). Saved settings get
 it once (`FrameGenDefaulted`). `-DIQuality=0..4` (with `-DISettings`; light_ref.ps1 `-Quality`) tries a preset in a
 test run without saving it.
+
+Traced reflections stay at roughness 0.3 in every tier (`r.Lumen.Reflections.MaxRoughnessToTrace` in
+DefaultEngine.ini, the person's choice for the shed's frame rate, 14 Dec).
 
 Whether Cinematic holds 60 fps at 4K with DLSS is measured by the reference run (`light_ref.ps1`, which now applies
 the player's settings); if it doesn't, frame generation goes on first (the person's answer in the plan).

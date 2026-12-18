@@ -10,8 +10,7 @@
         "lumen_final_gather_quality": 1.25,
         "lumen_final_gather_lighting_update_speed": 1.0,
         "lumen_max_trace_distance": 20000,
-        "lumen_reflection_quality": 1.0,
-        "lumen_max_roughness_to_trace_reflections": 0.5
+        "lumen_reflection_quality": 1.0
       },
       "cvars": {}
     },
@@ -24,8 +23,7 @@
         "lumen_final_gather_quality": 1.5,
         "lumen_final_gather_lighting_update_speed": 1.5,
         "lumen_max_trace_distance": 20000,
-        "lumen_reflection_quality": 1.5,
-        "lumen_max_roughness_to_trace_reflections": 0.6
+        "lumen_reflection_quality": 1.5
       },
       "cvars": {
         "r.Shadow.Virtual.SMRT.RayCountDirectional": 12,
@@ -34,5 +32,6 @@
       }
     }
   },
-  "_cinematic_18dec": "First tier 4 (all at 2, 400 m, 16-ray VSM sun and lamps) measured 5.6-17 fps at 4K on the 4090 (GPU 50-160 ms, render thread as slow): cut back to 1.5 with Unreal's distances; measure again."
+  "_cinematic_18dec": "First tier 4 (all at 2, 400 m, 16-ray VSM sun and lamps) measured 5.6-17 fps at 4K on the 4090 (GPU 50-160 ms, render thread as slow): cut back to 1.5 with Unreal's distances; measure again.",
+  "_roughness": "No traced-reflection roughness here: the person chose 'trace fewer rough reflections' (14 Dec, shed frame rate): r.Lumen.Reflections.MaxRoughnessToTrace=0.3 in DefaultEngine.ini, which overrides the volume anyway."
 }
