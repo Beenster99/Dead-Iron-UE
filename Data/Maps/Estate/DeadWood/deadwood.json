@@ -190,23 +190,23 @@
    "clearfell_wood": 2632,
    "oldfell": 210755,
    "ridecut": 3342,
-   "plantation": 123094,
-   "broadleaf": 2045,
-   "burn": 81,
-   "bog": 597,
+   "plantation": 123083,
+   "broadleaf": 1922,
+   "burn": 94,
+   "bog": 476,
    "snapped_stump": 2015,
    "forest_windblow": 9883
   },
   "kinds": {
    "stump": 547904,
-   "log": 3262,
-   "windblow": 8042,
-   "oldstump": 252853,
-   "mossylog": 366,
-   "bogpine": 589
+   "log": 3255,
+   "windblow": 8043,
+   "oldstump": 252771,
+   "mossylog": 328,
+   "bogpine": 468
   },
-  "solid": 9379,
-  "ride": 813016,
-  "total": 813016
+  "solid": 9345,
+  "ride": 812769,
+  "total": 812769
  }
 }

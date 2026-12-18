@@ -77,13 +77,27 @@ int main()
 	const bool Ok = G.Load(Dir, &Err);
 	SIMTEST_CHECK(Ok, ("the estate's ground loads " + Err).c_str());
 	if (!Ok) return SimTest::Finish("ground_types_test");
-	SIMTEST_CHECK(G.HasTypes() && G.TypeCount == 15, "15 ground types, every point typed");
+	SIMTEST_CHECK(G.HasTypes() && G.TypeCount == 17, "17 ground types, every point typed");
 	std::vector<int> Count(32, 0);
 	for (int J = 0; J < G.Nz; J += 4)
 		for (int I = 0; I < G.Nx; I += 4) ++Count[size_t(G.TypeAtPoint(I, J))];
 	for (int K = 1; K <= 12; ++K) SIMTEST_CHECK(Count[size_t(K)] > 0, ("type " + std::to_string(K) + " lies somewhere on the estate").c_str());
 	// (E4, Docs/Forest.md) The plantations' rides and firebreaks are ground of their own, the way through the trees.
 	SIMTEST_CHECK(Count[14] > 0, "the plantations have rides (type 14)");
+	// (Motorbikes M5, Docs/Trails.md) The trails are worn in: paths, and rocky paths (on every point, not every 4th).
+	{
+		int Paths = 0, Rocky = 0;
+		for (int J = 0; J < G.Nz; ++J)
+			for (int I = 0; I < G.Nx; ++I)
+			{
+				const int T = G.TypeAtPoint(I, J);
+				Paths += T == 15;
+				Rocky += T == 16;
+			}
+		SIMTEST_CHECK(Paths > 10000 && Rocky > 500, ("the trails are worn into the ground: " + std::to_string(Paths) + " path points, " + std::to_string(Rocky) + " rocky").c_str());
+		SIMTEST_CHECK(G.TypeFeel[15].Soft < 0 && G.TypeFeel[15].Bump < G.TypeFeel[Tussock].Bump && G.TypeFeel[16].Hidden > 0.5,
+		              "a path is firmer and smoother than the hill; a rocky path's lumps are stones");
+	}
 	// The ways are made ground, as the map's classes say.
 	int Ways = 0, WaysMade = 0;
 	for (int J = 0; J < G.Nz; J += 9)

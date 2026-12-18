@@ -77,6 +77,9 @@ struct WildSite
 struct Features
 {
 	std::vector<Line> Ways, Streams;
+	// (Motorbikes M5, Docs/Trails.md) The map's trails, from Trails/trails.json beside features.json if the map has
+	// one: Kind "sheep" (made by the rules) or OpenStreetMap's path, footway, bridleway, cycleway, steps.
+	std::vector<Line> Trails;
 	std::vector<Landmark> Fords, Bridges, Landmarks;
 	Point Yard;
 	double YardR = 34;

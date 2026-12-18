@@ -226,23 +226,55 @@
    "bump": 0.06,
    "pitch": 1.5,
    "hidden": 0.1
+  },
+  {
+   "id": 15,
+   "name": "path",
+   "colour": [
+    225,
+    205,
+    160
+   ],
+   "soft": -0.1,
+   "wet": 0.9,
+   "grip": 1.0,
+   "bump": 0.02,
+   "pitch": 1.2,
+   "hidden": 0.1
+  },
+  {
+   "id": 16,
+   "name": "rocky path",
+   "colour": [
+    190,
+    180,
+    170
+   ],
+   "soft": -0.15,
+   "wet": 0.6,
+   "grip": 0.97,
+   "bump": 0.08,
+   "pitch": 0.9,
+   "hidden": 0.9
   }
  ],
  "share": {
   "made": 0.0077,
-  "pasture": 0.0332,
-  "tussock": 0.2542,
-  "heather": 0.1518,
+  "pasture": 0.0328,
+  "tussock": 0.2512,
+  "heather": 0.1494,
   "bog": 0.0427,
-  "bracken": 0.0303,
-  "boulder": 0.011,
+  "bracken": 0.0301,
+  "boulder": 0.0109,
   "crag": 0.0017,
   "burn": 0.0081,
-  "plantation": 0.3194,
-  "clearfell": 0.0885,
-  "broadleaf": 0.0145,
+  "plantation": 0.3193,
+  "clearfell": 0.0883,
+  "broadleaf": 0.0141,
   "shore": 0.0009,
   "water": 0.0198,
-  "ride": 0.0162
+  "ride": 0.0153,
+  "path": 0.0073,
+  "rocky path": 0.0004
  }
 }

@@ -129,7 +129,10 @@ def hillside(p, seed=3):
     burn = [(p.e0 + 400.0, p.n1 - 300 - k * 20.0) for k in range(int((W - 600) / 20))]
     osm = {"credits": "test", "ways": [
         {"id": 1, "tags": {"highway": "track"}, "pts": track, "closed": False},
-        {"id": 2, "tags": {"waterway": "stream"}, "pts": burn, "closed": False}],
+        {"id": 2, "tags": {"waterway": "stream"}, "pts": burn, "closed": False},
+        # (A hill path over the burn: Docs/Trails.md.)
+        {"id": 3, "tags": {"highway": "path", "sac_scale": "mountain_hiking"},
+         "pts": [(p.e0 + 250.0 + k * 15.0, p.n1 - 900.0 - k * 6.0) for k in range(60)], "closed": False}],
         "relations": [], "nodes": []}
     return H, osm, (p.e0 + cx, p.n1 - cy)
 
@@ -234,6 +237,14 @@ def whole_bake(keep=None):
         check(bool(y) and abs(y["x"] - (ye - p0.ec)) < 1 and abs(y["z"] - (p0.nc - yn)) < 1,
               "the yard is in features.json where the baker put it")
         check(os.path.isfile(os.path.join(out, "Types", "ground_types.json")), "the ground types are baked (Docs/GroundTypes.md)")
+        tr = json.load(open(os.path.join(out, "Trails", "trails.json")))
+        c = tr.get("counts", {})
+        check(c.get("sheep", 0) >= 10 and c.get("km_sheep", 0) > 2, "sheep trails are baked over the hill (Docs/Trails.md): %s" % c)
+        check(c.get("osm", 0) >= 1 and any(x["trail"] < c["osm"] for x in tr["crossings"]), "OpenStreetMap's path is in, crossing its burn")
+        check(all(0.3 <= t["width"] <= 3.0 and len(t["line"]) == len(t["y"]) == len(t["rocky"]) for t in tr["trails"]),
+              "every trail has its width, heights and rocky along it")
+        ty = json.load(open(os.path.join(out, "Types", "ground_types.json")))
+        check(ty.get("share", {}).get("path", 0) > 0, "and they are worn into the ground's types")
         ep = json.load(open(os.path.join(out, "episodes.json")))
         check(len(ep.get("sites", [])) >= 50, "off-road places are baked for the director (Docs/Episodes.md)")
 

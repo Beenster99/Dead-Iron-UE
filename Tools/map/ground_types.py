@@ -83,9 +83,13 @@ TYPES = [
     # (17 Dec, E4) A plantation's rides and firebreaks (Tools/map/forester.py): rank grass over the old drains, the
     # way through the trees; firmer than tussock, greasy when wet, a few hidden stumps of the first crop.
     (14, "ride",      (205, 195, 120),    0.00, 1.15, 0.96, 0.06, 1.5, 0.1),
+    # (18 Dec, motorbikes M5) Trails (Tools/map/make_trails.py, Docs/Trails.md): OpenStreetMap's paths and the rule-made
+    # sheep trails, worn into the ground. A path is trodden firm and smooth; a rocky path is its stones showing.
+    (15, "path",      (225, 205, 160),   -0.10, 0.9,  1.00, 0.02, 1.2, 0.1),
+    (16, "rocky path", (190, 180, 170),  -0.15, 0.6,  0.97, 0.08, 0.9, 0.9),
 ]
 T = {t[1]: t[0] for t in TYPES}
-MADE, PASTURE, TUSSOCK, HEATHER, BOG, BRACKEN, BOULDER, CRAG, BURN, PLANTATION, CLEARFELL, BROADLEAF, SHORE, WATER, RIDE = range(15)
+MADE, PASTURE, TUSSOCK, HEATHER, BOG, BRACKEN, BOULDER, CRAG, BURN, PLANTATION, CLEARFELL, BROADLEAF, SHORE, WATER, RIDE, PATH, ROCKY_PATH = range(17)
 
 # The rules' numbers (Docs/GroundTypes.md "Rules").
 ROUTE_CELL = 2              # the flow is routed on every 2nd point (4 m)
@@ -173,8 +177,9 @@ def _burns(est):
     return m | (est.K == FL.BED)
 
 
-def classify(est, C, seed=17):
-    """The type at every point ([j, i] u8) and the measures it was made from."""
+def classify(est, C, seed=17, trails=True):
+    """The type at every point ([j, i] u8) and the measures it was made from. trails: the map's trails
+    (<pack>/Trails/trails.json, Tools/map/make_trails.py) stamped in, where it has them."""
     t0 = time.time()
     K, H = est.K, est.H
     F = _fields(est, C)
@@ -273,6 +278,10 @@ def classify(est, C, seed=17):
     print("  types (%.0f s)" % (time.time() - t0), flush=True)
     # Tidy single points and threads a cell wide (a 3 x 3 vote), only among the natural types.
     out = _tidy(out)
+    # (After the tidy: a trail is a thread a cell wide, and the 3 x 3 vote would eat it.)
+    if trails:
+        import make_trails
+        out = make_trails.stamp(est, out, make_trails.read(est.folder))
     F["near_burn"] = near_burn
     F["canopy"] = canopy
     F["under"] = under

@@ -51,6 +51,8 @@ GOING = {
     GT.MADE: 0.25, GT.PASTURE: 0.45, GT.TUSSOCK: 0.9, GT.HEATHER: 0.7, GT.BOG: 2.5, GT.BRACKEN: 0.8,
     GT.BOULDER: 2.2, GT.CRAG: 3.5, GT.BURN: 3.0, GT.PLANTATION: None, GT.CLEARFELL: 2.0, GT.BROADLEAF: 1.6,
     GT.SHORE: 0.6, GT.WATER: None, GT.RIDE: 0.6,
+    # (Trails, Docs/Trails.md: a truck's width is far wider than the line, so it drives the ground beside it.)
+    GT.PATH: 0.7, GT.ROCKY_PATH: 1.4,
 }
 # The hard going: what an episode is made of (left out for the way round).
 HARD = (GT.BOG, GT.BOULDER, GT.CRAG, GT.BURN, GT.CLEARFELL)
