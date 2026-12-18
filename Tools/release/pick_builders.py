@@ -84,6 +84,12 @@ def step_for(b, editor_cmd, python):
     if b["kind"] == "hlod":
         return {"file": editor_cmd, "args": f"\"{uproject}\" /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet "
                                              f"-Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering {tail}"}
+    if b["kind"] == "editor_window":
+        # (The full editor, windowed: a script that needs the editor's own commands, such as the Procedural
+        # Vegetation Editor's Export (Tools/map/ue_pve_larch.py), which -unattended cancels. The script quits it.)
+        return {"file": editor_cmd.replace("UnrealEditor-Cmd.exe", "UnrealEditor.exe"),
+                "args": f"\"{uproject}\" -ExecCmds=\"py {win(b['script']).replace(chr(92), '/')}\" -LiveCoding=0 -stdout -FullStdOutLogOutput",
+                "cwd": PC_REPO}
     # ("script_args": what the script reads after its path, e.g. "rebuild scout".)
     # With arguments the editor runs the line as Python source, so backslashes would be read as escapes
     # ("\\ue..."): the script's path is written with forward slashes then.
@@ -214,7 +220,7 @@ def cmd_check(_a):
         for u in b.get("after", []):
             if u not in seen:
                 bad.append(f"{b['name']}: comes after '{u}', which isn't an earlier builder")
-        if b["kind"] not in ("editor", "python", "hlod"):
+        if b["kind"] not in ("editor", "editor_window", "python", "hlod"):
             bad.append(f"{b['name']}: unknown kind {b['kind']}")
         seen.add(b["name"])
     for x in bad:
