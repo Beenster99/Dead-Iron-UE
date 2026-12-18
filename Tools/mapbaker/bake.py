@@ -33,7 +33,7 @@ What it does, in order:
   6. map.json: the pack's id, name, the baked level, the seed, the shortening, the credits for the data used.
   7. The trees and ground plants: Tools/map/make_trees.py and make_foliage.py --pack, the estate's own
      models and plant communities placed from Meta's 1 m canopy height map over the pack's ground.
-  8. The rocks (Tools/map/make_rocks.py --pack), the walls, fences and gates (make_barriers.py --pack), and the
+  8. The rocks and dead wood (Tools/map/make_rocks.py --pack), the walls, fences and gates (make_barriers.py --pack), and the
      ground's look as the estate's (ground_look: make_terrain's ecotone weights and macro picture).
 
 The pack lands in <out>/<id>. The cache keeps downloads for the next bake (a 6 km square is about
@@ -790,7 +790,7 @@ def _bake(args):
     # plantation's deer fence and in-bye head dyke the ground implies), and the ground's look as the estate's:
     # the layer weights with their ecotones and the macro picture (ADIBakedGround reads them).
     P.begin(8, "rocks")
-    run_tool("make_rocks.py", ["--pack", tmp], "the rocks")
+    run_tool("make_rocks.py", ["--pack", tmp], "the rocks and dead wood")
     P.at(0.3, "walls and fences")
     run_tool("make_barriers.py", ["--pack", tmp, "--osm", os.path.join(cache, "osm", "osm.json"), "--no-ruins"], "the walls and fences")
     P.at(0.6, "the ground's colours")

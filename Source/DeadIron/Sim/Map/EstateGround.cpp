@@ -427,6 +427,17 @@ void FEstateGround::ObstaclesNear(double X, double Z, double R, std::vector<Obst
 		if (S) S->ObstaclesNear(X, Z, R, Out);
 }
 
+bool FEstateGround::ClutterTop(double X, double Z, double& Top) const
+{
+	bool bAny = false;
+	for (const IClutterSource* S : ClutterSources)
+	{
+		double T;
+		if (S && S->ClutterTop(X, Z, T) && (!bAny || T > Top)) Top = T, bAny = true;
+	}
+	return bAny;
+}
+
 void FEstateGround::PressSnow(double X, double Z, double HalfLen, double HalfWid, double Yaw, double Amount, bool bMud) const
 {
 	SnowField().Press(X, Z, HalfLen, HalfWid, Yaw, Amount, bMud ? 1 : 0);

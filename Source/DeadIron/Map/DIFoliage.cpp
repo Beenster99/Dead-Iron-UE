@@ -119,6 +119,8 @@ void ADIFoliage::HookObstacles()
 	DeadIronSim::FEstateGround* Ground = Estate ? Estate->MutableGround() : nullptr;
 	if (!Ground) return;   // (the estate loads its ground in its BeginPlay: try again next tick)
 	Ground->AddObstacleSource(TreesPtr.Get());
+	// (Rocks and dead wood: what a wheel climbs, Docs/RocksAndDeadWood.md.)
+	if (TreesPtr->NumRide()) Ground->AddClutterSource(TreesPtr.Get());
 	bObstaclesHooked = true;
 	UE_LOG(LogDIFoliage, Log, TEXT("[DeadIron] trees: %d solid trunks handed to the trucks"), int32(TreesPtr->NumSolid()));
 }
@@ -127,7 +129,11 @@ void ADIFoliage::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (bObstaclesHooked && TreesPtr)
 		if (ADIEstate* Estate = ADIEstate::Find(this))
-			if (DeadIronSim::FEstateGround* Ground = Estate->MutableGround()) Ground->RemoveObstacleSource(TreesPtr.Get());
+			if (DeadIronSim::FEstateGround* Ground = Estate->MutableGround())
+			{
+				Ground->RemoveObstacleSource(TreesPtr.Get());
+				Ground->RemoveClutterSource(TreesPtr.Get());
+			}
 	bObstaclesHooked = false;
 	for (FChunk& C : Chunks) ClearChunk(C);
 	Chunks.Reset();
@@ -309,7 +315,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 		while (E < R.End && T.Trees[E].Model == Model) ++E;
 		UStaticMesh* Mesh = nullptr;
 		bool bScan = false;   // an Unreal asset (no glb frame), scaled by its Fit
-		float Fit = 1.0f, Lift = 0.0f;
+		float Fit = 1.0f, Lift = 0.0f, Turn = 0.0f;
 		if (Models.IsValidIndex(Model))
 		{
 			const FDITreeModel& M = Models[Model];
@@ -325,7 +331,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 			const bool bOwnBare = Models.IsValidIndex(Model) && Models[Model].Bare;
 			UStaticMesh* Pick = Look == EChunkLook::Far ? S.Far.Get()
 				: Look == EChunkLook::NearBare && (S.Bare || bOwnBare) ? S.Bare.Get() : S.Near.Get();
-			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit, Lift = S.Lift;
+			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit, Lift = S.Lift, Turn = S.Turn;
 		}
 		if (Mesh)
 		{
@@ -336,7 +342,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 				if (Keep < 1.0f && Hash01(uint32(Q) * 2654435761u) >= Keep) continue;
 				const DeadIronSim::FTree& Tr = T.Trees[Q];
 				const float Sc = Tr.ScaleFactor() * (bScan ? Fit : FrameScale);
-				const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? 0.0f : FrameYaw) + float(Tr.YawDegrees())));
+				const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? Turn : FrameYaw) + float(Tr.YawDegrees())));
 				Xf.Add(FTransform(Rot, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + Lift * Sc), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
 			}
 			if (Xf.Num())
@@ -372,6 +378,25 @@ void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn)
 	{
 		const DeadIronSim::FTree& Tr = T.Trees[K];
 		if (!Tr.IsSolid()) continue;
+		using EShape = DeadIronSim::FTreeModel::EShape;
+		const EShape Shape = T.Models[Tr.Model].Shape;
+		if (Shape == EShape::Log || Shape == EShape::Windblow)
+		{
+			// (Dead wood, Docs/RocksAndDeadWood.md) The trunk: the cylinder laid along the piece's yaw (its axis
+			// turned from up to +x, then the yaw), resting on its foot; a windblow's root plate an upright one.
+			double Dx, Dz, Half;
+			T.Axis(Tr, Dx, Dz, Half);
+			const double TR = T.TrunkRadius(Tr);
+			const FQuat Lay = FQuat(FVector::UpVector, FMath::Atan2(Dz, Dx)) * FQuat(FVector::RightVector, UE_HALF_PI);
+			Xf.Add(FTransform(Lay, FVector(Tr.X * 100.0, Tr.Z * 100.0, (Tr.Y + TR) * 100.0), FVector(TR * 2.0, TR * 2.0, Half * 2.0)));
+			if (Shape == EShape::Windblow)
+			{
+				double Px, Pz, Pr;
+				T.PlateAt(Tr, Px, Pz, Pr);
+				Xf.Add(FTransform(FQuat::Identity, FVector(Px * 100.0, Pz * 100.0, Tr.Y * 100.0 + Pr * 100.0), FVector(Pr * 2.0 * 0.8, Pr * 2.0 * 0.8, Pr * 2.0)));
+			}
+			continue;
+		}
 		const double Rad = T.TrunkRadius(Tr);
 		// The engine's cylinder: 100 cm across and tall, its pivot in its middle. 4 m of trunk from the foot,
 		// or (rocks) the model's own height.

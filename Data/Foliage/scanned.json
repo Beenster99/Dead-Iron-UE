@@ -259,5 +259,67 @@
       ],
       "shape": "upright"
     }
+  },
+  "deadwoodRoot": "/Game/Fab/Megascans",
+  "deadwood": {
+    "_about": "Megascans 3D assets (the person's Fab library) for Tools/map/make_rocks.py's dead wood kinds (Docs/RocksAndDeadWood.md). 'find': every word in the asset's name; 'allow' lifts those words off the global skip list (which keeps stumps and logs out of the trees). A lying scan is turned so its long side lies along +x and scaled to our model's length (ue_foliage.deadwood_fit). None in the library yet (17 Dec 2026): until the person adds them, our own models (Tools/map/deadwood_models.py) stay.",
+    "stump": {
+      "find": [
+        "stump"
+      ],
+      "allow": [
+        "stump"
+      ],
+      "skip": [
+        "burnt",
+        "mossy",
+        "rotten"
+      ]
+    },
+    "oldstump": {
+      "find": [
+        "stump"
+      ],
+      "allow": [
+        "stump"
+      ]
+    },
+    "bogpine": {
+      "find": [
+        "dead",
+        "root"
+      ],
+      "allow": [
+        "dead",
+        "root"
+      ]
+    },
+    "log": {
+      "find": [
+        "log"
+      ],
+      "allow": [
+        "log"
+      ]
+    },
+    "mossylog": {
+      "find": [
+        "mossy",
+        "log"
+      ],
+      "allow": [
+        "log"
+      ]
+    },
+    "windblow": {
+      "find": [
+        "fallen",
+        "tree"
+      ],
+      "allow": [
+        "trunk",
+        "root"
+      ]
+    }
   }
 }
