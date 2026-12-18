@@ -130,7 +130,10 @@ skipped.
 
 Measured 18 Dec (Si-Beast, Epic, DLSS-RR, 4K window): 13-15 ms of GPU a frame (DLSS-RR's upscale alone 2.7 ms),
 so "hold 60" pulled the render down to 50%. Frame generation is now on by default (the person's rule: frame
-generation first), and with it dynamic resolution aims at 20 ms a rendered frame (100+ on screen). Saved settings get
+generation first), and with it dynamic resolution aims at 16 ms a rendered frame (about 60 rendered, 120 on screen; full screen at
+4K, DLSS Quality at Epic took ~26 ms, so the render resolution floats between DLSS Performance and Quality). Frame
+generation is asked for again 3 s after the settings apply: asked while the window was still going full screen, it
+never started. Saved settings get
 it once (`FrameGenDefaulted`). `-DIQuality=0..4` (with `-DISettings`; light_ref.ps1 `-Quality`) tries a preset in a
 test run without saving it.
 

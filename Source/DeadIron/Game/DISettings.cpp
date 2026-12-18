@@ -22,6 +22,7 @@
 #include "GenericPlatform/GenericApplication.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "Containers/Ticker.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
@@ -319,7 +320,31 @@ void FDISettings::Apply(UWorld* InWorld) const
 		DILumenQuality::Reload();
 		if (!bPerformance || GlobalIllumination >= 0) DILumenQuality::ApplyCVars(Q.GlobalIlluminationQuality);
 	}
-	if (HasFrameGen()) SetCVar(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1 : 0, ECVF_SetByCode);
+	if (HasFrameGen())
+	{
+		SetCVar(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1 : 0, ECVF_SetByCode);
+		// (18 Dec, Si-Beast) Asked for while the window was still becoming full screen (Streamline's "fullscreen iFlip is
+		// 0"), frame generation stayed off for the whole run; asked again once the window had settled, it ran. So it's
+		// asked again, off and on, 3 s after the settings are applied.
+		if (bFrameGen)
+		{
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float) {
+				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable")))
+				{
+					if (V->GetInt() == 1)
+					{
+						V->Set(0, ECVF_SetByCode);
+						FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float) {
+							if (IConsoleVariable* W = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streamline.DLSSG.Enable"))) W->Set(1, ECVF_SetByCode);
+							UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: frame generation asked for again once the window settled"));
+							return false;
+						}), 0.25f);
+					}
+				}
+				return false;
+			}), 3.0f);
+		}
+	}
 	if (HasReflex()) SetCVar(TEXT("t.Streamline.Reflex.Enable"), (bReflex || bFrameGen) ? 1 : 0, ECVF_SetByCode);
 	static const int32 AaMethods[4] = {4, 2, 1, 0};
 	SetCVar(TEXT("r.AntiAliasingMethod"), bDlss ? 4 : AaMethods[FMath::Clamp(AntiAliasing, 0, 3)], ECVF_SetByCode);
@@ -327,10 +352,11 @@ void FDISettings::Apply(UWorld* InWorld) const
 	// Holding 60: Unreal's dynamic resolution, between half the screen and the chosen render resolution,
 	// aiming at a frame in 16.6 ms (it needs a temporal upscaler: TSR or DLSS).
 	SetCVar(TEXT("r.DynamicRes.OperationMode"), bHold60 ? 2 : 0, ECVF_SetByCode);
-	// (with frame generation the rendered frame may take longer: each is shown twice. 20 ms renders at least 50 a second,
-	// 100 or more on screen, so the picture keeps the chosen render resolution rather than falling to half)
+	// (with frame generation each rendered frame is shown twice: 16 ms renders about 60 a second, about 120 on the
+	// person's 120 Hz screen. Measured 18 Dec at 4K: DLSS Quality at Epic takes ~26 ms, so resolution floats between
+	// Performance and Quality to keep 60 rendered; 20 ms let it sit at ~30 rendered.)
 	const bool bGenerating = bFrameGen && HasFrameGen();
-	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), bGenerating ? 20.0f : 14.0f, ECVF_SetByCode);
+	SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), bGenerating ? 16.0f : 14.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), 50.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), ScreenPercent(UpscaleMode), ECVF_SetByCode);
 	if (HasDlss()) SetCVar(TEXT("r.NGX.DLSS.Enable"), bDlss ? 1 : 0);
