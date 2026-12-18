@@ -17,6 +17,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
 #include "Water/DIWaterSubsystem.h"
@@ -88,6 +89,26 @@ UStaticMesh* MeshOf(const FString& Title, const FString& Group)
 	for (const FAssetData& A : List)
 		if (A.AssetName.ToString() == Name) return Cast<UStaticMesh>(A.GetAsset());
 	return nullptr;
+}
+
+// How a part's mesh lies on the bike: its AxisX/AxisY/AxisZ sockets (Tools/bikes/ue_import_bikes.py: 1 cm along where
+// Blender's x forward, y left and z up landed, measured on an axis probe) turned onto the actor's nose (-Y), left (-X)
+// and up (+Z). False with none (an import before the sockets): the frame the importer was assumed to use.
+bool MeshTurn(const UStaticMesh* Mesh, FTransform& Out)
+{
+	FVector Ax[3];
+	const TCHAR* Names[3] = {TEXT("AxisX"), TEXT("AxisY"), TEXT("AxisZ")};
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const UStaticMeshSocket* S = Mesh ? Mesh->FindSocket(FName(Names[I])) : nullptr;
+		if (!S || S->RelativeLocation.IsNearlyZero()) return false;
+		Ax[I] = S->RelativeLocation.GetSafeNormal();
+	}
+	// (Row-vector matrices: A takes Blender's axes to the mesh's, B to the actor's; the part's turn is A's inverse then B.)
+	const FMatrix A(Ax[0], Ax[1], Ax[2], FVector::ZeroVector);
+	const FMatrix B(FVector(0, -1, 0), FVector(-1, 0, 0), FVector(0, 0, 1), FVector::ZeroVector);
+	Out = FTransform(A.Inverse() * B);
+	return true;
 }
 
 bool ReadJson(const FString& Path, TSharedPtr<FJsonObject>& Out)
@@ -306,7 +327,7 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (!Model->TryGetArrayField(TEXT("groups"), List)) return;
 	const FQuat ModelTurn = FRotator(0.f, -90.f, 0.f).Quaternion();
-	int32 Made = 0;
+	int32 Made = 0, Unmeasured = 0;
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> G = V->AsObject();
@@ -319,17 +340,29 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this, FName(*(TEXT("Part_") + Id)));
 		M->SetupAttachment(Root);
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		M->SetRelativeTransform(Gr.Rest);
 		if (UStaticMesh* Mesh = MeshOf(BikeTitle, Id))
 		{
 			M->SetStaticMesh(Mesh);
 			++Made;
+			FTransform Turn;
+			if (MeshTurn(Mesh, Turn))
+			{
+				Turn.SetTranslation(Pivot);
+				Gr.Rest = Turn;
+			}
+			else
+				++Unmeasured;
 		}
+		M->SetRelativeTransform(Gr.Rest);
 		M->RegisterComponent();
 		Gr.Mesh = M;
 		Groups.Add(Gr);
 	}
 	bModel = Made > 0;
+	if (Unmeasured > 0)
+	{
+		UE_LOG(LogDIBikeRide, Warning, TEXT("DI BIKE: %s: %d parts have no AxisX/Y/Z sockets: laid as the importer was assumed to (run Tools/bikes/ue_import_bikes.py all)"), *BikeId.ToString(), Unmeasured);
+	}
 	if (Made < Groups.Num())
 	{
 		UE_LOG(LogDIBikeRide, Warning, TEXT("DI BIKE: %s: %d of %d parts imported (run Tools/bikes/ue_import_bikes.py in the editor)"), *BikeId.ToString(), Made, Groups.Num());
@@ -1022,11 +1055,11 @@ void ADIBike::DrawModel(float Dt)
 		}
 		else if (Id == TEXT("front_wheel"))
 		{
-			T = FTransform(SpinF * G.Rest.GetRotation(), G.Rest.GetLocation() + Slide);
+			T = FTransform(SpinF * G.Rest.GetRotation(), G.Rest.GetLocation() + Slide, G.Rest.GetScale3D());
 			T = TurnAbout(T, SteerPivot, Bars);
 		}
 		else if (Id == TEXT("swingarm")) T = TurnAbout(G.Rest, SwingPivot, Swing);
-		else if (Id == TEXT("rear_wheel")) T = FTransform(SpinR * G.Rest.GetRotation(), RearNow);
+		else if (Id == TEXT("rear_wheel")) T = FTransform(SpinR * G.Rest.GetRotation(), RearNow, G.Rest.GetScale3D());
 		else if (Id == TEXT("shock_top") || Id == TEXT("shock_spring"))
 		{
 			// (The shock aimed at its bottom eye; the spring squashed along it.)

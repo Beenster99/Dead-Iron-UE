@@ -3,6 +3,8 @@
 #include "Bike/DIBike.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "CollisionQueryParams.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -137,6 +139,33 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		if (In < 10.0 || !Me || !Bikes || Bikes->All().Num() == 0) return;
 		ADIBike* First = Bikes->All()[0].Get();
 		if (!IsValid(First)) return;
+		if (!bLookedAtLeanTo)
+		{
+			// As the lean-to left it (0.20.1: hung upside down under its roof, the person's picture): upright but for
+			// its stand's lean, its wheels on the floor, no part higher than a bike.
+			bLookedAtLeanTo = true;
+			FBox Drawn(ForceInit);
+			TArray<UStaticMeshComponent*> Parts;
+			First->GetComponents<UStaticMeshComponent>(Parts);
+			for (const UStaticMeshComponent* C : Parts)
+				if (C->GetStaticMesh()) Drawn += C->Bounds.GetBox();
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeTestFloor), false, First);
+			Q.AddIgnoredActor(Me);
+			FHitResult Hit;
+			const FVector L = First->GetActorLocation();
+			const bool bFloor = W->LineTraceSingleByChannel(Hit, L + FVector(0, 0, 50), L - FVector(0, 0, 500), ECC_Visibility, Q);
+			const double Floor = bFloor ? Hit.ImpactPoint.Z : L.Z - 80.0;
+			const double UpZ = First->GetActorQuat().GetAxisZ().Z;
+			const FString Seen = FString::Printf(TEXT("at %s rot %s, up %.2f, parts %.0f..%.0f cm over the floor (%s), %d meshes, %s"),
+				*L.ToCompactString(), *First->GetActorRotation().ToCompactString(), UpZ, Drawn.Min.Z - Floor, Drawn.Max.Z - Floor,
+				bFloor && Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("no floor found"), Parts.Num(), *First->TestLine());
+			if (!Drawn.IsValid || UpZ < 0.9 || FMath::Abs(Drawn.Min.Z - Floor) > 15.0 || Drawn.Max.Z - Floor > 160.0)
+			{
+				Fail(TEXT("leanto"), Seen);
+				return;
+			}
+			Pass(TEXT("leanto"), Seen);
+		}
 		// A clear run of the estate near the player: 15 to 55 m out, any way round.
 		for (; Tried < 96 && !Bike.IsValid(); ++Tried)
 		{

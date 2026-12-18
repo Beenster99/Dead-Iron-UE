@@ -108,8 +108,16 @@ wheel sinks, its tyres throw mud), both brakes to a stop, off. It logs the fps w
 - Sim: metres, right-handed, +Y up; body x right, y up, z back (nose -z). Unreal = (x, z, y) x 100 (`DIBikeFrame`).
   A turn's axis is swapped and negated (the swap is a reflection): sim (x, y, z, w) is Unreal (-x, -z, -y, w).
 - Actor: +X right, +Y back (the nose is -Y, as a truck's), +Z up. A bike spawned to face yaw Y has actor yaw Y + 90.
-- Model (`model.json`): metres, x forward from the rear axle, y left, z up from the ground; the glb parts import as
-  Unreal X forward, Y right, Z up, each group's origin at its pivot, hung on the root at yaw -90.
+- Model (`model.json`): metres, x forward from the rear axle, y left, z up from the ground; each group's origin at
+  its pivot. How the glTF importer lays them is measured, not assumed: `ue_import_bikes.py` puts AxisX/Y/Z sockets
+  on every mesh (where Blender's x, y, z landed, from `Data/Tools/axis_probe.glb`) and `ADIBike::BuildModel` turns
+  each part from them onto the actor (nose -Y, left -X, up +Z). Without the sockets it falls back to X forward, Y
+  right, Z up, hung at yaw -90, and warns.
+- Tyres: Torque Shed's models have rims only (its game bends a tread round each). `split_bike.py` does the same
+  (Fit/BikeParts.cpp Wheels()): the stats' tread (`knobs` on the MX) from torque-shed-ue
+  `Data/Parts/Redrawn/tyre/<tread>.glb`, 32 sections round, from just inside the rim to the stats' radius, the stats'
+  width, into the wheel's glb as a `rubber__tyre_<front|rear>` slot. (0.20.1 had bare rims, and every part wore its
+  first slot's material: Blender's materials.clear() had put every face on slot 0.)
 - Drawn: bars, fork and front wheel turn by +Steer about the steering axis (the sim's front turns by -Steer about its
   own), the fork slides along `ForkPath`, the swingarm follows `RearAxleAt(compression)`, wheels spin about +X.
 

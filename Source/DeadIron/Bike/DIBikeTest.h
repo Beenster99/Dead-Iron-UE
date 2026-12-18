@@ -4,6 +4,7 @@
 //
 // The player's own body gets on a bike (the lean-to's, stood first on a clear run of ground near them), starts it
 // and rides it as a rider would, through the same inputs the keys give (ADIBike::TestInput):
+//   leanto   as the lean-to stands it: upright, its parts from the floor to bike height (logged where and how);
 //   board    on, possessed;                        engine   it starts;
 //   ride     on the estate's own ground, half throttle for 5 s: going, still on;
 //   bog      the ground for 40 m round made a bog (softness 0.86, ground type bog), stood up on the pegs and flat
@@ -43,7 +44,7 @@ private:
 	double MostSpeed = 0.0, MostSink = 0.0, RideTime = 0.0;
 	int32 RideFrames = 0;
 	int64 BitsAtBog = 0;
-	bool bStoodUp = false, bAskedStart = false;
+	bool bStoodUp = false, bAskedStart = false, bLookedAtLeanTo = false;
 	// The bog: the ground it had, softer and bog within BogRadius of where it went in (sim's x, z).
 	struct FBog final : DeadIronSim::ITerrain
 	{
