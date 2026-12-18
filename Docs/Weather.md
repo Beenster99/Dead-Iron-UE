@@ -70,6 +70,11 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
 - **Showers are towers wherever they are**: the weather map's alpha is the CAPE; where the map's low cloud
   is closed and unstable `M_DICloud` heaps the low layer up to that shower's own top (MPC_Sky `CellBase`,
   `CellPerA`, `CellMax`), and `ADISky` raises the drawn layer to the tallest shower within 60 km.
+- **The map is painted fast** (18 Dec hitch fix): `ADISky` paints the cloud's weather map with
+  `Sim/Weather/WeatherMapFast` (`DIWeatherMap::Paint`), the same bytes as torque-shed-ue's `PaintWeatherMap`
+  but with each grid's wind and forecast step worked out once per paint, not per texel (the copy walked the
+  whole 129 x 129 grid at every texel: a 1.9 s game-thread frame every 4 s repaint). `weather_map_fast_test`
+  holds it to the copy's map within a byte and under 30 ms.
 - **On-screen check**: `-DISkyRainTest` (Weather/DISkyRainTest) films the sky above the player through
   showers, a front arriving, steady rain and a storm, and fails if a raining frame is more than 12% blue
   sky (`-DISkyRainShots=<folder>` keeps the pictures).

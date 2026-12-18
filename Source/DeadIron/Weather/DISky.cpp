@@ -9,6 +9,7 @@
 #include "DeadIron.h"
 #include "Weather/DICloudGuard.h"
 #include "Weather/DIWeather.h"
+#include "Weather/WeatherMapFast.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -1196,7 +1197,9 @@ void ADISky::TickWeatherMap()
 		const FVector Centre(FMath::RoundToDouble(Cam.X / TexelCm) * TexelCm, FMath::RoundToDouble(Cam.Y / TexelCm) * TexelCm, Cam.Z);
 		double CLat = Lat, CLon = Lon, CAsl = 0.0;
 		GeoAt(Centre, CLat, CLon, CAsl);
-		TorqueSky::WeatherMap M = TorqueSky::PaintWeatherMap(G, CLat, CLon, Looks);
+		// (Dead Iron's painter: the same map as TorqueSky::PaintWeatherMap, whose GridAt walked the whole
+		// grid for its wind at every texel: a 1.9 s frame every repaint with the weather field's grids.)
+		TorqueSky::WeatherMap M = DIWeatherMap::Paint(G, CLat, CLon, Looks);
 		if (M.Valid() && M.Px == MapTex->GetSizeX())
 		{
 			// [L4] The map's cloud as drawn (the cover_shown curve the camera's own Cover goes through), so a
