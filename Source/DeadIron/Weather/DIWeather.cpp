@@ -564,11 +564,12 @@ void ADIWeather::ApplySun()
 	ADirectionalLight* Sun = SunActor.Get();
 	if (!Sun) return;
 	// Below the horizon the light goes on pointing at the real sun (down to the sky's lowest), so the
-	// glow sits where it went down; once its light is gone and the moon is up, the light is the moon's.
+	// glow sits where it went down; once its light is gone and the moon is up, the light is the moon's, and with
+	// no moon the night floor's, high and soft (ADISky::NightLightNow).
 	double Points = SkyActor ? SkyActor->LightElevationAt(SunE) : FMath::Max(SunE, 2.0);
 	double PointsBearing = SunB;
 	double MoonE = 0.0, MoonB = 0.0;
-	if (SkyActor && SkyActor->MoonLightsNow(SunE, MoonE, MoonB))
+	if (SkyActor && SkyActor->NightLightNow(SunE, MoonE, MoonB))
 	{
 		Points = MoonE;
 		PointsBearing = MoonB;

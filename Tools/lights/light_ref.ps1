@@ -31,6 +31,7 @@ param(
 	[switch]$ProjectSettings,
 	[switch]$ProfileGpu,
 	[switch]$FullScreen,
+	[string[]]$Extra = @(),
 	[int]$Quality = -1,
 	[int]$TimeoutMin = 150
 )
@@ -63,9 +64,13 @@ foreach ($Map in $Maps)
 	$RunArgs = $Pre + @("/Game/Maps/$Map", "-DILightRef=$Want", "-DILightRefSpp=$Spp", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-WinX=0", "-WinY=0", "-nosplash", "-DINoUpnp", "-unattended")
 	# (-FullScreen: the window takes the screen and the focus, as a player has it; DLSS frame generation only runs then)
 	if ($FullScreen) { $RunArgs = @($RunArgs | Where-Object { $_ -ne "-windowed" }) + "-fullscreen" }
+	# (19 Dec) No lightning in references: a random flash made storm moments differ 4x between identical runs.
+	$RunArgs += "-DINoLightning"
 	if ($NoPath) { $RunArgs += "-DILightRefNoPath" }
 	if ($ProfileGpu) { $RunArgs += "-DILightRefProfile" }
 	if ($Quality -ge 0) { $RunArgs += "-DIQuality=$Quality" }
+	# (-Extra: more of the game's own arguments, e.g. log categories for a diagnosis)
+	$RunArgs += $Extra
 	if (-not $ProjectSettings) { $RunArgs += "-DISettings" }
 	if ($OffScreen) { $RunArgs += "-RenderOffScreen" } else { $RunArgs += "-log" }
 	$P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru

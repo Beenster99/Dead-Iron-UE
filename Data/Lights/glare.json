@@ -3,23 +3,74 @@
  "kernel": {
   "pixels": 1024,
   "spread": 0.2,
-  "halo": {"amp": 0.018, "radius": 0.012, "veil": 0.0016, "veil_radius": 0.06},
-  "streak": {"amp": 0.0065, "length": 0.42, "tail": 0.0009, "tail_length": 0.9, "width_px": 0.9, "soft_amp": 0.0012, "soft_width_px": 3.5, "tint": [0.86, 0.93, 1.0]},
+  "halo": {
+   "amp": 0.018,
+   "radius": 0.012,
+   "veil": 0.0016,
+   "veil_radius": 0.06
+  },
+  "streak": {
+   "amp": 0.0065,
+   "length": 0.42,
+   "tail": 0.0009,
+   "tail_length": 0.9,
+   "width_px": 0.9,
+   "soft_amp": 0.0012,
+   "soft_width_px": 3.5,
+   "tint": [
+    0.86,
+    0.93,
+    1.0
+   ]
+  },
   "spikes": [
-   {"deg": 90, "amp": 0.0045, "length": 0.15, "width_px": 0.8},
-   {"deg": 45, "amp": 0.0022, "length": 0.08, "width_px": 0.7},
-   {"deg": 135, "amp": 0.0022, "length": 0.08, "width_px": 0.7},
-   {"deg": 0, "amp": 0.004, "length": 0.05, "width_px": 1.2}
+   {
+    "deg": 90,
+    "amp": 0.0045,
+    "length": 0.15,
+    "width_px": 0.8
+   },
+   {
+    "deg": 45,
+    "amp": 0.0022,
+    "length": 0.08,
+    "width_px": 0.7
+   },
+   {
+    "deg": 135,
+    "amp": 0.0022,
+    "length": 0.08,
+    "width_px": 0.7
+   },
+   {
+    "deg": 0,
+    "amp": 0.004,
+    "length": 0.05,
+    "width_px": 1.2
+   }
   ],
-  "rays": {"count": 28, "seed": 7, "amp": 0.0006, "length": 0.05, "width_px": 0.6},
+  "rays": {
+   "count": 28,
+   "seed": 7,
+   "amp": 0.0006,
+   "length": 0.05,
+   "width_px": 0.6
+  },
   "fringe": 0.12
  },
- "ghost": {"pixels": 256, "sides": 6, "ring": 0.9, "ring_width": 0.05, "fill": 0.12, "soft": 0.02},
+ "ghost": {
+  "pixels": 256,
+  "sides": 6,
+  "ring": 0.9,
+  "ring_width": 0.05,
+  "fill": 0.12,
+  "soft": 0.02
+ },
  "ue": {
   "kernel": "/Game/Lights/Glare/T_DIGlareKernel.T_DIGlareKernel",
   "size": 1.0,
-  "scatter": 1.0,
-  "intensity": 1.0,
+  "scatter": 0.7,
+  "intensity": 0.5,
   "buffer_scale": 0.5,
   "boost_from": 7.0,
   "boost_to": 15000.0,
@@ -27,10 +78,56 @@
  },
  "flare": {
   "ghost": "/Game/Lights/Glare/T_DIFlareGhost.T_DIFlareGhost",
-  "intensity": 0.35,
-  "threshold": 6.0,
-  "bokeh_size": 2.2,
-  "tint": [1.0, 0.98, 0.94],
-  "tints": [[0.6, 0.85, 1.0], [0.9, 0.7, 1.0], [1.0, 0.8, 0.5], [0.55, 1.0, 0.7], [1.0, 0.6, 0.55], [0.7, 0.8, 1.0], [0.95, 0.95, 0.7], [0.6, 0.6, 1.0]]
- }
+  "intensity": 0.12,
+  "threshold": 50.0,
+  "bokeh_size": 1.2,
+  "tint": [
+   1.0,
+   0.98,
+   0.94
+  ],
+  "tints": [
+   [
+    0.6,
+    0.85,
+    1.0
+   ],
+   [
+    0.9,
+    0.7,
+    1.0
+   ],
+   [
+    1.0,
+    0.8,
+    0.5
+   ],
+   [
+    0.55,
+    1.0,
+    0.7
+   ],
+   [
+    1.0,
+    0.6,
+    0.55
+   ],
+   [
+    0.7,
+    0.8,
+    1.0
+   ],
+   [
+    0.95,
+    0.95,
+    0.7
+   ],
+   [
+    0.6,
+    0.6,
+    1.0
+   ]
+  ]
+ },
+ "_tuned_18dec": "0.20.1 playtest (the person: 'so over the top bloom', shed doorway): the lens flare's ghosts were thrown by the whole bright doorway (threshold 6 is a bright overcast sky after exposure), a big green-yellow blob mirrored into the shed; now only the sun and lamp lenses (threshold 50), fainter and smaller. Bloom intensity 1 -> 0.5 and scatter 1 -> 0.7 so a bright opening no longer veils the whole picture."
 }
