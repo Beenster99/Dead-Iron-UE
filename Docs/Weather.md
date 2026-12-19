@@ -75,6 +75,9 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
   but with each grid's wind and forecast step worked out once per paint, not per texel (the copy walked the
   whole 129 x 129 grid at every texel: a 1.9 s game-thread frame every 4 s repaint). `weather_map_fast_test`
   holds it to the copy's map within a byte and under 30 ms.
+  The lightning's storm cells (`DIWeatherMap::StormCells`, every 5 s) use the same fast grids
+  (`FFastGrids`): the copy's `StormCells` took ~60 ms there; the test holds the cells identical and under 5 ms.
+  `-DINoLightning` holds flashes, bolts and thunder off (reference pictures of a storm repeat run to run).
 - **On-screen check**: `-DISkyRainTest` (Weather/DISkyRainTest) films the sky above the player through
   showers, a front arriving, steady rain and a storm, and fails if a raining frame is more than 12% blue
   sky (`-DISkyRainShots=<folder>` keeps the pictures).

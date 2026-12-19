@@ -1591,6 +1591,14 @@ void ADISky::TickLightning(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || !bApplied) return;
+	// (-DINoLightning: no flashes, bolts or thunder, so a reference picture of a storm is the same every run;
+	// the storm's cloud, rain and light are untouched)
+	static const bool bNoLightning = FParse::Param(FCommandLine::Get(), TEXT("DINoLightning"));
+	if (bNoLightning)
+	{
+		SetSkyMpc(TEXT("Flash"), 0.f);
+		return;
+	}
 	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
@@ -1602,7 +1610,8 @@ void ADISky::TickLightning(float DeltaSeconds)
 		CellsFoundAt = Now;
 		const size_t Before = StormCellsNow.size();
 		const TorqueSky::MapGrids G = Grids();
-		StormCellsNow = G.Any() ? TorqueStorm::StormCells(G, WeatherNow, Lat, Lon, Looks) : std::vector<TorqueStorm::Cell>();
+		// (the fast grids: TorqueStorm::StormCells walked each grid's wind ~140 times here, ~60 ms every 5 s)
+		StormCellsNow = G.Any() ? DIWeatherMap::StormCells(G, WeatherNow, Lat, Lon, Looks) : std::vector<TorqueStorm::Cell>();
 		if ((Before == 0) != StormCellsNow.empty())
 		{
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: %d thundery storm cells within %.0f km"), int32(StormCellsNow.size()), Looks.StormFarthestM / 1000.0);
