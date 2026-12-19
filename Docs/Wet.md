@@ -103,12 +103,15 @@ The ground's `MF_GroundRuts` reads it through texture parameter `WetTex` (set on
 The person: "After it has rained for a while puddles should develop in the ruts on the roads."
 
 Within 48 m of the viewer the water is worked on the dig map's 12.5 cm grid, in its 8 m tiles, wherever the
-ground has been changed (ruts, berms, the worn ways). Rain falls in (12 mm an hour at Rain 1, times 2.5 for what
-runs in off the ground beside), each pass moves a share of every drop in the water's surface to the lower
+ground has been changed (ruts, berms, the worn ways). Rain falls in (8 mm an hour at Rain 1; once the ground is soaked
+through, `Puddle::Soaked(WetOpen)`, up to 2.5 times that for what runs in off the ground beside), each pass moves a share of every drop in the water's surface to the lower
 neighbours, so it runs down the ruts at about 2 m a second and stands **level** in their low places. Brim full,
-it spills over the lowest lip onto turf, which takes it. Firm stony ground soaks it away (10 mm an hour at
-holding 0.2), bog keeps it (drying only, 0.4 mm an hour). So puddles build up over a few hours of rain and last
-from a day on a firm track to days in a bog. `UDIWetSubsystem::PuddleStep` runs it every quarter second off the
+it spills over the lowest lip onto turf, which takes it. Firm ground soaks it away (4 mm an hour at
+holding 0.2, a pressed rut floor being tight; twice that under 10 cm of water), bog keeps it (drying only, 0.4 mm
+an hour). So a couple of hours of heavy rain leave **separate puddles** between the humps along a rut; only a
+long downpour on soaked ground joins them into one strip, and as it soaks away they part again (the person's
+choice, 19 Dec). They last from a day or two on a firm track to days in a bog. No ground plants grow in the worn
+ways' wheel tracks (`ADIFoliageCover`, pressed over 1.5 cm), so no grass stands through the water. `UDIWetSubsystem::PuddleStep` runs it every quarter second off the
 game thread (4 passes, the weather's own time), and redraws the tiles whose water changed by 1 mm.
 
 The rut picture's **A is now the water standing at each point** (m); its surface is R + A. Further out than 48 m,
@@ -119,7 +122,7 @@ wetness and topped up at once by a downpour.) G is still 1 + how well the ground
 
 On screen (`MF_GroundRuts`, its new `Water` output): the base ground's Nanite displacement lifts to the water's
 surface so a puddle is flat, the ground's own detail (gravel, grass, the mud's clods, tread) goes under it, rain
-rings spread on it when it rains, its water is silty brown in churned ground and peat dark elsewhere, mirror
+rings about 5 cm across spread on it when it rains, its water is silty brown in churned ground and peat dark elsewhere, mirror
 smooth, and its shore is soaked dark. `UDIWetSubsystem::PuddleDepth(x, z)` answers the same water for splashes
 and tyres. Tests: `SimTest/Wet/puddle_test.cpp`; on the PC `Tools/ground_test.ps1` ends with hours of heavy rain on its
 ruts (the clock run fast) and logs `ground:puddles` with `puddle_top.png` and `puddle_low.png` in Saved/GroundTest.

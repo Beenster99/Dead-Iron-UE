@@ -200,10 +200,11 @@ void UDIWetSubsystem::PuddleStep(float Dt)
 	}
 	const double GameDt = WaterGameDt;
 	WaterGameDt = 0.0;
-	const double Rain = Wx->GetNow().Rain;
+	const FWeatherNow Now = Wx->GetNow();
+	const double Rain = Now.Rain, Soaked = DeadIronSim::Puddle::Soaked(Now.Open);
 	DeadIronSim::FPuddleWater* W = Water.Get();
 	// (4 passes a quarter second: the water runs about 2 m a second along a rut.)
-	WaterTask = UE::Tasks::Launch(UE_SOURCE_LOCATION, [W, GameDt, Rain]() { W->Step(GameDt, Rain, 4); });
+	WaterTask = UE::Tasks::Launch(UE_SOURCE_LOCATION, [W, GameDt, Rain, Soaked]() { W->Step(GameDt, Rain, 4, Soaked); });
 }
 
 double UDIWetSubsystem::PuddleDepth(double X, double Z) const

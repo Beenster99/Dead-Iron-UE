@@ -58,6 +58,19 @@ void Run(FPuddleWater& W, double Hours, double Rain)
 	// (Steps of 30 s of the weather's time, 4 passes each.)
 	for (int K = 0; K < static_cast<int>(Hours * 120); ++K) W.Step(30.0, Rain, 4);
 }
+// Separate wet runs along a rut's middle (points over 5 mm deep), and the deepest.
+int Runs(const FPuddleWater& W, const FDigMap& Map, double X0, double X1, double Z)
+{
+	int N = 0;
+	bool In = false;
+	for (int I = Map.GridOf(X0); I <= Map.GridOf(X1); ++I)
+	{
+		const bool Wet = W.DepthAt(I, Map.GridOf(Z)) > 0.005;
+		N += Wet && !In;
+		In = Wet;
+	}
+	return N;
+}
 } // namespace
 
 int main()
@@ -81,7 +94,8 @@ int main()
 		std::printf("       after 30 min of rain %.1f l, 3 h %.1f l; deepest %.1f cm, surface within %.1f mm\n", Half * 1000, Three * 1000, Most * 100, (Hi - Lo) * 1000);
 		SIMTEST_CHECK(Half > 0 && Three > Half * 1.5, "it builds up as the rain goes on");
 		SIMTEST_CHECK(Most > 0.04, "the low middle holds a real puddle (over 4 cm)");
-		SIMTEST_CHECK(Hi - Lo < 0.004, "standing level across the puddle (within 4 mm)");
+		// (Not dead level while heavy rain falls on it and the deeper water soaks away faster: within 6 mm over 6 m.)
+		SIMTEST_CHECK(Hi - Lo < 0.006, "standing level across the puddle (within 6 mm)");
 		SIMTEST_CHECK(W.DepthAt(Map.GridOf(4.0), Map.GridOf(4.0)) > W.DepthAt(Map.GridOf(1.3), Map.GridOf(4.0)) + 0.02, "deepest at the rut's deepest");
 		// Brim full, it spills over its lowest lip: the level stops rising, and never stands above the rut's lips.
 		Run(W, 12.0, 1.0);
@@ -134,6 +148,29 @@ int main()
 		const double Up = W2.DepthAt(Map2.GridOf(2.0), Map2.GridOf(4.0)), Down = W2.DepthAt(Map2.GridOf(6.8), Map2.GridOf(4.0));
 		std::printf("       on a 2%% fall: %.1f cm at the top, %.1f cm at the bottom\n", Up * 100, Down * 100);
 		SIMTEST_CHECK(Down > Up + 0.02, "on a slope it gathers at the rut's lower end");
+	}
+
+	SIMTEST_SECTION("Humps along a rut part its water: separate puddles, one strip only in a long downpour");
+	{
+		FDigMap Map;
+		FSlope S;
+		// 10 m of rut, 9 cm deep on average, humps 4 cm high every 2.5 m (as a worn way's ruts go).
+		Rut(Map, 1.0, 11.0, 4.0, [](double X) { return 0.09 + 0.04 * std::cos((X - 1.0) * 2.0 * 3.14159265 / 2.5); });
+		FPuddleWater W;
+		W.Follow(6, 4, Map, S, 0.0);
+		// Two hours of heavy rain on ground still taking water.
+		for (int K = 0; K < 240; ++K) W.Step(30.0, 1.0, 4, 0.0);
+		const int Short = Runs(W, Map, 1.0, 11.0, 4.0);
+		// Then a long downpour on soaked ground.
+		for (int K = 0; K < 8 * 120; ++K) W.Step(30.0, 1.0, 4, 1.0);
+		const int Long = Runs(W, Map, 1.0, 11.0, 4.0);
+		// Then it stops: a day of dry weather.
+		for (int K = 0; K < 24 * 120; ++K) W.Step(30.0, 0.0, 4, 1.0);
+		const int After = Runs(W, Map, 1.0, 11.0, 4.0);
+		std::printf("       wet runs along the rut: 2 h of rain %d, 8 h more soaked %d, a day dry after %d\n", Short, Long, After);
+		SIMTEST_CHECK(Short >= 3, "a couple of hours of heavy rain: separate puddles between the humps");
+		SIMTEST_CHECK(Long == 1, "a long downpour on soaked ground: one strip of water");
+		SIMTEST_CHECK(After >= 3, "and when it stops, back to separate puddles as it soaks away");
 	}
 
 	SIMTEST_SECTION("Flow keeps the water it moves; a new tile starts as Puddle.h has it");

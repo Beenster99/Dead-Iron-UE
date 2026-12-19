@@ -31,9 +31,11 @@ namespace DeadIronSim
 struct FPuddleConfig
 {
 	double Radius = 48.0;     // m round the viewer worked (further out: Puddle.h's share-full hollows)
-	double RainMmH = 12.0;    // rain at Rain 1, mm an hour
-	double Runoff = 2.5;      // what a rut gathers over the rain falling in it (the ground beside it drains in)
-	double DrainMmH = 10.0;   // how fast firm ground (Puddle::Holding 0.2) soaks it away, mm an hour; bog none
+	double RainMmH = 8.0;     // rain at Rain 1 (heavy), mm an hour
+	double Runoff = 2.5;      // what a rut gathers over the rain falling in it once the ground beside is soaked
+	                          // through (it drains in); on ground still taking water, only the rain in the rut
+	double Head = 0.1;        // m of standing water that doubles its soaking away (the weight of it pushes it in)
+	double DrainMmH = 4.0;    // how fast firm ground (Puddle::Holding 0.2) soaks it away, mm an hour (a pressed rut floor is tight); bog none
 	double DryMmH = 0.4;      // drying, mm an hour
 	double Touched = 0.003;   // m: ground changed by this much holds water; less, it is turf that soaks it up
 	double Share = 0.2;       // of each drop in the water's surface to a lower neighbour, moved a pass
@@ -60,8 +62,9 @@ public:
 	 */
 	void Soak(const IGroundSurvey& Survey);
 
-	/** `Dt` seconds of the weather's time: rain (0..1) falling in, soaking away and drying. Then `Passes` passes of flow. */
-	void Step(double Dt, double Rain, int Passes);
+	/** `Dt` seconds of the weather's time: rain (0..1) falling in, soaking away and drying. Then `Passes` passes of flow.
+	 *  `Soaked` (0..1, Puddle::Soaked of the weather's wetness): how much of the ground beside runs in. */
+	void Step(double Dt, double Rain, int Passes, double Soaked = 1.0);
 
 	/** Whether grid point (I, J) is in a tile worked here (else ask Puddle.h). */
 	bool Has(int I, int J) const;

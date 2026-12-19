@@ -195,7 +195,8 @@ float rut = c.b * fade;
 float level = c.r + c.a;
 float puddle = smoothstep(0.003, 0.012, c.a) * fade;
 // Its wet shore: the ground just round the water (where the water thins to nothing) soaked dark and glossy.
-float shore = smoothstep(0.0, 0.003, c.a) * (1.0 - puddle) * fade;
+// (From 1 mm: a film thinner than that on a ridge between ruts drew a row of dark smudges, 19 Dec.)
+float shore = smoothstep(0.001, 0.004, c.a) * (1.0 - puddle) * fade;
 // Wet tyre tracks (Sim/Wet/WetTracks.h): how dark the print was laid (R, filtered) and the game
 // clock when (G, the texel's own: times don't blend), faded by the clock here.
 float2 woff = abs(WorldPos.xy - WetWindow.xy);
@@ -462,10 +463,11 @@ if (fade > 0.002)
     dy += ((n1.r + max(n1.a, 0.0)) - (n0.r + max(n0.a, 0.0))) * 100.0 * fade / (2.0 * cell);
 }
 float3 nw = normalize(float3(-dx, -dy, 1.0));
-// Rain on the puddles: rings spreading from drops landing at random, in 25 cm cells, only on the water.
+// Rain on the puddles: rings spreading from drops landing at random, in 12 cm cells, only on the water. Each
+// spreads to about 5 cm and fades (19 Dec: at 25 cm cells out to 22 cm they read too big, overlapping).
 if (puddle > 0.01 && Puddles.y > 0.01)
 {
-    float2 q = WorldPos.xy / 25.0;
+    float2 q = WorldPos.xy / 12.0;
     float2 ci = floor(q);
     float2 tilt = 0;
     for (int ra = -1; ra <= 1; ra++)
@@ -478,8 +480,8 @@ if (puddle > 0.01 && Puddles.y > 0.01)
             float life = frac(Puddles.z * 1.3 + hs * 5.0);
             float2 d = q - mid;
             float r = length(d);
-            float ring = r - life * 0.9;
-            tilt += d / (r + 1e-3) * exp(-ring * ring * 150.0) * sin(ring * 45.0) * (1.0 - life);
+            float ring = r - life * 0.45;
+            tilt += d / (r + 1e-3) * exp(-ring * ring * 900.0) * sin(ring * 120.0) * (1.0 - life) * (1.0 - life);
         }
     nw = normalize(nw + float3(tilt * 0.35 * puddle, 0));
 }
@@ -665,13 +667,13 @@ float dx = (H(float2(1, 0)) - H(float2(-1, 0))) / (2 * cell);
 float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
 #undef H
 float3 nrm = normalize(float3(-dx, -dy, 1));
-// Rain on the puddles: rings spreading from random drops, 25 cm cells, only where there is water.
+// Rain on the puddles: rings spreading from random drops, 12 cm cells (about 5 cm across), only where there is water.
 float4 here = ChangeTex.SampleLevel(ChangeTexSampler, uvC, 0);
 float under = smoothstep(0.003, 0.012, here.a) * k;
 #undef WET
 if (under > 0.01 && Puddles.y > 0.01)
 {
-    float2 q = p / 25.0;
+    float2 q = p / 12.0;
     float2 ci = floor(q);
     float2 tilt = 0;
     for (int a = -1; a <= 1; a++)
@@ -684,8 +686,8 @@ if (under > 0.01 && Puddles.y > 0.01)
             float life = frac(Puddles.z * 1.3 + hs * 5.0);
             float2 d = q - mid;
             float r = length(d);
-            float ring = r - life * 0.9;
-            tilt += d / (r + 1e-3) * exp(-ring * ring * 150.0) * sin(ring * 45.0) * (1.0 - life);
+            float ring = r - life * 0.45;
+            tilt += d / (r + 1e-3) * exp(-ring * ring * 900.0) * sin(ring * 120.0) * (1.0 - life) * (1.0 - life);
         }
     nrm = normalize(nrm + float3(tilt * 0.35 * under, 0));
 }

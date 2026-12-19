@@ -42,6 +42,10 @@ inline double Holding(double Soft) { return 0.2 + 0.8 * Smooth(0.1, 0.7, Soft); 
  * should come after it has rained a while.) Near the viewer the water is worked properly (PuddleWater.h); this is
  * what stands further out, and what a tile starts with when it comes near.
  */
+/** How soaked through the ground is (0..1) from the weather's wetness in the open: soaked, what falls beside a rut
+ *  runs into it (PuddleWater's Runoff); still taking water, only the rain in the rut itself. */
+inline double Soaked(double WetOpen) { return Clamp01((WetOpen - 0.4) / 0.45); }
+
 inline double Fill(double WetOpen, double Rain) { return Clamp01((WetOpen - 0.3) / 0.5 + 0.1 * Clamp01(Rain)); }
 
 /** The most of a hollow water ever fills: it runs off over the rim's low places before it is brim full. */

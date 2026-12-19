@@ -169,13 +169,15 @@ void FPuddleWater::Follow(double X, double Z, const FDigMap& Map, const IGroundS
 	if (bLinks) Link();
 }
 
-void FPuddleWater::Step(double Dt, double Rain, int Passes)
+void FPuddleWater::Step(double Dt, double Rain, int Passes, double Soaked)
 {
 	// Rain in (with what runs in beside), soaking away and drying out: a share before each pass, so the water
 	// moves on as it comes (all of it at once before the passes heaped up where it has to flow away).
 	Passes = std::max(1, Passes);
 	const double Sub = Dt / Passes;
-	const float In = static_cast<float>(std::max(0.0, Rain) * Cfg.RainMmH * Cfg.Runoff / 3.6e6 * Sub);
+	const double Catch = 1.0 + (Cfg.Runoff - 1.0) * std::clamp(Soaked, 0.0, 1.0);
+	const float In = static_cast<float>(std::max(0.0, Rain) * Cfg.RainMmH * Catch / 3.6e6 * Sub);
+	const float InvHead = static_cast<float>(1.0 / std::max(1e-3, Cfg.Head));
 	const float Dry = static_cast<float>(Cfg.DryMmH / 3.6e6 * Sub);
 	const float Share = static_cast<float>(Cfg.Share);
 	for (int P = 0; P < Passes; ++P)
@@ -189,7 +191,8 @@ void FPuddleWater::Step(double Dt, double Rain, int Passes)
 			{
 				if (T.Drain[K] < 0.f) continue;
 				float W = T.W[K] + In;
-				if (W > 0.f) W -= T.Drain[K] * static_cast<float>(Sub) + Dry;
+				// (Deeper water soaks away faster: humps along a rut part the water again once the rain eases.)
+				if (W > 0.f) W -= T.Drain[K] * static_cast<float>(Sub) * (1.f + W * InvHead) + Dry;
 				T.W[K] = W > 0.f ? W : 0.f;
 				Wet += T.W[K] > 0.f;
 			}
