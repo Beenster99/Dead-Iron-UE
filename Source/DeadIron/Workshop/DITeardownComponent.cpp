@@ -564,15 +564,6 @@ void UDITeardownComponent::HostStart()
 	const DeadIronWorkshop::Register* R = Reg();
 	if (!T || !R || !T->SimState() || !T->Sim()) return;
 	bStarted = true;
-	// (Every part's shape read ahead, off the game thread: the bolts, the hands' pointing and the condition look
-	// all want them, and read on the game thread a kind's first spawn held it ~1 s. Docs/Performance.md.)
-	{
-		TArray<TPair<FName, const UStaticMesh*>> Parts;
-		for (const DeadIronWorkshop::Place& P : R->Places)
-			if (const UStaticMeshComponent* PM = T->PartMesh(Un(P.Id)); PM && PM->GetStaticMesh())
-				Parts.Add(TPair<FName, const UStaticMesh*>(Un(P.Id), PM->GetStaticMesh()));
-		DIPartShapes::Warm(Kind(), Parts);
-	}
 	Rules.Start(*R, Age);
 	Rules.WheelLoad.assign(T->SimState()->Wheels.size(), 1e9);
 	// Her parts as she comes, old paint, rust and dirt on them: each paintable place and her shell.
@@ -606,6 +597,15 @@ void UDITeardownComponent::HostStart()
 	int32 Seed = int32(GetTypeHash(T->GetFName()) & 0x7fffffff);
 	FParse::Value(FCommandLine::Get(), TEXT("-DIConditionSeed="), Seed);
 	UDIConditionSubsystem::DealStart(Kind(), Age, Seed, HostFinish);
+	// (After the deal, which reads the dentable parts' condition shapes side by side: every part's shape read ahead, off the game thread: the bolts, the hands' pointing and the condition look
+	// all want them, and read on the game thread a kind's first spawn held it ~1 s. Docs/Performance.md.)
+	{
+		TArray<TPair<FName, const UStaticMesh*>> Parts;
+		for (const DeadIronWorkshop::Place& P : R->Places)
+			if (const UStaticMeshComponent* PM = T->PartMesh(Un(P.Id)); PM && PM->GetStaticMesh())
+				Parts.Add(TPair<FName, const UStaticMesh*>(Un(P.Id), PM->GetStaticMesh()));
+		DIPartShapes::Warm(Kind(), Parts);
+	}
 	HostPublish(true);
 	HostToSim();
 }

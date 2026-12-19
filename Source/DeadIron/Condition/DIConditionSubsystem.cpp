@@ -68,6 +68,12 @@ void UDIConditionSubsystem::DealStart(FName Kind, float Age, int32 Seed, TMap<FN
 	// An old wreck's years of knocks, dealt over the panels that take them most.
 	std::vector<DeadIronCondition::PartGeom> Geoms;
 	TArray<FName> Ids;
+	{
+		TArray<FName> Dentable;
+		for (const FName& P : DIConditionDetail::DentableParts(Kind))
+			if (Finishes.Contains(P)) Dentable.Add(P);
+		DIConditionShapes::ReadAll(Kind, Dentable);
+	}
 	for (const FName& P : DIConditionDetail::DentableParts(Kind))
 		if (Finishes.Contains(P))
 			if (const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, P))

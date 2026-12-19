@@ -2,6 +2,7 @@
 #include "Vehicle/DIPartIds.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
+#include "Async/ParallelFor.h"
 #include "Misc/Paths.h"
 #include "Workshop/DIPartShapes.h"
 
@@ -12,8 +13,9 @@ TMap<FName, TMap<FName, TSharedPtr<FDIConditionShape>>>& Cache()
 	static TMap<FName, TMap<FName, TSharedPtr<FDIConditionShape>>> C;
 	return C;
 }
-// (The rebuilt look's parts are cached apart: DIPartShapes::GlbPath.)
-FName KeyOf(FName Kind, const UStaticMesh* Mesh) { return DIPartShapes::IsRebuilt(Mesh) ? FName(*(Kind.ToString() + TEXT("@rebuild"))) : Kind; }
+// (One a part: DIPartShapes::GlbPath reads the same .glb whatever mesh draws it, and keying them apart read every
+// dented part twice, once for the wreck's deal and once for its look.)
+FName KeyOf(FName Kind, const UStaticMesh* /*Mesh*/) { return Kind; }
 
 TSharedPtr<FDIConditionShape> Build(const FString& Path, const std::string& Id, const DeadIronSim::V3& Pivot)
 {
@@ -58,6 +60,34 @@ void Store(FName Kind, FName Part, const UStaticMesh* Mesh, const TSharedPtr<FDI
 {
 	TSharedPtr<FDIConditionShape>& Slot = Cache().FindOrAdd(KeyOf(Kind, Mesh)).FindOrAdd(Part);
 	if (!Slot) Slot = S;
+}
+
+void ReadAll(FName Kind, const TArray<FName>& Parts)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionShapes_ReadAll);
+	// (Those not read yet, read side by side: a wreck's deal wants them all at once, and one after another on the
+	// game thread they held a first spawn 120-290 ms. Docs/Performance.md, sweep 5.)
+	TArray<FName> Want;
+	TArray<FString> Paths;
+	TArray<std::string> Ids;
+	TArray<DeadIronSim::V3> Pivots;
+	for (const FName& P : Parts)
+	{
+		bool bKnown = false;
+		Cached(Kind, P, nullptr, bKnown);
+		if (bKnown) continue;
+		Want.Add(P);
+		Paths.Add(DIPartShapes::GlbPath(Kind, P));
+		Ids.Add(DIPartIds::Std(P));
+		DeadIronSim::V3 Pivot;
+		if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(Kind, P)) Pivot = Pl->Pivot;
+		Pivots.Add(Pivot);
+	}
+	if (Want.IsEmpty()) return;
+	TArray<TSharedPtr<FDIConditionShape>> Made;
+	Made.SetNum(Want.Num());
+	ParallelFor(Want.Num(), [&](int32 I) { Made[I] = Build(Paths[I], Ids[I], Pivots[I]); });
+	for (int32 I = 0; I < Want.Num(); ++I) Store(Kind, Want[I], nullptr, Made[I]);
 }
 
 const FDIConditionShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)

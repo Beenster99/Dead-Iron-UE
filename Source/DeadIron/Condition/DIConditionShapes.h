@@ -28,6 +28,8 @@ TSharedPtr<FDIConditionShape> Cached(FName Kind, FName Part, const UStaticMesh* 
 TSharedPtr<FDIConditionShape> Build(const FString& Path, const std::string& Id, const DeadIronSim::V3& Pivot);
 TSharedPtr<FDIConditionShape> FromPrims(std::vector<DeadIronWorkshop::GlbPrimitive>&& Prims, const std::string& Id, const DeadIronSim::V3& Pivot);
 void Store(FName Kind, FName Part, const UStaticMesh* Mesh, const TSharedPtr<FDIConditionShape>& S);
+// Every one of Parts not read yet, read side by side (the game thread waits for them all).
+void ReadAll(FName Kind, const TArray<FName>& Parts);
 // The importer's axis swap for the kind's meshes, as the workshop found it (0: glTF (x, y, z) laid on
 // Unreal's (x, z, y); Workshop/DIPartShapes.h), for the paint material's rust field.
 int32 AxisSwap(FName Kind);
