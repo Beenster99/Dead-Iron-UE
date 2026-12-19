@@ -176,10 +176,6 @@
     "rush_a": {
       "find": [
         "bulrush"
-      ],
-      "note": "Megascans downloaded 18 Dec: Toad Rush.",
-      "any": [
-        "vdtmcbeia"
       ]
     },
     "rush_b": {
@@ -393,6 +389,13 @@
       ],
       "size": "own",
       "note": "our own, grown in the Procedural Vegetation Editor (Tools/map/ue_pve_shrubs.py): its leaves' colour and flowers are our own material's (ue_foliage.SHRUB_LOOK)"
+    },
+    "toadrush": {
+      "any": [
+        "vdtmcbeia"
+      ],
+      "size": "own",
+      "note": "Megascans downloaded 18 Dec: Toad Rush, small, at its own size (fitted to soft rush it was blown up 3.4 times)."
     }
   },
   "alsoRoots": [

@@ -471,6 +471,7 @@ SPECIES = {
     # (18 Dec) Megascans Clovers / Clover Varieties and Ribbon Grass, for pasture and the verges.
     "clover": (TS_FOLIAGE, 24, 1.3, False, 0.8, 1.2, 0.02, False, 0.5),
     "ribbongrass": (TS_FOLIAGE, 40, 1.5, False, 0.75, 1.3, 0.03, False, 0.9),
+    "toadrush": (TS_FOLIAGE, 40, 1.5, False, 0.75, 1.2, 0.02, False, 0.7),   # (19 Dec: small, at its own size on wet ground)
     # Small detail (E2, 18 Dec 2026): our own models (Data/Maps/Estate/Foliage/Meshes), scans where scanned.json finds one.
     "pebbles_a": ("Data/Maps/Estate/Foliage/Meshes", 22, 1.3, False, 0.8, 1.3, 0.0, True, 0.1),
     "pebbles_b": ("Data/Maps/Estate/Foliage/Meshes", 26, 1.3, True, 0.8, 1.3, 0.0, True, 0.1),
@@ -490,7 +491,7 @@ SPECIES = {
 }
 
 # A species with no mesh of its own draws this one of ours (the scans-off set): our nearest plant.
-OWN_MESH = {"bilberry": "heather_b", "lingonberry": "heather_twig_b", "nettle": "fern_a", "anemone": "tuft_b", "clover": "tuft_b", "ribbongrass": "tuft_a"}
+OWN_MESH = {"bilberry": "heather_b", "lingonberry": "heather_twig_b", "nettle": "fern_a", "anemone": "tuft_b", "clover": "tuft_b", "ribbongrass": "tuft_a", "toadrush": "tuft_b"}
 
 G = ("carpet_green",); MO = ("carpet_moor",); FG = ("carpet_far_green",); FM = ("carpet_far_moor",)
 
@@ -507,7 +508,7 @@ COMMUNITIES = [
                  "clump": L(0.35, tuft_a=1, tuft_b=1, clover=0.5), "farclump": L(0.5, far_a=1, far_b=1), "rush": L(0.04, rush_a=1, rush_b=1),
                  "fern": L(0.015, nettle=1)}),
     ("verge", {"litter": L(0.10, pebbles_a=1, pebbles_b=0.4, twigs_b=0.2), "flower": L(0.08, thistle=0.6, devilsbit=0.4, tormentil=0.5), "mat": L(0.95, carpet_green=1), "farmat": L(0.9, carpet_far_green=1),
-               "clump": L(0.45, tuft_a=1, tuft_b=1, matgrass=0.3, clover=0.3, ribbongrass=0.25), "farclump": L(0.6, far_a=1, far_b=1),
+               "clump": L(0.45, tuft_a=1, tuft_b=1, matgrass=0.3, clover=0.3, ribbongrass=0.25, toadrush=0.2), "farclump": L(0.6, far_a=1, far_b=1),
                "fern": L(0.05, nettle=1)}),
     ("moor_grass", {"litter": L(0.05, dung=1, pebbles_a=0.6), "flower": L(0.07, devilsbit=1, tormentil=0.8), "mat": L(0.9, carpet_moor=1), "farmat": L(0.9, carpet_far_moor=1),
                     "clump": L(0.7, tussock_a=1, tussock_b=1, tuft_a=0.25, matgrass=0.15), "farclump": L(0.85, far_a=1, far_b=1),
@@ -528,7 +529,7 @@ COMMUNITIES = [
     # the bog's peat-moss look is the ground's scanned layer now. Moss stays under the trees.)
     ("rush", {"litter": L(0.03, dung=1), "flower": L(0.08, devilsbit=1, asphodel=0.3), "mat": L(0.85, carpet_green=1), "farmat": L(0.85, carpet_far_green=1),
               "clump": L(0.25, tuft_a=1, tussock_a=0.5), "farclump": L(0.5, far_a=1, far_b=1),
-              "rush": L(0.7, rush_a=1, rush_b=1)}),
+              "rush": L(0.7, rush_a=1, rush_b=1), "clump": L(0.3, toadrush=1, tuft_b=0.6)}),
     ("bracken", {"litter": L(0.05, pebbles_a=1, twigs_b=0.5), "mat": L(0.85, carpet_green=1, carpet_moor=0.4), "farmat": L(0.8, carpet_far_green=1),
                  "clump": L(0.2, tuft_a=1, tuft_b=1), "farclump": L(0.4, far_a=1, far_b=1), "fern": L(0.8, bracken=1)}),
     ("forest_floor", {"litter": L(0.35, cones=1, twigs_a=1, twigs_b=0.6), "moss": L(0.35, moss=1), "fern": L(0.03, fern_a=1, fern_b=1), "brash": L(0.03, brash_a=1, brash_b=1),

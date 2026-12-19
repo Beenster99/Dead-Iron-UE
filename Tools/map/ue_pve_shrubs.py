@@ -40,12 +40,13 @@ SEC_EXPORT = 400.0
 
 # graph; plants: which of its A to D; bend: (strength 0 to 10, up +1 or down -1, how much of its angle a branch keeps);
 # size: times the plant's Scale; twig: times the twigs' BaseScale; angle: degrees the twigs stand off their branch (None:
-# the graph's own); sprays: meshes in place of the graph's live twigs.
+# the graph's own); sprays: meshes in place of the graph's live twigs; space: the least spacing between twigs (a juniper
+# spray is 40 cm of dense leaf: as close as the greasewood's twigs, 0.004, one plant's export ran past ten minutes).
 SHRUBS = {
     "gorse": {"graph": GREASEWOOD, "plants": "ABCD", "bend": (1.2, 1, 0.5), "size": 0.85, "twig": 1.0, "angle": 40},
     "broom": {"graph": GREASEWOOD, "plants": "ABC", "bend": (5.0, 1, 0.1), "size": 0.95, "twig": 1.35, "angle": 14},
-    "juniper": {"graph": GREASEWOOD, "plants": "ABCD", "bend": (2.6, 1, 0.3), "size": 0.8, "twig": 1.0, "angle": 30,
-                "sprays": JUNIPER_SPRAYS},
+    "juniper": {"graph": GREASEWOOD, "plants": "ABCD", "bend": (2.6, 1, 0.3), "size": 0.8, "twig": 0.7, "angle": 30,
+                "sprays": JUNIPER_SPRAYS, "space": 0.05},
     "bramble": {"graph": ROSE, "plants": "ABCD", "bend": (2.2, -1, 0.2), "size": 1.0, "twig": 0.6, "angle": None},
 }
 
@@ -164,6 +165,7 @@ def make_graph(kind):
                     elif "_flower_" in p.lower():   # (the rose's pink flowers: its plain branch instead)
                         new = re.sub(r"_Flower_0(\d)", lambda q: "_0%d" % (1 + int(q.group(1)) % 2), p.split(".")[0])
                     live += 1
+                new = new.split(".")[0]
                 if new not in copies:
                     copies[new] = twig_mesh(new, kind)
                 setp(s, "FoliageInfos[%d].Mesh" % i, txt.replace(p, copies[new]))
@@ -171,6 +173,9 @@ def make_graph(kind):
         elif cls == "PVFoliageDistributorSettings":
             times(s, HORMONE + "ScaleSettings.BaseScale", how["twig"])
             times(s, "ParametricSettings.ScaleSettings.BaseScale", how["twig"])
+            if how.get("space"):
+                at = HORMONE + "DistributionSettings.InstanceSpacing"
+                setp(s, at, "%.6f" % max(how["space"], float(T.get_property_text(s, at))))
             if how["angle"] is not None:
                 setp(s, HORMONE + "AngleSettings.OverrideAxilAngle", "True")
                 setp(s, HORMONE + "AngleSettings.AxilAngle", "%.1f" % how["angle"])
@@ -200,7 +205,7 @@ def make_graph(kind):
 
 
 F.scanned_spec()   # (a copy without the scans gets them first, as the foliage build would)
-WANT = [k for k in SHRUBS if k in os.environ.get("DI_SHRUBS", ",".join(SHRUBS)).split(",")]
+WANT = [k for k in os.environ.get("DI_SHRUBS", ",".join(SHRUBS)).split(",") if k in SHRUBS]
 st = {"step": "make", "t": time.time(), "busy": False, "done": [], "all": 0, "kinds": list(WANT)}
 
 
@@ -214,9 +219,9 @@ def tick(dt):
             st["busy"] = True
             st["pv"], st["exports"] = make_graph(st["kinds"].pop(0))
             st["all"] += len(st["exports"])
-            st["busy"] = False
             unreal.get_editor_subsystem(unreal.AssetEditorSubsystem).open_editor_for_assets([st["pv"]])
-            st["i"], st["step"], st["t"] = 0, "select", now + 20.0
+            st["i"], st["step"], st["t"] = 0, "select", time.time() + 20.0
+            st["busy"] = False   # (only now: opening the editor ticks Slate too)
         elif st["step"] == "select" and now > st["t"]:
             mesh, node = st["exports"][st["i"]]
             if not T.select_graph_node(st["pv"], node):
