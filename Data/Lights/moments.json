@@ -35,7 +35,7 @@
    ],
    "fov": 70,
    "clock": 13.3,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "shed",
@@ -65,7 +65,7 @@
    ],
    "fov": 65,
    "clock": 13.3,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "shed",
@@ -95,7 +95,7 @@
    ],
    "fov": 75,
    "clock": 13.3,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "shed",
@@ -125,7 +125,7 @@
    ],
    "fov": 75,
    "clock": 13.3,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "shed",
@@ -170,7 +170,7 @@
    ],
    "fov": 75,
    "clock": 13.3,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "shed",
@@ -289,7 +289,7 @@
    ],
    "fov": 65,
    "clock": 19.2,
-   "weather": "dry",
+   "weather": "dry 24",
    "pre": {
     "weather": "heavy",
     "hours": 2
@@ -324,7 +324,7 @@
    ],
    "fov": 70,
    "clock": 13.3,
-   "weather": "dry",
+   "weather": "dry 24",
    "wait": 20,
    "from": [
     3011.3,
@@ -346,7 +346,7 @@
    "fov": 70,
    "day": 269,
    "clock": 23.5,
-   "weather": "dry",
+   "weather": "dry 24",
    "wait": 20,
    "from": [
     2680,
@@ -368,7 +368,7 @@
    "fov": 70,
    "day": 254,
    "clock": 23.0,
-   "weather": "dry",
+   "weather": "dry 24",
    "wait": 20,
    "truck": {
     "kind": "ranger",
@@ -401,7 +401,7 @@
    "fov": 75,
    "day": 254,
    "clock": 23.0,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "shed",
@@ -432,7 +432,7 @@
    ],
    "fov": 80,
    "clock": 13.3,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "world",
@@ -463,7 +463,7 @@
    "fov": 80,
    "day": 254,
    "clock": 23.0,
-   "weather": "dry",
+   "weather": "dry 24",
    "truck": {
     "kind": "ranger",
     "frame": "world",
@@ -482,5 +482,6 @@
     233
    ]
   }
- ]
+ ],
+ "_weather": "'weather' goes to di.Weather as typed: 'dry 24' is a dry spell of 24 game hours, so no front's cloud (brought in up to 3 h ahead from upwind) drifts over a clear-sky moment."
 }

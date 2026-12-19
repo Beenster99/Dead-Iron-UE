@@ -261,6 +261,7 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 		return;
 	case EStage::Start:
 	case EStage::Drive:
+	case EStage::Rain:
 	case EStage::Night:
 	{
 		if (!Truck.IsValid())
@@ -280,13 +281,19 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 				return;
 			}
 		}
-		Drive(DeltaSeconds, Stage == EStage::Night);
+		Drive(DeltaSeconds, Stage != EStage::Drive && Stage != EStage::Start);
 		if (Stage == EStage::Drive && Age - PartAt >= DriveFor)
 		{
 			const double Metres = (Truck->GetActorLocation() - DriveFrom).Size2D() / 100.0;
 			UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: drive ended %.0f m from where she started"), Metres);
 			EndPart();
 			if (Metres < 150.0) Fail(TEXT("play:drive"), FString::Printf(TEXT("she only got %.0f m from where she started, so little of the estate streamed in"), Metres));
+			if (Wx) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 3.0, true);
+			Go(EStage::Rain);
+			BeginPart(TEXT("rain"));
+		}
+		else if (Stage == EStage::Rain && Age - PartAt >= RainFor)
+		{
 			if (Wx) Wx->SetClockHour(23.0);
 			Go(EStage::Night);
 			BeginPart(TEXT("night"));

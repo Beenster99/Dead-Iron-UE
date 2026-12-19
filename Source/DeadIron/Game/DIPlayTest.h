@@ -1,9 +1,11 @@
 // The real-play release gate (Tools/play_test.ps1, Docs/Releases.md "The play check"): the packaged game at the
 // player's own settings (-DISettings, Epic, 4K by default), started from the title as a player starts it
-// (-DILoadTest takes it through Start Solo), then about three and a half minutes of play, every frame timed:
+// (-DILoadTest takes it through Start Solo), then about four and a half minutes of play, every frame timed:
 //   play:shed    on foot in the shed and yard by day, walking and looking round (70 s)
 //   play:drive   a Ranger stood in front, the player in her seat, started and driven out across the estate (100 s)
-//   play:night   the clock put to 23:00, her lamps on, still driving (60 s)
+//   play:rain    heavy rain and thunder on the ground she's churning, her lamps on, still driving (60 s; the
+//                ruts' patches remade in rain cost a 480 ms frame on 19 Dec)
+//   play:night   the clock put to 23:00, still raining, still driving (60 s)
 // The first 3 s of each part (after the clock or the seat changes) settle and aren't judged. Each part fails on
 // a frame over 100 ms, a 1% low under 40 fps, or repeating hitches: frames over 33 ms and 2.5x the part's median
 // coming more than once every 12 s, or 4 or more that come round at a steady beat (0.20.1 shipped a hitch every
@@ -29,12 +31,12 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	static bool IsAsked();
 
-	static constexpr double Settle = 3.0, ShedFor = 70.0, DriveFor = 100.0, NightFor = 60.0, Timeout = 900.0;
+	static constexpr double Settle = 3.0, ShedFor = 70.0, DriveFor = 100.0, RainFor = 60.0, NightFor = 60.0, Timeout = 900.0;
 	static constexpr float WorstMs = 100.f, LowFps = 40.f, HitchMs = 33.f, HitchOverMedian = 2.5f;
 	static constexpr double HitchEvery = 12.0;   // more often than one per this many seconds fails
 
 private:
-	enum class EStage : uint8 { Wait, Shed, Truck, Board, Start, Drive, Night, Done };
+	enum class EStage : uint8 { Wait, Shed, Truck, Board, Start, Drive, Rain, Night, Done };
 	EStage Stage = EStage::Wait;
 	double Age = 0, StageAt = 0, PartAt = 0, WindowAt = 0;
 	bool bAllOk = true;

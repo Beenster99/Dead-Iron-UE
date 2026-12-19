@@ -115,6 +115,7 @@ public:
 	bool ClutterTop(double X, double Z, double& Top) const override;
 	// (Ground types, Docs/GroundTypes.md: <Dir>/Types, Tools/map/ground_types.py.) Without them, 1 and 0.
 	double GripScale(double X, double Z) const override;
+	int GroundType(double X, double Z) const override { return Type.empty() ? -1 : TypeAt(X, Z); }
 	double Lumps(double X, double Z, bool* Hard = nullptr) const override;
 
 	// ---- Ground types (environment plan E1, Docs/GroundTypes.md) ----

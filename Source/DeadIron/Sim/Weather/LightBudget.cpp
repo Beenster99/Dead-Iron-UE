@@ -97,6 +97,21 @@ void UvOf(double x, double y, double& u, double& v)
 }
 }
 
+FRgb UnderShowerLux(const FLightBudget& B, double Tau)
+{
+	const FRgb C = Mix(B.SunColour, B.SunLux, B.ClearSkyColour, B.ClearSkyLux);
+	const double E = (B.SunLux + B.ClearSkyLux) * Through(Tau);
+	return {C.R * E, C.G * E, C.B * E};
+}
+
+FRgb AmbientScale(const FLightBudget& B, double Most)
+{
+	if (B.ClearSkyLux <= 1e-6) return {Most, Most, Most};
+	const double K = B.SkyLux / B.ClearSkyLux;
+	auto Ch = [K, Most](double Want, double Clear) { return std::clamp(K * Want / std::max(Clear, 1e-6), 0.0, Most); };
+	return {Ch(B.SkyColour.R, B.ClearSkyColour.R), Ch(B.SkyColour.G, B.ClearSkyColour.G), Ch(B.SkyColour.B, B.ClearSkyColour.B)};
+}
+
 double Duv(const FRgb& C)
 {
 	double x = 0.0, y = 0.0, px = 0.0, py = 0.0, u = 0.0, v = 0.0, pu = 0.0, pv = 0.0;
@@ -165,6 +180,8 @@ FLightBudget Budget(const FBudgetInputs& In)
 	const double First = (1.0 - C) * DiffTop * Lerp(1.0, HighThin, 0.3) + C * B.Transmit * Top;
 	const double Bounce = 1.0 / std::max(1.0 - B.GroundAlbedo * Reflect * C, 0.05);
 	B.SkyLux = First * Bounce;
+	B.ClearSkyLux = DiffTop;
+	B.ClearSkyColour = DiffColour;
 	B.SkyColour = Mix(DiffColour, (1.0 - C) * DiffTop, Mix(DirColour, DirTop, DiffColour, DiffTop), C * B.Transmit * Top);
 	// The beam on open ground, on the mean: where the low and middle cloud leave the sun clear, and what
 	// the cloud's own depth lets straight through elsewhere (the drawn shadows do the where).

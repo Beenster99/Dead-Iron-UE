@@ -36,8 +36,9 @@ What it does, in order:
   7a. The ground types and the trails (Tools/map/make_trails.py --pack: ground_types' rules, then OpenStreetMap's paths and the
      rule-made sheep trails, their burn crossings and jumps, Docs/Trails.md), before the plants.
   8. The rocks and dead wood (Tools/map/make_rocks.py --pack), the walls, fences and gates (make_barriers.py --pack), the
-     story scenes and landmarks (make_scenes.py --pack: Docs/EstateScenes.md), and the
-     ground's look as the estate's (ground_look: make_terrain's ecotone weights and macro picture).
+     story scenes and landmarks (make_scenes.py --pack: Docs/EstateScenes.md), the
+     ground's look as the estate's (ground_look: make_terrain's ecotone weights and macro picture), the off-road places
+     (make_episodes.py) and the wildlife's homes (make_wildlife.py --pack, Docs/Wildlife.md).
 
 The pack lands in <out>/<id>. The cache keeps downloads for the next bake (a 6 km square is about
 1 GB of survey tiles at 50 cm).
@@ -828,6 +829,10 @@ def _bake(args):
     # its going rated and always a way round the hard stretch.
     P.at(0.9, "the off-road places")
     run_tool("make_episodes.py", ["--pack", tmp, "--no-preview"], "the off-road places")
+    # The wildlife's homes (environment plan E7, Docs/Wildlife.md): sheep on the in-bye, deer on the hill and at the
+    # wood edges, grouse in the heather, birds of prey's ranges, crows, gulls, geese and the midges' burns and bog.
+    P.at(0.95, "the wildlife")
+    run_tool("make_wildlife.py", ["--pack", tmp], "the wildlife")
     P.begin(9, "the place's real weather")
     if fetch_weather(tmp, lat, lon, args.cache):
         used.add("weather")

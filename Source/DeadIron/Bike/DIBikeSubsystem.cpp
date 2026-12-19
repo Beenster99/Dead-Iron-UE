@@ -1,6 +1,7 @@
 #include "Bike/DIBikeSubsystem.h"
 
 #include "Bike/DIBike.h"
+#include "Bike/DIBikeTest.h"
 #include "Bike/DIBikeHands.h"
 #include "Game/DICharacter.h"
 #include "Bike/DIBikePhysics.h"
@@ -59,6 +60,8 @@ void UDIBikeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	for (TActorIterator<ADICharacter> It(&InWorld); It; ++It) Arrived.Add(*It);
 	// (The shed's props, the lean-to's marker among them, are in the level; the trucks' ground is ready a moment on.)
 	StandAt = 2.f;
+	// The ride check (-DIBikeTest, Tools/bike_test.ps1).
+	ADIBikeTest::StartIfAsked(&InWorld);
 }
 
 TStatId UDIBikeSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIBikeSubsystem, STATGROUP_Tickables); }

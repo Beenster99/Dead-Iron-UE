@@ -45,6 +45,7 @@ struct BikeSpec
 	double Trail = 0.094;             // worked out in Finish()
 	double SeatHeight = 0.81;
 	double CdA = 0.60;
+	double IntakeHeight = 0.55;       // [Dead Iron, M1] the airbox's mouth, m above the axles' line (ride.json "intakeHeight")
 	double LeanClearance = DegToRad(42.0);
 	double Flick = 1.0;               // BikeBuild.flick: 1 for a classic
 	double BarWidthMm = 760.0;

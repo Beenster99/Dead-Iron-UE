@@ -33,6 +33,75 @@ GROUPS = ["body", "steer", "front_hub", "front_wheel", "swingarm", "rear_wheel",
           "shock_spring", "side_stand"]
 
 
+TYRE_SECTIONS = {"sport": 10, "touring": 12, "sipes": 12, "cruiser": 16, "trail": 14, "blocks": 24}   # BikeParts.cpp TyreSectionsFor
+TYRE_BULGE = 0.434
+
+
+def tread_section(path):
+    """Torque Shed's tread section (Tools/make_tyre_treads.py: glTF x across -1..1, y bead 0 to crown 1, z 0..1 along
+    one section of the way round), its lod0: vertices and triangles."""
+    import struct
+    b = open(path, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    off = 20 + n
+    blob = b[off + 8:off + 8 + struct.unpack("<I", b[off:off + 4])[0]]
+    node = next(nd for nd in j["nodes"] if nd.get("name") == "lod0")
+    prim = j["meshes"][node["mesh"]]["primitives"][0]
+
+    def read(acc_i, comps, fmt):
+        a = j["accessors"][acc_i]
+        v = j["bufferViews"][a["bufferView"]]
+        start = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        size = struct.calcsize(fmt)
+        stride = v.get("byteStride", size * comps)
+        return [struct.unpack_from("<" + fmt * comps, blob, start + i * stride) for i in range(a["count"])]
+
+    verts = read(prim["attributes"]["POSITION"], 3, "f")
+    ia = j["accessors"][prim["indices"]]
+    fmt = {5121: "B", 5123: "H", 5125: "I"}[ia["componentType"]]
+    flat = [t[0] for t in read(prim["indices"], 1, fmt)]
+    return verts, [tuple(flat[i:i + 3]) for i in range(0, len(flat), 3)]
+
+
+def tyre_object(name, section, sections, rim_r, radius, width, rim_w):
+    """The tyre round its axle (the wheel's origin), in the model's frame (x forward, y left, z up): Torque Shed's
+    tread section bent round the hoop from just inside the rim to the crown, as Fit/BikeParts.cpp Wheels() does."""
+    verts, tris = section
+    half = width * 0.5
+    bead = min(rim_w * 0.5 - 0.004, half * 0.9)
+    base = rim_r - 0.006
+    span = max(radius - rim_r, 0.02) + 0.006
+    step = 2.0 * math.pi / sections
+    out_v, out_f = [], []
+    for k in range(sections):
+        first = len(out_v)
+        for (vx, vy, vz) in verts:
+            a = (k + vz) * step
+            r = base + vy * span
+            x = vx * half
+            if vy < TYRE_BULGE and abs(vx) >= 0.9:
+                t = min(max((abs(vx) - 0.9) / 0.1, 0.0), 1.0)
+                x = (-1.0 if vx < 0 else 1.0) * (bead + (half - bead) * t)
+            # (Torque's Godot frame x right, y up, z back, as Blender's x forward, y left, z up.)
+            out_v.append((-math.sin(a) * r, -x, math.cos(a) * r))
+        out_f.extend((first + i, first + j2, first + k2) for (i, j2, k2) in tris)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(out_v, [], out_f)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    # (The sections meet edge to edge: welded, so the tyre shades as one.)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002)
+    bm.to_mesh(me)
+    bm.free()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return ob
+
+
 def group_of(surface):
     if surface["slot"] == "side_stand":
         return "side_stand"
@@ -121,12 +190,50 @@ def main(argv):
         used = sorted({poly.material_index for poly in dup.data.polygons})
         keep = [dup.data.materials[i] for i in used]
         remap = {old: new for new, old in enumerate(used)}
-        for poly in dup.data.polygons:
-            poly.material_index = remap[poly.material_index]
+        index = [remap[poly.material_index] for poly in dup.data.polygons]
+        # (Each face's slot set AFTER the slots are put back: clearing a mesh's materials puts every face on slot 0,
+        # and 0.20.1's bikes wore one material each, their tyres the rims' black plastic.)
         dup.data.materials.clear()
         for m in keep:
             dup.data.materials.append(m)
+        dup.data.polygons.foreach_set("material_index", index)
+        dup.data.update()
         dup.name = "%s_%s" % (bike_id, g)
+        if g in ("front_wheel", "rear_wheel"):
+            # Its tyre (Torque Shed's model has rims only: the game bends a tread round each one). A motocross
+            # knobbly: the stats' radius, rim and width, the stats' tread (0.20.1 showed bare rims floating
+            # 6 cm off the ground, the person: "with no tyres").
+            front = g == "front_wheel"
+            st = pts["stats"]
+            tread = st.get("tread_front" if front else "tread_rear", "knobs")
+            path = os.path.join(os.path.dirname(os.path.abspath(glb)), "..", "Parts", "Redrawn", "tyre", tread + ".glb")
+            if not os.path.exists(path):
+                raise SystemExit("no tread %s (%s): the tyres come from torque-shed-ue Data/Parts/Redrawn/tyre" % (tread, path))
+            rim_w = 2.0 * max(abs(v.co.y) for poly in dup.data.polygons if poly.material_index == 0
+                              for v in (dup.data.vertices[i] for i in poly.vertices))
+            ty = tyre_object(dup.name + "_tyre", tread_section(path), TYRE_SECTIONS.get(tread, 32),
+                             st["front_rim" if front else "rear_rim"] / 1000.0, st["front_radius" if front else "rear_radius"] / 1000.0,
+                             st["front_width" if front else "rear_width"] / 1000.0, rim_w)
+            mat = bpy.data.materials.new("rubber__tyre_%s" % ("front" if front else "rear"))
+            mat.use_nodes = True
+            bsdf = mat.node_tree.nodes.get("Principled BSDF")
+            bsdf.inputs["Base Color"].default_value = (0.035, 0.034, 0.033, 1.0)
+            bsdf.inputs["Metallic"].default_value = 0.0
+            bsdf.inputs["Roughness"].default_value = 0.88
+            dup.data.materials.append(mat)
+            slot = len(dup.data.materials) - 1
+            ty.data.materials.append(mat)
+            for poly in ty.data.polygons:
+                poly.material_index = 0
+            ttris = len(ty.data.polygons)
+            bpy.ops.object.select_all(action="DESELECT")
+            ty.select_set(True)
+            dup.select_set(True)
+            bpy.context.view_layer.objects.active = dup
+            bpy.ops.object.join()
+            keep.append(mat)
+            tris += ttris
+            print("%-13s tyre: %s, %d sections, %d triangles, rim %.3f m wide (slot %d)" % (g, tread, TYRE_SECTIONS.get(tread, 32), ttris, rim_w, slot))
         if tris == 0:
             bpy.data.objects.remove(dup)
             continue

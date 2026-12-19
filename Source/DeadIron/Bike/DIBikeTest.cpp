@@ -1,0 +1,269 @@
+#include "Bike/DIBikeTest.h"
+
+#include "Bike/DIBike.h"
+#include "Bike/DIBikeSubsystem.h"
+#include "CollisionQueryParams.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Mud/DIMudSubsystem.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+ADIBikeTest::ADIBikeTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	SetReplicates(false);
+}
+
+void ADIBikeTest::StartIfAsked(UWorld* World)
+{
+	if (!FParse::Param(FCommandLine::Get(), TEXT("DIBikeTest"))) return;
+	if (!World || World->GetNetMode() == NM_Client || TActorIterator<ADIBikeTest>(World)) return;
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	World->SpawnActor<ADIBikeTest>(ADIBikeTest::StaticClass(), FTransform::Identity, P);
+	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: bike ride"));
+}
+
+void ADIBikeTest::EndPlay(const EEndPlayReason::Type Reason)
+{
+	SetBog(false);
+	Super::EndPlay(Reason);
+}
+
+void ADIBikeTest::Pass(const FString& What, const FString& Note)
+{
+	UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS bike:%s%s%s"), *What, Note.IsEmpty() ? TEXT("") : TEXT(": "), *Note);
+}
+
+void ADIBikeTest::Fail(const FString& What, const FString& Why)
+{
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED bike:%s: %s"), *What, *Why);
+	bFailed = true;
+	Quit();
+}
+
+void ADIBikeTest::Quit()
+{
+	SetBog(false);
+	if (ADIBike* B = Bike.Get()) B->TestInput(nullptr);
+	Step = 1000;
+	UE_LOG(LogDeadIron, Display, TEXT("BIKE TEST: %s"), bFailed ? TEXT("FAILED") : TEXT("PASS"));
+	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIBikeTest::SetBog(bool bOn)
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks || bOn == bBog) return;
+	if (bOn)
+	{
+		const ADIBike* B = Bike.Get();
+		if (!B) return;
+		// (The estate hands the trucks, and so the bikes, its own ground; elsewhere they read traces onto the level.)
+		Bog.Inner = Trucks->GetTerrain() ? Trucks->GetTerrain() : &Trucks->Traces();
+		const DeadIronSim::V3 At = DITruckFrame::FromUnreal(B->GetActorLocation());
+		Bog.X = At.x;
+		Bog.Z = At.z;
+		Trucks->SetTerrain(&Bog);
+	}
+	else
+		Trucks->SetTerrain(Bog.Inner == &Trucks->Traces() ? nullptr : Bog.Inner);
+	bBog = bOn;
+}
+
+bool ADIBikeTest::ClearRun(const FVector& At, float YawDeg) const
+{
+	// 60 m ahead clear at a rider's height (no wall, truck, tree or bank in the way), and the ground under it all the way.
+	const FVector Ahead = FRotator(0.f, YawDeg, 0.f).Vector();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeTestRun), false, this);
+	if (const UWorld* W = GetWorld())
+		if (const APlayerController* PC = W->GetFirstPlayerController())
+			if (const APawn* Me = PC->GetPawn()) Q.AddIgnoredActor(Me);
+	for (const ADIBike* B : TActorRange<ADIBike>(GetWorld())) Q.AddIgnoredActor(B);
+	FHitResult Hit;
+	const FVector From = At + FVector(0, 0, 110);
+	if (GetWorld()->SweepSingleByChannel(Hit, From, From + Ahead * 6000.0, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(60.f), Q)) return false;
+	for (int32 I = 0; I <= 6; ++I)
+	{
+		const FVector P = At + Ahead * (1000.0 * I);
+		if (!GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 300), P - FVector(0, 0, 600), ECC_Visibility, Q)) return false;
+		if (FMath::Abs(Hit.ImpactPoint.Z - At.Z) > 400.0) return false;   // (no cliff or deep gully)
+	}
+	return true;
+}
+
+void ADIBikeTest::Ride(float Throttle, float Front, float Rear)
+{
+	ADIBike* B = Bike.Get();
+	if (!B) return;
+	FDIBikeInput In;
+	In.Throttle = Throttle;
+	In.Front = Front;
+	In.Rear = Rear;
+	B->TestInput(&In);
+}
+
+void ADIBikeTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	if (Step >= 1000) return;
+	if (Age > 180.0) { Fail(TEXT("time"), FString::Printf(TEXT("stuck at step %d after 3 minutes"), Step)); return; }
+	UWorld* W = GetWorld();
+	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this);
+	UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this);
+	ADIBike* B = Bike.Get();
+	const double In = Age - StepAt;
+	if (Step > 0 && !B) { Fail(TEXT("bike"), TEXT("the bike went")); return; }
+	if (Step >= 3 && Step <= 4)
+	{
+		RideTime += DeltaSeconds;
+		++RideFrames;
+		if (B->IsDown()) { Fail(Step == 3 ? TEXT("ride") : TEXT("bog"), FString::Printf(TEXT("came off at %.1f m/s: %s"), B->SpeedMs(), *B->TestLine())); return; }
+	}
+	switch (Step)
+	{
+	case 0:
+	{
+		APawn* Me = PC ? PC->GetPawn() : nullptr;
+		if (In < 10.0 || !Me || !Bikes || Bikes->All().Num() == 0) return;
+		ADIBike* First = Bikes->All()[0].Get();
+		if (!IsValid(First)) return;
+		if (!bLookedAtLeanTo)
+		{
+			// As the lean-to left it (0.20.1: hung upside down under its roof, the person's picture): upright but for
+			// its stand's lean, its wheels on the floor, no part higher than a bike.
+			bLookedAtLeanTo = true;
+			FBox Drawn(ForceInit);
+			TArray<UStaticMeshComponent*> Parts;
+			First->GetComponents<UStaticMeshComponent>(Parts);
+			for (const UStaticMeshComponent* C : Parts)
+				if (C->GetStaticMesh()) Drawn += C->Bounds.GetBox();
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeTestFloor), false, First);
+			Q.AddIgnoredActor(Me);
+			FHitResult Hit;
+			const FVector L = First->GetActorLocation();
+			const bool bFloor = W->LineTraceSingleByChannel(Hit, L + FVector(0, 0, 50), L - FVector(0, 0, 500), ECC_Visibility, Q);
+			const double Floor = bFloor ? Hit.ImpactPoint.Z : L.Z - 80.0;
+			const double UpZ = First->GetActorQuat().GetAxisZ().Z;
+			const FString Seen = FString::Printf(TEXT("at %s rot %s, up %.2f, parts %.0f..%.0f cm over the floor (%s), %d meshes, %s"),
+				*L.ToCompactString(), *First->GetActorRotation().ToCompactString(), UpZ, Drawn.Min.Z - Floor, Drawn.Max.Z - Floor,
+				bFloor && Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("no floor found"), Parts.Num(), *First->TestLine());
+			if (!Drawn.IsValid || UpZ < 0.9 || FMath::Abs(Drawn.Min.Z - Floor) > 15.0 || Drawn.Max.Z - Floor > 160.0)
+			{
+				Fail(TEXT("leanto"), Seen);
+				return;
+			}
+			Pass(TEXT("leanto"), Seen);
+		}
+		// A clear run of the estate near the player: 15 to 55 m out, any way round.
+		for (; Tried < 96 && !Bike.IsValid(); ++Tried)
+		{
+			const int32 R = Tried / 16, I = Tried % 16;
+			const float Yaw = I * 22.5f;
+			FVector At = Me->GetActorLocation() + FRotator(0.f, Yaw + 90.f, 0.f).Vector() * (1500.f + R * 800.f);
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeTestSpot), false, Me);
+			if (!W->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Q)) continue;
+			At = Hit.ImpactPoint;
+			if (!ClearRun(At, Yaw)) continue;
+			First->PlaceAt(At, Yaw);
+			Bike = First;
+			UE_LOG(LogDeadIron, Display, TEXT("bike test: the %s stood at %s facing %.0f"), *First->BikeId.ToString(), *At.ToCompactString(), Yaw);
+		}
+		if (!Bike.IsValid()) { Fail(TEXT("start"), TEXT("no clear 60 m run within 55 m of the player")); return; }
+		Walker = Me;
+		Next();
+		return;
+	}
+	case 1:
+		if (In < 1.5) return;
+		if (!B->Board(Walker.Get())) { Fail(TEXT("board"), TEXT("Board refused")); return; }
+		Next();
+		return;
+	case 2:
+		if (In < 0.5) return;
+		if (PC->GetPawn() != B) { Fail(TEXT("board"), TEXT("the player is not riding it")); return; }
+		if (!bAskedStart)
+		{
+			bAskedStart = true;
+			Pass(TEXT("board"));
+			B->TestEngine(true);
+			return;
+		}
+		if (!B->Shown().bEngine)
+		{
+			if (In > 8.0) Fail(TEXT("engine"), FString::Printf(TEXT("not running 8 s after the starter: %s"), *B->TestLine()));
+			return;
+		}
+		Pass(TEXT("engine"));
+		Ride(0.5f);
+		MostSpeed = 0.0;
+		Next();
+		return;
+	case 3:
+		MostSpeed = FMath::Max(MostSpeed, double(B->SpeedMs()));
+		if (In < 5.0) return;
+		if (MostSpeed < 4.0) { Fail(TEXT("ride"), FString::Printf(TEXT("only %.1f m/s at half throttle: %s"), MostSpeed, *B->TestLine())); return; }
+		Pass(TEXT("ride"), FString::Printf(TEXT("%.1f m/s after 5 s at half throttle: %s"), B->SpeedMs(), *B->TestLine()));
+		SetBog(true);
+		BitsAtBog = Mud ? Mud->BikeBitsThrown() : 0;
+		B->TestStand(true);
+		Ride(1.f);
+		MostSink = 0.0;
+		Next();
+		return;
+	case 4:
+		MostSink = FMath::Max(MostSink, double(B->Shown().Sink[1]));
+		bStoodUp |= B->Shown().bStanding;
+		if (In < 5.0) return;
+		if (MostSink < 0.01) { Fail(TEXT("bog"), FString::Printf(TEXT("the back wheel sank only %.0f mm: %s"), MostSink * 1000.0, *B->TestLine())); return; }
+		Pass(TEXT("bog"), FString::Printf(TEXT("back wheel sank %.0f mm, %.1f m/s flat out: %s"), MostSink * 1000.0, B->SpeedMs(), *B->TestLine()));
+		{
+			const int64 Bits = Mud ? Mud->BikeBitsThrown() - BitsAtBog : 0;
+			if (Bits < 50) { Fail(TEXT("roost"), FString::Printf(TEXT("its wheels threw %lld bits of mud in the bog"), (long long)Bits)); return; }
+			Pass(TEXT("roost"), FString::Printf(TEXT("%lld bits of mud thrown in 5 s"), (long long)Bits));
+		}
+		if (!bStoodUp) { Fail(TEXT("stand"), TEXT("the rider never stood up")); return; }
+		Pass(TEXT("stand"));
+		B->TestStand(false);
+		Ride(0.f, 0.6f, 1.f);
+		Next();
+		return;
+	case 5:
+		if (B->SpeedMs() > 1.0f)
+		{
+			if (In > 10.0) Fail(TEXT("stop"), FString::Printf(TEXT("still %.1f m/s after 10 s of brakes"), B->SpeedMs()));
+			return;
+		}
+		Pass(TEXT("stop"));
+		SetBog(false);
+		B->TestInput(nullptr);
+		{
+			// Off, and left on its stand facing its way (as the Board key leaves it).
+			const FVector Nose = B->GetActorQuat().RotateVector(FVector(0.0, -1.0, 0.0));
+			B->PlaceAt(B->GetActorLocation(), float(FMath::RadiansToDegrees(FMath::Atan2(Nose.Y, Nose.X))));
+		}
+		Next();
+		return;
+	case 6:
+		if (In < 1.0) return;
+		if (!PC || PC->GetPawn() != Walker.Get() || B->HasRider()) { Fail(TEXT("leave"), TEXT("the player is not back on foot")); return; }
+		Pass(TEXT("leave"));
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS bike:fps: %.1f fps while riding (%d frames)"), RideTime > 0 ? RideFrames / RideTime : 0.0, RideFrames);
+		Quit();
+		return;
+	default:
+		return;
+	}
+}

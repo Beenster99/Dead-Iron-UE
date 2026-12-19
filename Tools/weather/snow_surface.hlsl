@@ -145,11 +145,13 @@ if (pr > 0.0 && State.x < 0.5)
     Amt = max(Amt, saturate(pr * 2.0));
 }
 if (State.x <= 0.0) return col;
-// The snow: clean white, greyer where packed and in slush; fresh snow glitters a little.
+// The snow: clean white, greyer where packed and in slush.
+// (18 Dec, 0.20.1: no painted glitter. A step() of noise at 7 cycles a centimetre is far finer than a pixel, so it
+// came out as white speckles that crawled with the camera, in the shade too: the person's "grit", "a constant
+// graphical shimmer ... it seems to follow me about". Real snow's sparkle is the sun's glints, which the lighting
+// gives fresh snow through its roughness.)
 float packed = State.z;
 float3 snow = lerp(float3(0.86, 0.88, 0.92), float3(0.58, 0.57, 0.55), saturate(max(packed * 0.6, Slush * 0.45)));
-float glint = step(0.985, S.N(WP.xy * 7.0, 1.0)) * saturate(Fresh * 20.0) * (1.0 - packed);
-snow += glint * 0.25;
 // Pressed hollows a little cooler (the sky in them, as in real prints).
 snow *= lerp(float3(1.0, 1.0, 1.0), float3(0.9, 0.95, 1.04), packed);
 // Its surface: the tracks' walls (the snow's depth falls off where it's pressed) and a soft wind-blown ripple.

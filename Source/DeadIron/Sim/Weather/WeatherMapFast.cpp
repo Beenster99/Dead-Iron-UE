@@ -165,4 +165,147 @@ void TowersOnlyWhereItRains(std::vector<unsigned char>& Bgra, int Px, double Rai
 		Bgra[I * 4 + 3] = static_cast<unsigned char>(std::lround(Bgra[I * 4 + 3] * K));
 	}
 }
+
+// --- The whole weather state, fast ---------------------------------------------------------------------
+
+namespace
+{
+struct FullSampler
+{
+	const TorqueWeather::Grid* G = nullptr;
+	Sampler S;
+	TorqueWeather::State Points(const std::vector<TorqueWeather::State>& Pts, double Col, double Row) const
+	{
+		const int N = G->N;
+		const int C0 = std::min((int)Col, N - 2), R0 = std::min((int)Row, N - 2);
+		const double Tx = Col - C0, Ty = Row - R0;
+		const TorqueWeather::State& A = Pts[static_cast<size_t>(R0 * N + C0)];
+		const TorqueWeather::State& B = Pts[static_cast<size_t>(R0 * N + C0 + 1)];
+		const TorqueWeather::State& C = Pts[static_cast<size_t>((R0 + 1) * N + C0)];
+		const TorqueWeather::State& D = Pts[static_cast<size_t>((R0 + 1) * N + C0 + 1)];
+		TorqueWeather::State Out = TorqueWeather::Blend(TorqueWeather::Blend(A, B, Tx), TorqueWeather::Blend(C, D, Tx), Ty);
+		// (the air brought down to sea level from the points' own ground, as GridAt does for AslM 0)
+		const std::vector<double>& E = G->Elevation;
+		const double Ground = Lerp(Lerp(E[R0 * N + C0], E[R0 * N + C0 + 1], Tx), Lerp(E[(R0 + 1) * N + C0], E[(R0 + 1) * N + C0 + 1], Tx), Ty);
+		Out.Air += 0.0065 * Ground;
+		return Out;
+	}
+	TorqueWeather::State At(double East, double North) const
+	{
+		const TorqueWeather::State F = S.bDrift ? Points(*S.From, S.ColOf(East - S.DriftE), S.RowOf(North - S.DriftN)) : Points(*S.From, S.ColOf(East), S.RowOf(North));
+		if (S.T <= 0.0 || !S.To) return F;
+		return TorqueWeather::Blend(F, Points(*S.To, S.ColOf(East), S.RowOf(North)), S.T);
+	}
+};
+}
+
+struct FFastGrids::FImpl
+{
+	bool bNear = false, bWide = false;
+	FullSampler Near, Wide;
+	double NearHalfM = 0.0, NearStepM = 1.0;
+};
+
+FFastGrids::FFastGrids(const TorqueSky::MapGrids& G) : Impl(new FImpl)
+{
+	Impl->bNear = G.Near && G.Near->Valid();
+	Impl->bWide = G.Wide && G.Wide->Valid();
+	if (Impl->bNear)
+	{
+		Impl->Near.G = G.Near;
+		Impl->Near.S.Init(*G.Near, G.NearDriftS);
+		Impl->NearHalfM = (G.Near->N - 1) * 0.5 * G.Near->StepM;
+		Impl->NearStepM = G.Near->StepM;
+	}
+	if (Impl->bWide)
+	{
+		Impl->Wide.G = G.Wide;
+		Impl->Wide.S.Init(*G.Wide, G.WideDriftS);
+	}
+}
+
+FFastGrids::~FFastGrids() { delete Impl; }
+
+bool FFastGrids::Any() const { return Impl->bNear || Impl->bWide; }
+
+TorqueWeather::State FFastGrids::At(double Lat, double Lon) const
+{
+	const FImpl& P = *Impl;
+	if (!P.bNear && !P.bWide) return TorqueWeather::State();
+	double E = 0.0, N = 0.0;
+	if (!P.bNear)
+	{
+		TorqueWeather::MetresBetween(P.Wide.G->Lat, P.Wide.G->Lon, Lat, Lon, E, N);
+		return P.Wide.At(E, N);
+	}
+	TorqueWeather::MetresBetween(P.Near.G->Lat, P.Near.G->Lon, Lat, Lon, E, N);
+	const TorqueWeather::State Close = P.Near.At(E, N);
+	if (!P.bWide) return Close;
+	const double Out = std::max(std::fabs(E), std::fabs(N));
+	const double W = 1.0 - Smooth((Out - (P.NearHalfM - P.NearStepM)) / std::max(P.NearStepM, 1.0));
+	if (W >= 1.0) return Close;
+	double WE = 0.0, WN = 0.0;
+	TorqueWeather::MetresBetween(P.Wide.G->Lat, P.Wide.G->Lon, Lat, Lon, WE, WN);
+	const TorqueWeather::State Far = P.Wide.At(WE, WN);
+	return W <= 0.0 ? Far : TorqueWeather::Blend(Far, Close, W);
+}
+
+std::vector<TorqueStorm::Cell> StormCells(const TorqueSky::MapGrids& G, const TorqueWeather::State& Here, double Lat, double Lon, const TorqueSky::Looks& L)
+{
+	// (TorqueStorm::StormCells line for line, its weather from FFastGrids)
+	std::vector<TorqueStorm::Cell> Out;
+	const double Step = std::max(L.StormSpacingM, 1000.0);
+	double RefLat = 0.0, RefLon = 0.0, DE = 0.0, DN = 0.0;
+	const bool bGrid = G.Any();
+	if (bGrid)
+	{
+		const TorqueWeather::Grid& Ref = (G.Wide && G.Wide->Valid()) ? *G.Wide : *G.Near;
+		const double DriftS = (G.Wide && G.Wide->Valid()) ? G.WideDriftS : G.NearDriftS;
+		RefLat = Ref.Lat;
+		RefLon = Ref.Lon;
+		double WE = 0.0, WN = 0.0;
+		for (const TorqueWeather::State& P : Ref.Points)
+		{
+			const double To = (P.WindFrom + 180.0) * DegToRad;
+			WE += std::sin(To) * P.Wind;
+			WN += std::cos(To) * P.Wind;
+		}
+		WE /= static_cast<double>(std::max<size_t>(Ref.Points.size(), 1));
+		WN /= static_cast<double>(std::max<size_t>(Ref.Points.size(), 1));
+		DE = WE * std::max(DriftS, 0.0);
+		DN = WN * std::max(DriftS, 0.0);
+		const double Most = (Ref.N - 1) * 0.5 * Ref.StepM, Len = std::sqrt(DE * DE + DN * DN);
+		if (Len > Most && Len > 0.0) { DE *= Most / Len; DN *= Most / Len; }
+	}
+	else
+		TorqueWeather::SnapCentre(Lat, Lon, 50000.0, RefLat, RefLon);
+	const FFastGrids Fast(G);
+	double CamE = 0.0, CamN = 0.0;
+	TorqueWeather::MetresBetween(RefLat, RefLon, Lat, Lon, CamE, CamN);
+	const int Reach = static_cast<int>(std::ceil(L.StormFarthestM / Step)) + 1;
+	const int I0 = static_cast<int>(std::floor((CamE - DE) / Step)), J0 = static_cast<int>(std::floor((CamN - DN) / Step));
+	const double HereStorm = TorqueStorm::Thunderiness(Here, L);
+	for (int I = I0 - Reach; I <= I0 + Reach; ++I)
+		for (int J = J0 - Reach; J <= J0 + Reach; ++J)
+		{
+			const double PE = (I + 0.5) * Step + DE, PN = (J + 0.5) * Step + DN;
+			const double E = PE - CamE, N = PN - CamN;
+			if (std::sqrt(E * E + N * N) > L.StormFarthestM) continue;
+			double PLat = 0.0, PLon = 0.0;
+			TorqueWeather::Offset(RefLat, RefLon, PE, PN, PLat, PLon);
+			const TorqueWeather::State W = bGrid ? Fast.At(PLat, PLon) : Here;
+			const double Storm = bGrid ? TorqueStorm::Thunderiness(W, L) : HereStorm;
+			if (Storm < 0.05) continue;
+			TorqueStorm::Cell C;
+			C.I = I;
+			C.J = J;
+			C.Lat = PLat;
+			C.Lon = PLon;
+			C.Storm = Storm;
+			C.BaseAsl = std::min(std::max(W.CloudBase, 400.0), 2500.0);
+			C.Hail = TorqueStorm::Haily(W, L);
+			Out.push_back(C);
+		}
+	return Out;
+}
 }

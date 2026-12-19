@@ -3,6 +3,7 @@
 // and quick enough for the game thread.
 #include "WeatherMapFast.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -111,6 +112,38 @@ int main()
 		Check(B[(5 * Px + 6) * 4 + 3] == 56, "towers: and its neighbour (a tower is wider than its rain)");
 		Check(B[(9 * Px + 9) * 4 + 3] == 0, "towers: dry closed cloud elsewhere doesn't heap up");
 		Check(B[(9 * Px + 9) * 4 + 2] == 230, "towers: the cover itself is untouched");
+	}
+	// The lightning's storm cells on the fast grids: the same cells as TorqueStorm::StormCells, quickly.
+	{
+		L.StormFarthestM = 40000.0;
+		TorqueWeather::State Here;
+		Here.Cape = 1200.0;
+		Here.Rain = 6.0;
+		Here.LowCloud = 1.0;
+		for (int Case = 0; Case < 2; ++Case)
+		{
+			const TorqueSky::MapGrids& Gs = Case == 0 ? G : D;
+			const auto C0 = Clock::now();
+			const std::vector<TorqueStorm::Cell> FastCells = DIWeatherMap::StormCells(Gs, Here, Lat, Lon, L);
+			const double CellsMs = std::chrono::duration<double, std::milli>(Clock::now() - C0).count();
+			const auto C1 = Clock::now();
+			const std::vector<TorqueStorm::Cell> OldCells = TorqueStorm::StormCells(Gs, Here, Lat, Lon, L);
+			const double OldCellsMs = std::chrono::duration<double, std::milli>(Clock::now() - C1).count();
+			bool Same = FastCells.size() == OldCells.size();
+			double Most = 0.0;
+			for (size_t I = 0; Same && I < FastCells.size(); ++I)
+			{
+				const TorqueStorm::Cell& A = FastCells[I];
+				const TorqueStorm::Cell& B = OldCells[I];
+				Same = A.I == B.I && A.J == B.J;
+				Most = std::max({Most, std::fabs(A.Storm - B.Storm), std::fabs(A.Lat - B.Lat) * 1e3, std::fabs(A.Lon - B.Lon) * 1e3,
+					std::fabs(A.BaseAsl - B.BaseAsl) / 1000.0, std::fabs(A.Hail - B.Hail)});
+			}
+			std::printf("     storm cells (%s): %zu cells, fast %.2f ms, torque %.0f ms, most diff %.4f\n", Case == 0 ? "field" : "live",
+				FastCells.size(), CellsMs, OldCellsMs, Most);
+			Check(Same && Most < 0.02, Case == 0 ? "storm cells (field grids): the same cells as TorqueStorm" : "storm cells (live grids): the same cells");
+			Check(CellsMs < 5.0, "storm cells: found in under 5 ms on the game thread");
+		}
 	}
 	std::printf("%s\n", Fails ? "weather_map_fast_test FAILED" : "weather_map_fast_test PASS");
 	return Fails ? 1 : 0;
