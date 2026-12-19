@@ -1,5 +1,6 @@
 #include "Vehicle/DITruck.h"
 #include "Cloth/DICloth.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Game/DISoundBank.h"
 #include "Game/DICharacter.h"
 
@@ -288,6 +289,8 @@ void ADITruck::UseSim(const DeadIronSim::TruckSim* Own)
 void ADITruck::Build()
 {
 	if (bBuilt) return;
+	TRACE_CPUPROFILER_EVENT_SCOPE(DITruck_Build);
+	const double BuildFrom = FPlatformTime::Seconds();
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	SimPtr = Trucks ? Trucks->SimOf(Kind) : nullptr;
 	if (!SimPtr) return;
@@ -332,7 +335,10 @@ void ADITruck::Build()
 		UDITruckCab* Cab = NewObject<UDITruckCab>(this, TEXT("CabKit"));
 		Cab->RegisterComponent();
 	}
-	if (BuildModel())
+	const double ModelFrom = FPlatformTime::Seconds();
+	const bool bModel = BuildModel();
+	ModelMs = float((FPlatformTime::Seconds() - ModelFrom) * 1000.0);
+	if (bModel)
 	{
 		Body->SetVisibility(false);
 		// People on foot bump into her parts and her body behind her engine bay (Vehicle/DITruckReach), not one
@@ -367,7 +373,10 @@ void ADITruck::Build()
 	// The chase camera's reach by her size; the cab view at her driver's eyes.
 	ChaseLength = float(FMath::Max(700.0, (T.Rear.Z - T.Front.Z) * 200.0 + 400.0));
 	if (!bCabView) Arm->TargetArmLength = ChaseLength;
+	const double BodyFrom = FPlatformTime::Seconds();
 	SetupBody();
+	BodyMs = float((FPlatformTime::Seconds() - BodyFrom) * 1000.0);
+	BuildMs = float((FPlatformTime::Seconds() - BuildFrom) * 1000.0);
 }
 
 // ---- her Chaos body (Docs/TruckPhysics.md) ----
@@ -688,6 +697,7 @@ UStaticMesh* ADITruck::PartMeshAsset(const FString& Title, const FString& Id, co
 
 bool ADITruck::BuildModel()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(DITruck_BuildModel);
 	const FString Path = FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("vehicle.json");
 	FString Text;
 	TSharedPtr<FJsonObject> J;

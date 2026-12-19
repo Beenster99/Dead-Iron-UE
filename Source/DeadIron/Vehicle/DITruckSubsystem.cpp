@@ -2,6 +2,7 @@
 
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "EngineUtils.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
@@ -392,10 +393,17 @@ ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw, FNa
 		P.Name = Name;
 		P.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 	}
+	TRACE_CPUPROFILER_EVENT_SCOPE(DITruck_Spawn);
+	const double T0 = FPlatformTime::Seconds();
 	ADITruck* T = W->SpawnActor<ADITruck>(ADITruck::StaticClass(), FTransform(FRotator(0.f, Yaw, 0.f), At), P);
 	if (!T) return nullptr;
 	T->Kind = Kind;
+	const double T1 = FPlatformTime::Seconds();
 	T->FinishSpawning(FTransform(FRotator(0.f, Yaw, 0.f), At));
+	const double T2 = FPlatformTime::Seconds();
+	// (Docs/Performance.md "Spawns": a truck stood out mid-play was a 150-170 ms frame in 0.20.2.)
+	UE_LOG(LogDITruck, Display, TEXT("[DeadIron] stood a %s in %.1f ms: made %.1f, begun %.1f (built %.1f: model %.1f, body %.1f; the rest of her begin-play and her parts' %.1f)"),
+		*Kind.ToString(), (T2 - T0) * 1000.0, (T1 - T0) * 1000.0, (T2 - T1) * 1000.0, T->BuildMs, T->ModelMs, T->BodyMs, (T2 - T1) * 1000.0 - T->BuildMs);
 	return T;
 }
 

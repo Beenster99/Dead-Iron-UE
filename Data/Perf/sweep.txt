@@ -1,0 +1,60 @@
+# The play check's frame-rate sweep (-DIPlaySweep, Game/DIPerfProbe.h, Docs/Performance.md): one change at a time,
+# held 6 s with the view still (2 s settle, 4 s timed), put back, against the unchanged picture either side of it.
+# "label | command": a console variable and its value, a show flag (ShowFlag.X 0), or "pause" (the game's ticks
+# stopped, the picture still drawn: what the game thread's own work costs). Nothing here ships: it's what each part
+# of the picture or the game costs, to find what holds the frame back.
+
+# Pixels: how much of the frame follows the screen's size
+half resolution        | r.ScreenPercentage 50
+
+# Shadows
+all shadows off        | ShowFlag.DynamicShadows 0
+virtual shadows off    | r.Shadow.Virtual.Enable 0
+sun shadows coarser    | r.Shadow.Virtual.ResolutionLodBiasDirectional 1
+sun frozen             | di.SunStepDeg 1000
+shadow cache off       | di.ShadowCache 0
+fewer shadow rays      | r.Shadow.Virtual.SMRT.RayCountDirectional 2
+WPO invalidation 50 m  | r.Shadow.Virtual.Cache.MaxMaterialPositionInvalidationRange 5000
+
+# Geometry
+Nanite coarser         | r.Nanite.MaxPixelsPerEdge 4
+Nanite tessellation off| r.Nanite.AllowTessellation 0
+no static meshes       | ShowFlag.StaticMeshes 0
+no instanced meshes    | ShowFlag.InstancedStaticMeshes 0
+no foliage             | ShowFlag.InstancedFoliage 0
+no grass               | ShowFlag.InstancedGrass 0
+no landscape           | ShowFlag.Landscape 0
+no skinned meshes      | ShowFlag.SkeletalMeshes 0
+no decals              | ShowFlag.Decals 0
+draw distance half     | r.ViewDistanceScale 0.5
+ground plants nearer   | di.FoliageCull 0.5
+full trees nearer      | di.TreeNearScale 0.5
+no wildlife            | di.Wildlife 0
+
+# Lighting
+Lumen GI off           | r.Lumen.DiffuseIndirect.Allow 0
+Lumen reflections off  | r.Lumen.Reflections.Allow 0
+no hit lighting        | r.Lumen.HardwareRayTracing.LightingMode 0
+software Lumen         | r.Lumen.HardwareRayTracing 0
+trees out of ray scene | di.TreeTraced 0
+MegaLights off         | r.MegaLights.Allowed 0
+DLSS-RR off            | r.NGX.DLSS.DenoiserMode 0
+
+# Air and sky
+volumetric fog off     | r.VolumetricFog 0
+fog cells 8 px         | r.VolumetricFog.GridPixelSize 8
+fog 64 slices          | r.VolumetricFog.GridSizeZ 64
+volumetric clouds off  | r.VolumetricCloud 0
+no atmosphere          | ShowFlag.Atmosphere 0
+no fog at all          | ShowFlag.Fog 0
+
+# Effects and post
+no particles           | ShowFlag.Particles 0
+no translucency        | ShowFlag.Translucency 0
+no water mesh          | r.Water.WaterMesh.Enabled 0
+no bloom               | ShowFlag.Bloom 0
+no motion blur         | r.MotionBlurQuality 0
+no depth of field      | r.DepthOfFieldQuality 0
+
+# The game's own work
+game paused            | pause

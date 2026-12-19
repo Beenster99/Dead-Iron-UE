@@ -12,11 +12,18 @@
 // coming more than once every 12 s, or 4 or more that come round at a steady beat (0.20.1 shipped a hitch every
 // 4 s that the one-minute loading check at 1080p called a warning). Logs "DI TEST play: ..." lines (each 10 s
 // window, each part's numbers, the hitches' times), "DI TEST PASS play:<part>" or "DI TEST FAILED play:<part>:
-// why", then "DI TEST PASS play" or "DI TEST FAILED play", and quits.
+// why", then "DI TEST PASS play" or "DI TEST FAILED play", and quits. Every 10 s window and every part also logs each
+// thread's time (GPU, game, render, RHI) and which one holds the frame back.
+// -DIPlaySweep (Tools/perf_sweep.ps1, Docs/Performance.md): before the drive, with the Ranger parked on the track and the
+// view from her seat held still, a census of the world (Game/DIPerfProbe), then one change at a time from
+// Data/Perf/sweep.txt timed against the unchanged picture, then each truck kind stood 40 m ahead twice (its first
+// spawn and a second) with the spawn's own time and the worst frame after it; then the play check as usual, with a
+// census after the shed and after the drive. Logs "DI PERF ..." lines.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Game/DIPerfProbe.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DIPlayTest.generated.h"
 
@@ -37,7 +44,7 @@ public:
 	static constexpr double HitchEvery = 12.0;   // more often than one per this many seconds fails
 
 private:
-	enum class EStage : uint8 { Wait, Shed, Truck, Board, Start, Drive, Rain, Night, Done };
+	enum class EStage : uint8 { Wait, Shed, Truck, Board, Sweep, Spawns, Start, Drive, Rain, Night, Done };
 	EStage Stage = EStage::Wait;
 	double Age = 0, StageAt = 0, PartAt = 0, WindowAt = 0;
 	bool bAllOk = true;
@@ -46,6 +53,21 @@ private:
 	TArray<double> FrameAt;
 	double WindowMs = 0;
 	int32 WindowFrames = 0;
+	DIPerfProbe::FWindow WindowThreads, PartThreads;
+	// -DIPlaySweep
+	bool bSweep = false;
+	DIPerfProbe::FSweep Sweep;
+	TArray<FName> SpawnKinds;   // each twice: the first spawn of a kind, then another
+	int32 SpawnAt = 0, SpawnFrames = 0;
+	double SpawnCallMs = 0;
+	float SpawnWorst = 0.f;
+	TWeakObjectPtr<ADITruck> Spawned;
+	void StartSweep();
+	void TickSweep(float DeltaSeconds);
+	void TickSpawns(float DeltaSeconds);
+	void Idle();
+	FVector Ahead(double Metres) const;
+	void CensusNow(const FString& Label) const;
 	TWeakObjectPtr<ADITruck> Truck;
 	FVector DriveFrom = FVector::ZeroVector;
 	TArray<FVector> Route;      // the ways' line from the yard, world cm, on the ground
