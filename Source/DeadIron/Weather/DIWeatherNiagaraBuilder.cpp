@@ -601,6 +601,20 @@ static void FadeDisplacement(UMaterial* Material)
 }
 #endif
 
+bool UDIWeatherNiagaraBuilder::FadeGroundDisplacement(UMaterial* Material)
+{
+#if WITH_EDITOR
+	if (!Material || !Material->bEnableTessellation) return false;
+	if (Material->bEnableDisplacementFade && Material->DisplacementFadeRange.StartSizePixels == DisplacementFadeStartPx
+		&& Material->DisplacementFadeRange.EndSizePixels == DisplacementFadeEndPx) return false;
+	Material->Modify();
+	FadeDisplacement(Material);
+	return true;
+#else
+	return false;
+#endif
+}
+
 bool UDIWeatherNiagaraBuilder::SetGroundDisplacement(UMaterial* Material, UMaterialExpression* From, float MagnitudeCm, float Center)
 {
 #if WITH_EDITOR
