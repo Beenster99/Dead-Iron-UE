@@ -361,6 +361,8 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		double V = 0.0;
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_fill_share"), V) && V >= 0.0) CloudFillShare = float(V);
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_tracing_max_km"), V) && V >= 10.0) CloudTracingMaxKm = float(FMath::Min(V, 400.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_extent_km"), V) && V >= 5.0) CloudShadowExtentKm = float(FMath::Min(V, 150.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_res_scale"), V) && V >= 0.5) CloudShadowResScale = float(FMath::Min(V, 8.0));
 	}
 	if (bRead && Root->TryGetObjectField(TEXT("physical"), Phys))
 	{
@@ -713,6 +715,20 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		{
 			AppliedShadowStrength = Strength;
 			Sun->MarkRenderStateDirty();
+		}
+		// [19 Dec, lighting sweep round 3] The cloud shadow map's reach and detail. The engine's 150 km at its
+		// default resolution is ~300 m a texel: a 19% fair-weather sky of small cumulus averaged into one grey
+		// shadow over the whole view (noon shade / sun 0.82 against the path tracer's 0.47; 0.56 with the map off).
+		// Held near (cloud.cloud_shadow_extent_km, 40) and finer (cloud_shadow_res_scale, 4: ~2048 texels, ~20 m),
+		// so each drawn cloud casts its own shadow with sunlight between.
+		if (CloudShadowExtentKm != AppliedShadowExtentKm)
+		{
+			AppliedShadowExtentKm = CloudShadowExtentKm;
+			const bool bExt = SetFloatProperty(Sun, TEXT("CloudShadowExtent"), CloudShadowExtentKm);
+			const bool bRes = SetFloatProperty(Sun, TEXT("CloudShadowMapResolutionScale"), CloudShadowResScale);
+			Sun->MarkRenderStateDirty();
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: cloud shadow map %.0f km (%s) x%.1f resolution (%s)"), CloudShadowExtentKm,
+				bExt ? TEXT("set") : TEXT("NOT set"), CloudShadowResScale, bRes ? TEXT("set") : TEXT("NOT set"));
 		}
 	}
 	if (Sky)
