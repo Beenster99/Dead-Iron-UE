@@ -5,6 +5,14 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
+## 0.21.0 (19 December 2026)
+
+New since 0.20.2 (build 43): every Fab ground plant on, with gorse, broom, juniper and bramble grown in PVE and true clover and cotton grass colours (#751); field gateways every 220 m of dry-stone wall (#756); story scenes and landmarks with Fab surfaces and objects (#755); scanned dead logs (#757); the map's roads, tracks, trails, walls and bike jumps as sharp top layers with a key (#758); bike fixes from the 0.20.2 ride: getting on with a controller, puddles, the view kept (#749); parts can be put down on rough ground in the field (#752); the Gunner's and Drover's yellow and green trim no longer show the checker (#727); the engine sound builder replaces its assets again (#747); the 4K play check drives the estate track (#748).
+
+## 0.20.2 (build 43, 19 December 2026)
+
+New since 0.20.1 (build 42): the 2-second freeze every 5 s is gone (weather map repaint, #731), along with a lightning hitch (#740) and a rut redraw hitch in rain (#744); off-road motorbike riding, no beaching in deep bog (#729, #741); wildlife seen at a distance (#730); one picture lighting: night floor, darker night exposure, softer bloom and flare, no snow sparkle, night eye outside lamps (#733, #745), light from the drawn cloud (#739); high cloud sheet, cloud bases and rain shaft light (#740); scanned trees round the shed (#734); each Fab plant its own material (#743); tyre prints only under the tyre (#735); a rev-matching blip on downshifts (#736); estate story scenes and landmarks (#728); no waiting splash, the game just loads (#732); the Season setting replaced by the start date (#738); a release gate that plays the package at 4K Epic: shed, drive, rain and night (#737, #742). Known: outdoor frame rate at 4K Epic below 40 fps 1% low; single jolts when trucks appear; the bike fell in the bog in the check; the Gunner's shop scuttle checker.
+
 ## 0.20.1 (build 42, 18 December 2026)
 
 Same as 0.20.0 with the Corvano MX's meshes in: 0.20.0 shipped the bike invisible because its import wasn't on the build list (#725). Known: the Gunner's shop scuttle shows the checker on one slot; co-op crouch and 12 load hitches over 50 ms as in 0.20.0.
