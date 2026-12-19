@@ -732,7 +732,9 @@ double StepClutch(const VehicleSpec& T, TruckState& t, double slipRpm, double dt
 	}
 	// (Shift.inl) Just changed from one gear to the next: the clutch comes up at the change's pace, then it is done.
 	ShiftState& sh = t.Shift;
-	if (sh.Rejoin && (e.Locked || throttle <= C.ThrottleOn)) sh.Rejoin = false;
+	// (18 Dec 2026) Foot off too: a change down made while slowing comes up at the change's pace, so the engine is
+	// taken to the lower gear's revs at once (heard), not slipped up over a pull-away's take-up as the truck drags.
+	if (sh.Rejoin && (e.Locked || target <= 0)) sh.Rejoin = false;
 	const double rate = dt / (sh.Rejoin ? std::fmax(0.1, std::fmin(C.TakeUpTime, sh.RejoinTime)) : C.TakeUpTime);
 	e.Clutch += Clamp(target - e.Clutch, -rate * 4, rate);
 	// (D4, RunningGear.h) A plate rusted to the flywheel never lets go.
