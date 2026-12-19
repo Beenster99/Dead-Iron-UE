@@ -110,7 +110,8 @@ their own, the communities `gorse_bank` (dry banks and crags below 190 m), `broo
 
 **Fab's newer plants** (18-19 Dec: SM_<id>_VarX, pictures T_<id>_4K_B, _N, _ORT): each has its own material named by its id
 (they all shared one until 19 Dec, so each wore the last one's pictures). White heads (cotton grass) stay white: a pale
-picture lets little light through and takes no colour from the ground; leaves let through their own colour.
+picture lets little light through and takes no colour from the ground; leaves let through their own colour. All were
+looked at side by side in game on 19 Dec and are on, but for one toad rush mesh (a bush 1.1 m wide: its entry's `skip`).
 
 ## Performance (60 fps)
 
