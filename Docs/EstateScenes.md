@@ -38,6 +38,17 @@ Buildings, wrecks, log stacks, butts, the tank, stones, poles and the fank walls
 are circles in `obstacles_scenes.json` for the trucks. Troughs, hurdles, drums, beaters, coils, harrows, peat
 stacks, the ram pump, culvert ends and the jetty are Pawn only: a truck pushes through them.
 
+## Fab (19 Dec 2026, the person: "lean in on fab materials and objects as much as you can")
+
+- Surfaces: each key in `Data/Env/Scenes/materials.json` lists Fab/Megascans surface folders best first (`scan`). `place_scenes`
+  builds `M_Scene_<key>` from the first one found under `/Game/Fab/Megascans/Surfaces` (old `_BaseColor/_Normal/_Roughness/_AO`
+  or new `_B/_N/_ORM` names), UV0 in metres at `scan_tile_m` a tile; painted keys keep their paint colour over the scan's
+  lightness. With none found the key keeps the surface library or environment set material. Its log says
+  "scenes: <key> wears the scanned <name>".
+- Objects: `Data/Foliage/scanned.json` "scenes" names Fab objects per kind (`find` words or Megascans ids), fitted to our
+  model's size like the walls' scans and switched by the same Settings switch. The fanks' dykes use the walls' dyke scans.
+  Kinds without a scan keep our Blender model.
+
 ## Not yet
 
 - Plants and trees placed before the scenes can grow inside the bothy and huts until `make_foliage.py` and
