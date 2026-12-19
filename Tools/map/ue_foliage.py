@@ -966,12 +966,12 @@ def grass_sample(g, path):
     return g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=getattr(S, "SAMPLERTYPE_" + kind))
 
 
-# Fab's newer plants by their Megascans id (a word in the path): a tint on the scan's own colour, and the most of the
+# Fab's newer plants by their Megascans id (a word in the path): a tint on the scan's own colour, the most of the
 # ground's colour the plant takes at its roots (the rest have 0.6, right for a grass that grows out of the sward but
-# not for a leaf 5 cm up). (19 Dec) The clovers were lost in the pasture's yellow green.
+# not for a leaf 5 cm up), and the light it lets through (the rest LEAF_THROUGH, a thin blade's yellow). (19 Dec) The clovers were lost in the pasture's yellow green.
 GRASS_LOOK = {
-    "rbdjz": ((0.62, 0.86, 0.95), 0.2),
-    "rbpof": ((0.62, 0.86, 0.95), 0.2),
+    "rbdjz": ((0.45, 0.72, 0.85), 0.2, (0.2, 0.42, 0.2)),
+    "rbpof": ((0.45, 0.72, 0.85), 0.2, (0.2, 0.42, 0.2)),
 }
 PALE_MOST = 0.4                          # white heads (cotton grass): brighter than a leaf may be...
 PALE_THROUGH = (0.2, 0.2, 0.2)           # ...and passing less, all colours alike: together under 0.5 still
@@ -1004,7 +1004,7 @@ def grass_material(path):
     h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
     own = grass_chan(g, tex["BaseColor"], rgb=True)
     fab = isinstance(tex["Opacity"], tuple)      # (Fab's newer plants, their light passing in one channel)
-    tint, roots = next((v for k, v in GRASS_LOOK.items() if k in path.lower()), ((1.0, 1.0, 1.0), 0.6))
+    tint, roots, through = next((v for k, v in GRASS_LOOK.items() if k in path.lower()), ((1.0, 1.0, 1.0), 0.6, LEAF_THROUGH))
     if tint != (1.0, 1.0, 1.0):
         own = g.mul(own, g.const(tint))
     base = g.mul(own, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
@@ -1013,7 +1013,7 @@ def grass_material(path):
     d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
     far = g.op(unreal.MaterialExpressionSaturate, d)
     share = g.lerp(g.const(roots), g.const(min(roots, 0.15)), root)
-    most, passes = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST)), g.const(LEAF_THROUGH)
+    most, passes = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST)), g.const(through)
     if fab:
         # The white parts, by their darkest channel: whiter than a leaf, and no yellow light through them.
         dark = g.op(unreal.MaterialExpressionMin, g.op(unreal.MaterialExpressionMin, g.mask(own, r=True), g.mask(own, g=True)), g.mask(own, b=True))
@@ -1267,20 +1267,24 @@ SHRUB_COPIES = SCAN_COPIES + "/Shrubs"
 # Gorse, broom, juniper and bramble: the scan's own leaf picture, its brightness kept and its colour the shrub's.
 # Flowers are yellow flecks, one cell of the plant in so many (BloomYear all year, BloomSpring more while the trees'
 # leaves are fresh, mid-April to late June: when gorse and broom are out), melting to their mean colour far off, where a
-# fleck is smaller than a pixel. Alpha: how much of the pixel is flower.
+# fleck is smaller than a pixel. (Whole numbers pick the cells: a sine this far from the map's middle runs out of
+# precision, and juniper, with no flowers, came out with some.) Alpha: how much of the pixel is flower.
 SHRUB_COLOUR_HLSL = """float l = dot(Base, float3(0.3, 0.59, 0.11));
 float3 c = l * Leaf / max(dot(Leaf, float3(0.3, 0.59, 0.11)), 0.01) * Gain;
 float plant = frac(sin(dot(floor(Object / 50.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
 c *= 0.88 + 0.24 * plant;
 float bloom = saturate((BloomYear + BloomSpring * saturate(Fresh)) * (0.4 + 1.2 * plant));
 float3 cell = floor(Pos / 3.5);
-float h = frac(sin(dot(cell, float3(127.1, 311.7, 74.7))) * 43758.5453);
-float f = lerp(step(h, bloom), bloom * 0.8, saturate((Dist - 1200.0) / 2500.0));
+uint3 q = uint3(cell - 1024.0 * floor(cell / 1024.0));
+uint n = (q.x * 73856093u) ^ (q.y * 19349663u) ^ (q.z * 83492791u);
+n = (n ^ (n >> 13)) * 1274126177u;
+float h = float((n >> 8) & 65535u) / 65536.0;
+float f = lerp(h < bloom ? 1.0 : 0.0, bloom * 0.65, saturate((Dist - 1200.0) / 2500.0));
 return float4(lerp(c, Flower * (0.75 + 0.5 * saturate(l * 3.0)), f), f);
 """
 # kind: leaf colour (linear), gain, flowers all the year, flowers more in spring
-SHRUB_LOOK = {"gorse": ((0.060, 0.105, 0.034), 1.0, 0.05, 0.34), "broom": ((0.075, 0.150, 0.040), 1.0, 0.0, 0.42),
-              "juniper": ((0.055, 0.105, 0.078), 1.0, 0.0, 0.0), "bramble": ((0.060, 0.125, 0.032), 1.0, 0.0, 0.0)}
+SHRUB_LOOK = {"gorse": ((0.062, 0.105, 0.030), 0.85, 0.04, 0.30), "broom": ((0.075, 0.150, 0.034), 1.0, 0.0, 0.34),
+              "juniper": ((0.052, 0.092, 0.058), 0.75, 0.0, 0.0), "bramble": ((0.060, 0.125, 0.032), 1.0, 0.0, 0.0)}
 FLOWER_YELLOW = (0.58, 0.37, 0.012)
 FLOWER_MOST, FLOWER_THROUGH = 0.6, (0.15, 0.13, 0.02)
 _SHRUB = {}

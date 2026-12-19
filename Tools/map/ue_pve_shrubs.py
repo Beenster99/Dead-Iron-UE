@@ -41,13 +41,14 @@ SEC_EXPORT = 400.0
 # graph; plants: which of its A to D; bend: (strength 0 to 10, up +1 or down -1, how much of its angle a branch keeps);
 # size: times the plant's Scale; twig: times the twigs' BaseScale; angle: degrees the twigs stand off their branch (None:
 # the graph's own); sprays: meshes in place of the graph's live twigs; space: the least spacing between twigs (a juniper
-# spray is 40 cm of dense leaf: as close as the greasewood's twigs, 0.004, one plant's export ran past ten minutes).
+# spray is 40 cm of dense leaf: as close as the greasewood's twigs, 0.004, one plant's export ran past ten minutes, and the
+# biggest broom, 3,643 twigs, took the foliage build another ten).
 SHRUBS = {
-    "gorse": {"graph": GREASEWOOD, "plants": "ABCD", "bend": (1.2, 1, 0.5), "size": 0.85, "twig": 1.0, "angle": 40},
-    "broom": {"graph": GREASEWOOD, "plants": "ABC", "bend": (5.0, 1, 0.1), "size": 0.95, "twig": 1.35, "angle": 14},
+    "gorse": {"graph": GREASEWOOD, "plants": "ABCD", "bend": (1.2, 1, 0.5), "size": 0.85, "twig": 1.0, "angle": 40, "space": 0.009},
+    "broom": {"graph": GREASEWOOD, "plants": "ABC", "bend": (5.0, 1, 0.1), "size": 0.95, "twig": 1.35, "angle": 14, "space": 0.011},
     "juniper": {"graph": GREASEWOOD, "plants": "ABCD", "bend": (2.6, 1, 0.3), "size": 0.8, "twig": 0.7, "angle": 30,
                 "sprays": JUNIPER_SPRAYS, "space": 0.05},
-    "bramble": {"graph": ROSE, "plants": "ABCD", "bend": (2.2, -1, 0.2), "size": 1.0, "twig": 0.6, "angle": None},
+    "bramble": {"graph": ROSE, "plants": "ABCD", "bend": (3.2, -1, 0.15), "size": 0.75, "twig": 0.5, "angle": None},
 }
 
 
@@ -62,7 +63,7 @@ def clear(kind):
     for root in (F.SCAN_COPIES, F.PLANT_COPIES):
         for a in eal.list_assets(root, False):
             a = a.split(".")[0]
-            if ("shrub_di_%s_" % kind) in a.split("/")[-1].lower() and eal.does_asset_exist(a):
+            if ("_di_%s_" % kind) in a.split("/")[-1].lower() and eal.does_asset_exist(a):
                 eal.delete_asset(a)
 
 
@@ -73,7 +74,8 @@ def folder(kind):
 def twig_mesh(path, kind):
     """Our copy of one of the graph's twigs, its leaves on the shrub's material. (In an Instances folder: the foliage
     build never takes anything there for a plant.)"""
-    dest = "%s/Instances/%s" % (folder(kind), path.split("/")[-1].split(".")[0])
+    # (Named for the shrub too: the foliage build keeps one static copy per twig name, and broom wore gorse's.)
+    dest = "%s/Instances/%s_DI_%s" % (folder(kind), path.split("/")[-1].split(".")[0], kind.capitalize())
     mesh = eal.duplicate_asset(path.split(".")[0], dest)
     if mesh is None:
         raise RuntimeError("couldn't copy " + path)
