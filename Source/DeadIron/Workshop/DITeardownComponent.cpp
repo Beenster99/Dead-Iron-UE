@@ -564,6 +564,15 @@ void UDITeardownComponent::HostStart()
 	const DeadIronWorkshop::Register* R = Reg();
 	if (!T || !R || !T->SimState() || !T->Sim()) return;
 	bStarted = true;
+	// (Every part's shape read ahead, off the game thread: the bolts, the hands' pointing and the condition look
+	// all want them, and read on the game thread a kind's first spawn held it ~1 s. Docs/Performance.md.)
+	{
+		TArray<TPair<FName, const UStaticMesh*>> Parts;
+		for (const DeadIronWorkshop::Place& P : R->Places)
+			if (const UStaticMeshComponent* PM = T->PartMesh(Un(P.Id)); PM && PM->GetStaticMesh())
+				Parts.Add(TPair<FName, const UStaticMesh*>(Un(P.Id), PM->GetStaticMesh()));
+		DIPartShapes::Warm(Kind(), Parts);
+	}
 	Rules.Start(*R, Age);
 	Rules.WheelLoad.assign(T->SimState()->Wheels.size(), 1e9);
 	// Her parts as she comes, old paint, rust and dirt on them: each paintable place and her shell.
@@ -1202,6 +1211,7 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	ADITruck* T = Truck();
 	if (!T) return;
+	if (bBoltsWaiting && BoltsMade != DIPartShapes::Made()) ShowBolts();
 	if (GetOwnerRole() == ROLE_Authority)
 	{
 		if (!bStarted) HostStart();
@@ -1730,6 +1740,8 @@ void UDITeardownComponent::ShowBolts()
 	if (!T || !R || GetNetMode() == NM_DedicatedServer) return;
 	UStaticMesh* BoltHead = DIBoltLook::Model(DIBoltLook::EModel::BoltHead);
 	UStaticMesh* ScrewHead = DIBoltLook::Model(DIBoltLook::EModel::ScrewHead);
+	bBoltsWaiting = false;
+	BoltsMade = DIPartShapes::Made();
 	for (const DeadIronWorkshop::Place& P : R->Places)
 	{
 		if (P.Bolts.empty() || P.Fixing == DeadIronWorkshop::EFixing::Hand) continue;
@@ -1740,6 +1752,12 @@ void UDITeardownComponent::ShowBolts()
 		UStaticMesh* Head = P.Fixing == DeadIronWorkshop::EFixing::Screws ? ScrewHead : BoltHead;
 		UStaticMeshComponent* PM = T->PartMesh(N);
 		if (!Head || !PM) continue;
+		// (Its shape read ahead off the game thread first: its seats are found on it.)
+		if (!DIPartShapes::Ready(Kind(), N, PM->GetStaticMesh()))
+		{
+			bBoltsWaiting = true;
+			continue;
+		}
 		const int32 Count = FMath::Min(int32(P.Bolts.size()), 31);
 		const int32* Turned = Turning.Find(N);
 		const int32 Want = IsGone(N) ? 0 : (((1 << Count) - 1) & ~BoltsOut(N) & ~(Turned ? *Turned : 0));

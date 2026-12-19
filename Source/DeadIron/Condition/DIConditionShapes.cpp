@@ -18,9 +18,16 @@ FName KeyOf(FName Kind, const UStaticMesh* Mesh) { return DIPartShapes::IsRebuil
 TSharedPtr<FDIConditionShape> Build(const FString& Path, const std::string& Id, const DeadIronSim::V3& Pivot)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionShapes_Build);
-	TSharedPtr<FDIConditionShape> S = MakeShared<FDIConditionShape>();
+	std::vector<DeadIronWorkshop::GlbPrimitive> Prims;
 	std::string Err;
-	if (!DeadIronWorkshop::ReadGlb(std::string(TCHAR_TO_UTF8(*Path)), S->Prims, &Err)) return S;
+	if (!DeadIronWorkshop::ReadGlb(std::string(TCHAR_TO_UTF8(*Path)), Prims, &Err)) return MakeShared<FDIConditionShape>();
+	return FromPrims(MoveTemp(Prims), Id, Pivot);
+}
+
+TSharedPtr<FDIConditionShape> FromPrims(std::vector<DeadIronWorkshop::GlbPrimitive>&& Prims, const std::string& Id, const DeadIronSim::V3& Pivot)
+{
+	TSharedPtr<FDIConditionShape> S = MakeShared<FDIConditionShape>();
+	S->Prims = MoveTemp(Prims);
 	DeadIronCondition::PartGeom& G = S->Geom;
 	G.Id = Id;
 	G.Pivot = Pivot;

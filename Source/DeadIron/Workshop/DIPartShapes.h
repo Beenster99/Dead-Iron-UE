@@ -41,6 +41,13 @@ FString GlbPath(FName Kind, FName Part, const UStaticMesh* Mesh = nullptr);
 // Whether a mesh is a truck's part (/Game/Vehicles/<Title>/SM_...): every truck is the Blender rebuild, so its
 // parts wear the surface library and keep the rebuild's rules (bolt seats, holes, welds).
 bool IsRebuilt(const UStaticMesh* Mesh);
+// Reading ahead (the first spawn of a kind held the game thread ~0.8 s reading .glb files for its bolt seats:
+// Docs/Performance.md, sweep 4): Warm reads the parts' shapes (and their condition shapes) on the thread pool and
+// keeps them; Ready says whether one is read (or known to have none), warming it if not; Made counts the shapes
+// read ahead so far, for anything waiting on them.
+void Warm(FName Kind, const TArray<TPair<FName, const UStaticMesh*>>& Parts);
+bool Ready(FName Kind, FName Part, const UStaticMesh* Mesh);
+uint32 Made();
 // The kind's axis swap (0-3) and a point or direction under one, for work off the game thread (the kinds'
 // table is the game thread's): EnsureMap checks the swap against Mesh if the kind has not been checked yet.
 void EnsureMap(FName Kind, FName Part, const UStaticMesh* Mesh);

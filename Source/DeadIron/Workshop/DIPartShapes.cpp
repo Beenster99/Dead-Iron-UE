@@ -6,6 +6,8 @@
 #include "Engine/StaticMesh.h"
 #include "Misc/Paths.h"
 #include "Sim/Workshop/Glb.h"
+#include "Async/Async.h"
+#include "Condition/DIConditionShapes.h"
 
 #include <cmath>
 
@@ -133,6 +135,69 @@ FString GlbPath(FName Kind, FName Part, const UStaticMesh* Mesh)
 	return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / File);
 }
 
+// (Pure, any thread.) The swap that best lays the .glb on the mesh's bounds, and how far off it is.
+int32 BestMap(const std::vector<DeadIronWorkshop::GlbPrimitive>& Prims, const FBox& MeshBox, double& OutBest)
+{
+	int32 Out = 0;
+	OutBest = TNumericLimits<double>::Max();
+	for (int32 Map = 0; Map < 4; ++Map)
+	{
+		FBox B(ForceInit);
+		for (const auto& P : Prims)
+			for (const V3& Q : P.Pos) B += Swap(Map, Q) * 100.0;
+		const double Err2 = (B.Min - MeshBox.Min).Size() + (B.Max - MeshBox.Max).Size();
+		if (Err2 < OutBest - 0.5)
+		{
+			OutBest = Err2;
+			Out = Map;
+		}
+	}
+	return Out;
+}
+
+// (Pure, any thread.) The shape in the mesh's frame under one swap.
+void Fill(FDIPartShape& S, const std::vector<DeadIronWorkshop::GlbPrimitive>& Prims, int32 Map)
+{
+	S = FDIPartShape();
+	for (const auto& P : Prims)
+	{
+		const FName Tag(UTF8_TO_TCHAR(P.Material.c_str()));
+		const int32 Base = S.Pos.Num(), PBase = S.PaintPos.Num();
+		const bool bPaint = IsPaint(P.Material);
+		for (const V3& Q : P.Pos)
+		{
+			const FVector V = Swap(Map, Q) * 100.0;
+			S.Pos.Add(V);
+			S.Box += V;
+			if (bPaint) S.PaintPos.Add(V);
+		}
+		for (size_t I = 0; I + 2 < P.Idx.size(); I += 3)
+		{
+			for (int32 K = 0; K < 3; ++K)
+			{
+				S.Tris.Add(Base + int32(P.Idx[I + K]));
+				if (bPaint) S.PaintTris.Add(PBase + int32(P.Idx[I + K]));
+			}
+			S.TriTag.Add(Tag);
+		}
+	}
+	S.bValid = S.Tris.Num() >= 3;
+}
+
+void SetMap(FName Kind, FKindData& D, int32 Map, double Best)
+{
+	D.bMapChecked = true;
+	D.Map = Map;
+	if (D.Map != 0)
+	{
+		UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: %s's meshes aren't laid as glTF (x, z, y): using swap %d (off by %.1f cm)"), *Kind.ToString(), D.Map, Best);
+	}
+	else
+	{
+		UE_LOG(LogDIWorkshop, Log, TEXT("Workshop: %s's meshes are laid as glTF (x, z, y) (off by %.1f cm)"), *Kind.ToString(), Best);
+	}
+}
+
 const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(DIPartShapes_ShapeOf);
@@ -152,54 +217,85 @@ const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 	// The axis swap, checked once a kind against the first mesh seen.
 	if (!D.bMapChecked && Mesh)
 	{
-		D.bMapChecked = true;
-		const FBox MeshBox = Mesh->GetBoundingBox();
-		double Best = TNumericLimits<double>::Max();
-		for (int32 Map = 0; Map < 4; ++Map)
-		{
-			FBox B(ForceInit);
-			for (const auto& P : Prims)
-				for (const V3& Q : P.Pos) B += Swap(Map, Q) * 100.0;
-			const double Err2 = (B.Min - MeshBox.Min).Size() + (B.Max - MeshBox.Max).Size();
-			if (Err2 < Best - 0.5)
-			{
-				Best = Err2;
-				D.Map = Map;
-			}
-		}
-		if (D.Map != 0)
-		{
-			UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: %s's meshes aren't laid as glTF (x, z, y): using swap %d (off by %.1f cm)"), *Kind.ToString(), D.Map, Best);
-		}
-		else
-		{
-			UE_LOG(LogDIWorkshop, Log, TEXT("Workshop: %s's meshes are laid as glTF (x, z, y) (off by %.1f cm)"), *Kind.ToString(), Best);
-		}
+		double Best = 0;
+		const int32 Map = BestMap(Prims, Mesh->GetBoundingBox(), Best);
+		SetMap(Kind, D, Map, Best);
 	}
-	for (const auto& P : Prims)
-	{
-		const FName Tag(UTF8_TO_TCHAR(P.Material.c_str()));
-		const int32 Base = S->Pos.Num(), PBase = S->PaintPos.Num();
-		const bool bPaint = IsPaint(P.Material);
-		for (const V3& Q : P.Pos)
-		{
-			const FVector V = Swap(D.Map, Q) * 100.0;
-			S->Pos.Add(V);
-			S->Box += V;
-			if (bPaint) S->PaintPos.Add(V);
-		}
-		for (size_t I = 0; I + 2 < P.Idx.size(); I += 3)
-		{
-			for (int32 K = 0; K < 3; ++K)
-			{
-				S->Tris.Add(Base + int32(P.Idx[I + K]));
-				if (bPaint) S->PaintTris.Add(PBase + int32(P.Idx[I + K]));
-			}
-			S->TriTag.Add(Tag);
-		}
-	}
-	S->bValid = S->Tris.Num() >= 3;
+	Fill(*S, Prims, D.Map);
 	return S->bValid ? S.Get() : nullptr;
+}
+
+// ---- Read ahead, off the game thread ----
+uint32 GShapesMade = 0;
+TSet<FString>& Pending()
+{
+	static TSet<FString> P;
+	return P;
+}
+FString PendingKey(FName Kind, FName Part, const UStaticMesh* Mesh) { return Kind.ToString() + (IsRebuilt(Mesh) ? TEXT("@r|") : TEXT("|")) + Part.ToString(); }
+
+bool Ready(FName Kind, FName Part, const UStaticMesh* Mesh)
+{
+	FKindData& D = DataOf(Kind);
+	const TMap<FName, TSharedPtr<FDIPartShape>>& Cache = IsRebuilt(Mesh) ? D.RebuiltShapes : D.Shapes;
+	if (Cache.Contains(Part)) return true;
+	Warm(Kind, {TPair<FName, const UStaticMesh*>(Part, Mesh)});
+	return false;
+}
+
+uint32 Made() { return GShapesMade; }
+
+void Warm(FName Kind, const TArray<TPair<FName, const UStaticMesh*>>& Parts)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIPartShapes_Warm);
+	FKindData& D = DataOf(Kind);
+	DeadIronSim::V3 NoPivot;
+	for (const TPair<FName, const UStaticMesh*>& PM : Parts)
+	{
+		const FName Part = PM.Key;
+		const UStaticMesh* Mesh = PM.Value;
+		const TMap<FName, TSharedPtr<FDIPartShape>>& Cache = IsRebuilt(Mesh) ? D.RebuiltShapes : D.Shapes;
+		if (Cache.Contains(Part)) continue;
+		const FString Key = PendingKey(Kind, Part, Mesh);
+		if (Pending().Contains(Key)) continue;
+		Pending().Add(Key);
+		const FString Path = GlbPath(Kind, Part, Mesh);
+		const bool bChecked = D.bMapChecked;
+		const int32 MapNow = D.Map;
+		const FBox MeshBox = Mesh ? Mesh->GetBoundingBox() : FBox(ForceInit);
+		const bool bRebuilt = IsRebuilt(Mesh);
+		bool bCondKnown = false;
+		const bool bWantCond = !DIConditionShapes::Cached(Kind, Part, Mesh, bCondKnown).IsValid() && !bCondKnown;
+		const std::string Id = DIPartIds::Std(Part);
+		DeadIronSim::V3 Pivot = NoPivot;
+		if (const DeadIronWorkshop::Place* P = PlaceOf(Kind, Part)) Pivot = P->Pivot;
+		TWeakObjectPtr<const UStaticMesh> WeakMesh(Mesh);
+		Async(EAsyncExecution::ThreadPool, [Kind, Part, Key, Path, bChecked, MapNow, MeshBox, bRebuilt, bWantCond, Id, Pivot, WeakMesh, bHasMesh = Mesh != nullptr]()
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(DIPartShapes_WarmRead);
+			TSharedPtr<FDIPartShape> S = MakeShared<FDIPartShape>();
+			TSharedPtr<std::vector<DeadIronWorkshop::GlbPrimitive>> Prims = MakeShared<std::vector<DeadIronWorkshop::GlbPrimitive>>();
+			std::string Err;
+			const bool bRead = DeadIronWorkshop::ReadGlb(std::string(TCHAR_TO_UTF8(*Path)), *Prims, &Err);
+			int32 Map = MapNow;
+			double Best = 0;
+			if (bRead && !bChecked && bHasMesh) Map = BestMap(*Prims, MeshBox, Best);
+			if (bRead) Fill(*S, *Prims, Map);
+			TSharedPtr<FDIConditionShape> Cond = bRead && bWantCond ? DIConditionShapes::FromPrims(MoveTemp(*Prims), Id, Pivot) : nullptr;
+			if (!bWantCond || !bRead) Prims.Reset();
+			AsyncTask(ENamedThreads::GameThread, [Kind, Part, Key, S, Cond, Map, Best, bChecked, bHasMesh, bRebuilt, WeakMesh]()
+			{
+				Pending().Remove(Key);
+				FKindData& Dk = DataOf(Kind);
+				if (!bChecked && bHasMesh && !Dk.bMapChecked) SetMap(Kind, Dk, Map, Best);
+				TMap<FName, TSharedPtr<FDIPartShape>>& C = bRebuilt ? Dk.RebuiltShapes : Dk.Shapes;
+				// (Made under another swap than the kind settled on: made again under its own, the rare first-mesh race.)
+				if (!C.Contains(Part) && Map == Dk.Map) C.Add(Part, S);
+				if (Cond) DIConditionShapes::Store(Kind, Part, WeakMesh.Get(), Cond);
+				++GShapesMade;
+			});
+		});
+	}
 }
 
 bool Trace(const FDIPartShape& S, const UStaticMeshComponent* C, const FVector& Start, const FVector& Dir, double MaxDist, double& OutDist, FVector* OutNormal,
