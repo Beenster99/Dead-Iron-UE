@@ -368,6 +368,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_max"), V) && V >= 0.0) WhiteTintMax = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_spec_cut"), V) && V >= 0.0) DeckSpecCut = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("deck_cloud_relight"), V) && V >= 0.0) DeckCloudRelight = float(FMath::Min(V, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
@@ -635,6 +636,21 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
 			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
+		{
+			// (19 Dec, puddles thread round 3: white glare on wet road, verge and water under a full overcast went away
+			// only with the sun's specular at 0.) Through a closed deck there is no sun disc to mirror: a wet surface
+			// shows the deck's base, which Lumen's reflections and the sky light already carry. The leftover cut beam
+			// (2% of 120 klx, spread over sun_wide_deg) is still far brighter than the base, so it painted wet ground
+			// white. The beam keeps its diffuse share; its mirror image fades as the deck closes.
+			float Spec = 1.f;
+			if (!bNightFloor && S.MoonTakeover <= 0.5)
+				Spec = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckSpecCut, 0.f, 1.f);
+			if (FMath::Abs(Spec - AppliedDeckSpec) > 0.02f || (Spec == 1.f && AppliedDeckSpec != 1.f))
+			{
+				Sun->SetSpecularScale(Spec);
+				AppliedDeckSpec = Spec;
+			}
+		}
 		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
 		{
 			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))

@@ -482,6 +482,7 @@
   "white_tint_max": 0.1,
   "_deck_beam_cut": "[19 Dec, one picture] Under a closing deck (light budget Closed 0.6 -> 1) the sun's beam on the GROUND goes down by this share (no crisp tree shadows under overcast); the cloud stays lit by the full sun (the directional's CloudScatteredLuminanceScale makes up the cut), so the base and the sky light from it carry the diffuse light.",
   "deck_beam_cut": 0.98,
+  "deck_spec_cut": 1.0,
   "deck_cloud_relight": 0.0,
   "night_sky_scale": 0.045,
   "_night_floor": "[18 Dec, the person: 'Whatever the state of the moon it must not be pitch black'] night_floor_lux: the least light on the ground once the sun's is gone (sun below the moon's take-over), whatever the moon: set, new or behind a closed deck. Real: clear starlight + airglow ~0.002 lux, a UK sky with towns' glow on cloud 0.005-0.02 lux. The light then comes from night_floor_deg up (high and soft, as from the whole sky). di.NightFloor trims it live.",

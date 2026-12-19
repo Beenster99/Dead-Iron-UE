@@ -145,6 +145,8 @@ private:
 	float NightFloorDeg = 60.f;       // the floor light's height (deg): high and wide, as a sky's glow
 	float DeckBeamCut = 0.98f;    // (physical.deck_beam_cut) the share of the beam a closed deck takes off the ground
 	float AppliedDeckCut = 1.f;
+	float DeckSpecCut = 1.f;      // (physical.deck_spec_cut) the share of the sun's mirror image a closed deck takes away
+	float AppliedDeckSpec = 1.f;
 	float DeckCloudRelight = 0.f; // (physical.deck_cloud_relight) 1 = the cloud stays lit by the full sun under the cut (before M_DICloud's fill)
 	float LocalShadowNight = 0.35f;  // (physical.local_shadow_night) local exposure's shadow contrast in the dark (budget under 0.01 lux)
 	float WhiteTintSign = 1.f;    // (physical.white_tint_sign) Duv -> Unreal's WhiteTint direction; 0 turns the tint off
