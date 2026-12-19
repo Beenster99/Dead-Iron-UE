@@ -433,25 +433,25 @@
    "scree": 11546,
    "burn": 1171,
    "moor": 111,
-   "heath": 6783,
-   "boulderfield": 10524,
-   "tussock": 1557,
-   "bracken": 422,
-   "bog": 106,
-   "clearfell": 2390,
-   "wood": 3060,
-   "shore": 29,
-   "trail": 6465
+   "heath": 6754,
+   "boulderfield": 10128,
+   "tussock": 1623,
+   "bracken": 358,
+   "bog": 89,
+   "clearfell": 2395,
+   "wood": 3222,
+   "shore": 33,
+   "trail": 6778
   },
   "kinds": {
-   "outcrop": 985,
-   "boulder": 12648,
-   "stone": 18054,
+   "outcrop": 953,
+   "boulder": 12479,
+   "stone": 17993,
    "scree": 5342,
-   "cobble": 6334
+   "cobble": 6607
   },
-  "solid": 13532,
-  "ride": 39135,
-  "total": 43363
+  "solid": 13354,
+  "ride": 38948,
+  "total": 43374
  }
 }

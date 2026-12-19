@@ -234,7 +234,9 @@ def dw_places(est, Ty, s, Fs=None):
         felled = Fs == fc["felled"]
         return {
             "clearfell": felled, "clearfell_wood": felled, "oldfell": Fs == fc["felled_old"],
-            "ridecut": np.isin(Fs, (fc["ride"], fc["firebreak"])),
+            # (not a track's verge: 19 Dec, the forester's rides are its cuts AND the tracks' verges; nobody felled those)
+            "ridecut": np.isin(Fs, (fc["ride"], fc["firebreak"]))
+                       & (FL.distance(np.isin(K, (FL.TRACK, FL.ROAD, FL.YARD, FL.MUD, FL.BRIDGE)), 6, est.cell) > 9.0),
             "plantation": Ty == GT.PLANTATION, "plantation_wood": Ty == GT.PLANTATION,
             "broadleaf": Ty == GT.BROADLEAF, "burn": burn & (Ty != GT.CRAG), "bog": Ty == GT.BOG,
         }

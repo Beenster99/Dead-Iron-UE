@@ -392,7 +392,7 @@ def compartments(x, z, seed=11, table=COMPARTMENTS):
     return bid, pick(u, table)
 
 
-def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west"):
+def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west", cid=None):
     east = region == "east"
     x, z, h = T[:, 0], T[:, 1], T[:, 2]
     j, i = est.point(x, z)
@@ -405,7 +405,15 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west"):
     # 10 to 20 m at their edges instead of meeting along a ruled line: 14 Dec, the yard's view showed a
     # bright birch compartment against dark spruce along one hard edge.)
     jx = rng.normal(0.0, COMPARTMENT_EDGE_M, len(T)); jz = rng.normal(0.0, COMPARTMENT_EDGE_M, len(T))
-    _, crop = compartments(x + jx, z + jz, table=EAST_COMPARTMENTS if east else COMPARTMENTS)
+    table = EAST_COMPARTMENTS if east else COMPARTMENTS
+    if cid is None:
+        _, crop = compartments(x + jx, z + jz, table=table)
+    else:
+        # (19 Dec) The forester's blocks (forester.blocks: bounded by the tracks and burns): one crop each.
+        bj, bi = est.point(x + jx, z + jz)
+        b = cid[bj, bi]
+        b = np.where(b > 0, b, cid[j, i])
+        crop = pick((np.sin(b * 0.000731 + 0.3) * 15731.743) % 1.0, table)
     # Plantations: the compartment's crop, broadleaves along the burns (the riparian strip the
     # forest standard keeps), a few strays.
     m = in_f
@@ -686,7 +694,7 @@ def main():
 
     yard = sites.get("yard", {"x": 1e9, "z": 1e9})
     yard_d = np.hypot(T[:, 0] - yard["x"], T[:, 1] - yard["z"])
-    sp = species_for(est, T, rng, near_burn, forest, wood, yard_d, region)
+    sp = species_for(est, T, rng, near_burn, forest, wood, yard_d, region, plan["cid"])
     sp[forced != ""] = forced[forced != ""]
     sp[young] = "spruce"
     sp[snag] = "snag"

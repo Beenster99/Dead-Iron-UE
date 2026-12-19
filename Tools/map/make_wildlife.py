@@ -57,7 +57,8 @@ STEP = 5                 # grid points to a cell (2 m points: 10 m cells)
 INBYE_M = 300.0          # m from pasture that tussock still counts as in-bye
 INBYE_LOW = 140.0        # m above the floor: tussock lower than this is in-bye wherever it is
 DEER_LOW = 120.0         # m above the floor: red deer's open hill is above this ...
-DEER_FROM_INBYE = 400.0  # ... and this far from the in-bye
+DEER_FROM_INBYE = 400.0  # ... and this far from the in-bye ...
+DEER_EDGE_M = 500.0      # ... and this far inside the map's edge
 ROE_EDGE_M = 40.0        # m from a wood's edge that roe come out to feed
 EAGLE_LOW = 250.0        # m above the floor: a golden eagle's range needs hill above this
 YARD_KEEP_M = 250.0      # m round the yard where nothing grazes
@@ -82,7 +83,7 @@ DENSITY = {
 
 
 def coarse(est, Ty):
-    """The cells: types (the commonest in each), heights, positions; masks of the ground nothing lives on."""
+    """The cells: types (each cell's first point's), heights, positions; masks of the ground nothing lives on."""
     s = STEP
     T = Ty[::s, ::s]
     H = est.H[::s, ::s]
@@ -123,8 +124,10 @@ def groups_on(mask, per_ha, size, cell, rng, X, Z, min_gap=0.0):
     out = []
     for c in pick:
         j, i = divmod(int(c), mask.shape[1])
-        x = float(X[i] + rng.uniform(-0.5, 0.5) * cell)
-        z = float(Z[j] + rng.uniform(-0.5, 0.5) * cell)
+        # (On the sampled point itself, whose type the mask was made from: 19 Dec, a home jittered half a cell
+        # off could stand on the heather beside the in-bye. The draws are kept so the rest stays as it was.)
+        rng.uniform(-0.5, 0.5, 2)
+        x, z = float(X[i]), float(Z[j])
         if min_gap and any((x - a) ** 2 + (z - b) ** 2 < min_gap ** 2 for a, b, _ in out):
             continue
         out.append((x, z, int(rng.integers(size[0], size[1] + 1))))
@@ -194,7 +197,11 @@ def place(est, Ty, seed, at=ESTATE_AT):
     add("sheep", pasture, "sheep_pasture", gap=90.0)
     add("sheep", inbye, "sheep_inbye", gap=120.0)
     # Red deer: the quietest hill first (high, and far from the ways), so a small map's few groups are where deer are.
-    add("red_deer", hill & (H > np.percentile(H[hill], 30) if hill.any() else hill), gap=600.0)
+    # (Not against the map's edge: a herd bolting from a truck needs room to run, 19 Dec.)
+    gxm, gzm = np.meshgrid(X, Z)
+    inside = ((gxm - X[0] > DEER_EDGE_M) & (X[-1] - gxm > DEER_EDGE_M) & (gzm - Z[0] > DEER_EDGE_M) & (Z[-1] - gzm > DEER_EDGE_M))
+    hill_in = hill & inside if (hill & inside).any() else hill
+    add("red_deer", hill_in & (H > np.percentile(H[hill_in], 30) if hill_in.any() else hill_in), gap=600.0)
     add("roe_deer", edge, gap=150.0)
     add("grouse", heather, gap=60.0)
     add(crow_kind(*at), pasture | shore | (T == GT.CLEARFELL), gap=200.0)
