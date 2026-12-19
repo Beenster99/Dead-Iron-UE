@@ -22,6 +22,7 @@ param(
 	[string]$List = "",
 	[switch]$Trace,
 	[switch]$SpawnsOnly,
+	[switch]$OffScreen,
 	[int]$TimeoutMin = 25,
 	[string]$Python = ""
 )
@@ -47,6 +48,8 @@ $Started = Get-Date
 $RunArgs = $Pre + @("-DILoadTest", "-DIPlayTest", "-DIPlaySweep", "-DISettings", "-DIQuality=$Quality", "-DIResX=$ResX", "-DIResY=$ResY", "-csvGpuStats", "-log", "-ABSLOG=`"$Log`"")
 if ($List -ne "") { $RunArgs += "-DIPerfList=`"$List`"" }
 if ($SpawnsOnly) { $RunArgs += "-DIPerfSpawnsOnly" }
+# (-OffScreen: no window, for game-thread scopes on a shared PC; frame and GPU times then mean little.)
+if ($OffScreen) { $RunArgs += "-RenderOffScreen" }
 if ($Trace) {
 	$TraceFile = Join-Path $Saved "Logs\perf_sweep.utrace"
 	Remove-Item -ErrorAction SilentlyContinue $TraceFile
