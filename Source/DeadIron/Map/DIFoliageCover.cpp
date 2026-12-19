@@ -275,7 +275,7 @@ void ADIFoliageCover::Update()
 			std::vector<DeadIronSim::FPlant> Out;
 			for (int32 L = 0; L < int32(Cv->Layers.size()); ++L)
 				if (WantLayers & (1 << L)) Cv->Scatter(L, X0, Z0, Cell, nullptr, Keep, Out);
-			if (Ground && Ground->Worn.AnyIn(X0, Z0, X0 + Cell, Z0 + Cell))
+			if (Ground && Ground->Worn.AnyIn(X0 - 1.5, Z0 - 1.5, X0 + Cell + 1.5, Z0 + Cell + 1.5)) // (a patch reaches past its square)
 				Out.erase(std::remove_if(Out.begin(), Out.end(), [&Ground, &Reach](const DeadIronSim::FPlant& P) {
 					return InWheelTrack(*Ground, P, Reach.IsValidIndex(P.Species) ? Reach[P.Species] : 0.25);
 				}), Out.end());
