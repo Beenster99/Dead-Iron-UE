@@ -1,0 +1,300 @@
+[2026.12.19-15.27.19:795][ 60]LogDeadIron: [DeadIron] shadow cache: 3528 truck parts Rigid
+[2026.12.19-15.27.24:791][199]LogTemp: Display: [DeadIron] mud fx: 24 to throw this frame; Fling 274 particles (running);
+[2026.12.19-15.27.29:268][324]LogDeadIron: Display: DI TEST play: drive  40- 50 s: 27.8 fps, frame 35.9 ms, at V(X=314430.57, Y=-178819.57, Z=3946.46); 35.9 ms (27.8 fps), 1% low 51.1 ms, worst 60.9 ms; GPU 28.4, game 20.9, render 12.0, RHI 5.9 ms (GPU bound), 279 frames
+[2026.12.19-15.27.29:812][339]LogTemp: Display: [DeadIron] mud fx: 11 to throw this frame; Fling 96 particles (running);
+[2026.12.19-15.27.32:273][410]LogDITruck: Display: DI COOL DITruck_7 ranger: 38.6 C, coolant 1.00, 1917 rpm, 7.5 km/h, throttle 0.65, gear 1, shaft 9.5 kW, heat in 26.6 kW, out 0.8 kW, ua 30 W/K, thermostat 0.00, radiator wear 0.80
+[2026.12.19-15.27.32:759][423]LogDeadIron: DI LEAK: 2 puddles (oil 0.00 l, coolant 0.00 l, fuel 0.00 l, water 0.02 l), 0 trucks leaking
+[2026.12.19-15.27.34:855][481]LogTemp: Display: [DeadIron] mud fx: 10 to throw this frame; Fling 115 particles (running);
+[2026.12.19-15.27.39:291][607]LogDeadIron: Display: DI TEST play: drive  50- 60 s: 28.2 fps, frame 35.4 ms, at V(X=316341.41, Y=-178010.80, Z=3984.86); 35.4 ms (28.2 fps), 1% low 60.3 ms, worst 65.8 ms; GPU 28.4, game 21.3, render 11.7, RHI 6.0 ms (GPU bound), 283 frames
+[2026.12.19-15.27.39:870][623]LogTemp: Display: [DeadIron] mud fx: 9 to throw this frame; Fling 85 particles (running);
+[2026.12.19-15.27.41:492][669]LogDIMud: DI MUD: 1555 bits flung (140 globs and clods) since the start, 6801 of bow wave; about 57 in the air; 9 trucks; rays met 6300 ground (3856 in a truck's box), 863 truck, 13493 wheel; stuck: fans by wheel: w2 (Y -185 cm) 58 laid/0 no panel w4 (Y 204 cm) 70 laid/5 no panel w1 (Y -188 cm) 50 laid/0 no panel w3 (Y 202 cm) 66 laid/0 no panel; 328 decals, 328 of them streaks on trucks (328 struck, 418 of those on trucks, 329 fanned from wheels (85 too close to another, not laid), 5 thickened, 433 ground, 14 skipped, 0 over budget)
+[2026.12.19-15.27.41:493][669]LogDIMud: DI MUD: lumps: 49 in her arches from 59 strikes (59 above the hubs, 0 kept out of cabs; 0 pats on no part, 1 not in an arch's band) (95 grown on), bands w2 30% (roof 90, legs 76/-76, lips 54, curve 74 cm); w4 100% (roof 81, legs 76/-76, lips 62, curve 74 cm); w1 30% (roof 90, legs 76/-76, lips 79, curve 74 cm); w3 84% (roof 81, legs 76/-76, lips 74, curve 74 cm), w2 11 (biggest 13 cm) w4 15 (biggest 18 cm) w1 12 (biggest 13 cm) w3 11 (biggest 13 cm); 8 treads packed with a band of mud
+[2026.12.19-15.27.44:919][763]LogTemp: Display: [DeadIron] mud fx: 13 to throw this frame; Fling 173 particles (running);
+[2026.12.19-15.27.49:321][889]LogDeadIron: Display: DI TEST play: drive  60- 70 s: 28.1 fps, frame 35.6 ms, at V(X=318196.60, Y=-177079.65, Z=3968.34); 35.6 ms (28.1 fps), 1% low 73.0 ms, worst 81.2 ms; GPU 28.5, game 22.3, render 12.5, RHI 6.1 ms (GPU bound), 282 frames
+[2026.12.19-15.27.49:891][905]LogTemp: Display: [DeadIron] mud fx: 12 to throw this frame; Fling 107 particles (running);
+[2026.12.19-15.27.50:868][933]LogDITruck: DITruck_5: someone near: awake (250 m from the nearest player)
+[2026.12.19-15.27.51:841][960]LogStreaming: Display: FlushAsyncLoading(4510): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.19-15.27.54:929][ 47]LogTemp: Display: [DeadIron] mud fx: 11 to throw this frame; Fling 141 particles (running);
+[2026.12.19-15.27.59:331][172]LogDeadIron: Display: DI TEST play: drive  70- 80 s: 28.3 fps, frame 35.4 ms, at V(X=319944.26, Y=-175890.18, Z=3895.46); 35.4 ms (28.3 fps), 1% low 73.8 ms, worst 78.9 ms; GPU 28.1, game 22.7, render 11.9, RHI 6.0 ms (GPU bound), 283 frames
+[2026.12.19-15.27.59:968][189]LogTemp: Display: [DeadIron] mud fx: 22 to throw this frame; Fling 264 particles (running);
+[2026.12.19-15.28.02:299][255]LogDITruck: Display: DI COOL DITruck_7 ranger: 45.6 C, coolant 1.00, 1922 rpm, 7.6 km/h, throttle 0.65, gear 1, shaft 3.6 kW, heat in 20.9 kW, out 1.0 kW, ua 30 W/K, thermostat 0.00, radiator wear 0.80
+[2026.12.19-15.28.02:561][262]LogDeadIron: [DeadIron] ambience: wind 0.67, trees 0.00 (moor), rain 0.42, in a cab, birds 0.2 a minute, owl 0.0, 5 calls so far, out rms 0.0221
+[2026.12.19-15.28.02:781][268]LogDeadIron: DI LEAK: 2 puddles (oil 0.00 l, coolant 0.00 l, fuel 0.00 l, water 0.02 l), 0 trucks leaking
+[2026.12.19-15.28.05:004][329]LogTemp: Display: [DeadIron] mud fx: 18 to throw this frame; Fling 279 particles (running);
+[2026.12.19-15.28.06:891][381]LogDIMud: DI MUD: DITruck_8 coat box changed (232 parts; low X=-1.040 Y=0.000 Z=-2.026 -> X=-1.040 Y=0.000 Z=-2.026, high X=1.040 Y=2.308 Z=2.574 -> X=1.040 Y=2.083 Z=2.247 m): her coat starts again
+[2026.12.19-15.28.09:341][452]LogDeadIron: Display: DI TEST play: drive  80- 90 s: 28.0 fps, frame 35.7 ms, at V(X=321672.28, Y=-174674.60, Z=3843.30); 35.7 ms (28.0 fps), 1% low 81.2 ms, worst 90.2 ms; GPU 27.6, game 23.2, render 13.0, RHI 6.0 ms (GPU bound), 280 frames
+[2026.12.19-15.28.10:011][471]LogTemp: Display: [DeadIron] mud fx: 5 to throw this frame; Fling 60 particles (running);
+[2026.12.19-15.28.11:936][527]LogDIMud: DI MUD: 2584 bits flung (240 globs and clods) since the start, 12125 of bow wave; about 35 in the air; 9 trucks; rays met 10534 ground (6603 in a truck's box), 1551 truck, 21621 wheel; stuck: fans by wheel: w2 (Y -185 cm) 84 laid/0 no panel w4 (Y 204 cm) 98 laid/8 no panel w1 (Y -188 cm) 83 laid/0 no panel w3 (Y 202 cm) 111 laid/2 no panel; 523 decals, 523 of them streaks on trucks (523 struck, 754 of those on trucks, 598 fanned from wheels (222 too close to another, not laid), 9 thickened, 781 ground, 28 skipped, 0 over budget)
+[2026.12.19-15.28.11:936][527]LogDIMud: DI MUD: lumps: 62 in her arches from 102 strikes (102 above the hubs, 0 kept out of cabs; 0 pats on no part, 3 not in an arch's band) (229 grown on), bands w2 30% (roof 90, legs 76/-76, lips 55, curve 74 cm); w4 100% (roof 81, legs 76/-76, lips 65, curve 74 cm); w1 48% (roof 90, legs 76/-76, lips 55, curve 74 cm); w3 100% (roof 82, legs 76/-76, lips 76, curve 74 cm), w2 16 (biggest 13 cm) w4 15 (biggest 20 cm) w1 19 (biggest 17 cm) w3 12 (biggest 16 cm); 8 treads packed with a band of mud
+[2026.12.19-15.28.15:031][614]LogTemp: Display: [DeadIron] mud fx: 10 to throw this frame; Fling 83 particles (running);
+[2026.12.19-15.28.19:171][732]LogDeadIron: Display: DI TEST play: drive ended 224 m along the route, 205 m from where she started
+[2026.12.19-15.28.19:171][732]LogDeadIron: Display: DI TEST play: drive: 28.1 fps average, median 34.7 ms, 1% low 15.4 fps (64.9 ms), worst 90.2 ms, 1 hitches over 87 ms in 97 s: 84.7 s (90 ms), 2722 frames
+[2026.12.19-15.28.19:171][732]LogDeadIron: Display: DI TEST play: drive threads: 35.6 ms (28.1 fps), 1% low 64.9 ms, worst 90.2 ms; GPU 28.2, game 22.0, render 12.5, RHI 6.2 ms (GPU bound), 2722 frames
+[2026.12.19-15.28.19:172][732]LogDeadIron: Error: DI TEST FAILED play:drive: 1% low 15.4 fps
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: 349 actors (56 ticking), 29702 components (200 ticking), 20385 drawn (4331 within 100 m, 13701 cast shadows, 2493 movable); counted in 8 ms
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: meshes 1199 Nanite, 288 not (30 within 100 m), 1601854 triangles not Nanite (189407 within 100 m) by owner: DITruck 1247116, StaticMeshActor 314324, Actor 17472, DIOverheadHoist 7248, DIWorkPower 6048, DIAirCompressor 5036, DIRecoveryState 4608, DISky 2
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: triangles not Nanite by mesh: SM_CBCab 194184, SM_Ranger_fixed 173000, SM_Ranger_fixtures 97530, SM_Scout_fixtures 68760, SM_Scout_sideL 65008, SM_Ranger_lampL 62580, SM_Ranger_lampR 62580, Water_Sea 61274, SM_Ranger_roof 56100, SM_Scout_sideR 48756, SM_LockerBatteries 44352, SM_WinchBox 34056, SM_CabLampLens 33624, SM_CabLamp 33444, Water_Burns_3_1 29821, SM_PrimerLever 24444, SM_Ranger_cabBack 22256, Water_Burns_1_3 21517, Water_Burns_3_2 20247, SM_Scout_tailgate 19188
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: 18676 instanced meshes (952 not Nanite), 4028309 instances (2755 not Nanite); most: SM_TreeFar_spruce_0 674559, SM_TreeFar_spruce_1 673234, SM_TreeFar_spruce_2 672793, Tree_Norway_Spruce_01_A_Static 195625, SM_TreeFar_larch_2 159873, SM_TreeFar_larch_1 159201, SM_TreeFar_larch_0 159005, SM_TreeFar_pine_0 114305, SM_TreeFar_pine_1 114029, SM_TreeFar_pine_2 113952, Tree_Norway_Spruce_01_B_Static 98810, Tree_Baltic_Pine_01_A_Static 68503
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: 167 procedural meshes, 327 sections, 588013 triangles, by owner: DITruck 155, DIRecoveryState 9, DIFluidCan 3; 2 skinned meshes; 1064 dynamic material instances
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: procedural triangles by kind: Dented_ 535013, ProceduralMeshComponent_ 13724, DipstickHandle 10296, MudArchBand_ 7072, FillerCap1 4032, FillerCap2 4032, RadiatorTap 4032, FillerCap0 4032, DashDials 2628, CanShell 1544
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: 15 Niagara systems running: NS_DIExhaust 9, NS_DIRainSplash 1, NS_DIRunoff 1, NS_DIShedAir 1, NS_DIMudFling 1, NS_DIDrip 1, NS_DIRain 1
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: 8 lamps lit (8 cast shadows), 0 within 100 m (0 cast shadows), 1 suns/moons
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: ticking actors: DIDugGround 9, DITruck 9, DIFoliage 3, DIBarriers 2, DIRollerDoor 2, DIAmbience 1, AbstractNavData 1, VolumetricCloud 1, DIHUD 1, DIWeather 1, DIPlayTest 1, DIOverheadHoist 1
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: ticking components: DIRopeComponent 26, CameraComponent 10, DIDrainLook 9, DIBatteryLocker 9, SpringArmComponent 9, DICargoComponent 9, DITruckCab 9, DITruckLamps 9, DIFillerLook 9, DITruckReach 9, DITeardownComponent 9, DISeverityComponent 9
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI PERF census after the drive: drawn by kind: InstancedStaticMeshComponent 18670, StaticMeshComponent 1480, ProceduralMeshComponent 167, TextRenderComponent 27, SplineComponent 22, SplineMeshComponent 9, HLODInstancedStaticMeshComponent 6, PoseableMeshComponent 1, WidgetComponent 1, SkeletalMeshComponent 1, GameplayDebuggerRenderingComponent 1
+[2026.12.19-15.28.19:180][732]LogDeadIron: Error: DI TEST FAILED play:drive: she only got 224 m along the track, so little of the estate streamed in
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: [DeadIron] weather: now heavy (thunderstorm) for 3.0 hours
+[2026.12.19-15.28.19:180][732]LogDeadIron: Display: DI TEST play: rain begins
+[2026.12.19-15.28.19:204][733]LogDeadIron: [DeadIron] weather: Now heavy rain. Ground wet. | Now: heavy rain (Ground wet; in the woods wet; burns up a little) | 21:15  fog (for about 3 hours) | 00:10  steady rain (for about 2 hours) | 02:17  showers (for about 4 hours) | 05:51  fog (for about 2 hours) | 07:58  steady rain (for about 6 hours)
+[2026.12.19-15.28.20:035][754]LogTemp: Display: [DeadIron] mud fx: 15 to throw this frame; Fling 269 particles (running);
+[2026.12.19-15.28.24:381][874]LogDeadIron: [DeadIron] sky: 113 thundery storm cells within 40 km
+[2026.12.19-15.28.25:044][893]LogTemp: Display: [DeadIron] mud fx: 8 to throw this frame; Fling 103 particles (running);
+[2026.12.19-15.28.29:182][ 10]LogDeadIron: Display: DI TEST play: rain   0- 10 s: 27.8 fps, frame 36.0 ms, at V(X=325028.97, Y=-172226.55, Z=3749.38); 36.0 ms (27.8 fps), 1% low 73.7 ms, worst 87.3 ms; GPU 28.2, game 22.9, render 12.6, RHI 5.9 ms (GPU bound), 278 frames
+[2026.12.19-15.28.30:050][ 34]LogTemp: Display: [DeadIron] mud fx: 13 to throw this frame; Fling 177 particles (running);
+[2026.12.19-15.28.32:294][ 97]LogDITruck: Display: DI COOL DITruck_7 ranger: 51.8 C, coolant 1.00, 1917 rpm, 7.4 km/h, throttle 0.65, gear 1, shaft 7.8 kW, heat in 25.0 kW, out 1.2 kW, ua 30 W/K, thermostat 0.00, radiator wear 0.80
+[2026.12.19-15.28.32:806][111]LogDeadIron: DI LEAK: 2 puddles (oil 0.00 l, coolant 0.00 l, fuel 0.00 l, water 0.02 l), 0 trucks leaking
+[2026.12.19-15.28.35:079][175]LogTemp: Display: [DeadIron] mud fx: 23 to throw this frame; Fling 263 particles (running);
+[2026.12.19-15.28.37:751][249]LogStreamlineAPI: Warning: [15-28-37][streamline][warn][tid:35140][611s:331ms:513us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.28.39:184][290]LogDeadIron: Display: DI TEST play: rain  10- 20 s: 28.0 fps, frame 35.7 ms, at V(X=326688.04, Y=-170964.33, Z=3709.00); 35.7 ms (28.0 fps), 1% low 53.8 ms, worst 108.4 ms; GPU 27.9, game 22.9, render 13.1, RHI 5.9 ms (GPU bound), 280 frames
+[2026.12.19-15.28.40:100][315]LogTemp: Display: [DeadIron] mud fx: 14 to throw this frame; Fling 218 particles (running);
+[2026.12.19-15.28.42:267][375]LogDIMud: DI MUD: 3480 bits flung (332 globs and clods) since the start, 17681 of bow wave; about 48 in the air; 9 trucks; rays met 14795 ground (9334 in a truck's box), 2254 truck, 29817 wheel; stuck: fans by wheel: w2 (Y -185 cm) 108 laid/0 no panel w4 (Y 204 cm) 122 laid/11 no panel w1 (Y -188 cm) 113 laid/0 no panel w3 (Y 202 cm) 137 laid/4 no panel; 679 decals, 679 of them streaks on trucks (679 struck, 1111 of those on trucks, 893 fanned from wheels (413 too close to another, not laid), 19 thickened, 1127 ground, 41 skipped, 0 over budget)
+[2026.12.19-15.28.42:267][375]LogDIMud: DI MUD: lumps: 70 in her arches from 142 strikes (142 above the hubs, 0 kept out of cabs; 0 pats on no part, 0 not in an arch's band) (357 grown on), bands w2 45% (roof 90, legs 76/-76, lips 56, curve 74 cm); w4 100% (roof 82, legs 76/-76, lips 59, curve 74 cm); w1 66% (roof 91, legs 76/-76, lips 56, curve 74 cm); w3 100% (roof 82, legs 76/-76, lips 77, curve 74 cm), w2 18 (biggest 17 cm) w4 18 (biggest 22 cm) w1 20 (biggest 20 cm) w3 14 (biggest 17 cm); 8 treads packed with a band of mud
+[2026.12.19-15.28.45:102][454]LogTemp: Display: [DeadIron] mud fx: 8 to throw this frame; Fling 115 particles (running);
+[2026.12.19-15.28.49:210][570]LogDeadIron: Display: DI TEST play: rain  20- 30 s: 27.9 fps, frame 35.8 ms, at V(X=328362.75, Y=-169699.99, Z=3658.74); 35.8 ms (27.9 fps), 1% low 71.4 ms, worst 75.1 ms; GPU 27.6, game 23.5, render 12.7, RHI 6.1 ms (GPU bound), 280 frames
+[2026.12.19-15.28.50:119][596]LogTemp: Display: [DeadIron] mud fx: 29 to throw this frame; Fling 296 particles (running);
+[2026.12.19-15.28.52:135][651]LogDeadIron: [DeadIron] sky: thunder from 8.5 km (24.7 s after its flash), loudness 0.13
+[2026.12.19-15.28.52:960][674]LogStreaming: Display: FlushAsyncLoading(4514): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.19-15.28.55:137][736]LogTemp: Display: [DeadIron] mud fx: 24 to throw this frame; Fling 310 particles (running);
+[2026.12.19-15.28.56:385][768]LogDIWet: DI WET: the ford on Abhain a Chnocain is impassable (60 cm deep, 0.2 m/s)
+[2026.12.19-15.28.59:210][848]LogDeadIron: Display: DI TEST play: rain  30- 40 s: 27.8 fps, frame 36.0 ms, at V(X=330011.13, Y=-168511.49, Z=3616.93); 36.0 ms (27.8 fps), 1% low 81.3 ms, worst 90.5 ms; GPU 27.5, game 24.3, render 12.9, RHI 6.0 ms (GPU bound), 278 frames
+[2026.12.19-15.29.00:165][874]LogTemp: Display: [DeadIron] mud fx: 23 to throw this frame; Fling 397 particles (running);
+[2026.12.19-15.29.02:303][935]LogDITruck: Display: DI COOL DITruck_7 ranger: 59.2 C, coolant 1.00, 1912 rpm, 7.2 km/h, throttle 0.65, gear 1, shaft 14.2 kW, heat in 31.0 kW, out 1.4 kW, ua 30 W/K, thermostat 0.00, radiator wear 0.80
+[2026.12.19-15.29.02:562][942]LogDeadIron: [DeadIron] ambience: wind 0.82, trees 0.00 (moor), rain 0.81, in a cab, birds 0.0 a minute, owl 0.0, 5 calls so far, out rms 0.0560
+[2026.12.19-15.29.02:822][949]LogDeadIron: DI LEAK: 2 puddles (oil 0.00 l, coolant 0.00 l, fuel 0.00 l, water 0.02 l), 0 trucks leaking
+[2026.12.19-15.29.03:441][966]LogDeadIron: [DeadIron] sky: thunder from 9.7 km (28.2 s after its flash), loudness 0.06
+[2026.12.19-15.29.05:176][ 14]LogTemp: Display: [DeadIron] mud fx: 34 to throw this frame; Fling 332 particles (running);
+[2026.12.19-15.29.07:758][ 89]LogDITruck: DITruck_0: far from everyone: held asleep (300 m from the nearest player)
+[2026.12.19-15.29.08:710][113]LogStreamlineAPI: Warning: [15-29-08][streamline][warn][tid:35140][642s:291ms:309us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.29.08:747][113]LogDeadIron: [DeadIron] sky: thunder from 9.8 km (28.7 s after its flash), loudness 0.14
+[2026.12.19-15.29.09:209][127]LogDeadIron: Display: DI TEST play: rain  40- 50 s: 27.9 fps, frame 35.9 ms, at V(X=331685.19, Y=-167358.16, Z=3575.25); 35.9 ms (27.9 fps), 1% low 85.1 ms, worst 143.5 ms; GPU 26.9, game 23.8, render 13.8, RHI 5.9 ms (GPU bound), 279 frames
+[2026.12.19-15.29.10:177][155]LogTemp: Display: [DeadIron] mud fx: 19 to throw this frame; Fling 358 particles (running);
+[2026.12.19-15.29.10:707][170]LogDeadIron: [DeadIron] sky: thunder from 12.4 km (36.2 s after its flash), loudness 0.18
+[2026.12.19-15.29.12:751][228]LogDeadIron: [DeadIron] sky: thunder from 16.1 km (46.8 s after its flash), loudness 0.11
+[2026.12.19-15.29.12:844][231]LogDIMud: DI MUD: 5039 bits flung (506 globs and clods) since the start, 28202 of bow wave; about 75 in the air; 9 trucks; rays met 22052 ground (14252 in a truck's box), 3534 truck, 40936 wheel; stuck: fans by wheel: w2 (Y -185 cm) 137 laid/0 no panel w4 (Y 204 cm) 153 laid/13 no panel w1 (Y -188 cm) 151 laid/0 no panel w3 (Y 202 cm) 167 laid/9 no panel; 917 decals, 917 of them streaks on trucks (917 struck, 1771 of those on trucks, 1433 fanned from wheels (825 too close to another, not laid), 29 thickened, 1800 ground, 81 skipped, 0 over budget)
+[2026.12.19-15.29.12:844][231]LogDIMud: DI MUD: lumps: 80 in her arches from 224 strikes (224 above the hubs, 0 kept out of cabs; 0 pats on no part, 3 not in an arch's band) (638 grown on), bands w2 100% (roof 89, legs 76/-76, lips 55, curve 74 cm); w4 100% (roof 81, legs 76/-76, lips 58, curve 74 cm); w1 100% (roof 90, legs 76/-76, lips 56, curve 74 cm); w3 100% (roof 82, legs 76/-76, lips 77, curve 74 cm), w2 20 (biggest 21 cm) w4 22 (biggest 24 cm) w1 23 (biggest 24 cm) w3 15 (biggest 22 cm); 8 treads packed with a band of mud
+[2026.12.19-15.29.15:186][299]LogTemp: Display: [DeadIron] mud fx: 33 to throw this frame; Fling 381 particles (running);
+[2026.12.19-15.29.19:174][419]LogDeadIron: Display: DI TEST play: rain: 28.2 fps average, median 34.5 ms, 1% low 14.3 fps (69.8 ms), worst 143.5 ms, 4 hitches over 86 ms in 57 s (every 10.3 s, spread 53%): 18.6 s (108 ms), 36.4 s (90 ms), 41.1 s (91 ms), 49.5 s (143 ms), 1607 frames
+[2026.12.19-15.29.19:174][419]LogDeadIron: Display: DI TEST play: rain threads: 35.5 ms (28.2 fps), 1% low 69.8 ms, worst 143.5 ms; GPU 27.4, game 23.3, render 13.0, RHI 6.0 ms (GPU bound), 1607 frames
+[2026.12.19-15.29.19:174][419]LogDeadIron: Error: DI TEST FAILED play:rain: a 143 ms frame, 1% low 14.3 fps
+[2026.12.19-15.29.19:174][419]LogDeadIron: Display: DI TEST play: night begins
+[2026.12.19-15.29.19:204][420]LogDeadIron: [DeadIron] weather: Now fog; steady rain from 00:10. Ground very wet. | Now: fog (Ground very wet; in the woods very wet; burns up a little) | 00:10  steady rain (for about 2 hours) | 02:17  showers (for about 4 hours) | 05:51  fog (for about 2 hours) | 07:58  steady rain (for about 6 hours)
+[2026.12.19-15.29.19:429][424]LogDeadIron: [DeadIron] sky: thunder from 15.2 km (44.3 s after its flash), loudness 0.09
+[2026.12.19-15.29.19:468][425]LogDeadIron: [DeadIron] sky: thunder from 16.3 km (47.6 s after its flash), loudness 0.05
+[2026.12.19-15.29.19:952][440]LogDIWet: DI WET: the ford on Abhain a Chnocain is risky (38 cm deep, 0.2 m/s)
+[2026.12.19-15.29.19:952][440]LogDIWet: DI WET: the burn ford 2 is risky (38 cm deep, 2.3 m/s)
+[2026.12.19-15.29.19:952][440]LogDIWet: DI WET: the burn ford 3 is risky (32 cm deep, 2.3 m/s)
+[2026.12.19-15.29.20:186][447]LogTemp: Display: [DeadIron] mud fx: 30 to throw this frame; Fling 338 particles (running);
+[2026.12.19-15.29.21:679][493]LogDeadIron: [DeadIron] sky: thunder from 17.5 km (50.9 s after its flash), loudness 0.06
+[2026.12.19-15.29.22:021][504]LogDeadIron: Display: [DeadIron] sky: Lumen's surface cache cleared (the day's light jumped to 0.00)
+[2026.12.19-15.29.24:638][581]LogDeadIron: [DeadIron] sky: 0 thundery storm cells within 40 km
+[2026.12.19-15.29.25:204][598]LogTemp: Display: [DeadIron] mud fx: 41 to throw this frame; Fling 463 particles (running);
+[2026.12.19-15.29.27:312][661]LogDeadIron: [DeadIron] sky: thunder from 17.6 km (51.3 s after its flash), loudness 0.05
+[2026.12.19-15.29.28:446][696]LogDeadIron: [DeadIron] sky: thunder from 12.1 km (35.2 s after its flash), loudness 0.05
+[2026.12.19-15.29.29:203][720]LogDeadIron: Display: DI TEST play: night   0- 10 s: 30.0 fps, frame 33.3 ms, at V(X=334900.68, Y=-165022.68, Z=3468.74); 33.3 ms (30.0 fps), 1% low 66.6 ms, worst 78.4 ms; GPU 25.0, game 22.9, render 13.1, RHI 6.1 ms (GPU bound), 301 frames
+[2026.12.19-15.29.29:392][725]LogDeadIron: [DeadIron] sky: thunder from 17.0 km (49.5 s after its flash), loudness 0.03
+[2026.12.19-15.29.29:635][732]LogDeadIron: [DeadIron] cloth: upg_canvasTilt_cloth wears MI_DIPaint_paint_05c06c03b0002ee (Color (R=0.092000,G=0.108100,B=0.059200,A=1.000000)); part's slots: black_metal=MI_DIBare_black_metal_007008009258258(MaterialInstanceConstant) paint=MI_DIPaint_paint_05c06c03b0002ee(MaterialInstanceConstant) raw_steel=MI_DIBare_raw_steel_1021171283e8226(MaterialInstanceConstant); cloth's material MID_MI_DI_upg_canvasTilt_ranger_canvas_0
+[2026.12.19-15.29.29:635][732]LogDeadIron: [DeadIron] cloth: Ranger's upg_canvasTilt is Chaos Cloth (/Game/Authored/Cloth/CA_DI_upg_canvasTilt_ranger.CA_DI_upg_canvasTilt_ranger)
+[2026.12.19-15.29.29:636][732]LogDITruckModel: ranger: her model, 183 part meshes
+[2026.12.19-15.29.29:646][732]LogDeadIron: DITruck_31: 180 part boxes for people on foot, her body box cut back behind her engine, stopping at her load floor (a box under it)
+[2026.12.19-15.29.29:646][732]LogDITruckModel: ranger fixed: 40 collision boxes from its pieces
+[2026.12.19-15.29.29:646][732]LogDITruckModel: ranger roof: 3 collision boxes from its pieces
+[2026.12.19-15.29.29:647][732]LogDITruckModel: ranger upg_roofRack: 15 collision boxes from its pieces
+[2026.12.19-15.29.29:647][732]LogDITruckModel: ranger upg_loadingCrane: 6 collision boxes from its pieces
+[2026.12.19-15.29.29:647][732]LogDITruckModel: ranger upg_canvasTilt: 16 collision boxes from its pieces
+[2026.12.19-15.29.29:647][732]LogDITruckModel: ranger upg_hardBody: 7 collision boxes from its pieces
+[2026.12.19-15.29.29:647][732]LogDITruckModel: ranger upg_spotlightRing: 16 collision boxes from its pieces
+[2026.12.19-15.29.29:683][732]LogDITruckModel: ranger: a Chaos body of 79 welded parts
+[2026.12.19-15.29.29:685][732]LogDITruck: Display: [DeadIron] stood a ranger in 74.5 ms: made 0.3, begun 74.2 (built 72.8: model 31.5, body 37.8; the rest of her begin-play and her parts' 1.4)
+[2026.12.19-15.29.29:686][732]LogDIDirector: Deal 5: pullOut (cb) ranger bogged at 3782, -2172 (soft), 783 m from the yard.
+[2026.12.19-15.29.29:686][732]LogDeadIron: Display: [DeadIron] contracts: posted 8 'Pull out: Bearing 069 (east), maybe 800 yards from the yard' (cb, tier 1, pays 120).
+[2026.12.19-15.29.29:686][732]LogDIDash: DITruck_31 (ranger): dials fitted on her dash
+[2026.12.19-15.29.29:686][732]LogDeadIron: [DeadIron] cloth: 0 of 6 canvases simulating (the rest unseen, asleep)
+[2026.12.19-15.29.29:688][732]LogStreaming: Display: FlushAsyncLoading(4518): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.19-15.29.29:688][732]LogDeadIron: Display: [DeadIron] engine voice: MS_DIEngineVoice missing (Tools/ue_build_engine_metasound.py): ranger plays as before
+[2026.12.19-15.29.29:688][732]LogDeadIron: Display: [DeadIron] recorded engines: ranger's sounds aren't imported (run Tools/ue_build_fix.py): the usual engine plays
+[2026.12.19-15.29.29:693][733]LogDITruck: DITruck_31: far from everyone: held asleep (699 m from the nearest player)
+[2026.12.19-15.29.29:693][733]LogDIFixTruck: [DeadIron] DITruck_31 found 'healthy': nothing
+[2026.12.19-15.29.29:702][733]LogStreamlineAPI: Warning: [15-29-29][streamline][warn][tid:35140][663s:283ms:525us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.29.29:765][733]LogStreaming: Display: FlushAsyncLoading(4522): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.19-15.29.29:767][733]LogDeadIron: Display: [DeadIron] truck crane: DITruck_31's upg_partsDavit mounted (reach 0.9-1.3 m, 1 stages, slew 100 deg)
+[2026.12.19-15.29.29:768][733]LogDeadIron: Display: [DeadIron] vehicle upgrades: DITruck_31 retuned for airHorns=1.000;allTerrainTyres=1.000;amberBeacons=1.000;auxRadiator=1.000;bigDynamo=1.000;brakeServo=1.000;breathers=1.000;bullbar=1.000;cableLong=1.000;canvasTilt=1.000;coldStart=1.000;compressor=1.000;crawlerBox=1.000;exhaustBrake=1.000;floodLamps=1.000;frontLocker=1.000;hardBody=1.000;heaterDemister=1.000;heavySprings=1.000;helperSprings=1.000;jerryRack=1.000;liftBlocks=1.000;loadingCrane=1.000;lockers=1.000;longRangeTank=1.000;mudTyres=1.000;oilCooler=1.000;oilTempGauge=1.000;overdrive=1.000;partsDavit=1.000;plankMounts=1.000;ptoDrive=1.000;pumpTune=1.000;rearWinch=1.000;roadTyres=1.000;rockSliders=1.000;roofLampBar=1.000;roofRack=1.000;ropeSynthetic=1.000;searchlight=1.000;secondBattery=1.000;spotLamps=1.000;spotlightRing=1.000;stabiliserLegs=1.000;stackExhaust=1.000;sumpGuard=1.000;tiltGauge=1.000;turboKit=1.000;twinRears=1.000;tyreChains=1.000;wadeGauge=1.000;waterTrap=1.000;winchElectric=1.000;winchHeavy=1.000;winchUprated=1.000;wirelessSet=1.000;workLamps=1.000;
+[2026.12.19-15.29.29:842][733]LogStaticMesh: Display: Waiting on static mesh StaticMesh /Game/Vehicles/Ranger/SM_Ranger_upg_partsDavit_column.SM_Ranger_upg_partsDavit_column being ready before playing
+[2026.12.19-15.29.29:842][733]LogStaticMesh: Display: Waiting on static mesh StaticMesh /Game/Vehicles/Ranger/SM_Ranger_upg_partsDavit_boom.SM_Ranger_upg_partsDavit_boom being ready before playing
+[2026.12.19-15.29.29:842][733]LogStaticMesh: Display: Waiting on static mesh StaticMesh /Game/Vehicles/Ranger/SM_Ranger_upg_partsDavit_stage1.SM_Ranger_upg_partsDavit_stage1 being ready before playing
+[2026.12.19-15.29.29:842][733]LogStaticMesh: Display: Waiting on static mesh StaticMesh /Game/Vehicles/Ranger/SM_Ranger_upg_partsDavit_head.SM_Ranger_upg_partsDavit_head being ready before playing
+[2026.12.19-15.29.29:878][734]LogDeadIron: Display: [DeadIron] vehicle upgrades: DITruck_31's crane comes off
+[2026.12.19-15.29.29:891][734]LogStreaming: Display: FlushAsyncLoading(4533): 1 QueuedPackages, 1 AsyncPackages
+[2026.12.19-15.29.30:075][740]LogDeadIron: DITruck_31: cab light hung, 2 switches, 2 wipers over 2 panes, roof to the rain on
+[2026.12.19-15.29.30:076][740]LogDeadIron: DITruck_31: 10 lamp glasses, 19 lamp beams (17 of them her upgrades')
+[2026.12.19-15.29.30:209][744]LogTemp: Display: [DeadIron] mud fx: 24 to throw this frame; Fling 491 particles (running);
+[2026.12.19-15.29.30:839][765]LogDIMud: DI MUD: coat tile 4 to a truck 699 m off, from one 1589 m off
+[2026.12.19-15.29.30:840][765]LogDIMud: DI MUD: DITruck_31 coat box changed (306 parts; low X=-1.330 Y=0.000 Z=-3.609 -> X=-1.330 Y=0.000 Z=-3.609, high X=1.330 Y=3.132 Z=3.616 -> X=1.330 Y=3.132 Z=4.066 m): her coat starts again
+[2026.12.19-15.29.30:940][768]LogDeadIron: [DeadIron] shadow cache: 3924 truck parts Rigid
+[2026.12.19-15.29.31:331][781]LogStats: FPlatformStackWalk::StackWalkAndDump -  0.016 s
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: === Handled ensure: ===
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: 
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: Ensure condition failed: !Geometry->IsEvicted()  [File:D:\build\++UE5\Sync\Engine\Source\Runtime\Renderer\Private\RayTracing\RayTracing.cpp] [Line: 1031] 
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: Dynamic ray tracing instance skipped because geometry 'Dented_doorR_0' is evicted.
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: Stack: 
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: [Callstack] 0x00007ffd6d23666c UnrealEditor-Renderer.dll!UnknownFunction []
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: [Callstack] 0x00007ffd6c781080 UnrealEditor-Renderer.dll!UnknownFunction []
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: [Callstack] 0x00007ffd6c7716c0 UnrealEditor-Renderer.dll!UnknownFunction []
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: [Callstack] 0x00007ffd6b8e1e16 UnrealEditor-Renderer.dll!UnknownFunction []
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: [Callstack] 0x00007ffd6b867d08 UnrealEditor-Renderer.dll!UnknownFunction []
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: [Callstack] 0x00007ffdcba63047 UnrealEditor-Core.dll!UnknownFunction []
+[2026.12.19-15.29.31:332][781]LogOutputDevice: Error: [Callstack] 0x00007ffdcba62da4 UnrealEditor-Core.dll!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: [Callstack] 0x00007ffdcba8a1ee UnrealEditor-Core.dll!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: [Callstack] 0x00007ffdcba4e905 UnrealEditor-Core.dll!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: [Callstack] 0x00007ffdcbd01854 UnrealEditor-Core.dll!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: [Callstack] 0x00007ffdcc1b0658 UnrealEditor-Core.dll!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: [Callstack] 0x00007ffdcc1a9f85 UnrealEditor-Core.dll!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: [Callstack] 0x00007ffe6bb5dda7 KERNEL32.DLL!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: [Callstack] 0x00007ffe6d999c6c ntdll.dll!UnknownFunction []
+[2026.12.19-15.29.31:333][781]LogOutputDevice: Error: 
+[2026.12.19-15.29.31:335][781]LogStats:                SubmitErrorReport -  0.000 s
+[2026.12.19-15.29.32:027][781]LogStats:                    SendNewReport -  0.691 s
+[2026.12.19-15.29.32:027][781]LogStats:             FDebug::EnsureFailed -  0.711 s
+[2026.12.19-15.29.32:041][782]LogStreamlineAPI: Warning: [15-29-32][streamline][warn][tid:35140][665s:621ms:653us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.29.32:626][797]LogDITruck: Display: DI COOL DITruck_7 ranger: 67.8 C, coolant 1.00, 1919 rpm, 7.5 km/h, throttle 0.65, gear 1, shaft 7.6 kW, heat in 24.8 kW, out 1.7 kW, ua 30 W/K, thermostat 0.00, radiator wear 0.80
+[2026.12.19-15.29.33:308][817]LogDeadIron: DI LEAK: 32 puddles (oil 0.00 l, coolant 0.00 l, fuel 0.00 l, water 0.87 l), 8 trucks leaking
+[2026.12.19-15.29.35:533][883]LogTemp: Display: [DeadIron] mud fx: 24 to throw this frame; Fling 489 particles (running);
+[2026.12.19-15.29.39:536][  1]LogDeadIron: Display: DI TEST play: night  10- 20 s: 27.2 fps, frame 36.8 ms, at V(X=336470.52, Y=-163809.25, Z=3408.15); 36.8 ms (27.2 fps), 1% low 108.1 ms, worst 720.6 ms; GPU 25.2, game 25.3, render 18.3, RHI 6.5 ms (game thread bound), 281 frames
+[2026.12.19-15.29.40:302][ 21]LogStreamlineAPI: Warning: [15-29-40][streamline][warn][tid:35140][673s:883ms:143us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.29.40:536][ 27]LogTemp: Display: [DeadIron] mud fx: 35 to throw this frame; Fling 641 particles (running);
+[2026.12.19-15.29.42:465][ 85]LogDeadIron: [DeadIron] sky: thunder from 7.6 km (22.0 s after its flash), loudness 0.09
+[2026.12.19-15.29.43:300][109]LogDeadIron: [DeadIron] sky: thunder from 9.9 km (28.8 s after its flash), loudness 0.15
+[2026.12.19-15.29.44:209][136]LogDIMud: DI MUD: 7056 bits flung (743 globs and clods) since the start, 46097 of bow wave; about 101 in the air; 10 trucks; rays met 33301 ground (21968 in a truck's box), 5671 truck, 56572 wheel; stuck: fans by wheel: w2 (Y -185 cm) 180 laid/0 no panel w4 (Y 204 cm) 181 laid/18 no panel w1 (Y -188 cm) 181 laid/0 no panel w3 (Y 202 cm) 196 laid/14 no panel; 1233 decals, 1233 of them streaks on trucks (1233 struck, 2808 of those on trucks, 2254 fanned from wheels (1516 too close to another, not laid), 59 thickened, 2839 ground, 170 skipped, 0 over budget)
+[2026.12.19-15.29.44:210][136]LogDIMud: DI MUD: lumps: 112 in her arches from 384 strikes (384 above the hubs, 0 kept out of cabs; 0 pats on no part, 5 not in an arch's band) (1182 grown on), bands w2 100% (roof 90, legs 76/-76, lips 56, curve 74 cm); w4 100% (roof 81, legs 76/-76, lips 60, curve 74 cm); w1 100% (roof 90, legs 76/-76, lips 56, curve 74 cm); w3 100% (roof 80, legs 76/-76, lips 76, curve 74 cm), w2 25 (biggest 26 cm) w4 31 (biggest 30 cm) w1 33 (biggest 28 cm) w3 23 (biggest 28 cm); 8 treads packed with a band of mud
+[2026.12.19-15.29.45:566][177]LogTemp: Display: [DeadIron] mud fx: 50 to throw this frame; Fling 491 particles (running);
+[2026.12.19-15.29.46:769][211]LogDIWet: DI WET: the ford on Abhain a Chnocain is easy (30 cm deep, 0.1 m/s)
+[2026.12.19-15.29.47:783][243]LogDIWet: DI WET: the burn ford 3 is easy (23 cm deep, 1.9 m/s)
+[2026.12.19-15.29.49:547][293]LogDeadIron: Display: DI TEST play: night  20- 30 s: 29.1 fps, frame 34.3 ms, at V(X=338146.83, Y=-162547.63, Z=3339.65); 34.3 ms (29.1 fps), 1% low 83.5 ms, worst 103.3 ms; GPU 25.4, game 25.7, render 16.1, RHI 6.3 ms (game thread bound), 292 frames
+[2026.12.19-15.29.50:592][324]LogTemp: Display: [DeadIron] mud fx: 35 to throw this frame; Fling 555 particles (running);
+[2026.12.19-15.29.51:624][353]LogDeadIron: [DeadIron] sky: thunder from 13.5 km (39.3 s after its flash), loudness 0.16
+[2026.12.19-15.29.53:831][420]LogDeadIron: [DeadIron] sky: thunder from 16.9 km (49.2 s after its flash), loudness 0.09
+[2026.12.19-15.29.54:089][428]LogStreaming: Display: FlushAsyncLoading(4539): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.19-15.29.55:606][473]LogTemp: Display: [DeadIron] mud fx: 35 to throw this frame; Fling 567 particles (running);
+[2026.12.19-15.29.59:581][594]LogDeadIron: Display: DI TEST play: night  30- 40 s: 30.0 fps, frame 33.3 ms, at V(X=339829.41, Y=-161332.39, Z=3281.97); 33.3 ms (30.0 fps), 1% low 62.0 ms, worst 86.4 ms; GPU 25.2, game 24.3, render 13.0, RHI 6.0 ms (GPU bound), 301 frames
+[2026.12.19-15.30.00:613][624]LogTemp: Display: [DeadIron] mud fx: 25 to throw this frame; Fling 500 particles (running);
+[2026.12.19-15.30.02:625][686]LogDITruck: Display: DI COOL DITruck_7 ranger: 74.3 C, coolant 1.00, 1917 rpm, 7.4 km/h, throttle 0.65, gear 1, shaft 9.6 kW, heat in 26.7 kW, out 1.9 kW, ua 30 W/K, thermostat 0.00, radiator wear 0.80
+[2026.12.19-15.30.02:902][694]LogDeadIron: [DeadIron] ambience: wind 0.10, trees 0.80 (forest), rain 0.00, in a cab, birds 0.0 a minute, owl 0.7, 6 calls so far, out rms 0.0031
+[2026.12.19-15.30.03:294][705]LogDeadIron: DI LEAK: 49 puddles (oil 0.00 l, coolant 0.00 l, fuel 0.00 l, water 2.63 l), 8 trucks leaking
+[2026.12.19-15.30.05:625][774]LogTemp: Display: [DeadIron] mud fx: 31 to throw this frame; Fling 386 particles (running);
+[2026.12.19-15.30.09:595][893]LogDeadIron: Display: DI TEST play: night  40- 50 s: 29.9 fps, frame 33.5 ms, at V(X=341466.09, Y=-160137.80, Z=3234.48); 33.5 ms (29.9 fps), 1% low 87.7 ms, worst 98.1 ms; GPU 25.1, game 24.0, render 13.2, RHI 6.0 ms (GPU bound), 299 frames
+[2026.12.19-15.30.10:645][925]LogTemp: Display: [DeadIron] mud fx: 27 to throw this frame; Fling 423 particles (running);
+[2026.12.19-15.30.11:167][941]LogDIWet: DI WET: the burn ford 2 is easy (25 cm deep, 1.8 m/s)
+[2026.12.19-15.30.14:202][ 32]LogStreamlineAPI: Warning: [15-30-14][streamline][warn][tid:35140][707s:783ms:238us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.30.14:785][ 50]LogDIMud: DI MUD: 8969 bits flung (972 globs and clods) since the start, 65343 of bow wave; about 124 in the air; 10 trucks; rays met 45353 ground (30290 in a truck's box), 7980 truck, 73133 wheel; stuck: fans by wheel: w2 (Y -185 cm) 205 laid/0 no panel w4 (Y 204 cm) 214 laid/24 no panel w1 (Y -188 cm) 201 laid/0 no panel w3 (Y 202 cm) 221 laid/17 no panel; 1506 decals, 1506 of them streaks on trucks (1506 struck, 3959 of those on trucks, 3194 fanned from wheels (2353 too close to another, not laid), 100 thickened, 4078 ground, 223 skipped, 0 over budget)
+[2026.12.19-15.30.14:785][ 50]LogDIMud: DI MUD: lumps: 121 in her arches from 537 strikes (537 above the hubs, 0 kept out of cabs; 0 pats on no part, 7 not in an arch's band) (1745 grown on), bands w2 100% (roof 90, legs 76/-76, lips 55, curve 74 cm); w4 100% (roof 81, legs 76/-76, lips 61, curve 74 cm); w1 100% (roof 90, legs 76/-76, lips 55, curve 74 cm); w3 100% (roof 81, legs 76/-76, lips 77, curve 74 cm), w2 28 (biggest 29 cm) w4 33 (biggest 30 cm) w1 33 (biggest 30 cm) w3 27 (biggest 30 cm); 8 treads packed with a band of mud
+[2026.12.19-15.30.15:665][ 79]LogTemp: Display: [DeadIron] mud fx: 31 to throw this frame; Fling 411 particles (running);
+[2026.12.19-15.30.17:174][121]LogStreamlineAPI: Warning: [15-30-17][streamline][warn][tid:35140][710s:755ms:091us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.30.18:571][163]LogDeadIron: [DeadIron] sky: thunder from 19.8 km (57.8 s after its flash), loudness 0.03
+[2026.12.19-15.30.19:231][182]LogStreamlineAPI: Warning: [15-30-19][streamline][warn][tid:35140][712s:812ms:590us]dlfgPresent.cpp:1323[presentCommon] Frame rate over 100.00ms, reseting frame timer
+[2026.12.19-15.30.19:490][190]LogDeadIron: Display: DI TEST play: 468 m along the route in all
+[2026.12.19-15.30.19:490][190]LogDeadIron: Display: DI TEST play: night: 29.3 fps average, median 32.0 ms, 1% low 12.1 fps (82.7 ms), worst 720.6 ms, 21 hitches over 80 ms in 57 s (every 2.5 s, spread 86%): 10.5 s (108 ms), 10.7 s (150 ms), 12.6 s (721 ms), 13.1 s (88 ms), 15.9 s (85 ms), 18.3 s (87 ms), 20.8 s (103 ms), 23.6 s (84 ms), 26.8 s (81 ms), 26.9 s (81 ms), 30.0 s (95 ms), 31.2 s (86 ms), 1681 frames
+[2026.12.19-15.30.19:491][190]LogDeadIron: Display: DI TEST play: night threads: 34.1 ms (29.3 fps), 1% low 82.7 ms, worst 720.6 ms; GPU 25.2, game 24.6, render 14.7, RHI 6.2 ms (GPU bound), 1681 frames
+[2026.12.19-15.30.19:491][190]LogDeadIron: Error: DI TEST FAILED play:night: a 721 ms frame, 1% low 12.1 fps, 21 hitches in 57 s
+[2026.12.19-15.30.19:491][190]LogDeadIron: Error: DI TEST FAILED play: see the lines above
+[2026.12.19-15.30.19:491][190]Closing by request
+[2026.12.19-15.30.19:491][190]LogWindows: FPlatformMisc::RequestExit(0, UGameEngine::HandleExitCommand)
+[2026.12.19-15.30.19:491][190]LogWindows: FPlatformMisc::RequestExitWithStatus(0, 0, UGameEngine::HandleExitCommand)
+[2026.12.19-15.30.19:491][190]LogCore: Engine exit requested (reason: Win RequestExit)
+[2026.12.19-15.30.19:507][191]LogCore: Engine exit requested (reason: EngineExit() was called; note: exit was already requested)
+[2026.12.19-15.30.19:537][191]LogStaticMesh: Abandoning remaining async distance field tasks for shutdown
+[2026.12.19-15.30.19:537][191]LogStaticMesh: Abandoning remaining async card representation tasks for shutdown
+[2026.12.19-15.30.19:538][191]LogInit: Display: PreExit Game.
+[2026.12.19-15.30.19:538][191]LogWorld: BeginTearingDown for /Game/Maps/Estate
+[2026.12.19-15.30.21:294][191]LogWorld: UWorld::CleanupWorld for Estate, bSessionEnded=true, bCleanupResources=true
+[2026.12.19-15.30.21:388][191]LogSlate: InvalidateAllWidgets triggered.  All widgets were invalidated
+[2026.12.19-15.30.21:388][191]LogWorldPartition: UWorldPartition::Uninitialize : World = /Game/Maps/Estate.Estate
+[2026.12.19-15.30.21:388][191]LogWorld: UWorld::CleanupWorld for Estate, bSessionEnded=true, bCleanupResources=true
+[2026.12.19-15.30.21:388][191]LogSlate: InvalidateAllWidgets triggered.  All widgets were invalidated
+[2026.12.19-15.30.21:394][191]LogRuntimeTelemetry: Recording EnginePreExit events
+[2026.12.19-15.30.22:043][191]LogAudio: Display: Beginning Audio Device Manager Shutdown (Module: AudioMixerWasapi)...
+[2026.12.19-15.30.22:043][191]LogAudio: Display: Destroying 1 Remaining Audio Device(s)...
+[2026.12.19-15.30.22:044][191]LogAudio: Display: Audio Device unregistered from world 'Estate'.
+[2026.12.19-15.30.22:044][191]LogAudio: Display: Shutting down audio device while 1 references to it are still alive. For more information, compile with INSTRUMENT_AUDIODEVICE_HANDLES.
+[2026.12.19-15.30.22:088][191]LogAudioMixer: Display: FAudioMixerWasapi::StopAudioStream() InstanceID=1, StreamState=4
+[2026.12.19-15.30.22:092][191]LogAudioMixerWasapi: Display: FWasapiServiceWatcher stopped.
+[2026.12.19-15.30.22:095][191]LogAudioMixer: Deinitializing Audio Bus Subsystem for audio device with ID -1
+[2026.12.19-15.30.22:095][191]LogAudio: Display: Audio Device Manager Shutdown
+[2026.12.19-15.30.22:095][191]LogStreamline: Unregistering of OnBackBufferReadyToPresent callback during FSlateApplication::OnPreShutdown
+[2026.12.19-15.30.22:096][191]LogSlate: Window 'DeadIron (64-bit Development PCD3D_SM6) ' being destroyed
+[2026.12.19-15.30.22:099][191]LogStreamlineAPI: [15-30-22][streamline][info][tid:35140][715s:679ms:864us]dlss_gEntry.cpp:680[slHookSwapChainDestroyed] Destroying swap-chain 0x1753215938256
+[2026.12.19-15.30.22:099][191]LogStreamlineAPI: [15-30-22][streamline][info][tid:35140][715s:679ms:988us]rsync.cpp:746[flushLocked] RSYNC: Flush.
+[2026.12.19-15.30.22:220][191]LogStreamlineAPI: [15-30-22][streamline][info][tid:35140][715s:800ms:835us]dxgiSwapchain.cpp:218[Release] Destroyed DXGISwapChain proxy 0x19939354de0 - native swap-chain 0x19833d02ed0 ref count 0
+[2026.12.19-15.30.22:220][191]LogWindowsTextInputMethodSystem: Activated input method: English (United States) - (Keyboard).
+[2026.12.19-15.30.22:224][191]LogWindowsTextInputMethodSystem: Activated input method: English (United States) - (Keyboard).
+[2026.12.19-15.30.22:235][191]LogSlate: Slate User Destroyed.  User Index 0, Is Virtual User: 0
+[2026.12.19-15.30.22:236][191]LogExit: Preparing to exit.
+[2026.12.19-15.30.22:379][191]LogUObjectHash: Compacting FUObjectHashTables data took   1.20ms
+[2026.12.19-15.30.22:394][191]LogMoviePlayer: Shutting down movie player
+[2026.12.19-15.30.22:399][191]LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+[2026.12.19-15.30.22:399][191]LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+[2026.12.19-15.30.22:400][191]LogEditorDataStorage: Deinitializing
+[2026.12.19-15.30.22:400][191]LogEditorDataStorage: De-initializing TEDS Compatibility.
+[2026.12.19-15.30.22:400][191]LogEditorDataStorage: De-initialized TEDS Compatibility.
+[2026.12.19-15.30.22:400][191]LogEditorDataStorage: De-initializing TEDS Core.
+[2026.12.19-15.30.22:400][191]LogEditorDataStorage: Resetting TEDS Core.
+[2026.12.19-15.30.22:400][191]LogEditorDataStorage: Reset TEDS Core.
+[2026.12.19-15.30.22:400][191]LogEditorDataStorage: De-initialized TEDS Core.
+[2026.12.19-15.30.22:414][191]LogSlate: Updating window title bar state: overlay mode, drag disabled, window buttons hidden, title bar hidden
+[2026.12.19-15.30.22:455][191]LogDemo: Cleaned up 0 splitscreen connections, owner deletion: enabled
+[2026.12.19-15.30.22:499][191]LogExit: Game engine shut down
+[2026.12.19-15.30.23:578][191]LogEditorDataStorage: Destroyed TEDS Core.
+[2026.12.19-15.30.23:578][191]LogEditorDataStorage: Destroyed TEDS Compatibility.
+[2026.12.19-15.30.23:579][191]LogEditorDataStorage: Destroyed TEDS Core.
+[2026.12.19-15.30.23:579][191]LogEditorDataStorage: Destroyed TEDS Compatibility.
+[2026.12.19-15.30.23:587][191]LogRenderer: Forcing update for all mesh draw commands: SkyLight real-time capture change
+[2026.12.19-15.30.23:685][191]LogExit: Object subsystem successfully closed.
+[2026.12.19-15.30.23:763][191]LogShaderCompilers: Display: Exiting ShaderCompilingThread
+[2026.12.19-15.30.23:791][191]LogStreamline: FStreamlineCoreModule::ShutdownModule Enter
+[2026.12.19-15.30.23:791][191]LogStreamline: FStreamlineViewExtension::~FStreamlineViewExtension Enter GameThread (tid=21692)
+[2026.12.19-15.30.23:791][191]LogStreamline: FStreamlineViewExtension::~FStreamlineViewExtension Leave GameThread (tid=21692)
+[2026.12.19-15.30.23:791][191]LogStreamline: UnregisterStreamlineReflexHooks Enter
+[2026.12.19-15.30.23:791][191]LogStreamline: UnregisterStreamlineReflexHooks Leave
+[2026.12.19-15.30.23:791][191]LogStreamline: FStreamlineCoreModule::ShutdownModule Leave
+[2026.12.19-15.30.23:791][191]LogDLSS: FDLSSModule::ShutdownModule Enter
+[2026.12.19-15.30.23:791][191]LogDLSS: FDLSSDenoiserWrapper(Active) unwrapping ScreenSpaceDenoiser
+[2026.12.19-15.30.23:791][191]LogDLSSNGXD3D12RHI: FNGXD3D12RHI::~FNGXD3D12RHI Enter
+[2026.12.19-15.30.23:791][191]LogDLSSNGXRHI: NGXRHI::ReleaseAllocatedFeatures Enter
+[2026.12.19-15.30.23:800][191]LogDLSSNGXRHI: Destroying NGX DLSS Feature SrcRect=[0x0->2562x1441], DestRect=[0x0->3840x2160], ScaleX=0.667188, ScaleY=0.667130, NGXDLSSPreset=Default(0), NGXDLSSRRPreset=Default(0), NGXPerfQuality=MaxQuality(2), bUseAutoExposure=1, bEnableAlphaUpscaling=0, bReleaseMemoryOnDelete=1, GPUNode=0, GPUVisibility=0x1, DenoiseMode=DLSSRR 
+[2026.12.19-15.30.23:800][191]LogDLSSNGXRHI: NGXRHI::ReleaseAllocatedFeatures Leave
+[2026.12.19-15.30.23:800][191]LogDLSSNGXD3D12RHI: NVSDK_NGX_D3D12_DestroyParameters -> (1 NVSDK_NGX_Result_Success)
+[2026.12.19-15.30.23:800][191]LogDLSSNGXD3D12RHI: FNGXD3D12RHI::~FNGXD3D12RHI Leave
+[2026.12.19-15.30.23:800][191]LogDLSSNGXRHI: NGXRHI::~NGXRHI Enter
+[2026.12.19-15.30.23:800][191]LogDLSSNGXRHI: NGXRHI::~NGXRHI Leave
+[2026.12.19-15.30.23:800][191]LogDLSS: FDLSSModule::ShutdownModule Leave
+[2026.12.19-15.30.23:800][191]LogDLSSNGXRHI: FNGXRHIModule::ShutdownModule Enter
+[2026.12.19-15.30.23:800][191]LogDLSSNGXRHI: FNGXRHIModule::ShutdownModule Leave
+[2026.12.19-15.30.23:837][191]LogStreamlineRHI: FStreamlineRHIModule::ShutdownModule Enter
+[2026.12.19-15.30.23:837][191]LogStreamlineD3D12RHI: FStreamlineD3D12RHI::~FStreamlineD3D12RHI Enter
+[2026.12.19-15.30.23:837][191]LogStreamlineD3D12RHI: Unregistering FStreamlineD3D12DXGISwapchainProvider as IDXGISwapchainProvider
+[2026.12.19-15.30.23:837][191]LogStreamlineD3D12RHI: FStreamlineD3D12RHI::~FStreamlineD3D12RHI Leave
+[2026.12.19-15.30.23:837][191]LogStreamlineRHI: FStreamlineRHI::~FStreamlineRHI Enter
+[2026.12.19-15.30.23:837][191]LogStreamlineRHI: FStreamlineRHI::~FStreamlineRHI Leave
+[2026.12.19-15.30.23:837][191]LogStreamlineRHI: FStreamlineRHIModule::ShutdownModule Leave
+[2026.12.19-15.30.23:837][191]LogStreamlineD3D12RHI: FStreamlineD3D12RHIModule::ShutdownModule Enter
+[2026.12.19-15.30.23:837][191]LogStreamlineD3D12RHI: FStreamlineD3D12RHIModule::ShutdownModule Leave
+[2026.12.19-15.30.23:842][191]LogDerivedDataCache: C:/Users/simon/AppData/Local/UnrealEngine/Common/DerivedDataCache: Maintenance finished in +00:09:58.571 and deleted 0 files with total size 0 MiB and 0 empty folders. Scanned 398135 files in 206488 folders with total size 49633 MiB.
+[2026.12.19-15.30.23:845][191]LogChaosDD: Chaos Debug Draw Shutdown
+[2026.12.19-15.30.23:845][191]LogDLSSNGXVulkanRHIPreInit: FNGXVulkanRHIPreInitModule::ShutdownModule Enter
+[2026.12.19-15.30.23:845][191]LogDLSSNGXVulkanRHIPreInit: FNGXVulkanRHIPreInitModule::ShutdownModule Leave
+[2026.12.19-15.30.23:845][191]LogNFORDenoise: NFORDenoise function shutting down
+[2026.12.19-15.30.23:883][191]LogEOSShared: FEOSSDKManager::Shutdown EOS_Shutdown Result=[EOS_Success]
+[2026.12.19-15.30.23:886][191]RenderDocPlugin: plugin has been unloaded.
+[2026.12.19-15.30.23:886][191]LogXGEController: Cleaning working directory: C:/Users/simon/AppData/Local/Temp/UnrealXGEWorkingDir/
+[2026.12.19-15.30.23:887][191]LogPakFile: Destroying PakPlatformFile
+[2026.12.19-15.30.24:555][191]LogD3D12RHI: ~FD3D12DynamicRHI
+[2026.12.19-15.30.24:599][191]LogExit: Exiting.
+[2026.12.19-15.30.24:609][191]Log file closed, 12/19/26 15:30:24

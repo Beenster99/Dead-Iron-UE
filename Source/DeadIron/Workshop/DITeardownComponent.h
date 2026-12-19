@@ -297,6 +297,9 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<class UInstancedStaticMeshComponent>> Heads;
 	TMap<FName, int32> HeadShown;
+	// (A part's shape still being read ahead, DIPartShapes::Warm: its bolts are drawn once it is, when Made moves on.)
+	bool bBoltsWaiting = false;
+	uint32 BoltsMade = 0;
 	void ShowBolts();
 	// Bolts being turned by someone's hands (they draw it turning, DIWorkshopHands): left out of the heads
 	// and nuts. By part, bit i: bolt i.

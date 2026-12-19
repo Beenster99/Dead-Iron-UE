@@ -1,0 +1,46 @@
+BASE (132 frames): FrameTime 30.16, GameThreadTime 10.24, RenderThreadTime 30.13, RHIThreadTime 6.28, GPUTime 26.18, RHI/DrawCalls 5127.88, RHI/PrimitivesDrawn 1186172.89
+  costliest GPU passes: ShadowDepths 4.93, DLSS 4.15, NaniteVisBuffer 3.14, NaniteBasePass 2.26, Unaccounted 1.46, MegaLights 1.08, VolumetricCloudShadow 1.08, LumenReflections 0.69, LensFlare 0.63, VolumetricFog 0.62, Translucency 0.42, VolumetricCloud 0.42, RenderDeferredLighting 0.40, Basepass 0.40, RayTracingScene 0.34, Streamline 0.30, LumenSceneUpdate 0.28, ShadowProjection 0.26, SingleLayerWater 0.25, Postprocessing 0.22, RayTracingGeometry 0.20, SingleLayerWaterDepthPrepass 0.20, SkyAtmosphereLUTs 0.20, DistanceFieldShadows 0.17, GlobalDistanceFieldUpdate 0.17, RayTracingDynamicGeometry 0.17, SkyLightDiffuse 0.16, NiagaraGPUSimulation 0.13, RenderVelocities 0.12, VirtualTextureUpdate 0.11
+  shadows: DynamicResolutionVSMNanite -100
+half resolution (145 frames): RenderThreadTime -20.15, GPUTime -4.94, FrameTime -2.20, GPU/DLSS -1.43, GameThreadTime -0.85, GPU/ShadowDepths -0.79, RHIThreadTime -0.77, GPU/NaniteBasePass -0.66, GPU/MegaLights -0.40, GPU/NaniteVisBuffer -0.35
+all shadows off (143 frames): RenderThreadTime -21.06, GPU/ShadowDepths -3.78, GPUTime -3.73, FrameTime -2.01, RHIThreadTime -1.09, GameThreadTime -0.98, GPU/MegaLights +0.61, RHI/DrawCalls -1077
+virtual shadows off (129 frames): FrameTime +1.37, RenderThreadTime +1.26, RHIThreadTime +0.83, GPUTime +0.69, GPU/ShadowDepths +0.62, GameThreadTime +0.58, RHI/PrimitivesDrawn +455431
+sun shadows coarser (144 frames): FrameTime -2.08, RenderThreadTime -2.04, GPU/ShadowDepths -2.02, GPUTime -2.02
+sun frozen (144 frames): GPU/ShadowDepths -2.55, RenderThreadTime -2.53, GPUTime -2.44, FrameTime -2.32, GameThreadTime +0.47
+shadow cache off (110 frames): RenderThreadTime -7.07, FrameTime +6.29, GPU/ShadowDepths +4.77, GPUTime +4.59, GameThreadTime +1.59, RHIThreadTime +0.54
+fewer shadow rays (129 frames): GameThreadTime +0.85, GPU/ShadowDepths +0.74, FrameTime +0.70, GPUTime +0.68, RHIThreadTime +0.53, RenderThreadTime +0.37
+Nanite coarser (132 frames): GameThreadTime -0.48, GPU/ShadowDepths +0.43, GPUTime +0.32
+Nanite tessellation off (142 frames): RenderThreadTime -1.81, FrameTime -1.78, GPUTime -1.67, GPU/NaniteVisBuffer -1.27, GameThreadTime -0.41, GPU/ShadowDepths -0.41
+no static meshes (167 frames): RenderThreadTime -6.32, FrameTime -6.29, GPUTime -5.78, GPU/ShadowDepths -2.09, GPU/NaniteVisBuffer -1.12, GPU/NaniteBasePass -0.88, GameThreadTime -0.78, RHIThreadTime -0.39, GPU/LumenReflections -0.38, RHI/PrimitivesDrawn -495923
+no instanced meshes (138 frames): FrameTime -1.11, RenderThreadTime -1.07, GPUTime -1.02, GPU/ShadowDepths -0.33, GPU/NaniteBasePass -0.32, RHI/PrimitivesDrawn +154643
+no foliage (134 frames): nothing moved
+no grass (133 frames): GameThreadTime +0.93, RHIThreadTime +0.52
+no landscape (120 frames): GameThreadTime +9.26, FrameTime +0.79, RHIThreadTime +0.36
+no skinned meshes (165 frames): GameThreadTime +0.61, RHI/DrawCalls +408
+no decals (134 frames): nothing moved
+draw distance half (135 frames): FrameTime -0.37, GPUTime -0.36
+ground plants nearer (135 frames): FrameTime -0.41, GPUTime -0.36
+full trees nearer (134 frames): nothing moved
+no wildlife (133 frames): nothing moved
+Lumen GI off (116 frames): RenderThreadTime -18.71, FrameTime +5.09, RHIThreadTime -0.81, GameThreadTime +0.72, GPU/ShadowDepths +0.62, GPU/SkyLightDiffuse +0.46, GPUTime +0.44, GPU/SSAO +0.44
+Lumen reflections off (133 frames): RenderThreadTime -1.55, GPU/ShadowDepths +0.92, GPU/LumenReflections -0.68
+no hit lighting (137 frames): GPUTime -0.72, RenderThreadTime -0.70, FrameTime -0.69, RHIThreadTime -0.53, GPU/LumenReflections -0.50
+software Lumen (129 frames): FrameTime +1.07, RenderThreadTime +1.04, GPUTime +0.94, GPU/ShadowDepths +0.82, GPU/GlobalDistanceFieldUpdate +0.42, GPU/LumenReflections -0.42, RHIThreadTime -0.36
+trees out of ray scene (129 frames): GPU/ShadowDepths +1.18, RenderThreadTime +1.14, FrameTime +1.08, GPUTime +1.03
+MegaLights off (137 frames): GPU/MegaLights -1.09, GPUTime -0.95, FrameTime -0.90, RenderThreadTime -0.75, RHIThreadTime -0.38
+DLSS-RR off (144 frames): RenderThreadTime -19.53, GPUTime -3.37, GPU/DLSS -2.97, FrameTime -2.03, RHIThreadTime -0.88, GameThreadTime -0.84, GPU/ShadowDepths -0.34
+volumetric fog off (134 frames): RenderThreadTime -2.95, RHIThreadTime -0.94, GPU/VolumetricFog -0.66, GPUTime -0.65, GameThreadTime -0.32
+fog cells 8 px (132 frames): RenderThreadTime +0.34, GameThreadTime -0.33, RHIThreadTime -0.32
+fog 64 slices (134 frames): nothing moved
+volumetric clouds off (137 frames): RenderThreadTime -2.45, GPUTime -1.69, FrameTime -1.64, GPU/VolumetricCloudShadow -1.40, RHIThreadTime -0.46, GPU/VolumetricCloud -0.40, GPU/ShadowDepths -0.30
+cloud shadow map off (132 frames): GPU/VolumetricCloudShadow -1.40, GPUTime -1.11, RenderThreadTime -1.03, FrameTime -0.81, GameThreadTime +0.66, RHIThreadTime -0.36
+no atmosphere (131 frames): GPUTime -0.79, RenderThreadTime -0.61, GameThreadTime +0.55, FrameTime -0.54, GPU/VolumetricCloudShadow -0.43, GPU/VolumetricCloud -0.39, RHIThreadTime -0.38
+no fog at all (127 frames): GameThreadTime +1.38, FrameTime +0.69, RenderThreadTime +0.60, GPU/VolumetricFog -0.56, GPUTime +0.54, GPU/VolumetricCloudShadow +0.53, RHIThreadTime -0.34
+no particles (125 frames): GameThreadTime +1.32, RenderThreadTime +1.07, FrameTime +1.03, GPUTime +0.86, GPU/VolumetricCloudShadow +0.52, RHIThreadTime -0.51
+no translucency (127 frames): FrameTime -1.00, RenderThreadTime -0.94, GPUTime -0.78, GPU/Translucency -0.41
+no water mesh (124 frames): nothing moved
+no bloom (127 frames): FrameTime -0.92, RenderThreadTime -0.91, GPU/LensFlare -0.63, GPUTime -0.62, GameThreadTime +0.36, RHI/PrimitivesDrawn -263777
+no lens flare (124 frames): GameThreadTime +0.85, GPU/Postprocessing +0.63, GPU/LensFlare -0.63, RHI/PrimitivesDrawn -265870
+no motion blur (124 frames): GameThreadTime +0.33
+no depth of field (125 frames): nothing moved
+clock stopped (134 frames): FrameTime -2.17, GPU/ShadowDepths -2.16, RenderThreadTime -2.09, GPUTime -2.07, GameThreadTime -0.46
+game paused (173 frames): RenderThreadTime -26.69, GameThreadTime -11.59, FrameTime -8.80, GPUTime -8.22, GPU/ShadowDepths -3.43, RHIThreadTime -3.35, GPU/VolumetricCloudShadow -0.91, GPU/NaniteVisBuffer -0.86, GPU/Unaccounted -0.61, GPU/NaniteBasePass -0.45, GPU/GlobalDistanceFieldUpdate -0.36, RHI/PrimitivesDrawn -241195, RHI/DrawCalls -2467
