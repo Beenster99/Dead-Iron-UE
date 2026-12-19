@@ -608,7 +608,9 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	// (speckle, a grainy edge). M_DICloud emits Extinction x CloudFill, so deep inside cloud the radiance
 	// tends to CloudFill: the budget's base luminance and colour, physical (no LumScale), eased.
 	{
-		const double Want = Budget.BaseLum * CloudFillShare;
+		// (only where the engine falls short: a closing deck, not broken cumulus, whose own shading and darker
+		// bases the engine draws well; round 14: a fill under fair cumulus drew them flat white)
+		const double Want = Budget.BaseLum * CloudFillShare * FMath::SmoothStep(0.3, 0.9, Budget.Closed);
 		const FLinearColor Fill((float)(Budget.BaseColour.R * Want), (float)(Budget.BaseColour.G * Want), (float)(Budget.BaseColour.B * Want), 1.f);
 		const float Ease = FMath::Clamp((GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.1f) * 0.5f, 0.f, 1.f);   // (~2 s)
 		CloudFillShown = CloudFillShown.R < 0.f ? Fill : FMath::Lerp(CloudFillShown, Fill, Ease);
