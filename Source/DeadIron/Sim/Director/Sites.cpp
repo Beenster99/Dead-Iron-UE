@@ -206,7 +206,7 @@ bool Features::Load(const std::string& FeaturesPath, const std::string& Landmark
 	Wild.clear();
 	Trails.clear();
 	const size_t Slash = FeaturesPath.find_last_of("/\\");
-	// (Motorbikes M5, Docs/Trails.md) The trails, for the paper map.
+	// (Motorbikes M5, Docs/Trails.md) The trails, for the paper map's top layers (Sim/Chart/MapLayers).
 	DeadIronSim::Json Tr;
 	if (Slash != std::string::npos && DeadIronSim::Json::ParseFile(FeaturesPath.substr(0, Slash + 1) + "Trails/trails.json", Tr, nullptr))
 		if (const DeadIronSim::Json* Ts = Tr.Get("trails"))
@@ -214,6 +214,8 @@ bool Features::Load(const std::string& FeaturesPath, const std::string& Landmark
 			{
 				Line Tl;
 				ReadLine(Q, Tl);
+				if (const DeadIronSim::Json* R = Q.Get("rocky"))
+					for (const DeadIronSim::Json& V : R->A) Tl.Rocky.push_back(float(V.N));
 				if (Tl.Pts.size() >= 2) Trails.push_back(std::move(Tl));
 			}
 	DeadIronSim::Json E;

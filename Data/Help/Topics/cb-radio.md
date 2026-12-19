@@ -4,14 +4,14 @@ title: The CB radio, the paper map and the compass
 section: The estate
 order: 5
 keys: M
-keywords: parts order, order parts, parts van, cb, radio, call, call-in, caller, call back, clue, wedge, bearing, cross bearing, direction, distance, landmark, map, paper map, compass, heading, pencil, mark, grid, grid reference, coordinates, measure, ruler, distance on map, find, where, lost, chance, encounter, come upon, despatch calling, cab, truck cb, director
+keywords: key, legend, map key, trails, sheep trail, footpath, jump, parts order, order parts, parts van, cb, radio, call, call-in, caller, call back, clue, wedge, bearing, cross bearing, direction, distance, landmark, map, paper map, compass, heading, pencil, mark, grid, grid reference, coordinates, measure, ruler, distance on map, find, where, lost, chance, encounter, come upon, despatch calling, cab, truck cb, director
 covers: Docs/Director.md
 ---
 Work comes to the team three ways: cards on the shed's **noticeboard** ([[contracts]]), **call-ins on the CB**, and now and then **Despatch calling your cab** with a job near you while you're out on the estate. Every game puts it somewhere new.
 
 ## The paper map and the compass
 
-Press **M** (on a controller, **D-pad down** on foot; in a truck use **M**, as D-pad down moves the camera) for the paper map. It is the estate as an Ordnance Survey sheet would show it: contours every 10 m, plantations green, wet ground blue, tracks black, the road red, burns blue, and the Ordnance Survey's National Grid of kilometre squares (100 m squares when you zoom in). The red arrow is you, the way you face; red dots are the rest of the team.
+Press **M** (on a controller, **D-pad down** on foot; in a truck use **M**, as D-pad down moves the camera) for the paper map. It is the estate as an Ordnance Survey sheet would show it: contours every 10 m, plantations green, wet ground blue, roads orange and yellow, tracks pale between ink edges, footpaths red dashes, sheep trails brown dots, burns blue, walls and fences when you zoom in, built bike jumps as red arrowheads (the **Key** in the corner lists them all; the Key button hides it), and the Ordnance Survey's National Grid of kilometre squares (100 m squares when you zoom in). The red arrow is you, the way you face; red dots are the rest of the team.
 
 | On the map | What it does |
 |---|---|
