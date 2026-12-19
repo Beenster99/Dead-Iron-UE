@@ -360,7 +360,9 @@ float fall = exp(-dot(d, d) / max(FlashR * FlashR, 1.0));
 // [L4+ one picture, 19 Dec] + the diffuse fill (ADISky from the light budget, cd/m2): the light bounced round
 // inside the cloud from every side, which the engine's few octaves leave out; emitted per unit extinction, so
 // deep in a deck the radiance tends to the budget's base luminance and thin wisps add almost nothing.
-float3 fill = max(float3(FillR, FillG, FillB), 0.0) * max(Ext, 0.0);
+// (the engine adds a volume's emissive once in each multiple-scattering octave: Si-Beast round 15 drew the
+// base 4.24x the fill with 2 octaves, 3 passes; so the fill is shared out over the passes, built in)
+float3 fill = max(float3(FillR, FillG, FillB), 0.0) * max(Ext, 0.0) / FillPasses;
 return Flash * fall * saturate(Ext * 40.0) * float3(0.82, 0.86, 1.0) + fill;
 """
 
@@ -662,12 +664,13 @@ def cloud_material_v2():
     dkm = g.node(unreal.MaterialExpressionDivide, -750, const_b=1000.0)
     link(dist, dkm, "A")
     link(dkm, c, "DistKm")
-    flash = _custom(g, CLOUD_FLASH_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "FlashX", "FlashY", "FlashR", "Flash", "Ext", "FillR", "FillG", "FillB"))
+    flash = _custom(g, CLOUD_FLASH_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "FlashX", "FlashY", "FlashR", "Flash", "Ext", "FillR", "FillG", "FillB", "FillPasses"))
     link(mq, flash, "P")
     for n in ("FlashX", "FlashY", "FlashR", "Flash"):
         link(sky_param(g, n), flash, n)
     for n, mpc_n in (("FillR", "CloudFillR"), ("FillG", "CloudFillG"), ("FillB", "CloudFillB")):
         link(sky_param(g, mpc_n), flash, n)
+    link(g.const(float(1 + int(max(0, min(2, round(sky_look("cloud_ms_octaves", 2))))))), flash, "FillPasses")
     link(c, flash, "Ext")
     # (the weather map's slot: ADISky's instance puts its painted map in it)
     wmap = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=detail_tex)
