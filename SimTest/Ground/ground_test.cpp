@@ -427,6 +427,38 @@ void Window()
 	bool bOnce = true;
 	for (int S : Seen) bOnce = bOnce && S == 1;
 	SIMTEST_CHECK(bOnce, "each texel filled exactly once");
+	{
+		// Whole tiles changed at once (the wear level moving with the weather, a tile forgotten) are drawn a little a
+		// frame, never the whole picture at once (19 Dec: 467 ms in a storm on worked ground).
+		FDigConfig Few;
+		Few.MaxTiles = 2;
+		FDigMap Fm(Few);
+		FRutWindow Fw(256);
+		Fw.Follow(1.0, 1.0, Fm);
+		const double Span = DigTileSide * Few.Cell;
+		Fm.Press(1.0, 1.0, 0.2);
+		Fm.Press(1.0 + Span, 1.0, 0.2);
+		Fw.Follow(1.0, 1.0, Fm);
+		Fm.Press(1.0 + 2 * Span, 1.0, 0.2); // the first tile is forgotten
+		const auto R1 = Fw.Follow(1.0, 1.0, Fm, 1000);
+		SIMTEST_CHECK(!Fm.bWiped && Fm.Redraw.empty() && Area(R1) < 3000 && Area(R1) < 256L * 256 && InTexture(R1), "a tile forgotten: not the whole window, at most the budget (and the press) this frame");
+		long Rest = 0;
+		int Frames = 0;
+		bool bInBudget = true;
+		while (Fw.Queued() > 0 && Frames < 100)
+		{
+			const auto Rk = Fw.Follow(1.0, 1.0, Fm, 1000);
+			Rest += Area(Rk);
+			bInBudget = bInBudget && Area(Rk) <= 1000 + 70 && InTexture(Rk);
+			++Frames;
+		}
+		SIMTEST_CHECK(bInBudget && Fw.Queued() == 0 && Frames >= 2 && Rest >= 66L * 66 - 1000, "the forgotten tile is drawn again over the next frames, a budget's worth each");
+		// Queued work that has left the window is dropped (it is read afresh when it comes back in).
+		Fm.Press(1.0 + 3 * Span, 1.0, 0.2);
+		Fw.Follow(1.0, 1.0, Fm, 1000);
+		const auto Far = Fw.Follow(500.0, 500.0, Fm, 1000);
+		SIMTEST_CHECK(Area(Far) == 256L * 256 && Fw.Queued() == 0, "a jump: the whole window, nothing left queued");
+	}
 
 	SIMTEST_SECTION("The patch's place: rim on the base ground's vertices, hole inside it");
 	FPatchPlacer P(2.0, 48.0, 4.0);
