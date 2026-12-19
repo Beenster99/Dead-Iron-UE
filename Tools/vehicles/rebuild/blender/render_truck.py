@@ -4,7 +4,7 @@ views and any close-ups asked for. For checking a rebuild in the cloud before th
 what the person judges (Docs/VehicleRebuild.md).
 
     python3 Tools/vehicles/rebuild/blender/render_truck.py <kind> --out DIR [--old] [--views side,front,...]
-            [--samples 32] [--size 1600x1000] [--engine cycles|eevee] [--hide upg_]
+            [--samples 32] [--size 1600x1000] [--engine cycles|eevee] [--hide upg_] [--studio] [--fit upg_winchUprated]
 
 --old draws Data/Vehicles/<kind> (today's truck); otherwise Data/Vehicles/<kind> (parts not rebuilt there
 are the old ones, as finish_vehicle.py copies them). Upgrades (upg_*) are hidden unless --upgrades.
@@ -60,12 +60,12 @@ def material(name, col, metal, rough):
     return m
 
 
-def place(kind, old, upgrades, hide):
+def place(kind, old, upgrades, hide, fit=()):
     base, v = load(kind, old)
     mats = {}
     objs = []
     for p in v["parts"]:
-        if p["id"].startswith("upg_") and not upgrades:
+        if p["id"].startswith("upg_") and not upgrades and p["id"] not in fit:
             continue
         if any(p["id"].startswith(h) for h in hide):
             continue
@@ -140,6 +140,53 @@ def scene(engine, samples, size):
     gm.use_nodes = True
     gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.25, 0.24, 1)
     g.data.materials.append(gm)
+    return g
+
+
+def studio(objs, ground):
+    """Light the vehicle on a neutral sweep and let the cab show through the glass."""
+    sc = bpy.context.scene
+    for look in ("Medium High Contrast", "AgX - Medium High Contrast"):
+        try:
+            sc.view_settings.look = look
+            break
+        except TypeError:
+            continue
+    sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.28
+    bpy.data.objects["sun"].hide_render = True
+    ground.location.z = bbox(objs)[0].z + 0.003
+    ground.scale = (40, 40, 1)
+    floor = ground.active_material.node_tree.nodes["Principled BSDF"]
+    floor.inputs["Base Color"].default_value = (0.14, 0.16, 0.18, 1)
+    floor.inputs["Roughness"].default_value = 0.64
+    for mat in {s.material for o in objs for s in o.material_slots if s.material}:
+        shader = mat.node_tree.nodes.get("Principled BSDF")
+        if not shader:
+            continue
+        if mat.name.startswith("glass_"):
+            shader.inputs["Base Color"].default_value = (0.105, 0.165, 0.19, 1)
+            shader.inputs["Alpha"].default_value = 0.36
+            shader.inputs["Roughness"].default_value = 0.12
+            shader.inputs["Metallic"].default_value = 0.42
+        elif mat.name.startswith("paint_"):
+            shader.inputs["Coat Weight"].default_value = 0.21
+            shader.inputs["Coat Roughness"].default_value = 0.30
+        elif mat.name.startswith("lamp_"):
+            shader.inputs["Coat Weight"].default_value = 0.55
+    # Tall cards light both flanks, with a strip above to catch the folds.
+    for position, size, power, color in (
+            ((3, -4, 5), (4, 3), 530, (1, .89, .76)),
+            ((-4, 2, 4), (4, 3), 475, (.78, .88, 1)),
+            ((0, 1, 6), (2, 5), 460, (1, .97, .9)),
+            ((-2, -4, 1.6), (1, 3), 130, (.74, .89, 1)),
+            ((2, 4, 2.6), (1, 4), 220, (1, .90, .8))):
+        panel = bpy.data.lights.new("Softbox", "AREA")
+        panel.energy, panel.color, panel.shape = power, color, "RECTANGLE"
+        panel.size, panel.size_y = size
+        ob = bpy.data.objects.new(panel.name, panel)
+        sc.collection.objects.link(ob)
+        ob.location = Vector(position)
+        ob.rotation_euler = (Vector((0, 0, 0.8)) - ob.location).to_track_quat("-Z", "Y").to_euler()
 
 
 def shoot(name, objs, out, dirn, ortho, frame=None, lens=50):
@@ -176,8 +223,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("kind")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--studio", action="store_true", help="Softboxes, transparent glazing and floor at tread height")
     ap.add_argument("--old", action="store_true")
     ap.add_argument("--upgrades", action="store_true")
+    ap.add_argument("--fit", action="append", default=[], help="Show one upgrade by part ID, repeat for more")
     ap.add_argument("--hide", default="")
     ap.add_argument("--views", default="side,front,back,top,q_front,q_rear")
     ap.add_argument("--close", default="", help="name=x0,y0,z0,x1,y1,z1@dx,dy,dz;... (design frame box and view direction)")
@@ -186,12 +235,15 @@ def main():
     ap.add_argument("--engine", default="cycles")
     a = ap.parse_args(argv)
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    a.out = os.path.abspath(a.out)
     os.makedirs(a.out, exist_ok=True)
-    scene(a.engine, a.samples, tuple(int(x) for x in a.size.split("x")))
-    objs = place(a.kind, a.old, a.upgrades, [h for h in a.hide.split(",") if h])
+    ground = scene(a.engine, a.samples, tuple(int(x) for x in a.size.split("x")))
+    objs = place(a.kind, a.old, a.upgrades, [h for h in a.hide.split(",") if h], a.fit)
+    if a.studio:
+        studio(objs, ground)
     for v in [v for v in a.views.split(",") if v]:
         dirn, ortho = VIEWS[v]
-        shoot(v, objs, a.out, dirn, ortho)
+        shoot(v, objs, a.out, dirn, ortho, lens=61 if a.studio else 50)
     for spec in [s for s in a.close.split(";") if s]:
         name, rest = spec.split("=")
         box, dirn = rest.split("@")

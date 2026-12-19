@@ -71,7 +71,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Lowered with the roof; the six loose bars that hung in the air over the roof taken off (the person: nothing should hang in the air)."
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Lowered with the roof; the six loose bars that hung in the air over the roof taken off (the person: nothing should hang in the air). Removed the projecting shelf and lip at the right rear."
   },
   {
    "part": "fixed",
@@ -1612,6 +1612,22 @@
     "pivotUE"
    ],
    "why": "The person, 15 Dec 2026 (Kintail feedback): \"the injectors on the kintail still stick out above the bonnet\": what stood through the shut bonnet were the glow plugs, which bonnet_clearance.py did not check; it now lowers them too (3.9 cm, into the head)."
+  },
+  {
+   "part": "doorRL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "External lock paddle and riveted waist capping on each hinged passenger door."
+  },
+  {
+   "part": "doorRR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "External lock paddle and riveted waist capping on each hinged passenger door."
   }
  ],
  "addSurfaces": [
@@ -1654,6 +1670,16 @@
    "part": "screenFrame",
    "tag": "glass",
    "why": "The person, 15 Dec 2026: \"the Side windows need to be completed with a triangle - there is currently a gap there\". A fixed quarter light (glass in a steel frame) fills the triangle between the screen's side post and the door's window frame."
+  },
+  {
+   "part": "grille",
+   "tag": "lamp_lens",
+   "why": "Wing sidelights with sealed lenses."
+  },
+  {
+   "part": "roof",
+   "tag": "glass",
+   "why": "Sealed alpine windows in the station wagon roof."
   }
  ],
  "floating": [

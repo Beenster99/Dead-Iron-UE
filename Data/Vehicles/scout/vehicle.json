@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 571066,
+ "triangles": 629598,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -41,7 +41,7 @@
    "group": "part",
    "label": "Front bumper",
    "file": "parts/bumper.glb",
-   "triangles": 2396,
+   "triangles": 9588,
    "pivot": [
     0,
     0.58,
@@ -61,7 +61,7 @@
     "max": [
      0.8604,
      0.614,
-     1.9277
+     1.985
     ]
    },
    "surfaces": [
@@ -120,7 +120,7 @@
    "group": "part",
    "label": "Driver's door",
    "file": "parts/doorL.glb",
-   "triangles": 6584,
+   "triangles": 6948,
    "pivot": [
     0.846,
     0,
@@ -138,7 +138,7 @@
      -0.415
     ],
     "max": [
-     0.8505,
+     0.855,
      1.715,
      0.4932
     ]
@@ -280,7 +280,7 @@
    "group": "part",
    "label": "Passenger's door",
    "file": "parts/doorR.glb",
-   "triangles": 6584,
+   "triangles": 6948,
    "pivot": [
     -0.846,
     0,
@@ -293,7 +293,7 @@
    ],
    "bounds": {
     "min": [
-     -0.8505,
+     -0.855,
      0.61,
      -0.415
     ],
@@ -2237,7 +2237,7 @@
    "group": "part",
    "label": "Grille panel",
    "file": "parts/grille.glb",
-   "triangles": 10368,
+   "triangles": 3636,
    "pivot": [
     0,
     0.95,
@@ -2251,13 +2251,13 @@
    "bounds": {
     "min": [
      -0.5,
-     0.6182,
-     1.7
+     0.62,
+     1.677
     ],
     "max": [
      0.5,
-     1.08,
-     1.7392
+     1.079,
+     1.732
     ]
    },
    "surfaces": [
@@ -2482,7 +2482,7 @@
    "group": "part",
    "label": "Left headlamp",
    "file": "parts/lampL.glb",
-   "triangles": 3640,
+   "triangles": 9508,
    "pivot": [
     0.36,
     0.96,
@@ -2495,14 +2495,14 @@
    ],
    "bounds": {
     "min": [
-     0.2456,
-     0.8456,
-     1.706
+     0.337,
+     0.764,
+     1.7105
     ],
     "max": [
-     0.4744,
-     1.0744,
-     1.756
+     0.73,
+     1.071,
+     1.77
     ]
    },
    "surfaces": [
@@ -2587,7 +2587,7 @@
    "group": "part",
    "label": "Right headlamp",
    "file": "parts/lampR.glb",
-   "triangles": 3640,
+   "triangles": 9508,
    "pivot": [
     -0.36,
     0.96,
@@ -2600,14 +2600,14 @@
    ],
    "bounds": {
     "min": [
-     -0.4744,
-     0.8456,
-     1.706
+     -0.73,
+     0.764,
+     1.7105
     ],
     "max": [
-     -0.2456,
-     1.0744,
-     1.756
+     -0.337,
+     1.071,
+     1.77
     ]
    },
    "surfaces": [
@@ -2692,7 +2692,7 @@
    "group": "part",
    "label": "Bonnet",
    "file": "parts/lid.glb",
-   "triangles": 2452,
+   "triangles": 39964,
    "pivot": [
     0,
     1.16,
@@ -2711,8 +2711,8 @@
     ],
     "max": [
      0.505,
-     1.186,
-     1.7
+     1.3773,
+     1.7178
     ]
    },
    "surfaces": [
@@ -2751,6 +2751,18 @@
      ],
      "metallic": 0,
      "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0242,
+      0.0263,
+      0.0223
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4384,7 +4396,7 @@
    "group": "part",
    "label": "Left body side",
    "file": "parts/sideL.glb",
-   "triangles": 16252,
+   "triangles": 17240,
    "pivot": [
     0.8,
     1.1,
@@ -4545,7 +4557,7 @@
    "group": "part",
    "label": "Right body side",
    "file": "parts/sideR.glb",
-   "triangles": 16252,
+   "triangles": 17240,
    "pivot": [
     -0.8,
     1.1,
@@ -4840,7 +4852,7 @@
    "group": "part",
    "label": "Tail door",
    "file": "parts/tailgate.glb",
-   "triangles": 6412,
+   "triangles": 8620,
    "pivot": [
     0.8,
     0,
@@ -5643,7 +5655,7 @@
    "group": "part",
    "label": "Left front wing",
    "file": "parts/wingL.glb",
-   "triangles": 5328,
+   "triangles": 7416,
    "pivot": [
     0.75,
     1,
@@ -5662,8 +5674,8 @@
     ],
     "max": [
      0.8513,
-     1.006,
-     1.7475
+     1.067,
+     1.7525
     ]
    },
    "surfaces": [
@@ -5777,7 +5789,7 @@
    "group": "part",
    "label": "Right front wing",
    "file": "parts/wingR.glb",
-   "triangles": 5328,
+   "triangles": 7416,
    "pivot": [
     -0.75,
     1,
@@ -5796,8 +5808,8 @@
     ],
     "max": [
      -0.5,
-     1.006,
-     1.7475
+     1.067,
+     1.7525
     ]
    },
    "surfaces": [
@@ -5924,12 +5936,12 @@
    ],
    "bounds": {
     "min": [
-     0.6105,
-     1.3624,
+     0.402,
+     1.405,
      0.476
     ],
     "max": [
-     0.6555,
+     0.692,
      1.8106,
      0.5135
     ]
@@ -6018,12 +6030,12 @@
    ],
    "bounds": {
     "min": [
-     -0.6555,
-     1.3624,
+     -0.692,
+     1.405,
      0.476
     ],
     "max": [
-     -0.6105,
+     -0.402,
      1.8106,
      0.5135
     ]
@@ -19415,7 +19427,7 @@
  "cabRaised": 0.18,
  "cabRaisedOver": 1.55,
  "rebuild": {
-  "newMeshes": 195,
+  "newMeshes": 194,
   "oldMeshes": 0
  }
 }
