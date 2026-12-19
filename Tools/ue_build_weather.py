@@ -748,7 +748,12 @@ float2 dirs[3] = { float2(0.94, 0.34), float2(0.26, 0.97), float2(-0.77, 0.64) }
     trails = max(trails, ln * seg * step(0.45, hsh) * lerp(0.9, 0.35, hsh2));
 }
 o = max(o, saturate(Contrails) * trails);
-o *= 1.0 - saturate((Dist - 110000.0) / 40000.0);
+// (far off, the sheet fades into the haze as real cirrus does, over a long way: a cut at 110-150 km stood as a
+// hard horizontal edge 3-4 degrees up with the bare sky's glow under it: Si-Beast round 11, 19 Dec)
+o *= 1.0 - smoothstep(30000.0, 140000.0, Dist);
+// (it is above the low and middle cloud: a closing deck hides it, rather than the dark sheet lying over the
+// deck as streaks, 0.20.1)
+o *= 1.0 - smoothstep(0.7, 0.97, max(LowCover, MidCover));
 return o;
 """
 HIGH_LIGHT_HLSL = r"""
@@ -811,13 +816,13 @@ def high_cloud_material():
     for metres in (20000.0, 5000.0):
         d = g.node(unreal.MaterialExpressionDivide, -650, const_b=metres)
         link(qd, d, "A")
-        f = g.node(unreal.MaterialExpressionFrac, -600)
-        link(d, f, "")
+        # (no Frac: the texture wraps by itself. A Frac before the sample broke the mip choice at every
+        # repeat, which drew thin straight lines across the sky: Si-Beast round 11, 19 Dec.)
         smp = g.node(unreal.MaterialExpressionTextureSample, -550, texture=tex,
                      sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-        link(f, smp, "UVs")
+        link(d, smp, "UVs")
         samples.append(smp)
-    # How far from the camera across the ground (the sheet fades out before its edge, 150 km off).
+    # How far from the camera across the ground (the sheet fades into the horizon's haze well before its edge).
     cam = g.node(unreal.MaterialExpressionCameraPositionWS)
     rel = g.node(unreal.MaterialExpressionSubtract, -700)
     link(wp, rel, "A")
@@ -832,11 +837,13 @@ def high_cloud_material():
     try_set(op, "code", HIGH_OPACITY_HLSL)
     try_set(op, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     ins = []
-    for n in ("Big", "Fine", "Cover", "Sheet", "Opacity", "Dist", "P", "Contrails"):
+    for n in ("Big", "Fine", "Cover", "Sheet", "Opacity", "Dist", "P", "Contrails", "LowCover", "MidCover"):
         ci = unreal.CustomInput()
         ci.set_editor_property("input_name", n)
         ins.append(ci)
     try_set(op, "inputs", ins)
+    link(sky_param(g, "Cover"), op, "LowCover")
+    link(sky_param(g, "MidCover"), op, "MidCover")
     link(samples[0], op, "Big", "RGBA")
     link(samples[1], op, "Fine", "RGBA")
     link(sky_param(g, "HighCover"), op, "Cover")
