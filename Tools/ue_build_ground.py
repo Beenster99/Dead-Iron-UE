@@ -485,7 +485,7 @@ if (puddle > 0.01 && Puddles.y > 0.01)
             float ring = r - life * 0.45;
             tilt += d / (r + 1e-3) * exp(-ring * ring * 900.0) * sin(ring * 120.0) * (1.0 - life) * (1.0 - life);
         }
-    nw = normalize(nw + float3(tilt * 0.35 * puddle, 0));
+    nw = normalize(nw + float3(tilt * 0.5 * puddle, 0));
 }
 return float4(cm, nw);
 """
@@ -691,7 +691,7 @@ if (under > 0.01 && Puddles.y > 0.01)
             float ring = r - life * 0.45;
             tilt += d / (r + 1e-3) * exp(-ring * ring * 900.0) * sin(ring * 120.0) * (1.0 - life) * (1.0 - life);
         }
-    nrm = normalize(nrm + float3(tilt * 0.35 * under, 0));
+    nrm = normalize(nrm + float3(tilt * 0.5 * under, 0));
 }
 return nrm;
 """

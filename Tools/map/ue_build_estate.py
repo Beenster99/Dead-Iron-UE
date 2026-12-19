@@ -1131,14 +1131,16 @@ float3 tx = float3(X.x + n.y, X.y + n.z, abs(X.z) * n.x);
 float3 ty = float3(Y.x + n.x, Y.y + n.z, abs(Y.z) * n.y);
 float3 tz = float3(Z.x + n.x, Z.y + n.y, abs(Z.z) * n.z);
 float3 w = normalize(tx.zxy * bw.x + ty.xzy * bw.y + tz.xyz * bw.z);
-return normalize(lerp(Flat, w, saturate(Churn)));
-""", ["Flat", "N", "X", "Y", "Z", "Churn"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, "Ruts: mud normal (world)")
+// (None under standing water: it is flat, with the rain's rings on it; the mud's relief over the water hid them, 19 Dec.)
+return normalize(lerp(Flat, w, saturate(Churn) * (1.0 - saturate(Water))));
+""", ["Flat", "N", "X", "Y", "Z", "Churn", "Water"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, "Ruts: mud normal (world)")
             g.link(flat_w, tri, "Flat")
             g.link(ruts, tri, "N", "RutNormal")
             g.link(planes[0], tri, "X")
             g.link(planes[1], tri, "Y")
             g.link(planes[2], tri, "Z")
             g.link(ruts, tri, "Churn", "Churn")
+            g.link(ruts, tri, "Water", "Water")
             back = g.node(unreal.MaterialExpressionTransform, -300,
                           transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
                           transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
