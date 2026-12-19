@@ -7,6 +7,7 @@
 //   ctest --test-dir build/simtest -C Release --output-on-failure -R liftbag
 //   (or build/simtest/LiftBag/liftbag_test [kind] -v   for one kind, its rise every half second)
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -95,6 +96,59 @@ Rise RightHer(const LiftBagTuning& T, const TruckSim& Sim, const BagBody& Box, b
 	return R;
 }
 
+// (19 Dec 2026, the person: the bag must lay under a truck on her wheels too.) Standing, settled; the bag laid under
+// her where a player at (Fx, Fz) lays it (BagSpotUnder), fed for Most seconds. Her chassis's height over the bag then,
+// and the least upright she was.
+struct Lifted
+{
+	bool Laid = false, Under = false;
+	double Before = 0, After = 0, Least = 1;
+};
+Lifted LiftUnder(const LiftBagTuning& T, const TruckSim& Sim, const BagBody& Box, double Fx, double Fz, bool bPump, double Most)
+{
+	FlatGround G;
+	TruckState S = Sim.NewTruck("t", 0, 0, 0, G);
+	const double Dt = 1.0 / 60;
+	for (int i = 0; i < 180 * 4; i++) Sim.Step(S, Dt / 4, G);
+	Lifted L;
+	LiftBag B;
+	L.Laid = BagSpotUnder(T, Box, Sim, S, Fx, Fz, B.X, B.Z, B.Yaw);
+	if (!L.Laid) return L;
+	B.Under = true;
+	B.Feed = bPump ? EBagFeed::Pump : EBagFeed::Exhaust;
+	auto Height = [&]() {
+		double H = -1;
+		BodyAbove(BoxFor(Box, B), Sim, S, B.X, B.Z, 0, H);
+		return H;
+	};
+	L.Before = Height();
+	const std::vector<BagTruck> Trucks{{&S, &Sim, Box}};
+	for (int i = 0; i < int(Most * 60); i++)
+	{
+		const double P = BagPressure(T, B.Gas, B.Lift);
+		double In = 0;
+		if (bPump) In = PumpFlow(T, P);
+		else
+		{
+			TruckState E = S;
+			E.Engine.Running = true;
+			E.Engine.Rpm = 1800;
+			In = ExhaustFlow(T, E, P);
+		}
+		StepBag(T, B, Dt, In, G, Trucks);
+		for (int k = 0; k < 4; k++)
+		{
+			S.Pulls.clear();
+			BagPush(T, B, Box, Sim, S, S.Pulls);
+			Sim.Step(S, Dt / 4, G);
+		}
+		L.Least = std::min(L.Least, Upright(S));
+		if (getenv("BAGV") && i % 30 == 0) std::printf("      %5.1f s up %.2f bag %.2f m gas %.2f push %.0f kN chassis %.2f vy %.2f\n", i / 60.0, Upright(S), B.Lift, B.Gas, B.Load / 1000, Height(), S.Vel.y);
+	}
+	L.After = Height();
+	return L;
+}
+
 void Shape(const LiftBagTuning& T)
 {
 	SIMTEST_SECTION("The bag's shape and its gas");
@@ -147,6 +201,23 @@ void Trucks(const LiftBagTuning& T, const std::string& Only, bool bVerbose)
 		std::printf("    the foot pump: %s in %.0f s (most upright %.2f)\n", P.Up ? "up" : "not up", P.Seconds, P.Best);
 		if (PumpRights(Spec)) SIMTEST_CHECK(P.Up, "a truck under 9.6 t: the foot pump stands her up too, inside two and a half minutes");
 		else SIMTEST_CHECK(P.Best > 0.05, "a heavier truck: the foot pump lifts her, but an engine has to stand her up");
+		// On her wheels: laid under her tail (the player behind her) and under her left side, on her exhaust.
+		{
+			FlatGround G;
+			const TruckState Stood = Sim.NewTruck("t", 0, 0, 0, G);
+			double Lx = 0, Lz = 0, Ly = 0;
+			SIMTEST_CHECK(!BagSpot(T, Box, Sim, Stood, 5, 5, Lx, Lz, Ly), "on her wheels the lying-over spot doesn't fit her");
+			const Lifted Tail = LiftUnder(T, Sim, Box, 0, 12, false, 60);
+			std::printf("    under her tail: chassis %.2f m -> %.2f m up, least upright %.2f\n", Tail.Before, Tail.After, Tail.Least);
+			SIMTEST_CHECK(Tail.Laid, "standing, the bag lays under her");
+			SIMTEST_CHECK(Tail.After > Tail.Before + 0.25, "under her tail on her exhaust it lifts her tail a quarter metre or more inside a minute");
+			SIMTEST_CHECK(Tail.After < T.UnderMost + 0.15, "but no higher than the bag lifts under a truck");
+			SIMTEST_CHECK(Tail.Least > 0.8, "and she stays on her wheels");
+			const Lifted Side = LiftUnder(T, Sim, Box, -8, 0, !PumpRights(Spec) ? false : true, 90);
+			std::printf("    under her left side (%s): chassis %.2f m -> %.2f m up, least upright %.2f\n", PumpRights(Spec) ? "foot pump" : "exhaust", Side.Before, Side.After, Side.Least);
+			SIMTEST_CHECK(Side.After > Side.Before + 0.15, "under her side it lifts that side");
+			SIMTEST_CHECK(Side.Least > 0.8, "and doesn't tip her over");
+		}
 	}
 	SIMTEST_CHECK(Kinds >= 1, "trucks tried");
 }

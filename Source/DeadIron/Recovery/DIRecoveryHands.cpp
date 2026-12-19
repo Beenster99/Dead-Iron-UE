@@ -156,6 +156,36 @@ void UDIRecoveryHands::Offer(FAim& Best, EAim What, const FVector& At) const
 	Best.Score = Score;
 }
 
+void UDIRecoveryHands::OfferWild(FAim& Best, APawn* P) const
+{
+	const UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R || !P) return;
+	TArray<FDIWildSpot> Near;
+	R->WildNear(P->GetActorLocation(), LookReach + 150.f, Near);
+	for (const FDIWildSpot& W : Near)
+	{
+		// Up its trunk (or its side) from a little above its foot to a little over where the strap goes; the
+		// point on that nearest the look.
+		const FVector Hook = W.At();
+		const FVector Lo = Hook - FVector(0, 0, W.Kind == EDIWildKind::Tree ? 40.f : 15.f);
+		const FVector Hi = Hook + FVector(0, 0, W.Kind == EDIWildKind::Tree ? 160.f : 20.f);
+		const FVector Seg = Hi - Lo;
+		const FVector W0 = Eye - Lo;
+		const double A = FVector::DotProduct(Seg, Seg), B = FVector::DotProduct(Seg, Dir), E = FVector::DotProduct(Dir, W0), C = FVector::DotProduct(Seg, W0);
+		const double Den = A - B * B;
+		const double T = Den > 1e-6 ? FMath::Clamp((C - B * E) / Den, 0.0, 1.0) : 0.0;
+		const float Was = Best.Score;
+		Offer(Best, EAim::Point, Lo + Seg * T);
+		if (Best.Score != Was)
+		{
+			Best.Truck = nullptr;
+			Best.Target = FDIHookTarget();
+			Best.Piece = -1;
+			Best.Wild = W;
+		}
+	}
+}
+
 bool UDIRecoveryHands::GroundAt(APawn* P, FVector& Out) const
 {
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRecoveryGround), false);
@@ -287,6 +317,8 @@ UDIRecoveryHands::FAim UDIRecoveryHands::LookFor(APawn* P, bool bHook, int32 Car
 				Mark(EAim::WinchLaid, nullptr, W.Piece, 0, -1, -1, Was);
 			}
 		}
+	// Any other solid tree, stump, rock or fence post: for the hook or the strap.
+	if (bHook || Carry == int32(EKit::Strap)) OfferWild(Best, P);
 	// The ground, for the shovel and a plank (only if nothing nearer is pointed at).
 	if (Best.What == EAim::None && (Carry == int32(EKit::Shovel) || Carry == int32(EKit::Plank)))
 	{
@@ -487,13 +519,15 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	case EAim::Point:
 		if (Held)
 		{
-			Lines.Add(FString::Printf(TEXT("%s: put the hook on %s"), *Use, *R->TargetName(Aim.Target)));
-			if (bH) ServerAttachHook(Aim.Target);
+			Lines.Add(FString::Printf(TEXT("%s: put the hook on %s"), *Use, Aim.Wild.IsSet() ? *UDIRecoverySubsystem::WildName(Aim.Wild) : *R->TargetName(Aim.Target)));
+			if (bH && Aim.Wild.IsSet()) ServerWild(Aim.Wild, 0);
+			else if (bH) ServerAttachHook(Aim.Target);
 		}
 		else if (Carry == int32(EKit::Strap))
 		{
-			Lines.Add(FString::Printf(TEXT("%s: the strap round %s"), *Use, *R->TargetName(Aim.Target)));
-			if (bH) ServerRigStrap(Aim.Target.Anchor);
+			Lines.Add(FString::Printf(TEXT("%s: the strap round %s"), *Use, Aim.Wild.IsSet() ? *UDIRecoverySubsystem::WildName(Aim.Wild) : *R->TargetName(Aim.Target)));
+			if (bH && Aim.Wild.IsSet()) ServerWild(Aim.Wild, 1);
+			else if (bH) ServerRigStrap(Aim.Target.Anchor);
 		}
 		else if (Carry == int32(EKit::Rope))
 		{
@@ -624,16 +658,19 @@ bool UDIRecoveryHands::WinchHands(APawn* P, UDIKitComponent* K)
 			Offer(Best, EAim::Point, Anchors[a].At);
 			if (Best.Score != Was) Best.Target = FDIHookTarget(), Best.Target.Anchor = a;
 		}
+		// (Any solid tree, stump, rock or fence post: 0.20.2, the person couldn't sling it round a tree or a stump.)
+		OfferWild(Best, P);
 		if (Aim.What == EAim::Point)
 		{
-			Lines.Add(FString::Printf(TEXT("%s: sling the hand winch round %s"), *Use, *R->TargetName(Aim.Target)));
+			Lines.Add(FString::Printf(TEXT("%s: sling the hand winch round %s"), *Use, Aim.Wild.IsSet() ? *UDIRecoverySubsystem::WildName(Aim.Wild) : *R->TargetName(Aim.Target)));
 			if (DI_PRESSED(Work) && !K->WorkPressTaken())
 			{
 				K->TakeWorkPress(By);
-				ServerSlingWinch(Aim.Target.Anchor);
+				if (Aim.Wild.IsSet()) ServerWild(Aim.Wild, 2);
+				else ServerSlingWinch(Aim.Target.Anchor);
 			}
 		}
-		else Lines.Add(TEXT("Hand winch: look at a tree or a post to sling it round"));
+		else Lines.Add(TEXT("Hand winch: look at a tree, a stump, a rock or a post to sling it round"));
 	}
 	else
 	{
@@ -848,6 +885,26 @@ void UDIRecoveryHands::ServerSlingWinch_Implementation(int32 Anchor)
 	FString Why;
 	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this))
 		if (!R->HostSlingWinch(HostPawn(), Anchor, &Why)) Tell(&Why);
+}
+
+void UDIRecoveryHands::ServerWild_Implementation(const FDIWildSpot& Spot, uint8 What)
+{
+	FString Why;
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return;
+	APawn* P = HostPawn();
+	if (!P || FVector::Dist(P->GetActorLocation(), Spot.At()) > LookReach + 250.f) return;
+	const int32 A = R->HostClaimWild(Spot, &Why);
+	bool bOk = A >= 0;
+	if (bOk)
+	{
+		FDIHookTarget To;
+		To.Anchor = A;
+		if (What == 0) bOk = R->HostAttachHook(P, To, &Why);
+		else if (What == 1) bOk = R->HostRigStrap(P, A, &Why);
+		else bOk = R->HostSlingWinch(P, A, &Why);
+	}
+	if (!bOk) Tell(&Why);
 }
 
 void UDIRecoveryHands::ServerHookWinch_Implementation(ADITruck* Truck, int32 Point)

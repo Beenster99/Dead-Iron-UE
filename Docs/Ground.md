@@ -283,6 +283,11 @@ digging in, worked ground and the mark). With deep mud:
 - the rut's walls are read from the height with the berms in, so a rut holds a wheel and steers it;
 - `mud.bowPlough` of the mud heaped in front of a wheel counts as ground to plough (drag);
 - the mark is a plough along the way the wheel rolls; a track ploughs its plates' whole width.
+- a tyre sunk in bog bites the mud round it: up to `mud.deepBite` (0.3) more grip at its hub in full bog
+  (`MudContact::Bite`), and the depth it sinks past `maxSink` drags only `mud.deepDrag` (0.4) as hard (19 Dec 2026,
+  the person: "even a 6 wheel drive vehicle should be able to make some progress"). `SimTest/Bog`: every truck makes
+  way through bog of 0.95 flat out in low first; the 17-20 t trucks belly out in 1.0 and a 30 kN hand winch brings
+  them through.
 vehicle_test "Deep mud": on the soft lane her wheels sink deeper, the berms stand higher and she gets less far.
 
 **The look**: the base ground's own **Nanite tessellation** draws the ruts. `MF_GroundRuts` gives `Depth` (cm:
