@@ -368,6 +368,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_max"), V) && V >= 0.0) WhiteTintMax = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_cloud_relight"), V) && V >= 0.0) DeckCloudRelight = float(FMath::Min(V, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
@@ -375,6 +376,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_ease_stops"), V) && V >= 0.0) AdaptEaseStops = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("local_highlight_contrast"), V)) LocalHighlight = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_shadow_contrast"), V)) LocalShadow = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("local_shadow_night"), V)) LocalShadowNight = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_detail"), V)) LocalDetail = float(FMath::Clamp(V, 0.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_blur_blend"), V)) LocalBlurBlend = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_kernel_percent"), V)) LocalKernelPercent = float(FMath::Clamp(V, 1.0, 100.0));
@@ -638,7 +640,10 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
 				if (P->Struct == TBaseStructure<FLinearColor>::Get())
 				{
-					const float Up = 1.f / DeckCut;
+					// (19 Dec, weather round 14: with the deck's base held to the budget by M_DICloud's fill, keeping the cloud
+					// lit by the full sun as well counted the base twice: 4.4x the budget, the ground under it 17.7x. The fill
+					// carries a closed deck's base; deck_cloud_relight 0 lets the cut beam light the cloud as it is.)
+					const float Up = FMath::Lerp(1.f, 1.f / DeckCut, DeckCloudRelight);
 					*P->ContainerPtrToValuePtr<FLinearColor>(Sun) = FLinearColor(Up, Up, Up, 1.f);
 					Sun->MarkRenderStateDirty();
 				}
@@ -1150,7 +1155,12 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	const float HiCvar = CVarLocalHighlight.GetValueOnGameThread(), ShCvar = CVarLocalShadow.GetValueOnGameThread();
 	PS.bOverride_LocalExposureHighlightContrastScale = PS.bOverride_LocalExposureShadowContrastScale = true;
 	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : LocalHighlight;
-	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : LocalShadow;
+	// [one picture, 19 Dec] In the dark the eye spans a wider range in one look (rods and cones both at work): the
+	// land past the headlamps' beam on a moonless night was all 0/0/0 while the beam set the exposure ("it must
+	// not be pitch black", whatever the moon). As the light budget's open-ground light falls from 1 lux (deep
+	// dusk) to the night floor, the shadow contrast eases to local_shadow_night, lifting what lies outside a lamp.
+	const float NightEye = Budget.GlobalLux > 0.0 ? float(1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)))) : 0.f;
+	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : FMath::Lerp(LocalShadow, FMath::Min(LocalShadowNight, LocalShadow), NightEye);
 	PS.bOverride_LocalExposureDetailStrength = true;
 	PS.LocalExposureDetailStrength = LocalDetail;
 	PS.bOverride_LocalExposureBlurredLuminanceBlend = true;

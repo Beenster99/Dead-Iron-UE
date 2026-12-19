@@ -10,12 +10,12 @@
    "veil_radius": 0.06
   },
   "streak": {
-   "amp": 0.0065,
-   "length": 0.42,
-   "tail": 0.0009,
-   "tail_length": 0.9,
+   "amp": 0.0015,
+   "length": 0.15,
+   "tail": 0.0,
+   "tail_length": 0.3,
    "width_px": 0.9,
-   "soft_amp": 0.0012,
+   "soft_amp": 0.0004,
    "soft_width_px": 3.5,
    "tint": [
     0.86,
@@ -129,5 +129,6 @@
    ]
   ]
  },
- "_tuned_18dec": "0.20.1 playtest (the person: 'so over the top bloom', shed doorway): the lens flare's ghosts were thrown by the whole bright doorway (threshold 6 is a bright overcast sky after exposure), a big green-yellow blob mirrored into the shed; now only the sun and lamp lenses (threshold 50), fainter and smaller. Bloom intensity 1 -> 0.5 and scatter 1 -> 0.7 so a bright opening no longer veils the whole picture."
+ "_tuned_18dec": "0.20.1 playtest (the person: 'so over the top bloom', shed doorway): the lens flare's ghosts were thrown by the whole bright doorway (threshold 6 is a bright overcast sky after exposure), a big green-yellow blob mirrored into the shed; now only the sun and lamp lenses (threshold 50), fainter and smaller. Bloom intensity 1 -> 0.5 and scatter 1 -> 0.7 so a bright opening no longer veils the whole picture.",
+ "_streak_19dec": "The long horizontal streak was an anamorphic lens's, not the eye's: tail lights threw red bars across the whole screen at night (19 Dec sweep, also with the softer 18 Dec values). 'Natural, not gamey' (the person): the streak is cut to a short faint one (amp 0.0065 -> 0.0015, length 0.42 -> 0.15, no tail); the eye's star spikes and halo stay. Needs the glare builder (make_glare.py) rerun."
 }
