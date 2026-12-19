@@ -257,6 +257,11 @@ def whole_bake(keep=None):
         check(ty.get("share", {}).get("path", 0) > 0, "and they are worn into the ground's types")
         ep = json.load(open(os.path.join(out, "episodes.json")))
         check(len(ep.get("sites", [])) >= 50, "off-road places are baked for the director (Docs/Episodes.md)")
+        wl = json.load(open(os.path.join(out, "Wildlife", "wildlife.json")))
+        kinds = wl.get("kinds", {})
+        check(kinds.get("sheep", 0) > 0 and kinds.get("buzzard", 0) > 0 and len(wl.get("midges", [])) > 0,
+              "wildlife's homes are baked (sheep %d, buzzards %d, midge spots %d: Docs/Wildlife.md)"
+              % (kinds.get("sheep", 0), kinds.get("buzzard", 0), len(wl.get("midges", []))))
 
 
 def rect(e, n, L, W, a=0.3):

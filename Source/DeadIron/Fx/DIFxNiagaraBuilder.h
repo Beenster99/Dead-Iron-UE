@@ -35,4 +35,10 @@ public:
 	// Tools/shed/niagara_shed_air.hlsl; M_DIShedAir is Tools/shed/ue_shed.py's), compiles and saves it.
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Fx")
 	static FString BuildShedAirNiagara();
+
+	// Makes /Game/Wildlife/NS_DIMidges afresh (a cloud of midges dancing over a burn or the bog, or round someone
+	// standing still there: Docs/Wildlife.md, Tools/wildlife/niagara_midges.hlsl; M_DIMidge is Tools/map/ue_wildlife.py's),
+	// compiles and saves it.
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Fx")
+	static FString BuildMidgesNiagara();
 };

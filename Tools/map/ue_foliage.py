@@ -2135,6 +2135,11 @@ def place(frame=None, baked=False):
         place_barriers(baked)
     if os.environ.get("DI_SCENES", "on").lower() != "off":
         place_scenes(baked)   # (environment plan E6: a baked map's pack has its own Scenes, bake.py runs make_scenes --pack)
+    # The wildlife (environment plan E7, Docs/Wildlife.md): its models, materials, midges and the ADIWildlife that reads the
+    # pack's Wildlife/wildlife.json (a baked map's own, from Tools/mapbaker/bake.py's make_wildlife --pack).
+    if os.environ.get("DI_WILDLIFE", "on").lower() != "off":
+        import ue_wildlife
+        ue_wildlife.place(again)
     return frame
 
 
