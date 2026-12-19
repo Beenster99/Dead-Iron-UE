@@ -27,11 +27,11 @@
       },
       "cvars": {
         "r.Shadow.Virtual.SMRT.RayCountDirectional": 12,
-        "r.Lumen.ScreenProbeGather.ShortRangeAO.HardwareRayTracing": 1,
         "r.ContactShadows": 1
       }
     }
   },
   "_cinematic_18dec": "First tier 4 (all at 2, 400 m, 16-ray VSM sun and lamps) measured 5.6-17 fps at 4K on the 4090 (GPU 50-160 ms, render thread as slow): cut back to 1.5 with Unreal's distances; measure again.",
-  "_roughness": "No traced-reflection roughness here: the person chose 'trace fewer rough reflections' (14 Dec, shed frame rate): r.Lumen.Reflections.MaxRoughnessToTrace=0.3 in DefaultEngine.ini, which overrides the volume anyway."
+  "_roughness": "No traced-reflection roughness here: the person chose 'trace fewer rough reflections' (14 Dec, shed frame rate): r.Lumen.Reflections.MaxRoughnessToTrace=0.3 in DefaultEngine.ini, which overrides the volume anyway.",
+  "_cinematic_19dec": "Hard-edged black gaps in the ground (tracks, verges, grass) at tier 4 only (dawn glen, golden track, spruce, shower hill; 19 Dec sweep): the short-range AO traced against the ray-tracing geometry, which is not the Nanite-displaced ground the screen draws, so the ground shadowed itself. Short-range AO back on screen traces (Unreal's default)."
 }

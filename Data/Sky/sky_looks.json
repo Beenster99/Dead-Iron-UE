@@ -468,6 +468,8 @@
   "adapt_ease_stops": 1.5,
   "local_highlight_contrast": 0.6,
   "local_shadow_contrast": 0.65,
+  "_local_shadow_night": "[19 Dec] local_shadow_night: the shadow contrast the eye eases to as open-ground light falls from 1 lux to 0.01 lux (the light budget's GlobalLux): outside the headlamps on a moonless night the land was 0/0/0. Lower lifts what lies outside a lamp.",
+  "local_shadow_night": 0.35,
   "local_detail": 1.0,
   "local_blur_blend": 0.6,
   "local_kernel_percent": 50.0,
