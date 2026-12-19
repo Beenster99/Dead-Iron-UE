@@ -76,8 +76,9 @@ turned onto +x and scaled to our model's length; a stump by size, as the rocks).
 Scans in use (18 Dec 2026, the person's Fab additions): old stumps from Broken Pine Stump and Mossy Stump (by id:
 a Megascans 3D mesh is named by its id alone, so `find` words never match one); mossy and broadleaf logs from the two
 Birch Logs. The Nordic spruce trunk, Broken Tree and the ash, beech and birch trunks stand upright, so a kind marked
-`"lying"` drops them before its models pick (ue_foliage.lies) and spruce logs keep our own (from 19 Dec the Medieval Village sample's TreeLog and MossyLog join
-the logs and mossy logs: `deadwoodAlsoRoots` `/Game/Megascans/3D_Assets`, copied by `install_scans.ps1`). No sawn stump, root
+`"lying"` drops them before its models pick (ue_foliage.lies) and spruce logs keep our own (from 19 Dec the Medieval Village sample's MossyLog joins the mossy
+logs, and its stumps the stumps; its TreeLog is a heap of branches on a leaf patch, not a log, so it is left out, as is
+its FallenFirTree from the windblow, which has a root plate collider: `deadwoodAlsoRoots` `/Game/Megascans/3D_Assets`, copied by `install_scans.ps1`). No sawn stump, root
 plate or bog pine scan exists, so clear-fell rows, windblow and bog pine keep our own too. Rocks gain Mossy Rock(s), the Icelandic sulfur boulder, Mossy Rock Face, two Nordic
 ledges and two mossy embankments. Scree is now 3D rocky ground patches (Nordic Beach, Tundra Rocky Ground, Rocky
 Forest Path, Tundra mossy mixed): marked `"hug"` in `scanned.json`, they are kept although flat, fitted by width,

@@ -496,7 +496,7 @@
     "/Game/Megascans/3D_Assets"
   ],
   "deadwood": {
-    "_about": "Megascans 3D assets (the person's Fab library) for Tools/map/make_rocks.py's dead wood kinds (Docs/RocksAndDeadWood.md). 'find': every word in the asset's name (a Megascans 3D mesh is named by its id alone, so use 'any' for those); 'any': each a Megascans id; 'lying': a kind that lies (scans standing upright are dropped before the picking, so the lying ones fill the models); 'allow' lifts those words off the global skip list (which keeps stumps and logs out of the trees). A lying scan is turned so its long side lies along +x and scaled to our model's length (ue_foliage.deadwood_fit); one standing upright is left out. 18 Dec 2026 the person added stumps (broken pine, mossy), birch logs, a broken tree and ash/beech/birch/spruce trunks; no sawn stump, root plate or bog pine scans, so our own models stay for those. 19 Dec: the Medieval Village Megascans sample's TreeLog and MossyLog (the person likes them; its content copied to /Game/Megascans/3D_Assets by install_scans, 'deadwoodAlsoRoots').",
+    "_about": "Megascans 3D assets (the person's Fab library) for Tools/map/make_rocks.py's dead wood kinds (Docs/RocksAndDeadWood.md). 'find': every word in the asset's name (a Megascans 3D mesh is named by its id alone, so use 'any' for those); 'any': each a Megascans id; 'lying': a kind that lies (scans standing upright are dropped before the picking, so the lying ones fill the models); 'allow' lifts those words off the global skip list (which keeps stumps and logs out of the trees). A lying scan is turned so its long side lies along +x and scaled to our model's length (ue_foliage.deadwood_fit); one standing upright is left out. 18 Dec 2026 the person added stumps (broken pine, mossy), birch logs, a broken tree and ash/beech/birch/spruce trunks; no sawn stump, root plate or bog pine scans, so our own models stay for those. 19 Dec: the Medieval Village Megascans sample's TreeLog and MossyLog (the person likes them; its content copied to /Game/Megascans/3D_Assets by install_scans, 'deadwoodAlsoRoots'). 19 Dec look on copy E: the sample's SM_TreeLog is a heap of branches on a leaf patch (4.7 x 4.0 x 1.4 m), not a log: left out; thksahyda (needs x4.86) dropped so SM_MossyLog gets the slot; FallenFirTree kept off the windblow (our windblow's root plate collider would stand where the scan has none) until it is seen.",
     "stump": {
       "find": [
         "stump"
@@ -534,8 +534,7 @@
       "lying": true,
       "any": [
         "xeticd0ga",
-        "rcwbn",
-        "treelog"
+        "rcwbn"
       ],
       "allow": [
         "trunk",
@@ -546,7 +545,6 @@
       "lying": true,
       "any": [
         "thkpajbda",
-        "thksahyda",
         "vfuqdbmaw",
         "vlrnfeyaw",
         "tkjpbivfa",
@@ -566,6 +564,9 @@
       "allow": [
         "trunk",
         "root"
+      ],
+      "skip": [
+        "fallenfirtree"
       ]
     }
   },
