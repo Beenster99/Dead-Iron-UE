@@ -362,7 +362,6 @@
   "shaft_most": 8,
   "shaft_radius_m": 1500.0,
   "shaft_opacity": 0.4,
-  "shaft_light": 0.012,
   "rainbow_opacity": 0.55
  },
  "night": {
