@@ -354,7 +354,14 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* Phys = nullptr;
-	if (FFileHelper::LoadFileToString(Text, *LooksPath) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root && Root->TryGetObjectField(TEXT("physical"), Phys))
+	const bool bRead = FFileHelper::LoadFileToString(Text, *LooksPath) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root;
+	// [L4+ one picture] the weather side's: how much of the budget's base luminance the cloud's diffuse fill gives
+	{
+		const TSharedPtr<FJsonObject>* Cloud = nullptr;
+		double V = 0.0;
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_fill_share"), V) && V >= 0.0) CloudFillShare = float(V);
+	}
+	if (bRead && Root->TryGetObjectField(TEXT("physical"), Phys))
 	{
 		double V = 0.0;
 		if ((*Phys)->TryGetNumberField(TEXT("sun_lux"), V) && V > 0.0) SunLux = float(V);
@@ -606,6 +613,23 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		B.NightFloorLux = NightFloorLux;   // (the same floor the night's light keeps, NightLightNow)
 		Budget = DILight::Budget(B);
 	}
+	// [L4+ one picture, 19 Dec] The cloud's diffuse fill: the light bounced round inside a deck, from every
+	// side, that the engine's cloud (sun single scattering + a few octaves + a sky light captured under the
+	// deck itself) leaves out. Si-Beast round 13: a steady-rain base drew 153 cd/m2 where the budget (and an
+	// overcast photograph) has ~2,500; the engine's ground-bounce switch filled a little of it with noise
+	// (speckle, a grainy edge). M_DICloud emits Extinction x CloudFill, so deep inside cloud the radiance
+	// tends to CloudFill: the budget's base luminance and colour, physical (no LumScale), eased.
+	{
+		// (only where the engine falls short: a closing deck, not broken cumulus, whose own shading and darker
+		// bases the engine draws well; round 14: a fill under fair cumulus drew them flat white)
+		const double Want = Budget.BaseLum * CloudFillShare * FMath::SmoothStep(0.3, 0.9, Budget.Closed);
+		const FLinearColor Fill((float)(Budget.BaseColour.R * Want), (float)(Budget.BaseColour.G * Want), (float)(Budget.BaseColour.B * Want), 1.f);
+		const float Ease = FMath::Clamp((GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.1f) * 0.5f, 0.f, 1.f);   // (~2 s)
+		CloudFillShown = CloudFillShown.R < 0.f ? Fill : FMath::Lerp(CloudFillShown, Fill, Ease);
+		SetSkyMpc(TEXT("CloudFillR"), CloudFillShown.R);
+		SetSkyMpc(TEXT("CloudFillG"), CloudFillShown.G);
+		SetSkyMpc(TEXT("CloudFillB"), CloudFillShown.B);
+	}
 	const float DayLight = Wx ? Wx->GetDayLight() : (float)S.DayLight;
 	DayLightNow = DayLight;
 
@@ -829,6 +853,9 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		SetSkyMpc(TEXT("LowRagged"), (float)Lo.Look.Ragged);
 		SetSkyMpc(TEXT("LowBaseDark"), (float)Lo.Look.BaseDark);
 		SetSkyMpc(TEXT("MidCover"), (float)Mi.CoverShown);
+		// (the star dome looks up through the weather map at these heights: stars hide behind the cloud drawn there)
+		SetSkyMpc(TEXT("StarLowM"), (float)FMath::Max(S.BaseAsl - ViewAslNow, 50.0));
+		SetSkyMpc(TEXT("StarMidM"), (float)FMath::Max((S.Mid.BaseAsl > 0.0 ? S.Mid.BaseAsl : S.BaseAsl + 2500.0) - ViewAslNow, 100.0));
 		SetSkyMpc(TEXT("MidBottom"), (float)(Mi.Bottom * SpanScale));
 		SetSkyMpc(TEXT("MidTop"), (float)(Mi.Top * SpanScale));
 		SetSkyMpc(TEXT("MidDensity"), (float)FMath::Min(Mi.Look.Density * Looks.ExtinctionScale, DensityMost));
@@ -1543,6 +1570,20 @@ void ADISky::TickStarDome()
 		|| Last.Aurora > 0.001 || Last.Noctilucent > 0.001);
 	if (Dome->IsVisible() != bShow) Dome->SetVisibility(bShow);
 	if (!bShow) return;
+	// [L4+ one picture, 19 Dec] the weather map in its own instance, so stars hide behind the cloud drawn
+	// where the eye looks, not only behind the cover overhead (the lighting sweep: stars through a storm at dusk)
+	if (!StarMid && MapTex)
+	{
+		if (UMaterialInterface* M = Dome->GetMaterial(0))
+		{
+			StarMid = UMaterialInstanceDynamic::Create(M, Dome);
+			if (StarMid)
+			{
+				StarMid->SetTextureParameterValue(FName(TEXT("WeatherMap")), MapTex);
+				Dome->SetMaterial(0, StarMid);
+			}
+		}
+	}
 	const APlayerController* PC = W->GetFirstPlayerController();
 	if (PC && PC->PlayerCameraManager) Dome->SetWorldLocation(PC->PlayerCameraManager->GetCameraLocation());
 }
