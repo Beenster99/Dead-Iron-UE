@@ -657,8 +657,14 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		{
 			const double R = Budget.BeamColour.R / FMath::Max(Budget.SunColour.R, 1e-6), G = Budget.BeamColour.G / FMath::Max(Budget.SunColour.G, 1e-6),
 				Bl = Budget.BeamColour.B / FMath::Max(Budget.SunColour.B, 1e-6);
-			const double L = FMath::Max(0.2126 * R + 0.7152 * G + 0.0722 * Bl, 1e-6);
-			Warm = FLinearColor(Warm.R * float(R / L), Warm.G * float(G / L), Warm.B * float(Bl / L), 1.0f);
+			// (19 Dec sweep: at a -0.4 deg sun SunColour's blue is ~0, so the plain ratio blew blue up and the storm dusk went
+			// solid blue. The change is a nudge, no more: each channel 0.5-2x of green, and none once the sun's beam is
+			// gone below 1 deg, where the deck cut and the moon/floor take over anyway.)
+			const double Gate = FMath::SmoothStep(1.0, 4.0, (double)SunElevation);
+			const double Rr = FMath::Lerp(1.0, FMath::Clamp(R / FMath::Max(G, 1e-6), 0.5, 2.0), Gate);
+			const double Rb = FMath::Lerp(1.0, FMath::Clamp(Bl / FMath::Max(G, 1e-6), 0.5, 2.0), Gate);
+			const double L = FMath::Max(0.2126 * Rr + 0.7152 + 0.0722 * Rb, 1e-6);
+			Warm = FLinearColor(Warm.R * float(Rr / L), Warm.G * float(1.0 / L), Warm.B * float(Rb / L), 1.0f);
 			const float Top = FMath::Max3(Warm.R, Warm.G, Warm.B);
 			if (Top > 1.f) Warm = FLinearColor(Warm.R / Top, Warm.G / Top, Warm.B / Top, 1.0f);
 		}
