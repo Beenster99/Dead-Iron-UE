@@ -19,13 +19,17 @@ def load(path):
     with open(path, newline="", encoding="utf-8", errors="replace") as f:
         rows = list(csv.reader(f))
     head = rows[0]
+    # (UE 5.8 adds columns as it goes and writes the whole header again at the end: [HasHeaderRowAtEnd].)
+    for r in rows[:0:-1]:
+        if r and r[0] == head[0] and len(r) >= len(head) and "FrameTime" in r:
+            head = r
+            break
     ev = head.index("EVENTS") if "EVENTS" in head else -1
     data = []
     for r in rows[1:]:
-        if not r or r[0].startswith("["):
+        if not r or r[0].startswith("[") or r is head:
             break
-        if len(r) < len(head) - 1:
-            continue
+        # (Rows from before a column was added are shorter; the columns they have are the same.)
         data.append(r)
     return head, ev, data
 
@@ -33,10 +37,14 @@ def load(path):
 def segments(head, ev, data, settle_ms):
     ft = head.index("FrameTime") if "FrameTime" in head else None
     segs, cur, label, since = [], None, None, 0.0
+    # The capture starts just after the first base's "try:", so its first mark can be that base's "end:".
+    marks = (e.strip() for r in data if ev >= 0 and ev < len(r) for e in r[ev].split(";"))
+    if next((e for e in marks if e.startswith(("try:", "end:"))), "").startswith("end:base"):
+        label, cur = "base", []
     for r in data:
         events = r[ev].split(";") if ev >= 0 and ev < len(r) and r[ev] else []
         for e in events:
-            e = e.strip()
+            e = e.strip().split("##")[0]  # (UE 5.8 puts "##<seconds>" after each event: [EventTimestamps])
             if e.startswith("try:"):
                 label, cur, since = e[4:], [], 0.0
             elif e.startswith("end:") and cur is not None:
