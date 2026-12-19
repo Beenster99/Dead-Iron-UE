@@ -251,9 +251,11 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			// 20 m/s it met the bog wherever the run was, and on the estate that was over a crest: the bike flew off it nose
 			// down with only the front wheel landing in the mud, and came down crossed up (0.20.2 bike test, traced 19 Dec).
 			// Riding off a crest belongs to the jumps (pitch in the air), not to this check.
+			// (The front brake: a locked back wheel steps out by design, and on the estate's cambers it spun the hands-off
+			// rider round and off before the bog, 5 runs in 5, 19 Dec. bike_dirt_test "braking from speed on a camber".)
 			bSlowing = true;
 			SlowAt = Age;
-			Ride(0.f, 0.4f, 0.4f);
+			Ride(0.f, 0.5f, 0.f);
 			return;
 		}
 		if (B->SpeedMs() > BogInMs)

@@ -24,10 +24,10 @@ struct Field : DeadIronSim::ITerrain
 	double Soft = 0.1;
 	int Type = 1;
 	double Bumps = 0.0, Pitch = 1.2;   // bump height (m) and spacing along z
+	double Side = 0.0;                 // a slope across (rise per m of x)
 	double Height(double X, double Z) const override
 	{
-		(void)X;
-		return Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0;
+		return Side * X + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
 	}
 	double Softness(double X, double Z) const override { (void)X, (void)Z; return Soft; }
 	int Surface(double X, double Z) const override { (void)X, (void)Z; return DeadIronSim::SurfaceGrass; }
@@ -56,7 +56,7 @@ RayHit FieldRay(const Field& F, const V3& From, const V3& To)
 			H.Hit = true;
 			H.Position = V3(Q.x, F.Height(Q.x, Q.z), Q.z);
 			const double E = 0.05;
-			H.Normal = V3(0.0, 1.0, -(F.Height(Q.x, Q.z + E) - F.Height(Q.x, Q.z - E)) / (2 * E)).Normalized();
+			H.Normal = V3(-(F.Height(Q.x + E, Q.z) - F.Height(Q.x - E, Q.z)) / (2 * E), 1.0, -(F.Height(Q.x, Q.z + E) - F.Height(Q.x, Q.z - E)) / (2 * E)).Normalized();
 			H.Surface = SURF_GRASS;
 			return H;
 		}
@@ -322,6 +322,65 @@ int main()
 		SIMTEST_CHECK(R.S.Speed > 2.0, "and still going");
 		SIMTEST_CHECK(R.B->LeastGap > 0.06, "its Chaos shapes stay clear of the hard ground under the mud (room for the land's own lumps)");
 		}
+	}
+
+	SimTest::Section("braking from speed on a camber (as the game's bike test before its bog): the front stops it, a locked back steps out");
+	{
+		auto Brake = [&](double Fb, double Rb, double& MostYaw) {
+			Field G;
+			G.Soft = 0.15;
+			G.Side = 0.08;   // (about 5 degrees across, as the estate's runs are)
+			G.Bumps = 0.02;
+			Ride R(G);
+			R.Run(2.0);
+			R.S.Throttle = 0.5;
+			R.Run(5.0);
+			const double In = R.S.Speed;
+			R.S.Throttle = 0.0;
+			R.S.FrontBrake = Fb;
+			R.S.RearBrake = Rb;
+			MostYaw = 0.0;
+			R.Run(6.0, [&] { MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y)); });
+			std::printf("       brakes %.1f front / %.1f back from %.1f m/s: now %.1f, most yaw rate %.2f rad/s%s\n", Fb, Rb, In, R.S.Speed, MostYaw,
+				R.S.IsCrashed ? ", DOWN" : "");
+			return !R.S.IsCrashed && std::abs(R.S.Speed) < 1.0;
+		};
+		double YawFront = 0.0, YawBack = 0.0;
+		SIMTEST_CHECK(Brake(0.5, 0.0, YawFront), "the front brake alone stops it, still on");
+		Brake(0.0, 0.4, YawBack);
+		SIMTEST_CHECK(YawBack > 1.0 && YawBack > YawFront * 5.0, "the back brake locked: it steps out downhill (the skid, M1)");
+	}
+
+	SimTest::Section("into a bog from 7 m/s on a camber, stood up flat out (the game's bike test bog step)");
+	{
+		Field G;
+		G.Soft = 0.15;
+		G.Side = 0.08;
+		G.Bumps = 0.02;
+		Ride R(G);
+		DeadIronSim::FDigConfig Deep;
+		Deep.bDeep = true;
+		R.Dig = DeadIronSim::FDigMap(Deep);
+		R.Run(2.0);
+		R.S.Throttle = 0.5;
+		R.Run(5.0);
+		R.S.Throttle = 0.0;
+		R.S.FrontBrake = 0.5;
+		for (int K = 0; K < 2400 && R.S.Speed > 7.0; ++K) R.Run(Dt);
+		R.S.FrontBrake = 0.0;
+		const double In = R.S.Speed;
+		R.F.Soft = 0.86;
+		R.F.Type = 4;
+		R.S.Standing = true;
+		R.S.Throttle = 1.0;
+		double MostLean = 0.0, MostYaw = 0.0;
+		R.Run(5.0, [&] {
+			MostLean = std::max(MostLean, std::abs(R.S.LeanAngle) * 180.0 / Pi);
+			MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y));
+		});
+		std::printf("       in at %.1f m/s: %.1f m/s after 5 s, most lean %.0f deg, most yaw rate %.2f%s\n", In, R.S.Speed, MostLean, MostYaw, R.S.IsCrashed ? ", DOWN" : "");
+		SIMTEST_CHECK(!R.S.IsCrashed, "still on");
+		SIMTEST_CHECK(R.S.Speed > 2.0, "and going");
 	}
 
 	SimTest::Section("a shallow puddle or burn edge at speed: it holds the bike back, it doesn't throw the rider");
