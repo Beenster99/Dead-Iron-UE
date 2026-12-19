@@ -294,12 +294,13 @@
   "cloud_ms_occlusion": 0.35,
   "cloud_ms_eccentricity": 0.6,
   "cloud_ms_octaves": 2,
-  "cloud_ms_dull": 0.2,
+  "_ms_dull_19dec": "[L4+ one picture, 19 Dec] cloud_ms_dull 0.2 -> 1: a thick deck's base is lit almost wholly by light bounced through it, so cutting the bounce under a dull sky drew every deck near black (Si-Beast round 11: base 0.3 x the ground where the light budget wants 6.7 x). A deck is darker by its depth, not by losing its bounce. cloud_ground_light 0 -> 1: the ground (snow above all) lights the base back.",
+  "cloud_ms_dull": 1.0,
   "_marching": "The cloud's ray marching (build 148: the grey drizzle sky sparkled and flickered): cloud_view_samples and cloud_shadow_samples are times the engine's samples (more is smoother, costs GPU; restart only); density_most caps the material's density (x 0.1 per metre); cloud_ground_light 0/1 lights the base from the ground (built into the material: rebuild the level).",
   "cloud_view_samples": 2.0,
   "cloud_shadow_samples": 2.0,
   "density_most": 8.0,
-  "cloud_ground_light": 0
+  "cloud_ground_light": 1
  },
  "kinds_rules": {
   "_": "Stage 3: which kind of cloud each layer shows. Every rule is a band blended across, never a switch.",
