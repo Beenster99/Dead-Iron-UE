@@ -138,6 +138,7 @@ const double AIR_REV_PITCH = 7.0;
 // steepest line they follow (a nose-down drop off a big bank is still theirs to hold).
 const double AIR_SET_FROM = 0.2, AIR_SET_RATE = 4.0, AIR_SET_MOST = DegToRad(35.0);
 const double AIR_CATCH_RATE = 5.0, AIR_CATCH_MOST = 600.0;   // the rider's weight back onto a dug-in front (N m for a PITCH_LIFT_REF bike)
+const double WHIP_MOST = DegToRad(32.0), WHIP_RATE = 8.0, WHIP_AIR = 0.15;   // a whip's most turn off the line, how quickly (rad/s), after this long up (s)
 const double WATER_BRACE_ARM = 0.6;   // m: the water's pull low on the wheels, below the bike and rider's centre
 } // namespace
 
@@ -1831,7 +1832,24 @@ void BikeSim::ApplyRiderBalance(double Delta)
 		}
 	}
 	ApplyTorque(Right * PitchTau);
+	// [Dead Iron, M2] Whips: off a big jump, leaning throws the bike sideways in the air, laid over with its nose turned
+	// into the lean (WHIP_MOST at full lean), from hips and knees as a motocross rider does; let go and the rider brings
+	// it back straight with the line it's flying for the landing, as much as the riding realism gives (at full sim that's
+	// yours too: lean back the other way). Landing still crossed up past LAND_SLIP puts you off (CheckLanding).
 	if (!AnyContact) ApplyTorque(-B.Y * AngularVelocity.Dot(B.Y) * Mass * 0.6);
+	V3 Go = LinearVelocity;
+	Go.y = 0.0;
+	if (!AnyContact && AirTime > WHIP_AIR && Go.Length() > 5.0 && !IsCrashed)
+	{
+		const V3 GoDir = Go.Normalized();
+		const double Off = std::atan2(GoDir.Cross(FwdFlat).y, GoDir.Dot(FwdFlat));   // + the nose turned left of the line
+		const bool Whip = std::fabs(LeanInput) > 0.1;
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0);
+		const double Gain = Whip ? 1.0 : std::min(1.0, Help * 1.6);   // (back at least as quick as it went, at the default realism)
+		const double Target = Whip ? -LeanInput * WHIP_MOST : 0.0;
+		if (Gain > 0.0)
+			ApplyTorque(UP * (Gain * Build.Inertia.y * (WHIP_RATE * WHIP_RATE * (Target - Off) - 2.0 * 0.8 * WHIP_RATE * AngularVelocity.y)));
+	}
 }
 
 namespace

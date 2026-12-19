@@ -386,6 +386,8 @@ int main()
 	SimTest::Section("landings (M2): to flat from a small drop, a big drop onto a downslope, too big to flat, crossed up");
 	{
 		// Throttle 0.5 to about 10 m/s, then off a sheer ledge Step m high onto ground falling Drop per m for SlopeFor m.
+		// Whip: lean held this long in the air (s; < 0 all the way down). MostOff: the most it turned off its line (deg).
+		double Whip = 0.0, MostOff = 0.0;
 		auto Ledge = [&](double Step, double Drop, double SlopeFor, bool Stand, double Kick, BikeSim*& Out, Ride*& Keep) {
 			Field G;
 			G.Soft = 0.15;
@@ -401,9 +403,22 @@ int main()
 			R.F.Step = Step;
 			R.F.Drop = Drop;
 			R.F.SlopeFor = SlopeFor;
-			bool Kicked = false;
+			bool Kicked = false, Up = false, Down = false;
+			double Air = 0.0;
+			MostOff = 0.0;
 			R.Run(4.0, [&] {
-				if (!Kicked && !R.S.Wheels[0].Contact && !R.S.Wheels[1].Contact) { Kicked = true; R.B->AngVel.y += Kick; }
+				const bool Off = !R.S.Wheels[0].Contact && !R.S.Wheels[1].Contact;
+				if (!Kicked && Off) { Kicked = true; R.B->AngVel.y += Kick; }
+				if (Off && !Down) { Up = true; Air += Dt; }
+				if (Up && !Off && !Down && std::getenv("DI_TRACE")) std::printf("         landed: lean %.0f deg, air %.2f s\n", R.S.LeanAngle * 180.0 / Pi, Air);
+				if (Up && !Off) Down = true;
+				R.S.LeanInput = Whip != 0.0 && Up && (Whip < 0.0 ? !Down : Air < Whip) ? 1.0 : 0.0;
+				if (Up && !Down)
+				{
+					V3 Go = R.S.LinearVelocity, Pt = R.S.Basis * V3(0, 0, -1);
+					Go.y = Pt.y = 0.0;
+					if (Go.Length() > 1.0) MostOff = std::max(MostOff, std::acos(std::clamp(Go.Normalized().Dot(Pt.Normalized()), -1.0, 1.0)) * 180.0 / Pi);
+				}
 			});
 			std::printf("       %.1f m ledge, then %.0f%% down for %.0f m, %s at %.1f m/s%s: into the ground %.1f m/s, %.0f deg off line%s\n", Step, Drop * 100.0,
 				std::min(SlopeFor, 99.0), Stand ? "stood" : "sat", In, Kick != 0.0 ? ", yawed in the air" : "", R.S.LastLandInto, R.S.LastLandSlip * 180.0 / Pi,
@@ -424,9 +439,22 @@ int main()
 		Ledge(0.5, 0.4, 200.0, true, 0.0, S, R);   // (off the lip at 18 m/s it falls about 11 m, landing on the slope)
 		SIMTEST_CHECK(!S->IsCrashed, "a big jump onto a steep downslope landing: ridden out");
 		delete R;
-		Ledge(1.2, 0.0, 0.0, true, 2.5, S, R);
-		SIMTEST_CHECK(S->IsCrashed && S->LandedOff, "crossed up well past a whip: off");
+		Ledge(2.5, 0.0, 0.0, true, 1.5, S, R);
+		SIMTEST_CHECK(!S->IsCrashed, "knocked sideways in the air: the rider brings it straight for the landing");
 		delete R;
+		// (Whips: off a 2.5 m ledge at 18 m/s, about 0.7 s up.)
+		Whip = 0.35;
+		Ledge(2.5, 0.0, 0.0, true, 0.0, S, R);
+		std::printf("       whipped for 0.35 s: turned %.0f deg off its line\n", MostOff);
+		SIMTEST_CHECK(MostOff > 15.0, "a whip: leaning in the air throws it sideways");
+		SIMTEST_CHECK(!S->IsCrashed, "and let go, it's brought back straight for the landing");
+		delete R;
+		Whip = -1.0;
+		Ledge(2.5, 0.0, 0.0, true, 0.0, S, R);
+		std::printf("       whipped all the way down: turned %.0f deg off its line\n", MostOff);
+		SIMTEST_CHECK(S->IsCrashed, "held whipped into the landing, crossed up: off");
+		delete R;
+		Whip = 0.0;
 	}
 
 	SimTest::Section("braking from speed on a camber (as the game's bike test before its bog): the front stops it, a locked back steps out");
