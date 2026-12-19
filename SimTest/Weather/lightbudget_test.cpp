@@ -3,6 +3,7 @@
 #include "LightBudget.h"
 
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 
 using namespace DILight;
@@ -113,6 +114,31 @@ int main()
 	const FLightBudget MoonOver = Budget(Moment(EWx::Overcast, -30.0, 0.0, 0.25));
 	Check(Moonlit.bNight && Moonlit.GlobalLux > 0.2, "full moon, clear: ~0.25 lux");
 	Check(MoonOver.GlobalLux < Moonlit.GlobalLux && MoonOver.GlobalLux >= 0.01, "full moon behind a deck: dimmer, never under the floor");
+	{
+		// The light stays on the Planckian line at dusk (round 15: a storm dusk drew pink-purple, Duv -0.022).
+		double Worst = 0.0;
+		for (EWx W : All)
+			for (double E : {20.0, 8.0, 5.0, 3.0, 1.0, 0.0, -2.0, -4.0})
+			{
+				const FLightBudget B = Budget(Moment(W, E));
+				Worst = std::max({Worst, std::fabs(Duv(B.SkyColour)), B.BaseLum > 0.0 ? std::fabs(Duv(B.BaseColour)) : 0.0, std::fabs(Duv(B.SunColour))});
+			}
+		std::printf("     dusk tint: worst |Duv| %.4f\n", Worst);
+		Check(Worst < 0.006, "sun, sky and base colours stay within Duv 0.006 of the Planckian line, sunset included");
+	}
+	{
+		// The beam follows the cloud drawn on the sun's ray, not the cover overhead.
+		FBudgetInputs Gap = Moment(EWx::Overcast, 30.0);
+		Gap.SunRayLow = 0.0;   // (a gap in the deck between here and the sun)
+		FBudgetInputs Shaded = Moment(EWx::Broken, 30.0);
+		Shaded.SunRayLow = 1.0;   // (a cumulus over the sun)
+		const FLightBudget G = Budget(Gap), Sh = Budget(Shaded), Plain = Budget(Moment(EWx::Broken, 30.0));
+		std::printf("     beam: overcast with a gap to the sun %.2f (closed %.2f), broken with a cloud on the sun %.3f, broken overhead %.2f\n",
+			G.SunThrough, G.BeamClosed, Sh.SunThrough, Plain.SunThrough);
+		Check(G.SunThrough > 0.9 && G.BeamClosed < 0.05, "beam: a gap toward the sun lets it through, under a deck overhead");
+		Check(Sh.SunThrough < 0.05 && Sh.BeamClosed > 0.95, "beam: a cloud on the sun puts it out, on a broken day");
+		Check(Plain.SunThrough > Sh.SunThrough && Plain.SunThrough < G.SunThrough, "beam: with no ray known, the cover overhead stands in");
+	}
 	{
 		// A rain shaft's light: under its own cloud, whatever the camera's sky; a thundery one darker; white.
 		const FRgb Shower = UnderShowerLux(Clear, 80.0), Storm = UnderShowerLux(Clear, 144.0);
