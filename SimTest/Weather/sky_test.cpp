@@ -48,11 +48,11 @@ static Sky At(const State& W, double Elevation, bool bClouds = false, bool bReal
 // [19 Dec] except the dull sky light, 2.5 -> 1: it made up for dark cloud bases, which the cloud's diffuse fill now
 // lights to the light budget (Si-Beast round 15b: the ground under a deck 4.1x the budget with 2.5, 1.67x with 1).
 struct OldLight { double Sun, SkyLight, Exposure, Mie, Rayleigh, Fog; };
-static OldLight Old(const State& S)
+static OldLight Old(const State& S, double SkyDull = 2.5)
 {
 	const double Dull = Smooth((S.Cloud - 0.2) / 0.7), Wet = TorqueWeather::WetLook(S);
 	auto L = [](double A, double B, double T) { return A + (B - A) * T; };
-	return {L(1.0, L(0.14, 0.10, Wet), Dull), L(1.0, 1.0, Dull), Dull * L(1.6, 1.9, Wet), L(1.0, 12.0, Dull), L(1.0, 0.08, Dull), L(1.0, L(2.0, 3.0, Wet), Dull)};
+	return {L(1.0, L(0.14, 0.10, Wet), Dull), L(1.0, SkyDull, Dull), Dull * L(1.6, 1.9, Wet), L(1.0, 12.0, Dull), L(1.0, 0.08, Dull), L(1.0, L(2.0, 3.0, Wet), Dull)};
 }
 
 static void PresetsKeepTheirLight(const Looks& L, const char* Which)
@@ -61,7 +61,7 @@ static void PresetsKeepTheirLight(const Looks& L, const char* Which)
 	for (int K = 0; K < 3; ++K)
 	{
 		const State W = TorqueWeather::Preset(K);
-		const OldLight O = Old(W);
+		const OldLight O = Old(W, L.SkyLightDull);   // (the dull sky light as the file has it: see Old)
 		const Sky S = At(W, 30.0, false, false, L);
 		std::printf("  %s %s: sun %.3f (was %.3f), sky light %.2f (%.2f), exposure +%.2f (%.2f), mie %.2f (%.2f), rayleigh %.3f (%.3f), fog %.2f (%.2f)\n",
 			Which, K == 0 ? "sunny" : K == 1 ? "overcast" : "wet", S.SunScale, O.Sun, S.SkyLightScale, O.SkyLight, S.ExposureStops, O.Exposure,
