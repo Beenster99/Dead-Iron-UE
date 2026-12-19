@@ -7,8 +7,8 @@
 //   leanto   as the lean-to stands it: upright, its parts from the floor to bike height (logged where and how);
 //   board    on, possessed;                        engine   it starts;
 //   ride     on the estate's own ground, half throttle for 5 s: going, still on;
-//   bog      the ground for 40 m round made a bog (softness 0.86, ground type bog), stood up on the pegs and flat
-//            out for 5 s: the back wheel sinks in, still on;
+//   bog      rolled off to BogInMs on the brakes, then the ground for 40 m round made a bog (softness 0.86, ground
+//            type bog), stood up on the pegs and flat out for 5 s: the back wheel sinks in, still on;
 //   roost    its wheels threw mud (UDIMudSubsystem::BikeBitsThrown);   stand   the rider was up on the pegs;
 //   stop     both brakes: stopped;                 leave    off it, on foot again;
 //   fps      the frame time while it rode, logged.
@@ -44,7 +44,9 @@ private:
 	double MostSpeed = 0.0, MostSink = 0.0, RideTime = 0.0;
 	int32 RideFrames = 0;
 	int64 BitsAtBog = 0;
-	bool bStoodUp = false, bAskedStart = false, bLookedAtLeanTo = false;
+	bool bStoodUp = false, bAskedStart = false, bLookedAtLeanTo = false, bSlowing = false;
+	double SlowAt = 0.0;
+	static constexpr double BogInMs = 7.0;   // it rolls off to this before the bog (not flat out over whatever crest it's at)
 	// The bog: the ground it had, softer and bog within BogRadius of where it went in (sim's x, z).
 	struct FBog final : DeadIronSim::ITerrain
 	{

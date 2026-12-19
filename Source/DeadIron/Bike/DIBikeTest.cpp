@@ -157,7 +157,7 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			}
 			bHitsBound = true;
 		}
-		if (Step == 4 || In > 4.5) TraceFrame(Step == 3 ? TEXT("ride") : TEXT("bog"));
+		if (Step == 4 || B->SpeedMs() < BogInMs + 1.0) TraceFrame(Step == 3 ? TEXT("ride") : TEXT("bog"));
 		if (B->IsDown()) { Fail(Step == 3 ? TEXT("ride") : TEXT("bog"), FString::Printf(TEXT("came off at %.1f m/s: %s"), B->SpeedMs(), *B->TestLine())); return; }
 	}
 	switch (Step)
@@ -243,8 +243,24 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	case 3:
 		MostSpeed = FMath::Max(MostSpeed, double(B->SpeedMs()));
 		if (In < 5.0) return;
-		if (MostSpeed < 4.0) { Fail(TEXT("ride"), FString::Printf(TEXT("only %.1f m/s at half throttle: %s"), MostSpeed, *B->TestLine())); return; }
-		Pass(TEXT("ride"), FString::Printf(TEXT("%.1f m/s after 5 s at half throttle: %s"), B->SpeedMs(), *B->TestLine()));
+		if (!bSlowing)
+		{
+			if (MostSpeed < 4.0) { Fail(TEXT("ride"), FString::Printf(TEXT("only %.1f m/s at half throttle: %s"), MostSpeed, *B->TestLine())); return; }
+			Pass(TEXT("ride"), FString::Printf(TEXT("%.1f m/s after 5 s at half throttle: %s"), B->SpeedMs(), *B->TestLine()));
+			// Into the bog as a rider would: off the throttle and down to a walking-pace-and-a-bit first. Flat out from
+			// 20 m/s it met the bog wherever the run was, and on the estate that was over a crest: the bike flew off it nose
+			// down with only the front wheel landing in the mud, and came down crossed up (0.20.2 bike test, traced 19 Dec).
+			// Riding off a crest belongs to the jumps (pitch in the air), not to this check.
+			bSlowing = true;
+			SlowAt = Age;
+			Ride(0.f, 0.4f, 0.4f);
+			return;
+		}
+		if (B->SpeedMs() > BogInMs)
+		{
+			if (Age - SlowAt > 10.0) Fail(TEXT("bog"), FString::Printf(TEXT("still %.1f m/s after 10 s on the brakes: %s"), B->SpeedMs(), *B->TestLine()));
+			return;
+		}
 		SetBog(true);
 		BitsAtBog = Mud ? Mud->BikeBitsThrown() : 0;
 		B->TestStand(true);

@@ -102,8 +102,12 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
 
 In the game, `Tools/bike_test.ps1` (`-DIBikeTest`, `Bike/DIBikeTest`): the player gets on a bike stood on a clear run
 near them, starts it and rides it through the same inputs as the keys (`ADIBike::TestInput`): half throttle on the
-estate's ground, then a bog made round it (softness 0.86, ground type bog), stood on the pegs and flat out (the back
-wheel sinks, its tyres throw mud), both brakes to a stop, off. It logs the fps while riding. In tests.json (`bike`).
+estate's ground, off the throttle on the brakes to 7 m/s, then a bog made round it (softness 0.86, ground type bog), stood
+on the pegs and flat out (the back wheel sinks, its tyres throw mud), both brakes to a stop, off. It logs the fps while
+riding, a "bike trace" line each frame from just before the bog, and any Chaos hit on the bike's shapes. In tests.json
+(`bike`). (Until 19 Dec it went into the bog flat out at 20 m/s wherever the run had got to: on the estate that was over
+a crest, where the bike flew nose down off the edge, landed on its front wheel in the mud and came down crossed up, in
+every run. A hands-off bike off a crest at speed is the jumps' business: pitch in the air, M2.)
 
 `SimTest/Bike/bike_dirt_test.cpp`: firm ground as M0, a bog (knobbly against a plain tread, the sink, the rut), a ford
 (drag, current, drowning, the fetch home), standing on the pegs, the roost and the skids.
