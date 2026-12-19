@@ -93,7 +93,8 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
   (`ADIBike::FillUp`). The trails' burn crossings are about 0.22 m deep: ride them, slowly. A tyre's spray drag grows
   with the square of its speed only up to 14 m/s, where it starts to plane, then falls off with speed (ESDU 83042's
   contaminant drag). Before that, 15 cm of water at 20 m/s stopped the front wheel dead and threw the rider (0.20.2).
-  `bike_dirt_test` "a shallow puddle or burn edge at speed": puddles at any speed, 15 cm at 12 m/s, 22 cm at a crawl.
+  `bike_dirt_test` "a shallow puddle or burn edge at speed": puddles and 15 cm at any speed, 22 cm up to about 40 km/h
+  (the rider bracing back, M2).
 - Standing on the pegs (`BikeSim::Standing`, Left Shift / RB toggles it): the rider's body rides on their legs, a
   spring and damper (2 Hz, 0.16 m of travel) between the pegs and the body, so the bumps reach them softened. Sat
   down, the rider is part of the bike. The camera's eye rises with them (`RiderPlaces`, `RiderBob`).
@@ -115,6 +116,36 @@ every run. A hands-off bike off a crest at speed is the jumps' business: pitch i
 
 `SimTest/Bike/bike_dirt_test.cpp`: firm ground as M0, a bog (knobbly against a plain tread, the sink, the rut), a ford
 (drag, current, drowning, the fetch home), standing on the pegs, the roost and the skids.
+
+## Air and tricks (M2)
+
+All in `BikeSim` (`ApplyRiderBalance`, `CheckLanding`), the rider's help scaled by riding realism (Assist: none at 0.2
+or under, all of it at 1; the game's default 0.7). At full sim it is all the player's.
+
+- In the air the rider sets the bike to the line it's flying (AIR_SET_*): off a crest or a lip the nose follows the
+  fall, so both wheels meet a landing slope together. A body shift of the player's own (weight forward or back)
+  takes over. Throttle still lifts the nose and the back brake drops it, as in Torque Shed.
+- Down on the front alone with the nose going (landing front first into soft ground): the rider throws their weight
+  back and gets the back wheel down (AIR_CATCH_*, no more than a body can haul; not during a stoppie). The 0.20.2
+  bike test's fall (over a crest at 20 m/s into a bog) now rides out.
+- Water hauling the bike back: the rider braces against it (WATER_BRACE_ARM), 15 cm of water at any speed.
+- Landings (`CheckLanding`, after 0.25 s in the air): into the ground faster than LAND_HARD_* along its normal (8.5 m/s
+  stood, 6.5 sat, on 310 mm of travel; about a 3.7 m and a 2.2 m drop to flat) or with the bike pointing more than 38
+  degrees off the way it's going puts the rider off (`LandedOff`). A big jump onto a downslope meets it at a glancing
+  angle and rides out; the same jump to flat doesn't.
+- Whips: leaning in the air (the steer keys or stick) turns the bike sideways, nose into the lean, up to 32 degrees;
+  let go and the rider straightens it for the landing (at full sim, lean back yourself). Held into the landing, off.
+- Wheelies and stoppies are Torque Shed's, and work the same on every ground type: weight half back flat out holds a
+  wheelie, weight right back flat out loops it ("asked for, nothing holds it up"); weight forward on the front brake
+  lifts the back on a made track and pasture, and in a bog the front digs in.
+- Roost: the back tyre's mud stays under the chase camera (`ADIBike::MudWheels` Ceiling, from `CalcCamera`; the fling's
+  row 6 x for a bike, `Tools/mud/niagara_mud.hlsl`), so it flies off below the view rather than across it (the
+  person's 0.20.2 ride). Only on the bike being watched, only from behind. Needs `Tools/ue_build_mud.py` rerun.
+- Open: hard on both brakes on a camber, the light back wheel locks, steps out and spins a hands-off rider round. An
+  eased back brake didn't save it (the front brake on a leaning bike pulls it down); the game's bike test stops on the
+  front brake.
+
+`bike_dirt_test`: "off a crest at speed (M2)", "landings (M2)" (with the whips), "wheelies and stoppies on dirt (M2)".
 
 ## Frames
 

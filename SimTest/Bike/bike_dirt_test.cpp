@@ -457,6 +457,58 @@ int main()
 		Whip = 0.0;
 	}
 
+	SimTest::Section("wheelies and stoppies on dirt (M2): weight back on the gas brings the front up and holds it; weight forward on the front brake lifts the back");
+	{
+		auto Start = [&](Ride& R) {
+			R.S.Assist = 0.7;
+			R.S.Standing = true;
+			R.Run(2.0);
+			R.S.Throttle = 0.35;
+			R.Run(3.0);
+		};
+		for (int Type : {0, 1, 4})
+		{
+			// (0 a made track, 1 pasture, 4 bog: the trucks' ground types.)
+			Field G;
+			G.Soft = Type == 4 ? 0.55 : (Type == 0 ? 0.05 : 0.15);
+			G.Type = Type;
+			for (double Shift : {-0.5, -0.8})
+			{
+				Ride R(G);
+				Start(R);
+				const double In = R.S.Speed;
+				R.S.BodyShift = Shift;
+				R.S.Throttle = 1.0;
+				double Up = 0.0, MostUp = 0.0;
+				R.Run(4.0, [&] {
+					if (!R.S.Wheels[0].Contact && R.S.Wheels[1].Contact) Up += Dt;
+					MostUp = std::max(MostUp, R.S.PitchAngle * 180.0 / Pi);
+				});
+				std::printf("       ground type %d, weight %.1f, flat out from %.1f m/s: front up %.1f s of 4, most %.0f deg, now %.1f m/s%s\n", Type, Shift, In, Up, MostUp,
+					R.S.Speed, R.S.IsCrashed ? ", DOWN (looped)" : "");
+				// (Right back and flat out it loops, as Torque Shed has it: "asked for, nothing holds it up". Half back holds.)
+				if (Shift > -0.6) SIMTEST_CHECK(!R.S.IsCrashed, "a wheelie on dirt, weight half back: not looped");
+				if (Shift > -0.6 && Type != 4) SIMTEST_CHECK(Up > 3.0, "and the front stays up");
+			}
+			Ride R(G);
+			Start(R);
+			R.S.Throttle = 0.6;
+			R.Run(2.0);
+			const double In = R.S.Speed;
+			R.S.Throttle = 0.0;
+			R.S.BodyShift = 0.6;
+			R.S.FrontBrake = 0.9;
+			double Back = 0.0, MostDown = 0.0;
+			R.Run(3.0, [&] {
+				if (R.S.Wheels[0].Contact && !R.S.Wheels[1].Contact) Back += Dt;
+				MostDown = std::max(MostDown, -R.S.PitchAngle * 180.0 / Pi);
+			});
+			std::printf("       a stoppie from %.1f m/s: back up %.2f s, most %.0f deg, now %.1f m/s%s\n", In, Back, MostDown, R.S.Speed, R.S.IsCrashed ? ", DOWN" : "");
+			SIMTEST_CHECK(!R.S.IsCrashed, "a stoppie on dirt: not over the bars");
+			if (Type == 0) SIMTEST_CHECK(Back > 0.2, "and on a made track the back comes up");
+		}
+	}
+
 	SimTest::Section("braking from speed on a camber (as the game's bike test before its bog): the front stops it, a locked back steps out");
 	{
 		auto Brake = [&](double Fb, double Rb, double& MostYaw) {
