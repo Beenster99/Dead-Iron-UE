@@ -34,4 +34,32 @@ It needs the GPU to itself: book GPU-EXCLUSIVE and SCREEN in /mnt/project-files/
 
 ## Findings
 
-(Filled in from the first sweep.)
+Measured on Si-Beast (RTX 4090), editor `-game`, 4K Epic, from the Ranger parked on the estate track. Results and
+region exports in `Docs/perf-runs/2026-12-19-sweep1..5/`.
+
+### The picture (GPU bound outdoors)
+
+- Sweep 2 (DLSS-RR, the player's settings, dynamic resolution held off): 30.2 ms a frame parked, GPU 26.2 ms.
+  Drive 28.1 ms avg (1% low 15.4 fps), rain 28.2 / 14.3, night 29.3 / 12.1. Driving, the game thread's 22 ms is
+  13.6 ms ReflexSleep (waiting on the GPU) and 5.2 ms WaitForTasks: the frame is the GPU's.
+- One change at a time (GPU ms saved): static meshes off 6.2 (trucks, rocks, shed: 1.3-1.5M non-Nanite truck
+  triangles), half resolution 4.7, DLSS's own pass 4.2 (ray reconstruction 3.3 of it), shadows off 3.3, sun held
+  still 2.3 (and 7 ms off the 1% low: every 0.1 deg sun step redraws every virtual shadow page), clock stopped 2.1,
+  Nanite tessellation off 1.8, clouds 1.7, MegaLights 1.7, volumetric fog 1.4, trees out of the ray scene 1.1.
+- Fixed: the spate (FloodRise) switched World Position Offset on for all 46 ground tiles, redrawing their shadows
+  every frame (+4.8 ms). Only tiles under a hole evaluate WPO now, Rigid, redrawn when the flood or hole moves
+  (Map/DIShadowCache). Sweep 2 confirmed ShadowDepths stayed 4.6-5.0 ms in rain.
+
+### Truck spawns (game thread)
+
+- Sweep 3: a spawn held the game thread 50-200 ms and the frames after up to 0.8 s. DIConditionLook::Press (the
+  dented twin) was 44-750 ms; DIPartShapes::ShapeOf read part .glb files on the game thread (205 ms, a kind's first).
+- Fixed: the dent press runs on the thread pool (sweep 4: sixty's 748 ms to 24 ms on the game thread; the part
+  stays drawn until its twin is ready). Part shapes are read ahead on the thread pool when a truck starts
+  (sweep 5: colossus HostStart 1,063 to 124 ms); bolts are drawn once their part's shape is in. The wreck deal's
+  condition shapes are read side by side (ParallelFor) and kept once a part.
+- The vehicle mesh preload (UDITruckSubsystem::PreloadVehicles) waited on nothing in an editor run (the registry
+  scan hadn't begun); it now waits for it. In the editor it takes 90-220 s for 1,948 meshes and opens files on the
+  game thread, so editor first spawns still sync-load (LoadObject 0.6-0.9 s). The packaged game's loader runs off
+  the game thread: judge it on a packaged build.
+
