@@ -321,10 +321,14 @@ void ADIFoliageCover::Build(FResult& R)
 			auto Pressed = [Ground](double X, double Z) { return Ground->Worn.Change(X, Z, 0) < -0.012; };
 			const double Rad = (Species.IsValidIndex(P.Species) ? Reach[P.Species] : 0.25) * P.Scale * 0.85;
 			bool bIn = Pressed(P.X, P.Z);
-			for (int32 K = 0; K < 8 && !bIn; ++K)
+			// (Two rings, 8 points at half way and 16 at the edge, a third of a metre apart on the widest carpet: a
+			// narrow rut crossing it can't slip between them.)
+			for (int32 K = 0; K < 24 && !bIn; ++K)
 			{
-				const double A = K * UE_DOUBLE_PI / 4.0;
-				bIn = Pressed(P.X + Rad * FMath::Cos(A), P.Z + Rad * FMath::Sin(A));
+				const bool bOuter = K >= 8;
+				const double A = bOuter ? (K - 8) * UE_DOUBLE_PI / 8.0 : K * UE_DOUBLE_PI / 4.0 + UE_DOUBLE_PI / 8.0;
+				const double D = bOuter ? Rad : Rad * 0.5;
+				bIn = Pressed(P.X + D * FMath::Cos(A), P.Z + D * FMath::Sin(A));
 			}
 			if (bIn) continue;
 		}
