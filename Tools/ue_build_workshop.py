@@ -1390,6 +1390,20 @@ def bolts():
 
 # --- M_FitGlow ----------------------------------------------------------------------------------------
 
+GLOW_SCREEN = 0.7   # the glow's rim as a share of the screen's white (its face 0.55 of that)
+
+
+def screen_scale(m, x, y):
+    """Multiplied into emissive, makes it read the same on screen whatever the eye's adaptation (1 = the
+    screen's white): EyeAdaptationInverse, else 1 / EyeAdaptation (as Tools/lights/ue_import_lights.py)."""
+    if hasattr(unreal, "MaterialExpressionEyeAdaptationInverse"):
+        return expr(m, unreal.MaterialExpressionEyeAdaptationInverse, x, y)
+    eye = expr(m, unreal.MaterialExpressionEyeAdaptation, x - 200, y)
+    div = expr(m, unreal.MaterialExpressionDivide, x, y, const_a=1.0)
+    mel.connect_material_expressions(eye, "", div, "B")
+    return div
+
+
 def fit_glow_material():
     """M_FitGlow: the highlight drawn over a part (Workshop/DIWorkshopHands: the part you are on with the
     torque wrench or screwdriver, one ready to lift off, and the place a part you carry goes on). Unlit,
@@ -1426,11 +1440,18 @@ def fit_glow_material():
     shade = expr(m, unreal.MaterialExpressionMultiply, -350, 600)
     mel.connect_material_expressions(rim, "", shade, "A")
     mel.connect_material_expressions(beat, "", shade, "B")
-    glow = expr(m, unreal.MaterialExpressionMultiply, -200, -100, const_b=2.5)
+    # Brightness in the SCREEN's white, not in nits: x EyeAdaptationInverse, so the glow reads the same in
+    # a dim shed (the eye opened right up) as in the sun. A fixed 2.5 nits went to blown white, the whole
+    # parts book and telephone, once the lighting went physical (0.21.0, the person: "whats happenned to
+    # the parts book!?"). GLOW_SCREEN of the screen's white at the rim, under it on the face.
+    glow = expr(m, unreal.MaterialExpressionMultiply, -200, -100, const_b=GLOW_SCREEN)
     mel.connect_material_expressions(col, "", glow, "A")
-    lit = expr(m, unreal.MaterialExpressionMultiply, -50, -50)
-    mel.connect_material_expressions(glow, "", lit, "A")
-    mel.connect_material_expressions(shade, "", lit, "B")
+    lit0 = expr(m, unreal.MaterialExpressionMultiply, -50, -50)
+    mel.connect_material_expressions(glow, "", lit0, "A")
+    mel.connect_material_expressions(shade, "", lit0, "B")
+    lit = expr(m, unreal.MaterialExpressionMultiply, 100, -50)
+    mel.connect_material_expressions(lit0, "", lit, "A")
+    mel.connect_material_expressions(screen_scale(m, -50, -250), "", lit, "B")
     op = expr(m, unreal.MaterialExpressionMultiply, -200, 150)
     mel.connect_material_expressions(opa, "", op, "A")
     mel.connect_material_expressions(shade, "", op, "B")
