@@ -3,6 +3,8 @@
 
 #include "DeadIron.h"
 #include "Ground/GroundMemorySubsystem.h"
+#include "Weather/DIWeather.h"
+#include "Wet/DIWetSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Sim/Water/Water.h"
@@ -382,6 +384,63 @@ void ADIGroundLookTest::Plan()
 		From = Spot + Along * 2000.0 + S * 600.0 + FVector(0, 0, 700.0);
 		To = Spot - Along * 200.0;
 	});
+	// 4. Puddles (Docs/Wet.md "Puddles that gather"): heavy rain on the ruts for some hours of the weather's time
+	// (its clock run fast), then the water gathered in them, from above and low along them (puddle_top, puddle_low).
+	Add(TEXT("rain"), [this](float) {
+		if (ADIWeather* Wx = ADIWeather::Get(this))
+		{
+			OldTimeScale = Wx->GetTimeScale();
+			Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 8.0);
+			Wx->SetTimeScale(60.f);
+		}
+		UGameplayStatics::SetGamePaused(this, false);
+		return true;
+	});
+	Add(TEXT("rain falls"), [this](float) { return StepAge > 8.0; });
+	Add(TEXT("rain on"), [this](float) {
+		if (ADIWeather* Wx = ADIWeather::Get(this)) Wx->SetTimeScale(OldTimeScale);
+		UGameplayStatics::SetGamePaused(this, true);
+		// The water standing along the ruts, as drawn.
+		const UDIWetSubsystem* Wet = GetWorld()->GetSubsystem<UDIWetSubsystem>();
+		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+		int32 Points = 0, Under = 0;
+		double Deepest = 0.0, Litres = 0.0;
+		if (Wet && Ground)
+		{
+			const DeadIronSim::FDigMap& Map = Ground->Map();
+			const double Cell = Map.Config().Cell;
+			const FVector A = Spot - Along * (RutLength / 2 + 100.0), B = Spot + Along * (RutLength / 2 + 100.0);
+			const double X0 = FMath::Min(A.X, B.X) / 100.0 - 1.5, X1 = FMath::Max(A.X, B.X) / 100.0 + 1.5;
+			const double Z0 = FMath::Min(A.Y, B.Y) / 100.0 - 1.5, Z1 = FMath::Max(A.Y, B.Y) / 100.0 + 1.5;
+			for (int32 J = Map.GridOf(Z0); J <= Map.GridOf(Z1); ++J)
+				for (int32 I = Map.GridOf(X0); I <= Map.GridOf(X1); ++I)
+				{
+					if (Map.DepthSteps(I, J) <= 0) continue;
+					++Points;
+					double D = 0.0;
+					if (!Wet->PuddleWaterAt(I, J, D)) continue;
+					Under += D > 0.01;
+					Deepest = FMath::Max(Deepest, D);
+					Litres += D * Cell * Cell * 1000.0;
+				}
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("ground:puddles %d of %d rut points under over 1 cm of water, deepest %.1f cm, %.0f l"), Under, Points, Deepest * 100.0, Litres);
+		if (Under > 0 && Deepest > 0.03)
+			Pass(TEXT("ground:puddles"));
+		else
+			Fail(TEXT("ground:puddles"), FString::Printf(TEXT("after hours of heavy rain only %d of %d rut points under water (deepest %.1f cm)"), Under, Points, Deepest * 100.0));
+		if (Camera) Camera->SetActorLocationAndRotation(Spot + FVector(0, 0, 900.0) + Along * 10.0, (-FVector::UpVector + Along * 0.011).Rotation());
+		return true;
+	});
+	Capture(TEXT("puddle_top"));
+	Add(TEXT("puddle low"), [this](float) {
+		const FVector S(-Along.Y, Along.X, 0.0);
+		const FVector From = Spot + Along * (RutLength / 2 + 150.0) + S * (RutGauge / 2 + 60.0) + FVector(0, 0, 70.0);
+		const FVector To = Spot - Along * 200.0 + S * (RutGauge / 2) - FVector(0, 0, 20.0);
+		if (Camera) Camera->SetActorLocationAndRotation(From, (To - From).Rotation());
+		return true;
+	});
+	Capture(TEXT("puddle_low"));
 	Add(TEXT("done"), [this](float) { Finish(); return true; });
 }
 

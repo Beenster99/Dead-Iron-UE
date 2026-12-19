@@ -121,7 +121,8 @@ On screen (`MF_GroundRuts`, its new `Water` output): the base ground's Nanite di
 surface so a puddle is flat, the ground's own detail (gravel, grass, the mud's clods, tread) goes under it, rain
 rings spread on it when it rains, its water is silty brown in churned ground and peat dark elsewhere, mirror
 smooth, and its shore is soaked dark. `UDIWetSubsystem::PuddleDepth(x, z)` answers the same water for splashes
-and tyres. Tests: `SimTest/Wet/puddle_test.cpp`.
+and tyres. Tests: `SimTest/Wet/puddle_test.cpp`; on the PC `Tools/ground_test.ps1` ends with hours of heavy rain on its
+ruts (the clock run fast) and logs `ground:puddles` with `puddle_top.png` and `puddle_low.png` in Saved/GroundTest.
 
 ### Floods (`Sim/Wet/Spate.h`)
 
