@@ -881,6 +881,7 @@
     {
      "label": "bike lean-to",
      "prop": "bike_lean_to",
+     "collide": "complex",
      "at": [
       -500,
       1900

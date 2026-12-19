@@ -5,12 +5,16 @@
 // probe, FDITruckWheelProbe, swept as a thin wheel).
 //
 // What it is to a tyre: the ground's surface (Dead Iron's grass, gravel, hard, earth) as Torque Shed's (grass,
-// gravel, tarmac), and its own grip (GripScale). M1 (off-road) works softness, mud and water into it.
+// gravel, tarmac), and its own grip (GripScale). (M1, off-road) Soil: the soft ground as the trucks' wheels feel it
+// (Sim/Ground/MudContact.h: softness, the ruts and their walls, sinking, the mud's drag, digging its own ruts), with
+// the knobbly tyre's own bite on each ground type (Data/Bikes/dirt.json). WaterAt: the burns and fords (IWater).
 // Physics thread (inside the bikes' substep) on the host; nothing else calls it.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Sim/Bike/BikeSim.h"
+#include "Sim/Bike/BikeSoil.h"
+#include "Sim/Water/Water.h"
 #include "Vehicle/DITruckPhysics.h"
 
 class UWorld;
@@ -28,4 +32,17 @@ public:
 	static int SurfaceFor(int DeadIronSurface);
 	// The ground's height at (x, z) as a wheel feels it: the survey, its lumps and clutter, the ruts. NoGround: none.
 	double HeightAt(double X, double Z, double AroundY, double& Grip, int& Surface) const;
+
+	// (M1) The soft ground under one tyre this step (BikeSim::Soil). Keeps each wheel's sinkage between steps.
+	void Soil(const TorqueSim::SoilIn& In, TorqueSim::SoilOut& Out);
+	// (M1) The water at (x, z) (BikeSim::Water). Water: the world's (set on the game thread; may be null).
+	bool WaterAt(double X, double Z, TorqueSim::WaterHit& Out) const;
+	const DeadIronSim::IWater* Water = nullptr;
+	// Fetched home: the wheels out of the mud.
+	void Reset() { Mud.Reset(); }
+	// Data/Bikes/dirt.json, read once.
+	static const TorqueSim::DirtTable& Dirt();
+
+private:
+	TorqueSim::BikeSoil Mud;
 };

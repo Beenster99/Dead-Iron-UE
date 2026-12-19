@@ -17,8 +17,10 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
+#include "Water/DIWaterSubsystem.h"
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
 #include "Game/DISettings.h"
@@ -87,6 +89,26 @@ UStaticMesh* MeshOf(const FString& Title, const FString& Group)
 	for (const FAssetData& A : List)
 		if (A.AssetName.ToString() == Name) return Cast<UStaticMesh>(A.GetAsset());
 	return nullptr;
+}
+
+// How a part's mesh lies on the bike: its AxisX/AxisY/AxisZ sockets (Tools/bikes/ue_import_bikes.py: 1 cm along where
+// Blender's x forward, y left and z up landed, measured on an axis probe) turned onto the actor's nose (-Y), left (-X)
+// and up (+Z). False with none (an import before the sockets): the frame the importer was assumed to use.
+bool MeshTurn(const UStaticMesh* Mesh, FTransform& Out)
+{
+	FVector Ax[3];
+	const TCHAR* Names[3] = {TEXT("AxisX"), TEXT("AxisY"), TEXT("AxisZ")};
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const UStaticMeshSocket* S = Mesh ? Mesh->FindSocket(FName(Names[I])) : nullptr;
+		if (!S || S->RelativeLocation.IsNearlyZero()) return false;
+		Ax[I] = S->RelativeLocation.GetSafeNormal();
+	}
+	// (Row-vector matrices: A takes Blender's axes to the mesh's, B to the actor's; the part's turn is A's inverse then B.)
+	const FMatrix A(Ax[0], Ax[1], Ax[2], FVector::ZeroVector);
+	const FMatrix B(FVector(0, -1, 0), FVector(-1, 0, 0), FVector(0, 0, 1), FVector::ZeroVector);
+	Out = FTransform(A.Inverse() * B);
+	return true;
 }
 
 bool ReadJson(const FString& Path, TSharedPtr<FJsonObject>& Out)
@@ -227,6 +249,9 @@ bool ADIBike::LoadData()
 		Ground.Probe.World = GetWorld();
 		Ground.Probe.Ignore.Add(this);
 		S.Ray = [this](const V3& From, const V3& To) { return Ground.Ray(From, To); };
+		// (M1) The soft ground and the water, as the trucks' wheels feel them.
+		S.Soil = [this](const TorqueSim::SoilIn& In, TorqueSim::SoilOut& Out) { Ground.Soil(In, Out); };
+		S.Water = [this](double X, double Z, TorqueSim::WaterHit& Out) { return Ground.WaterAt(X, Z, Out); };
 	}
 
 	TSharedPtr<FJsonObject> Model;
@@ -302,7 +327,7 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (!Model->TryGetArrayField(TEXT("groups"), List)) return;
 	const FQuat ModelTurn = FRotator(0.f, -90.f, 0.f).Quaternion();
-	int32 Made = 0;
+	int32 Made = 0, Unmeasured = 0;
 	for (const TSharedPtr<FJsonValue>& V : *List)
 	{
 		const TSharedPtr<FJsonObject> G = V->AsObject();
@@ -315,17 +340,29 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this, FName(*(TEXT("Part_") + Id)));
 		M->SetupAttachment(Root);
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		M->SetRelativeTransform(Gr.Rest);
 		if (UStaticMesh* Mesh = MeshOf(BikeTitle, Id))
 		{
 			M->SetStaticMesh(Mesh);
 			++Made;
+			FTransform Turn;
+			if (MeshTurn(Mesh, Turn))
+			{
+				Turn.SetTranslation(Pivot);
+				Gr.Rest = Turn;
+			}
+			else
+				++Unmeasured;
 		}
+		M->SetRelativeTransform(Gr.Rest);
 		M->RegisterComponent();
 		Gr.Mesh = M;
 		Groups.Add(Gr);
 	}
 	bModel = Made > 0;
+	if (Unmeasured > 0)
+	{
+		UE_LOG(LogDIBikeRide, Warning, TEXT("DI BIKE: %s: %d parts have no AxisX/Y/Z sockets: laid as the importer was assumed to (run Tools/bikes/ue_import_bikes.py all)"), *BikeId.ToString(), Unmeasured);
+	}
 	if (Made < Groups.Num())
 	{
 		UE_LOG(LogDIBikeRide, Warning, TEXT("DI BIKE: %s: %d of %d parts imported (run Tools/bikes/ue_import_bikes.py in the editor)"), *BikeId.ToString(), Made, Groups.Num());
@@ -406,6 +443,7 @@ void ADIBike::Tick(float DeltaSeconds)
 		Want.Rear = FMath::Max(KeyRear, (PC && FDIKeys::PadDown(PC, EDIKey::Handbrake, true)) ? 1.f : 0.f);
 		Want.Lean = KeyLean;
 		Want.Shift = KeyShift;
+		if (bTestIn) Want = TestIn;
 		if (!(Want == Sent))
 		{
 			Sent = Want;
@@ -422,6 +460,12 @@ void ADIBike::Tick(float DeltaSeconds)
 			FScopeLock L(&Lock);
 			HostIn = Rider ? HostIn : FDIBikeInput();
 			Now = Stepped;
+			Ground.Water = UDIWaterSubsystem::WaterOf(this);   // (the world's water, read on the physics thread)
+			if (!StartRefused.empty())
+			{
+				Say(UTF8_TO_TCHAR(StartRefused.c_str()));
+				StartRefused.clear();
+			}
 			// Fuel: what the engine burns for the power it makes (Torque Shed's FuelModel).
 			if (SimPtr->EngineOn)
 			{
@@ -490,7 +534,14 @@ void ADIBike::PhysicsSubstep(double Dt)
 	{
 		bPlaceNext = false;
 		S.Place(V3(), 0.0);
+		S.Drowned = bDrowned;   // (getting on doesn't dry it out)
 	}
+	if (bResetGround)
+	{
+		bResetGround = false;
+		Ground.Reset();
+	}
+	S.Standing = bStanding;
 	S.Throttle = HostIn.Throttle;
 	S.FrontBrake = HostIn.Front;
 	S.RearBrake = HostIn.Rear;
@@ -500,7 +551,7 @@ void ADIBike::PhysicsSubstep(double Dt)
 	if (bStartAsk)
 	{
 		bStartAsk = false;
-		S.StartEngine();
+		StartRefused = S.StartEngine();
 	}
 	if (bStopAsk)
 	{
@@ -513,6 +564,8 @@ void ADIBike::PhysicsSubstep(double Dt)
 	S.SetBody(Com, R, Vel, W);
 	S.Step(Dt);
 	Body.AddForceTorque(S.BodyForce, S.BodyTorque);
+	if (S.Drowned && !bDrowned) StartRefused = "Water in the airbox: the engine's drowned. Fetch the bike back to the lean-to.";
+	bDrowned = S.Drowned;
 
 	FDIBikeShow& O = Stepped;
 	O.Steer = float(S.Steer);
@@ -528,6 +581,17 @@ void ADIBike::PhysicsSubstep(double Dt)
 	O.Gear = int8(S.Gear);
 	O.bEngine = S.EngineOn;
 	O.bCranking = S.IsStarting();
+	O.bStanding = S.Standing;
+	O.bDrowned = S.Drowned;
+	O.RiderBob = float(S.RiderBob);
+	O.Wading = float(FMath::Max(S.Wheels[0].Wading, S.Wheels[1].Wading));
+	O.Touch = 0;
+	for (int32 I = 0; I < 2; ++I)
+	{
+		O.Sink[I] = float(S.Wheels[I].Sink);
+		O.Soft[I] = uint8(FMath::Clamp(S.Wheels[I].Soft, 0.0, 1.0) * 255.0 + 0.5);
+		O.Touch |= S.Wheels[I].Contact ? uint8(1 << I) : uint8(0);
+	}
 	O.bCrashed = S.IsCrashed;
 	O.Force = ToUnreal(S.BodyForce);
 	O.Torque = AxialToUnreal(S.BodyTorque) * 10000.0;
@@ -560,12 +624,17 @@ bool ADIBike::GroundBelow(const FVector& At, FVector& Out) const
 {
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBikeGround), false, this);
 	if (Rider) Q.AddIgnoredActor(Rider);
-	FHitResult Hit;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 400), ECC_Visibility, Q))
-	{
-		Out = Hit.ImpactPoint;
-		return true;
-	}
+	// The first face looking up below a little over the point (a bike's place, or where it lies): not from far above,
+	// under a roof (0.20.1: from 1.5 m up, a trace begun inside the lean-to's box stood the bike on its roof), and
+	// never a hit the trace began inside.
+	TArray<FHitResult> Hits;
+	GetWorld()->LineTraceMultiByChannel(Hits, At + FVector(0, 0, 60), At - FVector(0, 0, 400), ECC_Visibility, Q);
+	for (const FHitResult& H : Hits)
+		if (!H.bStartPenetrating && H.ImpactNormal.Z > 0.5f)
+		{
+			Out = H.ImpactPoint;
+			return true;
+		}
 	Out = At;
 	return false;
 }
@@ -674,6 +743,7 @@ void ADIBike::Leave()
 	AController* C = GetController();
 	APawn* Walker = Rider;
 	Rider = nullptr;
+	bStanding = false;   // (the next rider sits down first)
 	{
 		FScopeLock L(&Lock);
 		HostIn = FDIBikeInput();
@@ -740,6 +810,16 @@ void ADIBike::ServerEngine_Implementation(bool bOn)
 }
 
 void ADIBike::ServerLights_Implementation(bool bOn) { bLights = bOn; }
+void ADIBike::ServerStand_Implementation(bool bUp) { bStanding = bUp; }
+
+void ADIBike::FillUp()
+{
+	Fuel = TankLitres;
+	FScopeLock L(&Lock);
+	bDrowned = false;
+	if (SimPtr) SimPtr->Drowned = false;
+	bResetGround = true;
+}
 
 // ---- input ----
 
@@ -764,7 +844,7 @@ void ADIBike::MakeInput()
 	Make(TEXT("Shift"), EInputActionValueType::Axis1D);
 	Make(TEXT("Look"), EInputActionValueType::Axis2D);
 	Make(TEXT("PadLook"), EInputActionValueType::Axis2D);
-	for (const TCHAR* Name : {TEXT("Rear"), TEXT("Starter"), TEXT("Stop"), TEXT("View"), TEXT("Leave"), TEXT("Lights")})
+	for (const TCHAR* Name : {TEXT("Rear"), TEXT("Starter"), TEXT("Stop"), TEXT("View"), TEXT("Leave"), TEXT("Lights"), TEXT("Stand")})
 		Make(Name, EInputActionValueType::Boolean);
 
 	// The trucks' driving keys (Settings > Controller > Key bindings): throttle, front brake (the foot brake), back
@@ -788,6 +868,7 @@ void ADIBike::MakeInput()
 	Keys(TEXT("View"), EDIKey::View);
 	Keys(TEXT("Leave"), EDIKey::Leave);
 	Keys(TEXT("Lights"), EDIKey::Lights);
+	Keys(TEXT("Stand"), EDIKey::GearUp);   // (M1: the gears change by themselves, so gear up is sit or stand)
 }
 
 void ADIBike::AddMapping()
@@ -844,6 +925,7 @@ void ADIBike::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	In->BindAction(Action(TEXT("View")), ETriggerEvent::Started, this, &ADIBike::OnView);
 	In->BindAction(Action(TEXT("Leave")), ETriggerEvent::Started, this, &ADIBike::OnLeave);
 	In->BindAction(Action(TEXT("Lights")), ETriggerEvent::Started, this, &ADIBike::OnLights);
+	In->BindAction(Action(TEXT("Stand")), ETriggerEvent::Started, this, &ADIBike::OnStand);
 }
 
 void ADIBike::OnLook(const FInputActionValue& V)
@@ -876,6 +958,7 @@ void ADIBike::OnLeave(const FInputActionValue&) { ServerLeave(); }
 void ADIBike::OnStarter(const FInputActionValue&) { ServerEngine(!Show.bEngine); }
 void ADIBike::OnStop(const FInputActionValue&) { ServerEngine(false); }
 void ADIBike::OnLights(const FInputActionValue&) { ServerLights(!Show.bLights); }
+void ADIBike::OnStand(const FInputActionValue&) { ServerStand(!Show.bStanding); }
 
 void ADIBike::PadControls()
 {
@@ -886,6 +969,7 @@ void ADIBike::PadControls()
 	const FInputActionValue None;
 	if (Just(EDIKey::View)) OnView(None);
 	if (Just(EDIKey::Lights)) OnLights(None);
+	if (Just(EDIKey::GearUp)) OnStand(None);
 	if (Just(EDIKey::Starter)) OnStarter(None);
 	if (Just(EDIKey::Stop)) OnStop(None);
 	if (Just(EDIKey::Leave)) OnLeave(None);
@@ -933,8 +1017,11 @@ bool ADIBike::RiderPlaces(FRiderPlaces& Out) const
 	const FTransform A = GetActorTransform();
 	const FQuat Bars(SteerAxis, Show.Steer);
 	const FQuat Body = A.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();
-	// His eye over his hips: sat, leant a little forward to the bars.
-	const FVector EyeLocal = HipAt + FVector(0.0, -14.0, 74.0);
+	// His eye over his hips: sat, leant a little forward to the bars. (M1) Up on the pegs: off the seat, knees and
+	// hips bent, further over the bars, his body riding on his legs as they soak the ground (Show.RiderBob). (M3
+	// brings the full motocross stance.)
+	const FVector EyeLocal = Show.bStanding ? HipAt + FVector(0.0, -24.0, 74.0 + 26.0 + Show.RiderBob * 100.0)
+											: HipAt + FVector(0.0, -14.0, 74.0);
 	Out.Eye = FTransform(Body, A.TransformPosition(EyeLocal));
 	Out.Seat = A.TransformPosition(HipAt);
 	for (int32 S = 0; S < 2; ++S)
@@ -973,11 +1060,11 @@ void ADIBike::DrawModel(float Dt)
 		}
 		else if (Id == TEXT("front_wheel"))
 		{
-			T = FTransform(SpinF * G.Rest.GetRotation(), G.Rest.GetLocation() + Slide);
+			T = FTransform(SpinF * G.Rest.GetRotation(), G.Rest.GetLocation() + Slide, G.Rest.GetScale3D());
 			T = TurnAbout(T, SteerPivot, Bars);
 		}
 		else if (Id == TEXT("swingarm")) T = TurnAbout(G.Rest, SwingPivot, Swing);
-		else if (Id == TEXT("rear_wheel")) T = FTransform(SpinR * G.Rest.GetRotation(), RearNow);
+		else if (Id == TEXT("rear_wheel")) T = FTransform(SpinR * G.Rest.GetRotation(), RearNow, G.Rest.GetScale3D());
 		else if (Id == TEXT("shock_top") || Id == TEXT("shock_spring"))
 		{
 			// (The shock aimed at its bottom eye; the spring squashed along it.)
@@ -997,6 +1084,41 @@ void ADIBike::DrawModel(float Dt)
 		}
 		if (G.Mesh) G.Mesh->SetRelativeTransform(T);
 	}
+	// (M1) Where its hubs are as drawn, and how fast each tyre turns, for the mud it throws (MudWheels).
+	const FTransform& A = GetActorTransform();
+	HubDrawn[0] = A.TransformPosition(SteerPivot + Bars.RotateVector(FrontAxle + Slide - SteerPivot));
+	HubDrawn[1] = A.TransformPosition(RearNow);
+	for (int32 I = 0; I < 2; ++I)
+	{
+		SpinRate[I] = bHubsDrawn && Dt > 1e-4f ? FMath::FindDeltaAngleRadians(SpinWas[I], S.Spin[I]) / Dt : 0.f;
+		SpinWas[I] = S.Spin[I];
+	}
+	bHubsDrawn = true;
+}
+
+bool ADIBike::MudWheels(FMudWheel Out[2]) const
+{
+	if (!bHubsDrawn || !bModel) return false;
+	const FTransform& A = GetActorTransform();
+	const FVector Up = A.GetUnitAxis(EAxis::Z);
+	const FVector Nose = -A.GetUnitAxis(EAxis::Y);
+	for (int32 I = 0; I < 2; ++I)
+	{
+		FMudWheel& W = Out[I];
+		W.Hub = HubDrawn[I];
+		// (The front tyre rolls the way the bars point.)
+		W.Forward = I == 0 ? A.TransformVectorNoScale(FQuat(SteerAxis, Show.Steer).RotateVector(FVector(0, -1, 0))) : Nose;
+		W.Forward = (W.Forward - Up * FVector::DotProduct(W.Forward, Up)).GetSafeNormal(1e-4, Nose);
+		W.Up = Up;
+		W.Radius = float(I == 0 ? Spec.FrontRadius : Spec.RearRadius);
+		W.Width = I == 0 ? 0.09f : 0.12f;   // (a 90/100-21 front and a 120/90-19 rear: the motocross knobblies)
+		W.SpinRate = SpinRate[I];
+		W.Sink = Show.Sink[I];
+		W.Soft = Show.Soft[I] / 255.f;
+		W.Water = Show.Wading;
+		W.bContact = (Show.Touch >> I) & 1;
+	}
+	return true;
 }
 
 FString ADIBike::TestLine() const

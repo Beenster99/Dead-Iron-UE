@@ -1,0 +1,24 @@
+{
+ "_about": "A motorbike's knobbly tyres on each ground type (Docs/Bikes.md 'Off-road', Docs/GroundTypes.md for the types). bite: times the tyre's grip there, on top of the type's own grip (ground_types.json) and the surface's (ride.json tyre gripGravel/gripGrass). softLoss: the share of soft ground's grip loss the knobs still suffer (the trucks' plain tread 1: Sim/Ground/MudContact.h Grip); they dig in where a road tyre spins. peak: times the slip at which grip peaks: loose ground lets go later and holds on as it slides (a predictable slide), rock lets go early. A type missing here, or a map without types (-1), takes 'default'.",
+ "tyre": {"_about": "A motorbike tyre against a truck's in the mud model: its drag and churn, and its bearing (times its standing load). Tuned 18 Dec on SimTest bike_dirt_test: dry bog (softness 0.86) from rest about 6.6 m/s after 6 s, wet bog 4.8, soft hill 0.54 about 15 (firm 25).", "drag": 0.5, "churn": 0.6, "bearing": 1.6},
+ "default": {"bite": 1.0, "softLoss": 0.55, "peak": 1.0},
+ "types": {
+  "0":  {"name": "made",       "bite": 1.0,  "softLoss": 0.55, "peak": 1.1},
+  "1":  {"name": "pasture",    "bite": 1.0,  "softLoss": 0.5,  "peak": 1.15},
+  "2":  {"name": "tussock",    "bite": 0.95, "softLoss": 0.5,  "peak": 1.2},
+  "3":  {"name": "heather",    "bite": 1.02, "softLoss": 0.5,  "peak": 1.1},
+  "4":  {"name": "bog",        "bite": 0.95, "softLoss": 0.6,  "peak": 1.35},
+  "5":  {"name": "bracken",    "bite": 0.95, "softLoss": 0.5,  "peak": 1.15},
+  "6":  {"name": "boulder",    "bite": 0.9,  "softLoss": 0.5,  "peak": 0.9},
+  "7":  {"name": "crag",       "bite": 0.92, "softLoss": 0.5,  "peak": 0.85},
+  "8":  {"name": "burn",       "bite": 0.85, "softLoss": 0.55, "peak": 1.0},
+  "9":  {"name": "plantation", "bite": 0.98, "softLoss": 0.5,  "peak": 1.2},
+  "10": {"name": "clearfell",  "bite": 0.92, "softLoss": 0.5,  "peak": 1.15},
+  "11": {"name": "broadleaf",  "bite": 0.95, "softLoss": 0.5,  "peak": 1.15},
+  "12": {"name": "shore",      "bite": 0.8,  "softLoss": 0.6,  "peak": 1.4},
+  "13": {"name": "water",      "bite": 0.7,  "softLoss": 0.6,  "peak": 1.2},
+  "14": {"name": "ride",       "bite": 1.0,  "softLoss": 0.5,  "peak": 1.15},
+  "15": {"name": "path",       "bite": 1.05, "softLoss": 0.5,  "peak": 1.1},
+  "16": {"name": "rocky path", "bite": 0.95, "softLoss": 0.5,  "peak": 0.95}
+ }
+}
