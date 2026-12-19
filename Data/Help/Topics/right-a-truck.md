@@ -4,7 +4,7 @@ title: Righting a truck with the lifting bag
 section: Driving
 order: 40
 keys: Left mouse
-keywords: rolled, roll, over, tipped, side, roof, upside down, flip, unflip, right, upright, stuck, lifting bag, air bag, exhaust jack, bag, inflate, blow up, foot pump, exhaust, hose, start, shed, barn, spawn
+keywords: jack, exhaust jack, lift, rolled, roll, over, tipped, side, roof, upside down, flip, unflip, right, upright, stuck, lifting bag, air bag, exhaust jack, bag, inflate, blow up, foot pump, exhaust, hose, start, shed, barn, spawn
 covers: Docs/Spawn.md
 ---
 A truck that ends up on its side has to be pushed back onto its wheels with the **lifting bag**: a long rubber bag you lay against it and blow up, from its exhaust if its engine runs or with the foot pump if not. There is no key that stands it up for you.
@@ -25,6 +25,10 @@ Every player carries a lifting bag and a foot pump, free, in the backpack (**Tab
 The bag swells and pushes on the truck's side until it rolls back onto its wheels. A relief valve stops it bursting. Look at the bag to read its pressure and how high it stands.
 
 > The foot pump rights the lighter trucks (Scout, Ranger, Wayfarer, Carrier). The Surveyor, the Drover and the Colossus are too heavy for it: the pump only lifts them a little. Blow their bag from a running exhaust, their own or another truck's.
+
+## Lift a bogged truck
+
+The bag also goes under a truck still on its wheels, as an exhaust jack. Take it in your hands, stand by the side or the end you want up, look at the truck and click: it is laid under the chassis there. Blow it up the same way. It lifts that side or end up to about 0.9 m and holds it, so you can dig out the ruts ([[recovery-kit]]) or push planks under the wheels before you let it down.
 
 ## Afterwards
 

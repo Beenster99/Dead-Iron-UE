@@ -225,6 +225,17 @@ Placing jobs on any other map:
 3. On the host, call `StandJobsFrom(JobsFile, GroundY)`, or stand each truck and call
    `MakeJob(Truck, Job, Goal, Radius, Name)`.
 
+## Wild anchors: any tree, stump, rock or fence post
+
+19 Dec 2026, the person: "I couldn't get the hand winch to attach to a post of a tree, or a tree stump". Before,
+only the map's winch posts and the trees near its recovery jobs were anchors. Now the hand winch, the tree strap
+and a winch's hook go round anything solid where you look: the map's solid trees (1 m tall or more), stumps and
+boulders (0.5 m or more) in every `ADIFoliage` set, and the timber fence posts in `ADIBarriers`
+(`UDIRecoverySubsystem::WildNear`). The hands offer them along their height (`UDIRecoveryHands::OfferWild`); a click
+sends the spot (`FDIWildSpot`) to the host, which checks the map has it there and puts one of 16 wild anchors
+(`wild<n>`, after the spares) round it (`HostClaimWild`); `ADIRecoveryState::Wild` replicates where each one is.
+A wild anchor stays put until it's wanted again with nothing round it.
+
 ## The lifting bag
 
 A port of Dead Iron's exhaust jack (`liftBag.ts`, `CONFIG.kit.bag`), and since 16 Dec 2026 the only way to stand a
@@ -242,6 +253,10 @@ person's request. Item `liftBag` (tool, free, every player; 16 kg). Help topic: 
   lay, hose on/off at the hose end, hold to pump, roll up). `ADITruck::LayOver` lays a truck over (tests).
 - The foot pump rights the trucks under about 9.6 t (Scout, Ranger, Wayfarer, Carrier); the Surveyor, Drover and
   Colossus need a running exhaust (their own, or another truck's within the hose's 6 m).
+- Under a truck on her wheels (19 Dec 2026, the person: "deployable even if your vehicle is not on its side"):
+  `BagSpotUnder` lays it under her chassis at the side or end the player stands at (`underIn` in from it);
+  `LiftBag::Under` makes it press on her chassis's underside (`BagBody::Belly`, her lowest body point) and lift
+  her no more than `underMost` (0.9 m), easing off near it so she is held there steady.
 - Tests: `SimTest/LiftBag` (every truck in the game laid on its side is righted from its exhaust; the light ones
   by the pump too); in game `-DILiftBagTest` (`Tools/liftbag_test.ps1`: Backspace does nothing, lay, pump,
   hose on the exhaust, hose off lets it down, roll up).

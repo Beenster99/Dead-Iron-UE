@@ -54,13 +54,14 @@ ADITruck* UDILiftBagHands::TruckToLay(const FVector& Eye, const FVector& Dir) co
 	const UDILiftBagSubsystem* Bags = UDILiftBagSubsystem::Get(this);
 	const APawn* Me = Cast<APawn>(GetOwner());
 	if (!Trucks || !Bags || !Me) return nullptr;
-	// The nearest truck lying over that you stand by and look towards (her middle within 35 degrees of the look).
+	// The nearest truck you stand by and look towards (her middle within 35 degrees of the look): lying over, or on her
+	// wheels (the bag goes under her chassis there: 0.20.2, the person).
 	const float LayReachCm = float((Bags->Tuning().LayNear + Bags->Tuning().LayReach) * 100.0) - 50.f;
 	ADITruck* Best = nullptr;
 	float BestD = LayReachCm;
 	for (ADITruck* T : Trucks->All())
 	{
-		if (!IsValid(T) || !T->IsOver()) continue;
+		if (!IsValid(T)) continue;
 		const float D = float(FVector::Dist2D(T->GetActorLocation(), Me->GetActorLocation()));
 		const FVector To = (T->GetActorLocation() - Eye).GetSafeNormal();
 		if (D < BestD && FVector::DotProduct(To, Dir) > 0.82f)
@@ -160,12 +161,14 @@ void UDILiftBagHands::Local(float Dt)
 		ADITruck* T = TruckToLay(Eye, Dir);
 		if (!T)
 		{
-			Lines.Add(TEXT("Lifting bag: look at a truck lying on its side or roof to lay it by"));
+			Lines.Add(TEXT("Lifting bag: look at a truck to lay it under (lying over, to stand it up; on its wheels, to lift it out of the mud)"));
 			Done(1e6f);
 			return;
 		}
-		Lines.Add(FString::Printf(TEXT("%s: lay the lifting bag under the %s"), *Use, *T->KindTitle()));
-		Lines.Add(TEXT("(Then its hose on an exhaust, or tread it up with the foot pump)"));
+		if (T->IsOver()) Lines.Add(FString::Printf(TEXT("%s: lay the lifting bag under the %s"), *Use, *T->KindTitle()));
+		else Lines.Add(FString::Printf(TEXT("%s: lay the lifting bag under the %s's chassis, this side"), *Use, *T->KindTitle()));
+		Lines.Add(T->IsOver() ? TEXT("(Then its hose on an exhaust, or tread it up with the foot pump)")
+							  : TEXT("(Then its hose on an exhaust, or the foot pump: it lifts this side out of the ruts for planks or digging)"));
 		Dist = FMath::Max(1.f, float(FVector::Dist(Eye, T->GetActorLocation())) - 300.f);
 		if (Press()) ServerLay(T);
 		Done(Dist);

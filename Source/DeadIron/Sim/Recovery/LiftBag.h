@@ -45,6 +45,10 @@ struct LiftBagTuning
 	double LayNear = 6, LayReach = 3.5;
 	// How far past her middle BagSpot lays it (m).
 	double SpotPastMiddle = 0.4;
+	// (19 Dec 2026, the person: "the blow up bag should be deployable even if your vehicle is not on its side") Under a
+	// truck on her wheels, as a real exhaust jack: the most it lifts her chassis (m), and how far in from her side or end
+	// BagSpotUnder lays it (m).
+	double UnderMost = 0.9, UnderIn = 0.7;
 	bool FromJson(const Json& J, std::string* Error = nullptr);
 	static bool LoadFile(const std::string& Path, LiftBagTuning& Out, std::string* Error = nullptr);
 };
@@ -63,6 +67,9 @@ struct LiftBag
 	double Lift = 0.03;           // its height now (m)
 	double Load = 0;              // what it pushes with now (N, for the readout)
 	EBagFeed Feed = EBagFeed::None;
+	// Laid under a truck on her wheels (BagSpotUnder): it presses on her chassis's underside (BagBody::Belly), not her
+	// whole shape's, and rises no more than UnderMost.
+	bool Under = false;
 	// The ground's height under its three sample points (StepBag keeps them, so BagPush needs no ground of its own).
 	double Ground[3] = {0, 0, 0};
 };
@@ -74,7 +81,12 @@ constexpr double BagAlong[3] = {-0.4, 0.0, 0.4};
 struct BagBody
 {
 	V3 Lo, Hi;
+	// Her chassis's underside (design frame, m up): the lowest of the sim's body points. Under her on her wheels the bag
+	// meets this, not her wheels' bottoms.
+	double Belly = 0.3;
 };
+// The box a bag presses on: her chassis's underside for one laid under her standing (LiftBag::Under).
+BagBody BoxFor(const BagBody& Box, const LiftBag& Bag);
 BagBody BodyBoxOf(const TruckSim& Sim);
 
 // The flat's width and the section's area for a bag squashed to height y (per metre of its length).
@@ -98,6 +110,10 @@ double PumpFlow(const LiftBagTuning& T, double P);
 // on her wheels. On her roof: along her, under the edge of the side nearer (Fx, Fz), the player, so it rolls her onto
 // her other side first (then again, from her roof's side). False if she stands.
 bool BagSpot(const LiftBagTuning& T, const BagBody& Box, const TruckSim& Sim, const TruckState& S, double Fx, double Fz, double& X, double& Z, double& Yaw);
+// On her wheels (bogged, or a wheel to change, or planks to get under her): under her chassis at the side or end nearer
+// (Fx, Fz), the player, UnderIn in from it: along her under a side, across her under an end. It lifts that side or end out
+// of the ruts, as an exhaust jack does. False if she is lying over (BagSpot is for that).
+bool BagSpotUnder(const LiftBagTuning& T, const BagBody& Box, const TruckSim& Sim, const TruckState& S, double Fx, double Fz, double& X, double& Z, double& Yaw);
 
 // A truck the bag may be under, with her sim (both must outlive the call).
 struct BagTruck
