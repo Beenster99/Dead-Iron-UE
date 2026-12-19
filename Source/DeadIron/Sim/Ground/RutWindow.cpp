@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 
 namespace DeadIronSim
@@ -46,7 +47,14 @@ void FRutWindow::AddRegion(int I0, int J0, int I1, int J1, std::vector<FRutRegio
 	}
 }
 
-std::vector<FRutRegion> FRutWindow::Follow(double X, double Z, FDigMap& Map)
+long long FRutWindow::Queued() const
+{
+	long long N = 0;
+	for (size_t K = 0; K + 3 < Later.size(); K += 4) N += (long long)(Later[K + 2] - Later[K] + 1) * (Later[K + 3] - Later[K + 1] + 1);
+	return N;
+}
+
+std::vector<FRutRegion> FRutWindow::Follow(double X, double Z, FDigMap& Map, int Budget)
 {
 	std::vector<FRutRegion> Out;
 	const int Ni = Map.GridOf(X) - Size / 2;
@@ -59,8 +67,10 @@ std::vector<FRutRegion> FRutWindow::Follow(double X, double Z, FDigMap& Map)
 	Oj = Nj;
 	if (Map.bWiped || std::abs(Di) >= Size || std::abs(Dj) >= Size)
 	{
-		// A new game, a tile forgotten, or a jump: the whole window again.
+		// A new game, a new survey, or a jump: the whole window again (nothing queued is wanted now).
 		AddRegion(Oi, Oj, Oi + Size - 1, Oj + Size - 1, Out);
+		Later.clear();
+		Map.Redraw.clear();
 	}
 	else
 	{
@@ -79,6 +89,41 @@ std::vector<FRutRegion> FRutWindow::Follow(double X, double Z, FDigMap& Map)
 			AddRegion(I - R, J - R, I + R, J + R, Out);
 		}
 	}
+	// Whole tiles changed at once: queued, and drawn a budget's worth a frame.
+	for (size_t K = 0; K + 3 < Map.Redraw.size(); K += 4)
+	{
+		const int A[4] = {Map.GridOf(Map.Redraw[K]), Map.GridOf(Map.Redraw[K + 1]), Map.GridOf(Map.Redraw[K + 2]), Map.GridOf(Map.Redraw[K + 3])};
+		Later.insert(Later.end(), A, A + 4);
+	}
+	Map.Redraw.clear();
+	size_t Done = 0;
+	long long Left = Budget;
+	while (Done + 3 < Later.size() && Left > 0)
+	{
+		int* L = &Later[Done];
+		// Clipped to where the window is now (what has gone out of it is read afresh when it comes back in).
+		const int I0 = std::max(L[0], Oi), J0 = std::max(L[1], Oj);
+		const int I1 = std::min(L[2], Oi + Size - 1), J1 = std::min(L[3], Oj + Size - 1);
+		if (I1 < I0 || J1 < J0)
+		{
+			Done += 4;
+			continue;
+		}
+		// As many whole rows as the budget allows (always one), the rest left for the next frame.
+		const int W = I1 - I0 + 1;
+		const int Rows = static_cast<int>(std::max<long long>(1, std::min<long long>(J1 - J0 + 1, Left / W)));
+		AddRegion(I0, J0, I1, J0 + Rows - 1, Out);
+		Left -= (long long)Rows * W;
+		if (J0 + Rows > J1) Done += 4;
+		else
+		{
+			L[0] = I0;
+			L[1] = J0 + Rows;
+			L[2] = I1;
+			L[3] = J1;
+		}
+	}
+	Later.erase(Later.begin(), Later.begin() + static_cast<std::ptrdiff_t>(Done));
 	Map.Touched.clear();
 	Map.bWiped = false;
 	return Out;
