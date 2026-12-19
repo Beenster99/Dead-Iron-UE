@@ -10,6 +10,7 @@
 #include "DeadIron.h"
 #include "Weather/DICloudGuard.h"
 #include "Weather/DIWeather.h"
+#include "Weather/WeatherMapFast.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -731,6 +732,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const TorqueSky::Sky::Drawn& Mi = S.MidDrawn;
 		SetSkyMpc(TEXT("LowBottom"), (float)(Lo.Bottom * SpanScale));
 		SetSkyMpc(TEXT("LowTop"), (float)(Lo.Top * SpanScale));
+		DrawnBaseAsl = S.BaseAsl;
+		DrawnTopAsl = TopAsl;
+		DrawnLowTop = Lo.Top * SpanScale;
+		DrawnCellBase = CellBaseN;
+		DrawnCellPerA = CellPerA;
+		DrawnCellMax = CellMaxN;
 		SetSkyMpc(TEXT("CellBase"), (float)CellBaseN);
 		SetSkyMpc(TEXT("CellPerA"), (float)CellPerA);
 		SetSkyMpc(TEXT("CellMax"), (float)CellMaxN);
@@ -1190,9 +1197,23 @@ void ADISky::TickWeatherMap()
 		const FVector Centre(FMath::RoundToDouble(Cam.X / TexelCm) * TexelCm, FMath::RoundToDouble(Cam.Y / TexelCm) * TexelCm, Cam.Z);
 		double CLat = Lat, CLon = Lon, CAsl = 0.0;
 		GeoAt(Centre, CLat, CLon, CAsl);
-		const TorqueSky::WeatherMap M = TorqueSky::PaintWeatherMap(G, CLat, CLon, Looks);
+		// (Dead Iron's painter: the same map as TorqueSky::PaintWeatherMap, whose GridAt walked the whole
+		// grid for its wind at every texel: a 1.9 s frame every repaint with the weather field's grids.)
+		TorqueSky::WeatherMap M = DIWeatherMap::Paint(G, CLat, CLon, Looks);
 		if (M.Valid() && M.Px == MapTex->GetSizeX())
 		{
+			// [L4] The map's cloud as drawn (the cover_shown curve the camera's own Cover goes through), so a
+			// shower's closed cloud far off draws as closed as one overhead: the material adds how a place
+			// differs from here, and both now speak the same cover.
+			for (size_t I = 0; I + 3 < M.Bgra.size(); I += 4)
+			{
+				M.Bgra[I + 1] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 1] / 255.0), 0.0, 1.0));
+				M.Bgra[I + 2] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 2] / 255.0), 0.0, 1.0));
+			}
+			// [L4] Only the showers heap up into towers (not every closed patch of a showery day's cloud).
+			DIWeatherMap::TowersOnlyWhereItRains(M.Bgra, M.Px, 0.3, Looks.MapRainMm);
+			M.HereLow = FMath::Clamp(Looks.CoverShown.At(M.HereLow), 0.0, 1.0);
+			M.HereMid = FMath::Clamp(Looks.CoverShown.At(M.HereMid), 0.0, 1.0);
 			MapPaintedAt = Now;
 			const bool bFirst = MapShown.size() != M.Bgra.size();
 			MapFrom = bFirst ? M.Bgra : MapShown;
@@ -1247,6 +1268,14 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || Shafts.Num() == 0 || !bApplied) return;
+	// (-DINoRainShafts: none drawn, to tell a shaft from a cloud's shadow in a test's pictures)
+	static const bool bNoShafts = FParse::Param(FCommandLine::Get(), TEXT("DINoRainShafts"));
+	if (bNoShafts)
+	{
+		for (FShaftSlot& Slot : Shafts)
+			if (Slot.Mesh) Slot.Mesh->SetVisibility(false);
+		return;
+	}
 	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
@@ -1273,7 +1302,7 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 				R.East = E;
 				R.North = N;
 				R.Strength = FMath::Lerp(0.35, 1.0, FMath::SmoothStep(0.0, 1.0, (C.Rain - Looks.ShaftRainMm) / FMath::Max(Looks.ShaftFullMm - Looks.ShaftRainMm, 0.1)));
-				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare;
+				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare * Wx->GetField().Looks().CellRainShare;   // (the rain's own width, under the middle of the cloud)
 				R.White = FMath::Max(TorqueStorm::Snowy(WeatherNow), C.bStorm ? 0.15 : 0.0);   // (snow's white curtains; hail in the storms')
 				Found.push_back(R);
 			}

@@ -367,6 +367,15 @@ bool inMid = hm >= 0.0 && MidCover > 0.001 && (hl > 1.0 || Cover <= 0.001);
 float h = saturate(inMid ? hm : hl);
 float a = inMid ? MidAlbedo : Albedo;
 float dark = inMid ? MidBaseDark : LowBaseDark;
+// [L4] a shower far off is a raining cloud too: greyer and darker underneath where the weather map rains,
+// beside how the camera's own sky already is (Albedo and LowBaseDark are the camera's)
+float2 edge = min(MapUV, 1.0 - MapUV);
+float inMap = saturate(MapOn) * saturate(min(edge.x, edge.y) / 0.08);
+float rainThere = WeatherMap.SampleLevel(WeatherMapSampler, saturate(MapUV), 0).b;
+float rainHere = WeatherMap.SampleLevel(WeatherMapSampler, saturate(float2(MapX, MapY) / max(MapSize, 1.0) + 0.5), 0).b;
+float wetter = inMid ? 0.0 : inMap * saturate((rainThere - rainHere) * 4.0);
+a *= 1.0 - 0.35 * wetter;
+dark = max(dark, 0.75 * wetter);
 return a * (1.0 - saturate(dark) * (1.0 - h));
 """
 
@@ -480,9 +489,16 @@ float best = 0.0;
         float base = V.S(ShapeTex, ShapeTexSampler, shapes3[ly], 128.0, 16.0, 8.0).r;
         float bil = V.S(ShapeTex, ShapeTexSampler, billows3[ly] + float3(0.37, 0.71, 0.0), 128.0, 16.0, 8.0).r;
         base = lerp(base, bil, saturate(Billow));
+        // (a shower's tower above the sky's own layer: heaped cloud carved by the noise, not a closed
+        // column, so it stands up as cauliflower towers over the deck; Si-Beast 18 Dec saw only a ceiling)
+        float above = ly == 0 ? smoothstep(LowTop, LowTop + 0.04, NormAlt) * lift : 0.0;
+        // (round 7 pictures: 0.6 with the heaped profile carved the towers away entirely; a tower keeps
+        // most of its cover and narrows only in its upper part, cauliflower at the edges)
+        profile = lerp(profile, saturate(h / 0.03) * (1.0 - 0.6 * smoothstep(0.3, 1.0, h)), above);
+        cvl *= lerp(1.0, 0.85, above);
         float bc = saturate((base * profile - (1.0 - cvl)) / max(cvl, 0.001));
         // (a closed sky: cloud everywhere in the sheet, lumpy, no holes)
-        float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl);
+        float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl) * (1.0 - above);
         bc = max(bc, profile * (0.45 + 0.55 * base) * closedK);
         [branch] if (bc > 0.0)
         {
@@ -567,7 +583,7 @@ def cloud_material_v2():
     c = _custom(g, CLOUD_V2_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT1, names)
     alb = _custom(g, CLOUD_ALBEDO_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT1,
                   ("NormAlt", "Cover", "Albedo", "LowBottom", "LowTop", "LowBaseDark", "MidCover", "MidBottom", "MidTop",
-                   "MidAlbedo", "MidBaseDark"))
+                   "MidAlbedo", "MidBaseDark", "MapOn", "MapX", "MapY", "MapSize", "MapUV", "WeatherMap"))
     # The point, metres, carried back along each layer's drift, over each size (MPC_Sky, set by ADISky
     # from sky_looks.json and the layer's lumps), frac'd here so the code sees small floats only.
     wp = g.node(unreal.MaterialExpressionWorldPosition)
@@ -634,6 +650,7 @@ def cloud_material_v2():
         link(mu, mf, "")
         mu = mf
     link(mu, c, "MapUV")
+    link(mu, alb, "MapUV")
     # (how far the point is from the camera, km: a small float, for the detail's fade)
     dist = g.node(unreal.MaterialExpressionDistance, -800)
     link(src, dist, "A")
@@ -647,7 +664,9 @@ def cloud_material_v2():
         link(sky_param(g, n), flash, n)
     link(c, flash, "Ext")
     # (the weather map's slot: ADISky's instance puts its painted map in it)
-    link(g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=detail_tex), c, "WeatherMap")
+    wmap = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=detail_tex)
+    link(wmap, c, "WeatherMap")
+    link(wmap, alb, "WeatherMap")
     link(g.node(unreal.MaterialExpressionTextureObject, texture=shape_tex), c, "ShapeTex")
     link(g.node(unreal.MaterialExpressionTextureObject, texture=detail_tex), c, "DetailTex")
     attr = g.node(unreal.MaterialExpressionCloudSampleAttribute)
@@ -655,7 +674,7 @@ def cloud_material_v2():
     link(attr, alb, "NormAlt", "NormAltitudeInLayer")
     for n in floats[1:]:
         link(sky_param(g, mpc_name.get(n, n)), c, n)
-    for n in ("Cover", "Albedo", "LowBottom", "LowTop", "LowBaseDark", "MidCover", "MidBottom", "MidTop", "MidAlbedo", "MidBaseDark"):
+    for n in ("Cover", "Albedo", "LowBottom", "LowTop", "LowBaseDark", "MidCover", "MidBottom", "MidTop", "MidAlbedo", "MidBaseDark", "MapOn", "MapX", "MapY", "MapSize"):
         link(sky_param(g, n), alb, n)
     for src_node, prop in ((alb, unreal.MaterialProperty.MP_BASE_COLOR),
                            (c, unreal.MaterialProperty.MP_SUBSURFACE_COLOR),

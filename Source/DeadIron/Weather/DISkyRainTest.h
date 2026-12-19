@@ -42,6 +42,7 @@ private:
 	bool bWaiting = false, bDone = false, bAll = true;
 	bool bRainingAtShot = false;
 	FString ShotDir, PendingSave;
+	int32 ShowerShots = 0;
 	void DumpMaps(const FString& Name) const;
 	FDelegateHandle ShotHandle;
 	UPROPERTY() TObjectPtr<class ACameraActor> Camera;
