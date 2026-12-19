@@ -119,6 +119,8 @@ public:
 	// wherever they landed, for a minute after: upright where it came to rest, engine running as it was. If it came to
 	// rest somewhere hopeless (in deep water, at the foot of a drop), at the last good spot it was ridden through.
 	bool CanRespawn(const APawn* Walker) const { return Walker && FellRider == Walker && !Rider; }
+	// The rider it last threw off (every machine: the avatar draws them thrown, Avatar/DIAvatarComponent).
+	const APawn* FellOff() const { return FellRider; }
 	// Host: does it (false: not yet, still tumbling; it says why).
 	bool RespawnOn(APawn* Walker);
 	bool IsDown() const { return Show.bCrashed; }

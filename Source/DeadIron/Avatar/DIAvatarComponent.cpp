@@ -236,10 +236,65 @@ void UDIAvatarComponent::SetupHelmet()
 	Helmet->RegisterComponent();
 }
 
+void UDIAvatarComponent::StartThrow()
+{
+	FString Unused;
+	const DeadIronAvatar::FBody* B = TheBody(Unused);
+	if (!B || BikePose.Pos.empty()) return;
+	if (!Rag) Rag = MakeUnique<DeadIronAvatar::FRagdoll>(*B);
+	if (!Rag->Ok()) return;
+	// Off the seat at the speed it went, lifted a little (the bike kicks him up as it goes down), tumbling forward
+	// over the bars the faster it was going.
+	FVector V = RideVel.GetClampedToMaxSize(3000.0);
+	V.Z = FMath::Max(V.Z, 0.0) + 150.0;
+	const FVector Right = BikeFrame.GetRotation().GetRightVector();
+	const FVector Spin = Right * FMath::Clamp(RideVel.Size2D() / 350.0, 0.5, 6.0);
+	const FQuat R = BikeFrame.GetRotation();
+	Rag->Start(BikePose, ToV(BikeFrame.GetLocation()), DeadIronSim::Quat(R.X, R.Y, R.Z, R.W), ToV(V), ToV(Spin));
+	bThrown = true;
+	ThrownFor = 0.f;
+}
+
+bool UDIAvatarComponent::StepThrown(float Dt)
+{
+	ThrownFor += Dt;
+	// Over: his capsule stood up where he lies (ADICharacter: host and owner), or long enough.
+	const FVector Mid = ThrownAt();
+	const AActor* Me = GetOwner();
+	if (!Rag || ThrownFor > 8.f || (ThrownFor > 0.5f && Rag->AtRest() && FVector::Dist2D(Me->GetActorLocation(), Mid) < 150.0))
+	{
+		bThrown = false;
+		LastBike = nullptr;
+		return false;
+	}
+	// The ground under each of his points: the first face looking up below a little over his middle (not a roof
+	// over him), nothing of his own nor the bike that threw him.
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRagdoll), false, Me);
+	if (ADIBike* B = LastBike.Get()) Q.AddIgnoredActor(B);
+	UWorld* W = GetWorld();
+	const double RefZ = Mid.Z;
+	const DeadIronAvatar::FGroundAt Ground = [&](double X, double Y, double& Z, DeadIronSim::V3& N) {
+		FHitResult H;
+		if (!W->LineTraceSingleByChannel(H, FVector(X, Y, RefZ + 80.0), FVector(X, Y, RefZ - 3000.0), ECC_Visibility, Q) || H.bStartPenetrating) return false;
+		Z = H.ImpactPoint.Z;
+		N = ToV(H.ImpactNormal.Z > 0.2 ? FVector(H.ImpactNormal) : FVector::UpVector);
+		return true;
+	};
+	Rag->Step(Dt, Ground);
+	Rag->PoseOut(Posed);
+	Frame = FTransform::Identity;   // (the ragdoll's pose is in the world frame)
+	Nudge = FVector::ZeroVector;
+	return true;
+}
+
+FVector UDIAvatarComponent::ThrownAt() const { return Rag ? ToF(Rag->Pelvis()) : GetOwner()->GetActorLocation(); }
+
+bool UDIAvatarComponent::ReadyToStand() const { return bThrown && Rag && ((Rag->AtRest() && ThrownFor > 0.5f) || ThrownFor > 5.f); }
+
 void UDIAvatarComponent::PlaceHelmet()
 {
 	if (!Helmet) return;
-	const bool bOn = Bike.IsValid() && HeadBody >= 0 && HeadBody < int32(Posed.Pos.size());
+	const bool bOn = (Bike.IsValid() || bThrown) && HeadBody >= 0 && HeadBody < int32(Posed.Pos.size());
 	if (Helmet->IsVisible() != (bOn && !bFirstPerson)) Helmet->SetVisibility(bOn && !bFirstPerson);
 	if (Helmet->CastShadow != bOn) Helmet->SetCastShadow(bOn);
 	if (!bOn) return;
@@ -348,6 +403,34 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 		if (OnBike) PrimaryComponentTick.AddPrerequisite(OnBike, OnBike->PrimaryActorTick);
 		Bike = OnBike;
 	}
+	// [M3] Thrown off it: the bike says whom it threw (FellRider), on clients perhaps a moment after he is let go.
+	if (OnBike || Now)
+	{
+		bThrown = false;
+		LastBike = OnBike;
+		OffBikeFor = 0.f;
+	}
+	else if (LastBike.IsValid() && !bThrown)
+	{
+		OffBikeFor += DeltaTime;
+		if (LastBike->FellOff() == Pawn && bRode) StartThrow();
+		else if (OffBikeFor > 1.f) LastBike = nullptr;
+	}
+	if (!OnBike) bRode = false;
+	if (bThrown)
+	{
+		bFirstPerson = false;   // (he sees himself fall: ADICharacter's fall camera)
+		if (StepThrown(DeltaTime))
+		{
+			Place();
+			if (!Body->IsVisible()) Body->SetVisibility(true);
+			if (Self->IsVisible()) Self->SetVisibility(false);
+			Apply(Body, false);
+			PlaceHelmet();
+			CostMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+			return;
+		}
+	}
 
 	// Whose eyes: his own view (on his machine, looking from his eyes or from her cab).
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
@@ -378,6 +461,16 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 		Self->SetBoundsScale(Bounds);
 	}
 	Place();
+	if (OnBike)
+	{
+		// (What a throw starts from: this pose, its frame, and how fast he went, eased over a few frames.)
+		const FVector Was = BikeFrame.GetLocation();
+		BikePose = Posed;
+		BikeFrame = Frame;
+		if (bRode && Dt > 0.f) RideVel = FMath::Lerp(RideVel, (Frame.GetLocation() - Was) / Dt, 0.4f);
+		else RideVel = FVector::ZeroVector;
+		bRode = true;
+	}
 	if (Body->IsVisible() == bFirstPerson) Body->SetVisibility(!bFirstPerson);
 	if (Self->IsVisible() != bFirstPerson) Self->SetVisibility(bFirstPerson);
 	Apply(Body, false);

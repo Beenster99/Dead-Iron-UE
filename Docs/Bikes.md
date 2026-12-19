@@ -147,6 +147,41 @@ or under, all of it at 1; the game's default 0.7). At full sim it is all the pla
 
 `bike_dirt_test`: "off a crest at speed (M2)", "landings (M2)" (with the whips), "wheelies and stoppies on dirt (M2)".
 
+## Rider and crashes (M3)
+
+The person's 0.20.2 ride asked for the hands and speedo in first person, a HUD in both views, and respawn on the bike.
+
+- **First person** (ADIBike::CalcCamera): a helmet camera 16 cm back and 4 cm up from the eye, looking 17 degrees
+  down, field of view 100 (the grips sit ~60 degrees under a seated eye), so the hands on the grips, the bars and the
+  speedo are in view. Chase view: field of view 85 (FDISettings FovFor).
+- **Speedo** on the bar clamp (a text render turned with the bars): mph and the gear; blank with the engine off.
+- **HUD** (UI/DIHUD DrawBike, both views): mph, gear (N), revs bar (amber past 90% of the redline), fuel bar (amber
+  under 20%, red under 10%), and a note: water in the airbox, engine off, starting, fuel low, stood up or seated, lights.
+- **Respawn** (ADIBike::RespawnOn, host): the rider it threw off gets straight back on with the Board key, from 1.2 s
+  after the fall for a minute, wherever they landed: upright where the bike lies, engine running if it was. If it lies
+  somewhere hopeless (wading over 0.3 m, drowned, more than 4 m below where it was last ridden) it goes back to the
+  last good spot ridden through at least 2 s before the fall (kept once a second while both tyres are down, upright,
+  moving, not wading). The bike test's `respawn` step checks it.
+- **Stance** (Sim/Avatar AvatarPose ElbowsUp, DIAvatarComponent GatherOnBike, ADIBike RiderPlaces): elbows up and out
+  (fully stood up, three quarters seated), the eye forward over the bars climbing and back descending (0.9 cm a degree
+  stood, 0.35 seated, at most 16 cm), the inside foot out in a slow tight turn (lean over 0.25 rad at 1.5-11 m/s), a
+  foot down on the low side when stopped (both on soft ground) on a line trace to the ground.
+- **Helmet**: `Tools/bikes/make_helmet.py` (bpy) writes `Data/Bikes/rider/helmet.glb` (shell with beak chin bar,
+  peak, goggles, strap; white and red bakelite, rubber, glass; origin at the head joint, AxisX/Y/Z sockets);
+  `ue_import_bikes.py` imports it to `/Game/Bikes/Rider/SM_Helmet`. Worn on the head bone while riding or thrown,
+  not drawn in first person (its shadow is).
+- **Ragdoll** (Sim/Avatar/Ragdoll, made in code: no physics asset): 19 points (pelvis, chest, neck, head and crown,
+  shoulders, elbows, hands, hips, knees, ankles, balls of the feet) held by stiff links, trunk braces and stops that
+  keep an elbow or knee from folding shut; Verlet, 4 substeps a frame, 10 passes; ground from line traces with
+  friction, at rest after 0.6 s under 25 cm/s. The bones between points (spine, neck, collarbones) bend to reach them.
+  Thrown (the avatar sees the bike it left name him as FellRider) from his last pose on the bike, at its speed plus
+  1.5 m/s up, tumbling forward faster the faster it went. Every machine runs it from the same start (nothing more is
+  sent). His own view is a fall camera 3.5 m back along his look; he can't walk while thrown. At rest (or after 5 s)
+  host and owner stand his capsule up where he lies; the body is drawn until then, he gets back on, or 8 s pass.
+  SimTest Avatar/ragdoll_test: a drop, a 15 m/s throw, a 25 degree slope, free fall.
+- **PC steps**: compile; `ue_import_bikes.py all` (the helmet); `Tools/ue_build_mud.py` (M2 roost ceiling);
+  `Tools/bike_test.ps1`; then a ride.
+
 ## Frames
 
 - Sim: metres, right-handed, +Y up; body x right, y up, z back (nose -z). Unreal = (x, z, y) x 100 (`DIBikeFrame`).

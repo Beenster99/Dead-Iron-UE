@@ -19,6 +19,7 @@
 
 #include "Avatar/AvatarPose.h"
 #include "Avatar/CabHands.h"
+#include "Avatar/Ragdoll.h"
 
 #include "DIAvatarComponent.generated.h"
 
@@ -51,6 +52,13 @@ public:
 	ADITruck* SeatedIn() const { return Truck.Get(); }
 	// The view is his own (the Self copy is drawn, Body only as a shadow).
 	bool IsFirstPerson() const { return bFirstPerson; }
+	// [M3] Thrown off a motorbike (Docs/Bikes.md "Rider and crashes (M3)"): on every machine, from his last pose on it
+	// and the speed it was going, he is drawn as a ragdoll (Sim/Avatar/Ragdoll) that tumbles and comes to rest, until
+	// his capsule is stood up where he lies (ADICharacter, host and owner), he gets back on, or 8 s pass.
+	bool IsThrown() const { return bThrown; }
+	// Where his middle is (world cm), and whether he has stopped (or long enough has gone) to be stood up there.
+	FVector ThrownAt() const;
+	bool ReadyToStand() const;
 
 	// For the hands-off test (Avatar/DIAvatarTest).
 	const DeadIronAvatar::FPose& Pose() const { return Posed; }
@@ -98,6 +106,17 @@ private:
 	TWeakObjectPtr<ADIBike> Bike;   // (sat on a motorbike: Bike/DIBike, Docs/Bikes.md)
 	float FootOut[2] = {0.f, 0.f};  // [M3] on a motorbike, each foot off its peg: 0 on it .. 1 out (a turn) or down (stopped)
 	bool bFirstPerson = false;
+	// [M3] Thrown: the ragdoll, and what it starts from (his last pose on the bike, its frame, the speed he rode at).
+	TUniquePtr<DeadIronAvatar::FRagdoll> Rag;
+	bool bThrown = false;
+	float ThrownFor = 0.f, OffBikeFor = 0.f;
+	TWeakObjectPtr<ADIBike> LastBike;
+	DeadIronAvatar::FPose BikePose;
+	FTransform BikeFrame;
+	FVector RideVel = FVector::ZeroVector;
+	bool bRode = false;
+	void StartThrow();
+	bool StepThrown(float Dt);
 	FTransform Frame;
 	FVector Nudge = FVector::ZeroVector;
 	FLinearColor Jacket = FLinearColor(0.09f, 0.17f, 0.32f);

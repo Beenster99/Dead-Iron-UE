@@ -74,6 +74,10 @@ public:
 	bool RoomToStand() const;
 	virtual void OnRep_IsCrouched() override;
 	virtual void Landed(const FHitResult& Hit) override;
+	// [M3] Thrown off a motorbike: the view from behind his tumbling body (Avatar/DIAvatarComponent's ragdoll), his
+	// look still turning it, until he is stood up where he lies.
+	virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+	bool IsThrown() const;
 	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 
