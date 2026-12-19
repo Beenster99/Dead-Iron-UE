@@ -3,8 +3,8 @@ id: estate
 title: The estate
 section: The estate
 order: 1
-keywords: map, off-road, off road, episode, wild, dead wood, windblow, logs, stumps, rocks, world, ground, heather, tussock, bracken, boulders, scree, crag, clear-fell, saddell, kintyre, scotland, yard, ford, bridge, quarry, shieling, bog, forest, forestry, hill, beinn an tuirc, glen, track, road, burn, river, trees, ride, firebreak, plantation, path, footpath, sheep trail, bridleway, stile, gate, footbridge, waymarker, jump, fank, sheep pen, peat, grouse butt, bothy, trig point, standing stone, telegraph pole, culvert, jetty, log stack, landmark
-covers: Docs/Map.md, Docs/Foliage.md, Docs/GroundTypes.md, Docs/Episodes.md, Docs/RocksAndDeadWood.md, Docs/Forest.md, Docs/Trails.md, Docs/EstateScenes.md
+keywords: map, off-road, off road, episode, wild, dead wood, windblow, logs, stumps, rocks, world, ground, heather, tussock, bracken, boulders, scree, crag, clear-fell, saddell, kintyre, scotland, yard, ford, bridge, quarry, shieling, bog, forest, forestry, hill, beinn an tuirc, glen, track, road, burn, river, trees, ride, firebreak, plantation, path, footpath, sheep trail, bridleway, stile, gate, footbridge, waymarker, jump, fank, sheep pen, peat, grouse butt, bothy, trig point, standing stone, telegraph pole, culvert, jetty, log stack, landmark, wildlife, animals, sheep, deer, grouse, birds, buzzard, eagle, geese, midges
+covers: Docs/Map.md, Docs/Foliage.md, Docs/GroundTypes.md, Docs/Episodes.md, Docs/RocksAndDeadWood.md, Docs/Forest.md, Docs/Trails.md, Docs/EstateScenes.md, Docs/Wildlife.md
 ---
 The estate is a 10 km square of Kintyre behind Saddell, on the west coast of Scotland, made from the real ground's survey. It runs from the shore of Kilbrannan Sound up to Beinn an Tuirc (454 m), through Glen Saddell and its forestry.
 
@@ -35,3 +35,5 @@ The estate is a 10 km square of Kintyre behind Saddell, on the west coast of Sco
 There are 118 km of forestry and hill tracks, 23 km of road, 6 fords and 11 bridges. Burns rise after rain ([[weather]]).
 
 > It is a big place: 20 to 30 minutes to drive across.
+
+**Wildlife.** Sheep graze the in-bye fields by the farms, red deer the open hill and roe deer the wood edges. Grouse hide in the heather until you are almost on them. Buzzards, kestrels and the odd golden eagle hunt overhead, crows and rooks work the fields, gulls the shore, and in winter geese pass in long skeins at dawn and dusk. Animals keep their distance: sheep move off as you come near and deer are away uphill long before you reach them. In summer, midges gather by the burns and bogs on still, damp days, worst at dawn and dusk.

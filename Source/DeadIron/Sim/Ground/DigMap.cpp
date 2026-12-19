@@ -420,8 +420,18 @@ void FDigMap::Forget(int64_t Key)
 	if (!Tiles.erase(Key)) return;
 	LastKey = INT64_MIN;
 	LastTile = nullptr;
-	bWiped = true;
+	// The drawing redraws only this tile (and its edges), in its own time; the dug-ground collision rebuilds.
+	int Ti = 0, Tj = 0;
+	TileOfKey(Key, Ti, Tj);
+	AddRedraw(Ti, Tj);
 	WipeRev = ++Rev;
+}
+
+void FDigMap::AddRedraw(int Ti, int Tj)
+{
+	const double Span = N * Cfg.Cell;
+	const double Pts[4] = {Ti * Span - Cfg.Cell, Tj * Span - Cfg.Cell, (Ti + 1) * Span + Cfg.Cell, (Tj + 1) * Span + Cfg.Cell};
+	Redraw.insert(Redraw.end(), Pts, Pts + 4);
 }
 
 // ---- Worn ways (not Dead Iron's; WornGround.h, Docs/Ground.md "Worn ways") ------------------------------
@@ -510,10 +520,14 @@ bool FDigMap::ApplyWear(int Level)
 					T.Data[DigTilePoints + K] = static_cast<uint16_t>(std::max(0, Now));
 					bAny = true;
 				}
-			if (bAny) T.Rev = Rev + 1;
+			if (bAny)
+			{
+				T.Rev = Rev + 1;
+				AddRedraw(Ti, Tj);
+			}
 		}
-		bWiped = true;
-		WipeRev = ++Rev;
+		// (Only the tiles that took the new level are drawn again, and found again by ForEachChangedTile.)
+		++Rev;
 	}
 	return true;
 }
@@ -525,6 +539,7 @@ void FDigMap::Clear()
 	LastTile = nullptr;
 	Outbox.clear();
 	Touched.clear();
+	Redraw.clear();
 	++Epoch;
 	bWiped = true;
 	WipeRev = ++Rev;

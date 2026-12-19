@@ -67,6 +67,8 @@ TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
 	TEXT("The sky light's share at night (0..1); -1 uses Data/Sky/sky_looks.json physical.night_sky_light."));
 TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
 	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
+static TAutoConsoleVariable<float> CVarNightFloor(TEXT("di.NightFloor"), -1.f,
+	TEXT("The least light on the ground at night (lux), any moon; -1 uses Data/Sky/sky_looks.json physical.night_floor_lux."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 // (lighting plan L1) Live trims for tuning the moments on screen (L7), without a rebuild.
@@ -366,7 +368,14 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("moon_full_lux"), V) && V > 0.0) MoonFullLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_floor_lux"), V) && V >= 0.0) NightFloorLux = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_floor_deg"), V) && V > 5.0) NightFloorDeg = float(FMath::Min(V, 90.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_adapt"), V) && V >= 0.0) WhiteAdapt = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_tint_max"), V) && V >= 0.0) WhiteTintMax = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_cloud_relight"), V) && V >= 0.0) DeckCloudRelight = float(FMath::Min(V, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
@@ -374,6 +383,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_ease_stops"), V) && V >= 0.0) AdaptEaseStops = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("local_highlight_contrast"), V)) LocalHighlight = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_shadow_contrast"), V)) LocalShadow = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("local_shadow_night"), V)) LocalShadowNight = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_detail"), V)) LocalDetail = float(FMath::Clamp(V, 0.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_blur_blend"), V)) LocalBlurBlend = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_kernel_percent"), V)) LocalKernelPercent = float(FMath::Clamp(V, 1.0, 100.0));
@@ -592,6 +602,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	In.bClouds = CloudsDrawn();
 	const TorqueSky::Sky S = TorqueSky::Compute(In, Looks);
 	Last = S;
+	SunElevationNow = (float)SunElevation;
 	bApplied = true;
 	{
 		// [L4+ one picture] One light budget from the cloud as drawn this frame.
@@ -599,6 +610,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		B.Sky = S;
 		B.MoonLux = MoonFullLux * S.MoonLight / FMath::Max(Looks.MoonLightOfSun, 1e-9);
 		B.SnowCover = FMath::Clamp(WeatherState.SnowDepth / 0.03, 0.0, 1.0);   // (white from about 3 cm)
+		B.NightFloorLux = NightFloorLux;   // (the same floor the night's light keeps, NightLightNow)
 		Budget = DILight::Budget(B);
 	}
 	// [L4+ one picture, 19 Dec] The cloud's diffuse fill: the light bounced round inside a deck, from every
@@ -627,14 +639,66 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// (Q2: the moon's is real, a full moon high up MoonFullLux on the ground; the sky model gives its share of
 		// that, MoonLightOfSun of the sun's at full.)
 		const float MoonOfSun = (float)FMath::Max(Looks.MoonLightOfSun, 1e-9);
-		Sun->SetIntensity(S.MoonTakeover > 0.5 ? MoonFullLux * (float)S.MoonLight / MoonOfSun : SunLux * (float)S.SunScale);
+		float NightLux = S.MoonTakeover > 0.5 ? MoonFullLux * (float)S.MoonLight / MoonOfSun : SunLux * (float)S.SunScale;
+		// The night floor: whatever the moon (set, new, behind a closed deck), never less than the sky's own glow on
+		// the ground, so a night stays one you can just see by (the person's 17 Dec answer; 18 Dec: "it must not be
+		// pitch black"). Real figures: clear starlight and airglow about 0.002 lux, a UK sky with towns' glow on cloud
+		// 0.005-0.02 lux. ADIWeather points the light high (NightLightNow) whenever this floor is the light.
+		const bool bNightFloor = S.MoonTakeover <= 0.5 && bSkyClock && SunElevation < Looks.MoonTakesOverDeg;
+		if (bSkyClock && SunElevation < Looks.MoonTakesOverDeg)
+		{
+			const float FloorCvar = CVarNightFloor.GetValueOnGameThread();
+			NightLux = FMath::Max(NightLux, FloorCvar >= 0.f ? FloorCvar : NightFloorLux);
+		}
+		// [L4+ one picture] Under a closed deck there is no beam: the ground's light is all diffuse, from the deck's
+		// base (Budget.SunLux goes to ~0 as Budget.Closed goes to 1). SkyModel only dims the sun to sun_dim_dull, so
+		// trees cast crisp shadows under 97% cover (weather thread, 19 Dec round 11). The beam on the ground follows the
+		// budget's closing; the cloud is still lit by the full sun (CloudScatteredLuminanceScale makes up the cut), so
+		// the base, and the sky light captured from it, stay as bright as the budget says.
+		float DeckCut = 1.f;
+		if (!bNightFloor && S.MoonTakeover <= 0.5)
+			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
+		Sun->SetIntensity(NightLux * DeckCut);
+		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
+		{
+			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
+				if (P->Struct == TBaseStructure<FLinearColor>::Get())
+				{
+					// (19 Dec, weather round 14: with the deck's base held to the budget by M_DICloud's fill, keeping the cloud
+					// lit by the full sun as well counted the base twice: 4.4x the budget, the ground under it 17.7x. The fill
+					// carries a closed deck's base; deck_cloud_relight 0 lets the cut beam light the cloud as it is.)
+					const float Up = FMath::Lerp(1.f, 1.f / DeckCut, DeckCloudRelight);
+					*P->ContainerPtrToValuePtr<FLinearColor>(Sun) = FLinearColor(Up, Up, Up, 1.f);
+					Sun->MarkRenderStateDirty();
+				}
+			AppliedDeckCut = DeckCut;
+		}
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
 		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);
-		const float Disc = S.MoonTakeover > 0.5 ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon)
+		const float Disc = (S.MoonTakeover > 0.5 || bNightFloor) ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon; the floor has no disc)
 		Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Disc, Disc, Disc, 1.0f));
 		const FLinearColor Base(SunColour);
-		const FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), (float)S.SunWarm);
+		FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), bNightFloor ? 0.f : (float)S.SunWarm);
+		// [L4+ one picture] Through a closed deck the light loses the clear air's low-sun red (Budget.BeamColour turns
+		// from SunColour to the light through the cloud as the deck closes). Unreal already reddens the directional
+		// through its atmosphere, so only the budget's change is put on it: BeamColour / SunColour, at unit luminance.
+		// Open sky: no change. A low winter sun behind overcast: no more red beam under a blue sky light (the lilac).
+		if (!bNightFloor && Budget.SunColour.Luma() > 1e-6 && Budget.BeamColour.Luma() > 1e-6)
+		{
+			const double R = Budget.BeamColour.R / FMath::Max(Budget.SunColour.R, 1e-6), G = Budget.BeamColour.G / FMath::Max(Budget.SunColour.G, 1e-6),
+				Bl = Budget.BeamColour.B / FMath::Max(Budget.SunColour.B, 1e-6);
+			// (19 Dec sweep: at a -0.4 deg sun SunColour's blue is ~0, so the plain ratio blew blue up and the storm dusk went
+			// solid blue. The change is a nudge, no more: each channel 0.5-2x of green, and none once the sun's beam is
+			// gone below 1 deg, where the deck cut and the moon/floor take over anyway.)
+			const double Gate = FMath::SmoothStep(1.0, 4.0, (double)SunElevation);
+			const double Rr = FMath::Lerp(1.0, FMath::Clamp(R / FMath::Max(G, 1e-6), 0.5, 2.0), Gate);
+			const double Rb = FMath::Lerp(1.0, FMath::Clamp(Bl / FMath::Max(G, 1e-6), 0.5, 2.0), Gate);
+			const double L = FMath::Max(0.2126 * Rr + 0.7152 + 0.0722 * Rb, 1e-6);
+			Warm = FLinearColor(Warm.R * float(Rr / L), Warm.G * float(1.0 / L), Warm.B * float(Rb / L), 1.0f);
+			const float Top = FMath::Max3(Warm.R, Warm.G, Warm.B);
+			if (Top > 1.f) Warm = FLinearColor(Warm.R / Top, Warm.G / Top, Warm.B / Top, 1.0f);
+		}
 		if (!Sun->GetLightColor().Equals(Warm, 0.004f)) Sun->SetLightColor(Warm);
 		// The drawn clouds' shadows on the ground: on while the sky is broken, off as the deck closes.
 		const float Strength = (float)S.CloudShadows;
@@ -1118,7 +1182,12 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	const float HiCvar = CVarLocalHighlight.GetValueOnGameThread(), ShCvar = CVarLocalShadow.GetValueOnGameThread();
 	PS.bOverride_LocalExposureHighlightContrastScale = PS.bOverride_LocalExposureShadowContrastScale = true;
 	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : LocalHighlight;
-	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : LocalShadow;
+	// [one picture, 19 Dec] In the dark the eye spans a wider range in one look (rods and cones both at work): the
+	// land past the headlamps' beam on a moonless night was all 0/0/0 while the beam set the exposure ("it must
+	// not be pitch black", whatever the moon). As the light budget's open-ground light falls from 1 lux (deep
+	// dusk) to the night floor, the shadow contrast eases to local_shadow_night, lifting what lies outside a lamp.
+	const float NightEye = Budget.GlobalLux > 0.0 ? float(1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)))) : 0.f;
+	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : FMath::Lerp(LocalShadow, FMath::Min(LocalShadowNight, LocalShadow), NightEye);
 	PS.bOverride_LocalExposureDetailStrength = true;
 	PS.LocalExposureDetailStrength = LocalDetail;
 	PS.bOverride_LocalExposureBlurredLuminanceBlend = true;
@@ -1129,7 +1198,23 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	// lamps, 3,200 K headlamps read near white), eased by the day's light.
 	PS.bOverride_WhiteTemp = true;
 	const float WhiteCvar = CVarNightWhite.GetValueOnGameThread();
-	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, 6500.f, FMath::Clamp(DayLight, 0.f, 1.f));
+	// [L4+ one picture] By day the eye takes the light that is actually there for white: the light budget's mean
+	// colour (sun beam + sky + base, Sim/Weather/LightBudget WhiteK), white_adapt of the way from Unreal's 6,500 K.
+	// A low winter sun's red beam under a blue sky (the 0.20.1 lilac overcast) then reads as the eye sees it,
+	// near neutral, and a clear noon stays a touch warm. (Was a fixed 6,500 K by day, so the picture took the
+	// colour of every mix of lights the engine made.)
+	const float BudgetK = Budget.WhiteK > 1000.0 ? float(Budget.WhiteK) : 6500.f;
+	const float DayWhiteK = FMath::Clamp(FMath::Lerp(6500.f, BudgetK, WhiteAdapt), 4000.f, 9500.f);
+	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, DayWhiteK, FMath::Clamp(DayLight, 0.f, 1.f));
+	// And its tint: lilac lies off the Planckian line (magenta, Duv < 0), which a temperature alone can't take out.
+	// Unreal's WhiteTint moves white along the isotherm by 0.05 uv per unit, so Duv / 0.05 x white_tint_sign
+	// (the sign checked on screen against the grey card in the reference moments), by day only.
+	PS.bOverride_WhiteTint = true;
+	// (19 Dec sweep: at a storm dusk the budget's Duv took the tint to +0.30 and the sky went purple, the hills pink. A
+	// tint is the eye's small correction of an overcast's cast, not a re-colouring: at most white_tint_max, and only
+	// with the sun well up (dusk light is truly warm-pink and the eye keeps that).)
+	const float TintGate = float(FMath::SmoothStep(3.0, 10.0, (double)SunElevationNow));
+	PS.WhiteTint = FMath::Clamp(float(Budget.WhiteDuv / 0.05) * WhiteAdapt * WhiteTintSign * TintGate, -WhiteTintMax, WhiteTintMax);
 }
 
 UTexture2D* ADISky::MeterMask()
@@ -1461,6 +1546,18 @@ bool ADISky::MoonLightsNow(double SunElevation, double& MoonElevation, double& M
 	MoonElevation = MoonNow.Elevation;
 	MoonBearing = MoonNow.Bearing;
 	return bSkyClock && SunElevation < Looks.MoonTakesOverDeg && MoonNow.Elevation > 0.5;
+}
+
+bool ADISky::NightLightNow(double SunElevation, double& Elevation, double& Bearing) const
+{
+	if (MoonLightsNow(SunElevation, Elevation, Bearing)) return true;
+	if (!bSkyClock || SunElevation >= Looks.MoonTakesOverDeg || NightFloorLux <= 0.f) return false;
+	// (18 Dec, the person: "Whatever the state of the moon it must not be pitch black".) No moon: the light of
+	// the stars, the airglow and the towns' glow on the cloud comes from the whole sky, so the floor's light is
+	// high up (and its shadows faint and soft), not from a point low on the horizon.
+	Elevation = NightFloorDeg;
+	Bearing = 180.0;
+	return true;
 }
 
 void ADISky::TickStarDome()

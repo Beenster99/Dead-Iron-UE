@@ -1,7 +1,7 @@
 # The real-play release gate (Source/DeadIron/Game/DIPlayTest.h, Docs/Releases.md "The play check"): the packaged
 # game at the player's own saved settings with the Epic preset at 4K, started from the title as a player starts
-# it, then about three and a half minutes of play: on foot in the shed by day, a Ranger driven out across the
-# estate, and the same drive at night with her lamps on. Every frame timed. Each part fails on a frame over
+# it, then about four and a half minutes of play: on foot in the shed by day, a Ranger driven out across the
+# estate, the same drive in heavy rain, then at night. Every frame timed. Each part fails on a frame over
 # 100 ms, a 1% low under 40 fps or repeating hitches. Prints the DI TEST lines; exit 0 only on "DI TEST PASS play".
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\play_test.ps1 -Game "G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.20.2\Windows\DeadIronUE-0.20.2.exe"

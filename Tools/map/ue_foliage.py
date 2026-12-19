@@ -974,7 +974,11 @@ def grass_material(path):
     if folder in _GRASS_MATS:
         return _GRASS_MATS[folder]
     tex = grass_textures(path)
-    m = fresh("M_" + folder.rsplit("/", 1)[-1], GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
+    # (Fab's newer plants keep their meshes in a folder called StaticMeshes, every one of them: named by the folder
+    # above it, <id>_tier_1. 19 Dec: as M_StaticMeshes they all wore the last one's pictures, the cotton grass the clover's.)
+    parts = folder.split("/")
+    name = parts[-2] if parts[-1] == "StaticMeshes" else parts[-1]
+    m = fresh("M_" + name, GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
     g = Graph(m)
     foliage_flags(m)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -2135,6 +2139,11 @@ def place(frame=None, baked=False):
         place_barriers(baked)
     if os.environ.get("DI_SCENES", "on").lower() != "off":
         place_scenes(baked)   # (environment plan E6: a baked map's pack has its own Scenes, bake.py runs make_scenes --pack)
+    # The wildlife (environment plan E7, Docs/Wildlife.md): its models, materials, midges and the ADIWildlife that reads the
+    # pack's Wildlife/wildlife.json (a baked map's own, from Tools/mapbaker/bake.py's make_wildlife --pack).
+    if os.environ.get("DI_WILDLIFE", "on").lower() != "off":
+        import ue_wildlife
+        ue_wildlife.place(again)
     return frame
 
 
