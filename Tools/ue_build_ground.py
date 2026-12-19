@@ -434,7 +434,9 @@ col *= 1.0 - 0.35 * tread;
 // Water standing in the ruts: dark peaty water on the moor, but brown and silty where the ground is churned (a
 // deep rut's water is the mud stirred up; the peat colour left deep rut floors black, 8 Dec), the sky in it by
 // reflection.
-col *= 1.0 - 0.35 * shore;
+// (Less when the whole ground is soaked dark already: in a long rain the shore drew dark rings round every low
+// hump a thin film covered, 19 Dec.)
+col *= 1.0 - 0.35 * shore * (1.0 - 0.7 * saturate(Puddles.w));
 float silt = saturate(abs(c.r) / 0.05) * fade;
 col = lerp(col, lerp(float3(0.03, 0.026, 0.018), float3(0.085, 0.06, 0.036), silt), puddle * 0.9);
 return col;

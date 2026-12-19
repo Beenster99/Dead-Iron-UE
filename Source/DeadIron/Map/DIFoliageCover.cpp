@@ -292,6 +292,15 @@ void ADIFoliageCover::Build(FResult& R)
 	// Per species, band and scanned variant (a species with no scan, or scans off, has variant 0 only).
 	TArray<TArray<FTransform>> Xf;
 	Xf.SetNum(NS * NumBands * MaxVariants);
+	// Each species' half width on the ground (m, its model's bounds at the frame's scale).
+	TArray<double> Reach;
+	Reach.Init(0.25, NS);
+	for (int32 Si = 0; Si < NS && Si < Species.Num(); ++Si)
+		if (const UStaticMesh* M = Species[Si].Mesh)
+		{
+			const FVector E = M->GetBounds().BoxExtent;
+			Reach[Si] = FMath::Clamp(FMath::Max(E.X, E.Y) / 100.0 * FrameScale, 0.05, 1.5);
+		}
 	// (Whether a worn way crosses this square at all: most don't, and then no plant needs asking.)
 	bool bWays = false;
 	if (!Ground->Worn.Empty() && R.Plants.Num())
@@ -305,11 +314,19 @@ void ADIFoliageCover::Build(FResult& R)
 		if (P.Species >= NS) continue;
 		// Nothing grows in the worn ways' wheel tracks (the traffic keeps them bare, and their puddles showed
 		// grass standing through the water, 19 Dec): only on the crown and the verges.
-		// (A clump spreads round its root: asked at the root and 25 cm round it, 19 Dec 2nd look.)
+		// (A patch spreads round its root, the grass carpets up to 2 m across: asked at the root and at two thirds of
+		// the model's own half width round it, 19 Dec 3rd look.)
 		if (bWays)
 		{
 			auto Pressed = [Ground](double X, double Z) { return Ground->Worn.Change(X, Z, 0) < -0.012; };
-			if (Pressed(P.X, P.Z) || Pressed(P.X + 0.25, P.Z) || Pressed(P.X - 0.25, P.Z) || Pressed(P.X, P.Z + 0.25) || Pressed(P.X, P.Z - 0.25)) continue;
+			const double R = (Species.IsValidIndex(P.Species) ? Reach[P.Species] : 0.25) * P.Scale * 0.67;
+			bool bIn = Pressed(P.X, P.Z);
+			for (int32 K = 0; K < 8 && !bIn; ++K)
+			{
+				const double A = K * UE_DOUBLE_PI / 4.0;
+				bIn = Pressed(P.X + R * FMath::Cos(A), P.Z + R * FMath::Sin(A));
+			}
+			if (bIn) continue;
 		}
 		Cv.Settle(P, Height);
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
