@@ -848,7 +848,9 @@ int main()
 		std::printf("  overcast at 17: may open %.2f, bounced light x%.2f; drizzle: %.2f, x%.2f; clear: x%.2f\n",
 			Grey.ExposureOpenStops, Grey.CloudMs, Drizzle.ExposureOpenStops, Drizzle.CloudMs, Nov.CloudMs);
 		Check(Grey.ExposureOpenStops < 0.2 && Drizzle.ExposureOpenStops < 0.2, "under a dull sky the camera opens no further than it did before 148");
-		Check(Grey.CloudMs < 0.5 && Nov.CloudMs > 0.95, "a dull deck keeps a grey base (less bounced light), fair cumulus keeps it all");
+		// (19 Dec, L4+ one picture: cutting the bounce drew decks near black, 0.3 x the ground's brightness where
+		// the light budget wants several times it; a deck is darker by its depth, the bounce stays)
+		Check(Grey.CloudMs > 0.95 && Nov.CloudMs > 0.95, "a dull deck keeps its bounced light (darker by its depth, not by losing it), as fair cumulus does");
 		Check(Lk.DensityMost >= 1.0 && Lk.CloudViewSamples >= 1.0, "the cloud's density capped and its samples raised (148's flickering white dots)");
 		Check(Lk.CloudMsOctaves == 2.0 && Lk.CloudPhaseG > 0.3 && Lk.CloudMsContribution > 0.3, "the cloud scatters the sun many times, forward (white cumulus, silver linings)");
 		Check(V2DeepErode(1200.0, Lk) == 1.0 && V2DeepErode(9600.0, Lk) < 0.6,

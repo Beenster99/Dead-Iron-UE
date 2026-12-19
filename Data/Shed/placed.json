@@ -25,7 +25,7 @@
   "bike_lean_to": {
    "file": "Data/Upgrades/Models/bike_lean_to.glb",
    "set": "upgrades",
-   "tris": 7932
+   "tris": 21564
   },
   "cb_aerial": {
    "file": "Data/Upgrades/Models/cb_aerial.glb",
@@ -1397,7 +1397,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "yard",
      "label": "bike lean-to",
@@ -4468,7 +4468,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "yard",
      "label": "bike lean-to",
@@ -7537,7 +7537,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "yard",
      "label": "bike lean-to",

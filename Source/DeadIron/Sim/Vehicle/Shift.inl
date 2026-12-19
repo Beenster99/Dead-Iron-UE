@@ -42,6 +42,9 @@ constexpr double PedalBiteFrom = 0.65, PedalBiteTo = 0.3;
 constexpr double PedalFollow = 0.04;   // s: the plate follows the foot
 // (15 Dec 2026) A change up, foot down, takes this share of the truck's ShiftTime (a change down the whole of it).
 constexpr double UpPace = 0.6;
+// (18 Dec 2026) The blip on a change down: full throttle while the revs are this share or more short of what the new
+// gear needs, easing to none as they reach it; never past this share of her governed top.
+constexpr double BlipBand = 0.25, BlipTop = 0.92;
 } // namespace ShiftDetail
 
 double GearInputRpm(const VehicleSpec& T, const TruckState& t, int Gear)
@@ -67,6 +70,7 @@ void StepShift(const VehicleSpec& T, TruckState& t, double dt)
 	s.Gap = s.InMesh == 0 ? s.Gap + dt : 0;
 	s.Holding = false;
 	s.Lift = 0;
+	s.Blip = 0;
 	auto GoIn = [&](int Gear, bool Heard = true) {
 		if (s.InMesh == Gear) return;
 		s.InMesh = Gear;
@@ -151,6 +155,15 @@ void StepShift(const VehicleSpec& T, TruckState& t, double dt)
 		// is held down.)
 		s.Holding = s.From != 0;
 		s.Lift = 1;
+		// (18 Dec 2026, the person: "when you drop down a gear I don't get a sound response") A change down: with the
+		// clutch out, the revs are brought up to the lower gear's (a blip), so the change down is heard rising, not
+		// sinking, and the clutch then takes up with little to drag.
+		if (Between && s.From > 0 && Want > 0 && Want < s.From && t.Engine.Running)
+		{
+			const double Need = std::fmin(std::fabs(GearInputRpm(T, t, Want)), BlipTop * T.Engine.MaxRpm);
+			const double Rpm = std::fabs(t.Engine.Rpm);
+			if (Need > T.Engine.IdleRpm) s.Blip = Clamp((Need - Rpm) / (BlipBand * Need), 0, 1);
+		}
 	}
 	else
 	{
@@ -189,7 +202,7 @@ bool LuggedDead(const VehicleSpec& T, const TruckState& t, double Rpm)
 
 double ShiftThrottle(const TruckState& t, double Throttle)
 {
-	return Throttle * (1 - Clamp(t.Shift.Lift, 0, 1));
+	return std::fmax(Throttle * (1 - Clamp(t.Shift.Lift, 0, 1)), Clamp(t.Shift.Blip, 0, 1));
 }
 
 // The player's pedal: how far in the plate is (0 out .. 1 in) for her foot (0 up .. 1 down).

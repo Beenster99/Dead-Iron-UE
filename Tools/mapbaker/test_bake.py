@@ -228,6 +228,10 @@ def whole_bake(keep=None):
         check(b["format"] == 1 and b["models"] and all(0 <= it[0] < len(b["models"]) for it in b["items"]),
               "walls and fences (%d pieces, %s m)" % (len(b["items"]), b["counts"]["metres"]))
         check(b["counts"]["ruins"] == 0, "no ruins of its own (the places are make_places')")
+        # (18 Dec 2026, E6) The story scenes and landmarks: Docs/EstateScenes.md.
+        sc = json.load(open(os.path.join(out, "Scenes", "barriers.json")))
+        check(sc["format"] == 1 and sc["items"] and all(0 <= it[0] < len(sc["models"]) for it in sc["items"])
+              and sc["counts"].get("trig point") == 1, "story scenes and landmarks (%d pieces)" % len(sc["items"]))
         from PIL import Image
         sizes = [Image.open(os.path.join(out, n)).size for n in ("Weights_A.png", "Weights_B.png", "Macro.png")]
         check(sizes[0] == sizes[1] == (2048, 2048) and sizes[2] == (1024, 1024), "the ground's weights with ecotones and its macro picture")
@@ -253,6 +257,11 @@ def whole_bake(keep=None):
         check(ty.get("share", {}).get("path", 0) > 0, "and they are worn into the ground's types")
         ep = json.load(open(os.path.join(out, "episodes.json")))
         check(len(ep.get("sites", [])) >= 50, "off-road places are baked for the director (Docs/Episodes.md)")
+        wl = json.load(open(os.path.join(out, "Wildlife", "wildlife.json")))
+        kinds = wl.get("kinds", {})
+        check(kinds.get("sheep", 0) > 0 and kinds.get("buzzard", 0) > 0 and len(wl.get("midges", [])) > 0,
+              "wildlife's homes are baked (sheep %d, buzzards %d, midge spots %d: Docs/Wildlife.md)"
+              % (kinds.get("sheep", 0), kinds.get("buzzard", 0), len(wl.get("midges", []))))
 
 
 def rect(e, n, L, W, a=0.3):

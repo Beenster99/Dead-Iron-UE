@@ -284,7 +284,7 @@
   {
    "id": "front_wheel",
    "file": "parts/front_wheel.glb",
-   "triangles": 29684,
+   "triangles": 60276,
    "slots": [
     "bakelite__s000",
     "alu_plate__s001",
@@ -299,7 +299,8 @@
     "raw_steel__s057",
     "rubber__s058",
     "alu_plate__s059",
-    "rubber__s137"
+    "rubber__s137",
+    "rubber__tyre_front"
    ]
   },
   {
@@ -323,7 +324,7 @@
   {
    "id": "rear_wheel",
    "file": "parts/rear_wheel.glb",
-   "triangles": 31564,
+   "triangles": 62156,
    "slots": [
     "bakelite__s006",
     "alu_plate__s007",
@@ -338,7 +339,8 @@
     "alu_plate__s132",
     "rubber__s138",
     "raw_steel__s158",
-    "raw_steel__s159"
+    "raw_steel__s159",
+    "rubber__tyre_rear"
    ]
   },
   {
@@ -382,5 +384,5 @@
    ]
   }
  ],
- "triangles": 223688
+ "triangles": 284872
 }

@@ -145,6 +145,46 @@ int main()
 		SIMTEST_CHECK(t.Engine.Running && t.Speed > Speed, (std::string(K) + ": picks up and pulls on in second").c_str());
 	}
 
+	SIMTEST_SECTION("A change down is heard: the revs rise to the lower gear's, foot off or on");
+	// (18 Dec 2026, the person: "when you drop down a gear I don't get a sound response". The change down used to let
+	// the revs sink out of gear and slip back up over a pull-away's take-up, barely above where they were.)
+	for (const char* K : {"scout", "wayfarer", "drover"})
+		for (double Foot : {0.0, 0.4})
+		{
+			Rig R;
+			R.Make(K);
+			TruckState t = R.Fresh(300);
+			R.Start(t);
+			t.Handbrake = false;
+			t.Gear = 1;
+			R.Run(t, R.Spec.Gearbox.ShiftTime + 0.2);
+			t.Throttle = 1;
+			R.Run(t, 4);
+			t.Gear = 2;
+			R.Run(t, R.Spec.Gearbox.ShiftTime + 3);
+			t.Gear = 3;
+			R.Run(t, R.Spec.Gearbox.ShiftTime + 5);
+			t.Throttle = 0;
+			for (int i = 0; i < 600 && t.Engine.Rpm > R.Spec.Engine.IdleRpm * 2.6; i++) R.Tick(t);
+			t.Throttle = Foot;
+			const double Before = t.Engine.Rpm, Speed = t.Speed;
+			t.Gear = 2;
+			double Peak = 0, Low = Before;
+			for (int i = 0; i < int((R.Spec.Gearbox.ShiftTime + 0.5) * 60); i++)
+			{
+				R.Tick(t);
+				Peak = std::fmax(Peak, t.Engine.Rpm);
+				Low = std::fmin(Low, t.Engine.Rpm);
+			}
+			std::printf("    %s foot %.1f: change down at %.0f rpm %.1f m/s: revs %.0f..%.0f, %.1f m/s after\n", K, Foot, Before, Speed, Low, Peak, t.Speed);
+			const std::string N = std::string(K) + (Foot > 0 ? " foot on" : " foot off");
+			SIMTEST_CHECK(t.Shift.InMesh == 2 && t.Engine.Running, (N + ": second goes in and she runs").c_str());
+			SIMTEST_CHECK(Peak > Before * 1.3, (N + ": the revs rise well above where they were (heard)").c_str());
+			SIMTEST_CHECK(Low > Before * 0.8, (N + ": they never sink far first").c_str());
+			SIMTEST_CHECK(Peak < R.Spec.Engine.MaxRpm, (N + ": the blip stays under her governed top").c_str());
+			SIMTEST_CHECK(t.Speed > Speed * 0.7, (N + ": the change down does not drag her nearly to a stop").c_str());
+		}
+
 	SIMTEST_SECTION("A slow change on a steep hill can cost the climb");
 	{
 		// (The lowest she slows to after the lever moves: a change up is brisk now, so both get back up to speed.)

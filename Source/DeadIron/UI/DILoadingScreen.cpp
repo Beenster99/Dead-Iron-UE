@@ -52,6 +52,7 @@ constexpr double TexturesCap = 15.0;  // textures up to the mips the view wants
 // frames, 1-2 s a frame; the old 8 s limit handed the person a title menu at 4 fps). Waited for, not timed out.
 constexpr double SettleCap = 120.0;
 constexpr double TotalCap = 720.0;
+constexpr bool bWarmOverlay = false;  // the splash over the running game (Begin): off since 18 Dec 2026
 constexpr double MinShown = 1.0;      // never just a flicker
 constexpr double FadeSeconds = 0.35;
 // Settled: this many frames in a row faster than 50 fps, all else ready for a second.
@@ -278,7 +279,13 @@ void UDILoadingScreen::OnPostLoadMap(UWorld* World)
 
 void UDILoadingScreen::Begin(const FText& What)
 {
-	if (!Wanted()) return;
+	// The splash over the running game is OFF (the person, 18 Dec 2026, 0.20.1: "it sits there waiting for
+	// stable frames - for a long time. Please remove it and just load the game"). Only the movie player's
+	// splash during a blocking map load is left; once the map is in, the game goes straight to the title or
+	// to play. The menus' files are still read now, so the first click doesn't stall. The rest of the warm-up
+	// code stays for now, unused, in case a lighter version is wanted later.
+	FDIStyle::Warm();
+	if (!DILoadingDetail::bWarmOverlay || !Wanted()) return;
 	const double Now = FPlatformTime::Seconds();
 	Title = What;
 	StatusText = What;
@@ -534,6 +541,12 @@ void UDILoadingScreen::TickLoadTest(float DeltaTime)
 		if (Now - LoadTestAt < 0.5) return;   // (the splash goes up within the frame Start Solo is pressed)
 		PlayReadyAfter = Now - LoadTestAt;
 		UE_LOG(LogDeadIron, Display, TEXT("DI TEST load: play handed over %.1f s after Start Solo"), PlayReadyAfter);
+		// The play check (Game/DIPlayTest.h) takes it from here: its own minutes of play, its own judging and quit.
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIPlayTest")))
+		{
+			LoadTestStep = 4;
+			return;
+		}
 		LoadTestStep = 3;
 		LoadTestAt = Now;
 		FrameMs.Reset();

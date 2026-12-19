@@ -44,6 +44,27 @@ name), writes a `README.txt`, launches it once with `-DIPerf=30` and ends with
 `DI RELEASE PASS: <exe> <GB> GB` or `DI RELEASE FAILED: <why>`. Options: `-Config Shipping`,
 `-NoLaunch`, `-Out <folder>`, `-Engine <folder>`.
 
+## The play check
+
+From 0.20.2 a build is only ready once it has been played as the person plays it (18 Dec 2026: 0.20.1
+shipped a hitch every 4 s that the one-minute loading check, at 1080p, only called a warning).
+`Tools/play_test.ps1 -Game <exe>` (package.ps1's `play` check, core, so on every build) starts the
+packaged game with the player's own saved settings (`-DISettings`), the Epic preset and 4K
+(`-DIQuality=3 -DIResX=3840 -DIResY=2160`; none of it is saved over theirs), from the title through
+Start Solo, then `Game/DIPlayTest.h` plays about four and a half minutes, every frame timed:
+
+| Part | What | Time |
+| --- | --- | --- |
+| `play:shed` | on foot in the shed and yard by day (11:00), walking and turning | 70 s |
+| `play:drive` | a Ranger stood on the track nearest the yard (features.json `ways`), the player in her seat, started and driven along it and the ways it joins (aiming 15 m ahead, easing for bends, backing out when stuck) | 100 s |
+| `play:rain` | heavy rain and thunder on the ground she churns, lamps on, still driving (19 Dec: rut patches remade in rain cost a 480 ms frame) | 60 s |
+| `play:night` | the clock to 23:00, still raining, still driving | 60 s |
+
+The first 3 s of each part settle. A part fails on a frame over 100 ms, a 1% low under 40 fps, or
+repeating hitches: frames over 33 ms and 2.5x the part's median more often than once in 12 s, or four or
+more at a steady beat. The drive also fails if she gets under 300 m along the track (0.20.2 drove off across country and was stuck in 16 m). The check's own Ranger spawn isn't timed. It takes the
+screen at 4K for four to eight minutes, so it runs with the PC to itself, after the other checks.
+
 ## Test time
 
 Measured on 0.9.0 and 0.10.0 (2 Dec 2026): the level builders take about 26 minutes, packaging about 4,

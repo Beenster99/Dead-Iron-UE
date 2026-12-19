@@ -367,6 +367,15 @@ bool inMid = hm >= 0.0 && MidCover > 0.001 && (hl > 1.0 || Cover <= 0.001);
 float h = saturate(inMid ? hm : hl);
 float a = inMid ? MidAlbedo : Albedo;
 float dark = inMid ? MidBaseDark : LowBaseDark;
+// [L4] a shower far off is a raining cloud too: greyer and darker underneath where the weather map rains,
+// beside how the camera's own sky already is (Albedo and LowBaseDark are the camera's)
+float2 edge = min(MapUV, 1.0 - MapUV);
+float inMap = saturate(MapOn) * saturate(min(edge.x, edge.y) / 0.08);
+float rainThere = WeatherMap.SampleLevel(WeatherMapSampler, saturate(MapUV), 0).b;
+float rainHere = WeatherMap.SampleLevel(WeatherMapSampler, saturate(float2(MapX, MapY) / max(MapSize, 1.0) + 0.5), 0).b;
+float wetter = inMid ? 0.0 : inMap * saturate((rainThere - rainHere) * 4.0);
+a *= 1.0 - 0.35 * wetter;
+dark = max(dark, 0.75 * wetter);
 return a * (1.0 - saturate(dark) * (1.0 - h));
 """
 
@@ -480,9 +489,16 @@ float best = 0.0;
         float base = V.S(ShapeTex, ShapeTexSampler, shapes3[ly], 128.0, 16.0, 8.0).r;
         float bil = V.S(ShapeTex, ShapeTexSampler, billows3[ly] + float3(0.37, 0.71, 0.0), 128.0, 16.0, 8.0).r;
         base = lerp(base, bil, saturate(Billow));
+        // (a shower's tower above the sky's own layer: heaped cloud carved by the noise, not a closed
+        // column, so it stands up as cauliflower towers over the deck; Si-Beast 18 Dec saw only a ceiling)
+        float above = ly == 0 ? smoothstep(LowTop, LowTop + 0.04, NormAlt) * lift : 0.0;
+        // (round 7 pictures: 0.6 with the heaped profile carved the towers away entirely; a tower keeps
+        // most of its cover and narrows only in its upper part, cauliflower at the edges)
+        profile = lerp(profile, saturate(h / 0.03) * (1.0 - 0.6 * smoothstep(0.3, 1.0, h)), above);
+        cvl *= lerp(1.0, 0.85, above);
         float bc = saturate((base * profile - (1.0 - cvl)) / max(cvl, 0.001));
         // (a closed sky: cloud everywhere in the sheet, lumpy, no holes)
-        float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl);
+        float closedK = smoothstep(ClosedFrom, max(ClosedFull, ClosedFrom + 0.01), cvl) * (1.0 - above);
         bc = max(bc, profile * (0.45 + 0.55 * base) * closedK);
         [branch] if (bc > 0.0)
         {
@@ -567,7 +583,7 @@ def cloud_material_v2():
     c = _custom(g, CLOUD_V2_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT1, names)
     alb = _custom(g, CLOUD_ALBEDO_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT1,
                   ("NormAlt", "Cover", "Albedo", "LowBottom", "LowTop", "LowBaseDark", "MidCover", "MidBottom", "MidTop",
-                   "MidAlbedo", "MidBaseDark"))
+                   "MidAlbedo", "MidBaseDark", "MapOn", "MapX", "MapY", "MapSize", "MapUV", "WeatherMap"))
     # The point, metres, carried back along each layer's drift, over each size (MPC_Sky, set by ADISky
     # from sky_looks.json and the layer's lumps), frac'd here so the code sees small floats only.
     wp = g.node(unreal.MaterialExpressionWorldPosition)
@@ -634,6 +650,7 @@ def cloud_material_v2():
         link(mu, mf, "")
         mu = mf
     link(mu, c, "MapUV")
+    link(mu, alb, "MapUV")
     # (how far the point is from the camera, km: a small float, for the detail's fade)
     dist = g.node(unreal.MaterialExpressionDistance, -800)
     link(src, dist, "A")
@@ -647,7 +664,9 @@ def cloud_material_v2():
         link(sky_param(g, n), flash, n)
     link(c, flash, "Ext")
     # (the weather map's slot: ADISky's instance puts its painted map in it)
-    link(g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=detail_tex), c, "WeatherMap")
+    wmap = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=detail_tex)
+    link(wmap, c, "WeatherMap")
+    link(wmap, alb, "WeatherMap")
     link(g.node(unreal.MaterialExpressionTextureObject, texture=shape_tex), c, "ShapeTex")
     link(g.node(unreal.MaterialExpressionTextureObject, texture=detail_tex), c, "DetailTex")
     attr = g.node(unreal.MaterialExpressionCloudSampleAttribute)
@@ -655,7 +674,7 @@ def cloud_material_v2():
     link(attr, alb, "NormAlt", "NormAltitudeInLayer")
     for n in floats[1:]:
         link(sky_param(g, mpc_name.get(n, n)), c, n)
-    for n in ("Cover", "Albedo", "LowBottom", "LowTop", "LowBaseDark", "MidCover", "MidBottom", "MidTop", "MidAlbedo", "MidBaseDark"):
+    for n in ("Cover", "Albedo", "LowBottom", "LowTop", "LowBaseDark", "MidCover", "MidBottom", "MidTop", "MidAlbedo", "MidBaseDark", "MapOn", "MapX", "MapY", "MapSize"):
         link(sky_param(g, n), alb, n)
     for src_node, prop in ((alb, unreal.MaterialProperty.MP_BASE_COLOR),
                            (c, unreal.MaterialProperty.MP_SUBSURFACE_COLOR),
@@ -729,7 +748,12 @@ float2 dirs[3] = { float2(0.94, 0.34), float2(0.26, 0.97), float2(-0.77, 0.64) }
     trails = max(trails, ln * seg * step(0.45, hsh) * lerp(0.9, 0.35, hsh2));
 }
 o = max(o, saturate(Contrails) * trails);
-o *= 1.0 - saturate((Dist - 110000.0) / 40000.0);
+// (far off, the sheet fades into the haze as real cirrus does, over a long way: a cut at 110-150 km stood as a
+// hard horizontal edge 3-4 degrees up with the bare sky's glow under it: Si-Beast round 11, 19 Dec)
+o *= 1.0 - smoothstep(30000.0, 140000.0, Dist);
+// (it is above the low and middle cloud: a closing deck hides it, rather than the dark sheet lying over the
+// deck as streaks, 0.20.1)
+o *= 1.0 - smoothstep(0.7, 0.97, max(LowCover, MidCover));
 return o;
 """
 HIGH_LIGHT_HLSL = r"""
@@ -792,13 +816,13 @@ def high_cloud_material():
     for metres in (20000.0, 5000.0):
         d = g.node(unreal.MaterialExpressionDivide, -650, const_b=metres)
         link(qd, d, "A")
-        f = g.node(unreal.MaterialExpressionFrac, -600)
-        link(d, f, "")
+        # (no Frac: the texture wraps by itself. A Frac before the sample broke the mip choice at every
+        # repeat, which drew thin straight lines across the sky: Si-Beast round 11, 19 Dec.)
         smp = g.node(unreal.MaterialExpressionTextureSample, -550, texture=tex,
                      sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-        link(f, smp, "UVs")
+        link(d, smp, "UVs")
         samples.append(smp)
-    # How far from the camera across the ground (the sheet fades out before its edge, 150 km off).
+    # How far from the camera across the ground (the sheet fades into the horizon's haze well before its edge).
     cam = g.node(unreal.MaterialExpressionCameraPositionWS)
     rel = g.node(unreal.MaterialExpressionSubtract, -700)
     link(wp, rel, "A")
@@ -813,11 +837,13 @@ def high_cloud_material():
     try_set(op, "code", HIGH_OPACITY_HLSL)
     try_set(op, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     ins = []
-    for n in ("Big", "Fine", "Cover", "Sheet", "Opacity", "Dist", "P", "Contrails"):
+    for n in ("Big", "Fine", "Cover", "Sheet", "Opacity", "Dist", "P", "Contrails", "LowCover", "MidCover"):
         ci = unreal.CustomInput()
         ci.set_editor_property("input_name", n)
         ins.append(ci)
     try_set(op, "inputs", ins)
+    link(sky_param(g, "Cover"), op, "LowCover")
+    link(sky_param(g, "MidCover"), op, "MidCover")
     link(samples[0], op, "Big", "RGBA")
     link(samples[1], op, "Fine", "RGBA")
     link(sky_param(g, "HighCover"), op, "Cover")
@@ -975,10 +1001,10 @@ def rain_shaft_material():
         uv = g.node(unreal.MaterialExpressionAppendVector, -500)
         link(ux, uv, "A")
         link(vy, uv, "B")
-        fr = g.node(unreal.MaterialExpressionFrac, -480)
-        link(uv, fr, "")
+        # (no Frac: the noise wraps by itself; a Frac breaks the mip choice at each wrap, a seam and grain,
+        # as it drew lines across the high sheet before 19 Dec)
         smp = g.node(unreal.MaterialExpressionTextureSample, -450, texture=nt)
-        link(fr, smp, "UVs")
+        link(uv, smp, "UVs")
         link(smp, op, "Streaks", "R")
     else:
         link(g.const(0.5), op, "Streaks")
@@ -987,13 +1013,13 @@ def rain_shaft_material():
     fade = g.node(unreal.MaterialExpressionDepthFade, -350)
     link(op, fade, "Opacity")
     try_set(fade, "fade_distance_default", 30000.0)
-    # Its grey: the sun's light through the atmosphere there, dimmed as under a shower cloud.
-    illum_cls = getattr(unreal, "MaterialExpressionSkyAtmosphereLightIlluminance", None)
+    # Its grey: [L4+ one picture, 19 Dec] the light under its own cloud, from the light budget (ADISky sets
+    # "Light", lux per channel: the sun and sky above mixed white through the shower's depth). Before, the
+    # clear-air sun's illuminance: a pink-white shaft glowing under a black storm at dusk.
     col = g.node(unreal.MaterialExpressionMultiply, -350)
-    if illum_cls is not None:
-        link(g.node(illum_cls), col, "A")
-    else:
-        link(g.const((300.0, 290.0, 280.0)), col, "A")
+    light = g.node(unreal.MaterialExpressionVectorParameter, -400, parameter_name="Light",
+                   default_value=unreal.LinearColor(10000.0, 10000.0, 10000.0, 1.0))
+    link(light, col, "A")
     # (stage 7: snow and hail are white curtains, giving back several times the light rain does)
     whiten = g.node(unreal.MaterialExpressionMultiply, -380, const_b=5.0)
     link(white, whiten, "A")

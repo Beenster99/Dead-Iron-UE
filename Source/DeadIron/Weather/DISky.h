@@ -24,6 +24,7 @@
 #include "Weather/Torque/NightSky.h"
 #include "Weather/Torque/SkyModel.h"
 #include "Weather/Torque/StormSky.h"
+#include "Weather/LightBudget.h"
 #include "DISky.generated.h"
 
 class ADIWeather;
@@ -55,15 +56,25 @@ public:
 	// gives the light now (the sun's gone and the moon is up), and where it stands.
 	void SetSkyClock(double UnixSeconds, double LatDeg, double LonDeg);
 	bool MoonLightsNow(double SunElevation, double& MoonElevation, double& MoonBearing) const;
+	// Where the night's light comes from once the sun's is gone: the moon when it's up, else the night floor's
+	// high soft light (physical.night_floor_*). False while the sun still lights the land.
+	bool NightLightNow(double SunElevation, double& Elevation, double& Bearing) const;
 	const TorqueNight::Moon& GetMoon() const { return MoonNow; }
 	// The day's light (0 night .. 1 day) and where the light points (degrees above the horizon) for the
 	// sun at this height.
 	float DayLightAt(double SunElevation) const;
 	double LightElevationAt(double SunElevation) const;
 	const TorqueSky::Sky& Now() const { return Last; }
+	// [L4+ one picture] The moment's light worked out once from the cloud as drawn (Sim/Weather/LightBudget):
+	// the sun's beam, the sky's diffuse, the base's and the haze's luminance and colour, the shade ratio, the
+	// night floor. The lighting side sets its lights, white balance and exposure from it.
+	const DILight::FLightBudget& GetLightBudget() const { return Budget; }
 	const TorqueSky::Looks& GetLooks() const { return Looks; }
 	// The weather map the clouds wear now (BGRA: rain, mid, low, CAPE / 2000), for the sky rain check's pictures.
 	const std::vector<unsigned char>& ShownWeatherMap() const { return MapShown; }
+	// The drawn layer as last applied (the sky rain check logs it): base and top above sea level, the low
+	// layer's top share, the towers' base, per-CAPE and most shares.
+	double DrawnBaseAsl = 0.0, DrawnTopAsl = 0.0, DrawnLowTop = 0.0, DrawnCellBase = 0.0, DrawnCellPerA = 0.0, DrawnCellMax = 0.0;
 	// For the log.
 	FString Describe() const;
 	// The day's light (0 night .. 1 day) and how open to the sky the camera is (0 under a roof .. 1), as last
@@ -115,6 +126,8 @@ private:
 	// own glows (stars, the moon's disc, the lightning) by LumScale.
 	static constexpr float TunedLux = 4700.f;
 	float PhysStops = 0.f;            // log2(SunLux / TunedLux)
+	DILight::FLightBudget Budget;
+	FLinearColor FogAmbientShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
 	float MoonFullLux = 0.25f;        // a full moon high up, on the ground
 	// (lighting plan L1, Docs/Lighting.md "One exposure model") The eye: the EV100 range it meters over, how fast it
 	// adjusts toward bright and dark (stops a second) and the last stops it eases into, local exposure (the same
@@ -128,6 +141,16 @@ private:
 	void ApplyExposure(struct FPostProcessSettings& PS, float DayLight);
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
+	float NightFloorLux = 0.01f;      // the least light on the ground at night, any moon (physical.night_floor_lux, di.NightFloor)
+	float NightFloorDeg = 60.f;       // the floor light's height (deg): high and wide, as a sky's glow
+	float DeckBeamCut = 0.98f;    // (physical.deck_beam_cut) the share of the beam a closed deck takes off the ground
+	float AppliedDeckCut = 1.f;
+	float DeckCloudRelight = 0.f; // (physical.deck_cloud_relight) 1 = the cloud stays lit by the full sun under the cut (before M_DICloud's fill)
+	float LocalShadowNight = 0.35f;  // (physical.local_shadow_night) local exposure's shadow contrast in the dark (budget under 0.01 lux)
+	float WhiteTintSign = 1.f;    // (physical.white_tint_sign) Duv -> Unreal's WhiteTint direction; 0 turns the tint off
+	float WhiteTintMax = 0.1f;    // (physical.white_tint_max) the most white tint the eye's correction takes
+	float SunElevationNow = 45.f; // the sun's elevation at the last Apply (deg)
+	float WhiteAdapt = 0.75f;     // (physical.white_adapt) how far by day the eye takes the light budget's colour for white
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
 	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
 	TArray<FVector2f> ExposureCurveKeys;
@@ -205,6 +228,7 @@ private:
 		TObjectPtr<UMaterialInstanceDynamic> Mid = nullptr;
 		FVector At = FVector::ZeroVector, Scale = FVector::OneVector;
 		float Now = 0.0f, Want = 0.0f, White = 0.0f;
+		float Tau = 80.0f;   // (its own cloud's optical depth: the light under it, from the budget)
 		bool bSeen = false;
 	};
 	TArray<FShaftSlot> Shafts;

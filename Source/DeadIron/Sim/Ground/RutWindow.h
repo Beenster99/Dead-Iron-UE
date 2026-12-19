@@ -39,9 +39,16 @@ public:
 	 * Keeps the window round (x, z) (m) and returns the grid regions to copy into the texture this
 	 * frame: whole window on the first call, after a jump or if the map was wiped; otherwise the rows
 	 * and columns that came in, and round every point the map says it touched. Reads the map's
-	 * `Touched` and `bWiped`; empties them.
+	 * `Touched`, `Redraw` and `bWiped`; empties them. The map's `Redraw` (whole tiles changed at once: the
+	 * wear level moving with the weather, a tile forgotten) is queued and drawn at most `Budget` points a
+	 * frame, so it never redraws the whole picture in one frame (19 Dec: 467 ms in a storm).
 	 */
-	std::vector<FRutRegion> Follow(double X, double Z, FDigMap& Map);
+	std::vector<FRutRegion> Follow(double X, double Z, FDigMap& Map, int Budget = DefaultBudget);
+
+	/** Points a frame for the queued redraws: 16384 (8 rows of the 2048 picture, about 2 ms on Si-Beast). */
+	static constexpr int DefaultBudget = 16384;
+	/** Points still queued to redraw (within the window or not yet looked at). */
+	long long Queued() const;
 
 	/** The window's corner (grid indices). */
 	int OriginI() const { return Oi; }
@@ -54,6 +61,8 @@ private:
 	int Size;
 	int Oi = 0, Oj = 0;
 	bool bStarted = false;
+	/** Grid rectangles waiting to be redrawn (i0, j0, i1, j1 each), oldest first. */
+	std::vector<int> Later;
 };
 
 /** The patch's footprint (m) and the hole cut for it in the base ground. */

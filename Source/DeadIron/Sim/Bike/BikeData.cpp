@@ -47,6 +47,7 @@ bool BikeSpecFromJson(const DeadIronSim::Json& J, BikeSpec& S, std::string* Erro
 	Num(J, "forkOffset", S.ForkOffset);
 	Num(J, "seatHeight", S.SeatHeight);
 	Num(J, "cdA", S.CdA);
+	Num(J, "intakeHeight", S.IntakeHeight);
 	double Lean = S.LeanClearance * 180.0 / Pi;
 	Num(J, "leanClearanceDeg", Lean);
 	S.LeanClearance = DegToRad(Lean);

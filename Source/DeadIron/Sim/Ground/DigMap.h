@@ -231,6 +231,8 @@ public:
 
 	static int64_t KeyOf(int TileI, int TileJ);
 	static void TileOfKey(int64_t Key, int& TileI, int& TileJ);
+	/** Tile (ti, tj) and its edges into `Redraw`. */
+	void AddRedraw(int Ti, int Tj);
 
 	// ---- What the others read ------------------------------------------------------------------
 
@@ -240,7 +242,14 @@ public:
 	uint64_t OpsIssued = 0;
 	/** Where the map has changed since the drawing last looked (x, z in m, two numbers each). The drawing empties it. */
 	std::vector<double> Touched;
-	/** Set when the map is wiped, replaced or a tile forgotten: the drawing must read its window again. */
+	/**
+	 * Where the map changed over whole tiles at once (x0, z0, x1, z1 in m, four numbers each): a tile forgotten, or
+	 * the worn ways' wear level moved with the weather. The drawing redraws them a little each frame rather than
+	 * all at once (FRutWindow). It empties it. (19 Dec: these used to set `bWiped`, and the whole 2048-square rut
+	 * picture was redrawn in one frame: a 470 ms hitch in a storm on worked ground.)
+	 */
+	std::vector<double> Redraw;
+	/** Set when the map is wiped or replaced: the drawing must read its window again at once. */
 	bool bWiped = false;
 	/** Counts up each time the map is wiped (a new game), so a copy elsewhere knows to wipe too. */
 	uint32_t Epoch = 0;

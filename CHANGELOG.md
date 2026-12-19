@@ -5,6 +5,10 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
+## 0.20.1 (build 42, 18 December 2026)
+
+Same as 0.20.0 with the Corvano MX's meshes in: 0.20.0 shipped the bike invisible because its import wasn't on the build list (#725). Known: the Gunner's shop scuttle shows the checker on one slot; co-op crouch and 12 load hitches over 50 ms as in 0.20.0.
+
 ## 0.20.0 (build 41, 18 December 2026)
 
 New since 0.19.0 (build 40): the Corvano MX motorbike and bike trails, sheep trails, burn crossings and jumps (#715, #718); the Morvern Gunner's own body, forward-control cab, GS exterior and its own faults (#711, #701, #704, #722, #699); lighting with path-traced references, one exposure model, Lumen tiers and frame generation (#707); real weather records and live weather, one source for cloud and rain (#709); the estate environment: ground types for the whole map painted with the new Megascans surfaces, no tiling grid (#706, #716, #720), forest replanting with block ages, rides and windblow (#710, #714), rocks, scree and dead wood following the felling map (#708, #713, #717, #719, #721), ground plants with bilberry, lingonberry, nettle and wood anemone (#712), larch shoots and a bare winter larch (#687); a hand winch (#695), a lifting bag for rolled trucks (#698), a hand compass on K (#694); ratchet straps lash to the floor or roof bars (#689); the winch hook rest is a big orange ring (#690); deeper ruts in soft ground (#692) and arch mud round the tyre (#691); the parts book order slip down the right (#697), the pointer stays over panels (#702), less buying and a listening rod that plays what it hears (#696); every workshop manual redone (#700); jacks lift a parked truck (#703); the loading splash draws again (#688); the props check skips the Water plugin's helpers (#687); dark-patch diagnostics (#705).

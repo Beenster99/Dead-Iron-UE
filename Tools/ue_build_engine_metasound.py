@@ -5,7 +5,7 @@ In the editor: Tools > Execute Python Script... and pick this file. Or without t
   UnrealEditor-Cmd.exe DeadIron.uproject -ExecutePythonScript="<repo>\\Tools\\ue_build_engine_metasound.py" -unattended
 Needs the game module compiled (its nodes are C++: Source/DeadIron/Fix/DIGranularNode.cpp, DIEngineVoiceNode.cpp).
 
-Safe to run again (the old assets are replaced). Nothing it makes is tracked in Git; this script is its source.
+Safe to run again (the old assets are replaced, also when something holds them: see build()). Nothing it makes is tracked in Git; this script is its source.
 
   /Game/Fix/Sounds/MS_DIEngineVoice (15 Dec 2026, after the 0.17.0 playtest)
         a looping mono MetaSound source: graph inputs Kind (string), Source, Seed (int32), Rpm, Throttle, Load, CrankRpm,
@@ -46,6 +46,8 @@ def log(msg):
 def fail(msg, obj=None):
     if obj is not None:
         unreal.log_error("[DeadIron] engine metasound: %s offers: %s" % (type(obj).__name__, ", ".join(n for n in dir(obj) if not n.startswith("_"))))
+    # (A Python error leaves UnrealEditor-Cmd's exit code 0: the FAILED line is what pick_builders.py record reads.)
+    unreal.log_error("[DeadIron] engine metasound: FAILED: " + msg)
     raise RuntimeError("[DeadIron] engine metasound: " + msg)
 
 
@@ -125,14 +127,43 @@ def build(name, node_class, inputs):
     log("%s: output wired" % name)
 
     path = SOUND_DIR + "/" + name
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        unreal.EditorAssetLibrary.delete_asset(path)
+    eal = unreal.EditorAssetLibrary
     ed = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem)
-    made = call(ed, ["build_to_asset"], builder, "Dead Iron UE", name, SOUND_DIR)
-    asset = next((m for m in made if isinstance(m, unreal.Object)), None)
-    if asset is None:
-        fail("%s: build_to_asset made nothing (%s)" % (name, made))
-    unreal.EditorAssetLibrary.save_loaded_asset(asset)
+
+    def build_as(asset_name):
+        made = call(ed, ["build_to_asset"], builder, "Dead Iron UE", asset_name, SOUND_DIR)
+        asset = next((m for m in made if isinstance(m, unreal.Object)), None)
+        if asset is None:
+            fail("%s: build_to_asset made nothing (%s)" % (asset_name, made))
+        return asset
+
+    # (19 Dec 2026, Releases: 0.20.0 and 0.20.2 kept the 16 Dec assets.) Run unattended, deleting the old source fails
+    # quietly when anything holds it (a level, the asset registry's references, the engine audio's last load), and
+    # build_to_asset then refuses the taken name ("made nothing (FAILED)"). So, as the weather builder does with its
+    # materials: if the old one won't go, the new one is built beside it as <name>_Fresh, every reference to the old is
+    # moved onto it (consolidated, which removes the old), and it is given the old name.
+    if eal.does_asset_exist(path) and not (eal.delete_asset(path) and not eal.does_asset_exist(path)):
+        log("%s: the old asset is held, so it is replaced through %s_Fresh" % (name, name))
+        fresh_path = path + "_Fresh"
+        if eal.does_asset_exist(fresh_path) and not eal.delete_asset(fresh_path):
+            fail("%s: a stale %s_Fresh is there and can't be deleted" % (name, name))
+        fresh = build_as(name + "_Fresh")
+        eal.save_loaded_asset(fresh)
+        old = eal.load_asset(path)
+        if old is None or not eal.consolidate_assets(fresh, [old]):
+            fail("%s: couldn't move the old asset's references onto %s_Fresh" % (name, name))
+        if eal.does_asset_exist(path):
+            # (Consolidating leaves a redirector where the old one was: cleared so the name is free.)
+            eal.delete_asset(path)
+        if not eal.rename_asset(fresh_path, path):
+            fail("%s: couldn't give %s_Fresh the old name" % (name, name))
+        asset = eal.load_asset(path)
+        if asset is None or asset.get_path_name().split(".")[0] != path:
+            fail("%s: after the rename there is no %s" % (name, path))
+    else:
+        asset = build_as(name)
+    if not eal.save_loaded_asset(asset, only_if_is_dirty=False):
+        fail("%s: couldn't save %s" % (name, path))
     log("saved %s" % path)
 
 

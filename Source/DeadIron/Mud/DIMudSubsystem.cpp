@@ -9,6 +9,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Bike/DIBike.h"
+#include "Bike/DIBikeSubsystem.h"
 #include "Mud/DIFlungMud.h"
 #include "Mud/DIMudDriveTest.h"
 #include "RHICommandList.h"
@@ -1175,6 +1177,59 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			PlaceParts(Truck, M);
 		}
 	}
+	// (M1) The motorbikes' wheels: the roost off a spinning back tyre, the front's spray (Docs/Bikes.md "Off-road").
+	// The same tread model as a truck's, at a knobbly's size; no coat of their own (no tile, no truck: -9), so their
+	// mud strikes the trucks, the ground and the walls, not the bike.
+	TMap<int64, FVector> HubsNow;
+	if (const UDIBikeSubsystem* BikeSys = UDIBikeSubsystem::Get(this))
+		for (const TObjectPtr<ADIBike>& BikePtr : BikeSys->All())
+		{
+			const ADIBike* Bike = BikePtr.Get();
+			ADIBike::FMudWheel Bw[2];
+			if (!IsValid(Bike) || FVector::DistSquared(Bike->GetActorLocation(), Eye) > 15000.0 * 15000.0 || !Bike->MudWheels(Bw)) continue;
+			for (int32 I = 0; I < 2; ++I)
+			{
+				const ADIBike::FMudWheel& W = Bw[I];
+				const int64 Key = (int64(1) << 62) | (int64(Bike->GetUniqueID()) << 8) | int64(0x80 | I);   // (apart from the trucks' ids)
+				const FVector* Last = BikeHubs.Find(Key);
+				FVector VelCm = Last ? (W.Hub - *Last) / Dt : FVector::ZeroVector;
+				if (VelCm.SizeSquared() > 6000.0 * 6000.0) VelCm = FVector::ZeroVector;
+				HubsNow.Add(Key, W.Hub);
+				FMudWheelIn In;
+				In.Id = Key;
+				In.Hub = DITruckFrame::FromUnreal(W.Hub);
+				In.Up = DirFromUnreal(W.Up);
+				In.Forward = DirFromUnreal(W.Forward);
+				In.HubVel = DirFromUnreal(VelCm / 100.0);
+				In.Radius = W.Radius;
+				In.Width = W.Width;
+				In.Spin = W.SpinRate;
+				In.bContact = W.bContact;
+				In.Soft = W.Soft;
+				In.Water = W.Water;
+				FMudThrown T = MudFling.Wheel(In, Dt);
+				const double Sunk = W.bContact ? FMath::Clamp(W.Sink / FMath::Max(0.1, double(In.Radius)), 0.0, 0.9) : 0.0;
+				T.Globs = FMath::FloorToInt(T.Globs * GlobsDrawnPerThrown * (1.0 - GlobsLostToSink * Sunk) + FMath::FRand() * 0.999);
+				T.Specks = FMath::FloorToInt(T.Specks * (1.0 - SpecksLostToSink * Sunk) + FMath::FRand() * 0.999);
+				const int32 Clods = FMath::RoundToInt(T.Globs * 0.35 * FMath::SmoothStep(0.5, 0.8, double(W.Soft)));
+				const int32 First = Feed.Throws;
+				Feed.Throws += T.Globs + T.Specks;
+				Feed.Wheels.Add(F4(W.Hub - Feed.Origin, In.Radius * 100.0));
+				Feed.Wheels.Add(F4(W.Forward, W.SpinRate));
+				Feed.Wheels.Add(F4(W.Up, In.Width * 100.0));
+				Feed.Wheels.Add(F4(VelCm, T.Wet));
+				// (No bow wave or smears: a knobbly's narrow tread cuts through rather than shoving.)
+				Feed.Wheels.Add(FVector4f(float(FMath::FloorToDouble(Sunk * 1000.0) + FMath::Clamp(double(T.Early), 0.0, 0.99)), float(FMath::Clamp(double(W.Soft), 0.0, 0.99)), -9.f, 0.f));   // (-9: no truck, as the GPU rounds it)
+				Feed.Wheels.Add(FVector4f(float(First), float(Clods), float(T.Globs - Clods), float(T.Specks)));
+				Feed.Wheels.Add(FVector4f(0.f, 0.f, 0.f, 0.f));
+				++Feed.WheelCount;
+				TotalGlobs += T.Globs;
+				TotalBits += T.Globs + T.Specks;
+				BikeBits += T.Globs + T.Specks;
+				if (T.Globs + T.Specks) Recent.Add(TPair<double, int32>(Clock, T.Globs + T.Specks));
+			}
+		}
+	BikeHubs = MoveTemp(HubsNow);
 	MudFling.ForgetUnseen();
 	for (auto It = Trucks.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();

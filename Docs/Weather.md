@@ -70,6 +70,18 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
 - **Showers are towers wherever they are**: the weather map's alpha is the CAPE; where the map's low cloud
   is closed and unstable `M_DICloud` heaps the low layer up to that shower's own top (MPC_Sky `CellBase`,
   `CellPerA`, `CellMax`), and `ADISky` raises the drawn layer to the tallest shower within 60 km.
+- **The map is painted fast** (18 Dec hitch fix): `ADISky` paints the cloud's weather map with
+  `Sim/Weather/WeatherMapFast` (`DIWeatherMap::Paint`), the same bytes as torque-shed-ue's `PaintWeatherMap`
+  but with each grid's wind and forecast step worked out once per paint, not per texel (the copy walked the
+  whole 129 x 129 grid at every texel: a 1.9 s game-thread frame every 4 s repaint). `weather_map_fast_test`
+  holds it to the copy's map within a byte and under 30 ms.
+  The lightning's storm cells (`DIWeatherMap::StormCells`, every 5 s) use the same fast grids
+  (`FFastGrids`): the copy's `StormCells` took ~60 ms there; the test holds the cells identical and under 5 ms.
+  `-DINoLightning` holds flashes, bolts and thunder off (reference pictures of a storm repeat run to run).
+- **Rain shafts are lit by their own cloud** (19 Dec): `M_DIRainShaft`'s light is the `Light` parameter ADISky
+  sets per shaft from the budget (`DILight::UnderShowerLux`: the sun and sky above mixed white through the
+  shower's depth, 80, or 144 when thundery) times `shaft_light` 0.13; it was the clear-air sun's illuminance
+  (a pink-white shaft under a black storm at dusk). The streak noise is sampled without a Frac (no seam/grain).
 - **On-screen check**: `-DISkyRainTest` (Weather/DISkyRainTest) films the sky above the player through
   showers, a front arriving, steady rain and a storm, and fails if a raining frame is more than 12% blue
   sky (`-DISkyRainShots=<folder>` keeps the pictures).
@@ -223,8 +235,8 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
   (the ground's rut picture: wheels sink in snow) show packed and grey, filling as fresh snow falls
   (`SnowFresh`). Slush greys it. MPC_Weather: `Snow` (cover at the camera, as before), `SnowB0..4`,
   `Slush`, `Ice`, `SnowFresh`, `SnowFall`, `Air`.
-- **Settings**: Gameplay > Season (a start date: autumn, Dead Iron's own; winter; deep winter; spring;
-  summer); Gameplay > Weather has "Always snowing" and "Always blizzard" (cold held, -14 and -16 C).
+- **Settings**: the season is the month on Gameplay > Start date (the Season row was removed 18 Dec at
+  beenster's request); Gameplay > Weather has "Always snowing" and "Always blizzard" (cold held, -14 and -16 C).
 - **Command line** (host): `-DICold=<C>` colder by that much, `-DISnow=<cm>` snow lying from the start.
 
 ### Cold trucks, screen and quality (R5)
@@ -347,3 +359,27 @@ with its default; writing them back changed the ids other builders' materials we
 `weather.ts` for three seeds (kinds, random numbers and spells exactly, numbers to 1e-9, the forecast
 card's words), and checks the clock, sun, leaf season and sky per weather. To make the traces again:
 `Tools/weather/make_weather_gold.sh` (Node 22).
+
+## One light budget (lighting plan "L4+ one picture", 18 Dec 2026)
+
+beenster asked for the picture to be solved as a whole, not fault by fault. `Sim/Weather/LightBudget`
+(`DILight::Budget`) works out each moment's light once, from the cloud as drawn (`TorqueSky::Sky`: the low and
+middle layers' drawn cover and kinds, the high veil, thunder) and the sun and moon: the drawn cloud's optical
+depth (per kind: cumulus 15, stratocumulus 18, stratus 20, nimbostratus 60, towering 80 and deeper with thunder,
+altocumulus 5, altostratus 10, cirrus 0.4, cirrostratus 1.2), its diffuse transmission (two-stream, g 0.85), the
+sun's beam where no drawn cloud shades it, the diffuse sky light, the light bounced between the ground (snow 0.8)
+and the base, the base's, ground's and haze's luminance (cd/m2) and the light's colour and temperature.
+`ADISky::GetLightBudget()` publishes it every frame and the sky's log line carries it. The lighting side sets the
+sun and sky lights, the sky light's tint, white balance and exposure from it; the cloud material and the haze are
+held to its base and haze luminance. `lightbudget_test` holds its rules over clear, broken, overcast, rain and
+storm at noon, low sun, sunset, twilight and night, with and without snow: a base is never darker than the
+ground it lights, shade is never black by day, overcast light is neutral (5500-8000 K), the closed deck's haze is
+about as bright as its base, nothing jumps with cover, and the night floor (0.01 lux) holds.
+
+The haze is lit from the budget too. This project runs with `r.SupportExpFogMatchesVolumetricFog=1`, so the
+engine ignores the height fog's inscattering and directional colours and lights the fog with the sky
+atmosphere's ambient term, a clear-sky LUT that knows no cloud (UE 5.8 HeightFogCommon.ush
+ComputeInscatteringColor; FogRendering.cpp). `ADISky` sets `SkyAtmosphereAmbientContributionColorScale` to
+`DILight::AmbientScale(Budget)`, the budget's diffuse light and colour over a clear sky's, so the haze under a
+deck glows with the deck's light (no white band) and keeps the clear sky's glow on a fine day.
+

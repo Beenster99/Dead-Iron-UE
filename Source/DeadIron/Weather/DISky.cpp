@@ -10,6 +10,7 @@
 #include "DeadIron.h"
 #include "Weather/DICloudGuard.h"
 #include "Weather/DIWeather.h"
+#include "Weather/WeatherMapFast.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -66,6 +67,8 @@ TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
 	TEXT("The sky light's share at night (0..1); -1 uses Data/Sky/sky_looks.json physical.night_sky_light."));
 TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
 	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
+static TAutoConsoleVariable<float> CVarNightFloor(TEXT("di.NightFloor"), -1.f,
+	TEXT("The least light on the ground at night (lux), any moon; -1 uses Data/Sky/sky_looks.json physical.night_floor_lux."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 // (lighting plan L1) Live trims for tuning the moments on screen (L7), without a rebuild.
@@ -358,7 +361,14 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("moon_full_lux"), V) && V > 0.0) MoonFullLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_floor_lux"), V) && V >= 0.0) NightFloorLux = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_floor_deg"), V) && V > 5.0) NightFloorDeg = float(FMath::Min(V, 90.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_adapt"), V) && V >= 0.0) WhiteAdapt = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_tint_max"), V) && V >= 0.0) WhiteTintMax = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_cloud_relight"), V) && V >= 0.0) DeckCloudRelight = float(FMath::Min(V, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
@@ -366,6 +376,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_ease_stops"), V) && V >= 0.0) AdaptEaseStops = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("local_highlight_contrast"), V)) LocalHighlight = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_shadow_contrast"), V)) LocalShadow = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("local_shadow_night"), V)) LocalShadowNight = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_detail"), V)) LocalDetail = float(FMath::Clamp(V, 0.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_blur_blend"), V)) LocalBlurBlend = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("local_kernel_percent"), V)) LocalKernelPercent = float(FMath::Clamp(V, 1.0, 100.0));
@@ -584,7 +595,17 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	In.bClouds = CloudsDrawn();
 	const TorqueSky::Sky S = TorqueSky::Compute(In, Looks);
 	Last = S;
+	SunElevationNow = (float)SunElevation;
 	bApplied = true;
+	{
+		// [L4+ one picture] One light budget from the cloud as drawn this frame.
+		DILight::FBudgetInputs B;
+		B.Sky = S;
+		B.MoonLux = MoonFullLux * S.MoonLight / FMath::Max(Looks.MoonLightOfSun, 1e-9);
+		B.SnowCover = FMath::Clamp(WeatherState.SnowDepth / 0.03, 0.0, 1.0);   // (white from about 3 cm)
+		B.NightFloorLux = NightFloorLux;   // (the same floor the night's light keeps, NightLightNow)
+		Budget = DILight::Budget(B);
+	}
 	const float DayLight = Wx ? Wx->GetDayLight() : (float)S.DayLight;
 	DayLightNow = DayLight;
 
@@ -594,14 +615,66 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// (Q2: the moon's is real, a full moon high up MoonFullLux on the ground; the sky model gives its share of
 		// that, MoonLightOfSun of the sun's at full.)
 		const float MoonOfSun = (float)FMath::Max(Looks.MoonLightOfSun, 1e-9);
-		Sun->SetIntensity(S.MoonTakeover > 0.5 ? MoonFullLux * (float)S.MoonLight / MoonOfSun : SunLux * (float)S.SunScale);
+		float NightLux = S.MoonTakeover > 0.5 ? MoonFullLux * (float)S.MoonLight / MoonOfSun : SunLux * (float)S.SunScale;
+		// The night floor: whatever the moon (set, new, behind a closed deck), never less than the sky's own glow on
+		// the ground, so a night stays one you can just see by (the person's 17 Dec answer; 18 Dec: "it must not be
+		// pitch black"). Real figures: clear starlight and airglow about 0.002 lux, a UK sky with towns' glow on cloud
+		// 0.005-0.02 lux. ADIWeather points the light high (NightLightNow) whenever this floor is the light.
+		const bool bNightFloor = S.MoonTakeover <= 0.5 && bSkyClock && SunElevation < Looks.MoonTakesOverDeg;
+		if (bSkyClock && SunElevation < Looks.MoonTakesOverDeg)
+		{
+			const float FloorCvar = CVarNightFloor.GetValueOnGameThread();
+			NightLux = FMath::Max(NightLux, FloorCvar >= 0.f ? FloorCvar : NightFloorLux);
+		}
+		// [L4+ one picture] Under a closed deck there is no beam: the ground's light is all diffuse, from the deck's
+		// base (Budget.SunLux goes to ~0 as Budget.Closed goes to 1). SkyModel only dims the sun to sun_dim_dull, so
+		// trees cast crisp shadows under 97% cover (weather thread, 19 Dec round 11). The beam on the ground follows the
+		// budget's closing; the cloud is still lit by the full sun (CloudScatteredLuminanceScale makes up the cut), so
+		// the base, and the sky light captured from it, stay as bright as the budget says.
+		float DeckCut = 1.f;
+		if (!bNightFloor && S.MoonTakeover <= 0.5)
+			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
+		Sun->SetIntensity(NightLux * DeckCut);
+		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
+		{
+			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
+				if (P->Struct == TBaseStructure<FLinearColor>::Get())
+				{
+					// (19 Dec, weather round 14: with the deck's base held to the budget by M_DICloud's fill, keeping the cloud
+					// lit by the full sun as well counted the base twice: 4.4x the budget, the ground under it 17.7x. The fill
+					// carries a closed deck's base; deck_cloud_relight 0 lets the cut beam light the cloud as it is.)
+					const float Up = FMath::Lerp(1.f, 1.f / DeckCut, DeckCloudRelight);
+					*P->ContainerPtrToValuePtr<FLinearColor>(Sun) = FLinearColor(Up, Up, Up, 1.f);
+					Sun->MarkRenderStateDirty();
+				}
+			AppliedDeckCut = DeckCut;
+		}
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
 		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);
-		const float Disc = S.MoonTakeover > 0.5 ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon)
+		const float Disc = (S.MoonTakeover > 0.5 || bNightFloor) ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon; the floor has no disc)
 		Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Disc, Disc, Disc, 1.0f));
 		const FLinearColor Base(SunColour);
-		const FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), (float)S.SunWarm);
+		FLinearColor Warm = FMath::Lerp(Base, FLinearColor(Base.R, Base.G * 0.62f, Base.B * 0.38f, 1.0f), bNightFloor ? 0.f : (float)S.SunWarm);
+		// [L4+ one picture] Through a closed deck the light loses the clear air's low-sun red (Budget.BeamColour turns
+		// from SunColour to the light through the cloud as the deck closes). Unreal already reddens the directional
+		// through its atmosphere, so only the budget's change is put on it: BeamColour / SunColour, at unit luminance.
+		// Open sky: no change. A low winter sun behind overcast: no more red beam under a blue sky light (the lilac).
+		if (!bNightFloor && Budget.SunColour.Luma() > 1e-6 && Budget.BeamColour.Luma() > 1e-6)
+		{
+			const double R = Budget.BeamColour.R / FMath::Max(Budget.SunColour.R, 1e-6), G = Budget.BeamColour.G / FMath::Max(Budget.SunColour.G, 1e-6),
+				Bl = Budget.BeamColour.B / FMath::Max(Budget.SunColour.B, 1e-6);
+			// (19 Dec sweep: at a -0.4 deg sun SunColour's blue is ~0, so the plain ratio blew blue up and the storm dusk went
+			// solid blue. The change is a nudge, no more: each channel 0.5-2x of green, and none once the sun's beam is
+			// gone below 1 deg, where the deck cut and the moon/floor take over anyway.)
+			const double Gate = FMath::SmoothStep(1.0, 4.0, (double)SunElevation);
+			const double Rr = FMath::Lerp(1.0, FMath::Clamp(R / FMath::Max(G, 1e-6), 0.5, 2.0), Gate);
+			const double Rb = FMath::Lerp(1.0, FMath::Clamp(Bl / FMath::Max(G, 1e-6), 0.5, 2.0), Gate);
+			const double L = FMath::Max(0.2126 * Rr + 0.7152 + 0.0722 * Rb, 1e-6);
+			Warm = FLinearColor(Warm.R * float(Rr / L), Warm.G * float(1.0 / L), Warm.B * float(Rb / L), 1.0f);
+			const float Top = FMath::Max3(Warm.R, Warm.G, Warm.B);
+			if (Top > 1.f) Warm = FLinearColor(Warm.R / Top, Warm.G / Top, Warm.B / Top, 1.0f);
+		}
 		if (!Sun->GetLightColor().Equals(Warm, 0.004f)) Sun->SetLightColor(Warm);
 		// The drawn clouds' shadows on the ground: on while the sky is broken, off as the deck closes.
 		const float Strength = (float)S.CloudShadows;
@@ -654,6 +727,18 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// with a dull sky's dimmer light.
 		Fog->SetFogInscatteringColor(FogInscatter * (FMath::Lerp((float)Looks.FogNightGlow, 1.0f, DayLight) * (float)S.FogLight));
 		Fog->SetDirectionalInscatteringColor(FogSunInscatter * DayLight);
+		// [L4+ one picture] The haze's glow. With r.SupportExpFogMatchesVolumetricFog (DefaultEngine.ini) the
+		// engine drops the two colours above and lights the height fog with the sky atmosphere's ambient: a
+		// clear-sky value that knows nothing of the cloud, so under a dark deck the haze glowed white as on a
+		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
+		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
+		const DILight::FRgb A = DILight::AmbientScale(Budget);
+		const FLinearColor Ambient((float)A.R, (float)A.G, (float)A.B, 1.0f);
+		if (!Ambient.Equals(FogAmbientShown, 0.01f))
+		{
+			FogAmbientShown = Ambient;
+			Fog->SetSkyAtmosphereAmbientContributionColorScale(Ambient);
+		}
 	}
 	if (Atmo)
 	{
@@ -731,6 +816,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const TorqueSky::Sky::Drawn& Mi = S.MidDrawn;
 		SetSkyMpc(TEXT("LowBottom"), (float)(Lo.Bottom * SpanScale));
 		SetSkyMpc(TEXT("LowTop"), (float)(Lo.Top * SpanScale));
+		DrawnBaseAsl = S.BaseAsl;
+		DrawnTopAsl = TopAsl;
+		DrawnLowTop = Lo.Top * SpanScale;
+		DrawnCellBase = CellBaseN;
+		DrawnCellPerA = CellPerA;
+		DrawnCellMax = CellMaxN;
 		SetSkyMpc(TEXT("CellBase"), (float)CellBaseN);
 		SetSkyMpc(TEXT("CellPerA"), (float)CellPerA);
 		SetSkyMpc(TEXT("CellMax"), (float)CellMaxN);
@@ -1064,7 +1155,12 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	const float HiCvar = CVarLocalHighlight.GetValueOnGameThread(), ShCvar = CVarLocalShadow.GetValueOnGameThread();
 	PS.bOverride_LocalExposureHighlightContrastScale = PS.bOverride_LocalExposureShadowContrastScale = true;
 	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : LocalHighlight;
-	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : LocalShadow;
+	// [one picture, 19 Dec] In the dark the eye spans a wider range in one look (rods and cones both at work): the
+	// land past the headlamps' beam on a moonless night was all 0/0/0 while the beam set the exposure ("it must
+	// not be pitch black", whatever the moon). As the light budget's open-ground light falls from 1 lux (deep
+	// dusk) to the night floor, the shadow contrast eases to local_shadow_night, lifting what lies outside a lamp.
+	const float NightEye = Budget.GlobalLux > 0.0 ? float(1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)))) : 0.f;
+	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : FMath::Lerp(LocalShadow, FMath::Min(LocalShadowNight, LocalShadow), NightEye);
 	PS.bOverride_LocalExposureDetailStrength = true;
 	PS.LocalExposureDetailStrength = LocalDetail;
 	PS.bOverride_LocalExposureBlurredLuminanceBlend = true;
@@ -1075,7 +1171,23 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	// lamps, 3,200 K headlamps read near white), eased by the day's light.
 	PS.bOverride_WhiteTemp = true;
 	const float WhiteCvar = CVarNightWhite.GetValueOnGameThread();
-	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, 6500.f, FMath::Clamp(DayLight, 0.f, 1.f));
+	// [L4+ one picture] By day the eye takes the light that is actually there for white: the light budget's mean
+	// colour (sun beam + sky + base, Sim/Weather/LightBudget WhiteK), white_adapt of the way from Unreal's 6,500 K.
+	// A low winter sun's red beam under a blue sky (the 0.20.1 lilac overcast) then reads as the eye sees it,
+	// near neutral, and a clear noon stays a touch warm. (Was a fixed 6,500 K by day, so the picture took the
+	// colour of every mix of lights the engine made.)
+	const float BudgetK = Budget.WhiteK > 1000.0 ? float(Budget.WhiteK) : 6500.f;
+	const float DayWhiteK = FMath::Clamp(FMath::Lerp(6500.f, BudgetK, WhiteAdapt), 4000.f, 9500.f);
+	PS.WhiteTemp = FMath::Lerp(WhiteCvar > 0.f ? FMath::Clamp(WhiteCvar, 1500.f, 12000.f) : NightWhiteK, DayWhiteK, FMath::Clamp(DayLight, 0.f, 1.f));
+	// And its tint: lilac lies off the Planckian line (magenta, Duv < 0), which a temperature alone can't take out.
+	// Unreal's WhiteTint moves white along the isotherm by 0.05 uv per unit, so Duv / 0.05 x white_tint_sign
+	// (the sign checked on screen against the grey card in the reference moments), by day only.
+	PS.bOverride_WhiteTint = true;
+	// (19 Dec sweep: at a storm dusk the budget's Duv took the tint to +0.30 and the sky went purple, the hills pink. A
+	// tint is the eye's small correction of an overcast's cast, not a re-colouring: at most white_tint_max, and only
+	// with the sun well up (dusk light is truly warm-pink and the eye keeps that).)
+	const float TintGate = float(FMath::SmoothStep(3.0, 10.0, (double)SunElevationNow));
+	PS.WhiteTint = FMath::Clamp(float(Budget.WhiteDuv / 0.05) * WhiteAdapt * WhiteTintSign * TintGate, -WhiteTintMax, WhiteTintMax);
 }
 
 UTexture2D* ADISky::MeterMask()
@@ -1190,9 +1302,23 @@ void ADISky::TickWeatherMap()
 		const FVector Centre(FMath::RoundToDouble(Cam.X / TexelCm) * TexelCm, FMath::RoundToDouble(Cam.Y / TexelCm) * TexelCm, Cam.Z);
 		double CLat = Lat, CLon = Lon, CAsl = 0.0;
 		GeoAt(Centre, CLat, CLon, CAsl);
-		const TorqueSky::WeatherMap M = TorqueSky::PaintWeatherMap(G, CLat, CLon, Looks);
+		// (Dead Iron's painter: the same map as TorqueSky::PaintWeatherMap, whose GridAt walked the whole
+		// grid for its wind at every texel: a 1.9 s frame every repaint with the weather field's grids.)
+		TorqueSky::WeatherMap M = DIWeatherMap::Paint(G, CLat, CLon, Looks);
 		if (M.Valid() && M.Px == MapTex->GetSizeX())
 		{
+			// [L4] The map's cloud as drawn (the cover_shown curve the camera's own Cover goes through), so a
+			// shower's closed cloud far off draws as closed as one overhead: the material adds how a place
+			// differs from here, and both now speak the same cover.
+			for (size_t I = 0; I + 3 < M.Bgra.size(); I += 4)
+			{
+				M.Bgra[I + 1] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 1] / 255.0), 0.0, 1.0));
+				M.Bgra[I + 2] = (unsigned char)FMath::RoundToInt(255.0 * FMath::Clamp(Looks.CoverShown.At(M.Bgra[I + 2] / 255.0), 0.0, 1.0));
+			}
+			// [L4] Only the showers heap up into towers (not every closed patch of a showery day's cloud).
+			DIWeatherMap::TowersOnlyWhereItRains(M.Bgra, M.Px, 0.3, Looks.MapRainMm);
+			M.HereLow = FMath::Clamp(Looks.CoverShown.At(M.HereLow), 0.0, 1.0);
+			M.HereMid = FMath::Clamp(Looks.CoverShown.At(M.HereMid), 0.0, 1.0);
 			MapPaintedAt = Now;
 			const bool bFirst = MapShown.size() != M.Bgra.size();
 			MapFrom = bFirst ? M.Bgra : MapShown;
@@ -1247,6 +1373,14 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || Shafts.Num() == 0 || !bApplied) return;
+	// (-DINoRainShafts: none drawn, to tell a shaft from a cloud's shadow in a test's pictures)
+	static const bool bNoShafts = FParse::Param(FCommandLine::Get(), TEXT("DINoRainShafts"));
+	if (bNoShafts)
+	{
+		for (FShaftSlot& Slot : Shafts)
+			if (Slot.Mesh) Slot.Mesh->SetVisibility(false);
+		return;
+	}
 	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
@@ -1258,6 +1392,7 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 		const TorqueSky::MapGrids G = Grids();
 		const bool bOn = CloudsDrawn() && G.Any() && Last.Low.Cover > 0.02;
 		std::vector<TorqueSky::RainShaft> Found;
+		std::vector<float> FoundTau;   // (each one's cloud: a thundery shower's is deeper, its curtain darker)
 		const ADIWeather* Wx = Weather();
 		if (bOn && Wx && Wx->FieldNear().Valid())
 		{
@@ -1273,21 +1408,34 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 				R.East = E;
 				R.North = N;
 				R.Strength = FMath::Lerp(0.35, 1.0, FMath::SmoothStep(0.0, 1.0, (C.Rain - Looks.ShaftRainMm) / FMath::Max(Looks.ShaftFullMm - Looks.ShaftRainMm, 0.1)));
-				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare;
+				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare * Wx->GetField().Looks().CellRainShare;   // (the rain's own width, under the middle of the cloud)
 				R.White = FMath::Max(TorqueStorm::Snowy(WeatherNow), C.bStorm ? 0.15 : 0.0);   // (snow's white curtains; hail in the storms')
 				Found.push_back(R);
+				FoundTau.push_back(C.bStorm ? 80.f * 1.8f : 80.f);
 			}
-			std::sort(Found.begin(), Found.end(), [](const TorqueSky::RainShaft& A, const TorqueSky::RainShaft& B) { return A.Strength > B.Strength; });
-			if (Found.size() > static_cast<size_t>(Looks.ShaftMost)) Found.resize(static_cast<size_t>(Looks.ShaftMost));
+			// (sorted strongest first, each keeping its own cloud's depth)
+			std::vector<size_t> Order(Found.size());
+			for (size_t I = 0; I < Order.size(); ++I) Order[I] = I;
+			std::sort(Order.begin(), Order.end(), [&Found](size_t A, size_t B) { return Found[A].Strength > Found[B].Strength; });
+			if (Order.size() > static_cast<size_t>(Looks.ShaftMost)) Order.resize(static_cast<size_t>(Looks.ShaftMost));
+			std::vector<TorqueSky::RainShaft> Kept;
+			std::vector<float> KeptTau;
+			for (size_t I : Order) { Kept.push_back(Found[I]); KeptTau.push_back(FoundTau[I]); }
+			Found.swap(Kept);
+			FoundTau.swap(KeptTau);
 		}
 		else if (bOn)
+		{
 			Found = TorqueSky::FindRainShafts(G, Lat, Lon, Looks);
+			FoundTau.assign(Found.size(), 80.f);
+		}
 		for (FShaftSlot& Slot : Shafts) Slot.bSeen = false;
 		const double Ground = GroundAslNow - 300.0;   // (down into the glens round about; it fades into the land)
 		const double TopZ = Last.Low.BaseAsl * 100.0 + 20000.0;   // (up into the base)
 		const double BottomZ = Ground * 100.0;
-		for (const TorqueSky::RainShaft& R : Found)
+		for (size_t K = 0; K < Found.size(); ++K)
 		{
+			const TorqueSky::RainShaft& R = Found[K];
 			// (the same shower keeps its shaft: matched by where it stands, within a cell)
 			const FVector At(Cam.X + R.East * 100.0, Cam.Y - R.North * 100.0, 0.0);
 			FShaftSlot* Use = nullptr;
@@ -1302,6 +1450,7 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 			Use->Scale = FVector(R.RadiusM * 2.0, R.RadiusM * 2.0, FMath::Max(TopZ - BottomZ, 10000.0) / 100.0);
 			Use->Want = (float)(R.Strength * Looks.ShaftOpacity);
 			Use->White = (float)R.White;
+			Use->Tau = K < FoundTau.size() ? FoundTau[K] : 80.f;
 		}
 		for (FShaftSlot& Slot : Shafts)
 			if (!Slot.bSeen) Slot.Want = 0.0f;
@@ -1320,6 +1469,10 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 		{
 			Slot.Mid->SetScalarParameterValue(FName(TEXT("Strength")), Slot.Now);
 			Slot.Mid->SetScalarParameterValue(FName(TEXT("White")), Slot.White);
+			// [L4+ one picture] Its light: what comes through its own cloud from the budget's sun and sky (lux,
+			// colour mixed white), not the clear-air sun the atmosphere gives (a pink dusk shaft under a black storm).
+			const DILight::FRgb E = DILight::UnderShowerLux(Budget, Slot.Tau);
+			Slot.Mid->SetVectorParameterValue(FName(TEXT("Light")), FLinearColor((float)E.R, (float)E.G, (float)E.B, 1.f));
 		}
 		M->SetWorldLocationAndRotation(Slot.At, FRotator::ZeroRotator);
 		M->SetWorldScale3D(Slot.Scale);
@@ -1366,6 +1519,18 @@ bool ADISky::MoonLightsNow(double SunElevation, double& MoonElevation, double& M
 	MoonElevation = MoonNow.Elevation;
 	MoonBearing = MoonNow.Bearing;
 	return bSkyClock && SunElevation < Looks.MoonTakesOverDeg && MoonNow.Elevation > 0.5;
+}
+
+bool ADISky::NightLightNow(double SunElevation, double& Elevation, double& Bearing) const
+{
+	if (MoonLightsNow(SunElevation, Elevation, Bearing)) return true;
+	if (!bSkyClock || SunElevation >= Looks.MoonTakesOverDeg || NightFloorLux <= 0.f) return false;
+	// (18 Dec, the person: "Whatever the state of the moon it must not be pitch black".) No moon: the light of
+	// the stars, the airglow and the towns' glow on the cloud comes from the whole sky, so the floor's light is
+	// high up (and its shadows faint and soft), not from a point low on the horizon.
+	Elevation = NightFloorDeg;
+	Bearing = 180.0;
+	return true;
 }
 
 void ADISky::TickStarDome()
@@ -1542,6 +1707,14 @@ void ADISky::TickLightning(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || !bApplied) return;
+	// (-DINoLightning: no flashes, bolts or thunder, so a reference picture of a storm is the same every run;
+	// the storm's cloud, rain and light are untouched)
+	static const bool bNoLightning = FParse::Param(FCommandLine::Get(), TEXT("DINoLightning"));
+	if (bNoLightning)
+	{
+		SetSkyMpc(TEXT("Flash"), 0.f);
+		return;
+	}
 	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
@@ -1553,7 +1726,8 @@ void ADISky::TickLightning(float DeltaSeconds)
 		CellsFoundAt = Now;
 		const size_t Before = StormCellsNow.size();
 		const TorqueSky::MapGrids G = Grids();
-		StormCellsNow = G.Any() ? TorqueStorm::StormCells(G, WeatherNow, Lat, Lon, Looks) : std::vector<TorqueStorm::Cell>();
+		// (the fast grids: TorqueStorm::StormCells walked each grid's wind ~140 times here, ~60 ms every 5 s)
+		StormCellsNow = G.Any() ? DIWeatherMap::StormCells(G, WeatherNow, Lat, Lon, Looks) : std::vector<TorqueStorm::Cell>();
 		if ((Before == 0) != StormCellsNow.empty())
 		{
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: %d thundery storm cells within %.0f km"), int32(StormCellsNow.size()), Looks.StormFarthestM / 1000.0);
@@ -1753,6 +1927,8 @@ FString ADISky::Describe() const
 		+ FString::Printf(TEXT("; kinds: low %s, middle %s, high %s (veil %.2f, halo %.2f)"),
 			UTF8_TO_TCHAR(TorqueSky::KindName(S.Dominant(0))), UTF8_TO_TCHAR(TorqueSky::KindName(S.Dominant(1))), UTF8_TO_TCHAR(TorqueSky::KindName(S.Dominant(2))),
 			S.HighSheet, S.Halo)
+		+ FString::Printf(TEXT("; light budget: tau %.1f closed %.2f, sun %.0f lux, sky %.0f lux, global %.0f lux, shade %.2f, base %.0f cd/m2, ground %.0f cd/m2, haze %.0f cd/m2, %.0f K"),
+			Budget.Tau, Budget.Closed, Budget.SunLux, Budget.SkyLux, Budget.GlobalLux, Budget.ShadeRatio, Budget.BaseLum, Budget.GroundLum, Budget.HazeLum, Budget.WhiteK)
 		+ FString::Printf(TEXT("; mist %.2f (top %.0f m), fog top %.0f m, rainbow %.2f; showers round about %s (wettest %.1f mm/h), weather map %s, rain shafts %d"),
 			S.Mist, S.MistTopAsl, S.FogTopAsl, S.Rainbow, Ring.Valid() ? TEXT("yes") : TEXT("no"), RainNear, MapOnApplied > 0.0f ? TEXT("on") : TEXT("off"), ShaftsShown())
 		+ FString::Printf(TEXT("; moon %.1f deg up, bearing %.0f, %.0f%% lit%s, light x%.5f; stars %.2f, Milky Way %.2f, glow %.3f"),

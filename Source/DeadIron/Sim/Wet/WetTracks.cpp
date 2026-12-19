@@ -87,7 +87,7 @@ void FWetTracks::SetWorn(const IWornGround* InWorn)
 		{
 			const size_t K = size_t(Tex(J)) * N + Tex(I);
 			FPrintBits B;
-			if (DecodePrint(Prints[2 * K], B) && B.Half == 0) continue;   // (a live tyre's print stays)
+			if (DecodePrint(Prints[2 * K], B) && IsLive(B)) continue;   // (a live tyre's print stays)
 			Prints[2 * K] = Prints[2 * K + 1] = 0.0f;
 			Fill(I, J, K);
 		}
@@ -212,7 +212,7 @@ void FWetTracks::Roll(FTyreWet& T, double X, double Z, double Width, double Wate
 		for (int S = 1; S <= Steps; ++S)
 		{
 			const double F = double(S) / Steps;
-			Head(T.X + Dx * F, T.Z + Dz * F, Half, Dx / Dist, Dz / Dist);
+			Head(T.X + Dx * F, T.Z + Dz * F, Half, std::max(0.05, 0.5 * Width), Dx / Dist, Dz / Dist);
 		}
 	}
 	if (T.Wet > 0.0)
@@ -232,21 +232,31 @@ void FWetTracks::Roll(FTyreWet& T, double X, double Z, double Width, double Wate
 	T.Z = Z;
 }
 
-void FWetTracks::Head(double X, double Z, double Half, double Hx, double Hz)
+void FWetTracks::Head(double X, double Z, double Half, double TreadHalf, double Hx, double Hz)
 {
 	const int I0 = int(std::floor((X - Half) / Cfg.Cell)), I1 = int(std::floor((X + Half) / Cfg.Cell));
 	const int J0 = int(std::floor((Z - Half) / Cfg.Cell)), J1 = int(std::floor((Z + Half) / Cfg.Cell));
+	// The tyre's line, along the heading's left (-Hz, Hx), as the ways' prints (WornGround.h FTreadPrint).
+	const double Lx = -Hz, Lz = Hx;
 	for (int J = J0; J <= J1; ++J)
 		for (int I = I0; I <= I1; ++I)
 		{
 			if (!Inside(I, J)) continue;
+			// Where the tyre's middle runs from this cell's middle: a cell its tread doesn't reach is left as it is.
+			const double Off = (X - (I + 0.5) * Cfg.Cell) * Lx + (Z - (J + 0.5) * Cfg.Cell) * Lz;
+			if (std::fabs(Off) > TreadHalf + 0.7072 * Cfg.Cell) continue;
 			const int Tx = Tex(I), Ty = Tex(J);
 			const size_t K = size_t(Ty) * Cfg.Size + Tx;
 			// (In 5 degree steps, so a truck crawling along doesn't re-upload its cells every frame.)
-			const float Code = PrintCode(Hx, Hz, 0.0, 0.0, 0, 1);
-			if (Prints[2 * K] == Code && Prints[2 * K + 1] == 0.0f) continue;
+			const float Code = PrintCode(Hx, Hz, Off, TreadHalf, LivePattern, 1);
+			if (Prints[2 * K] == Code) continue;
+			// The print it covers goes under it (the cell's other half may still show it: tracks over tracks),
+			// unless it is this tyre's own a step back along the same line (its middle rounded to the next 2 cm).
+			FPrintBits Was, Now;
+			const bool bOwn = DecodePrint(Prints[2 * K], Was) && DecodePrint(Code, Now) && IsLive(Was) && Was.Half > 0 &&
+				Was.Dir == Now.Dir && Was.Half == Now.Half && std::abs(Was.Off - Now.Off) <= 1;
+			if (!bOwn && Prints[2 * K] != 0.0f) Prints[2 * K + 1] = Prints[2 * K];
 			Prints[2 * K] = Code;
-			Prints[2 * K + 1] = 0.0f;
 			Dirty(Tx, Ty);
 		}
 }

@@ -1,0 +1,320 @@
+{
+ "models": {
+  "bothy": {
+   "length": 6.3,
+   "height": 5.3,
+   "width": 4.948,
+   "low": 0.0,
+   "x": [
+    -3.15,
+    3.15
+   ],
+   "z": [
+    -2.474,
+    2.474
+   ],
+   "faces": 7356
+  },
+  "culvert": {
+   "length": 3.911,
+   "height": 1.439,
+   "width": 3.235,
+   "low": -0.059,
+   "x": [
+    -1.81,
+    2.101
+   ],
+   "z": [
+    -1.525,
+    1.71
+   ],
+   "faces": 8496
+  },
+  "drums": {
+   "length": 2.265,
+   "height": 0.9,
+   "width": 1.206,
+   "low": -0.0,
+   "x": [
+    -0.643,
+    1.622
+   ],
+   "z": [
+    -0.613,
+    0.593
+   ],
+   "faces": 2478
+  },
+  "fire_beaters": {
+   "length": 2.1,
+   "height": 1.908,
+   "width": 0.868,
+   "low": -0.008,
+   "x": [
+    -1.05,
+    1.05
+   ],
+   "z": [
+    -0.434,
+    0.434
+   ],
+   "faces": 488
+  },
+  "forestry_hut": {
+   "length": 3.4,
+   "height": 3.32,
+   "width": 3.237,
+   "low": 0.0,
+   "x": [
+    -1.7,
+    1.7
+   ],
+   "z": [
+    -1.4,
+    1.837
+   ],
+   "faces": 6938
+  },
+  "grouse_butt": {
+   "length": 3.334,
+   "height": 1.149,
+   "width": 2.881,
+   "low": -0.019,
+   "x": [
+    -1.592,
+    1.742
+   ],
+   "z": [
+    -1.05,
+    1.831
+   ],
+   "faces": 11172
+  },
+  "harrow": {
+   "length": 2.46,
+   "height": 0.188,
+   "width": 2.832,
+   "low": -0.005,
+   "x": [
+    -1.23,
+    1.23
+   ],
+   "z": [
+    -0.925,
+    1.907
+   ],
+   "faces": 3592
+  },
+  "hurdles": {
+   "length": 1.8,
+   "height": 1.204,
+   "width": 0.628,
+   "low": -0.004,
+   "x": [
+    -0.9,
+    0.9
+   ],
+   "z": [
+    -0.51,
+    0.118
+   ],
+   "faces": 2212
+  },
+  "jetty": {
+   "length": 12.05,
+   "height": 3.5,
+   "width": 2.06,
+   "low": -2.05,
+   "x": [
+    0.0,
+    12.05
+   ],
+   "z": [
+    -1.03,
+    1.03
+   ],
+   "faces": 3158
+  },
+  "peat_stack": {
+   "length": 2.595,
+   "height": 0.713,
+   "width": 1.588,
+   "low": 0.007,
+   "x": [
+    -1.278,
+    1.317
+   ],
+   "z": [
+    -0.386,
+    1.202
+   ],
+   "faces": 7056
+  },
+  "pole": {
+   "length": 0.402,
+   "height": 8.01,
+   "width": 1.5,
+   "low": 0.0,
+   "x": [
+    -0.201,
+    0.201
+   ],
+   "z": [
+    -0.75,
+    0.75
+   ],
+   "faces": 542
+  },
+  "pole_wire": {
+   "length": 1.0,
+   "height": 0.007,
+   "width": 0.008,
+   "low": -0.003,
+   "x": [
+    -0.5,
+    0.5
+   ],
+   "z": [
+    -0.004,
+    0.004
+   ],
+   "faces": 6
+  },
+  "ram_pump": {
+   "length": 5.503,
+   "height": 1.36,
+   "width": 0.8,
+   "low": 0.0,
+   "x": [
+    -3.001,
+    2.502
+   ],
+   "z": [
+    -0.4,
+    0.4
+   ],
+   "faces": 660
+  },
+  "standing_stone": {
+   "length": 1.558,
+   "height": 3.24,
+   "width": 1.672,
+   "low": -0.184,
+   "x": [
+    -0.747,
+    0.811
+   ],
+   "z": [
+    -0.809,
+    0.863
+   ],
+   "faces": 976
+  },
+  "timber_stack": {
+   "length": 4.266,
+   "height": 1.122,
+   "width": 2.2,
+   "low": 0.0,
+   "x": [
+    -2.121,
+    2.145
+   ],
+   "z": [
+    -1.1,
+    1.1
+   ],
+   "faces": 1252
+  },
+  "tractor_wreck": {
+   "length": 3.056,
+   "height": 1.988,
+   "width": 1.92,
+   "low": -0.238,
+   "x": [
+    -1.693,
+    1.364
+   ],
+   "z": [
+    -0.96,
+    0.96
+   ],
+   "faces": 5490
+  },
+  "trailer_wreck": {
+   "length": 4.74,
+   "height": 0.989,
+   "width": 2.186,
+   "low": -0.089,
+   "x": [
+    -1.8,
+    2.94
+   ],
+   "z": [
+    -1.061,
+    1.125
+   ],
+   "faces": 1870
+  },
+  "trig_point": {
+   "length": 1.0,
+   "height": 1.34,
+   "width": 1.0,
+   "low": -0.1,
+   "x": [
+    -0.5,
+    0.5
+   ],
+   "z": [
+    -0.5,
+    0.5
+   ],
+   "faces": 350
+  },
+  "trough": {
+   "length": 2.408,
+   "height": 0.639,
+   "width": 0.552,
+   "low": -0.002,
+   "x": [
+    -1.204,
+    1.204
+   ],
+   "z": [
+    -0.276,
+    0.276
+   ],
+   "faces": 336
+  },
+  "water_tank": {
+   "length": 1.83,
+   "height": 2.149,
+   "width": 1.758,
+   "low": -0.009,
+   "x": [
+    -0.92,
+    0.91
+   ],
+   "z": [
+    -0.63,
+    1.128
+   ],
+   "faces": 586
+  },
+  "wire_coils": {
+   "length": 2.281,
+   "height": 0.159,
+   "width": 1.602,
+   "low": 0.011,
+   "x": [
+    -0.794,
+    1.487
+   ],
+   "z": [
+    -0.801,
+    0.801
+   ],
+   "faces": 8624
+  }
+ },
+ "about": "The estate scenes' models (Tools/env/scenes/scene_models.py writes them and this): each one's size in its own frame (x along, y up, z across, metres; low its lowest point) for Tools/map/make_scenes.py."
+}
