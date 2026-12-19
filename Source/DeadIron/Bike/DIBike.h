@@ -114,6 +114,13 @@ public:
 	void PlaceAt(const FVector& At, float YawDeg);
 	// Whether the point is close enough to get on (the bike's left side, by the seat) or to stand it up.
 	bool InReach(const FVector& Where) const;
+	// [M3] Respawn on the bike (the person's 0.20.2 ride: "When you fall off the bike separates from you - so it would
+	// be good to have a respawn on bike"): the rider it last threw off can get straight back on it with the Board key,
+	// wherever they landed, for a minute after: upright where it came to rest, engine running as it was. If it came to
+	// rest somewhere hopeless (in deep water, at the foot of a drop), at the last good spot it was ridden through.
+	bool CanRespawn(const APawn* Walker) const { return Walker && FellRider == Walker && !Rider; }
+	// Host: does it (false: not yet, still tumbling; it says why).
+	bool RespawnOn(APawn* Walker);
 	bool IsDown() const { return Show.bCrashed; }
 	bool HasRider() const { return Rider != nullptr; }
 	APawn* RiderPawn() const { return Rider; }
@@ -162,6 +169,9 @@ public:
 	}
 	void TestEngine(bool bOn) { ServerEngine(bOn); }
 	void TestStand(bool bUp) { ServerStand(bUp); }
+	// [M3] Thrown off as a fall throws the rider (HostCrashed), engine left as it is.
+	void TestThrowOff() { if (Rider) HostCrashed(); }
+	bool EngineRunning() const { return Show.bEngine; }
 
 	// (Tests) The sim, host only, and what it last did.
 	const TorqueSim::BikeSim* Sim() const { return SimPtr.Get(); }
@@ -248,6 +258,20 @@ private:
 	// Rider.
 	UPROPERTY(Replicated)
 	TObjectPtr<APawn> Rider;
+	// [M3] The rider it last threw off, for a minute (host clears it), and when; whether the engine was running.
+	UPROPERTY(Replicated)
+	TObjectPtr<APawn> FellRider;
+	float FellAt = -1.f;
+	bool bFellRunning = false;
+	// [M3] (Host) Good spots it was ridden through, the newest last: both wheels down, upright, out of deep water.
+	struct FSafeSpot
+	{
+		FVector At;
+		float Yaw = 0.f, Time = 0.f;
+	};
+	TArray<FSafeSpot> SafeSpots;
+	float SafeSeenAt = -1.f;
+	void NoteSafeSpot(const FDIBikeShow& Now);
 	FDIBikeInput Want;               // owner's machine
 	FDIBikeInput TestIn;             // (TestInput) what the test rides with
 	bool bTestIn = false;

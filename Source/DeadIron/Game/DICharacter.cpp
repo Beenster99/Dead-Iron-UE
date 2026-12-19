@@ -645,6 +645,14 @@ void ADICharacter::ServerBoard_Implementation()
 		RideTruck->HostUnride(this);
 		return;
 	}
+	// [M3] Just thrown off a motorbike: straight back on it, wherever it lies (Bike/DIBike RespawnOn).
+	if (UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this))
+		for (ADIBike* Bike : Bikes->All())
+			if (IsValid(Bike) && Bike->CanRespawn(this))
+			{
+				Bike->RespawnOn(this);
+				return;
+			}
 	// The truck whose driver's or passenger's door is nearest, if you stand by one: the seat by that door,
 	// else the other (the driver's taken: a passenger seat; the passenger seats taken: the driver's).
 	ADITruck* Best = nullptr;

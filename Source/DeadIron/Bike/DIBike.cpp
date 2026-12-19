@@ -23,6 +23,7 @@
 #include "Fix/DIEngineAudio.h"
 #include "Water/DIWaterSubsystem.h"
 #include "Game/DIKeys.h"
+#include "UI/DIPrompts.h"
 #include "Game/DIPlayerController.h"
 #include "Game/DISettings.h"
 #include "GameFramework/Character.h"
@@ -62,6 +63,10 @@ constexpr float ChaseBack = 330.f, ChaseUp = 140.f, ChaseFov = 85.f;
 // [M3] The rider's own view: back in the head (cm), up, dipped (deg) and as wide as a helmet camera's (before the
 // player's own field of view setting, which moves both views as it moves the walker's).
 constexpr float EyesBackCm = 16.f, EyesUpCm = 4.f, EyesDipDeg = -17.f, EyesFov = 100.f;
+// [M3] Respawn on the bike: after this long tumbling (s) and for this long (s); a good spot noted this often (s), no
+// deeper in water than this (m, a burn crossing's 0.22 is fine); a resting place this far below the last good spot
+// (cm) is down a drop: back to the good spot.
+constexpr float RespawnAfter = 1.2f, RespawnWithin = 60.f, SafeEvery = 1.f, SafeWading = 0.3f, DropTooFarCm = 400.f;
 // [M2] The roost off the back tyre stays this far under the chase camera, so it flies off below the view rather
 // than across it (the person's 0.20.2 ride: "the mud that comes off the rear tyre should go underneath the 3rd
 // person camera as its quite distracting"). Only for the bike the camera's on, and only from behind.
@@ -223,6 +228,7 @@ void ADIBike::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 	DOREPLIFETIME(ADIBike, BikeId);
 	DOREPLIFETIME(ADIBike, Show);
 	DOREPLIFETIME(ADIBike, Rider);
+	DOREPLIFETIME(ADIBike, FellRider);
 }
 
 float ADIBike::Assist()
@@ -521,6 +527,8 @@ void ADIBike::Tick(float DeltaSeconds)
 			Show = Now;
 		}
 		if (Now.bCrashed && Rider) HostCrashed();
+		if (Rider) NoteSafeSpot(Now);
+		if (FellRider && GetWorld()->GetTimeSeconds() - FellAt > RespawnWithin) FellRider = nullptr;
 		ApplyMass();
 	}
 	Headlight->SetVisibility(Show.bLights);
@@ -681,6 +689,7 @@ void ADIBike::Park(const FVector& GroundAt, float NoseYawDeg)
 	HostIn = FDIBikeInput();
 	bStopAsk = true;
 	Stepped.bCrashed = false;
+	Show.bCrashed = false;   // ([M3] at once: getting straight back on (RespawnOn) mustn't wait for the next snapshot)
 	Stepped.Speed = 0.f;
 	Stepped.Force = Stepped.Torque = FVector::ZeroVector;
 	if (SimPtr)
@@ -795,10 +804,76 @@ void ADIBike::Leave()
 
 void ADIBike::HostCrashed()
 {
-	// Off: the rider thrown clear (M3 brings the ragdoll and the respawn at the fall), the bike left to tumble.
+	// Off: the rider thrown clear, the bike left to tumble; the Board key puts them back on it (RespawnOn).
 	APawn* Walker = Rider;
+	{
+		FScopeLock L(&Lock);
+		bFellRunning = SimPtr && SimPtr->EngineOn;
+	}
 	Leave();
-	if (UDIBikeHands* H = UDIBikeHands::Of(Walker)) H->Tell(TEXT("Off! The Board key by the bike picks it up"));
+	FellRider = Walker;
+	FellAt = GetWorld()->GetTimeSeconds();
+	ForceNetUpdate();
+	if (UDIBikeHands* H = UDIBikeHands::Of(Walker))
+		H->Tell(FString::Printf(TEXT("Off! %s puts you back on the bike"), *FDIPrompts::Key(EDIKey::Board)));
+}
+
+void ADIBike::NoteSafeSpot(const FDIBikeShow& Now)
+{
+	const float T = GetWorld()->GetTimeSeconds();
+	if (T - SafeSeenAt < SafeEvery) return;
+	// (Both tyres on the ground, near upright, moving, not wading deep, not drowned.)
+	if (Now.Touch != 3 || FMath::Abs(Now.Lean) > 0.35f || FMath::Abs(Now.Speed) < 1.f || Now.Wading > SafeWading || Now.bDrowned || Now.bCrashed) return;
+	FVector G;
+	if (!GroundBelow(GetActorLocation(), G)) return;
+	SafeSeenAt = T;
+	SafeSpots.Add({G, NoseYaw(), T});
+	if (SafeSpots.Num() > 12) SafeSpots.RemoveAt(0);
+}
+
+bool ADIBike::RespawnOn(APawn* Walker)
+{
+	if (!HasAuthority() || !CanRespawn(Walker)) return false;
+	const float T = GetWorld()->GetTimeSeconds();
+	if (T - FellAt < RespawnAfter)
+	{
+		if (UDIBikeHands* H = UDIBikeHands::Of(Walker)) H->Tell(TEXT("Wait for it to stop"));
+		return false;
+	}
+	// Where it lies, unless that is hopeless: in water deeper than a burn crossing, drowned, or well below where it was
+	// last ridden (off a drop, down a gully). Then the newest good spot at least a couple of seconds before the fall
+	// (the moment before it is often what threw them).
+	FVector Here;
+	const bool bGround = GroundBelow(GetActorLocation(), Here);
+	const FSafeSpot* Back = nullptr;
+	for (int32 I = SafeSpots.Num() - 1; I >= 0; --I)
+		if (SafeSpots[I].Time < FellAt - 2.f) { Back = &SafeSpots[I]; break; }
+	if (!Back && SafeSpots.Num()) Back = &SafeSpots[0];
+	const bool bHopeless = !bGround || Show.Wading > SafeWading || Show.bDrowned || (Back && Back->At.Z - Here.Z > DropTooFarCm);
+	FVector At = Here;
+	float Yaw = NoseYaw();
+	if (bHopeless && Back)
+	{
+		At = Back->At;
+		Yaw = Back->Yaw;
+	}
+	// (Facing the way it lay, as StandUp: a fallen bike's nose may point anywhere, so from its body.)
+	if (!bHopeless || !Back)
+	{
+		const FVector Fwd = GetActorQuat().RotateVector(FVector(0.0, -1.0, 0.0));
+		if (Fwd.Size2D() > 0.2) Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(Fwd.Y, Fwd.X)));
+	}
+	const bool bRunning = bFellRunning;
+	FellRider = nullptr;
+	PlaceAt(At, Yaw);
+	if (!Board(Walker)) return false;
+	if (bRunning && !bDrowned && Fuel > 0.0)
+	{
+		FScopeLock L(&Lock);
+		bStartAsk = true;
+	}
+	if (bHopeless && Back) Say(TEXT("Back where you last rode it"));
+	return true;
 }
 
 void ADIBike::Say(const FString& S) const
