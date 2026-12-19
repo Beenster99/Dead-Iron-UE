@@ -16,7 +16,7 @@ Look for the red hook hanging on its front bumper, the cable running into the wi
 ## The hook
 
 - **Left mouse** with empty hands at its front: take its hook. Walk out with it; the cable pays out behind you.
-- **Left mouse** with the hook: put it on the post, tree or tow point you look at, or through a rigged strap's block ([[recovery-kit]]). Looking at nothing, **Left mouse** puts it back on it.
+- **Left mouse** with the hook: put it on the tree, stump, big rock, post or tow point you look at, or through a rigged strap's block ([[recovery-kit]]). Looking at nothing, **Left mouse** puts it back on it.
 - **1** lets the hook go where you stand.
 - Carried past the cable's length, the hook is pulled out of your hand and drops.
 

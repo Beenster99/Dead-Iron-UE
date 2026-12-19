@@ -372,8 +372,9 @@
    1.51,
    1
   ],
-  "lowRange": 2,
-  "axle": 12.3
+  "lowRange": 2.86,
+  "axle": 8.6,
+  "_axle": "19 Dec 2026, the person (0.20.2): flat out in top on a dry road it couldn't make 30 mph (axle 12.3 geared it to 29 mph at 2200 rpm). Axle 8.6 gives about 42 mph at its governor; the low range went from 2 to 2.86 so first in low pulls as before (7.9 x 2.86 x 8.6 = 194, was 194)."
  },
  "diffLock": {
   "front": false

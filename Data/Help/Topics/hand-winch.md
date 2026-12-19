@@ -4,15 +4,15 @@ title: The hand winch
 section: Recovery
 order: 15
 keys: Left mouse, Right mouse, U, Y, 1, I
-keywords: hand winch, puller, wire rope puller, tirfor, come along, come-along, lever winch, ratchet, self recovery, tree, post, shear pin, right a truck, on its side, rolled, pull out, stuck, no winch
+keywords: stump, rock, fence post, hand winch, puller, wire rope puller, tirfor, come along, come-along, lever winch, ratchet, self recovery, tree, post, shear pin, right a truck, on its side, rolled, pull out, stuck, no winch
 covers: Docs/Recovery.md
 ---
-Every player carries a **hand winch**, free: a lever-worked wire rope puller for when a truck has no winch, or its winch can't reach. Sling it round a tree or post, hook its wire on the truck, and work its lever: each swing draws in 4 cm of wire. It has 20 m of wire and is rated at **3.2 t**.
+Every player carries a **hand winch**, free: a lever-worked wire rope puller for when a truck has no winch, or its winch can't reach. Sling it round any solid tree, stump, big rock or fence post, hook its wire on the truck, and work its lever: each swing draws in 4 cm of wire. It has 20 m of wire and is rated at **3.2 t**.
 
 | Step | What to do |
 |---|---|
 | **Take it out** | Open the backpack (**I**) and click the hand winch (or put it on a hot bar key there). |
-| **Sling it** | Look at a tree or post with nothing round it and press **Left mouse**. The winch hangs on its own sling and its hook is in your hand. |
+| **Sling it** | Look at a tree, a stump, a big rock or a fence post with nothing round it (anywhere up a tree's trunk will do) and press **Left mouse**. The winch hangs on its own sling and its hook is in your hand. |
 | **Hook it on** | Carry the hook to a truck within 20 m of the tree and press **Left mouse** at a tow hook, or at a rail on the high side of a truck on its side. |
 | **Wind in** | Stand at the winch and hold **Left mouse** (or **U**): the lever swings, a stroke at a time. The prompt shows how hard the wire pulls. |
 | **Let out** | Hold **Right mouse** (or **Y**) at the winch. |

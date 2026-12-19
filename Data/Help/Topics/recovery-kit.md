@@ -15,7 +15,7 @@ Each truck carries recovery kit at its tail. Every truck comes with **one tree s
 |---|---|
 | **Plank** | Lay it where you look, along the way you face. Under a wheel it spans a hollow and gives grip; it settles in soft ground and can crack. |
 | **Shovel** | Dig a spadeful, then **Left mouse** again to throw it aside. Dig out ahead of the wheels. |
-| **Tree strap** | Round the tree or post you look at. Its snatch block takes the winch cable. |
+| **Tree strap** | Round the tree, stump, big rock or fence post you look at. Its snatch block takes the winch cable. |
 | **Kinetic rope** | Its ends on two tow hooks. A second truck pulls away and the rope stretches and snatches the stuck one out. Pulled too hard it frays, then parts. |
 
 At a truck's tail, **Left mouse** puts the piece back on it. **Left mouse** at a strap on a tree, or a rope's end on a tow hook, takes it back off.
