@@ -589,11 +589,13 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 #if WITH_EDITOR
 // The ground's tessellation only near: its displacement (ruts, snow) fades out as it shrinks on screen, and Nanite
 // stops tessellating where it is gone (the person chose 'small trade-offs' for outdoor frame rate, 19 Dec: tessellation
-// off measured 1.6 ms a frame and 5 ms off the 1% low at 4K, Docs/Performance.md). Full depth within about 60 m of a
-// 4K view, flat beyond about 150 m (the displacement's size in pixels, for its full +-120 cm).
-static constexpr float DisplacementFadeStartPx = 24.f, DisplacementFadeEndPx = 8.f;
+// off measured 1.6 ms a frame and 5 ms off the 1% low at 4K, Docs/Performance.md). The sizes are the full displacement
+// (+-120 cm) in rendered pixels, not the screen's: at 4K Epic (rendered 2562x1441) from the truck's 80 degree view it
+// starts to fade at about 61 m and is flat beyond about 153 m (on foot, 90 degrees: 51 and 128 m).
+static constexpr float DisplacementFadeStartPx = 30.f, DisplacementFadeEndPx = 12.f;
 static void FadeDisplacement(UMaterial* Material)
 {
+	Material->bEnableDisplacementFade = true; // off by default: without it the range below is ignored
 	Material->DisplacementFadeRange.StartSizePixels = DisplacementFadeStartPx;
 	Material->DisplacementFadeRange.EndSizePixels = DisplacementFadeEndPx;
 }
