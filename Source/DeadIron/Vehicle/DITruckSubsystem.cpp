@@ -427,7 +427,7 @@ void UDITruckSubsystem::PreloadVehicles()
 	const int32 N = Paths.Num();
 	Preload = Streamable.RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, N]() {
 		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] every vehicle's meshes loaded in the background: %d in %.1f s"), N, FPlatformTime::Seconds() - PreloadFrom);
-	}), FStreamableManager::AsyncLoadLowPriority, false);
+	}), FStreamableManager::DefaultAsyncLoadPriority - 100, false); // (below everything else: UE 5.8 names no low priority)
 	UE_LOG(LogDITruck, Display, TEXT("[DeadIron] loading every vehicle's meshes in the background (%d), kept while the level plays"), N);
 }
 
