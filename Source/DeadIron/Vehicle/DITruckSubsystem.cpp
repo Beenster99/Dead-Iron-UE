@@ -422,9 +422,14 @@ void UDITruckSubsystem::PreloadVehicles()
 	if (Preload.IsValid()) return;
 	IAssetRegistry* Registry = IAssetRegistry::Get();
 	if (!Registry) return;
-	// An editor -game run begins play while the registry is still scanning (seen in sweep 2: done ~3 s later,
-	// so the list was empty and nothing was preloaded). Wait for its scan to end, once.
-	if (Registry->IsLoadingAssets())
+	// An editor -game run begins play before the registry has scanned (sweep 2: done ~3 s later, so the list was
+	// empty and nothing was preloaded; sweep 3: not even begun, so IsLoadingAssets was still false). Wait for the
+	// scan to end, once. (A packaged game's registry is the cooked one, read whole at start: no scan to wait for.)
+	bool bScanning = Registry->IsLoadingAssets();
+#if WITH_EDITOR
+	bScanning = bScanning || !Registry->IsSearchAllAssets();
+#endif
+	if (bScanning)
 	{
 		if (!PreloadWait.IsValid())
 		{

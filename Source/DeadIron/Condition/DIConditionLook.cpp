@@ -2,6 +2,7 @@
 #include "Vehicle/DIPartIds.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
+#include "Async/Async.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Condition/DIConditionShapes.h"
@@ -28,7 +29,9 @@ struct FTwin
 	TArray<FDIPartDent> Dents;   // as last pressed
 	int32 Bend = 0;              // its bend as last pressed, in fiftieths (Sim/Repair)
 	TArray<FName> Slots;         // each section's material slot on the part
+	uint64 Wanted = 0;           // the press being built off the game thread (0: none): only its result is drawn
 };
+uint64 NextPress = 1;
 TArray<FTwin>& Twins()
 {
 	static TArray<FTwin> T;
@@ -129,31 +132,152 @@ struct FUv3Of
 	}
 };
 
-void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents, int32 Bend)
+// Each part mesh's UV 3 look-up, made once a mesh (on the game thread: it reads the mesh's CPU copy) and only read
+// after, by the presses off the game thread.
+TSharedPtr<const FUv3Of> Uv3For(const UStaticMesh* Mesh)
 {
-	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_Press);
-	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part, C->GetStaticMesh());   // (the rebuilt look's shape when it is drawn)
-	if (!S) return;
-	// (The workshop's axis check against the imported mesh, once a kind.)
-	DIPartShapes::ShapeOf(Kind, Part, C->GetStaticMesh());
-	std::vector<DeadIronCondition::PartDent> Sim;
-	for (const FDIPartDent& D : Dents) Sim.push_back(D.ToSim());
-	std::vector<DeadIronCondition::Dent> Drawn = DeadIronCondition::DrawnDents(Sim);
+	static TMap<TWeakObjectPtr<const UStaticMesh>, TSharedPtr<const FUv3Of>> Made;
+	if (!Mesh) return nullptr;
+	if (const TSharedPtr<const FUv3Of>* Found = Made.Find(Mesh)) return *Found;
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_ReadUv3);
+	TSharedPtr<FUv3Of> U = MakeShared<FUv3Of>();
+	TSharedPtr<const FUv3Of> Out = U->Read(Mesh) ? TSharedPtr<const FUv3Of>(U) : nullptr;
+	Made.Add(Mesh, Out);
+	return Out;
+}
+
+// One section of a pressed twin, ready for CreateMeshSection.
+struct FPressedSection
+{
+	TArray<FVector> Pos;
+	TArray<int32> Tri;
+	TArray<FVector> Nrm;
+	TArray<FVector2D> Uv0, Uv1, Uv2, Uv3;
+	TArray<FLinearColor> Col;
+	FName Slot;
+};
+
+// The press itself, on any thread: the dents laid into the part's shape, every surface a section (the work that held
+// the game thread 50-750 ms a spawn: Docs/Performance.md, sweep 3). Touches nothing of the game's.
+void PressSections(const FDIConditionShape& S, int32 Map, std::vector<DeadIronCondition::Dent> Drawn, int32 Bend, uint32 Seed,
+	const FUv3Of* Uv3Of, TArray<FPressedSection>& Out)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_PressSections);
+	auto ToMesh = [Map](const DeadIronSim::V3& G) { return DIPartShapes::SwapBy(Map, G) * 100.0; };
+	auto DirToMesh = [Map](const DeadIronSim::V3& G) { return DIPartShapes::SwapBy(Map, G).GetSafeNormal(); };
 	// (A bend: a wide push in at one end of it, Sim/Repair.)
-	for (const DeadIronCondition::Dent& D : DeadIronRepair::BendDents(S->Geom, Bend / 50.0, int32(FCrc::StrCrc32(*Part.ToString()) & 0xffff))) Drawn.push_back(D);
+	for (const DeadIronCondition::Dent& D : DeadIronRepair::BendDents(S.Geom, Bend / 50.0, int32(Seed & 0xffff))) Drawn.push_back(D);
 	// (The dents in the mesh's frame: metres along its axes.)
 	for (DeadIronCondition::Dent& D : Drawn)
 	{
-		const FVector At = DIPartShapes::ToMesh(Kind, D.At) / 100.0;
-		const FVector In = DIPartShapes::DirToMesh(Kind, D.Into);
+		const FVector At = ToMesh(D.At) / 100.0;
+		const FVector In = DirToMesh(D.Into);
 		D.At = DeadIronSim::V3(At.X, At.Y, At.Z);
 		D.Into = DeadIronSim::V3(In.X, In.Y, In.Z);
 		if (D.Wide <= 0) continue;
 		// (A crease's run: its ends too.)
-		const FVector A = DIPartShapes::ToMesh(Kind, D.CrA) / 100.0, B = DIPartShapes::ToMesh(Kind, D.CrB) / 100.0;
+		const FVector A = ToMesh(D.CrA) / 100.0, B = ToMesh(D.CrB) / 100.0;
 		D.CrA = DeadIronSim::V3(A.X, A.Y, A.Z);
 		D.CrB = DeadIronSim::V3(B.X, B.Y, B.Z);
 	}
+	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3), the part's UV 3 (2).
+	constexpr int32 Stride = 17;
+	for (const DeadIronWorkshop::GlbPrimitive& P : S.Prims)
+	{
+		DeadIronCondition::Mesh Mesh;
+		Mesh.Stride = Stride, Mesh.Pos = 0, Mesh.Nrm = 3;
+		Mesh.V.reserve(P.Idx.size() * Stride);
+		for (uint32_t I : P.Idx)
+		{
+			const FVector V = ToMesh(P.Pos[I]);
+			const FVector N = I < P.Nrm.size() ? DirToMesh(P.Nrm[I]) : FVector::UpVector;
+			const float* Uv = P.Uv.size() >= (I + 1) * 2 ? &P.Uv[I * 2] : nullptr;
+			const float* B = P.Box.size() >= (I + 1) * 4 ? &P.Box[I * 4] : nullptr;
+			const float* Co = P.Col.size() >= (I + 1) * 3 ? &P.Col[I * 3] : nullptr;
+			const FVector2f U3 = Uv3Of ? Uv3Of->Find(V, N, FVector2f(Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f)) : FVector2f::ZeroVector;
+			const float Corner[Stride] = {float(V.X), float(V.Y), float(V.Z), float(N.X), float(N.Y), float(N.Z), Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f,
+				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f, U3.X, U3.Y};
+			Mesh.V.insert(Mesh.V.end(), Corner, Corner + Stride);
+		}
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_PressMesh);
+			DeadIronCondition::Press(Mesh, Drawn, 100.0, 120000);
+		}
+		const int32 N = int32(Mesh.Corners());
+		FPressedSection& O = Out.AddDefaulted_GetRef();
+		O.Slot = FName(UTF8_TO_TCHAR(P.Material.c_str()));
+		O.Pos.SetNumUninitialized(N), O.Tri.SetNumUninitialized(N), O.Nrm.SetNumUninitialized(N);
+		O.Uv0.SetNumUninitialized(N), O.Uv1.SetNumUninitialized(N), O.Uv2.SetNumUninitialized(N), O.Col.SetNumUninitialized(N);
+		if (Uv3Of) O.Uv3.SetNumUninitialized(N);
+		for (int32 I = 0; I < N; ++I)
+		{
+			const float* V = &Mesh.V[size_t(I) * Stride];
+			O.Pos[I] = FVector(V[0], V[1], V[2]);
+			O.Nrm[I] = FVector(V[3], V[4], V[5]);
+			O.Uv0[I] = FVector2D(V[6], V[7]);
+			O.Uv1[I] = FVector2D(V[8], V[9]);
+			O.Uv2[I] = FVector2D(V[10], V[11]);
+			O.Col[I] = FLinearColor(V[12], V[13], V[14], 1.f);
+			if (Uv3Of) O.Uv3[I] = FVector2D(V[15], V[16]);
+			O.Tri[I] = I;
+		}
+		// (The importer turns a glTF triangle's winding with its axes: keep the faces out.)
+		for (int32 I = 0; I + 2 < N; I += 3)
+		{
+			const FVector F = FVector::CrossProduct(O.Pos[I + 2] - O.Pos[I], O.Pos[I + 1] - O.Pos[I]);
+			if (FVector::DotProduct(F, O.Nrm[I] + O.Nrm[I + 1] + O.Nrm[I + 2]) < 0) Swap(O.Tri[I + 1], O.Tri[I + 2]);
+		}
+	}
+}
+
+// Back on the game thread: the pressed twin drawn in place of the part, if it is still the press wanted.
+void Pressed(TWeakObjectPtr<UStaticMeshComponent> WeakPart, uint64 Id, TArray<FPressedSection>& Secs)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_Pressed);
+	UStaticMeshComponent* C = WeakPart.Get();
+	FTwin* T = C ? Find(C) : nullptr;
+	if (!T || T->Wanted != Id) return;   // (dropped, or pressed again since)
+	T->Wanted = 0;
+	UProceduralMeshComponent* M = T->Mesh.Get();
+	if (!M) return;
+	M->ClearAllMeshSections();
+	T->Slots.Reset();
+	const TArray<FProcMeshTangent> Tan;
+	for (int32 Section = 0; Section < Secs.Num(); ++Section)
+	{
+		FPressedSection& O = Secs[Section];
+		M->CreateMeshSection_LinearColor(Section, O.Pos, O.Tri, O.Nrm, O.Uv0, O.Uv1, O.Uv2, O.Uv3, O.Col, Tan, false);
+		T->Slots.Add(O.Slot);
+		const int32 Mi = C->GetMaterialIndex(O.Slot);
+		M->SetMaterial(Section, C->GetMaterial(Mi == INDEX_NONE ? 0 : Mi));
+	}
+	// (The part's own flag: IsVisible() turns false in a game world once the part is hidden in game below.)
+	M->SetVisibility(C->GetVisibleFlag());
+	C->SetHiddenInGame(true);
+}
+
+// The part drawn dented: its twin pressed off the game thread (the part itself, or its last twin, stays drawn
+// meanwhile), then drawn in its place.
+void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents, int32 Bend)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_Press);
+	UStaticMesh* PartMesh = C->GetStaticMesh();
+	// The shape (the rebuilt look's when it is drawn): read already, or read with the press.
+	bool bKnown = false;
+	TSharedPtr<FDIConditionShape> Shape = DIConditionShapes::Cached(Kind, Part, PartMesh, bKnown);
+	if (bKnown && !Shape) return;   // (no .glb)
+	const FString GlbPath = DIPartShapes::GlbPath(Kind, Part, PartMesh);
+	const std::string Id = DIPartIds::Std(Part);
+	DeadIronSim::V3 Pivot;
+	if (const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind, Part)) Pivot = P->Pivot;
+	// (The workshop's axis check against the imported mesh, once a kind.)
+	DIPartShapes::EnsureMap(Kind, Part, PartMesh);
+	const int32 Map = DIPartShapes::MapOf(Kind);
+	std::vector<DeadIronCondition::PartDent> Sim;
+	for (const FDIPartDent& D : Dents) Sim.push_back(D.ToSim());
+	std::vector<DeadIronCondition::Dent> Drawn = DeadIronCondition::DrawnDents(Sim);
+	const uint32 Seed = FCrc::StrCrc32(*Part.ToString());
+	TSharedPtr<const FUv3Of> Uv3 = Uv3For(PartMesh);
 	FTwin* T = Find(C);
 	if (!T)
 	{
@@ -170,80 +294,26 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 		Twins().Add(New);
 		T = &Twins().Last();
 	}
-	UProceduralMeshComponent* M = T->Mesh.Get();
-	if (!M) return;
-	M->ClearAllMeshSections();
-	T->Slots.Reset();
-	FUv3Of Uv3Of;
-	bool bUv3;
-	{
-		TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_ReadUv3);
-		bUv3 = Uv3Of.Read(C->GetStaticMesh());
-	}
-	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3), the part's UV 3 (2).
-	constexpr int32 Stride = 17;
-	int32 Section = 0;
-	for (const DeadIronWorkshop::GlbPrimitive& P : S->Prims)
-	{
-		DeadIronCondition::Mesh Mesh;
-		Mesh.Stride = Stride, Mesh.Pos = 0, Mesh.Nrm = 3;
-		Mesh.V.reserve(P.Idx.size() * Stride);
-		for (uint32_t I : P.Idx)
-		{
-			const FVector V = DIPartShapes::ToMesh(Kind, P.Pos[I]);
-			const FVector N = I < P.Nrm.size() ? DIPartShapes::DirToMesh(Kind, P.Nrm[I]) : FVector::UpVector;
-			const float* Uv = P.Uv.size() >= (I + 1) * 2 ? &P.Uv[I * 2] : nullptr;
-			const float* B = P.Box.size() >= (I + 1) * 4 ? &P.Box[I * 4] : nullptr;
-			const float* Co = P.Col.size() >= (I + 1) * 3 ? &P.Col[I * 3] : nullptr;
-			const FVector2f U3 = bUv3 ? Uv3Of.Find(V, N, FVector2f(Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f)) : FVector2f::ZeroVector;
-			const float Corner[Stride] = {float(V.X), float(V.Y), float(V.Z), float(N.X), float(N.Y), float(N.Z), Uv ? Uv[0] : 0.f, Uv ? Uv[1] : 0.f,
-				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f, U3.X, U3.Y};
-			Mesh.V.insert(Mesh.V.end(), Corner, Corner + Stride);
-		}
-		{
-			TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_PressMesh);
-			DeadIronCondition::Press(Mesh, Drawn, 100.0, 120000);
-		}
-		const int32 N = int32(Mesh.Corners());
-		TArray<FVector> Pos;
-		TArray<int32> Tri;
-		TArray<FVector> Nrm;
-		TArray<FVector2D> Uv0, Uv1, Uv2, Uv3;
-		TArray<FLinearColor> Col;
-		TArray<FProcMeshTangent> Tan;
-		Pos.SetNumUninitialized(N), Tri.SetNumUninitialized(N), Nrm.SetNumUninitialized(N);
-		Uv0.SetNumUninitialized(N), Uv1.SetNumUninitialized(N), Uv2.SetNumUninitialized(N), Col.SetNumUninitialized(N);
-		if (bUv3) Uv3.SetNumUninitialized(N);
-		for (int32 I = 0; I < N; ++I)
-		{
-			const float* V = &Mesh.V[size_t(I) * Stride];
-			Pos[I] = FVector(V[0], V[1], V[2]);
-			Nrm[I] = FVector(V[3], V[4], V[5]);
-			Uv0[I] = FVector2D(V[6], V[7]);
-			Uv1[I] = FVector2D(V[8], V[9]);
-			Uv2[I] = FVector2D(V[10], V[11]);
-			Col[I] = FLinearColor(V[12], V[13], V[14], 1.f);
-			if (bUv3) Uv3[I] = FVector2D(V[15], V[16]);
-			Tri[I] = I;
-		}
-		// (The importer turns a glTF triangle's winding with its axes: keep the faces out.)
-		for (int32 I = 0; I + 2 < N; I += 3)
-		{
-			const FVector F = FVector::CrossProduct(Pos[I + 2] - Pos[I], Pos[I + 1] - Pos[I]);
-			if (FVector::DotProduct(F, Nrm[I] + Nrm[I + 1] + Nrm[I + 2]) < 0) Swap(Tri[I + 1], Tri[I + 2]);
-		}
-		M->CreateMeshSection_LinearColor(Section, Pos, Tri, Nrm, Uv0, Uv1, Uv2, Uv3, Col, Tan, false);
-		const FName Slot(UTF8_TO_TCHAR(P.Material.c_str()));
-		T->Slots.Add(Slot);
-		const int32 Mi = C->GetMaterialIndex(Slot);
-		M->SetMaterial(Section, C->GetMaterial(Mi == INDEX_NONE ? 0 : Mi));
-		Section++;
-	}
+	if (!T->Mesh.IsValid()) return;
 	T->Dents = Dents;
 	T->Bend = Bend;
-	// (The part's own flag: IsVisible() turns false in a game world once the part is hidden in game below.)
-	M->SetVisibility(C->GetVisibleFlag());
-	C->SetHiddenInGame(true);
+	const uint64 PressId = NextPress++;
+	T->Wanted = PressId;
+	TWeakObjectPtr<UStaticMeshComponent> WeakPart(C);
+	Async(EAsyncExecution::ThreadPool, [Shape, GlbPath, Id, Pivot, Kind, Part, WeakMesh = TWeakObjectPtr<UStaticMesh>(PartMesh), Map,
+		Drawn = MoveTemp(Drawn), Bend, Seed, Uv3, WeakPart, PressId]() mutable
+	{
+		TSharedPtr<FDIConditionShape> S = Shape ? Shape : DIConditionShapes::Build(GlbPath, Id, Pivot);
+		TSharedPtr<TArray<FPressedSection>> Secs = MakeShared<TArray<FPressedSection>>();
+		if (S->bValid) PressSections(*S, Map, MoveTemp(Drawn), Bend, Seed, Uv3.Get(), *Secs);
+		AsyncTask(ENamedThreads::GameThread, [S, bRead = !Shape, Kind, Part, WeakMesh, WeakPart, PressId, Secs]()
+		{
+			if (bRead) DIConditionShapes::Store(Kind, Part, WeakMesh.Get(), S);
+			if (S->bValid) Pressed(WeakPart, PressId, *Secs);
+			else if (UStaticMeshComponent* Pc = WeakPart.Get())
+				if (const FTwin* Tw = Find(Pc); Tw && Tw->Wanted == PressId) Drop(Pc);
+		});
+	});
 }
 
 // Steel plates welded over its holes (Sim/Weld/Plate.h, Docs/Weld.md). Each plate is laid over the panel's own shape

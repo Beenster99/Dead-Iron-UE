@@ -105,6 +105,12 @@ const DeadIronWorkshop::Place* PlaceOf(FName Kind, FName Part)
 	return R ? R->Find(DIPartIds::Std(Part)) : nullptr;
 }
 
+void EnsureMap(FName Kind, FName Part, const UStaticMesh* Mesh)
+{
+	if (!DataOf(Kind).bMapChecked && Mesh) ShapeOf(Kind, Part, Mesh);
+}
+int32 MapOf(FName Kind) { return DataOf(Kind).Map; }
+FVector SwapBy(int32 Map, const V3& G) { return Swap(Map, G); }
 FVector ToMesh(FName Kind, const V3& G) { return Swap(DataOf(Kind).Map, G) * 100.0; }
 FVector DirToMesh(FName Kind, const V3& G) { return Swap(DataOf(Kind).Map, G).GetSafeNormal(); }
 V3 FromMesh(FName Kind, const FVector& M) { return Unswap(DataOf(Kind).Map, M / 100.0); }

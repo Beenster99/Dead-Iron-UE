@@ -41,6 +41,11 @@ FString GlbPath(FName Kind, FName Part, const UStaticMesh* Mesh = nullptr);
 // Whether a mesh is a truck's part (/Game/Vehicles/<Title>/SM_...): every truck is the Blender rebuild, so its
 // parts wear the surface library and keep the rebuild's rules (bolt seats, holes, welds).
 bool IsRebuilt(const UStaticMesh* Mesh);
+// The kind's axis swap (0-3) and a point or direction under one, for work off the game thread (the kinds'
+// table is the game thread's): EnsureMap checks the swap against Mesh if the kind has not been checked yet.
+void EnsureMap(FName Kind, FName Part, const UStaticMesh* Mesh);
+int32 MapOf(FName Kind);
+FVector SwapBy(int32 Map, const DeadIronSim::V3& Gltf);
 // A point or direction in a part's glTF frame (m) in its mesh's frame (cm).
 FVector ToMesh(FName Kind, const DeadIronSim::V3& Gltf);
 FVector DirToMesh(FName Kind, const DeadIronSim::V3& Gltf);
