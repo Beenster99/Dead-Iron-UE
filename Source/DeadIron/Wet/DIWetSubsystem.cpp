@@ -94,6 +94,8 @@ bool UDIWetSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) con
 
 void UDIWetSubsystem::Deinitialize()
 {
+	if (WaterTask.IsValid()) WaterTask.Wait();
+	Water.Reset();
 	WetTracks.Reset();
 	Hosted.Empty();
 	Drawn.Empty();
@@ -155,6 +157,48 @@ double UDIWetSubsystem::WaterAt(const FVector& Foot, FVector2D* Current, double*
 	return FMath::Max(0.0, Deep);
 }
 
+bool UDIWetSubsystem::PuddleWaterAt(int32 I, int32 J, double& Depth) const
+{
+	if (!Water || !Water->Has(I, J)) return false;
+	Depth = Water->ShownAt(I, J);
+	return true;
+}
+
+void UDIWetSubsystem::PuddleStep(float Dt)
+{
+	// (While a step runs the water is the worker's: only what it last gave out is read, by PuddleWaterAt.)
+	if (WaterTask.IsValid() && !WaterTask.IsCompleted()) return;
+	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	UWorld* World = GetWorld();
+	if (!Ground || !Wx || !World) return;
+	if (!Water) Water = MakeUnique<DeadIronSim::FPuddleWater>();
+	FDigMap& Map = Ground->Map();
+	// What the last step changed is drawn again (the rut picture reads it: Ground/RutPatch.cpp).
+	std::vector<std::pair<int, int>> Changed;
+	Water->TakeChanged(Changed);
+	for (const auto& T : Changed) Map.AddRedraw(T.first, T.second);
+	// The weather's time since (a skip of the clock, sleeping, counts an hour at most).
+	const double Hours = Wx->GetClock().Hours;
+	if (WaterHours >= 0.0) WaterGameDt += FMath::Clamp(Hours - WaterHours, 0.0, 1.0) * 3600.0;
+	WaterHours = Hours;
+	WaterClock += Dt;
+	if (WaterClock < 0.25) return;
+	WaterClock = 0.0;
+	const APlayerController* PC = World->GetFirstPlayerController();
+	if (!PC || !PC->IsLocalController()) return;
+	FVector Eye;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	Water->Follow(DIGround::SimX(Eye), DIGround::SimZ(Eye), Map, Ground->Survey(), Fill);
+	const double GameDt = WaterGameDt;
+	WaterGameDt = 0.0;
+	const double Rain = Wx->GetNow().Rain;
+	DeadIronSim::FPuddleWater* W = Water.Get();
+	// (4 passes a quarter second: the water runs about 2 m a second along a rut.)
+	WaterTask = UE::Tasks::Launch(UE_SOURCE_LOCATION, [W, GameDt, Rain]() { W->Step(GameDt, Rain, 4); });
+}
+
 double UDIWetSubsystem::PuddleDepth(double X, double Z) const
 {
 	const UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
@@ -162,6 +206,8 @@ double UDIWetSubsystem::PuddleDepth(double X, double Z) const
 	const FDigMap& Map = const_cast<UGroundMemorySubsystem*>(Ground)->Map();   // (only read)
 	const double Cell = Map.Config().Cell;
 	const int32 I = Map.GridOf(X), J = Map.GridOf(Z);
+	// Near the viewer: the water that has gathered there (Sim/Wet/PuddleWater.h).
+	if (Water && Water->Has(I, J)) return Water->ShownAtXZ(X, Z);
 	if (!Map.AnyIn(X - 1.0, Z - 1.0, X + 1.0, Z + 1.0)) return 0.0;
 	const int32 R = Puddle::Reach;
 	float Change[(2 * Puddle::Reach + 1) * (2 * Puddle::Reach + 1)];
@@ -206,6 +252,7 @@ void UDIWetSubsystem::Tick(float DeltaTime)
 		Fill = Puddle::Fill(N.Open, N.Rain);
 	}
 
+	PuddleStep(Dt);
 	if (IsHost()) HostStep(Dt);
 	if (State)
 	{

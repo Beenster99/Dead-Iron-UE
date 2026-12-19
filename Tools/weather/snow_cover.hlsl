@@ -78,7 +78,7 @@ if (RutWindow.w > 0.0)
     if (fade > 0.002)
     {
         float4 r = RutTex.SampleLevel(RutTexSampler, WP.xy / (PatchGrid.x * PatchGrid.y), 0);
-        float hollow = max(max(r.a, -r.r), 0.0);
+        float hollow = max(-r.r, 0.0);   // (A is the water standing there, not a hollow)
         track = saturate(hollow / 0.03) * fade * (1.0 - saturate(Fresh / max(0.02, hollow * 1.5)));
     }
 }

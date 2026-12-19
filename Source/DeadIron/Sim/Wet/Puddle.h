@@ -35,12 +35,14 @@ inline double Smooth(double A, double B, double X)
 inline double Holding(double Soft) { return 0.2 + 0.8 * Smooth(0.1, 0.7, Soft); }
 
 /**
- * How full the ruts are (0..1) from the open ground's wetness (EstateWeather's Open: 0.35 as the map
- * was made, 1 waterlogged) and the rain now (0..1): a third full on ordinary ground (bog's ruts held
- * water in Dead Iron at its usual wetness), brim full when waterlogged or in a downpour, empty in a
- * dry spell.
+ * How full the ruts are (0..1) from the open ground's wetness (EstateWeather's Open: 0.35 as the map was made,
+ * 1 waterlogged) and the rain now (0..1): next to nothing at the usual wetness, filling as the ground wets through
+ * in a long rain (an hour or two of it, Open about 0.6: over half full), brim full waterlogged, empty in a dry
+ * spell. (Until 19 Dec a third full at the usual wetness and topped up at once by a downpour; the person: puddles
+ * should come after it has rained a while.) Near the viewer the water is worked properly (PuddleWater.h); this is
+ * what stands further out, and what a tile starts with when it comes near.
  */
-inline double Fill(double WetOpen, double Rain) { return Clamp01((WetOpen - 0.15) / 0.6 + 0.3 * Clamp01(Rain)); }
+inline double Fill(double WetOpen, double Rain) { return Clamp01((WetOpen - 0.3) / 0.5 + 0.1 * Clamp01(Rain)); }
 
 /** The most of a hollow water ever fills: it runs off over the rim's low places before it is brim full. */
 constexpr double MostFull = 0.75;

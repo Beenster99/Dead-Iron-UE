@@ -189,11 +189,13 @@ float2 uv = WorldPos.xy / (PatchGrid.x * n);
 float t = 1.0 / n;
 float4 c = fade > 0.002 ? RutTex.SampleLevel(RutTexSampler, uv, 0) : float4(0, 1, 0, 0);
 float rut = c.b * fade;
-// Puddles (Sim/Wet/Puddle.h): A the hollow (m), G 1 + how well the ground holds water. The water
-// stands at one level across the hollow; under it by that less the point's own change (R).
-// (Puddle::Level: never more than 0.75 full, no water in a press under 2 cm; the look from 3 to 12 mm deep.)
-float level = -c.a * (1.0 - 0.75 * saturate(Puddles.x) * saturate(c.g - 1.0) * smoothstep(0.02, 0.05, c.a));
-float puddle = c.a > 0.0 ? smoothstep(0.003, 0.012, level - c.r) * fade : 0.0;
+// Puddles: A the water standing at this point (m; Sim/Wet/PuddleWater.h near the viewer, rain run down into the
+// ruts' low places, level; Puddle.h further out). Its surface is the ground's change plus it; the look comes in
+// from 3 to 12 mm deep.
+float level = c.r + c.a;
+float puddle = smoothstep(0.003, 0.012, c.a) * fade;
+// Its wet shore: the ground just round the water (where the water thins to nothing) soaked dark and glossy.
+float shore = smoothstep(0.0, 0.003, c.a) * (1.0 - puddle) * fade;
 // Wet tyre tracks (Sim/Wet/WetTracks.h): how dark the print was laid (R, filtered) and the game
 // clock when (G, the texel's own: times don't blend), faded by the clock here.
 float2 woff = abs(WorldPos.xy - WetWindow.xy);
@@ -429,6 +431,7 @@ col *= 1.0 - 0.35 * tread;
 // Water standing in the ruts: dark peaty water on the moor, but brown and silty where the ground is churned (a
 // deep rut's water is the mud stirred up; the peat colour left deep rut floors black, 8 Dec), the sky in it by
 // reflection.
+col *= 1.0 - 0.35 * shore;
 float silt = saturate(abs(c.r) / 0.05) * fade;
 col = lerp(col, lerp(float3(0.03, 0.026, 0.018), float3(0.085, 0.06, 0.036), silt), puddle * 0.9);
 return col;
@@ -441,24 +444,55 @@ return col;
 # scanned mud's are blended over it by the ground's builder).
 RUT_DEPTH = RUT_COMMON_TAPS + RUT_CHURN + """
 float h = c.r;
-if (c.a > 0.0 && level > h) h = lerp(h, level, smoothstep(0.0, 0.004, level - c.r));
-float cm = h * 100.0 * fade - treadCm;
+// Standing water lifts the surface to its own level (A: the water there), so a puddle is flat.
+if (c.a > 0.0) h = lerp(h, level, smoothstep(0.0, 0.004, c.a));
+float dry = 1.0 - puddle;
+float cm = h * 100.0 * fade - treadCm * dry;
 if (MudOn > 0.5 && churn > 0.002)
     cm += (MudHeight.SampleLevel(MudHeightSampler, WorldPos.xy / (MudTile * 100.0), 0).r - 0.5) * 5.0 * churn;
-// (The lugs' own slope: they press down, so the ground rises where the pressing lessens.)
-float dx = -(treadTap.y - treadTap.x) / 1.5, dy = -(treadTap.z - treadTap.x) / 1.5;
+// (The lugs' own slope: they press down, so the ground rises where the pressing lessens. Not under water.)
+float dx = -(treadTap.y - treadTap.x) / 1.5 * dry, dy = -(treadTap.z - treadTap.x) / 1.5 * dry;
 if (fade > 0.002)
 {
+    // The surface's slope, water and all: flat across a puddle, the rut's walls where it is dry.
     float cell = max(1.0, PatchGrid.x);
-    dx += (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).r) * 100.0 * fade / (2.0 * cell);
-    dy += (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).r) * 100.0 * fade / (2.0 * cell);
+    float4 e1 = RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0), e0 = RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0);
+    float4 n1 = RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0), n0 = RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0);
+    dx += ((e1.r + max(e1.a, 0.0)) - (e0.r + max(e0.a, 0.0))) * 100.0 * fade / (2.0 * cell);
+    dy += ((n1.r + max(n1.a, 0.0)) - (n0.r + max(n0.a, 0.0))) * 100.0 * fade / (2.0 * cell);
 }
 float3 nw = normalize(float3(-dx, -dy, 1.0));
+// Rain on the puddles: rings spreading from drops landing at random, in 25 cm cells, only on the water.
+if (puddle > 0.01 && Puddles.y > 0.01)
+{
+    float2 q = WorldPos.xy / 25.0;
+    float2 ci = floor(q);
+    float2 tilt = 0;
+    for (int ra = -1; ra <= 1; ra++)
+        for (int rb = -1; rb <= 1; rb++)
+        {
+            float2 cc = ci + float2(ra, rb);
+            float hs = frac(sin(dot(cc, float2(12.9898, 78.233))) * 43758.5453);
+            if (hs > Puddles.y) continue;
+            float2 mid = cc + 0.5 + 0.6 * (float2(frac(hs * 7.13), frac(hs * 3.71)) - 0.5);
+            float life = frac(Puddles.z * 1.3 + hs * 5.0);
+            float2 d = q - mid;
+            float r = length(d);
+            float ring = r - life * 0.9;
+            tilt += d / (r + 1e-3) * exp(-ring * ring * 150.0) * sin(ring * 45.0) * (1.0 - life);
+        }
+    nw = normalize(nw + float3(tilt * 0.35 * puddle, 0));
+}
 return float4(cm, nw);
 """
 
 RUT_CHURN_OUT = RUT_COMMON + RUT_CHURN + """
 return churn;
+"""
+
+# Standing water (0..1): where the material's own detail (gravel, grass, the mud's clods) goes under a flat surface.
+RUT_WATER_OUT = RUT_COMMON + RUT_CHURN + """
+return puddle;
 """
 
 RUT_ROUGH = RUT_COMMON + RUT_CHURN + """
@@ -468,6 +502,7 @@ r = lerp(r, min(r, 0.32), track);
 r *= 1.0 - 0.25 * tread;
 // Churned wet mud is glossy, its clods catching the light.
 r = lerp(r, 0.35, churn * 0.6);
+r = lerp(r, min(r, 0.25), shore);
 return lerp(r, 0.06 + 0.1 * saturate(Puddles.y), puddle);
 """
 
@@ -542,7 +577,8 @@ r_col = custom(rf, RUT_COLOUR, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", 
 r_rgh = custom(rf, RUT_ROUGH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "Roughness"] + WET_IN + MUD_IN, F1, -400, 150, True, "Ruts: roughness")
 r_dep = custom(rf, RUT_DEPTH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid"] + WET_IN + MUD_IN, F4, -400, 400, True, "Ruts: depth")
 r_chn = custom(rf, RUT_CHURN_OUT, ["WorldPos", "RutTex", "RutWindow", "PatchGrid"] + WET_IN + MUD_IN, F1, -400, 650, True, "Ruts: churn")
-for node in (r_col, r_rgh, r_dep, r_chn):
+r_wat = custom(rf, RUT_WATER_OUT, ["WorldPos", "RutTex", "RutWindow", "PatchGrid"] + WET_IN + MUD_IN, F1, -400, 780, True, "Ruts: water")
+for node in (r_col, r_rgh, r_dep, r_chn, r_wat):
     for name, src in (("MudOn", in_mud_on), ("MudTile", in_mud_tile), ("MudColor", in_mud_col), ("MudHeight", in_mud_h)):
         mel.connect_material_expressions(src, "", node, name)
     mel.connect_material_expressions(r_wp, "", node, "WorldPos")
@@ -584,6 +620,10 @@ o_chn = mel.create_material_expression_in_function(rf, unreal.MaterialExpression
 o_chn.set_editor_property("output_name", "Churn")
 o_chn.set_editor_property("sort_priority", 4)
 mel.connect_material_expressions(r_chn, "", o_chn, "")
+o_wat = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionFunctionOutput, 0, 780)
+o_wat.set_editor_property("output_name", "Water")
+o_wat.set_editor_property("sort_priority", 5)
+mel.connect_material_expressions(r_wat, "", o_wat, "")
 mel.update_material_function(rf)
 assets.save_loaded_asset(rf)
 
@@ -604,9 +644,9 @@ int2 t = int2(fmod(fmod((float2)idx, n) + n, n));
 float survey = SurveyTex.Load(int3(t, 0)).r * 100.0;
 // The change, blended as the dig map blends it (its points are at the texel centres).
 float4 c = ChangeTex.SampleLevel(ChangeTexSampler, p / (cell * n), 0);
-// Standing water (Sim/Wet/Puddle.h): a vertex under it rises to its level, so the puddle is a flat
-// face of this same mesh. The hollow and holding blend from the same four texels as the change.
-float level = c.a > 0.0 ? -c.a * (1.0 - 0.75 * saturate(Puddles.x) * saturate(c.g - 1.0) * smoothstep(0.02, 0.05, c.a)) : -1e4;
+// Standing water (A, m: Sim/Wet/PuddleWater.h): a vertex under it rises to its surface, so the puddle is a flat
+// face of this same mesh.
+float level = c.a > 0.0 ? c.r + c.a : -1e4;
 return float3(0, 0, survey + max(c.r, level) * 100.0 * k - WorldPos.z);
 """
 
@@ -619,7 +659,7 @@ float inv = 1.0 / n;
 float fill = saturate(Puddles.x);
 // The ground's height with any water standing on it (as the vertices are lifted), so under water the
 // normal is the water's own, flat, and the rut walls don't show through as lighting.
-#define WET(c) max((c).r, (c).a > 0.0 ? -(c).a * (1.0 - 0.75 * fill * saturate((c).g - 1.0) * smoothstep(0.02, 0.05, (c).a)) : -1e4)
+#define WET(c) ((c).r + max((c).a, 0.0))
 #define H(o) ((SurveyTex.SampleLevel(SurveyTexSampler, uvS + (o) * inv, 0).r + WET(ChangeTex.SampleLevel(ChangeTexSampler, uvC + (o) * inv, 0)) * k) * 100.0)
 float dx = (H(float2(1, 0)) - H(float2(-1, 0))) / (2 * cell);
 float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
@@ -627,7 +667,7 @@ float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
 float3 nrm = normalize(float3(-dx, -dy, 1));
 // Rain on the puddles: rings spreading from random drops, 25 cm cells, only where there is water.
 float4 here = ChangeTex.SampleLevel(ChangeTexSampler, uvC, 0);
-float under = here.a > 0.0 ? smoothstep(0.003, 0.012, -here.a * (1.0 - 0.75 * fill * saturate(here.g - 1.0) * smoothstep(0.02, 0.05, here.a)) - here.r) * k : 0.0;
+float under = smoothstep(0.003, 0.012, here.a) * k;
 #undef WET
 if (under > 0.01 && Puddles.y > 0.01)
 {

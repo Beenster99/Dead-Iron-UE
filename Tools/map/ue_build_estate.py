@@ -1100,11 +1100,12 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
                        transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
                        transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
         g.link(ruts, rut_n, "", "RutNormal")
-        # (Whiteout blend: the ground's own slopes added to the walls'.)
-        blend = g.custom("return normalize(float3(Walls.xy + Detail.xy, Walls.z * Detail.z));", ["Walls", "Detail"],
-                         unreal.CustomMaterialOutputType.CMOT_FLOAT3, "Ruts: normal")
+        # (Whiteout blend: the ground's own slopes added to the walls'; none under standing water, which is flat.)
+        blend = g.custom("float2 d = Detail.xy * (1.0 - saturate(Water));\nreturn normalize(float3(Walls.xy + d, Walls.z * lerp(Detail.z, 1.0, saturate(Water))));",
+                         ["Walls", "Detail", "Water"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, "Ruts: normal")
         g.link(rut_n, blend, "Walls")
         g.link(normal_ts, blend, "Detail")
+        g.link(ruts, blend, "Water", "Water")
         normal_ts = blend
         if mud and "normal" in mud:
             # Churned ground wears the scanned mud's relief, projected three ways by the ruts' slope and
