@@ -97,6 +97,13 @@ void UvOf(double x, double y, double& u, double& v)
 }
 }
 
+FRgb UnderShowerLux(const FLightBudget& B, double Tau)
+{
+	const FRgb C = Mix(B.SunColour, B.SunLux, B.ClearSkyColour, B.ClearSkyLux);
+	const double E = (B.SunLux + B.ClearSkyLux) * Through(Tau);
+	return {C.R * E, C.G * E, C.B * E};
+}
+
 FRgb AmbientScale(const FLightBudget& B, double Most)
 {
 	if (B.ClearSkyLux <= 1e-6) return {Most, Most, Most};

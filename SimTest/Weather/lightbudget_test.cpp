@@ -113,6 +113,15 @@ int main()
 	const FLightBudget MoonOver = Budget(Moment(EWx::Overcast, -30.0, 0.0, 0.25));
 	Check(Moonlit.bNight && Moonlit.GlobalLux > 0.2, "full moon, clear: ~0.25 lux");
 	Check(MoonOver.GlobalLux < Moonlit.GlobalLux && MoonOver.GlobalLux >= 0.01, "full moon behind a deck: dimmer, never under the floor");
+	{
+		// A rain shaft's light: under its own cloud, whatever the camera's sky; a thundery one darker; white.
+		const FRgb Shower = UnderShowerLux(Clear, 80.0), Storm = UnderShowerLux(Clear, 144.0);
+		const FRgb LowShower = UnderShowerLux(Low, 80.0);
+		std::printf("     under a shower: %.0f lux (storm %.0f, low sun %.0f); clear ground %.0f\n", Shower.Luma(), Storm.Luma(), LowShower.Luma(), Clear.GlobalLux);
+		Check(Shower.Luma() < 0.2 * Clear.GlobalLux && Shower.Luma() > 0.02 * Clear.GlobalLux, "rain shaft: lit by the light under its cloud (2-20% of a clear day's)");
+		Check(Storm.Luma() < Shower.Luma(), "rain shaft: a thundery shower's curtain is darker");
+		Check(LowShower.Luma() < Shower.Luma(), "rain shaft: dimmer with a low sun");
+	}
 	std::printf("%s\n", Fails ? "lightbudget_test FAILED" : "lightbudget_test PASS");
 	return Fails ? 1 : 0;
 }

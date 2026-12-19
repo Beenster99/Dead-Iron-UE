@@ -215,6 +215,7 @@ private:
 		TObjectPtr<UMaterialInstanceDynamic> Mid = nullptr;
 		FVector At = FVector::ZeroVector, Scale = FVector::OneVector;
 		float Now = 0.0f, Want = 0.0f, White = 0.0f;
+		float Tau = 80.0f;   // (its own cloud's optical depth: the light under it, from the budget)
 		bool bSeen = false;
 	};
 	TArray<FShaftSlot> Shafts;
