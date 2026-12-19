@@ -46,9 +46,16 @@ def node(m, cls, x, y, **props):
     return e
 
 
-def link(a, a_out, b, b_in):
-    if not mel.connect_material_expressions(a, a_out, b, b_in):
+def link(a, a_out, b, b_in, quiet=False):
+    if mel.connect_material_expressions(a, a_out, b, b_in):
+        return True
+    if not quiet:
         warn("couldn't link %s.%s -> %s.%s" % (a.get_name(), a_out, b.get_name(), b_in))
+    return False
+
+
+# UE 5.8 has DitherTemporalAA only as an engine material function (no MaterialExpressionDitherTemporalAA in Python).
+DITHER_FN = "/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA.DitherTemporalAA"
 
 
 def wildlife_material():
@@ -81,9 +88,15 @@ def wildlife_material():
         fade.set_editor_property("default_value", 1.0)
     except Exception:
         pass
-    dith = node(m, unreal.MaterialExpressionDitherTemporalAA, -250, 700)
-    link(fade, "", dith, "Alpha")
-    mel.connect_material_property(dith, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    fn = unreal.load_asset(DITHER_FN)
+    if fn is None:
+        raise RuntimeError("no " + DITHER_FN)
+    dith = node(m, unreal.MaterialExpressionMaterialFunctionCall, -250, 700)
+    dith.set_editor_property("material_function", fn)
+    if not any(link(fade, "", dith, pin, quiet=True) for pin in ("Alpha Threshold", "AlphaThreshold", "Alpha")):
+        raise RuntimeError("couldn't link the fade into DitherTemporalAA")
+    if not mel.connect_material_property(dith, "", unreal.MaterialProperty.MP_OPACITY_MASK):
+        raise RuntimeError("couldn't link DitherTemporalAA to the opacity mask")
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     out = {}
@@ -132,7 +145,7 @@ def import_set(folder_name, spec_name, mat, again):
         return {}
     hand = json.load(open(spec_path)).get("hand_lods", [0.06, 0.015])
     files = sorted((n[:-4], os.path.join(folder, n)) for n in os.listdir(folder) if n.endswith(".glb"))
-    meshes = F.import_glbs(files, DIR + "/" + folder_name, again)
+    meshes, _ = F.import_glbs(files, DIR + "/" + folder_name, again)   # ({name: mesh}, names newly imported)
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     out = {}
     for name, mesh in sorted(meshes.items()):
@@ -173,6 +186,17 @@ def import_set(folder_name, spec_name, mat, again):
 
 
 def place(again=None):
+    """place_all(), with any error logged as a failure (False) rather than lost."""
+    try:
+        return place_all(again)
+    except Exception:
+        import traceback
+        unreal.log_error("[DeadIron] wildlife: " + traceback.format_exc())
+        log("FAILED")
+        return False
+
+
+def place_all(again=None):
     """Imports the models (those not yet imported, or all with DI_FOLIAGE_REIMPORT=1), makes the materials and the midges,
     and puts one ADIWildlife in the open level (removing old ones). True when it all went in."""
     if os.environ.get("DI_WILDLIFE", "on").lower() == "off":
@@ -234,10 +258,25 @@ def main():
     if not eal.does_asset_exist(F.MAP):
         raise RuntimeError("no %s: build the estate first (Tools/map/ue_build_estate.py)" % F.MAP)
     unreal.EditorLoadingAndSavingUtils.load_map(F.MAP)
-    place()
+    if not place():
+        return False
     if not F.levels.save_current_level():
-        raise RuntimeError("couldn't save " + F.MAP)
+        unreal.log_error("[DeadIron] wildlife: couldn't save " + F.MAP)
+        return False
+    return True
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        good = main()
+    except Exception:
+        import traceback
+        unreal.log_error("[DeadIron] wildlife: " + traceback.format_exc())
+        good = False
+    if not good:
+        # The editor's Python runner returns 0 whatever a script does, so a failure ends the process with 1 itself
+        # (after the log lines above are written out).
+        unreal.log_error("[DeadIron] wildlife FAILED: exiting with code 1")
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
