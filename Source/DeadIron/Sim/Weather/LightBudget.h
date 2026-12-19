@@ -55,6 +55,8 @@ struct FLightBudget
 	                               // own) as the deck closes: under a closed deck the light is the cloud's
 	double SkyLux = 0.0;           // diffuse: the clear part of the sky, the clouds' undersides and sides
 	FRgb SkyColour;
+	double ClearSkyLux = 0.0;      // the diffuse a clear sky would give now (what the engine's clear-sky
+	FRgb ClearSkyColour;           // atmosphere ambient stands for), and its colour
 	double GlobalLux = 0.0;        // the mean on open ground (sun share + sky), what a light meter reads
 	double ShadeRatio = 1.0;       // a cloud's shadow on sunlit ground: shade / sunlit, never 0 by day
 	// What you see.
@@ -71,6 +73,10 @@ struct FLightBudget
 };
 
 FLightBudget Budget(const FBudgetInputs& In);
+// What the clear-sky atmosphere's ambient light must be scaled by, channel by channel, to be the budget's
+// diffuse light (the height fog's sky ambient and anything else lit by the clear-sky LUT, which knows no
+// cloud), clamped to 0 .. Most.
+FRgb AmbientScale(const FLightBudget& B, double Most = 2.0);
 // The temperature (K) of a linear Rec.709 colour (McCamy's formula through CIE xy), 1500 .. 25000.
 double Kelvin(const FRgb& C);
 // The tint (Duv, CIE 1960 uv) of a linear Rec.709 colour: its distance off the Planckian locus at its own

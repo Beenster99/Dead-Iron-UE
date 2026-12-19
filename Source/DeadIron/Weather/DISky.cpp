@@ -714,6 +714,18 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// with a dull sky's dimmer light.
 		Fog->SetFogInscatteringColor(FogInscatter * (FMath::Lerp((float)Looks.FogNightGlow, 1.0f, DayLight) * (float)S.FogLight));
 		Fog->SetDirectionalInscatteringColor(FogSunInscatter * DayLight);
+		// [L4+ one picture] The haze's glow. With r.SupportExpFogMatchesVolumetricFog (DefaultEngine.ini) the
+		// engine drops the two colours above and lights the height fog with the sky atmosphere's ambient: a
+		// clear-sky value that knows nothing of the cloud, so under a dark deck the haze glowed white as on a
+		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
+		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
+		const DILight::FRgb A = DILight::AmbientScale(Budget);
+		const FLinearColor Ambient((float)A.R, (float)A.G, (float)A.B, 1.0f);
+		if (!Ambient.Equals(FogAmbientShown, 0.01f))
+		{
+			FogAmbientShown = Ambient;
+			Fog->SetSkyAtmosphereAmbientContributionColorScale(Ambient);
+		}
 	}
 	if (Atmo)
 	{

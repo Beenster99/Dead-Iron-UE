@@ -127,6 +127,7 @@ private:
 	static constexpr float TunedLux = 4700.f;
 	float PhysStops = 0.f;            // log2(SunLux / TunedLux)
 	DILight::FLightBudget Budget;
+	FLinearColor FogAmbientShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
 	float MoonFullLux = 0.25f;        // a full moon high up, on the ground
 	// (lighting plan L1, Docs/Lighting.md "One exposure model") The eye: the EV100 range it meters over, how fast it
 	// adjusts toward bright and dark (stops a second) and the last stops it eases into, local exposure (the same

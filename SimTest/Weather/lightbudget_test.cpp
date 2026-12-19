@@ -83,6 +83,13 @@ int main()
 		const FLightBudget D = Budget(Dusk);
 		Check(Kelvin(D.BeamColour) > Kelvin(D.SunColour) + 500.0, "low sun under a closed deck: the beam's colour is the cloud's, not the red sun's");
 	}
+	{
+		const FRgb A0 = AmbientScale(Clear), A1 = AmbientScale(Over), A2 = AmbientScale(Storm);
+		std::printf("     ambient scale clear %.2f %.2f %.2f, overcast %.2f %.2f %.2f, storm %.2f %.2f %.2f\n", A0.R, A0.G, A0.B, A1.R, A1.G, A1.B, A2.R, A2.G, A2.B);
+		Check(std::fabs(A0.R - 1.0) < 0.05 && std::fabs(A0.B - 1.0) < 0.05, "clear sky: the engine's clear-sky ambient is left as it is");
+		Check(A2.G < A1.G, "storm: the sky ambient dimmed more than under plain overcast");
+		Check(A1.R / A1.B > 1.15, "overcast: the ambient loses the clear sky's blue (cloud light is neutral)");
+	}
 	const FLightBudget Low = Budget(Moment(EWx::Clear, 3.0));
 	Check(Kelvin(Low.SunColour) < 4000.0, "a low sun's beam is warm (< 4000 K)");
 	const FLightBudget Snow = Budget(Moment(EWx::Overcast, 20.0, 1.0)), Grass = Budget(Moment(EWx::Overcast, 20.0, 0.0));
