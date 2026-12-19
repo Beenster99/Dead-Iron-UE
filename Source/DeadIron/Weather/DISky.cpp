@@ -366,6 +366,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_adapt"), V) && V >= 0.0) WhiteAdapt = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("white_tint_max"), V) && V >= 0.0) WhiteTintMax = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
@@ -592,6 +593,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	In.bClouds = CloudsDrawn();
 	const TorqueSky::Sky S = TorqueSky::Compute(In, Looks);
 	Last = S;
+	SunElevationNow = (float)SunElevation;
 	bApplied = true;
 	{
 		// [L4+ one picture] One light budget from the cloud as drawn this frame.
@@ -1171,7 +1173,11 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	// Unreal's WhiteTint moves white along the isotherm by 0.05 uv per unit, so Duv / 0.05 x white_tint_sign
 	// (the sign checked on screen against the grey card in the reference moments), by day only.
 	PS.bOverride_WhiteTint = true;
-	PS.WhiteTint = FMath::Clamp(float(Budget.WhiteDuv / 0.05) * WhiteAdapt * WhiteTintSign * FMath::Clamp(DayLight, 0.f, 1.f), -1.f, 1.f);
+	// (19 Dec sweep: at a storm dusk the budget's Duv took the tint to +0.30 and the sky went purple, the hills pink. A
+	// tint is the eye's small correction of an overcast's cast, not a re-colouring: at most white_tint_max, and only
+	// with the sun well up (dusk light is truly warm-pink and the eye keeps that).)
+	const float TintGate = float(FMath::SmoothStep(3.0, 10.0, (double)SunElevationNow));
+	PS.WhiteTint = FMath::Clamp(float(Budget.WhiteDuv / 0.05) * WhiteAdapt * WhiteTintSign * TintGate, -WhiteTintMax, WhiteTintMax);
 }
 
 UTexture2D* ADISky::MeterMask()
