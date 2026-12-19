@@ -88,6 +88,22 @@ struct ShelfSpot
 };
 ShelfSpot OnBoard(double Along, double Deep, double HalfWide, double HalfDeep, double HalfX, double HalfY, double YawToRack);
 
+// ---- on rough ground (the person, 19 Dec 2026: "I should be able to put objects down in the field, I always
+// get a red box") ----
+// Out on the estate the ground under a thing's footprint is never flat: its box, tested from the one spot
+// under its middle, went into the grass bank beside it and the square was red everywhere off the shed's floor.
+// Heights: the ground's height (cm) at points across its footprint, the middle's first. It is laid resting on
+// the highest of them (the ground itself is then left out of the room test; Chaos settles it down onto the
+// rest), unless the ground falls away more than RoughMostCm under it: too steep or broken to lay it there.
+constexpr double RoughMostCm = 45.0;
+struct GroundRest
+{
+	double Z = 0.0;      // where its bottom rests
+	double Spread = 0.0; // highest less lowest under it
+	bool bOk = false;
+};
+GroundRest RestOnGround(const std::vector<double>& Heights);
+
 // ---- pushing ----
 struct Pose
 {

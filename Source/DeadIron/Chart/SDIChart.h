@@ -19,6 +19,7 @@
 
 #include "CoreMinimal.h"
 #include "Chart/Grid.h"
+#include "Chart/MapLayers.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -52,6 +53,9 @@ public:
 	void SetMeasuring(bool bOn) { bMeasure = bOn; }
 	bool IsMeasuring() const { return bMeasure; }
 	void ClearRuler() { Ruler.Clear(); }
+	// The key (Sim/Chart/MapLayers Key) in the bottom right corner: shown until turned off.
+	void SetKey(bool bOn) { bKey = bOn; }
+	bool IsKeyShown() const { return bKey; }
 	void RulerFromMe();
 	// "Pointer NR 7412 3205" and "Ruler 1.24 km (0.77 mi), 2 legs" for the line under the map.
 	FString ReadoutText() const;
@@ -63,8 +67,13 @@ private:
 	bool bDown = false, bDragged = false;
 	FVector2D DownAt = FVector2D::ZeroVector, LastAt = FVector2D::ZeroVector;
 	mutable FSlateBrush Sheet;
+	// (Sim/Chart/MapLayers) The top layers' strokes for the view they were worked out for (redone when it moves).
+	mutable std::vector<DeadIronChart::Stroke> Strokes;
+	mutable FVector4d StrokesFor = FVector4d(-1, -1, -1, -1);
+	mutable TArray<FVector2f> StrokePts;
 	DeadIronChart::Ruler Ruler;
 	bool bMeasure = false;
+	bool bKey = true;
 	bool bHover = false;
 	FVector2D HoverAt = FVector2D::ZeroVector, ViewSize = FVector2D(760.0, 760.0);
 	const DeadIronChart::Grid* MapGrid() const;

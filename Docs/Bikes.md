@@ -64,8 +64,11 @@ bodies (`ADIBike::PhysicsSubstep`), a guest's get the host's last push between c
 The wheels see the ground through `Bike/DIBikeGround`: the trucks' `GroundAround` (survey, lumps, rocks and logs),
 the dig map's ruts, and the trucks' wheel probe for made things (decks, ramps, planks). Ground types map to Torque
 Shed's surfaces: hard = tarmac, gravel and earth = gravel, the rest grass. (The bike's body still meets the
-landscape's own collision, not a dug-ground patch: the wheels sink at most 0.6 of a radius, well clear of its
-frame and stops.)
+landscape's own collision, not a dug-ground patch. Its Chaos frame box and wheel stops are kept clear of it by the
+tyre's dig limit, dirt.json's `maxSink`: the stops are that much smaller than the tyres and the box's floor that much
+higher, because in a bog the sim's wheels ride that far below the surveyed surface. With stops the tyres' size,
+0.20.2's bike test fell in the bog 2 times in 3: the diving fork brought the front stop onto the hard ground under
+the mud at 20 m/s and Chaos threw the bike. `bike_dirt_test` "into a bog at speed" checks the shapes stay 6 cm clear.)
 
 ## Off-road (M1)
 
@@ -87,7 +90,10 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
 - Water (`BikeSim::Water`, from the game's `IWater`): drag on each wheel and on the bike's body above 0.15 m, end on
   and side on to the current, which pushes it downstream. Water over the airbox (`intakeHeight` in ride.json, 0.6 m on
   the Corvano) while the engine runs drowns it (`Drowned`): it won't start until fetched back to the lean-to
-  (`ADIBike::FillUp`). The trails' burn crossings are about 0.22 m deep: ride them, slowly.
+  (`ADIBike::FillUp`). The trails' burn crossings are about 0.22 m deep: ride them, slowly. A tyre's spray drag grows
+  with the square of its speed only up to 14 m/s, where it starts to plane, then falls off with speed (ESDU 83042's
+  contaminant drag). Before that, 15 cm of water at 20 m/s stopped the front wheel dead and threw the rider (0.20.2).
+  `bike_dirt_test` "a shallow puddle or burn edge at speed": puddles at any speed, 15 cm at 12 m/s, 22 cm at a crawl.
 - Standing on the pegs (`BikeSim::Standing`, Left Shift / RB toggles it): the rider's body rides on their legs, a
   spring and damper (2 Hz, 0.16 m of travel) between the pegs and the body, so the bumps reach them softened. Sat
   down, the rider is part of the bike. The camera's eye rises with them (`RiderPlaces`, `RiderBob`).
@@ -99,8 +105,13 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
 
 In the game, `Tools/bike_test.ps1` (`-DIBikeTest`, `Bike/DIBikeTest`): the player gets on a bike stood on a clear run
 near them, starts it and rides it through the same inputs as the keys (`ADIBike::TestInput`): half throttle on the
-estate's ground, then a bog made round it (softness 0.86, ground type bog), stood on the pegs and flat out (the back
-wheel sinks, its tyres throw mud), both brakes to a stop, off. It logs the fps while riding. In tests.json (`bike`).
+estate's ground, off the throttle on the front brake to 7 m/s (a locked back wheel steps out by design and, on a
+camber, spun the hands-off rider off), then a bog made round it (softness 0.86, ground type bog), stood
+on the pegs and flat out (the back wheel sinks, its tyres throw mud), both brakes to a stop, off. It logs the fps while
+riding, a "bike trace" line each frame from just before the bog, and any Chaos hit on the bike's shapes. In tests.json
+(`bike`). (Until 19 Dec it went into the bog flat out at 20 m/s wherever the run had got to: on the estate that was over
+a crest, where the bike flew nose down off the edge, landed on its front wheel in the mud and came down crossed up, in
+every run. A hands-off bike off a crest at speed is the jumps' business: pitch in the air, M2.)
 
 `SimTest/Bike/bike_dirt_test.cpp`: firm ground as M0, a bog (knobbly against a plain tread, the sink, the rut), a ford
 (drag, current, drowning, the fetch home), standing on the pegs, the roost and the skids.

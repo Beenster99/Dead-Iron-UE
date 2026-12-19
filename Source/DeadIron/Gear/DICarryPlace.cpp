@@ -16,6 +16,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitItem.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckReach.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -235,11 +236,45 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 		}
 	}
 	// Down onto whatever's under it (a shelf's board is where you looked).
+	bool bTooRough = false;
+	double RoughCm = 0.0;
+	FCollisionQueryParams Room = Q;
 	if (!bOnShelf)
 	{
 		FHitResult Down;
 		const FVector Top(At.X, At.Y, Feet.Z + 120.0);
 		At.Z = World->LineTraceSingleByChannel(Down, Top, Top - FVector(0.0, 0.0, 400.0), ECC_Visibility, Q) ? Down.ImpactPoint.Z : Feet.Z;
+		// Out on the estate's ground (never flat under a part's footprint): resting on the highest of it under
+		// its footprint, the ground left out of the room test, so the grass bank beside the spot doesn't make
+		// the square red (the person, 19 Dec 2026: "I should be able to put objects down in the field, I always
+		// get a red box"). Anything else there (a rock, a log, another part) still does.
+		const auto IsGround = [](const FHitResult& H) {
+			const UPrimitiveComponent* C = H.GetComponent();
+			return C && (C->ComponentHasTag(DITruckPhysics::TerrainTag) || C->GetCollisionObjectType() == DITruckPhysics::DugGroundChannel);
+		};
+		if (Down.bBlockingHit && IsGround(Down))
+		{
+			std::vector<double> Heights{At.Z};
+			Room.AddIgnoredComponent(Down.GetComponent());
+			const double SpotZ = At.Z;
+			for (const double SX : {-0.95, 0.0, 0.95})
+				for (const double SY : {-0.95, 0.0, 0.95})
+				{
+					if (SX == 0.0 && SY == 0.0) continue;
+					const FVector Off = Turn.RotateVector(FVector(SX * Ext.X, SY * Ext.Y, 0.0));
+					const FVector From(At.X + Off.X, At.Y + Off.Y, FMath::Max(Feet.Z, SpotZ) + 120.0);
+					FHitResult G;
+					if (!World->LineTraceSingleByChannel(G, From, From - FVector(0.0, 0.0, 400.0), ECC_Visibility, Q)) continue;
+					// (Only the ground: something standing on it is for the room test to find.)
+					if (!IsGround(G)) continue;
+					Heights.push_back(G.ImpactPoint.Z);
+					Room.AddIgnoredComponent(G.GetComponent());
+				}
+			const DeadIronGear::GroundRest Rest = DeadIronGear::RestOnGround(Heights);
+			At.Z = Rest.Z;
+			bTooRough = !Rest.bOk;
+			RoughCm = Rest.Spread;
+		}
 	}
 	bShelf = bOnShelf;
 	Foot = At;
@@ -252,17 +287,18 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	// 49 cm over it was refused, its box lifted 3 cm into the board above, 0.13.0 playtest.)
 	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z - 1.5));
 	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 1.0);
-	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q)
+	bOk = !bTooBigForShelf && !bTooRough && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Room)
 		&& !IntoTruckPart(World, Centre, Turn, Half);
 	WhyNot.Reset();
 	if (!bOk)
 	{
 		if (bTooBigForShelf) WhyNot = TEXT("too big for the board");
+		else if (bTooRough) WhyNot = FString::Printf(TEXT("the ground falls %.0f cm under it"), RoughCm);
 		else if (IntoTruckPart(World, Centre, Turn, Half)) WhyNot = TEXT("into a truck's part");
 		else
 		{
 			TArray<FOverlapResult> Into;
-			World->OverlapMultiByChannel(Into, Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
+			World->OverlapMultiByChannel(Into, Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Room);
 			for (const FOverlapResult& O : Into)
 				if (O.bBlockingHit && O.GetComponent())
 					WhyNot += (WhyNot.IsEmpty() ? TEXT("into ") : TEXT(", ")) + O.GetComponent()->GetOwner()->GetActorNameOrLabel() + TEXT(".") + O.GetComponent()->GetName();

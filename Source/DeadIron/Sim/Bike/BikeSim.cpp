@@ -1473,6 +1473,7 @@ const double WHEEL_WATER_CD = 0.9, WHEEL_WATER_WIDTH = 0.14;   // a wheel's spok
 const double BODY_WATER_CD = 1.05, BODY_WATER_WIDTH = 0.5;      // engine, frame, the rider's legs and boots: head on
 const double BODY_WATER_LENGTH = 1.2;                            // and side on
 const double BODY_WATER_FROM = 0.15;                             // m above the wheels' feet where the engine's sump is
+const double TYRE_PLANE_SPEED = 14.0;                            // m/s: a knobbly at about 1 bar starts to plane (9 sqrt(psi) knots, less for the knobs' open tread)
 
 void BikeSim::ApplyWater(double Delta)
 {
@@ -1482,11 +1483,21 @@ void BikeSim::ApplyWater(double Delta)
 	if (!Water) return;
 	WaterHit H;
 	const V3 Up = Basis.Y;
-	auto Drag = [&](const V3& At, const V3& Normal, double Area, double Cd, const V3& Cur) {
+	auto Drag = [&](const V3& At, const V3& Normal, double Area, double Cd, const V3& Cur, bool bTyre) {
 		V3 V = LinearVelocity + AngularVelocity.Cross(At - Position) - Cur;
 		V.y = 0.0;
 		const double Across = V.Dot(Normal);
-		const V3 F = Normal * (-0.5 * WATER_DENSITY * Cd * Area * Across * std::fabs(Across));
+		// A tyre ploughing shallow water: the spray drag rises with the square of its speed only up to about the speed it
+		// starts to plane on the water (aquaplaning), then falls away as it rides up on it (ESDU 83042's contaminant drag,
+		// as for aircraft tyres on a flooded runway). Without that, a 15 cm burn edge at 20 m/s stopped the front wheel
+		// dead with 4 kN and threw the rider over the bars (the person's 0.20.2 ride, 19 Dec).
+		double Sq = Across * std::fabs(Across);
+		if (bTyre && std::fabs(Across) > TYRE_PLANE_SPEED)
+		{
+			const double Over = std::fabs(Across) / TYRE_PLANE_SPEED;
+			Sq = (Across > 0.0 ? 1.0 : -1.0) * TYRE_PLANE_SPEED * TYRE_PLANE_SPEED / Over;
+		}
+		const V3 F = Normal * (-0.5 * WATER_DENSITY * Cd * Area * Sq);
 		ApplyForce(F, At - Position);
 		WaterForce += F;
 	};
@@ -1508,16 +1519,16 @@ void BikeSim::ApplyWater(double Delta)
 		const double Wet = std::min(Over, 2.0 * W.Radius);
 		const V3 At(C.x, Low + Wet * 0.5, C.z);
 		// (Rolling through, a wheel meets the water end on; across, its whole side.)
-		Drag(At, Fwd, Wet * WHEEL_WATER_WIDTH, WHEEL_WATER_CD, H.Current);
-		Drag(At, Side, Wet * 2.0 * W.Radius, WHEEL_WATER_CD, H.Current);
+		Drag(At, Fwd, Wet * WHEEL_WATER_WIDTH, WHEEL_WATER_CD, H.Current, true);
+		Drag(At, Side, Wet * 2.0 * W.Radius, WHEEL_WATER_CD, H.Current, false);
 	}
 	if (Foot > 1e8 || !Water(Position.x, Position.z, H)) return;
 	const double Wet = Clamp(H.Surface - (Foot + BODY_WATER_FROM), 0.0, 1.2);
 	if (Wet > 0.0)
 	{
 		const V3 At(Position.x, Foot + BODY_WATER_FROM + Wet * 0.5, Position.z);
-		Drag(At, Fwd, Wet * BODY_WATER_WIDTH, BODY_WATER_CD, H.Current);
-		Drag(At, Side, Wet * BODY_WATER_LENGTH, BODY_WATER_CD, H.Current);
+		Drag(At, Fwd, Wet * BODY_WATER_WIDTH, BODY_WATER_CD, H.Current, false);
+		Drag(At, Side, Wet * BODY_WATER_LENGTH, BODY_WATER_CD, H.Current, false);
 	}
 	// Water at the airbox: the engine sucks it in and stops dead (hydraulic lock).
 	const V3 Intake = BodyToWorld(V3(0.0, IntakeHeight, 0.0));

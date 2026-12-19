@@ -73,9 +73,9 @@ MODELS = {
     "forestry_hut": ("hut", "all", 2500, (3.4, 3.2)),
     "fire_beaters": ("beaters", "pawn", 500, None),
     "drums": ("drums", "pawn", 800, None),
-    "tractor_wreck": ("wreck", "all", 2000, (3.0, 1.9)),
+    "tractor_wreck": ("tractor", "all", 2000, (3.0, 1.9)),
     "harrow": ("harrow", "pawn", 800, None),
-    "trailer_wreck": ("wreck", "all", 1500, (4.7, 2.1)),
+    "trailer_wreck": ("trailer", "all", 1500, (4.7, 2.1)),
     "wire_coils": ("coils", "pawn", 500, None),
     "water_tank": ("tank", "all", 2000, (1.8, 1.7)),
     "ram_pump": ("pump", "pawn", 800, None),
@@ -213,7 +213,7 @@ class Scenes:
                 pitch = math.degrees(math.atan2(h1 - h0, L / n))
                 y = s.foot(mx, mz, L / n, 0.8, yaw) - 0.05
                 s.add(DYKES[int(rng.integers(0, len(DYKES)))], mx, y, mz, yaw + rng.uniform(-1.5, 1.5), pitch,
-                      rng.uniform(-1, 1), (L / n) / DYKE_LEN, rng.uniform(0.95, 1.05), rng.uniform(0.9, 1.0), scene)
+                      rng.uniform(-1, 1), 1.04 * (L / n) / DYKE_LEN, rng.uniform(0.95, 1.05), rng.uniform(0.9, 1.0), scene)
                 for t in np.arange(0.25, L / n, 0.5):
                     s.obst.append([round(p0[0] + (p1[0] - p0[0]) * t / (L / n), 2), round(p0[1] + (p1[1] - p0[1]) * t / (L / n), 2), 0.45])
 
@@ -330,7 +330,7 @@ def power_line(s):
         b = poles[min(len(poles) - 1, k + 1)]
         yaw = yaw_along(b[0] - a[0], b[1] - a[1])
         y = float(est.height(x, z)) - 1.4               # (a pole stands 1.4 m in the ground: 6.6 m showing)
-        s.add("pole", x, y, z, yaw + s.rng.uniform(-3, 3), s.rng.uniform(-1.2, 1.2), s.rng.uniform(-1.2, 1.2), 1, 1, 1, "telegraph poles")
+        s.add("pole", x, y, z, yaw + s.rng.uniform(-3, 3), s.rng.uniform(-0.3, 0.3), s.rng.uniform(-0.3, 0.3), 1, 1, 1, "telegraph poles")
         s.take(x, z, 0.6, 0.6, 0.0, pad=1.0)
         poles[k] = (x, z, y, yaw)
     for p, q in zip(poles[:-1], poles[1:]):
@@ -345,7 +345,7 @@ def power_line(s):
             L = math.dist(a, b)
             mid = [(u + v) / 2 for u, v in zip(a, b)]
             pitch = math.degrees(math.atan2(b[1] - a[1], math.hypot(b[0] - a[0], b[2] - a[2])))
-            s.add("pole_wire", mid[0], mid[1] - 0.12, mid[2], yaw_along(b[0] - a[0], b[2] - a[2]), pitch, 0, L, 1, 1, "wires")
+            s.add("pole_wire", mid[0], mid[1], mid[2], yaw_along(b[0] - a[0], b[2] - a[2]), pitch, 0, L, 1, 1, "wires")
 
 
 def fanks(s, n=8):
@@ -563,16 +563,28 @@ def landmarks(s):
             if f and s.place("bothy", x, z, yaw_facing(*f), steep=0.1, pad=2.0, sink=0.15, scene="bothy"):
                 break
     # The jetty: where a way comes within 40 m of the sea, its deck out over the water.
-    sea = est.H < est.sea
+    sea = (est.K == FL.SEABED) & (est.H < est.sea - 0.3)    # (the sea itself, not a pool on the beach)
     if sea.any():
-        way_d = FL.distance(s.ways_mask(), 25)
-        shore = FL.dilate(sea, 2) & ~sea & (way_d < 50)
-        for x, z in s.pick(shore, 400, 1):
-            f = s.toward(x, z, sea, 12)
-            if f is None:
+        way_d = FL.distance(s.ways_mask(), 250)
+        shore = FL.dilate(sea, 2) & ~sea & (way_d < 500)   # (a boat jetty: a walk from the road at most)
+        for x, z in s.pick(shore, 3000, 1, tries=20000):
+            if abs(float(est.height(x, z)) - est.sea) > 1.5:
                 continue
-            ok = all(est.height(x + f[0] * t, z + f[1] * t) < est.sea - 0.5 for t in (6.0, 11.0))
-            if ok:
+            # (Out over a shelving shore: every 3 m to its end over the sea bed, and no deeper than its piles reach,
+            # 4.5 m below the deck's foot. The direction found by turning round: the nearest water may be a cove's side.)
+            best = None
+            for ang in range(0, 360, 10):
+                f = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
+                ex, ez = x + f[0] * 12, z + f[1] * 12
+                if not (est.x0 + 60 < min(x, ex) and max(x, ex) < est.x0 + est.cell * est.nx - 60 and
+                        est.z0 + 60 < min(z, ez) and max(z, ez) < est.z0 + est.cell * est.nz - 60):
+                    continue
+                hs = [float(est.height(x + f[0] * t, z + f[1] * t)) for t in (3.0, 6.0, 9.0, 12.0)]
+                wet = all(bool(sea[est.point(x + f[0] * t, z + f[1] * t)]) for t in (3.0, 6.0, 9.0, 12.0))
+                if wet and min(hs) > est.sea - 3.8 and (best is None or hs[-1] < best[0]):
+                    best = (hs[-1], f)
+            if best:
+                f = best[1]
                 y = max(float(est.height(x, z)), est.sea + 0.6)
                 s.add("jetty", x, y, z, yaw_along(*f), 0, 0, 1, 1, 1, "jetty")
                 s.take(x + f[0] * 6, z + f[1] * 6, 12, 2.5, yaw_along(*f))

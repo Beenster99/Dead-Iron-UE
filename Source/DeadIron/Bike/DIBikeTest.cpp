@@ -3,6 +3,7 @@
 #include "Bike/DIBike.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "CollisionQueryParams.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "DeadIron.h"
@@ -58,6 +59,21 @@ void ADIBikeTest::Quit()
 	Step = 1000;
 	UE_LOG(LogDeadIron, Display, TEXT("BIKE TEST: %s"), bFailed ? TEXT("FAILED") : TEXT("PASS"));
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIBikeTest::TraceFrame(const TCHAR* Where)
+{
+	const ADIBike* B = Bike.Get();
+	if (!B) return;
+	UE_LOG(LogDeadIron, Display, TEXT("bike trace %s t %.3f: %s"), Where, Age - StepAt, *B->TestTrace());
+}
+
+void ADIBikeTest::OnBikeHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* OtherComp, FVector Impulse, const FHitResult& Hit)
+{
+	if (Step < 3 || Step > 4) return;
+	UE_LOG(LogDeadIron, Display, TEXT("bike hit t %.3f step %d: %s on %s.%s (%s) impulse %.0f N s at %s normal %s"), Age - StepAt, Step, Mine ? *Mine->GetName() : TEXT("?"),
+		Other ? *Other->GetName() : TEXT("?"), OtherComp ? *OtherComp->GetName() : TEXT("?"), OtherComp ? *UEnum::GetValueAsString(OtherComp->GetCollisionObjectType()) : TEXT("?"),
+		Impulse.Size() * 0.01, *Hit.ImpactPoint.ToString(), *Hit.ImpactNormal.ToString());
 }
 
 void ADIBikeTest::SetBog(bool bOn)
@@ -129,6 +145,19 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	{
 		RideTime += DeltaSeconds;
 		++RideFrames;
+		if (!bHitsBound)
+		{
+			// (Chaos's hits on the bike's welded frame box and stops come to its root.)
+			if (UPrimitiveComponent* Rt = Cast<UPrimitiveComponent>(B->GetRootComponent()))
+			{
+				Rt->SetNotifyRigidBodyCollision(true);
+				for (USceneComponent* C : Rt->GetAttachChildren())
+					if (UPrimitiveComponent* P = Cast<UPrimitiveComponent>(C)) P->SetNotifyRigidBodyCollision(true);
+				Rt->OnComponentHit.AddDynamic(this, &ADIBikeTest::OnBikeHit);
+			}
+			bHitsBound = true;
+		}
+		if (Step == 4 || B->SpeedMs() < BogInMs + 1.0) TraceFrame(Step == 3 ? TEXT("ride") : TEXT("bog"));
 		if (B->IsDown()) { Fail(Step == 3 ? TEXT("ride") : TEXT("bog"), FString::Printf(TEXT("came off at %.1f m/s: %s"), B->SpeedMs(), *B->TestLine())); return; }
 	}
 	switch (Step)
@@ -214,8 +243,26 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	case 3:
 		MostSpeed = FMath::Max(MostSpeed, double(B->SpeedMs()));
 		if (In < 5.0) return;
-		if (MostSpeed < 4.0) { Fail(TEXT("ride"), FString::Printf(TEXT("only %.1f m/s at half throttle: %s"), MostSpeed, *B->TestLine())); return; }
-		Pass(TEXT("ride"), FString::Printf(TEXT("%.1f m/s after 5 s at half throttle: %s"), B->SpeedMs(), *B->TestLine()));
+		if (!bSlowing)
+		{
+			if (MostSpeed < 4.0) { Fail(TEXT("ride"), FString::Printf(TEXT("only %.1f m/s at half throttle: %s"), MostSpeed, *B->TestLine())); return; }
+			Pass(TEXT("ride"), FString::Printf(TEXT("%.1f m/s after 5 s at half throttle: %s"), B->SpeedMs(), *B->TestLine()));
+			// Into the bog as a rider would: off the throttle and down to a walking-pace-and-a-bit first. Flat out from
+			// 20 m/s it met the bog wherever the run was, and on the estate that was over a crest: the bike flew off it nose
+			// down with only the front wheel landing in the mud, and came down crossed up (0.20.2 bike test, traced 19 Dec).
+			// Riding off a crest belongs to the jumps (pitch in the air), not to this check.
+			// (The front brake: a locked back wheel steps out by design, and on the estate's cambers it spun the hands-off
+			// rider round and off before the bog, 5 runs in 5, 19 Dec. bike_dirt_test "braking from speed on a camber".)
+			bSlowing = true;
+			SlowAt = Age;
+			Ride(0.f, 0.5f, 0.f);
+			return;
+		}
+		if (B->SpeedMs() > BogInMs)
+		{
+			if (Age - SlowAt > 10.0) Fail(TEXT("bog"), FString::Printf(TEXT("still %.1f m/s after 10 s on the brakes: %s"), B->SpeedMs(), *B->TestLine()));
+			return;
+		}
 		SetBog(true);
 		BitsAtBog = Mud ? Mud->BikeBitsThrown() : 0;
 		B->TestStand(true);

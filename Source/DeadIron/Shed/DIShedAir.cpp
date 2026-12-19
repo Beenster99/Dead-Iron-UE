@@ -41,9 +41,11 @@ void ADIShedAir::Tick(float Dt)
 		Fx->SetAsset(Sys);
 		Fx->SetAutoActivate(false);
 		Fx->RegisterComponent();
-		// About one lump to every 8 m² of floor (each 2.4-4.2 m across), 30 to 200.
+		// About one lump to every 4 m² of floor (each 4.5-7 m across, so every point of the air is inside several),
+		// 60 to 400. (19 Dec, lighting round 3: 34 lumps 2.4-4.2 m across read as separate misty balls; many big thin
+		// overlapping ones read as one even haze, thickest where more of them overlap.)
 		const double Floor = (Box.Z - Box.X) * (Box.W - Box.Y) / 10000.0;
-		Target = FMath::Clamp(int32(Floor / 8.0), 30, 200);
+		Target = FMath::Clamp(int32(Floor / 4.0), 60, 400);
 		Fx->SetVariablePosition(TEXT("Origin"), Origin);
 		Fx->SetVariableVec3(TEXT("Across"), Across);
 		Fx->SetVariableVec4(TEXT("Box"), FVector4(Box));

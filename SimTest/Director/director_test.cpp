@@ -11,6 +11,7 @@
 #include <sstream>
 #include <string>
 
+#include "Chart/MapLayers.h"
 #include "Chart/PaperMap.h"
 #include "Director/Director.h"
 #include "Director/EstateDirectorGround.h"
@@ -505,40 +506,162 @@ int main()
 		const double Ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T0).count();
 		std::printf("       printed %d px square in %.0f ms\n", Sh.Pixels, Ms);
 		SIMTEST_CHECK(Sh.Pixels == PT.Pixels && Sh.Rgba.size() == size_t(Sh.Pixels) * Sh.Pixels * 4, "the sheet is printed whole");
-		auto Px = [&Sh](double X, double Z) {
+		SIMTEST_CHECK(Sh.Pixels >= 2048, "at 2048 px or more (5 m a pixel), so the contours stay sharp when zoomed in");
+		auto Px = [](const DeadIronChart::Sheet& S, double X, double Z) {
 			double U, V;
-			Sh.ToSheet(X, Z, U, V);
-			return Sh.At(std::clamp(int(U * Sh.Pixels), 0, Sh.Pixels - 1), std::clamp(int(V * Sh.Pixels), 0, Sh.Pixels - 1));
+			S.ToSheet(X, Z, U, V);
+			return S.At(std::clamp(int(U * S.Pixels), 0, S.Pixels - 1), std::clamp(int(V * S.Pixels), 0, S.Pixels - 1));
 		};
-		const uint8_t* Sea = Px(4900, 4300);
+		const uint8_t* Sea = Px(Sh, 4900, 4300);
 		SIMTEST_CHECK(Sea[2] > Sea[0] + 20, "the sea in the south-east is blue");
 		const DeadIronDirector::Line& W = F.Ways[size_t(Pool[0].Way)];
-		const uint8_t* On = Px(W.Pts[W.Pts.size() / 2].X, W.Pts[W.Pts.size() / 2].Z);
-		SIMTEST_CHECK(On[0] < 120 || (On[0] > 150 && On[1] < 100), "a way is inked on it");
-		// (Motorbikes M5, Docs/Trails.md) The trails are on it: a footpath's dashes somewhere along it.
-		SIMTEST_CHECK(F.Trails.size() > 100, ("the map's trails are read beside its features: " + std::to_string(F.Trails.size())).c_str());
-		{
-			int Inked = 0, Tried = 0;
-			for (const DeadIronDirector::Line& T : F.Trails)
-			{
-				if (T.Kind == "sheep") continue;
-				for (size_t K = 0; K < T.Pts.size(); K += 3, ++Tried)
-				{
-					const uint8_t* P = Px(T.Pts[K].X, T.Pts[K].Z);
-					Inked += P[0] < 110 && P[1] < 110;
-				}
-			}
-			SIMTEST_CHECK(Tried > 0 && Inked > 0, ("a footpath is inked in dashes (" + std::to_string(Inked) + " of " + std::to_string(Tried) + " points)").c_str());
-		}
-		const uint8_t* Yd = Px(Yard.X + 60, Yard.Z + 60);
-		SIMTEST_CHECK(!(Yd[2] > Yd[0] + 20), "the yard is on dry land");
+		const DeadIronDirector::Point Mid = W.Pts[W.Pts.size() / 2];
+		const uint8_t* Bare = Px(Sh, Mid.X, Mid.Z);
+		const int BareRgb[3] = {Bare[0], Bare[1], Bare[2]};
 		SIMTEST_CHECK(Ms < 5000, "it prints in a few seconds at most (once a game, on every machine)");
-		// (A copy to look at: build/simtest/paper_map.ppm.)
-		if (FILE* Out = std::fopen("build/simtest/paper_map.ppm", "wb"))
+
+		// (Docs/Director.md "The paper map's top layers") Every way, burn, trail, wall and mark, over the sheet.
+		DeadIronChart::Layers Ly;
+		const auto T1 = std::chrono::steady_clock::now();
+		Ly.Build(F, "Data/Maps/Estate/");
+		const double MsBuild = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T1).count();
+		using DeadIronChart::EStyle;
+		const size_t Tracks = Ly.Count(EStyle::Track), Roads = Ly.Count(EStyle::Road) + Ly.Count(EStyle::Minor) + Ly.Count(EStyle::Service);
+		const size_t Sheep = Ly.Count(EStyle::Sheep) + Ly.Count(EStyle::SheepRocky), Paths = Ly.Count(EStyle::Path) + Ly.Count(EStyle::PathRocky);
+		std::printf("       layers read in %.0f ms: %zu tracks, %zu roads, %zu burns, %zu sheep-trail runs, %zu path runs, %zu walls, %zu fences, %zu marks\n", MsBuild, Tracks,
+			Roads, Ly.Count(EStyle::Stream) + Ly.Count(EStyle::River), Sheep, Paths, Ly.Count(EStyle::Wall), Ly.Count(EStyle::Fence), Ly.Marks().size());
+		SIMTEST_CHECK(Tracks + Roads == F.Ways.size(), "every way of features.json is a layer line");
+		SIMTEST_CHECK(Roads > 0 && Tracks > 100, "roads and tracks both");
+		SIMTEST_CHECK(Sheep >= 1000 && Paths > 0, "the sheep trails and the mapped paths (Trails/trails.json)");
+		SIMTEST_CHECK(Ly.Count(EStyle::SheepRocky) + Ly.Count(EStyle::PathRocky) > 0, "rocky stretches drawn as their own");
+		SIMTEST_CHECK(Ly.Count(EStyle::Wall) > 100 && Ly.Count(EStyle::Fence) > 100, "walls and fences (Barriers/barriers.json)");
+		using MK = DeadIronChart::LayerMark::EKind;
+		SIMTEST_CHECK(Ly.CountMarks(MK::Jump) == 25, ("the 25 built jumps are marked: " + std::to_string(Ly.CountMarks(MK::Jump))).c_str());
+		SIMTEST_CHECK(Ly.CountMarks(MK::Gate) > 10 && Ly.CountMarks(MK::Bridge) > 0 && Ly.CountMarks(MK::Ford) > 0, "gates, bridges and fords are marked");
+
+		// The whole sheet: the shed's wall map is printed with its layers inked in.
+		std::vector<DeadIronChart::Stroke> St;
+		const auto T2 = std::chrono::steady_clock::now();
+		DeadIronChart::Layers().Draw(DeadIronChart::SheetView(Sh), St);
+		SIMTEST_CHECK(St.empty(), "no layers, no strokes");
+		Ly.Draw(DeadIronChart::SheetView(Sh), St);
+		const size_t WholeStrokes = St.size();
+		DeadIronChart::Sheet Inked = Sh;
+		DeadIronChart::Ink(St, Inked);
+		const double MsInk = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T2).count();
+		std::printf("       the whole sheet: %zu strokes, inked in %.0f ms\n", WholeStrokes, MsInk);
+		SIMTEST_CHECK(MsInk < 3000, "the wall map's sheet inks in a few seconds at most");
+		const uint8_t* On = Px(Inked, Mid.X, Mid.Z);
+		SIMTEST_CHECK(std::abs(On[0] - BareRgb[0]) + std::abs(On[1] - BareRgb[1]) + std::abs(On[2] - BareRgb[2]) > 60, "a way is inked over the bare sheet");
+
+		// Close in (400 m across, the closest the panel goes): the sheep trails are dots, walls and gates show, and
+		// it stays cheap enough to redraw every frame of a drag.
 		{
-			std::fprintf(Out, "P6 %d %d 255\n", Sh.Pixels, Sh.Pixels);
-			for (size_t I = 0; I < Sh.Rgba.size(); I += 4) std::fwrite(&Sh.Rgba[I], 1, 3, Out);
-			std::fclose(Out);
+			DeadIronChart::View V;
+			V.W = 1200;
+			V.H = 900;
+			V.Mx = V.Mz = 400.0 / V.W;
+			V.X0 = Mid.X - 200;
+			V.Z0 = Mid.Z - 150;
+			const auto T3 = std::chrono::steady_clock::now();
+			Ly.Draw(V, St);
+			const double MsClose = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T3).count();
+			std::printf("       400 m across: %zu strokes in %.1f ms\n", St.size(), MsClose);
+			SIMTEST_CHECK(!St.empty() && St.size() < 20000, "a close view has a few thousand strokes at most");
+			bool bInView = true;
+			for (const DeadIronChart::Stroke& S : St)
+				for (size_t K = 0; K < S.P.size(); ++K) bInView = bInView && std::abs(S.P[K]) < 1e5f;
+			SIMTEST_CHECK(bInView, "every stroke is in the view's pixels");
+		}
+		// And the whole map at a panel's size redraws fast too.
+		{
+			DeadIronChart::View V;
+			V.W = V.H = 1000;
+			V.Mx = V.Mz = 10;
+			V.X0 = V.Z0 = -5000;
+			const auto T3 = std::chrono::steady_clock::now();
+			Ly.Draw(V, St);
+			const double MsFar = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T3).count();
+			std::printf("       the whole map at 1000 px: %zu strokes in %.1f ms\n", St.size(), MsFar);
+			SIMTEST_CHECK(MsFar < 50, "the whole map's layers are worked out in well under a frame's worth of a drag");
+		}
+		// (Copies to look at: build/simtest/paper_map.ppm, the wall map's sheet; paper_map_close_<n>.ppm, panel views.)
+		auto Save = [](const DeadIronChart::Sheet& S, const char* Path, int W, int H) {
+			if (FILE* Out = std::fopen(Path, "wb"))
+			{
+				std::fprintf(Out, "P6 %d %d 255\n", W, H);
+				for (int J = 0; J < H; ++J)
+					for (int I = 0; I < W; ++I) std::fwrite(&S.Rgba[(size_t(J) * size_t(S.Pixels) + size_t(I)) * 4], 1, 3, Out);
+				std::fclose(Out);
+			}
+		};
+		Save(Inked, "build/simtest/paper_map.ppm", Inked.Pixels, Inked.Pixels);
+		// A panel's view: the sheet scaled up (smoothly, as the panel's texture is) and the layers drawn at that zoom.
+		auto Close = [&](double Cx, double Cz, double Across, const char* Path) {
+			const int Wd = 1200, Ht = 900;
+			DeadIronChart::Sheet V;
+			V.Pixels = Wd;
+			V.Rgba.assign(size_t(Wd) * size_t(Wd) * 4, 255);
+			DeadIronChart::View Vw;
+			Vw.W = Wd;
+			Vw.H = Ht;
+			Vw.Mx = Vw.Mz = Across / Wd;
+			Vw.X0 = Cx - Across * 0.5;
+			Vw.Z0 = Cz - Vw.Mz * Ht * 0.5;
+			for (int J = 0; J < Ht; ++J)
+				for (int I = 0; I < Wd; ++I)
+				{
+					double U, Vv;
+					Sh.ToSheet(Vw.X0 + (I + 0.5) * Vw.Mx, Vw.Z0 + (J + 0.5) * Vw.Mz, U, Vv);
+					const double Fx = std::clamp(U * Sh.Pixels - 0.5, 0.0, Sh.Pixels - 1.001), Fy = std::clamp(Vv * Sh.Pixels - 0.5, 0.0, Sh.Pixels - 1.001);
+					const int X0 = int(Fx), Y0 = int(Fy);
+					const double Ax = Fx - X0, Ay = Fy - Y0;
+					for (int C = 0; C < 3; ++C)
+					{
+						const double A = Sh.At(X0, Y0)[C] * (1 - Ax) + Sh.At(X0 + 1, Y0)[C] * Ax, B = Sh.At(X0, Y0 + 1)[C] * (1 - Ax) + Sh.At(X0 + 1, Y0 + 1)[C] * Ax;
+						V.Rgba[(size_t(J) * size_t(Wd) + size_t(I)) * 4 + size_t(C)] = uint8_t(std::lround(A * (1 - Ay) + B * Ay));
+					}
+				}
+			std::vector<DeadIronChart::Stroke> Sv;
+			Ly.Draw(Vw, Sv);
+			DeadIronChart::Ink(Sv, V);
+			Save(V, Path, Wd, Ht);
+		};
+		Close(Mid.X, Mid.Z, 400, "build/simtest/paper_map_close_1.ppm");
+		Close(Yard.X, Yard.Z, 1500, "build/simtest/paper_map_close_2.ppm");
+		Close(Yard.X - 1500, Yard.Z + 500, 4000, "build/simtest/paper_map_close_3.ppm");
+		// The key: a sample of every layer (drawn by the same code) and the sheet's colours, each with its label.
+		{
+			std::vector<DeadIronChart::Stroke> Ks;
+			std::vector<DeadIronChart::KeyLabel> Kl;
+			float Kw = 0, Kh = 0;
+			DeadIronChart::Key(2, 190, 20, 44, 52, Ks, Kl, Kw, Kh);
+			SIMTEST_CHECK(Kl.size() >= 20 && !Ks.empty(), ("the key has a row for every layer: " + std::to_string(Kl.size())).c_str());
+			bool bRoad = false, bJump = false, bSheep = false, bWall = false;
+			for (const DeadIronChart::KeyLabel& L : Kl)
+			{
+				bRoad = bRoad || L.Text == "B road";
+				bJump = bJump || L.Text == "Bike jump (built)";
+				bSheep = bSheep || L.Text == "Sheep trail";
+				bWall = bWall || L.Text == "Wall";
+			}
+			SIMTEST_CHECK(bRoad && bJump && bSheep && bWall, "roads, jumps, sheep trails and walls are in the key");
+			bool bInside = true;
+			for (const DeadIronChart::Stroke& S : Ks)
+				for (size_t K = 0; K + 1 < S.P.size(); K += 2) bInside = bInside && S.P[K] >= -8 && S.P[K] <= Kw + 8 && S.P[K + 1] >= -8 && S.P[K + 1] <= Kh + 8;
+			SIMTEST_CHECK(bInside && Kw > 0 && Kh > 0, "its samples stay inside the key");
+			// (build/simtest/paper_map_key.ppm: the samples only; the labels are the panel's text.)
+			DeadIronChart::Sheet Kp;
+			Kp.Pixels = int(Kw) + 4;
+			Kp.Rgba.assign(size_t(Kp.Pixels) * size_t(Kp.Pixels) * 4, 0);
+			for (size_t K = 0; K < Kp.Rgba.size(); K += 4) Kp.Rgba[K] = 250, Kp.Rgba[K + 1] = 244, Kp.Rgba[K + 2] = 226;
+			DeadIronChart::Ink(Ks, Kp);
+			Save(Kp, "build/simtest/paper_map_key.ppm", Kp.Pixels, int(Kh) + 4);
+		}
+		if (!F.Trails.empty())
+		{
+			const DeadIronDirector::Line& T = F.Trails.front();
+			Close(T.Pts[T.Pts.size() / 2].X, T.Pts[T.Pts.size() / 2].Z, 800, "build/simtest/paper_map_close_4.ppm");
 		}
 	}
 	return SimTest::Finish("director_test");

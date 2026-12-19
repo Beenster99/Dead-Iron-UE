@@ -28,6 +28,7 @@
 #include "Radio/Despatcher.h"
 #include "Radio/DIRadioState.h"   // (FDIRadioCall: held by value in SavedCalls)
 #include "Radio/DIDespatcher.h"   // (the host's line to Despatch, held by TUniquePtr)
+#include "Chart/MapLayers.h"
 #include "Chart/PaperMap.h"
 #include "Chart/Grid.h"
 #include "Sim/Vehicle/VecMath.h"
@@ -71,6 +72,10 @@ public:
 	const DeadIronDirector::Features& MapFeatures() const { return Feat; }
 	const DeadIronChart::Sheet& Sheet() const { return Printed; }
 	UTexture2D* SheetTexture() const { return SheetTex; }
+	// (Sim/Chart/MapLayers) The sheet's ground alone, for the chart panel, which draws the top layers over it sharp at
+	// any zoom; SheetTexture has them inked in (the shed's wall map).
+	UTexture2D* GroundTexture() const { return GroundTex; }
+	const DeadIronChart::Layers& MapLayers() const { return Layered; }
 	// The map's National Grid (the pack's origin): grid references on the paper map (Sim/Chart/Grid).
 	const DeadIronChart::Grid& MapGrid() const { return GridFrame; }
 	// Where the yard is (sim metres).
@@ -144,6 +149,8 @@ private:
 	DeadIronChart::Sheet Printed;
 	DeadIronChart::Grid GridFrame;
 	UPROPERTY() TObjectPtr<UTexture2D> SheetTex;
+	UPROPERTY() TObjectPtr<UTexture2D> GroundTex;
+	DeadIronChart::Layers Layered;
 	TUniquePtr<DeadIronDirector::FEstateDirectorGround> GroundView;
 	DeadIronDirector::Director Dir;
 	DeadIronRadio::Radio Radio;

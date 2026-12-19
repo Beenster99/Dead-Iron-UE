@@ -95,10 +95,15 @@ MADE, PASTURE, TUSSOCK, HEATHER, BOG, BRACKEN, BOULDER, CRAG, BURN, PLANTATION, 
 ROUTE_CELL = 2              # the flow is routed on every 2nd point (4 m)
 BOG_FROM = 0.66             # wetness from which flat ground is bog
 BOG_FLAT = 0.12             # ... flatter than this (rise over run)
-BOG_HIGH = 60.0             # m above the sea: lower than this, wet flats are rush pasture, not bog
+# Heights are above the map's floor (floor_height): the sea where the map has one, else its valley floor, so an
+# inland map (Kielder's glen at 180 m) has its in-bye pasture and bracken; the ceilings keep a high map honest.
+BOG_HIGH = 60.0             # m above the floor: lower than this, wet flats are rush pasture, not bog
 TUSSOCK_FROM = 0.31         # wetness (gentle ground counted wetter, knolls drier) from which open hill is molinia tussock and rush
-PASTURE_LOW = 110.0         # m: grass class below this, gentle, is pasture (above: rough grazing, tussock)
-BRACKEN_TOP = 260.0         # m: bracken grows below this ...
+PASTURE_LOW = 110.0         # m above the floor: grass class below this, gentle, is pasture (above: rough grazing, tussock)
+PASTURE_CEIL = 380.0        # m above the sea: ... but never higher than this (the UK's in-bye seldom goes higher)
+BRACKEN_TOP = 260.0         # m above the floor: bracken grows below this ...
+BRACKEN_CEIL = 480.0        # m above the sea: ... and never higher than this
+FLOOR_PCT = 2.0             # inland: the floor is this low percentile of the open ground's height
 BRACKEN_SUN = -0.15         # ... on slopes facing at least this much toward the sun ...
 BRACKEN_SLOPE = (0.18, 0.9)  # ... this steep ...
 BRACKEN_DRY = 0.42          # ... and drier than this
@@ -177,11 +182,23 @@ def _burns(est):
     return m | (est.K == FL.BED)
 
 
+def floor_height(est):
+    """The height the low-ground rules count from: 0 (Ordnance Datum) where the map has a sea, else the valley
+    floor (a low percentile of its open ground's height)."""
+    if est.sea > -1e5 or (est.K == FL.SEABED).any():
+        return 0.0
+    op = np.isin(est.K, (FL.GRASS, FL.MOOR, FL.PEAT, FL.RUSH))
+    return float(np.percentile(est.H[op] if op.any() else est.H, FLOOR_PCT))
+
+
 def classify(est, C, seed=17, trails=True):
     """The type at every point ([j, i] u8) and the measures it was made from. trails: the map's trails
     (<pack>/Trails/trails.json, Tools/map/make_trails.py) stamped in, where it has them."""
     t0 = time.time()
     K, H = est.K, est.H
+    floor = floor_height(est)
+    Hr = H - floor                  # height above the map's floor (the low-ground rules)
+    print("  floor %.0f m" % floor, flush=True)
     F = _fields(est, C)
     slope, sun, wet, exp40 = F["slope"], F["sun"], F["wet"], F["exp40"]
     X, Z = np.meshgrid(est.xs(), est.zs())
@@ -214,7 +231,7 @@ def classify(est, C, seed=17, trails=True):
     reach = SCREE_M * np.clip(0.55 + 1.2 * n_rock + 0.4 * (jitter(135, 12.0)), 0.15, 1.0)
     scree = (~crag & (crag_d <= reach) & (crag_h > H + 2.0 + 0.15 * crag_d)
              & (slope > 0.35 + 0.2 * n_rock) & (slope <= CRAG_SLOPE + 0.25))
-    knoll = (exp40 > KNOLL_ROCK + 3.0 * n_rock) & (slope > 0.15) & (H > 80)
+    knoll = (exp40 > KNOLL_ROCK + 3.0 * n_rock) & (slope > 0.15) & (Hr > 80)
     print("  burns, crags, scree (%.0f s)" % (time.time() - t0), flush=True)
 
     out = np.full(K.shape, HEATHER, np.uint8)
@@ -224,19 +241,20 @@ def classify(est, C, seed=17, trails=True):
     out[open_] = HEATHER
     grassy = open_ & (K == FL.GRASS)
     # (The grass class is the in-bye and the glen floor: pasture when low and gentle; above, rough grazing.)
-    out[grassy & (H < PASTURE_LOW + 40 * n_hth) & (slope < 0.35)] = PASTURE
-    out[grassy & ~((H < PASTURE_LOW + 40 * n_hth) & (slope < 0.35))] = TUSSOCK
+    in_bye = grassy & (Hr < PASTURE_LOW + 40 * n_hth) & (H < PASTURE_CEIL + 40 * n_hth) & (slope < 0.35)
+    out[in_bye] = PASTURE
+    out[grassy & ~in_bye] = TUSSOCK
     # Molinia and rush: the wetter, gentler open hill (heather keeps the drier, steeper ground and the knolls).
     moist = w + 0.6 * np.clip(0.18 - slope, -0.2, 0.18) - 0.03 * np.clip(exp40, -3, 3)
     out[open_ & (moist > TUSSOCK_FROM) & ((out != PASTURE) | (w > 0.55))] = TUSSOCK
     out[open_ & (K == FL.RUSH)] = TUSSOCK
     # Bog: the wettest flat ground, high enough to grow peat (low wet flats are rush pasture); and every
     # mapped peat, but a dry knoll inside it stays heather.
-    bog = open_ & (w > BOG_FROM) & (slope < BOG_FLAT + 0.05 * n_wet) & (H > BOG_HIGH)
+    bog = open_ & (w > BOG_FROM) & (slope < BOG_FLAT + 0.05 * n_wet) & (Hr > BOG_HIGH)
     out[bog] = BOG
     out[open_ & (K == FL.PEAT) & ~((exp40 > 1.2 + 2 * n_hth) & (wet < 0.55))] = BOG
     # Bracken: the sunny, drier, deep-soiled lower slopes (not the knolls).
-    brk = (open_ & (H < BRACKEN_TOP + 60 * n_brk) & (sun > BRACKEN_SUN - 0.6 * n_brk) & (slope > BRACKEN_SLOPE[0])
+    brk = (open_ & (Hr < BRACKEN_TOP + 60 * n_brk) & (H < BRACKEN_CEIL + 60 * n_brk) & (sun > BRACKEN_SUN - 0.6 * n_brk) & (slope > BRACKEN_SLOPE[0])
            & (slope < BRACKEN_SLOPE[1]) & (wet < BRACKEN_DRY + 0.3 * n_brk) & (exp40 < 2.5) & (n_brk > -0.08))
     out[brk & (out != BOG)] = BRACKEN
     # Rock: the knolls of the open hill, the scree fans, the crags.

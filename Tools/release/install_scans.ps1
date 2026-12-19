@@ -41,4 +41,56 @@ foreach ($Sub in $Needed + $Shared) {
     Write-Output "scans: $Sub, $N assets"
     $Total += $N
 }
+# (19 Dec, the person: yes) The Medieval Village Megascans sample (Quixel, UE-only Megascans content: fine cooked in a
+# UE game, never as files): its 3D assets at their own /Game/Megascans/3D_Assets path, so their references hold.
+# Optional: Data/Foliage/scanned.json "scenes" takes its wooden trough (scenesAlsoRoots).
+$Medieval = "G:\Dev\MedievalVillageMegascansS\Content\Megascans"
+if (Test-Path $Medieval) {
+    $Dst = Join-Path (Join-Path $Repo "Content") "Megascans"
+    robocopy $Medieval $Dst /E /XO /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { Fail "robocopy $Medieval -> $Dst failed ($LASTEXITCODE)" }
+    $N = (Get-ChildItem $Dst -Recurse -File -Filter *.uasset).Count
+    Write-Output "scans: Medieval Village Megascans, $N assets"
+    $Total += $N
+    # (Bridge-era Megascans materials are instances of masters in Content\MSPresets: copied too, when there.)
+    $Presets = Join-Path (Split-Path $Medieval -Parent) "MSPresets"
+    if (Test-Path $Presets) {
+        robocopy $Presets (Join-Path (Join-Path $Repo "Content") "MSPresets") /E /XO /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { Fail "robocopy $Presets failed ($LASTEXITCODE)" }
+    }
+    # (Its logs, stumps and trough wear instances of the sample's own masters outside Megascans: M_BlendMaster,
+    # M_StandardMaster, the landscape RVTs, PhysMat... A package's name table holds every /Game/ path it imports
+    # in plain text, so walk them from the Megascans assets and copy only what they need, at the same paths.)
+    $SampleContent = Split-Path $Medieval -Parent
+    $Seen = @{}
+    $Queue = New-Object System.Collections.Queue
+    Get-ChildItem $Medieval -Recurse -File -Include *.uasset, *.umap | ForEach-Object { $Queue.Enqueue($_.FullName) }
+    $Deps = 0
+    $Latin = [System.Text.Encoding]::GetEncoding(28591)
+    while ($Queue.Count -gt 0) {
+        $F = $Queue.Dequeue()
+        $Text = $Latin.GetString([System.IO.File]::ReadAllBytes($F))
+        foreach ($M in [regex]::Matches($Text, '/Game/[A-Za-z0-9_\-/]+')) {
+            $Rel = $M.Value.Substring(6).TrimEnd('/')
+            if ($Seen.ContainsKey($Rel) -or $Rel -like 'Megascans/*') { continue }
+            $Seen[$Rel] = $true
+            $Base = Join-Path $SampleContent ($Rel -replace '/', '\')
+            foreach ($Ext in '.uasset', '.umap') {
+                if (-not (Test-Path ($Base + $Ext))) { continue }
+                foreach ($Side in $Ext, '.uexp', '.ubulk', '.uptnl') {
+                    $From = $Base + $Side
+                    if (-not (Test-Path $From)) { continue }
+                    $To = Join-Path (Join-Path $Repo "Content") (($Rel -replace '/', '\') + $Side)
+                    New-Item -ItemType Directory -Force (Split-Path $To -Parent) | Out-Null
+                    if (-not (Test-Path $To) -or (Get-Item $From).LastWriteTime -gt (Get-Item $To).LastWriteTime) {
+                        Copy-Item $From $To -Force
+                    }
+                }
+                $Deps += 1
+                $Queue.Enqueue($Base + $Ext)
+            }
+        }
+    }
+    Write-Output "scans: Medieval Village masters and textures they need, $Deps packages"
+} else { Write-Output "scans: no Medieval Village sample at $Medieval (skipped)" }
 Write-Output "DI SCANS PASS: $Total"

@@ -65,6 +65,19 @@ int main()
 		SIMTEST_CHECK(OnBoard(0.0, 0.0, HW, HD, 16.6, 18.9, 178.0).YawToRack == 180.0, "it keeps the way it faces, to the nearest quarter turn");
 	}
 
+	SIMTEST_SECTION("Put down in a field: rough ground under it");
+	{
+		const GroundRest Flat = RestOnGround({0.0, 0.0, 0.0, 0.0, 0.0});
+		SIMTEST_CHECK(Flat.bOk && Flat.Z == 0.0, "on a flat floor it rests where it always did");
+		// A wing 1.4 m long on a grass bank: 12 cm higher at its far end than under its middle.
+		const GroundRest Bank = RestOnGround({3.0, 0.0, 12.0, -4.0, 7.0, 1.0, 9.0, 2.0, 5.0});
+		SIMTEST_CHECK(Bank.bOk, "on a bumpy field it can go down");
+		SIMTEST_NEAR(Bank.Z, 12.0, 1e-9, "resting on the highest ground under it, never sunk in the bank");
+		SIMTEST_NEAR(Bank.Spread, 16.0, 1e-9, "the ground's fall under it");
+		SIMTEST_CHECK(!RestOnGround({0.0, 60.0, -5.0}).bOk, "a drop of more than RoughMostCm under it (a ditch's side, a wall top) is refused");
+		SIMTEST_CHECK(!RestOnGround({}).bOk, "no ground under it: refused");
+	}
+
 	SIMTEST_SECTION("Axle stands: the pin's height");
 	SIMTEST_NEAR(StepStandRaise(0, 1), StandRaiseStep, 1e-9, "a notch up winds the pin up a notch");
 	SIMTEST_NEAR(StepStandRaise(0, -1), 0, 1e-9, "never below its lowest");

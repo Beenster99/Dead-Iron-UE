@@ -125,12 +125,39 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	if (!D || !D->IsReady() || !D->SheetTexture()) return LayerId;
 	const ADIRadioState* State = ADIRadioState::Find(H);
 
-	// The sheet, the part of it in view.
-	Sheet.SetResourceObject(D->SheetTexture());
+	// The sheet, the part of it in view: its ground alone, the top layers drawn over it sharp at this zoom.
+	UTexture2D* Ground = D->GroundTexture();
+	Sheet.SetResourceObject(Ground ? Ground : D->SheetTexture());
 	Sheet.ImageSize = FVector2D(D->Sheet().Pixels, D->Sheet().Pixels);
 	Sheet.SetUVRegion(FBox2f(FVector2f(float(CU - Span * 0.5), float(CV - Span * 0.5)), FVector2f(float(CU + Span * 0.5), float(CV + Span * 0.5))));
 	FSlateDrawElement::MakeBox(Out, LayerId, G.ToPaintGeometry(), &Sheet, ESlateDrawEffect::None, FLinearColor::White);
 	++LayerId;
+	// The top layers (Sim/Chart/MapLayers): roads, tracks, burns, trails, walls, fences, bridges, fords, gates, jumps.
+	if (Ground && Size.X > 1 && Size.Y > 1)
+	{
+		const FVector4d Key(CU, CV, Span, Size.X * 8192.0 + Size.Y);
+		if (Key != StrokesFor)
+		{
+			StrokesFor = Key;
+			const DeadIronChart::Sheet& Sh = D->Sheet();
+			DeadIronChart::View V;
+			Sh.ToGround(CU - Span * 0.5, CV - Span * 0.5, V.X0, V.Z0);
+			V.W = Size.X;
+			V.H = Size.Y;
+			V.Mx = Span * Sh.Size / Size.X;
+			V.Mz = Span * Sh.Size / Size.Y;
+			D->MapLayers().Draw(V, Strokes);
+		}
+		for (const DeadIronChart::Stroke& St : Strokes)
+		{
+			StrokePts.Reset(int32(St.P.size() / 2));
+			for (size_t K = 0; K + 1 < St.P.size(); K += 2) StrokePts.Add(FVector2f(St.P[K], St.P[K + 1]));
+			FLinearColor C = FLinearColor::FromSRGBColor(FColor(St.R, St.G, St.B));
+			C.A = St.A;
+			FSlateDrawElement::MakeLines(Out, LayerId, G.ToPaintGeometry(), StrokePts, ESlateDrawEffect::None, C, true, St.Thick);
+		}
+		++LayerId;
+	}
 
 	auto Line = [&](const TArray<FVector2f>& Pts, const FLinearColor& C, float Thick) {
 		if (Pts.Num() >= 2) FSlateDrawElement::MakeLines(Out, LayerId, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, C, true, Thick);
@@ -276,6 +303,37 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 			Line({P + FVector2f(-6, -6), P + FVector2f(6, 6)}, Pencil, 2.f);
 			Line({P + FVector2f(-6, 6), P + FVector2f(6, -6)}, Pencil, 2.f);
 		}
+	}
+
+	// The key, bottom right: a sample of every layer drawn by the same code as the map, on a paper card edged in ink.
+	if (bKey && Ground)
+	{
+		std::vector<DeadIronChart::Stroke> Ks;
+		std::vector<DeadIronChart::KeyLabel> Kl;
+		float Kw = 0, Kh = 0;
+		DeadIronChart::Key(2, 150.f, 17.f, 36.f, 42.f, Ks, Kl, Kw, Kh);
+		const FVector2f Pad(8.f, 6.f), Box = FVector2f(Kw, Kh + 16.f) + Pad * 2.f;
+		const FVector2f TopLeft = FVector2f(float(Size.X), float(Size.Y)) - Box - FVector2f(8.f, 26.f);
+		FSlateDrawElement::MakeBox(Out, LayerId, G.ToPaintGeometry(Box, FSlateLayoutTransform(TopLeft)), FCoreStyle::Get().GetBrush("WhiteBrush"), ESlateDrawEffect::None,
+			FLinearColor::FromSRGBColor(FColor(250, 244, 226)) * FLinearColor(1, 1, 1, 0.94f));
+		const TArray<FVector2f> Edge = {TopLeft, TopLeft + FVector2f(Box.X, 0.f), TopLeft + Box, TopLeft + FVector2f(0.f, Box.Y), TopLeft};
+		FSlateDrawElement::MakeLines(Out, LayerId + 1, G.ToPaintGeometry(), Edge, ESlateDrawEffect::None, Ink, true, 1.f);
+		FSlateDrawElement::MakeText(Out, LayerId + 1, G.ToPaintGeometry(FVector2f(200.f, 16.f), FSlateLayoutTransform(TopLeft + Pad)), FString(TEXT("Key")), Font(10, true),
+			ESlateDrawEffect::None, Ink);
+		const FVector2f Org = TopLeft + Pad + FVector2f(0.f, 16.f);
+		TArray<FVector2f> Pts;
+		for (const DeadIronChart::Stroke& St : Ks)
+		{
+			Pts.Reset(int32(St.P.size() / 2));
+			for (size_t K = 0; K + 1 < St.P.size(); K += 2) Pts.Add(Org + FVector2f(St.P[K], St.P[K + 1]));
+			FLinearColor C = FLinearColor::FromSRGBColor(FColor(St.R, St.G, St.B));
+			C.A = St.A;
+			FSlateDrawElement::MakeLines(Out, LayerId + 1, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, C, true, St.Thick);
+		}
+		for (const DeadIronChart::KeyLabel& L : Kl)
+			FSlateDrawElement::MakeText(Out, LayerId + 2, G.ToPaintGeometry(FVector2f(120.f, 14.f), FSlateLayoutTransform(Org + FVector2f(L.X, L.Y - 7.f))),
+				FString(UTF8_TO_TCHAR(L.Text.c_str())), Font(8, true), ESlateDrawEffect::None, Ink);
+		LayerId += 3;
 	}
 
 	// The ruler: its points, each leg's length and bearing, and on to the pointer while measuring.
@@ -500,6 +558,7 @@ void SDIChart::Construct(const FArguments& InArgs)
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Measure from me"), [this]() { if (View) View->RulerFromMe(); })]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Clear ruler"), [this]() { if (View) View->ClearRuler(); })]
 					+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(SSpacer)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Key"), [this]() { if (View) View->SetKey(!View->IsKeyShown()); })]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("+"), [this]() { if (View) View->ZoomBy(1.5); })]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("-"), [this]() { if (View) View->ZoomBy(1.0 / 1.5); })]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f)[Btn(TEXT("Where am I"), [this]() {

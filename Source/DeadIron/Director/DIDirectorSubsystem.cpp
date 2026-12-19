@@ -274,16 +274,30 @@ void UDIDirectorSubsystem::TryReady()
 	}
 	const double Half = 5000.0;
 	DeadIronChart::Print(*GroundView, Feat, -Half, -Half, 2 * Half, PT, Printed);
-	SheetTex = UTexture2D::CreateTransient(Printed.Pixels, Printed.Pixels, PF_R8G8B8A8);
-	if (SheetTex)
+	auto MakeTex = [](const DeadIronChart::Sheet& S) -> UTexture2D* {
+		UTexture2D* T = UTexture2D::CreateTransient(S.Pixels, S.Pixels, PF_R8G8B8A8);
+		if (!T) return nullptr;
+		T->SRGB = true;
+		T->Filter = TF_Trilinear;
+		void* Mip = T->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
+		FMemory::Memcpy(Mip, S.Rgba.data(), S.Rgba.size());
+		T->GetPlatformData()->Mips[0].BulkData.Unlock();
+		T->UpdateResource();
+		return T;
+	};
+	// The ground alone for the chart panel; then its top layers (Sim/Chart/MapLayers: ways, burns, trails, walls, marks)
+	// read from the pack beside features.json and inked in for the wall map.
+	GroundTex = MakeTex(Printed);
 	{
-		SheetTex->SRGB = true;
-		SheetTex->Filter = TF_Trilinear;
-		void* Mip = SheetTex->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
-		FMemory::Memcpy(Mip, Printed.Rgba.data(), Printed.Rgba.size());
-		SheetTex->GetPlatformData()->Mips[0].BulkData.Unlock();
-		SheetTex->UpdateResource();
+		const FString FeatPath = FDIMaps::DataFile(this, TEXT("features.json"));
+		Layered.Build(Feat, Std(FPaths::GetPath(FeatPath) + TEXT("/")));
+		std::vector<DeadIronChart::Stroke> Strokes;
+		Layered.Draw(DeadIronChart::SheetView(Printed), Strokes);
+		DeadIronChart::Ink(Strokes, Printed);
+		UE_LOG(LogDIDirector, Log, TEXT("The paper map's top layers: %d lines, %d marks, %d strokes on the wall map's sheet."), int32(Layered.Lines().size()),
+			int32(Layered.Marks().size()), int32(Strokes.size()));
 	}
+	SheetTex = MakeTex(Printed);
 
 	// The shed's set: on its shelf beside the noticeboard, on the same wall (Data/Radio/radio.json "set").
 	PlaceShedSet(RJ);
