@@ -368,6 +368,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_max"), V) && V >= 0.0) WhiteTintMax = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_cloud_relight"), V) && V >= 0.0) DeckCloudRelight = float(FMath::Min(V, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
@@ -639,7 +640,10 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
 				if (P->Struct == TBaseStructure<FLinearColor>::Get())
 				{
-					const float Up = 1.f / DeckCut;
+					// (19 Dec, weather round 14: with the deck's base held to the budget by M_DICloud's fill, keeping the cloud
+					// lit by the full sun as well counted the base twice: 4.4x the budget, the ground under it 17.7x. The fill
+					// carries a closed deck's base; deck_cloud_relight 0 lets the cut beam light the cloud as it is.)
+					const float Up = FMath::Lerp(1.f, 1.f / DeckCut, DeckCloudRelight);
 					*P->ContainerPtrToValuePtr<FLinearColor>(Sun) = FLinearColor(Up, Up, Up, 1.f);
 					Sun->MarkRenderStateDirty();
 				}
