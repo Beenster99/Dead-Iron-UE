@@ -305,7 +305,12 @@ void ADIFoliageCover::Build(FResult& R)
 		if (P.Species >= NS) continue;
 		// Nothing grows in the worn ways' wheel tracks (the traffic keeps them bare, and their puddles showed
 		// grass standing through the water, 19 Dec): only on the crown and the verges.
-		if (bWays && Ground->Worn.Change(P.X, P.Z, 0) < -0.015) continue;
+		// (A clump spreads round its root: asked at the root and 25 cm round it, 19 Dec 2nd look.)
+		if (bWays)
+		{
+			auto Pressed = [Ground](double X, double Z) { return Ground->Worn.Change(X, Z, 0) < -0.012; };
+			if (Pressed(P.X, P.Z) || Pressed(P.X + 0.25, P.Z) || Pressed(P.X - 0.25, P.Z) || Pressed(P.X, P.Z + 0.25) || Pressed(P.X, P.Z - 0.25)) continue;
+		}
 		Cv.Settle(P, Height);
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
 		const int32 Band = S.CullSpread > 1.01 ? FMath::Clamp(int32(P.Band * NumBands), 0, NumBands - 1) : 0;

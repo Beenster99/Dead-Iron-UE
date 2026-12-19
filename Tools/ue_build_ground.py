@@ -193,10 +193,12 @@ float rut = c.b * fade;
 // ruts' low places, level; Puddle.h further out). Its surface is the ground's change plus it; the look comes in
 // from 3 to 12 mm deep.
 float level = c.r + c.a;
-float puddle = smoothstep(0.003, 0.012, c.a) * fade;
+// (Standing water from about 1 cm: thinner reads as the wet shore, so a film between puddles doesn't join them
+// into one strip on screen, 19 Dec.)
+float puddle = smoothstep(0.005, 0.015, c.a) * fade;
 // Its wet shore: the ground just round the water (where the water thins to nothing) soaked dark and glossy.
 // (From 1 mm: a film thinner than that on a ridge between ruts drew a row of dark smudges, 19 Dec.)
-float shore = smoothstep(0.001, 0.004, c.a) * (1.0 - puddle) * fade;
+float shore = smoothstep(0.001, 0.005, c.a) * (1.0 - puddle) * fade;
 // Wet tyre tracks (Sim/Wet/WetTracks.h): how dark the print was laid (R, filtered) and the game
 // clock when (G, the texel's own: times don't blend), faded by the clock here.
 float2 woff = abs(WorldPos.xy - WetWindow.xy);
@@ -669,7 +671,7 @@ float dy = (H(float2(0, 1)) - H(float2(0, -1))) / (2 * cell);
 float3 nrm = normalize(float3(-dx, -dy, 1));
 // Rain on the puddles: rings spreading from random drops, 12 cm cells (about 5 cm across), only where there is water.
 float4 here = ChangeTex.SampleLevel(ChangeTexSampler, uvC, 0);
-float under = smoothstep(0.003, 0.012, here.a) * k;
+float under = smoothstep(0.005, 0.015, here.a) * k;
 #undef WET
 if (under > 0.01 && Puddles.y > 0.01)
 {
