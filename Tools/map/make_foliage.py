@@ -319,6 +319,71 @@ def flowers(seed, kind):
     return M
 
 
+def shrub(seed, kind):
+    """The hill's shrubs (19 Dec 2026), drawn where the grown ones (Tools/map/ue_pve_shrubs.py) aren't: gorse (a dense
+    spiny dome, yellow flowers), broom (a sheaf of upright green twigs, yellow flowers), juniper (dark blue-green,
+    upright to spreading) or bramble (low thorny canes arching over, leaves in threes). Woody stems, side twigs off
+    them, and spines, scale leaves or leaflets along the twigs."""
+    T = _ts()
+    rng = np.random.default_rng(seed)
+    M = T.Mesh()
+    # height, radius, main stems, side twigs a stem, how far the stems lean out, leaf every m, leaf length, width
+    H, R, mains, sides, out, step, ll, lw = {
+        "gorse": (1.25, 0.75, 16, 9, 0.8, 0.032, 0.05, 0.007), "broom": (1.4, 0.55, 26, 6, 0.35, 0.045, 0.045, 0.006),
+        "juniper": (1.4, 0.5, 14, 11, 0.45, 0.026, 0.05, 0.012), "bramble": (0.7, 1.1, 12, 0, 1.0, 0.075, 0.075, 0.05)}[kind]
+    leaf = {"gorse": [(52, 70, 34), (66, 84, 40), (92, 88, 52)], "broom": [(66, 96, 44), (80, 108, 50), (54, 82, 40)],
+            "juniper": [(48, 70, 58), (60, 84, 72), (40, 58, 46)], "bramble": [(50, 78, 36), (66, 92, 42), (96, 58, 44)]}[kind]
+    wood = T.lin({"gorse": (92, 76, 56), "broom": (70, 92, 48), "juniper": (104, 78, 58), "bramble": (96, 62, 56)}[kind])
+    stems, first = [], []
+    K = 7
+    for i in range(mains):
+        a = 2 * math.pi * i / mains + rng.normal(0, 0.3)
+        o = np.array([math.cos(a), 0.0, math.sin(a)])
+        t = np.linspace(0, 1, K)[:, None]
+        if kind == "bramble":                              # up, over, and its tip back to the ground to root
+            h, r = H * rng.uniform(0.5, 1.0), R * rng.uniform(0.6, 1.15)
+            line = o * (0.04 + r * t) + np.array([0, 1.0, 0]) * (4 * h * t * (1 - t) + 0.02)
+        else:
+            h, r = H * rng.uniform(0.6, 1.0), R * rng.uniform(0.3, 1.0) * out / 0.8
+            line = o * (0.03 + r * t ** 0.8) + np.array([0, 1.0, 0]) * (h * t ** (1.0 if kind != "juniper" else 0.85))
+        line = line + rng.normal(0, 0.02, (K, 3)) * t
+        line[:, 1] = np.maximum(line[:, 1], 0.0)
+        stems.append(line); first.append(True)
+        for _ in range(sides):
+            u = rng.uniform(0.25, 0.95)
+            p = np.array([np.interp(u, t[:, 0], line[:, q]) for q in range(3)])
+            d = T.normalize(o * rng.uniform(0.2, 1.0) + rng.normal(0, 0.5, 3) * np.array([1, 0.3, 1])
+                            + np.array([0, {"gorse": 0.7, "broom": 2.2, "juniper": 1.2}[kind], 0]))
+            L = rng.uniform(0.18, 0.42) * H / 1.25
+            stems.append(p + d * L * t + np.array([0, 0.06 * L, 0]) * t ** 2); first.append(False)
+    S, first = np.array(stems), np.array(first)
+    n = len(S)
+    up = np.clip(S[..., 1] / H, 0, 1)
+    T.tubes(M, S, np.outer(np.where(first, 0.009 if kind != "bramble" else 0.005, 0.0028), np.linspace(1, 0.4, K)),
+            np.broadcast_to(wood, (n, K, 3)) * rng.uniform(0.85, 1.12, (n, 1, 1)), 0.25 + 0.65 * up, sides=3,
+            flex=np.where(first, 0.25, 0.4), rng=rng)
+    cen, dirs, cols, size, yellow = [], [], [], [], []
+    for q, line in enumerate(S):
+        L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        m = max(3, int(L[-1] / step * (0.6 if first[q] else 1.0)))
+        if kind == "bramble":
+            m *= 3
+        u = np.sort(rng.uniform(0.35 if first[q] and kind != "bramble" else 0.06, 1.0, m))
+        p = np.stack([np.interp(u * L[-1], L, line[:, j]) for j in range(3)], 1)
+        ax = T.normalize(np.gradient(p, axis=0) + 1e-6)
+        dd = T.normalize(ax * {"gorse": 0.5, "broom": 1.6, "juniper": 1.0, "bramble": 0.2}[kind] + rng.normal(0, 0.7, (m, 3)) + np.array([0, 0.2, 0]))
+        cen.append(p + dd * ll * 0.5); dirs.append(dd)
+        c = T.mixcol(rng, m, leaf, [3, 2, 1], 0.1)
+        f = (rng.uniform(0, 1, m) < (0.22 if kind in ("gorse", "broom") else 0.0)) & (u > 0.45)
+        c[f] = T.lin((232, 186, 24)) * rng.uniform(0.85, 1.08, (int(f.sum()), 1))
+        cols.append(c); yellow.append(f); size.append(rng.uniform(0.7, 1.25, m))
+    cen, dirs, cols, size, yellow = (np.concatenate(v) for v in (cen, dirs, cols, size, yellow))
+    h_ = np.clip(cen[:, 1], 0, None)
+    T.leaves(M, cen, dirs, np.where(yellow, 0.022, ll * size), np.where(yellow, 0.016, lw * size), cols,
+             0.35 + 0.65 * np.clip(h_ / H, 0, 1), h_ * 0.3, rng)
+    return M
+
+
 NEW_SPECIES = {   # name: builder (made here; the rest are torque-shed's, in Data/Env/TorqueShed/Foliage)
     "cottongrass_a": lambda: cottongrass(201),
     "cottongrass_b": lambda: cottongrass(202),
@@ -336,6 +401,10 @@ NEW_SPECIES = {   # name: builder (made here; the rest are torque-shed's, in Dat
     "asphodel": lambda: flowers(272, "asphodel"),
     "devilsbit": lambda: flowers(273, "devilsbit"),
     "thistle": lambda: flowers(274, "thistle"),
+    "gorse": lambda: shrub(281, "gorse"),
+    "broom": lambda: shrub(282, "broom"),
+    "juniper": lambda: shrub(283, "juniper"),
+    "bramble": lambda: shrub(284, "bramble"),
 }
 
 
@@ -362,6 +431,8 @@ LAYERS = [
     # E2's small sizes: loose stones, droppings, twigs and cones on the ground, and the hill's small flowers.
     ("litter", 0.95, 26.0, 0.0),
     ("flower", 1.25, 42.0, 0.0),
+    # (19 Dec) The shrubs: gorse, broom, juniper, bramble.
+    ("shrub", 2.2, 190.0, 0.0),
 ]
 
 SPECIES = {
@@ -411,6 +482,11 @@ SPECIES = {
     "asphodel": ("Data/Maps/Estate/Foliage/Meshes", 34, 1.4, False, 0.8, 1.2, 0.01, False, 0.4),
     "devilsbit": ("Data/Maps/Estate/Foliage/Meshes", 36, 1.4, False, 0.8, 1.2, 0.01, False, 0.4),
     "thistle": ("Data/Maps/Estate/Foliage/Meshes", 42, 1.4, True, 0.8, 1.25, 0.02, False, 0.5),
+    # Shrubs (19 Dec): grown in the Procedural Vegetation Editor (Tools/map/ue_pve_shrubs.py), ours (shrub()) without it.
+    "gorse": ("Data/Maps/Estate/Foliage/Meshes", 170, 1.1, True, 0.6, 1.45, 0.04, False, 0.0),
+    "broom": ("Data/Maps/Estate/Foliage/Meshes", 150, 1.1, True, 0.65, 1.35, 0.04, False, 0.0),
+    "juniper": ("Data/Maps/Estate/Foliage/Meshes", 150, 1.1, True, 0.4, 1.35, 0.04, False, 0.0),
+    "bramble": ("Data/Maps/Estate/Foliage/Meshes", 110, 1.15, True, 0.75, 1.5, 0.03, False, 0.1),
 }
 
 # A species with no mesh of its own draws this one of ours (the scans-off set): our nearest plant.
@@ -497,6 +573,24 @@ COMMUNITIES = [
     ("fence_line", {"mat": L(0.95, carpet_green=1, carpet_moor=0.5), "farmat": L(0.9, carpet_far_green=1),
                     "clump": L(0.8, tussock_a=1, tussock_b=0.6, tuft_a=0.8, matgrass=0.3), "farclump": L(0.8, far_a=1, far_b=1),
                     "fern": L(0.05, bracken=1), "flower": L(0.08, thistle=1, devilsbit=0.5)}),
+    # (19 Dec) The shrubs' own patches, each over the plants of the ground it stands in. (New ones go last: a community is
+    # its number in the cover chunks.)
+    # Gorse on dry banks: the foot of the moor, rough pasture, round the crags.
+    ("gorse_bank", {"shrub": L(0.5, gorse=1, broom=0.08), "mat": L(0.8, carpet_green=1, carpet_moor=0.6), "farmat": L(0.8, carpet_far_green=1, carpet_far_moor=0.6),
+                    "clump": L(0.4, tuft_a=1, tuft_b=0.6, matgrass=0.6), "farclump": L(0.6, far_a=1, far_b=1),
+                    "fern": L(0.08, bracken=1), "flower": L(0.05, tormentil=1), "litter": L(0.08, pebbles_a=1, dung=0.3)}),
+    # Broom by burns, tracks and the wood's edge.
+    ("broom_bank", {"shrub": L(0.4, broom=1, gorse=0.15), "mat": L(0.85, carpet_green=1), "farmat": L(0.8, carpet_far_green=1),
+                    "clump": L(0.5, tuft_a=1, tussock_a=0.6), "farclump": L(0.6, far_a=1, far_b=1),
+                    "fern": L(0.1, fern_a=0.6, bracken=1), "flower": L(0.07, devilsbit=1, thistle=0.3), "litter": L(0.08, pebbles_a=1, twigs_b=0.6)}),
+    # Juniper scattered in the heather, on the drier knolls and round the crags.
+    ("juniper_heath", {"shrub": L(0.16, juniper=1), "litter": L(0.07, pebbles_a=1, pebbles_b=0.5), "flower": L(0.06, tormentil=1), "mat": L(0.85, carpet_moor=1),
+                       "farmat": L(0.85, carpet_far_moor=1), "clump": L(0.3, matgrass=1, tuft_b=0.5), "farclump": L(0.55, far_a=1, far_b=1),
+                       "heather": L(0.55, heather_a=1.2, heather_b=1, bilberry=0.5, lingonberry=0.3), "twig": L(0.35, heather_twig_a=1, heather_twig_b=1)}),
+    # Bramble: thickets on felled ground, along the wood's edge and over a dyke's foot.
+    ("bramble_patch", {"shrub": L(0.55, bramble=1), "litter": L(0.2, twigs_a=1, twigs_b=1), "mat": L(0.6, carpet_green=1, carpet_moor=0.6),
+                       "farmat": L(0.6, carpet_far_green=1, carpet_far_moor=0.6), "clump": L(0.35, tussock_a=1, tuft_a=0.8), "farclump": L(0.5, far_a=1, far_b=1),
+                       "fern": L(0.15, fern_a=0.6, bracken=0.8, nettle=0.8), "brash": L(0.08, brash_a=1, brash_b=1)}),
 ]
 CID = {name: k for k, (name, _) in enumerate(COMMUNITIES)}
 
@@ -606,6 +700,24 @@ def plan(est, C):
         d = np.hypot(X - st["x"], Z - st["z"])
         ring = (d > r0) & (d < r0 + 18) & patch & np.isin(com, (CID["pasture"], CID["verge"], CID["moor_grass"], CID["moor_dry"], CID["burnside"]))
         com[ring] = CID["nettle_bed"]
+    # The shrubs (19 Dec), in patches some tens of metres across, never on the wet: gorse on the low moor's dry
+    # slopes, rough pasture's banks and round the crags; broom by burns, tracks and the wood's edge; juniper in the heather
+    # and round the crags, higher; bramble on felled ground, the wood's edge and a dyke's foot.
+    sh, sh2 = noise.fbm(X, Z, 34.0, 80), noise.fbm(X, Z, 11.0, 81)
+    dry_ = (wet < 0.5) & (slope < 1.0)
+    was = com.copy()
+
+    def patchy(names, where, over):
+        com[np.isin(was, [CID[c] for c in names]) & where & dry_ & (0.65 * sh + 0.35 * sh2 > over[1])] = CID[over[0]]
+
+    by_crag = FL.dilate(was == CID["crag"], 8)
+    patchy(("moor_heath", "moor_dry", "boulder", "crag"), (H > 60) & ((slope > 0.12) | by_crag), ("juniper_heath", 0.63))
+    patchy(("moor_dry", "moor_grass", "moor_heath", "bracken", "pasture", "boulder", "crag"),
+           (H < 190) & ((slope > 0.22) | by_crag), ("gorse_bank", 0.62))
+    sh, sh2 = noise.fbm(X, Z, 26.0, 82), noise.fbm(X, Z, 9.0, 83)
+    patchy(("burnside", "forest_edge", "verge", "ride"), H < 230, ("broom_bank", 0.64))
+    sh, sh2 = noise.fbm(X, Z, 20.0, 84), noise.fbm(X, Z, 7.0, 85)
+    patchy(("clearfell", "forest_edge", "wood_floor", "wall_foot"), H < 260, ("bramble_patch", 0.60))
     # Density: patchy at a few metres, thin at the very edge of a way, thinner on steep ground.
     # (In 16 steps, so the runs stay long: the game adds its own small-scale scatter.)
     dens = (0.75 + 0.25 * smooth_patches(noise, X, Z)) * np.clip(1.1 - np.maximum(slope - 0.6, 0) * 0.8, 0.3, 1.0)

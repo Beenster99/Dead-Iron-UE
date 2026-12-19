@@ -966,6 +966,17 @@ def grass_sample(g, path):
     return g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=getattr(S, "SAMPLERTYPE_" + kind))
 
 
+# Fab's newer plants by their Megascans id (a word in the path): a tint on the scan's own colour, and the most of the
+# ground's colour the plant takes at its roots (the rest have 0.6, right for a grass that grows out of the sward but
+# not for a leaf 5 cm up). (19 Dec) The clovers were lost in the pasture's yellow green.
+GRASS_LOOK = {
+    "rbdjz": ((0.62, 0.86, 0.95), 0.2),
+    "rbpof": ((0.62, 0.86, 0.95), 0.2),
+}
+PALE_MOST = 0.4                          # white heads (cotton grass): brighter than a leaf may be...
+PALE_THROUGH = (0.2, 0.2, 0.2)           # ...and passing less, all colours alike: together under 0.5 still
+
+
 def grass_material(path):
     """A material for a Megascans grass, which comes from Fab with its pictures but none (14 Dec): its colour cut
     out by its opacity, taking the ground's colour at the roots and with distance, the wind, the wet and the
@@ -974,7 +985,11 @@ def grass_material(path):
     if folder in _GRASS_MATS:
         return _GRASS_MATS[folder]
     tex = grass_textures(path)
-    m = fresh("M_" + folder.rsplit("/", 1)[-1], GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
+    # (Fab's newer plants keep their meshes in a folder called StaticMeshes, every one of them: named by the folder
+    # above it, <id>_tier_1. 19 Dec: as M_StaticMeshes they all wore the last one's pictures, the cotton grass the clover's.)
+    parts = folder.split("/")
+    name = parts[-2] if parts[-1] == "StaticMeshes" else parts[-1]
+    m = fresh("M_" + name, GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
     g = Graph(m)
     foliage_flags(m)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -987,22 +1002,39 @@ def grass_material(path):
     local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
     g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
     h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
-    base = grass_chan(g, tex["BaseColor"], rgb=True)
-    base = g.mul(base, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
+    own = grass_chan(g, tex["BaseColor"], rgb=True)
+    fab = isinstance(tex["Opacity"], tuple)      # (Fab's newer plants, their light passing in one channel)
+    tint, roots = next((v for k, v in GRASS_LOOK.items() if k in path.lower()), ((1.0, 1.0, 1.0), 0.6))
+    if tint != (1.0, 1.0, 1.0):
+        own = g.mul(own, g.const(tint))
+    base = g.mul(own, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
     s = ground_colour(m)
     root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
     d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
     far = g.op(unreal.MaterialExpressionSaturate, d)
-    base = g.lerp(base, s, g.lerp(g.lerp(g.const(0.6), g.const(0.15), root), g.const(GROUND_FAR), far))
+    share = g.lerp(g.const(roots), g.const(min(roots, 0.15)), root)
+    most, passes = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST)), g.const(LEAF_THROUGH)
+    if fab:
+        # The white parts, by their darkest channel: whiter than a leaf, and no yellow light through them.
+        dark = g.op(unreal.MaterialExpressionMin, g.op(unreal.MaterialExpressionMin, g.mask(own, r=True), g.mask(own, g=True)), g.mask(own, b=True))
+        pale = g.op(unreal.MaterialExpressionSaturate, g.k(g.k(dark, -0.22, unreal.MaterialExpressionAdd), 6.0))
+        most = g.lerp(most, g.const((PALE_MOST,) * 3), pale)
+        passes = g.lerp(passes, g.const(PALE_THROUGH), pale)
+        share = g.mul(share, g.op(unreal.MaterialExpressionOneMinus, pale))
+    base = g.lerp(base, s, g.lerp(share, g.const(GROUND_FAR), far))
     base = wet_darken(g, base, "Wetness")
-    most = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST))
     base = g.op(unreal.MaterialExpressionMin, base, most)
     through = base
-    if "Translucency" in tex:
+    if fab:
+        # (One channel says how MUCH passes, not its colour: used as a colour, with LEAF_THROUGH, every leaf and
+        # every white head glowed the same yellow, 18 Dec. The leaf's own colour, by that much.)
+        t = g.op(unreal.MaterialExpressionSaturate, g.k(grass_chan(g, tex["Translucency"]), 1.5))
+        through = g.lerp(g.mul(base, t), base, far)
+    elif "Translucency" in tex:
         t = grass_chan(g, tex["Translucency"], rgb=not isinstance(tex["Translucency"], tuple))
         through = g.lerp(g.op(unreal.MaterialExpressionMin, t, most), base, far)
     mel.connect_material_property(base, "", P.MP_BASE_COLOR)
-    mel.connect_material_property(g.mul(through, g.const(LEAF_THROUGH)), "", P.MP_SUBSURFACE_COLOR)
+    mel.connect_material_property(g.mul(through, passes), "", P.MP_SUBSURFACE_COLOR)
     mel.connect_material_property(grass_chan(g, tex["Opacity"]), "", P.MP_OPACITY_MASK)
     if "AO" in tex:
         mel.connect_material_property(grass_chan(g, tex["AO"]), "", P.MP_AMBIENT_OCCLUSION)
@@ -1203,16 +1235,20 @@ def larch_needles(mi):
     """The larch's needle material: a copy of a scan's needle instance (every value it draws with, its parents'
     included) on larch_master."""
     key = mi.get_path_name()
-    if key in _LARCH:
-        return _LARCH[key]
-    dest = LARCH_COPIES + "/Materials/" + mi.get_name().replace("Norway_Spruce", "DI_Larch")
+    if key not in _LARCH:
+        _LARCH[key] = leaves_onto(mi, larch_master(), LARCH_COPIES + "/Materials/" + mi.get_name().replace("Norway_Spruce", "DI_Larch"))
+    return _LARCH[key]
+
+
+def leaves_onto(mi, master, dest):
+    """A copy, at `dest`, of a scan's leaf instance (every value it draws with, its parents' included) on `master`."""
     if eal.does_asset_exist(dest):
         eal.delete_asset(dest)
-    out = eal.duplicate_asset(key, dest)
+    out = eal.duplicate_asset(mi.get_path_name(), dest)
     vals = [(n, mel.get_material_instance_scalar_parameter_value(mi, n)) for n in mel.get_scalar_parameter_names(mi)]
     vecs = [(n, mel.get_material_instance_vector_parameter_value(mi, n)) for n in mel.get_vector_parameter_names(mi)]
     texs = [(n, mel.get_material_instance_texture_parameter_value(mi, n)) for n in mel.get_texture_parameter_names(mi)]
-    mel.set_material_instance_parent(out, larch_master())
+    mel.set_material_instance_parent(out, master)
     for n, v in vals:
         mel.set_material_instance_scalar_parameter_value(out, n, v)
     for n, v in vecs:
@@ -1222,8 +1258,104 @@ def larch_needles(mi):
             mel.set_material_instance_texture_parameter_value(out, n, v)
     mel.update_material_instance(out)
     eal.save_loaded_asset(out)
-    _LARCH[key] = out
     return out
+
+
+# ---- Our own shrubs (Tools/map/ue_pve_shrubs.py grows them in the Procedural Vegetation Editor) ---------
+
+SHRUB_COPIES = SCAN_COPIES + "/Shrubs"
+# Gorse, broom, juniper and bramble: the scan's own leaf picture, its brightness kept and its colour the shrub's.
+# Flowers are yellow flecks, one cell of the plant in so many (BloomYear all year, BloomSpring more while the trees'
+# leaves are fresh, mid-April to late June: when gorse and broom are out), melting to their mean colour far off, where a
+# fleck is smaller than a pixel. Alpha: how much of the pixel is flower.
+SHRUB_COLOUR_HLSL = """float l = dot(Base, float3(0.3, 0.59, 0.11));
+float3 c = l * Leaf / max(dot(Leaf, float3(0.3, 0.59, 0.11)), 0.01) * Gain;
+float plant = frac(sin(dot(floor(Object / 50.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+c *= 0.88 + 0.24 * plant;
+float bloom = saturate((BloomYear + BloomSpring * saturate(Fresh)) * (0.4 + 1.2 * plant));
+float3 cell = floor(Pos / 3.5);
+float h = frac(sin(dot(cell, float3(127.1, 311.7, 74.7))) * 43758.5453);
+float f = lerp(step(h, bloom), bloom * 0.8, saturate((Dist - 1200.0) / 2500.0));
+return float4(lerp(c, Flower * (0.75 + 0.5 * saturate(l * 3.0)), f), f);
+"""
+# kind: leaf colour (linear), gain, flowers all the year, flowers more in spring
+SHRUB_LOOK = {"gorse": ((0.060, 0.105, 0.034), 1.0, 0.05, 0.34), "broom": ((0.075, 0.150, 0.040), 1.0, 0.0, 0.42),
+              "juniper": ((0.055, 0.105, 0.078), 1.0, 0.0, 0.0), "bramble": ((0.060, 0.125, 0.032), 1.0, 0.0, 0.0)}
+FLOWER_YELLOW = (0.58, 0.37, 0.012)
+FLOWER_MOST, FLOWER_THROUGH = 0.6, (0.15, 0.13, 0.02)
+_SHRUB = {}
+
+
+def shrub_master():
+    """MA_DIShrub: a copy of the Procedural Vegetation Editor's foliage master with the leaves' colour and flowers
+    taken over (SHRUB_COLOUR_HLSL) and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH; petals are brighter, and let
+    little through)."""
+    if "master" in _SHRUB:
+        return _SHRUB["master"]
+    dest = SHRUB_COPIES + "/Materials/MA_DIShrub"
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    m = eal.duplicate_asset(PVE_MASTER, dest)
+    if m is None:
+        raise RuntimeError("couldn't copy %s: is the ProceduralVegetationEditor plugin on?" % PVE_MASTER)
+    for u in ("used_with_nanite", "used_with_instanced_static_meshes", "used_with_skeletal_mesh"):
+        try_set(m, u, True)
+    P = unreal.MaterialProperty
+    src = mel.get_material_property_input_node(m, P.MP_MATERIAL_ATTRIBUTES)
+    src_out = mel.get_material_property_input_node_output_name(m, P.MP_MATERIAL_ATTRIBUTES) if src else ""
+    if src is None or not m.get_editor_property("use_material_attributes"):
+        raise RuntimeError("%s doesn't hand on material attributes: the shrubs' colours can't be added" % PVE_MASTER)
+    g = Graph(m)
+    g.y = 6000
+    brk = g.node(unreal.MaterialExpressionBreakMaterialAttributes, 2400)
+    g.link(src, brk, "", src_out)
+    mk = g.node(unreal.MaterialExpressionMakeMaterialAttributes, 3400)
+
+    def number(name, v):
+        return g.node(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=v)
+
+    leaf = g.node(unreal.MaterialExpressionVectorParameter, parameter_name="ShrubLeaf", default_value=unreal.LinearColor(0.06, 0.12, 0.035, 1.0))
+    pos = g.node(unreal.MaterialExpressionWorldPosition)   # (where the twig stands at rest: its flowers stay on it in the wind)
+    pos.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    c = g.custom(SHRUB_COLOUR_HLSL, ("Base", "Leaf", "Gain", "BloomYear", "BloomSpring", "Fresh", "Pos", "Object", "Dist", "Flower"),
+                 unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    g.link(brk, c, "Base", "BaseColor")
+    for src_, pin in ((g.mask(leaf, r=True, g=True, b=True), "Leaf"), (number("ShrubGain", 1.0), "Gain"), (number("BloomYear", 0.0), "BloomYear"),
+                      (number("BloomSpring", 0.0), "BloomSpring"), (wp(g, "LeafFresh"), "Fresh"), (pos, "Pos"),
+                      (g.node(unreal.MaterialExpressionObjectPositionWS), "Object"), (g.node(unreal.MaterialExpressionPixelDepth), "Dist"),
+                      (g.const(FLOWER_YELLOW), "Flower")):
+        g.link(src_, c, pin)
+    petal = g.mask(c, al=True)
+    base = wet_darken(g, g.mask(c, r=True, g=True, b=True), "Wetness")
+    base = g.op(unreal.MaterialExpressionMin, base, g.lerp(g.const((LEAF_MOST,) * 3), g.const((FLOWER_MOST,) * 3), petal))
+    through = g.lerp(g.const(LEAF_THROUGH), g.const(FLOWER_THROUGH), petal)
+    swap = {"BaseColor": base, "SubsurfaceColor": g.mul(g.mul(base, through), wp(g, "LeafGlow"))}
+    for a in ATTRS:
+        if a in swap:
+            g.link(swap[a], mk, a)
+        elif not mel.connect_material_expressions(brk, a, mk, a):
+            warn("MA_DIShrub: attribute %s not handed on" % a)
+    mel.connect_material_property(mk, "", P.MP_MATERIAL_ATTRIBUTES)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _SHRUB["master"] = m
+    return m
+
+
+def shrub_leaves(mi, kind):
+    """The shrub `kind`'s leaf material: a scan's leaf instance on shrub_master in SHRUB_LOOK's colours."""
+    key = (mi.get_path_name(), kind)
+    if key not in _SHRUB:
+        out = leaves_onto(mi, shrub_master(), "%s/Materials/MI_DI_%s_%s" % (SHRUB_COPIES, kind.capitalize(), mi.get_name()[3:]))
+        leaf, gain, year, spring = SHRUB_LOOK[kind]
+        mel.set_material_instance_vector_parameter_value(out, "ShrubLeaf", unreal.LinearColor(*leaf, 1.0))
+        for n, v in (("ShrubGain", gain), ("BloomYear", year), ("BloomSpring", spring)):
+            mel.set_material_instance_scalar_parameter_value(out, n, v)
+        mel.update_material_instance(out)
+        eal.save_loaded_asset(out)
+        _SHRUB[key] = out
+    return _SHRUB[key]
 
 
 def plant_copy(path):
@@ -1240,8 +1372,8 @@ def plant_copy(path):
     master = plant_master()
     for i, slot in enumerate(src.get_editor_property("static_materials")):
         mi = slot.get_editor_property("material_interface")
-        if not isinstance(mi, unreal.MaterialInstanceConstant):
-            continue
+        if not isinstance(mi, unreal.MaterialInstanceConstant) or mi.get_base_material().get_name() == "MA_DIShrub":
+            continue   # (our grown shrubs' leaves: colours of their own, and tall enough to stand out far off)
         mdest = PLANT_COPIES + "/Materials/" + mi.get_name()
         out = unreal.load_asset(mdest) if eal.does_asset_exist(mdest) else eal.duplicate_asset(mi.get_path_name(), mdest)
         # (Every value the scan's instance draws with, its parents' included, set on the copy: an instance of an

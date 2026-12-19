@@ -142,7 +142,7 @@
         "heather"
       ],
       "note": "Megascans downloaded 18 Dec: Dead Shrubs, tried as old dead heather (to be looked at).",
-      "heldBack": [
+      "any": [
         "vdknafgha"
       ]
     },
@@ -151,7 +151,7 @@
         "bracken"
       ],
       "note": "Megascans downloaded 18 Dec: Bracken Fern.",
-      "heldBack": [
+      "any": [
         "seeow"
       ]
     },
@@ -160,7 +160,7 @@
         "bracken"
       ],
       "note": "Megascans downloaded 18 Dec: Bracken Fern.",
-      "heldBack": [
+      "any": [
         "seeow"
       ]
     },
@@ -169,7 +169,7 @@
         "bracken"
       ],
       "note": "Megascans downloaded 18 Dec: Bracken Fern.",
-      "heldBack": [
+      "any": [
         "seeow"
       ]
     },
@@ -178,7 +178,7 @@
         "bulrush"
       ],
       "note": "Megascans downloaded 18 Dec: Toad Rush.",
-      "heldBack": [
+      "any": [
         "vdtmcbeia"
       ]
     },
@@ -193,7 +193,7 @@
         "grass"
       ],
       "note": "Megascans downloaded 18 Dec: Wild Grass x2.",
-      "heldBack": [
+      "any": [
         "vczndjqja",
         "vdilbaiia"
       ]
@@ -204,7 +204,7 @@
         "grass"
       ],
       "note": "Megascans downloaded 18 Dec: Wild Grass x2.",
-      "heldBack": [
+      "any": [
         "vczndjqja",
         "vdilbaiia"
       ]
@@ -240,7 +240,7 @@
       ],
       "size": "own",
       "note": "Megascans downloaded 18 Dec: Bilberry (a real bilberry scan).",
-      "heldBack": [
+      "any": [
         "vldufeiha"
       ]
     },
@@ -313,7 +313,7 @@
     "cottongrass_b": {
       "note": "Megascans downloaded 18 Dec: Cotton Grass (9 variants), its own size.",
       "size": "own",
-      "heldBack": [
+      "any": [
         "wlykecdia"
       ]
     },
@@ -350,19 +350,49 @@
     "clover": {
       "note": "Megascans downloaded 18 Dec: Clovers, Clover Varieties.",
       "size": "own",
-      "heldBack": [
-        "rbpof"
-      ],
       "any": [
-        "rbdjz"
+        "rbdjz",
+        "rbpof"
       ]
     },
     "ribbongrass": {
       "note": "Megascans downloaded 18 Dec: Ribbon Grass.",
       "size": "own",
-      "heldBack": [
+      "any": [
         "tbdpec3r"
       ]
+    },
+    "gorse": {
+      "find": [
+        "di",
+        "gorse"
+      ],
+      "size": "own",
+      "note": "our own, grown in the Procedural Vegetation Editor (Tools/map/ue_pve_shrubs.py): its leaves' colour and flowers are our own material's (ue_foliage.SHRUB_LOOK)"
+    },
+    "broom": {
+      "find": [
+        "di",
+        "broom"
+      ],
+      "size": "own",
+      "note": "our own, grown in the Procedural Vegetation Editor (Tools/map/ue_pve_shrubs.py): its leaves' colour and flowers are our own material's (ue_foliage.SHRUB_LOOK)"
+    },
+    "juniper": {
+      "find": [
+        "di",
+        "juniper"
+      ],
+      "size": "own",
+      "note": "our own, grown in the Procedural Vegetation Editor (Tools/map/ue_pve_shrubs.py): its leaves' colour and flowers are our own material's (ue_foliage.SHRUB_LOOK)"
+    },
+    "bramble": {
+      "find": [
+        "di",
+        "bramble"
+      ],
+      "size": "own",
+      "note": "our own, grown in the Procedural Vegetation Editor (Tools/map/ue_pve_shrubs.py): its leaves' colour and flowers are our own material's (ue_foliage.SHRUB_LOOK)"
     }
   },
   "alsoRoots": [
