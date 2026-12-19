@@ -1,5 +1,5 @@
 {
- "about": "The estate scenes' materials (Tools/env/scenes/scene_models.py, Docs/EstateScenes.md). A model's material slots are named by these keys. In Unreal (Tools/map/ue_foliage.py place_scenes) each becomes: 'surface' an instance of the vehicle surface library's M_DISurfaceSet (Docs/Surfaces.md: real tileable maps, UV0 in metres) with 'tint' and 'tile_m'; or 'fd' the FredDibnah slot material of that name (its scanned pattern: stone, concrete, slate, galvanised, soil). 'tint', 'rough' and 'metal' (linear) are also the Blender preview's colours. 'wet' darkens it in the rain. 'scan' (19 Dec, the person: 'lean in on Fab materials and objects as much as you can'): Fab/Megascans surface folder names, best first (a folder under /Game/Fab/Megascans/Surfaces starting '<name>_'): the first found replaces the key's own maps in Unreal (place_scenes), 'scan_tile_m' metres to a tile; painted keys keep their tint over a scan (a colour multiplied on the scan's own), others take the scan's own colour.",
+ "about": "The estate scenes' materials (Tools/env/scenes/scene_models.py, Docs/EstateScenes.md). A model's material slots are named by these keys. In Unreal (Tools/map/ue_foliage.py place_scenes) each becomes: 'surface' an instance of the vehicle surface library's M_DISurfaceSet (Docs/Surfaces.md: real tileable maps, UV0 in metres) with 'tint' and 'tile_m'; or 'fd' the FredDibnah slot material of that name (its scanned pattern: stone, concrete, slate, galvanised, soil). 'tint', 'rough' and 'metal' (linear) are also the Blender preview's colours. 'wet' darkens it in the rain. 'scan' (19 Dec, the person: 'lean in on Fab materials and objects as much as you can'): Fab/Megascans surface folder names, best first (a folder under /Game/Fab/Megascans/Surfaces starting '<name>_'): the first found replaces the key's own maps in Unreal (place_scenes), 'scan_tile_m' metres to a tile; painted keys keep their tint over a scan (a colour multiplied on the scan's own), others take the scan's own colour. 'acg' (19 Dec): the ambientCG CC0 surface (Tools/map/fetch_textures.py downloads it on the PC, as the ground's) used when no Fab scan is found, 'acg_tile_m' metres a tile; 'scan_tint' multiplies a scan's or ambientCG's own colour. Stone keeps the environment set's dry stone pattern: the library's Mossy_Stone_Wall surface folder has only its roughness, and a 3D wall's textures are a mesh atlas, not a tile (the fanks use the 3D walls themselves).",
  "materials": {
   "stone": {
    "fd": "stone_877",
@@ -9,14 +9,7 @@
     0.17
    ],
    "rough": 0.9,
-   "metal": 0.0,
-   "scan": [
-    "Mossy_Stone_Wall",
-    "Dry_Stone_Wall",
-    "Rough_Stone_Wall",
-    "Stone_Wall"
-   ],
-   "scan_tile_m": 2.0
+   "metal": 0.0
   },
   "rock": {
    "fd": "concrete",
@@ -33,7 +26,9 @@
     "Rock_Surface",
     "Mossy_Rock"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "Rock023",
+   "acg_tile_m": 2.0
   },
   "stone_dark": {
    "fd": "stone_665",
@@ -43,14 +38,7 @@
     0.1
    ],
    "rough": 0.92,
-   "metal": 0.0,
-   "scan": [
-    "Mossy_Stone_Wall",
-    "Dry_Stone_Wall",
-    "Rough_Stone_Wall",
-    "Stone_Wall"
-   ],
-   "scan_tile_m": 2.0
+   "metal": 0.0
   },
   "concrete": {
    "fd": "concrete_999",
@@ -67,7 +55,9 @@
     "Concrete_Wall",
     "Concrete"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "Concrete047A",
+   "acg_tile_m": 2.0
   },
   "concrete_old": {
    "fd": "concrete_765",
@@ -84,7 +74,14 @@
     "Rough_Concrete",
     "Concrete"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "Concrete047A",
+   "acg_tile_m": 2.0,
+   "scan_tint": [
+    0.8,
+    0.78,
+    0.75
+   ]
   },
   "slate": {
    "fd": "slate_666",
@@ -101,7 +98,9 @@
     "Slate_Tiles",
     "Slate"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "RoofingTiles003",
+   "acg_tile_m": 1.0
   },
   "soil": {
    "fd": "soil",
@@ -127,7 +126,9 @@
     "Galvanised_Metal",
     "Corrugated_Metal"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "CorrugatedSteel005",
+   "acg_tile_m": 1.0
   },
   "galv_old": {
    "fd": "galv_765",
@@ -143,7 +144,9 @@
     "Corrugated_Metal",
     "Galvanized_Metal"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "Metal041B",
+   "acg_tile_m": 1.0
   },
   "peat": {
    "surface": "mud_dust",
@@ -195,7 +198,9 @@
     "Wood_Planks",
     "Old_Wood"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "Planks023A",
+   "acg_tile_m": 1.5
   },
   "timber_dark": {
    "surface": "wood_weathered",
@@ -213,7 +218,9 @@
     "Wood_Planks",
     "Old_Wood"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "Planks037A",
+   "acg_tile_m": 1.5
   },
   "timber_tar": {
    "surface": "wood_weathered",
@@ -230,7 +237,9 @@
     "Weathered_Wood",
     "Old_Wood_Planks"
    ],
-   "scan_tile_m": 2.0
+   "scan_tile_m": 2.0,
+   "acg": "PaintedWood005",
+   "acg_tile_m": 1.5
   },
   "bark": {
    "surface": "wood_weathered",
@@ -248,7 +257,9 @@
     "Tree_Bark",
     "Bark"
    ],
-   "scan_tile_m": 1.0
+   "scan_tile_m": 1.0,
+   "acg": "Bark004",
+   "acg_tile_m": 1.0
   },
   "log_end": {
    "surface": "wood_weathered",
@@ -276,7 +287,14 @@
     "Rusted_Metal",
     "Rust"
    ],
-   "scan_tile_m": 1.0
+   "scan_tile_m": 1.0,
+   "acg": "Rust009",
+   "acg_tile_m": 1.0,
+   "scan_tint": [
+    0.62,
+    0.55,
+    0.5
+   ]
   },
   "rust_light": {
    "surface": "rust_light",
@@ -293,7 +311,14 @@
     "Rusty_Metal",
     "Rusted_Metal"
    ],
-   "scan_tile_m": 1.0
+   "scan_tile_m": 1.0,
+   "acg": "Metal041B",
+   "acg_tile_m": 1.0,
+   "scan_tint": [
+    0.8,
+    0.78,
+    0.75
+   ]
   },
   "iron": {
    "surface": "steel_millscale",
@@ -321,7 +346,9 @@
     "Painted_Metal",
     "Chipped_Paint_Metal"
    ],
-   "scan_tile_m": 1.0
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
   },
   "paint_red": {
    "surface": "paint_old",
@@ -338,7 +365,9 @@
     "Painted_Metal",
     "Chipped_Paint_Metal"
    ],
-   "scan_tile_m": 1.0
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
   },
   "paint_blue": {
    "surface": "paint_old",
@@ -355,7 +384,9 @@
     "Painted_Metal",
     "Chipped_Paint_Metal"
    ],
-   "scan_tile_m": 1.0
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
   },
   "paint_green": {
    "surface": "paint_old",
@@ -372,7 +403,9 @@
     "Painted_Metal",
     "Chipped_Paint_Metal"
    ],
-   "scan_tile_m": 1.0
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
   },
   "paint_white": {
    "surface": "paint_old",
@@ -383,7 +416,15 @@
    ],
    "tile_m": 0.4,
    "rough": 0.7,
-   "metal": 0.0
+   "metal": 0.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0
   },
   "paint_black": {
    "surface": "paint_old",
@@ -394,7 +435,15 @@
    ],
    "tile_m": 0.4,
    "rough": 0.6,
-   "metal": 0.1
+   "metal": 0.1,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0
   },
   "rubber": {
    "surface": "rubber_worn",

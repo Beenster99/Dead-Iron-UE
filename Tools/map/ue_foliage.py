@@ -2184,6 +2184,49 @@ def find_scan_surface(wants, surfaces):
     return None, None
 
 
+def acg_surface(asset):
+    """An ambientCG CC0 surface's {color, normal, rough, ao} textures in /Game/Env/Scenes/Textures, fetched to
+    build/map/textures like the ground's (Tools/map/fetch_textures.py) and imported once; None if it can't be had."""
+    root = os.path.join(project(), "build", "map", "textures")
+    folder = os.path.join(root, asset)
+    if not os.path.exists(os.path.join(folder, "color.jpg")):
+        try:
+            sys.path.insert(0, os.path.join(project(), "Tools", "map"))
+            import fetch_textures
+            fetch_textures.fetch(asset, "2K", root)
+        except Exception as e:  # noqa: BLE001
+            warn("scenes: ambientCG %s not fetched (%s)" % (asset, e))
+            return None
+    dest = SCENES_DEST + "/Textures/" + asset
+    out = {}
+    for name in ("color", "normal", "rough", "ao"):
+        f = os.path.join(folder, name + ".jpg")
+        if not os.path.exists(f):
+            continue
+        path = dest + "/T_%s_%s" % (asset, name)
+        if not eal.does_asset_exist(path):
+            t = unreal.AssetImportTask()
+            t.set_editor_property("filename", f)
+            t.set_editor_property("destination_path", dest)
+            t.set_editor_property("destination_name", "T_%s_%s" % (asset, name))
+            t.set_editor_property("automated", True)
+            t.set_editor_property("replace_existing", True)
+            t.set_editor_property("save", False)
+            asset_tools.import_asset_tasks([t])
+            tex = unreal.load_asset(path)
+            if not tex:
+                warn("scenes: couldn't import " + f)
+                continue
+            if name != "color":
+                tex.set_editor_property("srgb", False)
+            if name == "normal":
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                try_set(tex, "flip_green_channel", True)   # (ambientCG's normals are OpenGL's, y up)
+            eal.save_loaded_asset(tex)
+        out[name] = unreal.load_asset(path)
+    return out if "color" in out and "normal" in out else None
+
+
 def scan_sampler(tex, kind):
     """The sampler a texture's compression asks for (ue_build_estate.sampler_for: UE refuses a mismatch)."""
     S = unreal.MaterialSamplerType
@@ -2205,9 +2248,11 @@ def scene_scan_material(key, m, surfaces):
     """M_Scene_<key>: the key's best Fab/Megascans surface (materials.json "scan"), UV0 in metres at "scan_tile_m" a
     tile, or None when the person's library has none of them. Painted keys keep their paint colour: the scan's
     lightness times the tint, so a chipped, dirty painted metal reads in the estate's own colours."""
-    if not m.get("scan"):
-        return None
-    want, tex = find_scan_surface(m["scan"], surfaces)
+    want, tex, tile = None, None, float(m.get("scan_tile_m", 2.0))
+    if m.get("scan"):
+        want, tex = find_scan_surface(m["scan"], surfaces)
+    if not tex and m.get("acg"):
+        want, tex, tile = m["acg"], acg_surface(m["acg"]), float(m.get("acg_tile_m", 1.0))
     if not tex:
         return None
     mat = fresh("M_Scene_" + key, SCENES_DEST + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
@@ -2215,7 +2260,7 @@ def scene_scan_material(key, m, surfaces):
     try_set(mat, "used_with_nanite", True)
     g = Graph(mat)
     tc = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)
-    uv = g.op(unreal.MaterialExpressionDivide, tc, g.const(float(m.get("scan_tile_m", 2.0))))
+    uv = g.op(unreal.MaterialExpressionDivide, tc, g.const(tile))
 
     def sample(t, kind):
         e = g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=scan_sampler(t, kind))
@@ -2227,6 +2272,8 @@ def scene_scan_material(key, m, surfaces):
         lum = g.custom("return saturate(dot(C, float3(0.3, 0.59, 0.11)) / 0.35);", ["C"], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
         g.link(col, lum, "C", "RGB")
         base = g.mul(lum, g.const((r, gg, b)))
+    elif m.get("scan_tint"):
+        base = g.mul(col, g.const(tuple(m["scan_tint"])), a_out="RGB")
     else:
         base = col
     M = unreal.MaterialProperty
@@ -2247,7 +2294,7 @@ def scene_scan_material(key, m, surfaces):
         mel.connect_material_property(g.const(float(m.get("metal", 0.0))), "", M.MP_METALLIC)
     mel.recompile_material(mat)
     eal.save_loaded_asset(mat)
-    log("scenes: %s wears the scanned %s" % (key, want))
+    log("scenes: %s wears the scanned %s" % (key, want) if m.get("scan") and want in m["scan"] else "scenes: %s wears ambientCG %s" % (key, want))
     return mat
 
 
