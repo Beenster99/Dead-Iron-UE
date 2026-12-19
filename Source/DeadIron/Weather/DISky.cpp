@@ -360,6 +360,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		const TSharedPtr<FJsonObject>* Cloud = nullptr;
 		double V = 0.0;
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_fill_share"), V) && V >= 0.0) CloudFillShare = float(V);
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_tracing_max_km"), V) && V >= 10.0) CloudTracingMaxKm = float(FMath::Min(V, 400.0));
 	}
 	if (bRead && Root->TryGetObjectField(TEXT("physical"), Phys))
 	{
@@ -665,7 +666,6 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
 			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
-		DeckCutNow = DeckCut;
 		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
 		{
 			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
@@ -763,13 +763,8 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// clear-sky value that knows nothing of the cloud, so under a dark deck the haze glowed white as on a
 		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
 		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
-		// (19 Dec, round 15b: a near-black strip along the horizon under a deck, ~20 cd/m2 between a 2,500 base and
-		// the haze. The sky atmosphere's ambient is lit by the directional light as set, and under a closed deck the
-		// lighting side cuts that beam to 2% (deck_beam_cut): the fog's ambient went dark with it. Divided back out,
-		// so the haze over the horizon is the budget's diffuse light, whatever the beam does.)
 		const DILight::FRgb A = DILight::AmbientScale(Budget);
-		const float Undo = 1.f / FMath::Max(DeckCutNow, 0.02f);
-		const FLinearColor Ambient((float)A.R * Undo, (float)A.G * Undo, (float)A.B * Undo, 1.0f);
+		const FLinearColor Ambient((float)A.R, (float)A.G, (float)A.B, 1.0f);
 		if (!Ambient.Equals(FogAmbientShown, 0.01f))
 		{
 			FogAmbientShown = Ambient;
@@ -830,6 +825,18 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		}
 		const float ViewSamples = (float)FMath::Clamp(Looks.CloudViewSamples, 0.25, 8.0);
 		const float ShadowSamples = (float)FMath::Clamp(Looks.CloudShadowSamples, 0.25, 8.0);
+		// [19 Dec, round 16] How far out the cloud is drawn. The engine's default stops at 50 km, so from low ground
+		// a closed deck ended about a degree above the horizon and the bare sky showed beneath it, a near-black strip
+		// (lit by the cut beam) between a 2,500 cd/m2 base and the haze. A deck 1 km up meets the horizon ~115 km off
+		// over the curved earth: drawn out to cloud.cloud_tracing_max_km (180).
+		if (CloudTracingMaxKm != AppliedTracingMaxKm)
+		{
+			AppliedTracingMaxKm = CloudTracingMaxKm;
+			const bool bSet = SetFloatProperty(Cloud, TEXT("TracingMaxDistance"), CloudTracingMaxKm);
+			SetFloatProperty(Cloud, TEXT("TracingStartMaxDistance"), FMath::Max(350.f, CloudTracingMaxKm * 2.f));
+			Cloud->MarkRenderStateDirty();
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: cloud drawn out to %.0f km (%s)"), CloudTracingMaxKm, bSet ? TEXT("set") : TEXT("NOT set"));
+		}
 		if (ViewSamples != AppliedViewSamples || ShadowSamples != AppliedShadowSamples)
 		{
 			AppliedViewSamples = ViewSamples;

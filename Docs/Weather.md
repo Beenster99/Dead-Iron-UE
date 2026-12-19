@@ -83,6 +83,9 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
   ground-bounce switch (`cloud_ground_light`) filled only a little of it, with speckle and a grainy edge, so it
   is off. M_DICloud now emits Extinction x `CloudFillR/G/B` (MPC_Sky, set by ADISky each frame from the budget's
   `BaseLum` x `BaseColour` x `cloud.cloud_fill_share`), so deep in cloud the radiance tends to the budget's base.
+- **The cloud is drawn out to the horizon** (19 Dec, round 16): the engine stops tracing cloud at 50 km, so a deck
+  1 km up ended a degree above the horizon and the bare (beam-cut, near black) sky showed in a strip under it.
+  ADISky sets `TracingMaxDistance` from `cloud.cloud_tracing_max_km` (180; a 1 km deck meets the horizon ~115 km off).
 - **Stars hide behind the cloud drawn where you look** (19 Dec): M_DIStars wears the weather map (ADISky's
   `StarMid`) and looks up the view to the low and middle bases (`StarLowM`/`StarMidM`, metres above the
   camera), putting the stars and moon out behind cloud there, not only under the cover overhead.
