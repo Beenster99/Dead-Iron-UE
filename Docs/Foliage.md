@@ -202,6 +202,15 @@ barriers" when all four pass. (16 Dec: the posts' instance bodies blocked the tr
 component said ignore; the ranger stopped dead 3 m short of the fence. The responses are now set in one go
 and the bodies made again.) Run it as its own game: started under the off-screen picture driver (which sets `di.TimeScale 0` and the weather) the player never moved and the ranger froze mid-drive (not followed up).
 
+### Field gateways (19 Dec 2026)
+
+The person found the dykes unbroken for a kilometre at a time, hard to get across. `make_barriers.py gateways()` now
+opens a field gateway along every dyke about every `GATEWAY_M` (220 m, 0.7-1.3x), on the gentlest ground within
+45 m of its spot (none steeper than 0.28 rise over run, none within `MIN_RUN_M` of a run's end): 65% hold an open field
+gate (`lay_gate`), the rest are old gateways, a plain 4.5-7 m gap with a few stones tumbled at its sides
+(`lay_old_gateway`). The trucks' circles stop at the gap. Estate: 82 gateways, the longest unbroken dyke 318 m (was
+1,187 m). Baked maps get them too (`--pack`). Fences need none: the trucks push through the wire.
+
 ## Scanned grasses (14 Dec 2026)
 
 The wild grass, tundra grass and grass clumps come from Fab with their pictures but no material, so until now

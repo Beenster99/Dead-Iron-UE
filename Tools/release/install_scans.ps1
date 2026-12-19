@@ -41,4 +41,22 @@ foreach ($Sub in $Needed + $Shared) {
     Write-Output "scans: $Sub, $N assets"
     $Total += $N
 }
+# (19 Dec, the person: yes) The Medieval Village Megascans sample (Quixel, UE-only Megascans content: fine cooked in a
+# UE game, never as files): its 3D assets at their own /Game/Megascans/3D_Assets path, so their references hold.
+# Optional: Data/Foliage/scanned.json "scenes" takes its wooden trough (scenesAlsoRoots).
+$Medieval = "G:\Dev\MedievalVillageMegascansS\Content\Megascans"
+if (Test-Path $Medieval) {
+    $Dst = Join-Path (Join-Path $Repo "Content") "Megascans"
+    robocopy $Medieval $Dst /E /XO /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { Fail "robocopy $Medieval -> $Dst failed ($LASTEXITCODE)" }
+    $N = (Get-ChildItem $Dst -Recurse -File -Filter *.uasset).Count
+    Write-Output "scans: Medieval Village Megascans, $N assets"
+    $Total += $N
+    # (Bridge-era Megascans materials are instances of masters in Content\MSPresets: copied too, when there.)
+    $Presets = Join-Path (Split-Path $Medieval -Parent) "MSPresets"
+    if (Test-Path $Presets) {
+        robocopy $Presets (Join-Path (Join-Path $Repo "Content") "MSPresets") /E /XO /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { Fail "robocopy $Presets failed ($LASTEXITCODE)" }
+    }
+} else { Write-Output "scans: no Medieval Village sample at $Medieval (skipped)" }
 Write-Output "DI SCANS PASS: $Total"

@@ -1,32 +1,482 @@
 {
- "about": "The estate scenes' materials (Tools/env/scenes/scene_models.py, Docs/EstateScenes.md). A model's material slots are named by these keys. In Unreal (Tools/map/ue_foliage.py place_scenes) each becomes: 'surface' an instance of the vehicle surface library's M_DISurfaceSet (Docs/Surfaces.md: real tileable maps, UV0 in metres) with 'tint' and 'tile_m'; or 'fd' the FredDibnah slot material of that name (its scanned pattern: stone, concrete, slate, galvanised, soil). 'tint', 'rough' and 'metal' (linear) are also the Blender preview's colours. 'wet' darkens it in the rain.",
+ "about": "The estate scenes' materials (Tools/env/scenes/scene_models.py, Docs/EstateScenes.md). A model's material slots are named by these keys. In Unreal (Tools/map/ue_foliage.py place_scenes) each becomes: 'surface' an instance of the vehicle surface library's M_DISurfaceSet (Docs/Surfaces.md: real tileable maps, UV0 in metres) with 'tint' and 'tile_m'; or 'fd' the FredDibnah slot material of that name (its scanned pattern: stone, concrete, slate, galvanised, soil). 'tint', 'rough' and 'metal' (linear) are also the Blender preview's colours. 'wet' darkens it in the rain. 'scan' (19 Dec, the person: 'lean in on Fab materials and objects as much as you can'): Fab/Megascans surface folder names, best first (a folder under /Game/Fab/Megascans/Surfaces starting '<name>_'): the first found replaces the key's own maps in Unreal (place_scenes), 'scan_tile_m' metres to a tile; painted keys keep their tint over a scan (a colour multiplied on the scan's own), others take the scan's own colour. 'acg' (19 Dec): the ambientCG CC0 surface (Tools/map/fetch_textures.py downloads it on the PC, as the ground's) used when no Fab scan is found, 'acg_tile_m' metres a tile; 'scan_tint' multiplies a scan's or ambientCG's own colour. Stone keeps the environment set's dry stone pattern: the library's Mossy_Stone_Wall surface folder has only its roughness, and a 3D wall's textures are a mesh atlas, not a tile (the fanks use the 3D walls themselves).",
  "materials": {
-  "stone":       {"fd": "stone_877",       "tint": [0.20, 0.19, 0.17], "rough": 0.9,  "metal": 0.0},
-  "stone_dark":  {"fd": "stone_665",       "tint": [0.12, 0.115, 0.10], "rough": 0.92, "metal": 0.0},
-  "concrete":    {"fd": "concrete_999",    "tint": [0.30, 0.29, 0.27], "rough": 0.9,  "metal": 0.0},
-  "concrete_old":{"fd": "concrete_765",    "tint": [0.22, 0.21, 0.19], "rough": 0.93, "metal": 0.0},
-  "slate":       {"fd": "slate_666",       "tint": [0.09, 0.095, 0.10], "rough": 0.7,  "metal": 0.0},
-  "soil":        {"fd": "soil",            "tint": [0.07, 0.055, 0.04], "rough": 0.97, "metal": 0.0},
-  "galvanised":  {"fd": "galv_999",        "tint": [0.45, 0.46, 0.46], "rough": 0.55, "metal": 0.9},
-  "galv_old":    {"fd": "galv_765",        "tint": [0.32, 0.31, 0.29], "rough": 0.7,  "metal": 0.7},
-  "peat":        {"surface": "mud_dust",   "tint": [0.30, 0.22, 0.16], "tile_m": 0.5, "rough": 0.95, "metal": 0.0},
-  "turf":        {"surface": "mud_dust",   "tint": [0.25, 0.32, 0.14], "tile_m": 0.6, "rough": 0.97, "metal": 0.0},
-  "timber":      {"surface": "wood_weathered", "tint": [0.85, 0.80, 0.72], "tile_m": 0.6, "rough": 0.85, "metal": 0.0},
-  "timber_dark": {"surface": "wood_weathered", "tint": [0.50, 0.42, 0.34], "tile_m": 0.6, "rough": 0.88, "metal": 0.0},
-  "timber_tar":  {"surface": "wood_weathered", "tint": [0.20, 0.18, 0.16], "tile_m": 0.6, "rough": 0.8,  "metal": 0.0},
-  "bark":        {"surface": "wood_weathered", "tint": [0.28, 0.22, 0.17], "tile_m": 0.4, "rough": 0.93, "metal": 0.0},
-  "log_end":     {"surface": "wood_weathered", "tint": [0.95, 0.80, 0.58], "tile_m": 0.3, "rough": 0.85, "metal": 0.0},
-  "rust":        {"surface": "rust_heavy", "tint": [1.0, 1.0, 1.0],    "tile_m": 0.3, "rough": 0.9,  "metal": 0.2},
-  "rust_light":  {"surface": "rust_light", "tint": [1.0, 1.0, 1.0],    "tile_m": 0.25, "rough": 0.8, "metal": 0.4},
-  "iron":        {"surface": "steel_millscale", "tint": [0.6, 0.6, 0.6], "tile_m": 0.4, "rough": 0.7, "metal": 0.8},
-  "paint_grey":  {"surface": "paint_old",  "tint": [0.32, 0.33, 0.32], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
-  "paint_red":   {"surface": "paint_old",  "tint": [0.38, 0.06, 0.04], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
-  "paint_blue":  {"surface": "paint_old",  "tint": [0.06, 0.12, 0.26], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
-  "paint_green": {"surface": "paint_old",  "tint": [0.08, 0.17, 0.08], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
-  "paint_white": {"surface": "paint_old",  "tint": [0.70, 0.70, 0.66], "tile_m": 0.4, "rough": 0.7,  "metal": 0.0},
-  "paint_black": {"surface": "paint_old",  "tint": [0.03, 0.03, 0.03], "tile_m": 0.4, "rough": 0.6,  "metal": 0.1},
-  "rubber":      {"surface": "rubber_worn", "tint": [0.05, 0.05, 0.05], "tile_m": 0.2, "rough": 0.92, "metal": 0.0},
-  "ceramic":     {"surface": "paint_gloss", "tint": [0.55, 0.30, 0.18], "tile_m": 0.4, "rough": 0.35, "metal": 0.0},
-  "wire":        {"surface": "steel_millscale", "tint": [0.45, 0.45, 0.45], "tile_m": 0.2, "rough": 0.6, "metal": 0.9}
+  "stone": {
+   "fd": "stone_877",
+   "tint": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "rough": 0.9,
+   "metal": 0.0
+  },
+  "rock": {
+   "fd": "concrete",
+   "tint": [
+    0.22,
+    0.21,
+    0.19
+   ],
+   "rough": 0.92,
+   "metal": 0.0,
+   "scan": [
+    "Layered_Rock",
+    "Icelandic_Rocky_Surface",
+    "Rock_Surface",
+    "Mossy_Rock"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "Rock023",
+   "acg_tile_m": 2.0
+  },
+  "stone_dark": {
+   "fd": "stone_665",
+   "tint": [
+    0.12,
+    0.115,
+    0.1
+   ],
+   "rough": 0.92,
+   "metal": 0.0
+  },
+  "concrete": {
+   "fd": "concrete_999",
+   "tint": [
+    0.3,
+    0.29,
+    0.27
+   ],
+   "rough": 0.9,
+   "metal": 0.0,
+   "scan": [
+    "Old_Concrete",
+    "Rough_Concrete",
+    "Concrete_Wall",
+    "Concrete"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "Concrete047A",
+   "acg_tile_m": 2.0
+  },
+  "concrete_old": {
+   "fd": "concrete_765",
+   "tint": [
+    0.22,
+    0.21,
+    0.19
+   ],
+   "rough": 0.93,
+   "metal": 0.0,
+   "scan": [
+    "Old_Concrete",
+    "Dirty_Concrete",
+    "Rough_Concrete",
+    "Concrete"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "Concrete047A",
+   "acg_tile_m": 2.0,
+   "scan_tint": [
+    0.8,
+    0.78,
+    0.75
+   ]
+  },
+  "slate": {
+   "fd": "slate_666",
+   "tint": [
+    0.09,
+    0.095,
+    0.1
+   ],
+   "rough": 0.7,
+   "metal": 0.0,
+   "scan": [
+    "Slate_Roof",
+    "Roof_Slate",
+    "Slate_Tiles",
+    "Slate"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "RoofingTiles003",
+   "acg_tile_m": 1.0
+  },
+  "soil": {
+   "fd": "soil",
+   "tint": [
+    0.07,
+    0.055,
+    0.04
+   ],
+   "rough": 0.97,
+   "metal": 0.0
+  },
+  "galvanised": {
+   "fd": "galv_999",
+   "tint": [
+    0.45,
+    0.46,
+    0.46
+   ],
+   "rough": 0.55,
+   "metal": 0.9,
+   "scan": [
+    "Galvanized_Metal",
+    "Galvanised_Metal",
+    "Corrugated_Metal"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "CorrugatedSteel005",
+   "acg_tile_m": 1.0
+  },
+  "galv_old": {
+   "fd": "galv_765",
+   "tint": [
+    0.32,
+    0.31,
+    0.29
+   ],
+   "rough": 0.7,
+   "metal": 0.7,
+   "scan": [
+    "Rusty_Corrugated_Metal",
+    "Corrugated_Metal",
+    "Galvanized_Metal"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "Metal041B",
+   "acg_tile_m": 1.0
+  },
+  "peat": {
+   "surface": "mud_dust",
+   "tint": [
+    0.3,
+    0.22,
+    0.16
+   ],
+   "tile_m": 0.5,
+   "rough": 0.95,
+   "metal": 0.0,
+   "scan": [
+    "Peat_Moss",
+    "Mossy_Swamp_Ground",
+    "Peat"
+   ],
+   "scan_tile_m": 2.0
+  },
+  "turf": {
+   "surface": "mud_dust",
+   "tint": [
+    0.25,
+    0.32,
+    0.14
+   ],
+   "tile_m": 0.6,
+   "rough": 0.97,
+   "metal": 0.0,
+   "scan": [
+    "Moss_Patch",
+    "Nordic_Moss",
+    "Wet_Grass_Ground"
+   ],
+   "scan_tile_m": 2.0
+  },
+  "timber": {
+   "surface": "wood_weathered",
+   "tint": [
+    0.85,
+    0.8,
+    0.72
+   ],
+   "tile_m": 0.6,
+   "rough": 0.85,
+   "metal": 0.0,
+   "scan": [
+    "Weathered_Wood",
+    "Old_Wood_Planks",
+    "Wood_Planks",
+    "Old_Wood"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "Planks023A",
+   "acg_tile_m": 1.5
+  },
+  "timber_dark": {
+   "surface": "wood_weathered",
+   "tint": [
+    0.5,
+    0.42,
+    0.34
+   ],
+   "tile_m": 0.6,
+   "rough": 0.88,
+   "metal": 0.0,
+   "scan": [
+    "Weathered_Wood",
+    "Old_Wood_Planks",
+    "Wood_Planks",
+    "Old_Wood"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "Planks037A",
+   "acg_tile_m": 1.5
+  },
+  "timber_tar": {
+   "surface": "wood_weathered",
+   "tint": [
+    0.2,
+    0.18,
+    0.16
+   ],
+   "tile_m": 0.6,
+   "rough": 0.8,
+   "metal": 0.0,
+   "scan": [
+    "Painted_Wood",
+    "Weathered_Wood",
+    "Old_Wood_Planks"
+   ],
+   "scan_tile_m": 2.0,
+   "acg": "PaintedWood005",
+   "acg_tile_m": 1.5
+  },
+  "bark": {
+   "surface": "wood_weathered",
+   "tint": [
+    0.28,
+    0.22,
+    0.17
+   ],
+   "tile_m": 0.4,
+   "rough": 0.93,
+   "metal": 0.0,
+   "scan": [
+    "Spruce_Bark",
+    "Pine_Bark",
+    "Tree_Bark",
+    "Bark"
+   ],
+   "scan_tile_m": 1.0,
+   "acg": "Bark004",
+   "acg_tile_m": 1.0
+  },
+  "log_end": {
+   "surface": "wood_weathered",
+   "tint": [
+    0.95,
+    0.8,
+    0.58
+   ],
+   "tile_m": 0.3,
+   "rough": 0.85,
+   "metal": 0.0
+  },
+  "rust": {
+   "surface": "rust_heavy",
+   "tint": [
+    0.55,
+    0.45,
+    0.4
+   ],
+   "tile_m": 0.3,
+   "rough": 0.9,
+   "metal": 0.2,
+   "scan": [
+    "Rusty_Metal",
+    "Rusted_Metal",
+    "Rust"
+   ],
+   "scan_tile_m": 1.0,
+   "acg": "Rust009",
+   "acg_tile_m": 1.0,
+   "scan_tint": [
+    0.62,
+    0.55,
+    0.5
+   ]
+  },
+  "rust_light": {
+   "surface": "rust_light",
+   "tint": [
+    0.7,
+    0.64,
+    0.6
+   ],
+   "tile_m": 0.25,
+   "rough": 0.8,
+   "metal": 0.4,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Rusty_Metal",
+    "Rusted_Metal"
+   ],
+   "scan_tile_m": 1.0,
+   "acg": "Metal041B",
+   "acg_tile_m": 1.0,
+   "scan_tint": [
+    0.8,
+    0.78,
+    0.75
+   ]
+  },
+  "iron": {
+   "surface": "steel_millscale",
+   "tint": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "tile_m": 0.4,
+   "rough": 0.7,
+   "metal": 0.8
+  },
+  "paint_grey": {
+   "surface": "paint_old",
+   "tint": [
+    0.32,
+    0.33,
+    0.32
+   ],
+   "tile_m": 0.4,
+   "rough": 0.7,
+   "metal": 0.1,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
+  },
+  "paint_red": {
+   "surface": "paint_old",
+   "tint": [
+    0.38,
+    0.06,
+    0.04
+   ],
+   "tile_m": 0.4,
+   "rough": 0.7,
+   "metal": 0.1,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
+  },
+  "paint_blue": {
+   "surface": "paint_old",
+   "tint": [
+    0.06,
+    0.12,
+    0.26
+   ],
+   "tile_m": 0.4,
+   "rough": 0.7,
+   "metal": 0.1,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
+  },
+  "paint_green": {
+   "surface": "paint_old",
+   "tint": [
+    0.08,
+    0.17,
+    0.08
+   ],
+   "tile_m": 0.4,
+   "rough": 0.7,
+   "metal": 0.1,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0
+  },
+  "paint_white": {
+   "surface": "paint_old",
+   "tint": [
+    0.7,
+    0.7,
+    0.66
+   ],
+   "tile_m": 0.4,
+   "rough": 0.7,
+   "metal": 0.0,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0
+  },
+  "paint_black": {
+   "surface": "paint_old",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "tile_m": 0.4,
+   "rough": 0.6,
+   "metal": 0.1,
+   "acg": "PaintedMetal006",
+   "acg_tile_m": 1.0,
+   "scan": [
+    "Rusty_Painted_Metal",
+    "Painted_Metal",
+    "Chipped_Paint_Metal"
+   ],
+   "scan_tile_m": 1.0
+  },
+  "rubber": {
+   "surface": "rubber_worn",
+   "tint": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "tile_m": 0.2,
+   "rough": 0.92,
+   "metal": 0.0
+  },
+  "ceramic": {
+   "surface": "paint_gloss",
+   "tint": [
+    0.55,
+    0.3,
+    0.18
+   ],
+   "tile_m": 0.4,
+   "rough": 0.35,
+   "metal": 0.0
+  },
+  "wire": {
+   "surface": "steel_millscale",
+   "tint": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "tile_m": 0.2,
+   "rough": 0.6,
+   "metal": 0.9
+  }
  }
 }
