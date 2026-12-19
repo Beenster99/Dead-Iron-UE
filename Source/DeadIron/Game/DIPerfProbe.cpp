@@ -22,6 +22,7 @@
 #include "NiagaraSystem.h"
 #include "ProceduralMeshComponent.h"
 #include "ProfilingDebugging/CsvProfiler.h"
+#include "ProfilingDebugging/MiscTrace.h"
 #include "RenderTimer.h"
 #include "RHI.h"
 #include "UObject/UObjectIterator.h"
@@ -101,7 +102,7 @@ void Census(UWorld* World, const FVector& Eye, const FString& Label)
 	const double T0 = FPlatformTime::Seconds();
 	constexpr double NearCm = 10000.0;
 	int32 Actors = 0, ActorsTicking = 0;
-	TMap<FString, int64> TickingActors, TickingComps, Drawn, NonNaniteTris, IsmInstances, Niagara, ProcOwners;
+	TMap<FString, int64> TickingActors, TickingComps, Drawn, NonNaniteTris, NonNaniteMeshes, IsmInstances, Niagara, ProcOwners, ProcKinds;
 	int32 Comps = 0, CompsTicking = 0;
 	int32 Prims = 0, PrimsShadow = 0, PrimsNear = 0, PrimsMovable = 0;
 	int32 SmNanite = 0, SmPlain = 0, SmPlainNear = 0;
@@ -183,18 +184,26 @@ void Census(UWorld* World, const FVector& Eye, const FString& Label)
 				PlainTris += Tris;
 				if (bNear) { ++SmPlainNear; PlainTrisNear += Tris; }
 				NonNaniteTris.FindOrAdd(A->GetClass()->GetName()) += Tris;
+				NonNaniteMeshes.FindOrAdd(M->GetName()) += Tris;
 				continue;
 			}
 			if (UProceduralMeshComponent* Pm = Cast<UProceduralMeshComponent>(P))
 			{
 				++Procs;
 				ProcOwners.FindOrAdd(A->GetClass()->GetName())++;
+				// (What it is, by its name before the part: Dented_, WeldPlates, ...)
+				FString Kind = Pm->GetName();
+				int32 Cut;
+				if (Kind.FindChar(TEXT('_'), Cut)) Kind.LeftInline(Cut + 1);
+				int64 Tris = 0;
 				for (int32 K = 0; K < Pm->GetNumSections(); ++K)
 					if (const FProcMeshSection* Sec = Pm->GetProcMeshSection(K))
 					{
 						++ProcSections;
-						ProcTris += Sec->ProcIndexBuffer.Num() / 3;
+						Tris += Sec->ProcIndexBuffer.Num() / 3;
 					}
+				ProcTris += Tris;
+				ProcKinds.FindOrAdd(Kind) += Tris;
 				continue;
 			}
 			if (Cast<USkinnedMeshComponent>(P)) ++Skinned;
@@ -207,10 +216,12 @@ void Census(UWorld* World, const FVector& Eye, const FString& Label)
 		*Label, Actors, ActorsTicking, Comps, CompsTicking, Prims, PrimsNear, PrimsShadow, PrimsMovable, Ms);
 	UE_LOG(LogDeadIron, Display, TEXT("DI PERF census %s: meshes %d Nanite, %d not (%d within 100 m), %lld triangles not Nanite (%lld within 100 m) by owner: %s"),
 		*Label, SmNanite, SmPlain, SmPlainNear, PlainTris, PlainTrisNear, *Top(NonNaniteTris, 10));
+	UE_LOG(LogDeadIron, Display, TEXT("DI PERF census %s: triangles not Nanite by mesh: %s"), *Label, *Top(NonNaniteMeshes, 20));
 	UE_LOG(LogDeadIron, Display, TEXT("DI PERF census %s: %d instanced meshes (%d not Nanite), %lld instances (%lld not Nanite); most: %s"),
 		*Label, Isms, IsmsPlain, Instances, InstancesPlain, *Top(IsmInstances, 12));
 	UE_LOG(LogDeadIron, Display, TEXT("DI PERF census %s: %d procedural meshes, %d sections, %lld triangles, by owner: %s; %d skinned meshes; %d dynamic material instances"),
 		*Label, Procs, ProcSections, ProcTris, *Top(ProcOwners, 8), Skinned, Mids);
+	UE_LOG(LogDeadIron, Display, TEXT("DI PERF census %s: procedural triangles by kind: %s"), *Label, *Top(ProcKinds, 10));
 	UE_LOG(LogDeadIron, Display, TEXT("DI PERF census %s: %d Niagara systems running: %s"), *Label, NiagaraActive, *Top(Niagara, 10));
 	UE_LOG(LogDeadIron, Display, TEXT("DI PERF census %s: %d lamps lit (%d cast shadows), %d within 100 m (%d cast shadows), %d suns/moons"),
 		*Label, Lights, LightsShadow, LightsNear, LightsNearShadow, Suns);
@@ -277,6 +288,14 @@ void FSweep::Apply(FTry& T)
 		T.Undo = TEXT("unpause");
 		return;
 	}
+	FString Do, Back;
+	if (T.Command.Split(TEXT(" => "), &Do, &Back))
+	{
+		// (A command and its undo, as given.)
+		T.Undo = Back.TrimStartAndEnd();
+		P->ConsoleCommand(Do.TrimStartAndEnd());
+		return;
+	}
 	FString Name, Value;
 	if (!T.Command.Split(TEXT(" "), &Name, &Value)) { Name = T.Command; Value.Reset(); }
 	if (Name.StartsWith(TEXT("ShowFlag."), ESearchCase::IgnoreCase))
@@ -327,6 +346,7 @@ bool FSweep::Tick(float DeltaSeconds)
 	{
 		Undo(Tries[At]);
 		Report(Tries[At]);
+		TRACE_END_REGION(*(TEXT("try:") + Tries[At].Label));
 		CSV_EVENT_GLOBAL(TEXT("end:%s"), *Tries[At].Label);
 	}
 	if (++At >= Tries.Num())
@@ -338,6 +358,7 @@ bool FSweep::Tick(float DeltaSeconds)
 	}
 	Apply(Tries[At]);
 	CSV_EVENT_GLOBAL(TEXT("try:%s"), *Tries[At].Label);
+	TRACE_BEGIN_REGION(*(TEXT("try:") + Tries[At].Label));
 	Win.Reset();
 	In = 0.0;
 	return false;

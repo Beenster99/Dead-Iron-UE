@@ -21,7 +21,7 @@ param(
 	[string]$List = "",
 	[switch]$Trace,
 	[int]$TimeoutMin = 25,
-	[string]$Python = "python"
+	[string]$Python = ""
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -62,6 +62,10 @@ Select-String -Path $Log -Pattern "DI PERF|DI TEST|settings: applying|stood a " 
 # The CSV capture the sweep took (the newest since the start), split by try.
 $Csv = Get-ChildItem -Path (Join-Path $Saved "Profiling\CSV"), (Join-Path $env:LOCALAPPDATA "UnrealEngine") -Recurse -Filter *.csv -ErrorAction SilentlyContinue |
 	Where-Object { $_.LastWriteTime -ge $Started } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($Python -eq "") {
+	# (Si-Beast has no python on its PATH: Unreal's own does.)
+	$Python = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } else { "G:\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" }
+}
 if ($Csv) {
 	$Out = Join-Path $Saved "Logs\perf_sweep_passes.txt"
 	& $Python -I (Join-Path $PSScriptRoot "perf\csv_sweep.py") $Csv.FullName --out $Out

@@ -62,6 +62,7 @@ private:
 	double SpawnCallMs = 0;
 	float SpawnWorst = 0.f;
 	TWeakObjectPtr<ADITruck> Spawned;
+	FString SpawnRegion;
 	void StartSweep();
 	void TickSweep(float DeltaSeconds);
 	void TickSpawns(float DeltaSeconds);

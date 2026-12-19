@@ -3,6 +3,9 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/IAssetRegistry.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
@@ -102,6 +105,7 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	Trace.SetWorld(&InWorld);
+	if (InWorld.IsGameWorld() && !IsRunningDedicatedServer()) PreloadVehicles();
 	// Each Chaos substep, the trucks (Vehicle/DITruckPhysics.h): both sides.
 	if (!Callback) Callback = DITruckPhysics::RegisterCallback(&InWorld, this);
 	if (!Callback) { UE_LOG(LogDITruck, Error, TEXT("No physics solver to hook the trucks into: they are stepped by the truck sim alone")); }
@@ -405,6 +409,26 @@ ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw, FNa
 	UE_LOG(LogDITruck, Display, TEXT("[DeadIron] stood a %s in %.1f ms: made %.1f, begun %.1f (built %.1f: model %.1f, body %.1f; the rest of her begin-play and her parts' %.1f)"),
 		*Kind.ToString(), (T2 - T0) * 1000.0, (T1 - T0) * 1000.0, (T2 - T1) * 1000.0, T->BuildMs, T->ModelMs, T->BodyMs, (T2 - T1) * 1000.0 - T->BuildMs);
 	return T;
+}
+
+void UDITruckSubsystem::PreloadVehicles()
+{
+	if (Preload.IsValid()) return;
+	IAssetRegistry* Registry = IAssetRegistry::Get();
+	if (!Registry) return;
+	// Every static mesh under the vehicles' folders (each kind's parts, upgrades, wheels: ADITruck::PartMeshAsset).
+	TArray<FAssetData> List;
+	Registry->GetAssetsByPath(FName(TEXT("/Game/Vehicles")), List, true);
+	TArray<FSoftObjectPath> Paths;
+	for (const FAssetData& A : List)
+		if (A.AssetClassPath == UStaticMesh::StaticClass()->GetClassPathName()) Paths.Add(A.GetSoftObjectPath());
+	if (Paths.IsEmpty()) return;
+	PreloadFrom = FPlatformTime::Seconds();
+	const int32 N = Paths.Num();
+	Preload = Streamable.RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, N]() {
+		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] every vehicle's meshes loaded in the background: %d in %.1f s"), N, FPlatformTime::Seconds() - PreloadFrom);
+	}), FStreamableManager::AsyncLoadLowPriority, false);
+	UE_LOG(LogDITruck, Display, TEXT("[DeadIron] loading every vehicle's meshes in the background (%d), kept while the level plays"), N);
 }
 
 TStatId UDITruckSubsystem::GetStatId() const

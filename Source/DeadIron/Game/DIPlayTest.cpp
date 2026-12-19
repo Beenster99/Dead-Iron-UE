@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
+#include "ProfilingDebugging/MiscTrace.h"
 #include "Game/DITitlePawn.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -68,6 +69,8 @@ void ADIPlayTest::BeginPart(const FString& Name)
 	WindowThreads.Reset();
 	PartThreads.Reset();
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %s begins"), *Part);
+	// (An Insights region per part: Tools/perf_sweep.ps1 -Trace exports each one's timers.)
+	TRACE_BEGIN_REGION(*(TEXT("play:") + Part));
 }
 
 void ADIPlayTest::Measure(float DeltaSeconds)
@@ -102,6 +105,7 @@ void ADIPlayTest::EndPart()
 {
 	const FString Step = TEXT("play:") + Part;
 	const FString Name = Part;
+	TRACE_END_REGION(*Step);
 	Part.Reset();
 	if (FrameMs.Num() < 60)
 	{
@@ -479,6 +483,9 @@ void ADIPlayTest::Idle()
 void ADIPlayTest::StartSweep()
 {
 	Go(EStage::Sweep);
+	// (Dry and held so: 19 Dec's sweep had the weather turn mid-sweep, and every try after it was against a
+	// different picture.)
+	if (ADIWeather* Wx = ADIWeather::Get(this)) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 3.0, false);
 	UE_LOG(LogDeadIron, Display, TEXT("DI PERF sweep: the Ranger parked on the track at %s, the view from her seat"), *Truck->GetActorLocation().ToCompactString());
 }
 
@@ -542,6 +549,7 @@ void ADIPlayTest::TickSpawns(float DeltaSeconds)
 		const bool bAgain = SpawnAt > 0 && SpawnKinds[SpawnAt - 1] == K;
 		UE_LOG(LogDeadIron, Display, TEXT("DI PERF spawn %s (%s): the spawn itself %.1f ms, worst of the 30 frames after %.1f ms"),
 			*K.ToString(), bAgain ? TEXT("again") : TEXT("first"), SpawnCallMs, SpawnWorst);
+		TRACE_END_REGION(*SpawnRegion);
 		if (ADITruck* T = Spawned.Get()) T->Destroy();
 		Spawned.Reset();
 		SpawnFrames = -1;
@@ -566,6 +574,8 @@ void ADIPlayTest::TickSpawns(float DeltaSeconds)
 		const FVector At = Ahead(M), Next = Ahead(M + 5.0);
 		const float Yaw = float((Next - At).Rotation().Yaw);
 		if (!Trucks->ClearFor(K, At, Yaw)) continue;
+		SpawnRegion = FString::Printf(TEXT("spawn:%s:%s"), *K.ToString(), SpawnAt > 0 && SpawnKinds[SpawnAt - 1] == K ? TEXT("again") : TEXT("first"));
+		TRACE_BEGIN_REGION(*SpawnRegion);
 		const double T0 = FPlatformTime::Seconds();
 		Spawned = Trucks->Spawn(K, At + FVector(0, 0, 60.f), Yaw);
 		SpawnCallMs = (FPlatformTime::Seconds() - T0) * 1000.0;
