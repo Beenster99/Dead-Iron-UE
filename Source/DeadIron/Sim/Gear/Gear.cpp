@@ -71,6 +71,22 @@ bool HostCanPutDown(double Dx, double Dy, double Dz, double HalfDepth)
 
 bool CanReachShelf(double Dx, double Dy, double Dz) { return std::sqrt(Dx * Dx + Dy * Dy) <= ShelfReach && Dz >= -5.0 && Dz <= ShelfTop; }
 
+GroundRest RestOnGround(const std::vector<double>& Heights)
+{
+	GroundRest R;
+	if (Heights.empty()) return R;
+	double Lo = Heights[0], Hi = Heights[0];
+	for (const double H : Heights)
+	{
+		Lo = std::min(Lo, H);
+		Hi = std::max(Hi, H);
+	}
+	R.Z = Hi;
+	R.Spread = Hi - Lo;
+	R.bOk = R.Spread <= RoughMostCm;
+	return R;
+}
+
 ShelfSpot OnBoard(double Along, double Deep, double HalfWide, double HalfDeep, double HalfX, double HalfY, double YawToRack)
 {
 	ShelfSpot Out;
