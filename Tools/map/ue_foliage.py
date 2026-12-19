@@ -1564,7 +1564,9 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
             finds = ([[w.lower() for w in e["find"]]] if e.get("find") else []) + [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []),
+                # (Also a section's own extra roots, "<section>AlsoRoots": the dead wood's logs from the Medieval
+                # Village sample's /Game/Megascans/3D_Assets, 19 Dec.)
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []) + spec.get(section + "AlsoRoots", []),
                                                    PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS) if p not in hits
                          and not p.startswith((ROCK_COPIES, GRASS_COPIES, PLANT_COPIES))   # (our own copies:
                          # 18 Dec a stale copy of Fab's clover in PLANT_COPIES was picked instead of Fab's own)
