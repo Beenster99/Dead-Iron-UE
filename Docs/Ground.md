@@ -362,8 +362,10 @@ gulleys - this makes driving across them a bit more bumpy (unless its really wet
   over tracks, running along the road, curving and crossing only where roads join. `IWornGround::PrintsAt` gives
   the prints over a point (heading, the print's middle line from the point, half width, pattern, lug depth, rank:
   the later laid drawn on top). `FWetTracks` keeps two a 25 cm cell, the top first, as whole-number codes in a
-  32-bit float texture (`PrintCode`/`DecodePrint`; `PF_A32B32G32R32F`, B and A); a live tyre's code has half width
-  0 (covers its cell, drawn only where the rut is pressed) and `Wipe` puts the old prints back. `MF_GroundRuts`
+  32-bit float texture (`PrintCode`/`DecodePrint`; `PF_A32B32G32R32F`, B and A); a live tyre's code is pattern 7
+  (blocks) with its tyre's own line and half width, drawn only where the rut is pressed and cut off at the tyre's
+  sides (18 Dec: the old whole-cell live code, half width 0, cut lugs into the rut's walls and berms past the tyre,
+  leaving fins of mud standing up round the wheels; such codes still draw as before) and `Wipe` puts the old prints back. `MF_GroundRuts`
   (`Tools/ue_build_ground.py` RUT_COMMON) decodes them, cuts the tread off sharp at each tyre's sides and draws
   six patterns (0 blocks, 1 tractor chevrons 26 cm apart, 2 straight bars, 3 road ribs, 4 a car's fine blocks,
   5 military chevrons), the lugs pressed into the Nanite displacement 0.8 to 4.5 cm (car to tractor) times 0.25-2.6
