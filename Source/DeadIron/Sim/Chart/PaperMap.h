@@ -3,10 +3,10 @@
 // of, as an Ordnance Survey sheet would show it:
 //   - the land tinted by height (pale green low down, through buff, to warm brown on the tops) and
 //     shaded as if lit from the north-west, with a contour every Contour m (every fifth heavier);
-//   - the sea and the lochans (blue), the plantations (green), wet ground the bluer the softer;
-//   - the ways (tracks black, roads red) and the burns (blue lines), from features.json.
-// The kilometre grid, the names, the yard, the wedges and the pencil marks are drawn over it by the map's
-// panel (Source/DeadIron/Chart), so the sheet itself is printed once per machine.
+//   - the sea and the lochans (blue), the plantations (green), wet ground the bluer the softer.
+// The ways, burns, trails, walls and marks are its top layers (Sim/Chart/MapLayers), drawn over it sharp at any zoom;
+// the kilometre grid, the names, the yard, the wedges and the pencil marks over those by the map's panel
+// (Source/DeadIron/Chart), so the sheet itself is printed once per machine.
 #pragma once
 
 #include <cstdint>
@@ -23,7 +23,7 @@ namespace DeadIronChart
 {
 struct PrintTuning
 {
-	int Pixels = 1024;
+	int Pixels = 2048;
 	double Contour = 10;
 	double TintTop = 420;   // the height the tint reaches its warmest
 	double WetFrom = 0.45;  // softness from which ground is drawn wet

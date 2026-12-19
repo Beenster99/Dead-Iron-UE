@@ -74,10 +74,29 @@ and sends Call back, Take a bearing, take it, and pencil marks to the host.
 
 ## The paper map and compass
 
-`Sim/Chart/PaperMap.h` prints the estate once on every machine (1024 px, about 0.1 s): height tint, hill shading
-lit from the north-west, contours every 10 m (every fifth heavier), plantations, wet ground, burns, tracks and the
-road. `Chart/SDIChart` draws it with the kilometre grid, named places, the wedges, bearings, found trucks, board
-places, pencil marks and the players over it. The compass (the way you face in degrees) is in the panel's side.
+`Sim/Chart/PaperMap.h` prints the ground once on every machine (2048 px, 5 m a pixel, about 0.3 s): height tint,
+hill shading lit from the north-west, contours every 10 m (every fifth heavier), plantations, wet ground, the sea and
+the lochs. `Sim/Chart/MapLayers.h` draws its **top layers** over it as lines, the way an Ordnance Survey or
+OpenStreetMap sheet does, sharp at every zoom (widths in screen pixels that grow as you zoom in), from the pack's own
+files, so every baked map gets the same picture:
+
+| Layer | From | Drawn |
+| --- | --- | --- |
+| Roads | `features.json` ways (OpenStreetMap) | B roads orange, minor roads yellow, service roads white, all edged in ink |
+| Tracks | the same | a pale track between two ink edges (one ink line zoomed right out) |
+| Burns, rivers | `features.json` streams | blue, as wide as they are |
+| Trails | `Trails/trails.json` (Docs/Trails.md) | footpaths red-brown dashes, bridleways long dashes, cycle tracks blue, sheep trails fine brown dots (grey where rocky); a faint hair zoomed out |
+| Walls, fences | `Barriers/barriers.json` lines | a solid ink line, a dashed one; from about 3 km across |
+| Marks | ways' bridges and fords, trails' footbridges and built jumps, barriers' gates and stiles | bridges as the OS's two brackets, fords two blue bars, gates white squares, stiles black, built jumps a red arrowhead pointing the way you take off |
+
+The chart panel draws the bare sheet and the layers for its view (`Layers::Draw`, redone only when the view moves:
+about 3 ms for the whole map), then a **Key** in the bottom-right corner (`Key`: each row drawn by the same code;
+the **Key** button hides it). The shed's wall map gets the sheet with the layers inked in (`Ink`). `Chart/SDIChart`
+draws over them the kilometre grid, named places, the wedges, bearings, found trucks, board places, pencil marks and
+the players. The compass (the way you face in degrees) is in the panel's side. SimTest `director_test` writes
+`build/simtest/paper_map*.ppm` to look at (the whole sheet, four close views, the key's samples).
+
+A wall gap or a gateway is whatever `barriers.json` has: a gap in a line's points shows as a gap on the map.
 
 ### Grid references and the ruler
 

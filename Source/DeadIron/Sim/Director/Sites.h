@@ -53,6 +53,8 @@ struct Line
 	std::string Id, Kind, Name;
 	double Width = 0;
 	std::vector<Point> Pts;
+	// (Trails only, Docs/Trails.md) How rocky the ground is at each point, 0..1.
+	std::vector<float> Rocky;
 };
 
 // Something a caller can see and name (Docs/Director.md "Landmarks").

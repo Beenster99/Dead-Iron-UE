@@ -7,5 +7,5 @@
     "landmarkReach": 900, "fromYardNear": 300
   },
   "set": { "reach": 260, "along": 0.90, "down": 0.70 },
-  "map": { "pixels": 1024, "contour": 10 }
+  "map": { "pixels": 2048, "contour": 10 }
 }
