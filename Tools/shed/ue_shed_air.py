@@ -24,8 +24,8 @@ def build():
     if assets.does_asset_exist(path):
         assets.delete_asset(path)
     m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_DIShedAir", DIR, unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)   # (first: a volume material must be additive)
     m.set_editor_property("material_domain", unreal.MaterialDomain.MD_VOLUME)
-    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
     m.set_editor_property("used_with_niagara_sprites", True)
 
     def node(cls, x, y):
