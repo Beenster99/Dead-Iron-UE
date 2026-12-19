@@ -309,3 +309,52 @@ std::vector<TorqueStorm::Cell> StormCells(const TorqueSky::MapGrids& G, const To
 	return Out;
 }
 }
+
+namespace DIWeatherMap
+{
+namespace
+{
+double MapAt(const std::vector<unsigned char>& Bgra, int Px, double U, double V, int Channel, bool& bIn)
+{
+	if (U < 0.0 || V < 0.0 || U > 1.0 || V > 1.0) { bIn = false; return 0.0; }
+	const double X = U * Px - 0.5, Y = V * Px - 0.5;
+	const int X0 = std::max(0, std::min(Px - 1, (int)std::floor(X))), Y0 = std::max(0, std::min(Px - 1, (int)std::floor(Y)));
+	const int X1 = std::min(Px - 1, X0 + 1), Y1 = std::min(Px - 1, Y0 + 1);
+	const double Fx = std::max(0.0, std::min(1.0, X - X0)), Fy = std::max(0.0, std::min(1.0, Y - Y0));
+	auto T = [&](int Cx, int Cy) { return Bgra[((size_t)Cy * Px + Cx) * 4 + Channel] / 255.0; };
+	return (T(X0, Y0) * (1.0 - Fx) + T(X1, Y0) * Fx) * (1.0 - Fy) + (T(X0, Y1) * (1.0 - Fx) + T(X1, Y1) * Fx) * Fy;
+}
+}
+
+FSunPath CoverTowardSun(const std::vector<unsigned char>& Bgra, int Px, double SizeM, double FromX, double FromY,
+	double SunE, double SunN, double SunU, double LowBottomM, double LowTopM, double MidBottomM, double MidTopM, double FootM)
+{
+	FSunPath Out;
+	if (Px <= 0 || (int)Bgra.size() != Px * Px * 4 || SizeM <= 1.0 || SunU <= 0.01) return Out;
+	// (UE axes: x east, y south)
+	const double Dx = SunE / SunU, Dy = -SunN / SunU;
+	bool bIn = true;
+	auto Layer = [&](double Bottom, double Top, int Channel)
+	{
+		double Sum = 0.0;
+		int N = 0;
+		for (double H : {Bottom, 0.5 * (Bottom + Top), Top})
+		{
+			const double Cx = FromX + Dx * std::max(H, 0.0), Cy = FromY + Dy * std::max(H, 0.0);
+			for (int K = 0; K < 5; ++K)
+			{
+				// (the centre and four points round it, a footprint wide)
+				const double Ox = K == 1 ? FootM : K == 2 ? -FootM : 0.0, Oy = K == 3 ? FootM : K == 4 ? -FootM : 0.0;
+				Sum += MapAt(Bgra, Px, (Cx + 0.5 * Ox) / SizeM + 0.5, (Cy + 0.5 * Oy) / SizeM + 0.5, Channel, bIn) * (K == 0 ? 2.0 : 0.5);
+				N += K == 0 ? 2 : 0;
+			}
+			N += 2;   // (the four ring points count 0.5 each)
+		}
+		return Sum / std::max(N, 1);
+	};
+	Out.LowCover = Layer(LowBottomM, LowTopM, 2);
+	Out.MidCover = Layer(MidBottomM, MidTopM, 1);
+	Out.bInMap = bIn;
+	return Out;
+}
+}
