@@ -368,3 +368,11 @@ held to its base and haze luminance. `lightbudget_test` holds its rules over cle
 storm at noon, low sun, sunset, twilight and night, with and without snow: a base is never darker than the
 ground it lights, shade is never black by day, overcast light is neutral (5500-8000 K), the closed deck's haze is
 about as bright as its base, nothing jumps with cover, and the night floor (0.01 lux) holds.
+
+The haze is lit from the budget too. This project runs with `r.SupportExpFogMatchesVolumetricFog=1`, so the
+engine ignores the height fog's inscattering and directional colours and lights the fog with the sky
+atmosphere's ambient term, a clear-sky LUT that knows no cloud (UE 5.8 HeightFogCommon.ush
+ComputeInscatteringColor; FogRendering.cpp). `ADISky` sets `SkyAtmosphereAmbientContributionColorScale` to
+`DILight::AmbientScale(Budget)`, the budget's diffuse light and colour over a clear sky's, so the haze under a
+deck glows with the deck's light (no white band) and keeps the clear sky's glow on a fine day.
+
