@@ -79,8 +79,9 @@ a broadleaf scan with no bare model leaves winter to the game's bare one.
 
 Settings > Graphics > **Scanned trees and plants** (`di.ScannedPlants`, live) switches between the two sets;
 the game's own are the lighter backup (the person, 8 Dec: measure fps in the densest spruce before making
-scans the default). Hawthorn, ash and holly have no free scan: to be shaped in the Procedural
-Vegetation Editor, as the larch now is.
+scans the default). Hawthorn, ash and holly have no free scan: until they are shaped in the Procedural
+Vegetation Editor, as the larch now is, the hawthorn stands in as Megaplants' elder and the ash as its hornbeam
+(18 Dec: the person saw home-made trees round the shed); holly keeps the game's own. Rowan is Megaplants' own.
 
 **Our own larch** (16 Dec): `Tools/map/ue_pve_larch.py` copies Epic's Norway spruce graph
 (`PVE_Norway_Spruce_01`) into `_DIStatic/Larch/PVE_DI_Larch` and grows it as a larch: 1 to 3 branches a whorl
@@ -90,7 +91,9 @@ Vegetation Editor, as the larch now is.
 gold to russet in autumn (`LeafTurn`, a little different per tree), under the leaves' energy cap; the needles stay
 opaque (masked, all 223,000 larches would pay for it all year in Nanite). It presses PVE's own Export for each of trees A to D
 (`UDIPlantTools`: PVE's settings aren't open to Python, and its export is the editor's command, so it runs in
-the full editor: `UnrealEditor.exe DeadIron.uproject -ExecCmds="py Tools/map/ue_pve_larch.py"`). scanned.json's
+the full editor: `UnrealEditor.exe DeadIron.uproject -ExecCmds="py Tools/map/ue_pve_larch.py"`; every build runs
+it as the release builder `larch`, kind `editor_window`, before the estate, when its folder is missing (without it a
+packaged game draws the game's own larch). scanned.json's
 larch (`"winter": "bare"`) gets a bare model of its own (`ue_foliage.bare_copy`: its trunk and limbs without the
 shoots), drawn while the leaves are down as the broadleaves' bare ones are. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
 bounce turns the woods green at night.

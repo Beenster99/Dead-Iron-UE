@@ -143,6 +143,8 @@ def make_graph():
     return pv, exports
 
 
+# (A copy without the scans gets them first, as the foliage build would: Tools/release/install_scans.ps1.)
+F.scanned_spec()
 st = {"step": "make", "t": time.time(), "busy": False, "done": []}
 
 
