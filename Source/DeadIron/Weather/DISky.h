@@ -137,6 +137,8 @@ private:
 	class UTexture2D* MeterMask();
 	void ApplyExposure(struct FPostProcessSettings& PS, float DayLight);
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
+	float CloudFillShare = 1.f;       // the cloud's diffuse fill, share of the budget's base luminance (cloud.cloud_fill_share)
+	FLinearColor CloudFillShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
 	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)

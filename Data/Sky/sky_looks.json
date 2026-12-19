@@ -300,7 +300,9 @@
   "cloud_view_samples": 2.0,
   "cloud_shadow_samples": 2.0,
   "density_most": 8.0,
-  "cloud_ground_light": 1
+  "cloud_ground_light": 0,
+  "cloud_fill_share": 1.0,
+  "_fill_19dec": "Si-Beast round 13: cloud_ground_light 1 made the speckle (4.6 vs 0.5) and the drizzle sky's grainy vertical edge (the engine traces the ground per sample); off again. The base's missing light (153 cd/m2 vs the budget's 2,555) comes instead from the diffuse fill: M_DICloud emits Extinction x the budget's base luminance x cloud_fill_share (MPC_Sky CloudFillR/G/B, ADISky)."
  },
  "kinds_rules": {
   "_": "Stage 3: which kind of cloud each layer shows. Every rule is a band blended across, never a switch.",

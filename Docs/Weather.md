@@ -78,6 +78,11 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
   The lightning's storm cells (`DIWeatherMap::StormCells`, every 5 s) use the same fast grids
   (`FFastGrids`): the copy's `StormCells` took ~60 ms there; the test holds the cells identical and under 5 ms.
   `-DINoLightning` holds flashes, bolts and thunder off (reference pictures of a storm repeat run to run).
+- **The cloud's diffuse fill** (19 Dec, Si-Beast round 13): the engine's cloud left out most of the light
+  bounced round inside a deck (a steady-rain base drew 153 cd/m2 against the budget's 2,555), and its
+  ground-bounce switch (`cloud_ground_light`) filled only a little of it, with speckle and a grainy edge, so it
+  is off. M_DICloud now emits Extinction x `CloudFillR/G/B` (MPC_Sky, set by ADISky each frame from the budget's
+  `BaseLum` x `BaseColour` x `cloud.cloud_fill_share`), so deep in cloud the radiance tends to the budget's base.
 - **Rain shafts are lit by their own cloud** (19 Dec): `M_DIRainShaft`'s light is the `Light` parameter ADISky
   sets per shaft from the budget (`DILight::UnderShowerLux`: the sun and sky above mixed white through the
   shower's depth, 80, or 144 when thundery) times `shaft_light` 0.13; it was the clear-air sun's illuminance
