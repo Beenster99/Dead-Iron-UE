@@ -390,6 +390,9 @@ void ADIGroundLookTest::Plan()
 		if (ADIWeather* Wx = ADIWeather::Get(this))
 		{
 			OldTimeScale = Wx->GetTimeScale();
+			// The 8 s at x60 below are ~6.4 game hours: start before dawn so the pictures are taken near midday
+			// (from the test's own hour they fell at dusk, and puddles in the dark read black).
+			Wx->SetClockHour(5.5);
 			Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 8.0);
 			Wx->SetTimeScale(60.f);
 		}
@@ -424,7 +427,8 @@ void ADIGroundLookTest::Plan()
 					Litres += D * Cell * Cell * 1000.0;
 				}
 		}
-		UE_LOG(LogDeadIron, Display, TEXT("ground:puddles %d of %d rut points under over 1 cm of water, deepest %.1f cm, %.0f l"), Under, Points, Deepest * 100.0, Litres);
+		const ADIWeather* Wx = ADIWeather::Get(this);
+		UE_LOG(LogDeadIron, Display, TEXT("ground:puddles %d of %d rut points under over 1 cm of water, deepest %.1f cm, %.0f l, clock %.2f h"), Under, Points, Deepest * 100.0, Litres, Wx ? Wx->ClockHour() : -1.0);
 		if (Under > 0 && Deepest > 0.03)
 			Pass(TEXT("ground:puddles"));
 		else
