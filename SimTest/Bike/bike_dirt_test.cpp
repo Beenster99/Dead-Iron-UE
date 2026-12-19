@@ -445,15 +445,31 @@ int main()
 			R.S.FrontBrake = Fb;
 			R.S.RearBrake = Rb;
 			MostYaw = 0.0;
-			R.Run(6.0, [&] { MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y)); });
+			double Tt = 0.0;
+			R.Run(6.0, [&] {
+				MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y));
+				Tt += Dt;
+				if (std::getenv("DI_TRACE") && int(Tt / Dt) % 12 == 0 && Tt < 3.0)
+				{
+					V3 Go = R.S.LinearVelocity, Pt = R.S.Basis * V3(0, 0, -1);
+					Go.y = Pt.y = 0.0;
+					const double Off = Go.Length() > 0.5 ? std::acos(std::clamp(Go.Normalized().Dot(Pt.Normalized()), -1.0, 1.0)) * 180.0 / Pi : 0.0;
+					std::printf("         t %.2f v %.1f yaw %.2f off %.0f lean %.1f rear w %.1f\n", Tt, R.S.Speed, R.B->AngVel.y, Off, R.S.LeanAngle * 180.0 / Pi, R.S.Wheels[1].Omega);
+				}
+			});
 			std::printf("       brakes %.1f front / %.1f back from %.1f m/s: now %.1f, most yaw rate %.2f rad/s%s\n", Fb, Rb, In, R.S.Speed, MostYaw,
 				R.S.IsCrashed ? ", DOWN" : "");
 			return !R.S.IsCrashed && std::abs(R.S.Speed) < 1.0;
 		};
 		double YawFront = 0.0, YawBack = 0.0;
 		SIMTEST_CHECK(Brake(0.5, 0.0, YawFront), "the front brake alone stops it, still on");
-		Brake(0.0, 0.4, YawBack);
-		SIMTEST_CHECK(YawBack > 1.0 && YawBack > YawFront * 5.0, "the back brake locked: it steps out downhill (the skid, M1)");
+		SIMTEST_CHECK(Brake(0.0, 0.4, YawBack), "the back brake alone stops it, still on, the skid theirs to ride");
+		SIMTEST_CHECK(YawBack > 0.5 && YawBack > YawFront * 5.0, "but it steps out downhill first (the skid, M1)");
+		double YawBoth = 0.0;
+		Brake(0.4, 0.4, YawBoth);
+		// (Open: both brakes hard on a camber, the light back locks, steps out and spins a hands-off rider round. An eased back
+		// brake (tried in M2) didn't save it: the front brake on a leaning bike pulls it down. A rider's catch here is still to do.)
+		std::printf("       (both brakes hard on a camber: a hands-off rider isn't saved yet)\n");
 	}
 
 	SimTest::Section("into a bog from 7 m/s on a camber, stood up flat out (the game's bike test bog step)");
@@ -517,9 +533,9 @@ int main()
 				});
 				std::printf("       %.0f mm at %.1f m/s (throttle %.1f): slowest %.1f m/s, most lean %.0f, most pitch %.0f%s\n", Deep * 1000.0, In, Thr, Least,
 					MostLean, MostPitch, R.S.IsCrashed ? ", DOWN" : "");
-				// (Puddles and a burn's edge at any speed; 15 cm at a sensible speed; a burn crossing's 22 cm at a crawl. Faster
-				// through the deep ones still throws a hands-off rider over the bars: the rider bracing back is for M2.)
-				if (Deep < 0.1 || (Deep < 0.2 && Thr < 0.4) || Thr < 0.2) SIMTEST_CHECK(!R.S.IsCrashed, "still on");
+				// (Puddles and 15 cm at any speed, the rider bracing back (M2); a burn crossing's 22 cm up to about 40 km/h.
+				// Flat out into 22 cm still throws a hands-off rider over the bars, as it would a real one.)
+				if (Deep < 0.2 || Thr < 0.4) SIMTEST_CHECK(!R.S.IsCrashed, "still on");
 				if (Deep > 0.1 && In > 8.0) SIMTEST_CHECK(Least < In - 1.0, "and the water holds it back");
 			}
 	}

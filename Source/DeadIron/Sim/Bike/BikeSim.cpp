@@ -138,6 +138,7 @@ const double AIR_REV_PITCH = 7.0;
 // steepest line they follow (a nose-down drop off a big bank is still theirs to hold).
 const double AIR_SET_FROM = 0.2, AIR_SET_RATE = 4.0, AIR_SET_MOST = DegToRad(35.0);
 const double AIR_CATCH_RATE = 5.0, AIR_CATCH_MOST = 600.0;   // the rider's weight back onto a dug-in front (N m for a PITCH_LIFT_REF bike)
+const double WATER_BRACE_ARM = 0.6;   // m: the water's pull low on the wheels, below the bike and rider's centre
 } // namespace
 
 namespace
@@ -1800,7 +1801,18 @@ void BikeSim::ApplyRiderBalance(double Delta)
 			PitchTau += Help * Build.Inertia.x * (AIR_SET_RATE * AIR_SET_RATE * (Line - PitchAngle) - 2.0 * 0.8 * AIR_SET_RATE * PitchRate);
 		}
 	}
-	else if (Wheels[0].Contact != Wheels[1].Contact)
+	// [Dead Iron, M2] Water hauling the bike back (a burn or a deep puddle at speed): the rider braces, weight back
+	// and arms locked, against its pull low on the wheels trying to pitch the bike over the front. As much as the
+	// riding realism gives, and no more than a body can (AIR_CATCH_MOST). Without it 22 cm of water above a crawl
+	// threw a hands-off rider over the bars (bike_dirt_test "a shallow puddle or burn edge").
+	if (AnyContact && !IsCrashed)
+	{
+		const double Back = -WaterForce.Dot(FwdFlat);
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0);
+		if (Back > 0.0 && Help > 0.0)
+			PitchTau += Help * std::min(Back * WATER_BRACE_ARM, AIR_CATCH_MOST * Build.TotalMass * Build.Wheelbase / PITCH_LIFT_REF);
+	}
+	if (AnyContact && Wheels[0].Contact != Wheels[1].Contact)
 	{
 		PitchTau -= PitchRate * Build.Inertia.x * Lerp(0.2, 0.8, Assist);   // a little steadying; the rest is the rider's
 		// [Dead Iron, M2] Down on the front alone with the nose going (a landing front first into soft ground, the
