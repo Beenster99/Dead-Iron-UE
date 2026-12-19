@@ -26,9 +26,10 @@ struct Field : DeadIronSim::ITerrain
 	double Bumps = 0.0, Pitch = 1.2;   // bump height (m) and spacing along z
 	double Side = 0.0;                 // a slope across (rise per m of x)
 	double CrestZ = -1e9, Drop = 0.0;  // past CrestZ (ahead is -z) the ground falls away, Drop per m
+	double Step = 0.0, SlopeFor = 1e9; // a sheer drop at CrestZ, and the slope stops (flat again) after SlopeFor m
 	double Height(double X, double Z) const override
 	{
-		return Side * X + (Z < CrestZ ? -Drop * (CrestZ - Z) : 0.0) + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
+		return Side * X + (Z < CrestZ ? -Step - Drop * std::min(CrestZ - Z, SlopeFor) : 0.0) + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
 	}
 	double Softness(double X, double Z) const override { (void)X, (void)Z; return Soft; }
 	int Surface(double X, double Z) const override { (void)X, (void)Z; return DeadIronSim::SurfaceGrass; }
@@ -380,6 +381,52 @@ int main()
 		}
 		Crest(0.2, 0.0, 1.0, P);
 		std::printf("       (full sim: the landing is the rider's own, by weight and throttle)\n");
+	}
+
+	SimTest::Section("landings (M2): to flat from a small drop, a big drop onto a downslope, too big to flat, crossed up");
+	{
+		// Throttle 0.5 to about 10 m/s, then off a sheer ledge Step m high onto ground falling Drop per m for SlopeFor m.
+		auto Ledge = [&](double Step, double Drop, double SlopeFor, bool Stand, double Kick, BikeSim*& Out, Ride*& Keep) {
+			Field G;
+			G.Soft = 0.15;
+			Keep = new Ride(G);
+			Ride& R = *Keep;
+			R.S.Assist = 0.7;
+			R.S.Standing = Stand;
+			R.Run(2.0);
+			R.S.Throttle = 0.5;
+			R.Run(4.0);
+			const double In = R.S.Speed;
+			R.F.CrestZ = R.S.Position.z - 0.5;
+			R.F.Step = Step;
+			R.F.Drop = Drop;
+			R.F.SlopeFor = SlopeFor;
+			bool Kicked = false;
+			R.Run(4.0, [&] {
+				if (!Kicked && !R.S.Wheels[0].Contact && !R.S.Wheels[1].Contact) { Kicked = true; R.B->AngVel.y += Kick; }
+			});
+			std::printf("       %.1f m ledge, then %.0f%% down for %.0f m, %s at %.1f m/s%s: into the ground %.1f m/s, %.0f deg off line%s\n", Step, Drop * 100.0,
+				std::min(SlopeFor, 99.0), Stand ? "stood" : "sat", In, Kick != 0.0 ? ", yawed in the air" : "", R.S.LastLandInto, R.S.LastLandSlip * 180.0 / Pi,
+				R.S.IsCrashed ? (R.S.LandedOff ? ", OFF (landing)" : ", DOWN") : "");
+			Out = &R.S;
+		};
+		BikeSim* S = nullptr;
+		Ride* R = nullptr;
+		Ledge(1.2, 0.0, 0.0, true, 0.0, S, R);
+		SIMTEST_CHECK(!S->IsCrashed, "a metre-odd drop to flat, stood up: ridden out");
+		delete R;
+		Ledge(1.2, 0.0, 0.0, false, 0.0, S, R);
+		SIMTEST_CHECK(!S->IsCrashed, "and sitting down");
+		delete R;
+		Ledge(4.5, 0.0, 0.0, true, 0.0, S, R);
+		SIMTEST_CHECK(S->IsCrashed && S->LandedOff, "4.5 m to flat: too hard, off");
+		delete R;
+		Ledge(0.5, 0.4, 200.0, true, 0.0, S, R);   // (off the lip at 18 m/s it falls about 11 m, landing on the slope)
+		SIMTEST_CHECK(!S->IsCrashed, "a big jump onto a steep downslope landing: ridden out");
+		delete R;
+		Ledge(1.2, 0.0, 0.0, true, 2.5, S, R);
+		SIMTEST_CHECK(S->IsCrashed && S->LandedOff, "crossed up well past a whip: off");
+		delete R;
 	}
 
 	SimTest::Section("braking from speed on a camber (as the game's bike test before its bog): the front stops it, a locked back steps out");

@@ -195,6 +195,11 @@ public:
 	// hit (the rider struck something, or the bike went into something hard), not a fall.
 	double LastHitSpeed = 0.0;
 	bool LastHitBike = false, KnockedOff = false;
+	// [Dead Iron, M2] Jumps: how long both wheels have been off the ground (s), and the last landing's speed into the
+	// ground (m/s along its normal) and slip (rad between where the bike points and where it's going). LandedOff: the
+	// last crash was a landing too hard or too sideways to ride out.
+	double AirTime = 0.0, LastLandInto = 0.0, LastLandSlip = 0.0;
+	bool LandedOff = false;
 	int HitCount = 0;
 	// How far the bike's lowest part (tyres, bars, pegs, covers...) is above the ground, m; negative
 	// is into it. For tests and checks.
@@ -299,6 +304,7 @@ private:
 	void ApplyDonut(double Delta);
 	void ApplyFeet();
 	void CheckCrash();
+	void CheckLanding(double Delta);
 	void StepCrashed(double Delta);   // off: falls, slides and tumbles on the ground
 	struct Probe
 	{

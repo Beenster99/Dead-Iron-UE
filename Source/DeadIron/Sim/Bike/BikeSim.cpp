@@ -235,6 +235,8 @@ void BikeSim::Place(const V3& Pos, double Heading)
 {
 	IsCrashed = false;
 	KnockedOff = false;
+	LandedOff = false;
+	AirTime = LastLandInto = LastLandSlip = 0.0;
 	CrashTimer = 0.0;
 	Basis = M3::AxisAngle(UP, Heading);
 	Position = Pos + UP * (Build.RearRadius + 0.05);
@@ -403,6 +405,7 @@ void BikeSim::Step(double Delta)
 	ApplyFeet();
 	ApplyDonut(Delta);
 	Heat.Step(*this, Delta);
+	CheckLanding(Delta);
 	CheckCrash();
 	Integrate(Delta);
 	if (!ExternalBody) ResolveContacts(Delta);
@@ -490,6 +493,7 @@ void BikeSim::ResolveContacts(double Delta)
 				IsCrashed = true;
 				CrashTimer = 0.0;
 				KnockedOff = true;
+				LandedOff = false;
 			}
 		}
 	}
@@ -1818,6 +1822,45 @@ void BikeSim::ApplyRiderBalance(double Delta)
 	if (!AnyContact) ApplyTorque(-B.Y * AngularVelocity.Dot(B.Y) * Mass * 0.6);
 }
 
+namespace
+{
+// [Dead Iron, M2] Landings. A rider on the pegs soaks up a landing into the ground at this speed (m/s along the
+// ground's normal: about a 3.7 m drop to flat) on a motocross bike's 310 mm of travel, sitting about 6.5 m/s
+// (2.2 m); past it they're thrown off or the bike's cased. Less travel, less: scaled by the root of it. A landing
+// onto a downslope meets it at a glancing angle, so a big jump to a good landing is fine; the same jump to flat isn't.
+const double LAND_HARD_STAND = 8.5, LAND_HARD_SIT = 6.5, LAND_TRAVEL_REF = 0.31;
+// Landing with the bike pointing this far off the way it's going (crossed up past what a whip comes back from),
+// above a walking pace, the tyres bite sideways and it highsides or washes out.
+const double LAND_SLIP = DegToRad(38.0), LAND_SLIP_SPEED = 5.0;
+const double LAND_AIR = 0.25;   // a jump, not a bump: in the air at least this long
+}
+
+void BikeSim::CheckLanding(double Delta)
+{
+	const bool Front = Wheels[0].Contact, Rear = Wheels[1].Contact;
+	if (!Front && !Rear) { AirTime += Delta; return; }
+	const double Was = AirTime;
+	AirTime = 0.0;
+	if (Was < LAND_AIR || IsCrashed || IsGhost()) return;
+	V3 N = (Front && Rear) ? (Wheels[0].Normal + Wheels[1].Normal) : (Front ? Wheels[0].Normal : Wheels[1].Normal);
+	N = N.Length() > 0.01 ? N.Normalized() : UP;
+	LastLandInto = std::max(0.0, -LinearVelocity.Dot(N));
+	const V3 Go = LinearVelocity - N * LinearVelocity.Dot(N);
+	V3 Point = -Basis.Z - N * (-Basis.Z).Dot(N);
+	LastLandSlip = 0.0;
+	if (Go.Length() > LAND_SLIP_SPEED && Point.Length() > 0.1)
+		LastLandSlip = std::acos(Clamp(Go.Normalized().Dot(Point.Normalized()), -1.0, 1.0));
+	const double Soak = (Standing ? LAND_HARD_STAND : LAND_HARD_SIT) * Clamp(std::sqrt(std::min(Build.FrontTravel, Build.RearTravel) / LAND_TRAVEL_REF), 0.6, 1.1);
+	// (Backwards down a slope is a slip of near 180: anything past the limit counts.)
+	if (LastLandInto > Soak || LastLandSlip > LAND_SLIP)
+	{
+		IsCrashed = true;
+		CrashTimer = 0.0;
+		GhostLeft = 0.0;
+		LandedOff = true;
+	}
+}
+
 void BikeSim::CheckCrash()
 {
 	if (std::fabs(LeanAngle) > CRASH_LEAN || std::fabs(PitchAngle) > CRASH_PITCH || Basis.Y.y < -0.2)
@@ -1825,6 +1868,7 @@ void BikeSim::CheckCrash()
 		IsCrashed = true;
 		CrashTimer = 0.0;
 		GhostLeft = 0.0;   // came off by itself: the ghost's over, the next respawn starts another
+		LandedOff = false;
 	}
 }
 } // namespace TorqueSim
