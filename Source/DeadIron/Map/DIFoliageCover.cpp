@@ -292,9 +292,25 @@ void ADIFoliageCover::Build(FResult& R)
 	// Per species, band and scanned variant (a species with no scan, or scans off, has variant 0 only).
 	TArray<TArray<FTransform>> Xf;
 	Xf.SetNum(NS * NumBands * MaxVariants);
+	// (Whether a worn way crosses this square at all: most don't, and then no plant needs asking.)
+	bool bWays = false;
+	if (!Ground->Worn.Empty() && R.Plants.Num())
+	{
+		float X0 = R.Plants[0].X, X1 = X0, Z0 = R.Plants[0].Z, Z1 = Z0;
+		for (const DeadIronSim::FPlant& P : R.Plants) X0 = FMath::Min(X0, P.X), X1 = FMath::Max(X1, P.X), Z0 = FMath::Min(Z0, P.Z), Z1 = FMath::Max(Z1, P.Z);
+		bWays = Ground->Worn.AnyIn(X0, Z0, X1, Z1);
+	}
 	for (DeadIronSim::FPlant& P : R.Plants)
 	{
 		if (P.Species >= NS) continue;
+		// Nothing grows in the worn ways' wheel tracks (the traffic keeps them bare, and their puddles showed
+		// grass standing through the water, 19 Dec): only on the crown and the verges.
+		// (A clump spreads round its root: asked at the root and 25 cm round it, 19 Dec 2nd look.)
+		if (bWays)
+		{
+			auto Pressed = [Ground](double X, double Z) { return Ground->Worn.Change(X, Z, 0) < -0.012; };
+			if (Pressed(P.X, P.Z) || Pressed(P.X + 0.25, P.Z) || Pressed(P.X - 0.25, P.Z) || Pressed(P.X, P.Z + 0.25) || Pressed(P.X, P.Z - 0.25)) continue;
+		}
 		Cv.Settle(P, Height);
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
 		const int32 Band = S.CullSpread > 1.01 ? FMath::Clamp(int32(P.Band * NumBands), 0, NumBands - 1) : 0;

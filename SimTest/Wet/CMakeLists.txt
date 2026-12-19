@@ -5,3 +5,5 @@ di_sim_test(wet_test wet_test.cpp ${DI_SIM}/Wet/BodyWet.cpp ${DI_SIM}/Wet/WetTra
   ${DI_SIM}/Weather/EstateWeather.cpp ${DI_SIM}/Weather/Torque/SkyModel.cpp ${DI_SIM}/Weather/Torque/StormSky.cpp
   ${DI_SIM}/Weather/Torque/NightSky.cpp ${DI_SIM}/Weather/Torque/WeatherModel.cpp ${DI_SIM}/Weather/Torque/FitJson.cpp)
 target_include_directories(wet_test PRIVATE ${DI_SIM}/Weather/Torque)
+#   puddle_test  water that gathers in ruts: rain building up, standing level, spilling, soaking away, downhill
+di_sim_test(puddle_test puddle_test.cpp ${DI_SIM}/Wet/PuddleWater.cpp ${DI_SIM}/Ground/DigMap.cpp)

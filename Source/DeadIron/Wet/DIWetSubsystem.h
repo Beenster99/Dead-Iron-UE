@@ -16,6 +16,8 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Tasks/Task.h"
+#include "Sim/Wet/PuddleWater.h"
 #include "Sim/Wet/BodyWet.h"
 #include "Sim/Wet/FordDanger.h"
 #include "Sim/Wet/Spate.h"
@@ -67,6 +69,12 @@ public:
 	double PuddleDepth(double X, double Z) const;
 	/** How full the ruts are now (0..1). */
 	double PuddleFill() const { return Fill; }
+	/**
+	 * The water gathered at dig-map grid point (I, J) (Sim/Wet/PuddleWater.h: rain run down the ruts into their low
+	 * places), as last drawn: true and its depth (m) where that water is worked (near the viewer), false further out
+	 * (where Puddle.h's share-full hollows stand).
+	 */
+	bool PuddleWaterAt(int32 I, int32 J, double& Depth) const;
 
 	// ---- A truck's marks (every machine: the host's, as sent) ----------------------------------------
 	bool BodyOf(const ADITruck* Truck, DeadIronSim::FBodyWet& Out) const;
@@ -116,6 +124,7 @@ private:
 	double DryRate() const;
 	double ClockHour() const;
 	double WaterAt(const FVector& Foot, FVector2D* Current = nullptr, double* Clean = nullptr) const;
+	void PuddleStep(float Dt);
 
 	UPROPERTY() TObjectPtr<ADIWetState> State;
 	UPROPERTY() TObjectPtr<UTexture2D> TrackTex;
@@ -127,6 +136,11 @@ private:
 	double BodyClock = 0.0, BodyHours = 0.0;
 	bool bFloodsSet = false;
 	double Fill = 1.0 / 3.0;
+	// The water gathering in the ruts round the viewer, stepped off the game thread (WaterTask); only touched here
+	// while no step runs. Drawn and asked from what it last gave out.
+	TUniquePtr<DeadIronSim::FPuddleWater> Water;
+	UE::Tasks::FTask WaterTask;
+	double WaterHours = -1.0, WaterClock = 0.0, WaterGameDt = 0.0, WaterSoakClock = 0.0;
 	TArray<DeadIronSim::EFordLevel> FordLevels;
 	double FordClock = 0.0;
 	TMap<TWeakObjectPtr<ADITruck>, FHostTruck> Hosted;
