@@ -686,9 +686,15 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// trees cast crisp shadows under 97% cover (weather thread, 19 Dec round 11). The beam on the ground follows the
 		// budget's closing; the cloud is still lit by the full sun (CloudScatteredLuminanceScale makes up the cut), so
 		// the base, and the sky light captured from it, stay as bright as the budget says.
+		// [19 Dec, the person's 0.21.0 shed: a hard full sun across the floor under a sky that looked overcast; round 3:
+		// a fair noon greyed out] The beam follows the cloud DRAWN on the sun's ray from here (Budget.BeamClosed, from
+		// the painted map M_DICloud draws: weather thread's DIWeatherMap::CoverTowardSun), not the sky's overhead closing
+		// (Budget.Closed stays for the base, haze and sky). A sun in a gap of an overcast shines; a sun behind the one
+		// cloud of a fair sky doesn't. Its strength, mirror image, width and the cloud shadows all hang off it.
+		const float BeamShut = (!bNightFloor && S.MoonTakeover <= 0.5) ? float(FMath::Clamp(Budget.BeamClosed, 0.0, 1.0)) : 0.f;
 		float DeckCut = 1.f;
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
-			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
+			DeckCut = FMath::Clamp(1.f - BeamShut * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
 		{
 			// (19 Dec, puddles thread round 3: white glare on wet road, verge and water under a full overcast went away
@@ -698,7 +704,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			// white. The beam keeps its diffuse share; its mirror image fades as the deck closes.
 			float Spec = 1.f;
 			if (!bNightFloor && S.MoonTakeover <= 0.5)
-				Spec = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckSpecCut, 0.f, 1.f);
+				Spec = FMath::Clamp(1.f - BeamShut * DeckSpecCut, 0.f, 1.f);
 			if (FMath::Abs(Spec - AppliedDeckSpec) > 0.02f || (Spec == 1.f && AppliedDeckSpec != 1.f))
 			{
 				Sun->SetSpecularScale(Spec);
@@ -721,7 +727,13 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		}
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
-		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);
+		// (19 Dec) Widened only as far as the sun's own ray is clouded: a sun shining through a gap or a thin veil keeps
+		// its crisp shadows (SunThrough near 1), one behind cloud spreads to the bright patch's width.
+		{
+			const float Hidden = FMath::Max(BeamShut, float(FMath::Clamp(1.0 - Budget.SunThrough, 0.0, 1.0)));
+			const float Wide = (bNightFloor || S.MoonTakeover > 0.5) ? (float)S.SunAngle : (float)S.SunAngle * Hidden;
+			Sun->SetLightSourceAngle(SunAngle + Wide);
+		}
 		const float Disc = (S.MoonTakeover > 0.5 || bNightFloor) ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon; the floor has no disc)
 		Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Disc, Disc, Disc, 1.0f));
 		const FLinearColor Base(SunColour);
@@ -746,8 +758,10 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			if (Top > 1.f) Warm = FLinearColor(Warm.R / Top, Warm.G / Top, Warm.B / Top, 1.0f);
 		}
 		if (!Sun->GetLightColor().Equals(Warm, 0.004f)) Sun->SetLightColor(Warm);
-		// The drawn clouds' shadows on the ground: on while the sky is broken, off as the deck closes.
-		const float Strength = (float)S.CloudShadows;
+		// The drawn clouds' shadows on the ground: on wherever the sun's beam still comes through here, off once the
+		// cloud on its ray has shut it (the beam is cut above, so the shadow on top would darken it twice). A sun in a
+		// gap of an overcast keeps them: the sunlit patch with the deck's shadow round it.
+		const float Strength = (bNightFloor || S.MoonTakeover > 0.5 || !CloudsDrawn()) ? (float)S.CloudShadows : 1.f - BeamShut;
 		if (FMath::Abs(Strength - AppliedShadowStrength) > 0.02f && SetFloatProperty(Sun, TEXT("CloudShadowOnSurfaceStrength"), Strength))
 		{
 			AppliedShadowStrength = Strength;
