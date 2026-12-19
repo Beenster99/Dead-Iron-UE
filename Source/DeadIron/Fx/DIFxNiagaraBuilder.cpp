@@ -700,7 +700,7 @@ FString UDIFxNiagaraBuilder::BuildShedAirNiagara()
 	Air.Update = TEXT("AIR_UPDATE");
 	Air.Count = TEXT("AirCount");
 	Air.Material = TEXT("/Game/Shed/M_DIShedAir.M_DIShedAir");
-	Air.Most = 256;
+	Air.Most = 512;
 	Air.Reach = 4000.0;
 	return BuildSystem(TEXT("/Game/Shed"), TEXT("NS_DIShedAir"), TEXT("shed/niagara_shed_air.hlsl"), P, {Air});
 #else
