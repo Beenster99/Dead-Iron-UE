@@ -1129,6 +1129,22 @@ bool ADIBike::MudWheels(FMudWheel Out[2]) const
 	return true;
 }
 
+FString ADIBike::TestTrace() const
+{
+	FDIBikeShow N;
+	{
+		FScopeLock L(&Lock);
+		N = Stepped;
+	}
+	const FRotator R = GetActorRotation();
+	const FVector W = Root ? Root->GetPhysicsAngularVelocityInDegrees() : FVector::ZeroVector;
+	const FVector V = Root ? Root->GetPhysicsLinearVelocity() : FVector::ZeroVector;
+	return FString::Printf(TEXT("v %.1f (vz %.2f) rpm %.0f g%d lean %.1f rot P%.1f R%.1f Y%.1f steer %.2f comp %.0f/%.0f sink %.0f/%.0f soft %d/%d touch %d force (%.0f %.0f %.0f) torque (%.0f %.0f %.0f) spin (%.0f %.0f %.0f) deg/s%s"),
+		N.Speed, V.Z * 0.01, N.Rpm, int32(N.Gear), FMath::RadiansToDegrees(N.Lean), R.Pitch, R.Roll, R.Yaw, N.Steer, N.Comp[0] * 1000.f, N.Comp[1] * 1000.f,
+		N.Sink[0] * 1000.f, N.Sink[1] * 1000.f, int32(N.Soft[0]), int32(N.Soft[1]), int32(N.Touch), N.Force.X, N.Force.Y, N.Force.Z, N.Torque.X * 1e-4, N.Torque.Y * 1e-4,
+		N.Torque.Z * 1e-4, W.X, W.Y, W.Z, N.bCrashed ? TEXT(" DOWN") : TEXT(""));
+}
+
 FString ADIBike::TestLine() const
 {
 	return FString::Printf(TEXT("%s speed %.1f m/s gear %d rpm %.0f lean %.1f deg steer %.2f comp %.0f/%.0f mm fuel %.2f l%s%s%s"), *BikeId.ToString(), Show.Speed,

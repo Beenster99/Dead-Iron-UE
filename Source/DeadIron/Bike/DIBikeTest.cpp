@@ -3,6 +3,7 @@
 #include "Bike/DIBike.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "CollisionQueryParams.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "DeadIron.h"
@@ -58,6 +59,21 @@ void ADIBikeTest::Quit()
 	Step = 1000;
 	UE_LOG(LogDeadIron, Display, TEXT("BIKE TEST: %s"), bFailed ? TEXT("FAILED") : TEXT("PASS"));
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIBikeTest::TraceFrame(const TCHAR* Where)
+{
+	const ADIBike* B = Bike.Get();
+	if (!B) return;
+	UE_LOG(LogDeadIron, Display, TEXT("bike trace %s t %.3f: %s"), Where, Age - StepAt, *B->TestTrace());
+}
+
+void ADIBikeTest::OnBikeHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* OtherComp, FVector Impulse, const FHitResult& Hit)
+{
+	if (Step < 3 || Step > 4) return;
+	UE_LOG(LogDeadIron, Display, TEXT("bike hit t %.3f step %d: %s on %s.%s (%s) impulse %.0f N s at %s normal %s"), Age - StepAt, Step, Mine ? *Mine->GetName() : TEXT("?"),
+		Other ? *Other->GetName() : TEXT("?"), OtherComp ? *OtherComp->GetName() : TEXT("?"), OtherComp ? *UEnum::GetValueAsString(OtherComp->GetCollisionObjectType()) : TEXT("?"),
+		Impulse.Size() * 0.01, *Hit.ImpactPoint.ToString(), *Hit.ImpactNormal.ToString());
 }
 
 void ADIBikeTest::SetBog(bool bOn)
@@ -129,6 +145,19 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	{
 		RideTime += DeltaSeconds;
 		++RideFrames;
+		if (!bHitsBound)
+		{
+			// (Chaos's hits on the bike's welded frame box and stops come to its root.)
+			if (UPrimitiveComponent* Rt = Cast<UPrimitiveComponent>(B->GetRootComponent()))
+			{
+				Rt->SetNotifyRigidBodyCollision(true);
+				for (USceneComponent* C : Rt->GetAttachChildren())
+					if (UPrimitiveComponent* P = Cast<UPrimitiveComponent>(C)) P->SetNotifyRigidBodyCollision(true);
+				Rt->OnComponentHit.AddDynamic(this, &ADIBikeTest::OnBikeHit);
+			}
+			bHitsBound = true;
+		}
+		if (Step == 4 || In > 4.5) TraceFrame(Step == 3 ? TEXT("ride") : TEXT("bog"));
 		if (B->IsDown()) { Fail(Step == 3 ? TEXT("ride") : TEXT("bog"), FString::Printf(TEXT("came off at %.1f m/s: %s"), B->SpeedMs(), *B->TestLine())); return; }
 	}
 	switch (Step)

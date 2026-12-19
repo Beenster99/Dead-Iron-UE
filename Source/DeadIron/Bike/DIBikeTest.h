@@ -70,4 +70,9 @@ private:
 	void Fail(const FString& What, const FString& Why);
 	void Next() { ++Step; StepAt = Age; }
 	void Quit();
+	// (Trace) The bike's frames from 0.5 s before the bog to the end of it, and every Chaos hit on its shapes.
+	void TraceFrame(const TCHAR* Where);
+	UFUNCTION()
+	void OnBikeHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* OtherComp, FVector Impulse, const FHitResult& Hit);
+	bool bHitsBound = false;
 };

@@ -161,6 +161,9 @@ public:
 	// (Tests) The sim, host only, and what it last did.
 	const TorqueSim::BikeSim* Sim() const { return SimPtr.Get(); }
 	FString TestLine() const;
+	// (Tests) Everything the host's sim stepped last, for a trace line each frame: pitch, roll, both wheels' load,
+	// sink, softness and contact, the push on the body, the body's spin.
+	FString TestTrace() const;
 
 private:
 	// Body.
