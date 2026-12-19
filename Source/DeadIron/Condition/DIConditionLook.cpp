@@ -1,5 +1,6 @@
 #include "Condition/DIConditionLook.h"
 #include "Vehicle/DIPartIds.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -130,6 +131,7 @@ struct FUv3Of
 
 void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents, int32 Bend)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_Press);
 	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part, C->GetStaticMesh());   // (the rebuilt look's shape when it is drawn)
 	if (!S) return;
 	// (The workshop's axis check against the imported mesh, once a kind.)
@@ -173,7 +175,11 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 	M->ClearAllMeshSections();
 	T->Slots.Reset();
 	FUv3Of Uv3Of;
-	const bool bUv3 = Uv3Of.Read(C->GetStaticMesh());
+	bool bUv3;
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_ReadUv3);
+		bUv3 = Uv3Of.Read(C->GetStaticMesh());
+	}
 	// Each corner: position (3), normal (3), UV0 (2), rust box (4), colour (3), the part's UV 3 (2).
 	constexpr int32 Stride = 17;
 	int32 Section = 0;
@@ -194,7 +200,10 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 				B ? B[0] : 0.f, B ? B[1] : 0.f, B ? B[2] : 0.f, B ? B[3] : 0.f, Co ? Co[0] : 1.f, Co ? Co[1] : 1.f, Co ? Co[2] : 1.f, U3.X, U3.Y};
 			Mesh.V.insert(Mesh.V.end(), Corner, Corner + Stride);
 		}
-		DeadIronCondition::Press(Mesh, Drawn, 100.0, 120000);
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_PressMesh);
+			DeadIronCondition::Press(Mesh, Drawn, 100.0, 120000);
+		}
 		const int32 N = int32(Mesh.Corners());
 		TArray<FVector> Pos;
 		TArray<int32> Tri;
@@ -445,6 +454,7 @@ UProceduralMeshComponent* TwinOf(const UStaticMeshComponent* C)
 
 void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionLook_Apply);
 	if (!C) return;
 	const std::string Id = DIPartIds::Std(Part);
 	DeadIronSim::V3 Pivot;

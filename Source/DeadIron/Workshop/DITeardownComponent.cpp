@@ -1,5 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
 #include "Misc/CommandLine.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Misc/Parse.h"
 #include "Haul/DIHaulSubsystem.h"
 #include "Haul/DITruckRamps.h"
@@ -558,6 +559,7 @@ int32 UDITeardownComponent::BoltNear(FName Part, const FVector& Start, const FVe
 
 void UDITeardownComponent::HostStart()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Teardown_HostStart);
 	ADITruck* T = Truck();
 	const DeadIronWorkshop::Register* R = Reg();
 	if (!T || !R || !T->SimState() || !T->Sim()) return;
@@ -1177,6 +1179,7 @@ void UDITeardownComponent::OnRep_Work()
 
 void UDITeardownComponent::ShowWork(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Teardown_ShowWork);
 	TArray<FName> Parts;
 	ADITruck* T = Truck();
 	if (!T || !Maps.TakeChanged(Dt, Parts)) return;
@@ -1308,6 +1311,7 @@ void UDITeardownComponent::OnRep_Finishes() { ShowAll(); }
 
 void UDITeardownComponent::ShowLooks()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Teardown_ShowLooks);
 	ADITruck* T = Truck();
 	if (!T) return;
 	bLooksPending = false;
@@ -1329,6 +1333,7 @@ void UDITeardownComponent::ShowLooks()
 
 void UDITeardownComponent::ShowAll()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Teardown_ShowAll);
 	ADITruck* T = Truck();
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	if (!T || !R) return;
@@ -1419,6 +1424,7 @@ bool WheelStuds(const DeadIronWorkshop::Place& P, int32& OutAxis, double& OutSig
 
 void UDITeardownComponent::ShowNuts()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Teardown_ShowNuts);
 	ADITruck* T = Truck();
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	UStaticMesh* Nut = DITeardownNuts::NutMesh();
@@ -1718,6 +1724,7 @@ void UDITeardownComponent::NoteFalls(const DeadIronWorkshop::Place& P, FName N)
 
 void UDITeardownComponent::ShowBolts()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Teardown_ShowBolts);
 	ADITruck* T = Truck();
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	if (!T || !R || GetNetMode() == NM_DedicatedServer) return;

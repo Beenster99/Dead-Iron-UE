@@ -92,6 +92,12 @@ void UDITruckSubsystem::Deinitialize()
 {
 	DITruckPhysics::UnregisterCallback(GetWorld(), Callback);
 	Callback = nullptr;
+	if (PreloadWait.IsValid())
+	{
+		if (IAssetRegistry* R = IAssetRegistry::Get()) R->OnFilesLoaded().Remove(PreloadWait);
+		PreloadWait.Reset();
+	}
+	Preload.Reset();
 	if (StepTick.IsTickFunctionRegistered()) StepTick.UnRegisterTickFunction();
 	Trucks.Reset();
 	Kinds.Reset();
@@ -416,13 +422,32 @@ void UDITruckSubsystem::PreloadVehicles()
 	if (Preload.IsValid()) return;
 	IAssetRegistry* Registry = IAssetRegistry::Get();
 	if (!Registry) return;
+	// An editor -game run begins play while the registry is still scanning (seen in sweep 2: done ~3 s later,
+	// so the list was empty and nothing was preloaded). Wait for its scan to end, once.
+	if (Registry->IsLoadingAssets())
+	{
+		if (!PreloadWait.IsValid())
+		{
+			PreloadWait = Registry->OnFilesLoaded().AddWeakLambda(this, [this]() {
+				if (IAssetRegistry* R = IAssetRegistry::Get()) R->OnFilesLoaded().Remove(PreloadWait);
+				PreloadWait.Reset();
+				PreloadVehicles();
+			});
+			UE_LOG(LogDITruck, Display, TEXT("[DeadIron] vehicle preload waits for the asset registry's scan"));
+		}
+		return;
+	}
 	// Every static mesh under the vehicles' folders (each kind's parts, upgrades, wheels: ADITruck::PartMeshAsset).
 	TArray<FAssetData> List;
 	Registry->GetAssetsByPath(FName(TEXT("/Game/Vehicles")), List, true);
 	TArray<FSoftObjectPath> Paths;
 	for (const FAssetData& A : List)
 		if (A.AssetClassPath == UStaticMesh::StaticClass()->GetClassPathName()) Paths.Add(A.GetSoftObjectPath());
-	if (Paths.IsEmpty()) return;
+	if (Paths.IsEmpty())
+	{
+		UE_LOG(LogDITruck, Warning, TEXT("[DeadIron] vehicle preload found no meshes under /Game/Vehicles: first spawns will load theirs in the frame"));
+		return;
+	}
 	PreloadFrom = FPlatformTime::Seconds();
 	const int32 N = Paths.Num();
 	Preload = Streamable.RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, N]() {

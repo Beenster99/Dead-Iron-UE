@@ -1,5 +1,6 @@
 #include "Workshop/DIPartShapes.h"
 #include "Vehicle/DIPartIds.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -128,6 +129,7 @@ FString GlbPath(FName Kind, FName Part, const UStaticMesh* Mesh)
 
 const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIPartShapes_ShapeOf);
 	FKindData& D = DataOf(Kind);
 	TMap<FName, TSharedPtr<FDIPartShape>>& Cache = IsRebuilt(Mesh) ? D.RebuiltShapes : D.Shapes;
 	if (TSharedPtr<FDIPartShape>* Found = Cache.Find(Part)) return (*Found)->bValid ? Found->Get() : nullptr;

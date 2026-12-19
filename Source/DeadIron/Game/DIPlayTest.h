@@ -56,6 +56,7 @@ private:
 	DIPerfProbe::FWindow WindowThreads, PartThreads;
 	// -DIPlaySweep
 	bool bSweep = false;
+	bool bSpawnsOnly = false;   // -DIPerfSpawnsOnly (with -DIPlaySweep): no shed walk, no tries, no drive; just the spawns
 	DIPerfProbe::FSweep Sweep;
 	TArray<FName> SpawnKinds;   // each twice: the first spawn of a kind, then another
 	int32 SpawnAt = 0, SpawnFrames = 0;

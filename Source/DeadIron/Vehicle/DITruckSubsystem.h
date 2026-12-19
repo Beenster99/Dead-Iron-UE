@@ -180,6 +180,7 @@ private:
 	FStreamableManager Streamable;
 	TSharedPtr<FStreamableHandle> Preload;
 	double PreloadFrom = 0.0;
+	FDelegateHandle PreloadWait; // bound to the asset registry's scan end while it is still scanning
 	void PreloadVehicles();
 	double CoolLogIn = 30.0;   // (Frame: the next "DI COOL" log line)
 	void StepAll();

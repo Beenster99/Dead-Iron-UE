@@ -27,6 +27,7 @@ ADIPlayTest::ADIPlayTest()
 	// (The sweep times the game paused: it goes on timing.)
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	bSweep = FParse::Param(FCommandLine::Get(), TEXT("DIPlaySweep"));
+	bSpawnsOnly = bSweep && FParse::Param(FCommandLine::Get(), TEXT("DIPerfSpawnsOnly"));
 }
 
 void ADIPlayTest::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }
@@ -318,7 +319,7 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 		const double In = Age - StageAt;
 		if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 25.f * DeltaSeconds, 0.f));
 		if (Me && FMath::Fmod(In, 6.0) < 4.0) Me->AddMovementInput(Me->GetActorForwardVector(), 0.6f);
-		if (In >= ShedFor)
+		if (In >= (bSpawnsOnly ? 3.0 : ShedFor))
 		{
 			// (Judged before the check stands its own Ranger out: a truck made from nothing is the check's doing.
 			// 0.20.2's 153 ms shed frame was that spawn.)
@@ -509,10 +510,10 @@ void ADIPlayTest::TickSweep(float DeltaSeconds)
 		// (First time here.)
 		CensusNow(TEXT("parked on the track"));
 		UWorld* W = GetWorld();
-		if (!Sweep.Begin(W, W ? W->GetFirstPlayerController() : nullptr)) Fail(TEXT("play:sweep"), TEXT("no sweep list"));
+		if (!bSpawnsOnly && !Sweep.Begin(W, W ? W->GetFirstPlayerController() : nullptr)) Fail(TEXT("play:sweep"), TEXT("no sweep list"));
 		SpawnKinds.Add(NAME_None);   // (marks the sweep begun)
 	}
-	if (!Sweep.Tick(DeltaSeconds)) return;
+	if (!bSpawnsOnly && !Sweep.Tick(DeltaSeconds)) return;
 	// On to the spawns: each kind with a sim and a model, twice.
 	SpawnKinds.Reset();
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
@@ -561,6 +562,12 @@ void ADIPlayTest::TickSpawns(float DeltaSeconds)
 	if (!Trucks || SpawnAt >= SpawnKinds.Num())
 	{
 		UE_LOG(LogDeadIron, Display, TEXT("DI PERF spawns: done"));
+		if (bSpawnsOnly)
+		{
+			Pass(TEXT("play:spawns"));
+			Quit();
+			return;
+		}
 		DriveFrom = Truck.IsValid() ? Truck->GetActorLocation() : FVector::ZeroVector;
 		Gear = 1;
 		ShiftAt = Age;

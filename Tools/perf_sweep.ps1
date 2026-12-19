@@ -9,6 +9,7 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\perf_sweep.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" -Project G:\Dev\Dead-Iron-UE-B\DeadIron.uproject
 #   ... -Trace     also an Insights trace (cpu, gpu, frame, bookmark, region, loadtime; named events) next to the log
 #   ... -List <file>   another sweep list
+#   ... -SpawnsOnly   only each truck kind stood out twice (no shed walk, tries or drive; about 5 minutes), best with -Trace
 #
 # Needs the GPU to itself (book GPU-EXCLUSIVE and SCREEN in slots.md): it takes the screen at 4K for about 12 minutes.
 param(
@@ -20,6 +21,7 @@ param(
 	[int]$ResY = 2160,
 	[string]$List = "",
 	[switch]$Trace,
+	[switch]$SpawnsOnly,
 	[int]$TimeoutMin = 25,
 	[string]$Python = ""
 )
@@ -44,6 +46,7 @@ Remove-Item -ErrorAction SilentlyContinue $Log
 $Started = Get-Date
 $RunArgs = $Pre + @("-DILoadTest", "-DIPlayTest", "-DIPlaySweep", "-DISettings", "-DIQuality=$Quality", "-DIResX=$ResX", "-DIResY=$ResY", "-csvGpuStats", "-log", "-ABSLOG=`"$Log`"")
 if ($List -ne "") { $RunArgs += "-DIPerfList=`"$List`"" }
+if ($SpawnsOnly) { $RunArgs += "-DIPerfSpawnsOnly" }
 if ($Trace) {
 	$TraceFile = Join-Path $Saved "Logs\perf_sweep.utrace"
 	Remove-Item -ErrorAction SilentlyContinue $TraceFile
@@ -66,7 +69,7 @@ if ($Python -eq "") {
 	# (Si-Beast has no python on its PATH: Unreal's own does.)
 	$Python = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } else { "G:\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" }
 }
-if ($Csv) {
+if ($Csv -and -not $SpawnsOnly) {
 	$Out = Join-Path $Saved "Logs\perf_sweep_passes.txt"
 	& $Python -I (Join-Path $PSScriptRoot "perf\csv_sweep.py") $Csv.FullName --out $Out
 	Write-Host "Passes by try: $Out (from $($Csv.FullName))"

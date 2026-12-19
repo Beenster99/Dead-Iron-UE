@@ -1,5 +1,6 @@
 #include "Condition/DIConditionShapes.h"
 #include "Vehicle/DIPartIds.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 #include "Misc/Paths.h"
 #include "Workshop/DIPartShapes.h"
@@ -8,6 +9,7 @@ namespace DIConditionShapes
 {
 const FDIConditionShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIConditionShapes_ShapeOf);
 	static TMap<FName, TMap<FName, TSharedPtr<FDIConditionShape>>> Cache;
 	// (The rebuilt look's parts are cached apart: DIPartShapes::GlbPath.)
 	const FName Key = DIPartShapes::IsRebuilt(Mesh) ? FName(*(Kind.ToString() + TEXT("@rebuild"))) : Kind;
