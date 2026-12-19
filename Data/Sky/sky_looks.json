@@ -350,6 +350,8 @@
   "map_move_m": 4000.0,
   "map_gain": 1.0,
   "map_rain_mm": 10.0,
+  "shaft_light": 0.13,
+  "_shaft_light_19dec": "share of the light under its own cloud (budget UnderShowerLux, lux) a shaft gives back as cd/m2: a rain curtain's scattering ~0.4 / pi. Was 0.012 of the clear-air sun.",
   "shaft_rain_mm": 0.8,
   "shaft_full_mm": 4.0,
   "shaft_spacing_m": 6000.0,

@@ -78,6 +78,10 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
   The lightning's storm cells (`DIWeatherMap::StormCells`, every 5 s) use the same fast grids
   (`FFastGrids`): the copy's `StormCells` took ~60 ms there; the test holds the cells identical and under 5 ms.
   `-DINoLightning` holds flashes, bolts and thunder off (reference pictures of a storm repeat run to run).
+- **Rain shafts are lit by their own cloud** (19 Dec): `M_DIRainShaft`'s light is the `Light` parameter ADISky
+  sets per shaft from the budget (`DILight::UnderShowerLux`: the sun and sky above mixed white through the
+  shower's depth, 80, or 144 when thundery) times `shaft_light` 0.13; it was the clear-air sun's illuminance
+  (a pink-white shaft under a black storm at dusk). The streak noise is sampled without a Frac (no seam/grain).
 - **On-screen check**: `-DISkyRainTest` (Weather/DISkyRainTest) films the sky above the player through
   showers, a front arriving, steady rain and a storm, and fails if a raining frame is more than 12% blue
   sky (`-DISkyRainShots=<folder>` keeps the pictures).

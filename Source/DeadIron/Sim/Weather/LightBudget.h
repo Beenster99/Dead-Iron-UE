@@ -77,6 +77,10 @@ FLightBudget Budget(const FBudgetInputs& In);
 // diffuse light (the height fog's sky ambient and anything else lit by the clear-sky LUT, which knows no
 // cloud), clamped to 0 .. Most.
 FRgb AmbientScale(const FLightBudget& B, double Most = 2.0);
+// The light under a shower's own cloud (a rain shaft's curtain is lit by it), horizontal, linear Rec.709
+// lux per channel: the sun and sky above the cloud mixed white through an optical depth Tau (towering
+// cumulus 80, a thundery one deeper). Not the camera's sky: the shaft stands under its own cloud.
+FRgb UnderShowerLux(const FLightBudget& B, double Tau);
 // The temperature (K) of a linear Rec.709 colour (McCamy's formula through CIE xy), 1500 .. 25000.
 double Kelvin(const FRgb& C);
 // The tint (Duv, CIE 1960 uv) of a linear Rec.709 colour: its distance off the Planckian locus at its own

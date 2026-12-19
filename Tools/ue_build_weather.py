@@ -1001,10 +1001,10 @@ def rain_shaft_material():
         uv = g.node(unreal.MaterialExpressionAppendVector, -500)
         link(ux, uv, "A")
         link(vy, uv, "B")
-        fr = g.node(unreal.MaterialExpressionFrac, -480)
-        link(uv, fr, "")
+        # (no Frac: the noise wraps by itself; a Frac breaks the mip choice at each wrap, a seam and grain,
+        # as it drew lines across the high sheet before 19 Dec)
         smp = g.node(unreal.MaterialExpressionTextureSample, -450, texture=nt)
-        link(fr, smp, "UVs")
+        link(uv, smp, "UVs")
         link(smp, op, "Streaks", "R")
     else:
         link(g.const(0.5), op, "Streaks")
@@ -1013,13 +1013,13 @@ def rain_shaft_material():
     fade = g.node(unreal.MaterialExpressionDepthFade, -350)
     link(op, fade, "Opacity")
     try_set(fade, "fade_distance_default", 30000.0)
-    # Its grey: the sun's light through the atmosphere there, dimmed as under a shower cloud.
-    illum_cls = getattr(unreal, "MaterialExpressionSkyAtmosphereLightIlluminance", None)
+    # Its grey: [L4+ one picture, 19 Dec] the light under its own cloud, from the light budget (ADISky sets
+    # "Light", lux per channel: the sun and sky above mixed white through the shower's depth). Before, the
+    # clear-air sun's illuminance: a pink-white shaft glowing under a black storm at dusk.
     col = g.node(unreal.MaterialExpressionMultiply, -350)
-    if illum_cls is not None:
-        link(g.node(illum_cls), col, "A")
-    else:
-        link(g.const((300.0, 290.0, 280.0)), col, "A")
+    light = g.node(unreal.MaterialExpressionVectorParameter, -400, parameter_name="Light",
+                   default_value=unreal.LinearColor(10000.0, 10000.0, 10000.0, 1.0))
+    link(light, col, "A")
     # (stage 7: snow and hail are white curtains, giving back several times the light rain does)
     whiten = g.node(unreal.MaterialExpressionMultiply, -380, const_b=5.0)
     link(white, whiten, "A")
