@@ -133,6 +133,11 @@ const double LINK_FRONT_TO_REAR = 0.5;
 const double LINK_REAR_TO_FRONT = 0.3;
 const double AIR_DENSITY = 1.2;
 const double AIR_REV_PITCH = 7.0;
+// [Dead Iron, M2] The rider's own setting of the bike in the air (riding realism): from this
+// much assist up to all of it at Easy; how quickly they bring it round (rad/s, a critically-ish damped 3 Hz); the
+// steepest line they follow (a nose-down drop off a big bank is still theirs to hold).
+const double AIR_SET_FROM = 0.2, AIR_SET_RATE = 4.0, AIR_SET_MOST = DegToRad(35.0);
+const double AIR_CATCH_RATE = 5.0, AIR_CATCH_MOST = 600.0;   // the rider's weight back onto a dug-in front (N m for a PITCH_LIFT_REF bike)
 } // namespace
 
 namespace
@@ -1778,9 +1783,37 @@ void BikeSim::ApplyRiderBalance(double Delta)
 	{
 		const double Revs = EngineOn ? Throttle - 0.33 : -0.2;
 		PitchTau += (Revs - RearBrake * 0.6) * AIR_REV_PITCH * Build.Inertia.x;
+		// [Dead Iron, M2] The rider sets the bike for the landing: off a lip or a crest they bring it to the line it is
+		// flying along (nose down as it falls, so both wheels meet a landing slope together), with their weight and the
+		// throttle, as a real rider does without thinking. As much of it as the riding realism gives (none at full sim,
+		// where it is all yours); a push of your own weight forward or back takes over from it. Without it the 0.20.2
+		// bike went off a crest at 20 m/s nose first and over the bars, flat out or not (bike_dirt_test "off a crest").
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0) * Clamp(1.0 - (std::fabs(BodyShift) - 0.15) / 0.2, 0.0, 1.0);
+		const double Flat = std::sqrt(LinearVelocity.x * LinearVelocity.x + LinearVelocity.z * LinearVelocity.z);
+		if (Help > 0.0 && Flat > 2.0)
+		{
+			const double Line = Clamp(std::atan2(LinearVelocity.y, Flat), -AIR_SET_MOST, AIR_SET_MOST);
+			PitchTau += Help * Build.Inertia.x * (AIR_SET_RATE * AIR_SET_RATE * (Line - PitchAngle) - 2.0 * 0.8 * AIR_SET_RATE * PitchRate);
+		}
 	}
 	else if (Wheels[0].Contact != Wheels[1].Contact)
+	{
 		PitchTau -= PitchRate * Build.Inertia.x * Lerp(0.2, 0.8, Assist);   // a little steadying; the rest is the rider's
+		// [Dead Iron, M2] Down on the front alone with the nose going (a landing front first into soft ground, the
+		// front dug in): the rider throws their weight back over the rear and gets the back wheel down again, as much as
+		// the riding realism gives. Not while they're asking for a stoppie (weight forward on the front brake), and no
+		// stronger than a rider's body can haul (AIR_CATCH_MOST x the bike's size). Without it the 0.20.2 bike test
+		// landed off a crest front first in the bog and went slowly over the bars (bike_dirt_test "into a bog").
+		const bool Stoppie = BodyShift >= 0.25 && FrontBrake > 0.2;
+		const double Down = RoadPitch - PitchAngle - DegToRad(2.0);
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0);
+		if (Wheels[0].Contact && !Stoppie && Help > 0.0 && Down > 0.0)
+		{
+			const double Most = AIR_CATCH_MOST * Build.TotalMass * Build.Wheelbase / PITCH_LIFT_REF;
+			const double Want = Build.Inertia.x * (AIR_CATCH_RATE * AIR_CATCH_RATE * Down - 2.0 * AIR_CATCH_RATE * std::min(PitchRate, 0.0));
+			PitchTau += Help * Clamp(Want, 0.0, Most);
+		}
+	}
 	ApplyTorque(Right * PitchTau);
 	if (!AnyContact) ApplyTorque(-B.Y * AngularVelocity.Dot(B.Y) * Mass * 0.6);
 }

@@ -25,9 +25,10 @@ struct Field : DeadIronSim::ITerrain
 	int Type = 1;
 	double Bumps = 0.0, Pitch = 1.2;   // bump height (m) and spacing along z
 	double Side = 0.0;                 // a slope across (rise per m of x)
+	double CrestZ = -1e9, Drop = 0.0;  // past CrestZ (ahead is -z) the ground falls away, Drop per m
 	double Height(double X, double Z) const override
 	{
-		return Side * X + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
+		return Side * X + (Z < CrestZ ? -Drop * (CrestZ - Z) : 0.0) + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
 	}
 	double Softness(double X, double Z) const override { (void)X, (void)Z; return Soft; }
 	int Surface(double X, double Z) const override { (void)X, (void)Z; return DeadIronSim::SurfaceGrass; }
@@ -322,6 +323,63 @@ int main()
 		SIMTEST_CHECK(R.S.Speed > 2.0, "and still going");
 		SIMTEST_CHECK(R.B->LeastGap > 0.06, "its Chaos shapes stay clear of the hard ground under the mud (room for the land's own lumps)");
 		}
+	}
+
+	SimTest::Section("off a crest at speed (M2): the rider sets the bike to the line it flies, and lands it");
+	{
+		auto Crest = [&](double Drop, double Assist, double Thr, double& MostPitch) {
+			Field G;
+			G.Soft = 0.15;
+			Ride R(G);
+			R.S.Assist = Assist;
+			R.Run(2.0);
+			R.S.Throttle = 0.5;
+			R.Run(5.0);
+			const double In = R.S.Speed;
+			R.F.CrestZ = R.S.Position.z - 0.5;
+			R.F.Drop = Drop;
+			R.S.Throttle = Thr;
+			MostPitch = 0.0;
+			R.Run(4.0, [&] { MostPitch = std::max(MostPitch, std::abs(R.S.PitchAngle) * 180.0 / Pi); });
+			std::printf("       %.0f%% drop at %.1f m/s, realism assist %.1f, throttle %.1f: most pitch %.0f deg, now %.1f m/s%s\n", Drop * 100.0, In, Assist, Thr,
+				MostPitch, R.S.Speed, R.S.IsCrashed ? ", DOWN" : "");
+			return !R.S.IsCrashed;
+		};
+		double P = 0.0;
+		for (double Drop : {0.15, 0.2, 0.3})
+			for (double Thr : {1.0, 0.0})
+			{
+				SIMTEST_CHECK(Crest(Drop, 0.7, Thr, P), "default assist: still on");
+				SIMTEST_CHECK(Crest(Drop, 0.5, Thr, P), "half assist: still on");
+			}
+		{
+			// (The 0.20.2 bike test's fall: over a crest flat out at 20 m/s and into a bog, stood up.)
+			Field G;
+			G.Soft = 0.15;
+			Ride R(G);
+			R.S.Assist = 0.7;
+			R.Run(2.0);
+			R.S.Throttle = 0.5;
+			R.Run(5.0);
+			R.F.CrestZ = R.S.Position.z - 0.5;
+			R.F.Drop = 0.2;
+			R.F.Soft = 0.86;
+			R.F.Type = 4;
+			R.S.Standing = true;
+			R.S.Throttle = 1.0;
+			double Tt = 0.0;
+			R.Run(5.0, [&] {
+				Tt += Dt;
+				if (std::getenv("DI_TRACE") && int(Tt / Dt) % 12 == 0 && Tt < 2.0)
+					std::printf("         t %.2f v %.1f vy %.2f pitch %.1f lean %.1f comp %.0f/%.0f sink %.0f/%.0f touch %d%d drag %.0f\n", Tt, R.S.Speed, R.B->Vel.y,
+						R.S.PitchAngle * 180.0 / Pi, R.S.LeanAngle * 180.0 / Pi, R.S.Wheels[0].Compression * 1000, R.S.Wheels[1].Compression * 1000,
+						R.S.Wheels[0].Sink * 1000, R.S.Wheels[1].Sink * 1000, int(R.S.Wheels[0].Contact), int(R.S.Wheels[1].Contact), R.Last.Drag);
+			});
+			std::printf("       over a 20%% crest into a bog, stood up flat out: %.1f m/s%s\n", R.S.Speed, R.S.IsCrashed ? ", DOWN" : "");
+			SIMTEST_CHECK(!R.S.IsCrashed, "over a crest into a bog flat out (the 0.20.2 bike test): still on");
+		}
+		Crest(0.2, 0.0, 1.0, P);
+		std::printf("       (full sim: the landing is the rider's own, by weight and throttle)\n");
 	}
 
 	SimTest::Section("braking from speed on a camber (as the game's bike test before its bog): the front stops it, a locked back steps out");
