@@ -45,3 +45,9 @@ Stand up on the pegs over rough ground: your legs soak up the bumps. Sit down fo
 Burns and fords: ride through slowly. The water holds the bike back and the current pushes it downstream. If the water comes over the airbox while the engine runs, it drowns and won't start: fetch it back to the lean-to.
 
 Petrol: the tank lasts a long ride. When it runs dry, fetch the bike back to the lean-to.
+
+## Coming off
+
+Land too hard or crossed up, and you are thrown off. Once you have come to rest, press **F** to get straight back on the bike where you fell. In the air, lean back or forward to lift or drop the nose, and lean to the side to whip it.
+
+Racing each other: see **Races on bikes**.

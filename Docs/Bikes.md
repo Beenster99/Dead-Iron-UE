@@ -195,6 +195,12 @@ the clipboard, compass, torch, kinetic rope, tree and ratchet straps, and small 
 else (planks, shovel, jerry can, lifting bag, jack, batteries) is refused, saying what to leave, so the trucks stay
 essential for the recovery itself.
 
+## Races (M7)
+
+Point to point races, set up on the CB's Race page and the paper map by every player, with a countdown, any route,
+results, awards, a replay on the map, and a ghost of the best time. See [Race.md](Race.md). While a bike is lined up
+at the start it is held on both brakes with no throttle (`ADIBike::SetHeld`), released at go.
+
 ## Frames
 
 - Sim: metres, right-handed, +Y up; body x right, y up, z back (nose -z). Unreal = (x, z, y) x 100 (`DIBikeFrame`).

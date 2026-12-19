@@ -128,6 +128,11 @@ public:
 	bool RespawnOn(APawn* Walker);
 	bool IsDown() const { return Show.bCrashed; }
 	bool HasRider() const { return Rider != nullptr; }
+	// [M7] Host: a race's start (Race/DIRaceSubsystem): the walker put on it at the start line, its engine started,
+	// held on the brakes (no throttle) until go.
+	bool HostRaceStart(APawn* Walker, const FVector& At, float YawDeg);
+	void SetHeld(bool bIn) { bHeld = bIn; }
+	bool IsHeld() const { return bHeld; }
 	APawn* RiderPawn() const { return Rider; }
 	const FDIBikeShow& Shown() const { return Show; }
 	// [M3] For the HUD: where the revs end and how much the tank holds.
@@ -266,6 +271,7 @@ private:
 	// [M3] The rider it last threw off, for a minute (host clears it), and when; whether the engine was running.
 	UPROPERTY(Replicated)
 	TObjectPtr<APawn> FellRider;
+	bool bHeld = false;   // [M7] on the start line: brakes on, no throttle
 	float FellAt = -1.f;
 	bool bFellRunning = false;
 	// [M3] (Host) Good spots it was ridden through, the newest last: both wheels down, upright, out of deep water.

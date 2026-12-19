@@ -12,6 +12,7 @@
 #include "Radio/CallIn.h"
 #include "Radio/DIRadioHands.h"
 #include "Radio/DIRadioPages.h"
+#include "Race/DIRaceSubsystem.h"
 #include "Radio/DIRadioState.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -326,6 +327,77 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 			}
 	}
 
+	// [Bikes M7] The race (Race/DIRaceSubsystem): the start (a triangle), points between (numbered rings) and the
+	// finish (a double ring) joined in pencil; while it runs and after, every rider's route in their colour, grown to
+	// the clock (or the Race page's replay slider once it is over), an X where they came off, a ring where stuck.
+	if (const ADIRaceState* RS = ADIRaceState::Find(H))
+	{
+		TArray<FVector2f> Order;
+		if (RS->bStart) Order.Add(Local(RS->Start.X, RS->Start.Y));
+		for (const FVector2D& V : RS->Via) Order.Add(Local(V.X, V.Y));
+		if (RS->bFinish) Order.Add(Local(RS->Finish.X, RS->Finish.Y));
+		for (int32 K = 0; K + 1 < Order.Num(); ++K)
+		{
+			// Dashed, so it reads as the straight line, not a way.
+			const FVector2f A = Order[K], B = Order[K + 1];
+			const float L = FVector2f::Distance(A, B);
+			for (float T = 0.f; T < L; T += 12.f) Line({A + (B - A) * (T / L), A + (B - A) * (FMath::Min(T + 7.f, L) / L)}, PencilFaint, 1.5f);
+		}
+		auto Ring = [&](const FVector2f& P, float R, const FLinearColor& C, float Thick) {
+			TArray<FVector2f> Pts;
+			for (int32 K = 0; K <= 20; ++K) Pts.Add(P + FVector2f(FMath::Cos(K * PI / 10.f), FMath::Sin(K * PI / 10.f)) * R);
+			Line(Pts, C, Thick);
+		};
+		if (RS->bStart)
+		{
+			const FVector2f P = Local(RS->Start.X, RS->Start.Y);
+			Line({P + FVector2f(0, -10), P + FVector2f(9, 6), P + FVector2f(-9, 6), P + FVector2f(0, -10)}, RedInk, 2.5f);
+			Text(TEXT("Start"), FVector2D(P.X + 12, P.Y - 8), 11, RedInk);
+		}
+		for (int32 K = 0; K < RS->Via.Num(); ++K)
+		{
+			const FVector2f P = Local(RS->Via[K].X, RS->Via[K].Y);
+			Ring(P, 8.f, RedInk, 2.f);
+			Text(FString::Printf(TEXT("%d"), K + 1), FVector2D(P.X + 10, P.Y - 9), 11, RedInk);
+		}
+		if (RS->bFinish)
+		{
+			const FVector2f P = Local(RS->Finish.X, RS->Finish.Y);
+			Ring(P, 9.f, RedInk, 2.5f);
+			Ring(P, 5.f, RedInk, 2.f);
+			Text(TEXT("Finish"), FVector2D(P.X + 12, P.Y - 8), 11, RedInk);
+		}
+		const bool bOn = RS->Phase == uint8(DeadIronRace::Phase::Running) || RS->Phase == uint8(DeadIronRace::Phase::Countdown);
+		const bool bOver = RS->Phase == uint8(DeadIronRace::Phase::Done);
+		if (bOn || bOver)
+		{
+			const float Upto = bOn ? RS->ClockNow() : RS->ReplayT;
+			for (const FDIRaceTrack& T : RS->Tracks)
+			{
+				TArray<FVector2f> Pts;
+				for (const FVector4f& Sm : T.Samples)
+				{
+					if (Sm.Z > Upto) break;
+					const FVector2f P = Local(Sm.X, Sm.Y);
+					Pts.Add(P);
+					const int32 Flags = FMath::RoundToInt(Sm.W);
+					if (Flags & DeadIronRace::FlagCrash)
+					{
+						Line({P + FVector2f(-5, -5), P + FVector2f(5, 5)}, T.Colour, 2.f);
+						Line({P + FVector2f(-5, 5), P + FVector2f(5, -5)}, T.Colour, 2.f);
+					}
+					if (Flags & DeadIronRace::FlagStuck) Ring(P, 4.f, T.Colour, 1.5f);
+				}
+				Line(Pts, T.Colour, 2.5f);
+				if (Pts.Num() > 0)
+				{
+					Ring(Pts.Last(), 4.f, T.Colour, 3.f);
+					Text(T.Name, FVector2D(Pts.Last().X + 7, Pts.Last().Y + 2), 10, T.Colour);
+				}
+			}
+		}
+	}
+
 	// The key, bottom right: a sample of every layer drawn by the same code as the map, on a paper card edged in ink.
 	if (bKey && Ground)
 	{
@@ -484,9 +556,17 @@ FReply SDIChartView::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointer
 	{
 		double X, Z;
 		ToSim(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()), MyGeometry.GetLocalSize(), X, Z);
+		UDIRadioHands* H = Hands.Get();
+		UDIRaceHands* Race = H ? UDIRaceHands::Of(Cast<APlayerController>(H->GetOwner())) : nullptr;
 		if (bMeasure)
 			Ruler.Add(X, Z);
-		else if (UDIRadioHands* H = Hands.Get())
+		else if (Race && Race->Placing >= 0)
+		{
+			// [Bikes M7] The Race page asked for a point: this click places it.
+			Race->SetPoint(Race->Placing, X, Z);
+			Race->Placing = -1;
+		}
+		else if (H)
 			H->Pencil(float(X), float(Z));
 	}
 	return FReply::Handled().ReleaseMouseCapture();

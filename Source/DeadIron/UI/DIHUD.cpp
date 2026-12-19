@@ -1,5 +1,6 @@
 #include "UI/DIHUD.h"
 #include "Compass/DIHandCompass.h"
+#include "Race/DIRaceSubsystem.h"
 #include "Wreck/DIBeacon.h"
 
 #include "UI/DIPrompts.h"
@@ -97,6 +98,8 @@ void ADIHUD::DrawHUD()
 		const UDIHandCompass* HC = PC->GetPawn() ? PC->GetPawn()->FindComponentByClass<UDIHandCompass>() : nullptr;
 		ADIBeacon::DrawAll(Canvas, PC, Small, (Kit && Kit->InHand() == FName(TEXT("compass"))) || (HC && HC->IsShown()));
 		if (const ADIBike* Bike = Cast<ADIBike>(PC->GetPawn())) DrawBike(Bike, Small);
+		// [Bikes M7] The race: countdown, clock, next point, the ghost, results.
+		UDIRaceSubsystem::DrawRace(Canvas, PC, Small, FDIStyle::Font(EDIFace::Stencil));
 	}
 
 	// Every hint and prompt, in one band just above the hot bar (UI/DIPrompts.h); not over a menu. Its keys

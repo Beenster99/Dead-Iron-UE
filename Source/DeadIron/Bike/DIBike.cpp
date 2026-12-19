@@ -580,9 +580,9 @@ void ADIBike::PhysicsSubstep(double Dt)
 		Ground.Reset();
 	}
 	S.Standing = bStanding;
-	S.Throttle = HostIn.Throttle;
-	S.FrontBrake = HostIn.Front;
-	S.RearBrake = HostIn.Rear;
+	S.Throttle = bHeld ? 0.f : HostIn.Throttle;
+	S.FrontBrake = bHeld ? 1.f : HostIn.Front;
+	S.RearBrake = bHeld ? 1.f : HostIn.Rear;
 	S.LeanInput = HostIn.Lean;
 	S.BodyShift = HostIn.Shift;
 	S.Assist = Assist();
@@ -744,6 +744,21 @@ bool ADIBike::InReach(const FVector& Where) const
 }
 
 // ---- on and off ----
+
+bool ADIBike::HostRaceStart(APawn* Walker, const FVector& At, float YawDeg)
+{
+	if (!HasAuthority() || !Walker) return false;
+	if (Rider && Rider != Walker) return false;
+	FellRider = nullptr;
+	PlaceAt(At, YawDeg);
+	if (!Board(Walker)) return false;
+	{
+		FScopeLock L(&Lock);
+		bStartAsk = true;
+	}
+	bHeld = true;
+	return true;
+}
 
 FString ADIBike::TooLaden(const APawn* Walker)
 {
