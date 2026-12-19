@@ -6,6 +6,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Map/DIEstate.h"
+#include "Sim/Vehicle/SimJson.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "UI/DILoadingScreen.h"
@@ -140,6 +142,78 @@ void ADIPlayTest::EndPart()
 	else Fail(Step, FString::Join(Why, TEXT(", ")));
 }
 
+bool ADIPlayTest::FindRoute()
+{
+	// The estate's tracks and roads (features.json "ways", sim metres: x, z = Unreal X, Y / 100): the one passing
+	// nearest the yard, from that point along its longer side, then on along whichever way starts or ends where
+	// it stops, until there is about 2.5 km of it. (19 Dec, 0.20.2: driven off across country she was stuck in
+	// 16 m and the drive streamed almost none of the estate in.)
+	Route.Reset();
+	const ADIEstate* Estate = ADIEstate::Find(this);
+	if (!Estate) return false;
+	DeadIronSim::Json J;
+	std::string Err;
+	const FString Path = Estate->DataDir() / TEXT("features.json");
+	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) return false;
+	const DeadIronSim::Json* Ways = J.Get("ways");
+	if (!Ways || !Ways->IsArray()) return false;
+	TArray<TArray<FVector2D>> Lines;
+	for (const DeadIronSim::Json& Way : Ways->A)
+	{
+		const DeadIronSim::Json* L = Way.Get("line");
+		if (!L || L->Size() < 2) continue;
+		TArray<FVector2D>& P = Lines.AddDefaulted_GetRef();
+		for (const DeadIronSim::Json& Q : L->A) P.Add(FVector2D(Q.At(0), Q.At(1)));
+	}
+	const FVector2D Yard(3060.0, -1870.0);   // (Docs/Map.md)
+	int32 Best = -1, BestAt = 0;
+	double BestD = 300.0 * 300.0;
+	for (int32 W = 0; W < Lines.Num(); ++W)
+		for (int32 I = 0; I < Lines[W].Num(); ++I)
+		{
+			const double D = FVector2D::DistSquared(Lines[W][I], Yard);
+			if (D < BestD) { BestD = D; Best = W; BestAt = I; }
+		}
+	if (Best < 0) return false;
+	auto Length = [](const TArray<FVector2D>& P, int32 From, int32 Dir) {
+		double M = 0;
+		for (int32 I = From; I + Dir >= 0 && I + Dir < P.Num(); I += Dir) M += FVector2D::Distance(P[I], P[I + Dir]);
+		return M;
+	};
+	TArray<FVector2D> Pts;
+	TSet<int32> Used;
+	int32 W = Best, I = BestAt, Dir = Length(Lines[W], I, +1) >= Length(Lines[W], I, -1) ? +1 : -1;
+	double Metres = 0;
+	while (Metres < 2500.0)
+	{
+		Used.Add(W);
+		const TArray<FVector2D>& P = Lines[W];
+		for (; I >= 0 && I < P.Num(); I += Dir)
+		{
+			if (Pts.Num()) Metres += FVector2D::Distance(Pts.Last(), P[I]);
+			Pts.Add(P[I]);
+		}
+		// On along a way that starts or ends within 15 m of where this one stopped.
+		const FVector2D End = Pts.Last();
+		int32 Next = -1;
+		for (int32 V = 0; V < Lines.Num() && Next < 0; ++V)
+		{
+			if (Used.Contains(V)) continue;
+			if (FVector2D::Distance(Lines[V][0], End) < 15.0) { Next = V; I = 1; Dir = +1; }
+			else if (FVector2D::Distance(Lines[V].Last(), End) < 15.0) { Next = V; I = Lines[V].Num() - 2; Dir = -1; }
+		}
+		if (Next < 0) break;
+		W = Next;
+	}
+	for (const FVector2D& Q : Pts)
+	{
+		const FVector At(Q.X * 100.0, Q.Y * 100.0, 0.0);
+		Route.Add(FVector(At.X, At.Y, Estate->GroundZ(At)));
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: route of %d points, %.0f m, from the way %.0f m from the yard"), Route.Num(), Metres, FMath::Sqrt(BestD));
+	return Route.Num() >= 2 && Metres > 300.0;
+}
+
 void ADIPlayTest::Drive(float DeltaSeconds, bool bLights)
 {
 	ADITruck* T = Truck.Get();
@@ -154,19 +228,31 @@ void ADIPlayTest::Drive(float DeltaSeconds, bool bLights)
 	C.bStarter = !S->Engine.Running;
 	const double In = Age - StageAt;
 	const int32 Top = FMath::Clamp(int32(Sp.Gearbox.Gears.size()) - 2, 1, 4);
-	// Stuck (a wall, a bank, a bog): back out for 4 s with the wheel the other way, then on again.
+	const FVector At = T->GetActorLocation();
+	// Along the route: past each point within 12 m, steering for the first one 15 m or more ahead.
+	while (RouteAt < Route.Num() - 1 && FVector::Dist2D(At, Route[RouteAt]) < 1200.0)
+	{
+		RouteMetres += FVector::Dist2D(Route[RouteAt], Route[RouteAt + 1]) / 100.0;
+		++RouteAt;
+	}
+	int32 Aim = RouteAt;
+	while (Aim < Route.Num() - 1 && FVector::Dist2D(At, Route[Aim]) < 1500.0) ++Aim;
+	// (Her nose is her actor's -Y: Vehicle/DITruckFrame.)
+	const FVector Nose = (-T->GetActorRightVector()).GetSafeNormal2D();
+	const FVector To = (Route.IsValidIndex(Aim) ? Route[Aim] - At : Nose).GetSafeNormal2D();
+	const float Off = float(FMath::FindDeltaAngleDegrees(Nose.Rotation().Yaw, To.Rotation().Yaw));
+	// Stuck (a bank, a bog, a gate): back out for 4 s with the wheel the other way, then on again.
 	SlowFor = FMath::Abs(S->Speed) < 0.5 ? SlowFor + DeltaSeconds : 0.0;
 	if (BackUntil < 0.0 && SlowFor > 6.0 && Age - PartAt > 8.0)
 	{
 		BackUntil = Age + 4.0;
 		SlowFor = 0.0;
-		UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %s stuck at %s, backing out"), *Part, *T->GetActorLocation().ToCompactString());
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %s stuck at %s, %.0f m along the route, backing out"), *Part, *At.ToCompactString(), RouteMetres);
 	}
-	const float Weave = 0.3f * FMath::Sin(float(Age * 2.0 * PI / 18.0));
 	if (BackUntil >= 0.0)
 	{
 		C.Gear = -1;
-		T->TestPedals(0.6f, 0.f, -0.6f);
+		T->TestPedals(0.6f, 0.f, Off > 0.f ? -0.8f : 0.8f);
 		if (Age > BackUntil) { BackUntil = -1.0; Gear = 1; ShiftAt = Age; }
 		return;
 	}
@@ -177,7 +263,9 @@ void ADIPlayTest::Drive(float DeltaSeconds, bool bLights)
 		else if (S->Engine.Rpm < 1.15 * Sp.Engine.IdleRpm && Gear > 1) { Gear--; ShiftAt = Age; }
 	}
 	C.Gear = int8(S->Engine.Running ? Gear : 0);
-	T->TestPedals(S->Engine.Running && In > 1.0 ? 0.7f : 0.f, 0.f, Weave);
+	// A track's pace: easing off for the bends and over 12 m/s.
+	const float Foot = !S->Engine.Running || In < 1.0 ? 0.f : FMath::Abs(S->Speed) > 12.0 ? 0.f : FMath::Abs(Off) > 25.f ? 0.35f : 0.65f;
+	T->TestPedals(Foot, FMath::Abs(S->Speed) > 14.0 ? 0.3f : 0.f, FMath::Clamp(Off / 30.f, -1.f, 1.f));
 }
 
 void ADIPlayTest::Tick(float DeltaSeconds)
@@ -213,27 +301,40 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 		const double In = Age - StageAt;
 		if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 25.f * DeltaSeconds, 0.f));
 		if (Me && FMath::Fmod(In, 6.0) < 4.0) Me->AddMovementInput(Me->GetActorForwardVector(), 0.6f);
-		if (In >= ShedFor) Go(EStage::Truck);
+		if (In >= ShedFor)
+		{
+			// (Judged before the check stands its own Ranger out: a truck made from nothing is the check's doing.
+			// 0.20.2's 153 ms shed frame was that spawn.)
+			EndPart();
+			Go(EStage::Truck);
+		}
 		return;
 	}
 	case EStage::Truck:
 		if (!Truck.IsValid())
 		{
-			const FVector Fwd = Me ? Me->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector;
-			const FVector From = Me ? Me->GetActorLocation() : FVector::ZeroVector;
-			const float Yaw = float(Fwd.Rotation().Yaw + 90.0);   // (her nose is her -Y)
-			for (float Out : {1500.f, 2500.f, 4000.f, 6000.f})
+			if (!FindRoute())
 			{
-				if (!Trucks->ClearFor(TEXT("ranger"), From + Fwd * Out, Yaw)) continue;
-				Truck = Trucks->Spawn(TEXT("ranger"), From + Fwd * Out + FVector(0, 0, 50.f), Yaw);
-				if (Truck.IsValid()) break;
+				Fail(TEXT("play:drive"), TEXT("no track near the yard in the map's features.json"));
+				Quit();
+				return;
 			}
-			if (!Truck.IsValid()) Truck = Trucks->Spawn(TEXT("ranger"), From + Fwd * 1500.f + FVector(0, 0, 100.f), Yaw);
+			// At the route's start (or a little along it if that's blocked), nose along it.
+			for (int32 K = 0; K + 1 < Route.Num() && K < 12 && !Truck.IsValid(); ++K)
+			{
+				const float Yaw = float((Route[K + 1] - Route[K]).Rotation().Yaw);
+				if (!Trucks->ClearFor(TEXT("ranger"), Route[K], Yaw)) continue;
+				Truck = Trucks->Spawn(TEXT("ranger"), Route[K] + FVector(0, 0, 60.f), Yaw);
+				RouteAt = K;
+			}
 			if (!Truck.IsValid())
 			{
-				Fail(TEXT("play:drive"), TEXT("no Ranger could be stood in front of the player"));
+				Fail(TEXT("play:drive"), TEXT("no Ranger could be stood on the track near the yard"));
 				Quit();
+				return;
 			}
+			// The player walks over to her (put beside her: the drive is what's timed).
+			if (Me) Me->SetActorLocation(Truck->GetActorLocation() + Truck->GetActorForwardVector() * 300.f + FVector(0, 0, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
 			return;
 		}
 		if (Age - StageAt < 2.0) return;   // (settled on her wheels)
@@ -285,9 +386,9 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 		if (Stage == EStage::Drive && Age - PartAt >= DriveFor)
 		{
 			const double Metres = (Truck->GetActorLocation() - DriveFrom).Size2D() / 100.0;
-			UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: drive ended %.0f m from where she started"), Metres);
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: drive ended %.0f m along the route, %.0f m from where she started"), RouteMetres, Metres);
 			EndPart();
-			if (Metres < 150.0) Fail(TEXT("play:drive"), FString::Printf(TEXT("she only got %.0f m from where she started, so little of the estate streamed in"), Metres));
+			if (RouteMetres < 300.0) Fail(TEXT("play:drive"), FString::Printf(TEXT("she only got %.0f m along the track, so little of the estate streamed in"), RouteMetres));
 			if (Wx) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 3.0, true);
 			Go(EStage::Rain);
 			BeginPart(TEXT("rain"));
@@ -298,7 +399,11 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 			Go(EStage::Night);
 			BeginPart(TEXT("night"));
 		}
-		else if (Stage == EStage::Night && Age - PartAt >= NightFor) Quit();
+		else if (Stage == EStage::Night && Age - PartAt >= NightFor)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %.0f m along the route in all"), RouteMetres);
+			Quit();
+		}
 		return;
 	}
 	default:
