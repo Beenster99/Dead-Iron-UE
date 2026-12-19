@@ -13,6 +13,9 @@ the ground: split_bike.py exports Blender's +y left as glTF -z) on its own X, Y,
     alu_plate, rubber, bakelite, glass, lamp_*), in the glb's own colour, metal and roughness, through the trucks'
     instance() (ue_build_vehicle_materials.py), so the bikes take the same wet, mud and oil marks.
   * No collision on the meshes: the bike's body is its own welded shapes (ADIBike::SetupBody).
+  * Every mesh gets three sockets, AxisX, AxisY and AxisZ, 1 cm along where Blender's x (forward), y (left) and
+    z (up) landed, measured on Data/Tools/axis_probe.glb as the hand tools and the crane do, so ADIBike::BuildModel
+    lays each part right whatever frame the glTF importer used (0.20.1: assumed, not measured).
 
 Bought models (Data/Bikes/bought.json on the PC, never in git: the person's CGTrader bikes) go through the same.
 """
@@ -27,6 +30,10 @@ DATA = os.path.join(ROOT, "Data", "Bikes")
 DEST = "/Game/Bikes"
 sys.path.insert(0, os.path.join(ROOT, "Tools"))
 import ue_build_vehicle_materials as look  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "Tools", "tools"))
+import ue_import_tools as T  # noqa: E402  (the hand tools' importer: its axis probe)
+
+T.TEMP = DEST + "/_Import"
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 eal = unreal.EditorAssetLibrary
@@ -114,7 +121,18 @@ def dress(mesh, glb, mats):
     return done
 
 
-def import_bike(bike_id, force, mats):
+def axis_sockets(mesh, frame):
+    for name, v in (("AxisX", (1.0, 0.0, 0.0)), ("AxisY", (0.0, 1.0, 0.0)), ("AxisZ", (0.0, 0.0, 1.0))):
+        old = mesh.find_socket(name)
+        if old:
+            mesh.remove_socket(old)
+        sk = unreal.StaticMeshSocket(mesh)
+        sk.set_editor_property("socket_name", name)
+        sk.set_editor_property("relative_location", T.to_ue(frame, v))
+        mesh.add_socket(sk)
+
+
+def import_bike(bike_id, force, mats, frame):
     folder = os.path.join(DATA, bike_id)
     model = json.load(open(os.path.join(folder, "model.json")))
     t = title(bike_id)
@@ -125,8 +143,13 @@ def import_bike(bike_id, force, mats):
         path = dest + "/" + name
         glb = os.path.join(folder, g["file"])
         if eal.does_asset_exist(path) and not force:
+            mesh = unreal.load_asset(path)
+            if isinstance(mesh, unreal.StaticMesh) and not mesh.find_socket("AxisX"):
+                axis_sockets(mesh, frame)
+                eal.save_loaded_asset(mesh)
             continue
         mesh = import_mesh(glb, dest, name)
+        axis_sockets(mesh, frame)
         set_nanite(mesh, any(s.split("__")[0].startswith(SEE_THROUGH) for s in g.get("slots", [])))
         slots += dress(mesh, glb, mats)
         eal.save_loaded_asset(mesh)
@@ -138,8 +161,10 @@ def import_bike(bike_id, force, mats):
 def main(args):
     force = "all" in args
     mats = parents()
+    frame = T.measure_frame()
+    log("glTF frame: Blender x -> %s, y -> %s, z -> %s" % tuple(str(T.to_ue(frame, v)) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1))))
     ids = [d for d in sorted(os.listdir(DATA)) if os.path.exists(os.path.join(DATA, d, "model.json"))]
-    total = sum(import_bike(i, force, mats) for i in ids)
+    total = sum(import_bike(i, force, mats, frame) for i in ids)
     log("DI BIKES IMPORTED: %d groups on %d bikes" % (total, len(ids)))
 
 

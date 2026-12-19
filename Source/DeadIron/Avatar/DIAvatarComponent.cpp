@@ -629,7 +629,7 @@ void UDIAvatarComponent::GatherOnBike(ADIBike* B, float Dt)
 		In.Foot[H] = Rel(P.Peg[H]) + DeadIronAvatar::V3(-9.0, 0.0, 8.5);
 	}
 	In.bFeetOnFloor = true;
-	In.SeatBelowEye = -Rel(P.Seat).z;
+	In.SeatBelowEye = B->Shown().bStanding ? 0.0 : -Rel(P.Seat).z;   // (stood up on the pegs: off the seat)
 	const FRotator Look = B->IsLocallyControlled() ? B->RiderLook() : FRotator::ZeroRotator;
 	In.LookPitch = FMath::Clamp(double(Look.Pitch), -60.0, 60.0);
 	In.LookYaw = FMath::Clamp(double(Look.Yaw), -75.0, 75.0);

@@ -215,8 +215,11 @@ if (wfade > 0.002)
 // as the lugs' imprints pressed into the ground, cut off sharp at the tyre's sides, the top print over the
 // other where they cross (the person's photos, 16 Dec: deep staggered tractor chevrons, tracks over tracks).
 // The lugs are measured from the world's origin, so neighbouring cells of one track line up. A live tyre's
-// print (half width 0) covers its cell, and shows only where the rut is pressed. Patterns: 0 blocks (a truck's,
-// a live tyre's), 1 tractor chevrons, 2 straight bars, 3 road ribs, 4 a car's fine blocks, 5 military chevrons.
+// print (pattern 7, blocks) carries its tyre's own line and width as the ways' prints do, and shows only where the
+// rut is pressed: cut off at the tyre's sides, so no lugs are cut into the rut's walls or the mud pushed up beside
+// it (18 Dec: whole-texel live prints left fins of mud standing up round the wheels). An old live code (half
+// width 0) still covers its cell. Patterns: 0 blocks (a truck's), 1 tractor chevrons, 2 straight bars, 3 road
+// ribs, 4 a car's fine blocks, 5 military chevrons, 7 a live tyre's blocks.
 // Taps (TREAD_TAPS): the depth's output also reads 1.5 cm along x and y, for the lugs' own slope (normal).
 float tread = 0.0, treadCm = 0.0;
 float3 treadTap = float3(0, 0, 0);
@@ -257,11 +260,12 @@ if (wfade > 0.002)
                 k = floor(k / 64.0);
                 int pat = int(fmod(k, 8.0));
                 float ang = floor(k / 8.0) * 0.0872665;
-                bool live = hw < 0.5;
-                if (live && (cl > 0 || rut <= 0.01)) continue;
+                bool whole = hw < 0.5;
+                bool live = whole || pat == 7;
+                if (live && (rut <= 0.01 || (whole && cl > 0))) continue;
                 float2 fw = float2(cos(ang), sin(ang));
                 float x = dot(wp - cc, float2(-fw.y, fw.x)) - off;
-                if (!live && abs(x) > hw) continue;
+                if (!whole && abs(x) > hw) continue;
                 hit = true;
                 float along = dot(wp, fw);
                 // Crumbs: a little value noise (7 cm) so lugs' ends wander and their floors aren't flat.
@@ -331,7 +335,7 @@ if (wfade > 0.002)
                     groove = smoothstep(0.06, 0.06 + e, f) * (1.0 - smoothstep(0.52 - e, 0.52, f));
                 }
                 // The tyre's sides: pressed mud's slope, a couple of cm.
-                if (!live) groove *= 1.0 - smoothstep(hw - max(px, 2.0), hw, abs(x));
+                if (!whole) groove *= 1.0 - smoothstep(hw - max(px, 2.0), hw, abs(x));
                 float far = smoothstep(1.0, 3.0, px);
                 groove = lerp(groove, 0.33, smoothstep(3.0, 6.0, px));
                 float press = live ? smoothstep(0.01, 0.12, rut) : max(0.75, smoothstep(0.01, 0.12, rut));

@@ -30,3 +30,14 @@ di_sim_test(weather_field_test weather_field_test.cpp ${DI_SIM}/Weather/WeatherF
 di_sim_test(weather_records_test weather_records_test.cpp ${DI_SIM}/Weather/WeatherRecords.cpp ${DI_SIM}/Weather/WeatherField.cpp
   ${DI_SIM}/Weather/EstateWeather.cpp
   ${DI_TORQUE}/SkyModel.cpp ${DI_TORQUE}/StormSky.cpp ${DI_TORQUE}/NightSky.cpp ${DI_TORQUE}/WeatherModel.cpp ${DI_TORQUE}/FitJson.cpp)
+#   weather_map_fast_test  the cloud's weather map painted fast (Sim/Weather/WeatherMapFast): the same bytes
+#                 as torque-shed-ue's PaintWeatherMap, ~100x quicker (18 Dec: a 1.9 s game-thread hitch)
+di_sim_test(weather_map_fast_test weather_map_fast_test.cpp ${DI_SIM}/Weather/WeatherMapFast.cpp
+  ${DI_TORQUE}/SkyModel.cpp ${DI_TORQUE}/StormSky.cpp ${DI_TORQUE}/NightSky.cpp ${DI_TORQUE}/WeatherModel.cpp ${DI_TORQUE}/FitJson.cpp)
+target_include_directories(weather_map_fast_test PRIVATE ${DI_SIM}/Weather ${DI_TORQUE})
+#   lightbudget_test  one light budget per moment from the drawn cloud (Sim/Weather/LightBudget, plan "L4+
+#                 one picture"): base never darker than the ground, shade never black, neutral overcast,
+#                 the night floor, nothing jumps
+di_sim_test(lightbudget_test lightbudget_test.cpp ${DI_SIM}/Weather/LightBudget.cpp
+  ${DI_TORQUE}/SkyModel.cpp ${DI_TORQUE}/StormSky.cpp ${DI_TORQUE}/NightSky.cpp ${DI_TORQUE}/WeatherModel.cpp ${DI_TORQUE}/FitJson.cpp)
+target_include_directories(lightbudget_test PRIVATE ${DI_SIM}/Weather ${DI_TORQUE})

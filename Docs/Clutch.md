@@ -27,6 +27,17 @@ climb to keep the truck's way; a change down takes the whole time. Once the new 
 over the change's last quarter (`Shift.Rejoin`), not over a pull-away's 0.8 s take-up, because the gearbox is already
 turning with the road.
 
+### Changing down is heard (the person, 18 Dec 2026)
+
+"When you drop down a gear I don't seem to get a sound response." The revs sank out of gear and then slipped back up
+over the pull-away take-up (foot off ended `Shift.Rejoin` at once) while the truck dragged, so they ended barely above
+where they started. Now, out of gear on a change DOWN, the automatic clutch blips the throttle (`Shift.Blip`, full while
+the revs are 25% or more short of what the lower gear will turn the engine at, easing to none as they reach it, never
+past 92% of the governed top), and the clutch comes up at the change's pace with the foot off too. A Scout changing
+3rd to 2nd at 1,600 rpm now rises to about 2,400 rpm; the voice follows the revs, so the change down is heard rising.
+`clutch_test` "A change down is heard" checks Scout, Wayfarer and Drover, foot off and on. The player's own clutch
+(button or pedal) is untouched: their blip is their own foot.
+
 ### Changing up on a hill (the person, 15 Dec 2026)
 
 "When you are accelerating up a hill and the revs are rising quickly that gives you confidence to go up a gear. The

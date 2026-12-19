@@ -246,10 +246,34 @@ int main()
 			const bool bOk = FWetTracks::DecodePrint(Cd, B);
 			SIMTEST_CHECK(bOk && B.Dir == 11 && B.Pattern == 1 && B.Off == 31 - 7 && B.Half == 27 && B.Deep == 3 && double(Cd) < 16777216.0, "a print's code decodes as it was made");
 		}
-		Tracks.Head(P0.At(0), P0.At(1), 0.3, 1.0, 0.0);
+		const float Under = Tracks.PrintAt(((int(std::floor(P0.At(0) / Tracks.Config().Cell)) % N) + N) % N, ((int(std::floor(P0.At(1) / Tracks.Config().Cell)) % N) + N) % N, 0);
+		Tracks.Head(P0.At(0), P0.At(1), 0.3, 0.12, 1.0, 0.0);
 		const int Ti = ((int(std::floor(P0.At(0) / Tracks.Config().Cell)) % N) + N) % N, Tj = ((int(std::floor(P0.At(1) / Tracks.Config().Cell)) % N) + N) % N;
 		FWetTracks::FPrintBits Lb;
-		SIMTEST_CHECK(FWetTracks::DecodePrint(Tracks.PrintAt(Ti, Tj, 0), Lb) && Lb.Half == 0 && Lb.Dir == 0 && Tracks.PrintAt(Ti, Tj, 1) == 0.0f, "a live tyre prints over them");
+		SIMTEST_CHECK(FWetTracks::DecodePrint(Tracks.PrintAt(Ti, Tj, 0), Lb) && FWetTracks::IsLive(Lb) && Lb.Pattern == FWetTracks::LivePattern && Lb.Half == 12 && Lb.Dir == 0 &&
+			Tracks.PrintAt(Ti, Tj, 1) == Under, "a live tyre prints over them, the print it covers kept under it");
+		// Its print carries its own line: the cell's middle is where the tyre's middle runs from (18 Dec: whole-cell
+		// live prints cut lugs into the rut's walls and berms past the tyre's sides, fins of mud round the wheels).
+		const double Cell = Tracks.Config().Cell;
+		const double Mz = (std::floor(P0.At(1) / Cell) + 0.5) * Cell;
+		SIMTEST_CHECK(std::abs((Lb.Off - 31) * 0.02 - (P0.At(1) - Mz)) <= 0.011, "a live print's line is its tyre's middle, not the cell's");
+		// A cell its tread doesn't reach (more than half a cell's diagonal past the tread's side) is left alone.
+		{
+			FWetTracks Lone;
+			Lone.Follow(10.0, 10.0);
+			Lone.Head(10.0, 10.0, 0.6, 0.1, 1.0, 0.0);
+			const int Nl = Lone.Size();
+			int Far = 0, Near = 0;
+			for (int J = -4; J <= 4; ++J)
+			{
+				const int Ty = ((int(std::floor(10.0 / Cell)) + J) % Nl + Nl) % Nl, Tx = (int(std::floor(10.0 / Cell)) % Nl + Nl) % Nl;
+				const double Dz = std::abs((std::floor(10.0 / Cell) + J + 0.5) * Cell - 10.0);
+				const bool bHas = Lone.PrintAt(Tx, Ty, 0) != 0.0f;
+				if (Dz > 0.1 + 0.7072 * Cell) Far += bHas;
+				else Near += bHas;
+			}
+			SIMTEST_CHECK(Far == 0 && Near > 0, "a live print only over the cells its tread reaches");
+		}
 	}
 
 	SIMTEST_SECTION("None off the ways, in the yard, on the bridges or in the fords; the same on every machine");

@@ -1,0 +1,32 @@
+{
+ "about": "The estate scenes' materials (Tools/env/scenes/scene_models.py, Docs/EstateScenes.md). A model's material slots are named by these keys. In Unreal (Tools/map/ue_foliage.py place_scenes) each becomes: 'surface' an instance of the vehicle surface library's M_DISurfaceSet (Docs/Surfaces.md: real tileable maps, UV0 in metres) with 'tint' and 'tile_m'; or 'fd' the FredDibnah slot material of that name (its scanned pattern: stone, concrete, slate, galvanised, soil). 'tint', 'rough' and 'metal' (linear) are also the Blender preview's colours. 'wet' darkens it in the rain.",
+ "materials": {
+  "stone":       {"fd": "stone_877",       "tint": [0.20, 0.19, 0.17], "rough": 0.9,  "metal": 0.0},
+  "stone_dark":  {"fd": "stone_665",       "tint": [0.12, 0.115, 0.10], "rough": 0.92, "metal": 0.0},
+  "concrete":    {"fd": "concrete_999",    "tint": [0.30, 0.29, 0.27], "rough": 0.9,  "metal": 0.0},
+  "concrete_old":{"fd": "concrete_765",    "tint": [0.22, 0.21, 0.19], "rough": 0.93, "metal": 0.0},
+  "slate":       {"fd": "slate_666",       "tint": [0.09, 0.095, 0.10], "rough": 0.7,  "metal": 0.0},
+  "soil":        {"fd": "soil",            "tint": [0.07, 0.055, 0.04], "rough": 0.97, "metal": 0.0},
+  "galvanised":  {"fd": "galv_999",        "tint": [0.45, 0.46, 0.46], "rough": 0.55, "metal": 0.9},
+  "galv_old":    {"fd": "galv_765",        "tint": [0.32, 0.31, 0.29], "rough": 0.7,  "metal": 0.7},
+  "peat":        {"surface": "mud_dust",   "tint": [0.30, 0.22, 0.16], "tile_m": 0.5, "rough": 0.95, "metal": 0.0},
+  "turf":        {"surface": "mud_dust",   "tint": [0.25, 0.32, 0.14], "tile_m": 0.6, "rough": 0.97, "metal": 0.0},
+  "timber":      {"surface": "wood_weathered", "tint": [0.85, 0.80, 0.72], "tile_m": 0.6, "rough": 0.85, "metal": 0.0},
+  "timber_dark": {"surface": "wood_weathered", "tint": [0.50, 0.42, 0.34], "tile_m": 0.6, "rough": 0.88, "metal": 0.0},
+  "timber_tar":  {"surface": "wood_weathered", "tint": [0.20, 0.18, 0.16], "tile_m": 0.6, "rough": 0.8,  "metal": 0.0},
+  "bark":        {"surface": "wood_weathered", "tint": [0.28, 0.22, 0.17], "tile_m": 0.4, "rough": 0.93, "metal": 0.0},
+  "log_end":     {"surface": "wood_weathered", "tint": [0.95, 0.80, 0.58], "tile_m": 0.3, "rough": 0.85, "metal": 0.0},
+  "rust":        {"surface": "rust_heavy", "tint": [1.0, 1.0, 1.0],    "tile_m": 0.3, "rough": 0.9,  "metal": 0.2},
+  "rust_light":  {"surface": "rust_light", "tint": [1.0, 1.0, 1.0],    "tile_m": 0.25, "rough": 0.8, "metal": 0.4},
+  "iron":        {"surface": "steel_millscale", "tint": [0.6, 0.6, 0.6], "tile_m": 0.4, "rough": 0.7, "metal": 0.8},
+  "paint_grey":  {"surface": "paint_old",  "tint": [0.32, 0.33, 0.32], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
+  "paint_red":   {"surface": "paint_old",  "tint": [0.38, 0.06, 0.04], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
+  "paint_blue":  {"surface": "paint_old",  "tint": [0.06, 0.12, 0.26], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
+  "paint_green": {"surface": "paint_old",  "tint": [0.08, 0.17, 0.08], "tile_m": 0.4, "rough": 0.7,  "metal": 0.1},
+  "paint_white": {"surface": "paint_old",  "tint": [0.70, 0.70, 0.66], "tile_m": 0.4, "rough": 0.7,  "metal": 0.0},
+  "paint_black": {"surface": "paint_old",  "tint": [0.03, 0.03, 0.03], "tile_m": 0.4, "rough": 0.6,  "metal": 0.1},
+  "rubber":      {"surface": "rubber_worn", "tint": [0.05, 0.05, 0.05], "tile_m": 0.2, "rough": 0.92, "metal": 0.0},
+  "ceramic":     {"surface": "paint_gloss", "tint": [0.55, 0.30, 0.18], "tile_m": 0.4, "rough": 0.35, "metal": 0.0},
+  "wire":        {"surface": "steel_millscale", "tint": [0.45, 0.45, 0.45], "tile_m": 0.2, "rough": 0.6, "metal": 0.9}
+ }
+}
