@@ -13,11 +13,15 @@ It fails when:
     known model
   * a vehicle upgrade (Data/VehicleUpgrades/upgrades.json) has no model on any truck
   * Data/Shed/placeholder_allow.json excuses a class that the shop delivers or the player carries
+  * a truck part's .glb has a material (surface tag) that Tools/ue_build_vehicle_materials.py gives no
+    material: that slot draws Unreal's checker in the game (0.20.1: the Gunner GS's paint_yellow)
 
     python3 Tools/ci/check_models.py
 """
+import ast
 import json
 import os
+import struct
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -48,8 +52,52 @@ def load(rel):
         return json.load(f)
 
 
+def material_tags():
+    """The tags ue_build_vehicle_materials.py dresses (its kind_of, read without Unreal)."""
+    tree = ast.parse(open(os.path.join(ROOT, "Tools", "ue_build_vehicle_materials.py")).read())
+    found = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in ("TAG_KIND", "PAINT_TAGS"):
+                found[node.targets[0].id] = ast.literal_eval(node.value)
+    return set(found["TAG_KIND"]) | set(found["PAINT_TAGS"])
+
+
+def glb_materials(path):
+    with open(path, "rb") as f:
+        head = f.read(20)
+        if len(head) < 20 or head[:4] != b"glTF":
+            return []
+        n = struct.unpack("<I", head[12:16])[0]
+        doc = json.loads(f.read(n))
+    return [m.get("name", "") for m in doc.get("materials", [])]
+
+
+def check_vehicle_tags(bad):
+    known = material_tags()
+    vdir = os.path.join(ROOT, "Data", "Vehicles")
+    seen = {}
+    for kind in sorted(os.listdir(vdir)):
+        man = os.path.join(vdir, kind, "vehicle.json")
+        if not os.path.exists(man):
+            continue
+        m = json.load(open(man))
+        files = [p["file"] for p in m.get("parts", [])] + [l["file"] for l in m.get("levers", [])]
+        for rel in files:
+            glb = os.path.join(vdir, kind, rel)
+            if not os.path.exists(glb):
+                continue
+            for tag in glb_materials(glb):
+                if tag and not tag.startswith("lamp_") and tag not in known:
+                    seen.setdefault(tag, []).append("%s/%s" % (kind, os.path.basename(rel)))
+    for tag, where in sorted(seen.items()):
+        bad.append("vehicle material %s (%s%s): Tools/ue_build_vehicle_materials.py gives it no material, so it draws the checker"
+                   % (tag, ", ".join(where[:3]), " and %d more" % (len(where) - 3) if len(where) > 3 else ""))
+
+
 def main():
     bad = []
+    check_vehicle_tags(bad)
     tools = load("Data/Tools/tools.json")["tools"]
     kit = load("Data/Kit/items.json")["items"]
     modelled = drawn = 0

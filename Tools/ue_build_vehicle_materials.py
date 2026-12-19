@@ -53,7 +53,11 @@ TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass",
             # the white INOP stickers in the rubber's material in their own colours; aluminium plates the steel's.
             "bakelite": "Rubber", "knob_red": "Rubber", "label_white": "Rubber", "alu_plate": "Steel",
             # (hand wear: polished bakelite where it is held, yellowed stickers)
-            "bakelite_worn": "Rubber", "label_faded": "Rubber"}
+            "bakelite_worn": "Rubber", "label_faded": "Rubber",
+            # Coloured, unpaintable trim (Data/Vehicles/index.json finish paint/bakelite, paintable false): the
+            # Drover's crane markings and the Gunner GS's bridge disc and markers, the Drover's green knob.
+            # A tag with no kind keeps the import's material: the checker in the game (0.20.1 props check).
+            "paint_yellow": "Rubber", "knob_green": "Rubber"}
 # Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
 # glass is two sided, so you look through two faces of it). 0.35 x 0.3 = about 0.1 a face.
 GLASS_ALPHA = 0.3
@@ -64,7 +68,8 @@ SCAN_SETS = {"Rubber": "rubber_worn", "Canvas": "canvas_weave"}
 # How much of it shows: a tyre's moulded rubber is finer than the scanned worn rubber's grain.
 SCAN_AMOUNT = {"Rubber": 0.6, "Canvas": 1.0}
 # Tags drawn in the rubber's material that aren't rubber: no rubber grain on them.
-NO_SCAN_TAGS = ("ceramic", "bakelite", "knob_red", "label_white", "bakelite_worn", "label_faded")
+NO_SCAN_TAGS = ("ceramic", "bakelite", "knob_red", "knob_green", "label_white", "bakelite_worn", "label_faded",
+                "paint_yellow")
 SURF_DIR = "/Game/Vehicles/Surfaces"
 GLASS_MIN = 0.04
 DUST = {"Rubber": 0.45, "Glass": 0.1, "Lens": 0.2}
@@ -453,6 +458,8 @@ FLEET_LOOK = {
     "label_white": ((0.82, 0.8, 0.7, 1.0), 0.0, 0.7),
     "bakelite_worn": ((0.045, 0.036, 0.03, 1.0), 0.0, 0.18),
     "label_faded": ((0.66, 0.6, 0.45, 1.0), 0.0, 0.8),
+    "paint_yellow": ((0.62, 0.42, 0.02, 1.0), 0.0, 0.55),
+    "knob_green": ((0.03, 0.28, 0.06, 1.0), 0.0, 0.35),
 }
 
 
