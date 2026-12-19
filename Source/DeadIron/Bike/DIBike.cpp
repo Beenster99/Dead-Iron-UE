@@ -6,6 +6,7 @@
 #include "Bike/DIBikeSubsystem.h"
 #include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -57,7 +58,10 @@ constexpr double StandLeanDeg = 9.0;          // parked on the side stand, leani
 constexpr double ParkSag = 0.03;              // m, each end's springs under the bike alone
 constexpr float LeaveSpeed = 3.f;             // m/s: slower than this to get off
 constexpr float ReachCm = 160.f;              // the Board key's reach, from the seat
-constexpr float ChaseBack = 330.f, ChaseUp = 140.f;
+constexpr float ChaseBack = 330.f, ChaseUp = 140.f, ChaseFov = 85.f;
+// [M3] The rider's own view: back in the head (cm), up, dipped (deg) and as wide as a helmet camera's (before the
+// player's own field of view setting, which moves both views as it moves the walker's).
+constexpr float EyesBackCm = 16.f, EyesUpCm = 4.f, EyesDipDeg = -17.f, EyesFov = 100.f;
 // [M2] The roost off the back tyre stays this far under the chase camera, so it flies off below the view rather
 // than across it (the person's 0.20.2 ride: "the mud that comes off the rear tyre should go underneath the 3rd
 // person camera as its quite distracting"). Only for the bike the camera's on, and only from behind.
@@ -201,6 +205,15 @@ ADIBike::ADIBike()
 	TailLight->SetIntensity(4.f);
 	TailLight->SetAttenuationRadius(300.f);
 	TailLight->SetLightColor(FLinearColor(1.f, 0.05f, 0.02f));
+	Speedo = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Speedo"));
+	Speedo->SetupAttachment(Root);
+	Speedo->SetHorizontalAlignment(EHTA_Center);
+	Speedo->SetVerticalAlignment(EVRTA_TextCenter);
+	Speedo->SetWorldSize(2.4f);   // cm a line: a trip meter's figures
+	Speedo->SetTextRenderColor(FColor(255, 196, 120));
+	Speedo->SetCastShadow(false);
+	Speedo->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Speedo->SetVisibility(false);
 	TailLight->SetVisibility(false);
 }
 
@@ -376,6 +389,9 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 	Headlight->SetRelativeLocation(SteerPivot + SteerAxis * 25.f + FVector(0.f, -15.f, 0.f));
 	Headlight->SetRelativeRotation(FRotator(-4.f, -90.f, 0.f));
 	TailLight->SetRelativeLocation(At(FVector(-0.05, 0.0, 0.95)));
+	// The speedo on the top clamp, a little up the steering axis and back toward the rider.
+	SpeedoAt = SteerTop + SteerAxis * 6.f + FVector(0.f, 4.f, 0.f);
+	Speedo->SetVisibility(true);
 }
 
 void ADIBike::SetupBody()
@@ -1004,15 +1020,22 @@ void ADIBike::PadControls()
 
 void ADIBike::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
-	OutResult.FOV = 85.f;
+	OutResult.FOV = FDISettings::Get().FovFor(ChaseFov);
 	FRiderPlaces P;
 	const FQuat Body = GetActorQuat() * FRotator(0.f, -90.f, 0.f).Quaternion();   // x the nose, y right, z up
 	const FRotator BodyRot = Body.Rotator();
 	if (bFirstPerson && RiderPlaces(P))
 	{
 		// From his eyes: the bike's heading and pitch, half its lean (a rider's head stays nearer level), the look on top.
-		OutResult.Location = P.Eye.GetLocation();
-		OutResult.Rotation = FRotator(BodyRot.Pitch + ChaseLook.Pitch, BodyRot.Yaw + ChaseLook.Yaw, BodyRot.Roll * 0.5f);
+		// [M3] A real rider's hands and bars are almost straight below their eyes, seen at the bottom of a view far wider
+		// than a screen's. So the view sits a little back in the (folded away) head, a little wider, and dipped, as a
+		// helmet camera is: the hands on the grips, the bars and the speedo across the bottom of the screen (the person's
+		// 0.20.2 ride: "1st person view needs to be able to see the hands on the grips and the speedo").
+		const FRotator Head(BodyRot.Pitch + EyesDipDeg + ChaseLook.Pitch, BodyRot.Yaw + ChaseLook.Yaw, BodyRot.Roll * 0.5f);
+		const FQuat BodyLevel = FRotator(0.f, BodyRot.Yaw, 0.f).Quaternion();
+		OutResult.Location = P.Eye.GetLocation() + BodyLevel.RotateVector(FVector(-EyesBackCm, 0.f, EyesUpCm));
+		OutResult.Rotation = Head;
+		OutResult.FOV = FDISettings::Get().FovFor(EyesFov);
 		return;
 	}
 	// Behind it, following its heading (eased), level, the look swinging round it.
@@ -1110,6 +1133,19 @@ void ADIBike::DrawModel(float Dt)
 			T = TurnAbout(G.Rest, G.Rest.GetLocation(), FQuat(StandAxis, FMath::DegreesToRadians(FMath::Abs(StandDownDeg)) * Down));
 		}
 		if (G.Mesh) G.Mesh->SetRelativeTransform(T);
+	}
+	// [M3] The speedo, turned with the bars, its face toward the rider and tipped up to their eyes (+X of a text render
+	// is the way it faces: the actor's +Y is back).
+	if (!SpeedoAt.IsZero())
+	{
+		Speedo->SetRelativeLocationAndRotation(SteerPivot + Bars.RotateVector(SpeedoAt - SteerPivot), Bars * FRotator(50.f, 90.f, 0.f).Quaternion());
+		const int32 Mph = FMath::RoundToInt(FMath::Abs(S.Speed) * 2.23694f);
+		const int32 Shows = S.bEngine ? Mph * 16 + FMath::Clamp(int32(S.Gear), 0, 9) : -2;
+		if (Shows != SpeedoShows)
+		{
+			SpeedoShows = Shows;
+			Speedo->SetText(S.bEngine ? FText::FromString(FString::Printf(TEXT("%d<br>mph  %d"), Mph, int32(S.Gear))) : FText::GetEmpty());
+		}
 	}
 	// (M1) Where its hubs are as drawn, and how fast each tyre turns, for the mud it throws (MudWheels).
 	const FTransform& A = GetActorTransform();

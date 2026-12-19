@@ -29,6 +29,7 @@ class USphereComponent;
 class UStaticMeshComponent;
 class USpotLightComponent;
 class UPointLightComponent;
+class UTextRenderComponent;
 class UInputAction;
 class ULocalPlayer;
 class UInputMappingContext;
@@ -117,6 +118,9 @@ public:
 	bool HasRider() const { return Rider != nullptr; }
 	APawn* RiderPawn() const { return Rider; }
 	const FDIBikeShow& Shown() const { return Show; }
+	// [M3] For the HUD: where the revs end and how much the tank holds.
+	float RedlineRpm() const { return float(Spec.Redline); }
+	float TankSize() const { return float(TankLitres); }
 	bool InFirstPerson() const { return bFirstPerson; }
 	float SpeedMs() const { return Show.Speed; }
 
@@ -180,6 +184,12 @@ private:
 	TObjectPtr<USpotLightComponent> Headlight;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> TailLight;
+	// [M3] The speedo: a small trip meter on the bar clamp, facing the rider, turning with the bars (the person's 0.20.2
+	// ride: "1st person view needs to be able to see ... the speedo"). Miles an hour, as the trucks' are; the gear under it.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UTextRenderComponent> Speedo;
+	FVector SpeedoAt = FVector::ZeroVector;   // (actor cm, the bars straight)
+	int32 SpeedoShows = -1;
 	// Its engine's voice (Fix/DIEngineAudio, Sim/TruckSound/EngineVoice): voice.json kind = its id, made live from the
 	// sim's revs, throttle and starter. Engine Simulator's render until the person's own recordings come in.
 	UPROPERTY(VisibleAnywhere)
