@@ -64,8 +64,11 @@ bodies (`ADIBike::PhysicsSubstep`), a guest's get the host's last push between c
 The wheels see the ground through `Bike/DIBikeGround`: the trucks' `GroundAround` (survey, lumps, rocks and logs),
 the dig map's ruts, and the trucks' wheel probe for made things (decks, ramps, planks). Ground types map to Torque
 Shed's surfaces: hard = tarmac, gravel and earth = gravel, the rest grass. (The bike's body still meets the
-landscape's own collision, not a dug-ground patch: the wheels sink at most 0.6 of a radius, well clear of its
-frame and stops.)
+landscape's own collision, not a dug-ground patch. Its Chaos frame box and wheel stops are kept clear of it by the
+tyre's dig limit, dirt.json's `maxSink`: the stops are that much smaller than the tyres and the box's floor that much
+higher, because in a bog the sim's wheels ride that far below the surveyed surface. With stops the tyres' size,
+0.20.2's bike test fell in the bog 2 times in 3: the diving fork brought the front stop onto the hard ground under
+the mud at 20 m/s and Chaos threw the bike. `bike_dirt_test` "into a bog at speed" checks the shapes stay 6 cm clear.)
 
 ## Off-road (M1)
 

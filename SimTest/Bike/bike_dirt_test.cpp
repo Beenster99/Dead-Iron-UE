@@ -70,6 +70,43 @@ struct OutsideBody
 	BikeSim& S;
 	V3 Com, Vel, AngVel;
 	M3 Rot;
+	// Optional: the actor's Chaos shapes (DIBike SetupBody: the frame box, the wheels' stops at full travel) as hard
+	// contacts on the surveyed surface (Hard returns its height), as the landscape meets them in the game.
+	std::function<double(double, double)> Hard;
+	double Dug = 0.0;   // (the stops' allowance for a tyre dug in: dirt.json's maxSink, as DIBike sizes them)
+	double MostHardN = 0.0, LeastGap = 1e9;
+	int LeastAt = -1;
+	void HardContacts(double Dt)
+	{
+		if (!Hard) return;
+		const BikeSpec& Sp = S.Build;
+		const V3 Bc = S.BodyCom();
+		auto Body = [&](double X, double Z) { return V3(0.0, Z - Sp.RearRadius, Sp.Wheelbase * 0.5 - X); };
+		struct Probe { V3 P; double R; };
+		std::vector<Probe> Ps;
+		for (double X : {0.40, 1.12})
+			for (double Y : {-0.14, 0.14}) Ps.push_back({Body(X, 0.30 + Dug) + V3(Y, 0.0, 0.0), 0.0});
+		Ps.push_back({V3(0.0, 0.0, -Sp.Wheelbase * 0.5) + Sp.ForkPath * Sp.FrontTravel, Sp.FrontRadius - Dug - 0.03});
+		Ps.push_back({Sp.RearAxleAt(Sp.RearTravel), Sp.RearRadius - Dug - 0.03});
+		const double M = Sp.TotalMass;
+		const V3 I = Sp.Inertia;
+		for (size_t K = 0; K < Ps.size(); ++K)
+		{
+			const Probe& Pr = Ps[K];
+			const V3 Arm = Rot * (Pr.P - Bc);
+			const V3 W = Com + Arm;
+			const double Pen = Hard(W.x, W.z) - (W.y - Pr.R);
+			if (-Pen < LeastGap) LeastGap = -Pen, LeastAt = int(K);
+			if (Pen <= 0.0) continue;
+			const V3 Pv = Vel + AngVel.Cross(Arm);
+			const double Fy = std::max(0.0, 4.0e5 * Pen - 8.0e3 * Pv.y);
+			const V3 F(-Pv.x * 0.3 * Fy / std::max(0.5, std::abs(Pv.x) + std::abs(Pv.z)), Fy, -Pv.z * 0.3 * Fy / std::max(0.5, std::abs(Pv.x) + std::abs(Pv.z)));
+			MostHardN = std::max(MostHardN, Fy);
+			Vel += F / M * Dt;
+			const V3 L = Rot.Transposed() * Arm.Cross(F);
+			AngVel += Rot * V3(L.x / I.x, L.y / I.y, L.z / I.z) * Dt;
+		}
+	}
 	explicit OutsideBody(BikeSim& In) : S(In)
 	{
 		Rot = S.Basis;
@@ -81,6 +118,7 @@ struct OutsideBody
 		S.Step(Dt);
 		const double M = S.Build.TotalMass;
 		Vel += (S.BodyForce / M - UP * BikeSim::G) * Dt;
+		HardContacts(Dt);
 		const V3 L = Rot.Transposed() * S.BodyTorque;
 		const V3 I = S.Build.Inertia;
 		AngVel += Rot * V3(L.x / I.x, L.y / I.y, L.z / I.z) * Dt;
@@ -241,6 +279,49 @@ int main()
 		SIMTEST_CHECK(MostDug <= Dirt.MaxSink + 0.005, "no deeper than dirt.json's maxSink");
 		SIMTEST_CHECK(!R.S.IsCrashed, "still on");
 		SIMTEST_CHECK(R.S.Speed > 2.0, "and it gets through, not beached");
+	}
+
+	SimTest::Section("into a bog at speed (as the game's bike test): half throttle on firm ground, then stood up flat out in the bog, its Chaos frame box and wheel stops meeting the hard ground under the mud");
+	{
+		for (double Bm : {0.0, 0.03, 0.08})
+		for (double Sf : {0.86, 0.95})
+		{
+		Field Ground;
+		Ground.Soft = 0.15;
+		Ground.Bumps = Bm;
+		Ride R(Ground);
+		R.B->Hard = [&R](double X, double Z) { return R.F.Height(X, Z); };
+		R.B->Dug = Dirt.MaxSink;
+		DeadIronSim::FDigConfig Deep;
+		Deep.bDeep = true;
+		R.Dig = DeadIronSim::FDigMap(Deep);
+		R.Run(2.0);
+		R.S.Throttle = 0.5;
+		R.Run(5.0);
+		const double In = R.S.Speed;
+		R.F.Soft = Sf;
+		R.F.Type = 4;
+		R.S.Standing = true;
+		R.S.Throttle = 1.0;
+		double Least = 1e9, MostPitch = 0.0, MostLean = 0.0, DownAt = -1.0, T = 0.0;
+		R.Run(5.0, [&] {
+			T += Dt;
+			Least = std::min(Least, R.S.Speed);
+			const V3 Fwd = R.S.Basis * V3(0, 0, -1), Up = R.S.Basis * V3(0, 1, 0);
+			MostPitch = std::max(MostPitch, std::abs(std::asin(std::clamp(Fwd.y, -1.0, 1.0))) * 180.0 / Pi);
+			MostLean = std::max(MostLean, std::acos(std::clamp(Up.y, -1.0, 1.0)) * 180.0 / Pi);
+			if (R.S.IsCrashed && DownAt < 0.0) DownAt = T;
+		});
+		std::printf("       bumps %.2f soft %.2f: ", Bm, Sf);
+		std::printf("in at %.1f m/s: slowest %.1f, now %.1f m/s, most pitch %.0f deg, most tilt %.0f deg%s\n", In, Least, R.S.Speed, MostPitch,
+			MostLean, DownAt >= 0.0 ? ", DOWN" : "");
+		if (DownAt >= 0.0) std::printf("       came off %.2f s in\n", DownAt);
+		std::printf("       most hard contact %.0f N, least gap %.0f mm (%s)\n", R.B->MostHardN, R.B->LeastGap * 1000.0,
+			R.B->LeastAt < 4 ? "frame box" : R.B->LeastAt == 4 ? "front stop" : "rear stop");
+		SIMTEST_CHECK(!R.S.IsCrashed, "still on");
+		SIMTEST_CHECK(R.S.Speed > 2.0, "and still going");
+		SIMTEST_CHECK(R.B->LeastGap > 0.06, "its Chaos shapes stay clear of the hard ground under the mud (room for the land's own lumps)");
+		}
 	}
 
 	SimTest::Section("a ford: the water holds it back, the current pushes it, the airbox drowns it");

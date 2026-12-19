@@ -377,19 +377,27 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 void ADIBike::SetupBody()
 {
 	// The frame and engine as one box: from the swingarm pivot forward to the steering head, the sump to the seat.
+	// Its floor, like the wheels' stops below, is raised by as deep as a tyre may dig into soft ground (dirt.json's
+	// maxSink): in a bog the sim's wheels sit that far below the surveyed surface, which is what Chaos's shapes meet,
+	// and the belly slides on the mud there rather than catching on the hard ground under it.
+	const double Dug = FMath::Max(0.0, FDIBikeGround::Dirt().MaxSink);
 	const V3 Com = SimPtr ? SimPtr->BodyCom() : V3(0.0, Spec.ComHeight - Spec.RearRadius, 0.06 + Spec.ComOffset.z);
 	auto At = [&](double X, double Z) { return BodyToActor(ModelToBody(X, 0.0, Z, Spec.Wheelbase, Spec.RearRadius), Com); };
-	const FVector A = At(0.40, 0.30), B = At(1.12, 1.00);
+	const FVector A = At(0.40, 0.30 + Dug), B = At(1.12, 1.00);
 	EngineBox->SetRelativeLocation((A + B) * 0.5);
 	EngineSound->SetRelativeLocation((A + B) * 0.5);   // (its voice from the engine, in the frame)
 	EngineBox->SetBoxExtent(FVector(14.f, FMath::Abs(A.Y - B.Y) * 0.5f, FMath::Abs(A.Z - B.Z) * 0.5f));
-	// The wheels as they bottom out (full travel): what it lands on when the springs can give no more.
+	// The wheels as they bottom out (full travel): what it lands on when the springs can give no more (the sim's own
+	// bump stops take a hard landing first; these are the backstop). Smaller than the tyres by as deep as a tyre may
+	// dig into soft ground (dirt.json's maxSink): the sim's wheel sits that far below the surveyed surface in a bog, and
+	// a stop as big as the tyre then met the hard terrain under the mud at speed, as the fork dived, and Chaos threw the
+	// bike off (0.20.2 bike test, 2 falls in 3 runs: comp 0/0, over at 1.3-1.5 s in). Still well outside the rims.
 	const V3 FrontFull = V3(0.0, 0.0, -Spec.Wheelbase * 0.5) + Spec.ForkPath * Spec.FrontTravel;
 	const V3 RearFull = Spec.RearAxleAt(Spec.RearTravel);
 	FrontStop->SetRelativeLocation(BodyToActor(FrontFull, Com));
-	FrontStop->SetSphereRadius(float(Spec.FrontRadius * 100.0 - 3.0));
+	FrontStop->SetSphereRadius(float((Spec.FrontRadius - Dug) * 100.0 - 3.0));
 	RearStop->SetRelativeLocation(BodyToActor(RearFull, Com));
-	RearStop->SetSphereRadius(float(Spec.RearRadius * 100.0 - 3.0));
+	RearStop->SetSphereRadius(float((Spec.RearRadius - Dug) * 100.0 - 3.0));
 	for (UPrimitiveComponent* C : {(UPrimitiveComponent*)EngineBox.Get(), (UPrimitiveComponent*)FrontStop.Get(), (UPrimitiveComponent*)RearStop.Get()})
 		C->WeldTo(Root);
 }
