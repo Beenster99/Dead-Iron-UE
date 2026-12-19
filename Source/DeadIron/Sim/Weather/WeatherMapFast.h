@@ -8,9 +8,32 @@
 // worked out once per paint. (The copy stays as it is; this is Dead Iron's.)
 #include "Torque/SkyModel.h"
 #include "Torque/WeatherModel.h"
+#include "Torque/StormSky.h"
+
+#include <vector>
 
 namespace DIWeatherMap
 {
+// The weather at a place from the grids, as TorqueSky::MapWeatherAt gives it, with each grid's wind and
+// forecast step worked out once (MapWeatherAt walks the whole grid at every call: ~2 x 16,641 sin/cos).
+// Every figure the weather state carries, eased between the four points around the place.
+class FFastGrids
+{
+public:
+	explicit FFastGrids(const TorqueSky::MapGrids& G);
+	~FFastGrids();
+	FFastGrids(const FFastGrids&) = delete;
+	FFastGrids& operator=(const FFastGrids&) = delete;
+	bool Any() const;
+	TorqueWeather::State At(double Lat, double Lon) const;
+private:
+	struct FImpl;
+	FImpl* Impl = nullptr;
+};
+// As TorqueStorm::StormCells (the lightning's lattice of storm cells), on FFastGrids: it ran ~140
+// MapWeatherAt every 5 s on the game thread (tens of ms, every weather, 19 Dec).
+std::vector<TorqueStorm::Cell> StormCells(const TorqueSky::MapGrids& G, const TorqueWeather::State& Here, double Lat, double Lon, const TorqueSky::Looks& L);
+
 // The same map as TorqueSky::PaintWeatherMap(G, Lat, Lon, L).
 TorqueSky::WeatherMap Paint(const TorqueSky::MapGrids& G, double Lat, double Lon, const TorqueSky::Looks& L);
 // [L4, 18 Dec] Only showers heap up into towers: the map's CAPE (alpha) is kept where it rains (or within a
