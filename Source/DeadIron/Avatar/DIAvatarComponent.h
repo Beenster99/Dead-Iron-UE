@@ -86,6 +86,7 @@ private:
 	DeadIronAvatar::FPose Posed;
 	TWeakObjectPtr<ADITruck> Truck;
 	TWeakObjectPtr<ADIBike> Bike;   // (sat on a motorbike: Bike/DIBike, Docs/Bikes.md)
+	float FootOut[2] = {0.f, 0.f};  // [M3] on a motorbike, each foot off its peg: 0 on it .. 1 out (a turn) or down (stopped)
 	bool bFirstPerson = false;
 	FTransform Frame;
 	FVector Nudge = FVector::ZeroVector;

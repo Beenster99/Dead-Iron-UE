@@ -686,8 +686,9 @@ void FPoser::Step(const FAvatarIn& In, FPose& Out)
 			Fingers[s] = Lerp(Fingers[s], HandFingers[s], B).Normalized();
 			Palm[s] = Lerp(Palm[s], HandPalmS[s], B).Normalized();
 			Grip[s] = Grip[s] + (HandGrip[s] - Grip[s]) * B;
-			// The elbow down and out, as a man holds a wheel or a tool.
-			Pole[s] = Lerp(Pole[s], V3(-0.4, 0.9 * Sg, -1.0), B);
+			// The elbow down and out, as a man holds a wheel or a tool; on a motorbike up and out (ElbowsUp).
+			const double Up = In.bSeated ? std::clamp(In.ElbowsUp, 0.0, 1.0) : 0.0;
+			Pole[s] = Lerp(Pole[s], Lerp(V3(-0.4, 0.9 * Sg, -1.0), V3(-0.25, 1.0 * Sg, 0.15), Up), B);
 		}
 		const V3 Want = In.bSeated ? Out.Eye + T.At : T.At;
 		const bool bFull = T.bOn && HandBlend[s] > 0.999;

@@ -599,8 +599,9 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt, int32 Seat)
 
 void UDIAvatarComponent::GatherOnBike(ADIBike* B, float Dt)
 {
-	// Sat on it (M0; standing on the pegs, the elbows out and a foot out in the turns are M3's): his eye where the bike
-	// puts it, his hands round the grips, the balls of his feet on the pegs, all relative to his eye.
+	// Sat on it or stood on the pegs: his eye where the bike puts it (RiderPlaces: the stance), his hands round the grips
+	// with his elbows up and out (M3, the motocross attack position), the balls of his feet on the pegs, all relative to
+	// his eye; the inside foot out in a slow tight turn, and a foot down when stopped (both on soft ground).
 	In = DeadIronAvatar::FAvatarIn();
 	In.Dt = Dt;
 	In.bSeated = true;
@@ -627,6 +628,39 @@ void UDIAvatarComponent::GatherOnBike(ADIBike* B, float Dt)
 		T.Grip = 0.9;
 		// (The ankle over the peg: a little back of it and up, the ball of the foot on it.)
 		In.Foot[H] = Rel(P.Peg[H]) + DeadIronAvatar::V3(-9.0, 0.0, 8.5);
+	}
+	{
+		const FDIBikeShow& S = B->Shown();
+		const float V = FMath::Abs(S.Speed);
+		const FQuat R = P.Eye.GetRotation();
+		const FVector Fwd = R.GetAxisX(), Right = R.GetAxisY();
+		const int32 Low = S.Lean > 0.f ? 1 : 0;   // (+ lean: over to the right)
+		const bool bSoft = S.Soft[0] > 128 || S.Soft[1] > 128;
+		for (int32 H = 0; H < 2; ++H)
+		{
+			const float Out = H == 1 ? 1.f : -1.f;
+			// In a slow tight turn, the inside foot out and forward, skimming the ground (a save if the front washes out).
+			const float Turn = FMath::Clamp((FMath::Abs(S.Lean) - 0.25f) / 0.15f, 0.f, 1.f) * FMath::Clamp((11.f - V) / 3.f, 0.f, 1.f) *
+							   FMath::Clamp((V - 1.5f) / 1.f, 0.f, 1.f) * (H == Low ? 1.f : 0.f);
+			// Stopped (not on its stand): a foot down on the low side, both on soft ground.
+			const bool bStop = V < 1.2f && !S.bStand && !S.bCrashed && (H == Low || bSoft);
+			const float Want = (bStop || Turn > 0.f) && !S.bStanding ? FMath::Max(Turn, bStop ? 1.f : 0.f) : 0.f;
+			FootOut[H] = FMath::FInterpTo(FootOut[H], Want, Dt, 8.f);
+			if (FootOut[H] < 0.01f) continue;
+			FVector To = P.Peg[H] + Fwd * (bStop ? 6.f : 30.f) + Right * Out * (bStop ? 22.f : 18.f);
+			if (bStop)
+			{
+				// (On the ground below there, the ankle a little over it.)
+				FHitResult Hit;
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRiderFoot), false, B);
+				Q.AddIgnoredActor(GetOwner());
+				if (GetWorld()->LineTraceSingleByChannel(Hit, To + FVector(0, 0, 40), To - FVector(0, 0, 120), ECC_Visibility, Q)) To = Hit.ImpactPoint + FVector(0, 0, 9);
+				else To.Z -= 30.f;
+			}
+			else To.Z -= 15.f;
+			In.Foot[H] = In.Foot[H] + (Rel(To) - In.Foot[H]) * double(FootOut[H]);
+		}
+		In.ElbowsUp = S.bStanding ? 1.0 : 0.75;
 	}
 	In.bFeetOnFloor = true;
 	In.SeatBelowEye = B->Shown().bStanding ? 0.0 : -Rel(P.Seat).z;   // (stood up on the pegs: off the seat)

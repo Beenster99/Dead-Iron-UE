@@ -1143,10 +1143,12 @@ bool ADIBike::RiderPlaces(FRiderPlaces& Out) const
 	const FQuat Bars(SteerAxis, Show.Steer);
 	const FQuat Body = A.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();
 	// His eye over his hips: sat, leant a little forward to the bars. (M1) Up on the pegs: off the seat, knees and
-	// hips bent, further over the bars, his body riding on his legs as they soak the ground (Show.RiderBob). (M3
-	// brings the full motocross stance.)
-	const FVector EyeLocal = Show.bStanding ? HipAt + FVector(0.0, -24.0, 74.0 + 26.0 + Show.RiderBob * 100.0)
-											: HipAt + FVector(0.0, -14.0, 74.0);
+	// hips bent, further over the bars, his body riding on his legs as they soak the ground (Show.RiderBob). (M3) His
+	// weight forward over the bars up a climb and back over the rear down a descent, standing most (actor +Y is back).
+	const float Pitch = Body.Rotator().Pitch;   // + nose up
+	const float Shift = FMath::Clamp(-Pitch * (Show.bStanding ? 0.9f : 0.35f), -16.f, 16.f);
+	const FVector EyeLocal = Show.bStanding ? HipAt + FVector(0.0, -24.0 + Shift, 74.0 + 26.0 + Show.RiderBob * 100.0)
+											: HipAt + FVector(0.0, -14.0 + Shift, 74.0);
 	Out.Eye = FTransform(Body, A.TransformPosition(EyeLocal));
 	Out.Seat = A.TransformPosition(HipAt);
 	for (int32 S = 0; S < 2; ++S)
