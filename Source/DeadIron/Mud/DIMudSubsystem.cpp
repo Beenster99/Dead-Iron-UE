@@ -1221,7 +1221,7 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 				// (No bow wave or smears: a knobbly's narrow tread cuts through rather than shoving.)
 				Feed.Wheels.Add(FVector4f(float(FMath::FloorToDouble(Sunk * 1000.0) + FMath::Clamp(double(T.Early), 0.0, 0.99)), float(FMath::Clamp(double(W.Soft), 0.0, 0.99)), -9.f, 0.f));   // (-9: no truck, as the GPU rounds it)
 				Feed.Wheels.Add(FVector4f(float(First), float(Clods), float(T.Globs - Clods), float(T.Specks)));
-				Feed.Wheels.Add(FVector4f(0.f, 0.f, 0.f, 0.f));
+				Feed.Wheels.Add(FVector4f(W.Ceiling, 0.f, 0.f, 0.f));   // (no coat; x: the roost's ceiling over the hub, the chase camera's)
 				++Feed.WheelCount;
 				TotalGlobs += T.Globs;
 				TotalBits += T.Globs + T.Specks;

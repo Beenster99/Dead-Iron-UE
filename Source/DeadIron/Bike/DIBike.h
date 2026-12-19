@@ -139,6 +139,7 @@ public:
 		float SpinRate = 0.f;                 // rad/s, + rolling forward
 		float Sink = 0.f, Soft = 0.f, Water = 0.f;
 		bool bContact = false;
+		float Ceiling = 0.f;                  // cm above the hub its roost stays under (the chase camera's view), 0: none
 	};
 	bool MudWheels(FMudWheel Out[2]) const;
 
@@ -301,6 +302,9 @@ private:
 	FRotator ChaseLook = FRotator::ZeroRotator;   // the chase camera's look about the bike, the mouse's
 	float ChaseYaw = 0.f;
 	bool bChaseYawKnown = false;
+	// [M2] Where the chase camera was last drawn from (world z, cm) and the frame: the roost is kept under it.
+	float ChaseCamZ = 0.f;
+	uint64 ChaseCamFrame = 0;
 	float LookIdle = 0.f;
 
 	// Fuel (host): burnt by what the engine makes (Sim/Bike/FuelModel.h); filled in the lean-to.

@@ -58,6 +58,10 @@ constexpr double ParkSag = 0.03;              // m, each end's springs under the
 constexpr float LeaveSpeed = 3.f;             // m/s: slower than this to get off
 constexpr float ReachCm = 160.f;              // the Board key's reach, from the seat
 constexpr float ChaseBack = 330.f, ChaseUp = 140.f;
+// [M2] The roost off the back tyre stays this far under the chase camera, so it flies off below the view rather
+// than across it (the person's 0.20.2 ride: "the mud that comes off the rear tyre should go underneath the 3rd
+// person camera as its quite distracting"). Only for the bike the camera's on, and only from behind.
+constexpr float RoostUnderCam = 60.f, RoostLeast = 40.f;
 
 // "corvano_mx" -> "CorvanoMx" (the importer's folder and mesh names: Tools/bikes/ue_import_bikes.py).
 FString TitleOf(const FString& Id)
@@ -1028,6 +1032,8 @@ void ADIBike::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	if (GetWorld()->SweepSingleByChannel(Hit, Pivot, CamAt, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Q)) CamAt = Hit.Location;
 	OutResult.Location = CamAt;
 	OutResult.Rotation = Look;
+	ChaseCamZ = float(CamAt.Z);
+	ChaseCamFrame = GFrameCounter;
 }
 
 // ---- the rider's places and the model ----
@@ -1138,6 +1144,7 @@ bool ADIBike::MudWheels(FMudWheel Out[2]) const
 		W.Soft = Show.Soft[I] / 255.f;
 		W.Water = Show.Wading;
 		W.bContact = (Show.Touch >> I) & 1;
+		W.Ceiling = !bFirstPerson && GFrameCounter <= ChaseCamFrame + 2 ? FMath::Max(RoostLeast, ChaseCamZ - RoostUnderCam - float(W.Hub.Z)) : 0.f;
 	}
 	return true;
 }
