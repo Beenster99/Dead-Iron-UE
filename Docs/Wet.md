@@ -111,7 +111,7 @@ holding 0.2, a pressed rut floor being tight; twice that under 10 cm of water), 
 an hour). So a couple of hours of heavy rain leave **separate puddles** between the humps along a rut; only a
 long downpour on soaked ground joins them into one strip, and as it soaks away they part again (the person's
 choice, 19 Dec). They last from a day or two on a firm track to days in a bog. No ground plants grow in the worn
-ways' wheel tracks (`ADIFoliageCover`, pressed over 1.2 cm at a plant's root or 25 cm round it), so no grass stands through the water. `UDIWetSubsystem::PuddleStep` runs it every quarter second off the
+ways' wheel tracks (`ADIFoliageCover`, pressed over 1.2 cm at a plant's root or out to 0.85 of its model's half width), so no grass stands through the water. `UDIWetSubsystem::PuddleStep` runs it every quarter second off the
 game thread (4 passes, the weather's own time), and redraws the tiles whose water changed by 1 mm.
 
 The rut picture's **A is now the water standing at each point** (m); its surface is R + A. Further out than 48 m,

@@ -314,17 +314,17 @@ void ADIFoliageCover::Build(FResult& R)
 		if (P.Species >= NS) continue;
 		// Nothing grows in the worn ways' wheel tracks (the traffic keeps them bare, and their puddles showed
 		// grass standing through the water, 19 Dec): only on the crown and the verges.
-		// (A patch spreads round its root, the grass carpets up to 2 m across: asked at the root and at two thirds of
+		// (A patch spreads round its root, the grass carpets up to 2 m across: asked at the root and at 0.85 of
 		// the model's own half width round it, 19 Dec 3rd look.)
 		if (bWays)
 		{
 			auto Pressed = [Ground](double X, double Z) { return Ground->Worn.Change(X, Z, 0) < -0.012; };
-			const double R = (Species.IsValidIndex(P.Species) ? Reach[P.Species] : 0.25) * P.Scale * 0.67;
+			const double Rad = (Species.IsValidIndex(P.Species) ? Reach[P.Species] : 0.25) * P.Scale * 0.85;
 			bool bIn = Pressed(P.X, P.Z);
 			for (int32 K = 0; K < 8 && !bIn; ++K)
 			{
 				const double A = K * UE_DOUBLE_PI / 4.0;
-				bIn = Pressed(P.X + R * FMath::Cos(A), P.Z + R * FMath::Sin(A));
+				bIn = Pressed(P.X + Rad * FMath::Cos(A), P.Z + Rad * FMath::Sin(A));
 			}
 			if (bIn) continue;
 		}
