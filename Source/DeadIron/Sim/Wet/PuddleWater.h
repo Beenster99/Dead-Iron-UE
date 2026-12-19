@@ -54,6 +54,12 @@ public:
 	 */
 	void Follow(double X, double Z, const FDigMap& Map, const IGroundSurvey& Survey, double Fill);
 
+	/**
+	 * How fast each tile soaks its water away, asked of the ground again (its softness follows the weather: soaked
+	 * through in a long rain it drains slower). Call now and then (every few seconds); not while a step runs.
+	 */
+	void Soak(const IGroundSurvey& Survey);
+
 	/** `Dt` seconds of the weather's time: rain (0..1) falling in, soaking away and drying. Then `Passes` passes of flow. */
 	void Step(double Dt, double Rain, int Passes);
 

@@ -67,6 +67,23 @@ void FPuddleWater::Read(FTile& T, const FDigMap& Map, const IGroundSurvey& Surve
 	T.bChanged = true;
 }
 
+void FPuddleWater::Soak(const IGroundSurvey& Survey)
+{
+	for (auto& KV : Tiles)
+	{
+		FTile& T = *KV.second;
+		for (int Bj = 0; Bj < N / 4; ++Bj)
+			for (int Bi = 0; Bi < N / 4; ++Bi)
+			{
+				const double X = (T.Ti * N + Bi * 4 + 2) * CellM, Z = (T.Tj * N + Bj * 4 + 2) * CellM;
+				const float Drain = static_cast<float>(Cfg.DrainMmH * (1.0 - Puddle::Holding(Survey.Softness(X, Z))) / 0.8 / 3.6e6);
+				for (int J = Bj * 4; J < Bj * 4 + 4; ++J)
+					for (int I = Bi * 4; I < Bi * 4 + 4; ++I)
+						if (T.Drain[J * N + I] >= 0.f) T.Drain[J * N + I] = Drain;
+			}
+	}
+}
+
 void FPuddleWater::Link()
 {
 	for (auto& KV : Tiles)

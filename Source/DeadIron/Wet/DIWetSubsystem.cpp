@@ -191,6 +191,13 @@ void UDIWetSubsystem::PuddleStep(float Dt)
 	FRotator Rot;
 	PC->GetPlayerViewPoint(Eye, Rot);
 	Water->Follow(DIGround::SimX(Eye), DIGround::SimZ(Eye), Map, Ground->Survey(), Fill);
+	// (The ground's softness follows the weather: how fast it soaks water away is asked again every 10 s.)
+	WaterSoakClock += 0.25;
+	if (WaterSoakClock >= 10.0)
+	{
+		WaterSoakClock = 0.0;
+		Water->Soak(Ground->Survey());
+	}
 	const double GameDt = WaterGameDt;
 	WaterGameDt = 0.0;
 	const double Rain = Wx->GetNow().Rain;

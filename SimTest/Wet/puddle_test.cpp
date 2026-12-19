@@ -117,6 +117,12 @@ int main()
 		const double Wet = W.Volume();
 		Run(W, 12.0, 0.0);
 		SIMTEST_CHECK(W.Volume() > 0.9 * Wet, "bog: still nearly all there after 12 h dry (drying only)");
+		// The ground firms up (as it dries): asked again, it soaks the water away.
+		S.Soft = 0.2;
+		W.Soak(S);
+		const double Before = W.Volume();
+		Run(W, 6.0, 0.0);
+		SIMTEST_CHECK(W.Volume() < 0.8 * Before, "the ground's softness asked again: firmer ground soaks it away");
 
 		FDigMap Map2;
 		FSlope Hill;

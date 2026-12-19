@@ -140,7 +140,7 @@ private:
 	// while no step runs. Drawn and asked from what it last gave out.
 	TUniquePtr<DeadIronSim::FPuddleWater> Water;
 	UE::Tasks::FTask WaterTask;
-	double WaterHours = -1.0, WaterClock = 0.0, WaterGameDt = 0.0;
+	double WaterHours = -1.0, WaterClock = 0.0, WaterGameDt = 0.0, WaterSoakClock = 0.0;
 	TArray<DeadIronSim::EFordLevel> FordLevels;
 	double FordClock = 0.0;
 	TMap<TWeakObjectPtr<ADITruck>, FHostTruck> Hosted;
