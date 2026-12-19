@@ -50,13 +50,14 @@ const FWildKindRules Rules[size_t(EWild::Count)] = {
 	{30, 45, 900, 1000},     // hooded crow
 	{30, 45, 1000, 1100},    // rook
 	{30, 45, 1200, 1400},    // gull
+	{30, 45, 900, 1000},     // carrion crow (England, Wales and the south and east of Scotland: make_wildlife.py)
 };
 const FWildKindRules GeeseRules = {50, 80, 3000, 3000};
 
 const char* KindNames[size_t(EWild::Count)] = {"sheep", "red_deer", "roe_deer", "grouse", "buzzard", "kestrel", "golden_eagle",
-	"hooded_crow", "rook", "gull"};
+	"hooded_crow", "rook", "gull", "carrion_crow"};
 const char* ModelNames[size_t(EWildModel::Count)] = {"ewe", "lamb", "hind", "stag", "roe", "roe_buck", "buzzard", "kestrel",
-	"golden_eagle", "hooded_crow", "rook", "gull", "goose", "red_grouse"};
+	"golden_eagle", "hooded_crow", "rook", "gull", "goose", "red_grouse", "carrion_crow"};
 const char* BeastPoses[size_t(EBeastPose::Count)] = {"stand", "graze", "alert", "lie", "walk0", "walk1", "walk2", "walk3", "run0",
 	"run1", "run2", "run3"};
 const char* BirdPoses[size_t(EBirdPose::Count)] = {"flap0", "flap1", "flap2", "flap3", "glide", "closed", "perch"};
@@ -467,11 +468,11 @@ void FWildlife::StartGroup(FAwake& G, const FWildWorld& W, double Now)
 		}
 		break;
 	}
-	case EWild::HoodedCrow: case EWild::Rook:
+	case EWild::HoodedCrow: case EWild::Rook: case EWild::CarrionCrow:
 		for (int I = 0; I < Gr.N; ++I)
 		{
 			FAnimal A;
-			A.Model = Gr.Kind == EWild::Rook ? EWildModel::Rook : EWildModel::HoodedCrow;
+			A.Model = Gr.Kind == EWild::Rook ? EWildModel::Rook : Gr.Kind == EWild::CarrionCrow ? EWildModel::CarrionCrow : EWildModel::HoodedCrow;
 			A.Scale = U(S, 0.93, 1.06);
 			Put(A, 25.0);
 			A.Pose = uint8_t(EBirdPose::Perch);
@@ -844,7 +845,7 @@ void FWildlife::StepGroup(FAwake& G, double Now, double Dt, const std::vector<FW
 		break;
 	}
 
-	case EWild::HoodedCrow: case EWild::Rook:
+	case EWild::HoodedCrow: case EWild::Rook: case EWild::CarrionCrow:
 	{
 		const bool bDown = bNight;
 		bool bLift = false;
