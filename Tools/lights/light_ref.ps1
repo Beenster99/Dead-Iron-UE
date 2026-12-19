@@ -66,6 +66,8 @@ foreach ($Map in $Maps)
 	if ($FullScreen) { $RunArgs = @($RunArgs | Where-Object { $_ -ne "-windowed" }) + "-fullscreen" }
 	# (19 Dec) No lightning in references: a random flash made storm moments differ 4x between identical runs.
 	$RunArgs += "-DINoLightning"
+	# (19 Dec) and one weather seed, so the weather (fronts, showers, cover) is the same in every run.
+	$RunArgs += "-DIWeatherSeed=1"
 	if ($NoPath) { $RunArgs += "-DILightRefNoPath" }
 	if ($ProfileGpu) { $RunArgs += "-DILightRefProfile" }
 	if ($Quality -ge 0) { $RunArgs += "-DIQuality=$Quality" }
