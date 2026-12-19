@@ -687,6 +687,27 @@ void UDIDirectorSubsystem::WayOut(const DeadIronDirector::Site& S, double& OutX,
 	OutZ = (Bz - S.Z) / Len;
 }
 
+bool UDIDirectorSubsystem::NearestWay(double X, double Z, double& OutX, double& OutZ) const
+{
+	double Best = 1e18;
+	for (const auto& W : Feat.Ways)
+		for (size_t I = 1; I < W.Pts.size(); ++I)
+		{
+			const double Ax = W.Pts[I - 1].X, Az = W.Pts[I - 1].Z, Dx = W.Pts[I].X - Ax, Dz = W.Pts[I].Z - Az;
+			const double L2 = Dx * Dx + Dz * Dz;
+			const double F = L2 > 0 ? FMath::Clamp(((X - Ax) * Dx + (Z - Az) * Dz) / L2, 0.0, 1.0) : 0.0;
+			const double Px = Ax + Dx * F, Pz = Az + Dz * F;
+			const double Dd = (Px - X) * (Px - X) + (Pz - Z) * (Pz - Z);
+			if (Dd < Best)
+			{
+				Best = Dd;
+				OutX = Px;
+				OutZ = Pz;
+			}
+		}
+	return Best < 1e17;
+}
+
 FString UDIDirectorSubsystem::PlaceName(const DeadIronDirector::Site& S) const
 {
 	// The nearest named thing, and which way she is from it: "south-west of the quarry".

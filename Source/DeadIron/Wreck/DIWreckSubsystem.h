@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "CoreMinimal.h"
+#include "Sim/Wreck/JobSheet.h"
 #include "Sim/Wreck/Survey.h"
 #include "Sim/Wreck/Wreck.h"
 #include "Subsystems/WorldSubsystem.h"
@@ -96,6 +97,12 @@ public:
 	bool HostGradeOf(const ADITruck* Truck, FName Part, DeadIronSurvey::Grade& Out) const;
 	// Whether a part of hers is one the survey counts (heavy enough, on her).
 	bool Counts(const ADITruck* Truck, FName Part) const;
+	// [Bikes M6] Her job sheet (Sim/Wreck/JobSheet: carry, winch, kit, the way in), written once enough of her is
+	// surveyed, as printed lines ("Job sheet", "Carry: ...") for the clipboard and the noticeboard's card; empty until
+	// then. Worked out afresh after a load (it is not saved: it comes from her and her ground).
+	TArray<FString> HostJobLines(const ADITruck* Truck);
+	// Its working (for the tests).
+	bool HostJobSheet(const ADITruck* Truck, DeadIronWreck::JobSheet& Out);
 
 private:
 	DeadIronWreck::Tuning Tu;
@@ -144,6 +151,14 @@ private:
 	void HostPutLog(FLog& L);
 	FLog* LogOf(const ADITruck* Truck);
 	const FLog* LogOf(const ADITruck* Truck) const;
+
+	// [Bikes M6] The job sheets' numbers and the fleet's figures (read once), and each wreck's sheet, by key.
+	DeadIronWreck::JobTuning JobTu;
+	std::vector<DeadIronWreck::Hauler> Fleet;
+	bool bFleetRead = false;
+	std::map<std::string, TArray<FString>> Sheets;
+	void ReadFleet();
+	DeadIronWreck::JobSite SiteOf(const ADITruck* Truck) const;
 
 	// Surveys, by key (the deal's tag "dir-<n>", or the truck's own name).
 	std::map<std::string, std::map<std::string, DeadIronSurvey::Grade>> Surveys;
