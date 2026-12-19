@@ -624,8 +624,14 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// bases the engine draws well; round 14: a fill under fair cumulus drew them flat white)
 		const double Want = Budget.BaseLum * CloudFillShare * FMath::SmoothStep(0.3, 0.9, Budget.Closed);
 		const FLinearColor Fill((float)(Budget.BaseColour.R * Want), (float)(Budget.BaseColour.G * Want), (float)(Budget.BaseColour.B * Want), 1.f);
-		const float Ease = FMath::Clamp((GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.1f) * 0.5f, 0.f, 1.f);   // (~2 s)
-		CloudFillShown = CloudFillShown.R < 0.f ? Fill : FMath::Lerp(CloudFillShown, Fill, Ease);
+		// (eased over ~2 s of real time since the last call: Apply runs every 0.1 s, not every frame; round 15b
+		// eased by one frame's time and took ~19 s. A big jump, a clock change or a load, is shown at once.)
+		const double NowS = GetWorld() ? GetWorld()->GetRealTimeSeconds() : 0.0;
+		const float Since = CloudFillAt < 0.0 ? 1e6f : (float)(NowS - CloudFillAt);
+		CloudFillAt = NowS;
+		const bool bJump = CloudFillShown.R < 0.f || Since > 2.f
+			|| FMath::Abs(Fill.G - CloudFillShown.G) > 4.f * FMath::Max(FMath::Min(Fill.G, CloudFillShown.G), 1.f);
+		CloudFillShown = bJump ? Fill : FMath::Lerp(CloudFillShown, Fill, FMath::Clamp(Since * 0.5f, 0.f, 1.f));
 		SetSkyMpc(TEXT("CloudFillR"), CloudFillShown.R);
 		SetSkyMpc(TEXT("CloudFillG"), CloudFillShown.G);
 		SetSkyMpc(TEXT("CloudFillB"), CloudFillShown.B);
@@ -659,6 +665,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
 			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
+		DeckCutNow = DeckCut;
 		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
 		{
 			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
@@ -756,8 +763,13 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// clear-sky value that knows nothing of the cloud, so under a dark deck the haze glowed white as on a
 		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
 		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
+		// (19 Dec, round 15b: a near-black strip along the horizon under a deck, ~20 cd/m2 between a 2,500 base and
+		// the haze. The sky atmosphere's ambient is lit by the directional light as set, and under a closed deck the
+		// lighting side cuts that beam to 2% (deck_beam_cut): the fog's ambient went dark with it. Divided back out,
+		// so the haze over the horizon is the budget's diffuse light, whatever the beam does.)
 		const DILight::FRgb A = DILight::AmbientScale(Budget);
-		const FLinearColor Ambient((float)A.R, (float)A.G, (float)A.B, 1.0f);
+		const float Undo = 1.f / FMath::Max(DeckCutNow, 0.02f);
+		const FLinearColor Ambient((float)A.R * Undo, (float)A.G * Undo, (float)A.B * Undo, 1.0f);
 		if (!Ambient.Equals(FogAmbientShown, 0.01f))
 		{
 			FogAmbientShown = Ambient;
