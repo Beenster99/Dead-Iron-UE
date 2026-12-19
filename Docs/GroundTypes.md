@@ -23,11 +23,11 @@ worked out as the yard's doorstep.
 | Id | Type | What you see | What it does to a truck | Where the rules put it |
 | --- | --- | --- | --- | --- |
 | 0 | made | tracks, roads, the yard, bridges, ruins | as before (the classes' own) | the map's classes |
-| 1 | pasture | short grass | firm, greasy when wet | grass class, low (under ~110 m) and gentle |
+| 1 | pasture | short grass | firm, greasy when wet | grass class, low (under ~110 m above the map's floor, never above 380 m) and gentle |
 | 2 | tussock | molinia and rush tussocks | lumpy (16 cm lumps about 1.1 m apart), slow | the wetter, gentler open hill; old felling |
 | 3 | heather | heather, grey stones | firm and grippy, hides stones (a third of its lumps are hard) | the drier, steeper ground and knolls |
-| 4 | bog | pools, cotton grass, moss | much softer, swells after rain, less grip | the wettest flat ground above 60 m; mapped peat |
-| 5 | bracken | fern | hides the ground, a little greasy | sunny, drier, deep-soiled slopes under ~260 m |
+| 4 | bog | pools, cotton grass, moss | much softer, swells after rain, less grip | the wettest flat ground more than 60 m above the map's floor; mapped peat |
+| 5 | bracken | fern | hides the ground, a little greasy | sunny, drier, deep-soiled slopes under ~260 m above the map's floor (never above 480 m) |
 | 6 | boulder | boulder fields, scree | firm, big hard lumps | the fans below crags; proud knolls on the open hill |
 | 7 | crag | bare rock | hard, grippy, sudden steps | rock class, steeper than 1 in 1 |
 | 8 | burn | burn beds and cut banks | stones, less grip | each burn's line and bed; steep banks within 5 m |
@@ -50,7 +50,7 @@ fans below them (the crag's height carried outward point by point, octagonally, 
 the noise lets it: lobes, not a band). Every rule's threshold is pushed in and out by smooth noise at a few scales,
 so boundaries finger and islands sit inside other types; lone points take their neighbours' commonest type.
 
-The numbers are at the top of the tool (`BOG_FROM`, `TUSSOCK_FROM`, `BRACKEN_TOP`, ...). On the estate (17 Dec):
+The numbers are at the top of the tool (`BOG_FROM`, `TUSSOCK_FROM`, `BRACKEN_TOP`, ...). Heights count from the map's floor (`floor_height`): Ordnance Datum where the map has a sea, else the valley floor (the 2nd percentile of its open ground), so a baked inland map keeps its in-bye pasture and lower-slope bracken (Kielder, floor 182 m: pasture 0% before, 3.1% after); `PASTURE_CEIL` and `BRACKEN_CEIL` stop a high map growing lowland ground. The estate is unchanged. On the estate (17 Dec):
 pasture 3%, tussock 30%, heather 21%, bog 6%, bracken 4%, boulder 1.4%, crag 0.2%, burn 1.2%, plantation 22%,
 clear-fell 8%, broadleaf 0.7%. `--patch X Z` draws the 1 km round a point (`build/map/preview/types_patch.png`).
 
