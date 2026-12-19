@@ -75,6 +75,13 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
   but with each grid's wind and forecast step worked out once per paint, not per texel (the copy walked the
   whole 129 x 129 grid at every texel: a 1.9 s game-thread frame every 4 s repaint). `weather_map_fast_test`
   holds it to the copy's map within a byte and under 30 ms.
+  The lightning's storm cells (`DIWeatherMap::StormCells`, every 5 s) use the same fast grids
+  (`FFastGrids`): the copy's `StormCells` took ~60 ms there; the test holds the cells identical and under 5 ms.
+  `-DINoLightning` holds flashes, bolts and thunder off (reference pictures of a storm repeat run to run).
+- **Rain shafts are lit by their own cloud** (19 Dec): `M_DIRainShaft`'s light is the `Light` parameter ADISky
+  sets per shaft from the budget (`DILight::UnderShowerLux`: the sun and sky above mixed white through the
+  shower's depth, 80, or 144 when thundery) times `shaft_light` 0.13; it was the clear-air sun's illuminance
+  (a pink-white shaft under a black storm at dusk). The streak noise is sampled without a Frac (no seam/grain).
 - **On-screen check**: `-DISkyRainTest` (Weather/DISkyRainTest) films the sky above the player through
   showers, a front arriving, steady rain and a storm, and fails if a raining frame is more than 12% blue
   sky (`-DISkyRainShots=<folder>` keeps the pictures).
@@ -368,3 +375,11 @@ held to its base and haze luminance. `lightbudget_test` holds its rules over cle
 storm at noon, low sun, sunset, twilight and night, with and without snow: a base is never darker than the
 ground it lights, shade is never black by day, overcast light is neutral (5500-8000 K), the closed deck's haze is
 about as bright as its base, nothing jumps with cover, and the night floor (0.01 lux) holds.
+
+The haze is lit from the budget too. This project runs with `r.SupportExpFogMatchesVolumetricFog=1`, so the
+engine ignores the height fog's inscattering and directional colours and lights the fog with the sky
+atmosphere's ambient term, a clear-sky LUT that knows no cloud (UE 5.8 HeightFogCommon.ush
+ComputeInscatteringColor; FogRendering.cpp). `ADISky` sets `SkyAtmosphereAmbientContributionColorScale` to
+`DILight::AmbientScale(Budget)`, the budget's diffuse light and colour over a clear sky's, so the haze under a
+deck glows with the deck's light (no white band) and keeps the clear sky's glow on a fine day.
+

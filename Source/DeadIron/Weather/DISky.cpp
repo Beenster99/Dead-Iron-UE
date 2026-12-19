@@ -663,6 +663,18 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// with a dull sky's dimmer light.
 		Fog->SetFogInscatteringColor(FogInscatter * (FMath::Lerp((float)Looks.FogNightGlow, 1.0f, DayLight) * (float)S.FogLight));
 		Fog->SetDirectionalInscatteringColor(FogSunInscatter * DayLight);
+		// [L4+ one picture] The haze's glow. With r.SupportExpFogMatchesVolumetricFog (DefaultEngine.ini) the
+		// engine drops the two colours above and lights the height fog with the sky atmosphere's ambient: a
+		// clear-sky value that knows nothing of the cloud, so under a dark deck the haze glowed white as on a
+		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
+		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
+		const DILight::FRgb A = DILight::AmbientScale(Budget);
+		const FLinearColor Ambient((float)A.R, (float)A.G, (float)A.B, 1.0f);
+		if (!Ambient.Equals(FogAmbientShown, 0.01f))
+		{
+			FogAmbientShown = Ambient;
+			Fog->SetSkyAtmosphereAmbientContributionColorScale(Ambient);
+		}
 	}
 	if (Atmo)
 	{
@@ -1295,6 +1307,7 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 		const TorqueSky::MapGrids G = Grids();
 		const bool bOn = CloudsDrawn() && G.Any() && Last.Low.Cover > 0.02;
 		std::vector<TorqueSky::RainShaft> Found;
+		std::vector<float> FoundTau;   // (each one's cloud: a thundery shower's is deeper, its curtain darker)
 		const ADIWeather* Wx = Weather();
 		if (bOn && Wx && Wx->FieldNear().Valid())
 		{
@@ -1313,18 +1326,31 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 				R.RadiusM = C.RadiusM * Wx->GetField().Looks().CellCoreShare * Wx->GetField().Looks().CellRainShare;   // (the rain's own width, under the middle of the cloud)
 				R.White = FMath::Max(TorqueStorm::Snowy(WeatherNow), C.bStorm ? 0.15 : 0.0);   // (snow's white curtains; hail in the storms')
 				Found.push_back(R);
+				FoundTau.push_back(C.bStorm ? 80.f * 1.8f : 80.f);
 			}
-			std::sort(Found.begin(), Found.end(), [](const TorqueSky::RainShaft& A, const TorqueSky::RainShaft& B) { return A.Strength > B.Strength; });
-			if (Found.size() > static_cast<size_t>(Looks.ShaftMost)) Found.resize(static_cast<size_t>(Looks.ShaftMost));
+			// (sorted strongest first, each keeping its own cloud's depth)
+			std::vector<size_t> Order(Found.size());
+			for (size_t I = 0; I < Order.size(); ++I) Order[I] = I;
+			std::sort(Order.begin(), Order.end(), [&Found](size_t A, size_t B) { return Found[A].Strength > Found[B].Strength; });
+			if (Order.size() > static_cast<size_t>(Looks.ShaftMost)) Order.resize(static_cast<size_t>(Looks.ShaftMost));
+			std::vector<TorqueSky::RainShaft> Kept;
+			std::vector<float> KeptTau;
+			for (size_t I : Order) { Kept.push_back(Found[I]); KeptTau.push_back(FoundTau[I]); }
+			Found.swap(Kept);
+			FoundTau.swap(KeptTau);
 		}
 		else if (bOn)
+		{
 			Found = TorqueSky::FindRainShafts(G, Lat, Lon, Looks);
+			FoundTau.assign(Found.size(), 80.f);
+		}
 		for (FShaftSlot& Slot : Shafts) Slot.bSeen = false;
 		const double Ground = GroundAslNow - 300.0;   // (down into the glens round about; it fades into the land)
 		const double TopZ = Last.Low.BaseAsl * 100.0 + 20000.0;   // (up into the base)
 		const double BottomZ = Ground * 100.0;
-		for (const TorqueSky::RainShaft& R : Found)
+		for (size_t K = 0; K < Found.size(); ++K)
 		{
+			const TorqueSky::RainShaft& R = Found[K];
 			// (the same shower keeps its shaft: matched by where it stands, within a cell)
 			const FVector At(Cam.X + R.East * 100.0, Cam.Y - R.North * 100.0, 0.0);
 			FShaftSlot* Use = nullptr;
@@ -1339,6 +1365,7 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 			Use->Scale = FVector(R.RadiusM * 2.0, R.RadiusM * 2.0, FMath::Max(TopZ - BottomZ, 10000.0) / 100.0);
 			Use->Want = (float)(R.Strength * Looks.ShaftOpacity);
 			Use->White = (float)R.White;
+			Use->Tau = K < FoundTau.size() ? FoundTau[K] : 80.f;
 		}
 		for (FShaftSlot& Slot : Shafts)
 			if (!Slot.bSeen) Slot.Want = 0.0f;
@@ -1357,6 +1384,10 @@ void ADISky::TickRainShafts(float DeltaSeconds)
 		{
 			Slot.Mid->SetScalarParameterValue(FName(TEXT("Strength")), Slot.Now);
 			Slot.Mid->SetScalarParameterValue(FName(TEXT("White")), Slot.White);
+			// [L4+ one picture] Its light: what comes through its own cloud from the budget's sun and sky (lux,
+			// colour mixed white), not the clear-air sun the atmosphere gives (a pink dusk shaft under a black storm).
+			const DILight::FRgb E = DILight::UnderShowerLux(Budget, Slot.Tau);
+			Slot.Mid->SetVectorParameterValue(FName(TEXT("Light")), FLinearColor((float)E.R, (float)E.G, (float)E.B, 1.f));
 		}
 		M->SetWorldLocationAndRotation(Slot.At, FRotator::ZeroRotator);
 		M->SetWorldScale3D(Slot.Scale);
@@ -1579,6 +1610,14 @@ void ADISky::TickLightning(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
 	if (!W || !bApplied) return;
+	// (-DINoLightning: no flashes, bolts or thunder, so a reference picture of a storm is the same every run;
+	// the storm's cloud, rain and light are untouched)
+	static const bool bNoLightning = FParse::Param(FCommandLine::Get(), TEXT("DINoLightning"));
+	if (bNoLightning)
+	{
+		SetSkyMpc(TEXT("Flash"), 0.f);
+		return;
+	}
 	FVector Cam = FVector::ZeroVector;
 	double Lat = 0.0, Lon = 0.0;
 	if (!CameraGeo(Cam, Lat, Lon)) return;
@@ -1590,7 +1629,8 @@ void ADISky::TickLightning(float DeltaSeconds)
 		CellsFoundAt = Now;
 		const size_t Before = StormCellsNow.size();
 		const TorqueSky::MapGrids G = Grids();
-		StormCellsNow = G.Any() ? TorqueStorm::StormCells(G, WeatherNow, Lat, Lon, Looks) : std::vector<TorqueStorm::Cell>();
+		// (the fast grids: TorqueStorm::StormCells walked each grid's wind ~140 times here, ~60 ms every 5 s)
+		StormCellsNow = G.Any() ? DIWeatherMap::StormCells(G, WeatherNow, Lat, Lon, Looks) : std::vector<TorqueStorm::Cell>();
 		if ((Before == 0) != StormCellsNow.empty())
 		{
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: %d thundery storm cells within %.0f km"), int32(StormCellsNow.size()), Looks.StormFarthestM / 1000.0);
