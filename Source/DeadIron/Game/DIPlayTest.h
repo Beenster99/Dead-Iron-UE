@@ -2,7 +2,8 @@
 // player's own settings (-DISettings, Epic, 4K by default), started from the title as a player starts it
 // (-DILoadTest takes it through Start Solo), then about four and a half minutes of play, every frame timed:
 //   play:shed    on foot in the shed and yard by day, walking and looking round (70 s)
-//   play:drive   a Ranger stood in front, the player in her seat, started and driven out across the estate (100 s)
+//   play:drive   a Ranger stood on the estate track nearest the yard (features.json "ways"), the player in her
+//                seat, started and driven along it, on to the ways it joins, steering for a point 15 m ahead (100 s)
 //   play:rain    heavy rain and thunder on the ground she's churning, her lamps on, still driving (60 s; the
 //                ruts' patches remade in rain cost a 480 ms frame on 19 Dec)
 //   play:night   the clock put to 23:00, still raining, still driving (60 s)
@@ -47,6 +48,9 @@ private:
 	int32 WindowFrames = 0;
 	TWeakObjectPtr<ADITruck> Truck;
 	FVector DriveFrom = FVector::ZeroVector;
+	TArray<FVector> Route;      // the ways' line from the yard, world cm, on the ground
+	int32 RouteAt = 0;          // the next route point not yet passed
+	double RouteMetres = 0;     // how far along it she has got
 	int32 Gear = 1;
 	double ShiftAt = -10, SlowFor = 0, BackUntil = -1;
 
@@ -55,6 +59,7 @@ private:
 	void EndPart();
 	void Measure(float DeltaSeconds);
 	void Drive(float DeltaSeconds, bool bLights);
+	bool FindRoute();
 	void Pass(const FString& Step);
 	void Fail(const FString& Step, const FString& Why);
 	void Quit();
