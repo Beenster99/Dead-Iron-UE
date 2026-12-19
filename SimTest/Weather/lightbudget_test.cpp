@@ -127,6 +127,19 @@ int main()
 		Check(Worst < 0.006, "sun, sky and base colours stay within Duv 0.006 of the Planckian line, sunset included");
 	}
 	{
+		// The beam follows the cloud drawn on the sun's ray, not the cover overhead.
+		FBudgetInputs Gap = Moment(EWx::Overcast, 30.0);
+		Gap.SunRayLow = 0.0;   // (a gap in the deck between here and the sun)
+		FBudgetInputs Shaded = Moment(EWx::Broken, 30.0);
+		Shaded.SunRayLow = 1.0;   // (a cumulus over the sun)
+		const FLightBudget G = Budget(Gap), Sh = Budget(Shaded), Plain = Budget(Moment(EWx::Broken, 30.0));
+		std::printf("     beam: overcast with a gap to the sun %.2f (closed %.2f), broken with a cloud on the sun %.3f, broken overhead %.2f\n",
+			G.SunThrough, G.BeamClosed, Sh.SunThrough, Plain.SunThrough);
+		Check(G.SunThrough > 0.9 && G.BeamClosed < 0.05, "beam: a gap toward the sun lets it through, under a deck overhead");
+		Check(Sh.SunThrough < 0.05 && Sh.BeamClosed > 0.95, "beam: a cloud on the sun puts it out, on a broken day");
+		Check(Plain.SunThrough > Sh.SunThrough && Plain.SunThrough < G.SunThrough, "beam: with no ray known, the cover overhead stands in");
+	}
+	{
 		// A rain shaft's light: under its own cloud, whatever the camera's sky; a thundery one darker; white.
 		const FRgb Shower = UnderShowerLux(Clear, 80.0), Storm = UnderShowerLux(Clear, 144.0);
 		const FRgb LowShower = UnderShowerLux(Low, 80.0);

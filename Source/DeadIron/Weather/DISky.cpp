@@ -613,6 +613,27 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		B.Sky = S;
 		B.MoonLux = MoonFullLux * S.MoonLight / FMath::Max(Looks.MoonLightOfSun, 1e-9);
 		B.SnowCover = FMath::Clamp(WeatherState.SnowDepth / 0.03, 0.0, 1.0);   // (white from about 3 cm)
+		// [19 Dec] The drawn cloud on the sun's ray, from the map M_DICloud draws (0.21.0's shed: a full hard sun
+		// under a grey drawn sky; the noon before, a fair drawn sky shading everything): the beam follows the screen.
+		{
+			const UDirectionalLightComponent* SunC = SunPtr.Get();
+			const UWorld* W = GetWorld();
+			const APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+			const int32 Px = MapShown.empty() ? 0 : FMath::RoundToInt(FMath::Sqrt((double)MapShown.size() / 4.0));
+			if (SunC && PC && PC->PlayerCameraManager && Px > 0 && Looks.MapGain > 0.0 && S.MoonTakeover <= 0.5)
+			{
+				const FVector Cam = PC->PlayerCameraManager->GetCameraLocation();
+				const FVector ToSun = -SunC->GetForwardVector();
+				const DIWeatherMap::FSunPath P = DIWeatherMap::CoverTowardSun(MapShown, Px, Looks.MapSizeM,
+					(Cam.X - MapCentreShown.X) / 100.0, (Cam.Y - MapCentreShown.Y) / 100.0, ToSun.X, -ToSun.Y, ToSun.Z,
+					S.Low.BaseAsl - ViewAsl, S.Low.TopAsl - ViewAsl, S.Mid.BaseAsl - ViewAsl, S.Mid.TopAsl - ViewAsl);
+				if (P.bInMap)
+				{
+					B.SunRayLow = S.Low.Cover > 0.0 || S.LowDrawn.Cover > 0.0 ? P.LowCover : 0.0;
+					B.SunRayMid = S.Mid.Cover > 0.0 || S.MidDrawn.Cover > 0.0 ? P.MidCover : 0.0;
+				}
+			}
+		}
 		B.NightFloorLux = NightFloorLux;   // (the same floor the night's light keeps, NightLightNow)
 		Budget = DILight::Budget(B);
 	}
