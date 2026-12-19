@@ -1984,20 +1984,21 @@ def wire_material():
     return m
 
 
-def barrier_scans(spec_models, meshes, frame):
+def barrier_scans(spec_models, meshes, frame, section="barriers"):
     """{name: (scan, yaw, fit (x, y, z) in the scan's own axes, lift cm)} from Data/Foliage/scanned.json
     "barriers" (kind: {"find" | "any", ...}), each fitted to the game model's length, height and width
     (a stone's own proportions kept across: the width by the mean of the other two)."""
     spec = scanned_spec()
     out = {}
-    if not spec or "barriers" not in spec:
+    if not spec or section not in spec:
         return out
-    root = spec.get("barriersRoot", spec.get("rocksRoot", spec["root"]))
+    root = spec.get(section + "Root", spec.get("barriersRoot", spec.get("rocksRoot", spec["root"])))
+    also = spec.get(section + "AlsoRoots", spec.get("alsoRoots", []))
     skip = [w.lower() for w in spec.get("skip", [])]
     found, seen = {}, {}
     for m in spec_models:
         kind = m["kind"]
-        e = spec["barriers"].get(kind)
+        e = spec[section].get(kind)
         if not e or m["name"] not in meshes:
             continue
         if kind not in found:
@@ -2005,7 +2006,7 @@ def barrier_scans(spec_models, meshes, frame):
             finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits and drawable(p)]
+                hits += [p for p in scanned_meshes(root, f, sk, also) if p not in hits and drawable(p)]
             # A Megascans fence comes as its parts (posts and rails, 16 Dec): a post kind takes only the upright ones,
             # a wall only the long ones.
             want = e.get("shape")
@@ -2019,7 +2020,7 @@ def barrier_scans(spec_models, meshes, frame):
                     continue
                 keep.append(rock_copy(p, BARRIER_COPIES))
             found[kind] = keep
-            log("barriers: %s: %d scans%s" % (kind, len(found[kind]), (" (" + ", ".join(h.split(".")[-1] for h in found[kind][:4]) + ")") if found[kind] else ""))
+            log("%s: %s: %d scans%s" % (section, kind, len(found[kind]), (" (" + ", ".join(h.split(".")[-1] for h in found[kind][:4]) + ")") if found[kind] else ""))
         var = found[kind]
         if not var:
             continue
@@ -2123,7 +2124,12 @@ def scene_materials():
     if parent is None:
         warn("scenes: no %s/M_DISurfaceSet (run Tools/surfaces/ue_build_surfaces.py first): wood, paint and rust keys left as imported" % SURFACES)
     out = {}
+    surfaces = scan_surfaces()
     for key, m in spec.items():
+        mi = scene_scan_material(key, m, surfaces)
+        if mi is not None:
+            out[key] = mi
+            continue
         if m.get("fd"):
             path = "/Game/Env/Materials/FredDibnah/MI_Env_" + m["fd"]
             if eal.does_asset_exist(path):
@@ -2153,6 +2159,144 @@ def scene_materials():
         eal.save_loaded_asset(mi)
         out[key] = mi
     return out
+
+
+def scan_surfaces():
+    """Every Fab/Megascans surface texture's package path (the person's library, copied in by install_scans)."""
+    ar = unreal.AssetRegistryHelpers.get_asset_registry()
+    return sorted(str(a.package_name) for a in ar.get_assets_by_path("/Game/Fab/Megascans/Surfaces", recursive=True))
+
+
+def find_scan_surface(wants, surfaces):
+    """The first of `wants` (folder name prefixes, best first) found among the surfaces: {color, normal, orm | rough, ao}
+    textures (Fab's older _BaseColor/_Normal/_Roughness/_AO and newer _B/_N/_ORM names, as ue_build_estate's ue_find)."""
+    for want in wants:
+        found = {}
+        for path in surfaces:
+            folder = path.split("/")[-2] if path.count("/") >= 2 else ""
+            if not folder.lower().startswith(want.lower() + "_"):
+                continue
+            for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO"),
+                                ("color", "_B"), ("normal", "_N"), ("orm", "_ORM")):
+                if path.endswith(suffix) and key not in found:
+                    found[key] = path
+        if "color" in found and "normal" in found:
+            return want, {k: unreal.load_asset(v) for k, v in found.items()}
+    return None, None
+
+
+def acg_surface(asset):
+    """An ambientCG CC0 surface's {color, normal, rough, ao} textures in /Game/Env/Scenes/Textures, fetched to
+    build/map/textures like the ground's (Tools/map/fetch_textures.py) and imported once; None if it can't be had."""
+    root = os.path.join(project(), "build", "map", "textures")
+    folder = os.path.join(root, asset)
+    if not os.path.exists(os.path.join(folder, "color.jpg")):
+        try:
+            sys.path.insert(0, os.path.join(project(), "Tools", "map"))
+            import fetch_textures
+            fetch_textures.fetch(asset, "2K", root)
+        except Exception as e:  # noqa: BLE001
+            warn("scenes: ambientCG %s not fetched (%s)" % (asset, e))
+            return None
+    dest = SCENES_DEST + "/Textures/" + asset
+    out = {}
+    for name in ("color", "normal", "rough", "ao"):
+        f = os.path.join(folder, name + ".jpg")
+        if not os.path.exists(f):
+            continue
+        path = dest + "/T_%s_%s" % (asset, name)
+        if not eal.does_asset_exist(path):
+            t = unreal.AssetImportTask()
+            t.set_editor_property("filename", f)
+            t.set_editor_property("destination_path", dest)
+            t.set_editor_property("destination_name", "T_%s_%s" % (asset, name))
+            t.set_editor_property("automated", True)
+            t.set_editor_property("replace_existing", True)
+            t.set_editor_property("save", False)
+            asset_tools.import_asset_tasks([t])
+            tex = unreal.load_asset(path)
+            if not tex:
+                warn("scenes: couldn't import " + f)
+                continue
+            if name != "color":
+                tex.set_editor_property("srgb", False)
+            if name == "normal":
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                try_set(tex, "flip_green_channel", True)   # (ambientCG's normals are OpenGL's, y up)
+            eal.save_loaded_asset(tex)
+        out[name] = unreal.load_asset(path)
+    return out if "color" in out and "normal" in out else None
+
+
+def scan_sampler(tex, kind):
+    """The sampler a texture's compression asks for (ue_build_estate.sampler_for: UE refuses a mismatch)."""
+    S = unreal.MaterialSamplerType
+    T = unreal.TextureCompressionSettings
+    try:
+        cs, srgb = tex.get_editor_property("compression_settings"), bool(tex.get_editor_property("srgb"))
+    except Exception:  # noqa: BLE001
+        cs, srgb = None, kind == "color"
+    table = {T.TC_NORMALMAP: S.SAMPLERTYPE_NORMAL, T.TC_MASKS: S.SAMPLERTYPE_MASKS, T.TC_ALPHA: S.SAMPLERTYPE_ALPHA,
+             T.TC_GRAYSCALE: S.SAMPLERTYPE_GRAYSCALE if srgb else S.SAMPLERTYPE_LINEAR_GRAYSCALE}
+    if cs in table:
+        return table[cs]
+    if kind == "normal":
+        return S.SAMPLERTYPE_NORMAL
+    return S.SAMPLERTYPE_COLOR if srgb else S.SAMPLERTYPE_LINEAR_COLOR
+
+
+def scene_scan_material(key, m, surfaces):
+    """M_Scene_<key>: the key's best Fab/Megascans surface (materials.json "scan"), UV0 in metres at "scan_tile_m" a
+    tile, or None when the person's library has none of them. Painted keys keep their paint colour: the scan's
+    lightness times the tint, so a chipped, dirty painted metal reads in the estate's own colours."""
+    want, tex, tile = None, None, float(m.get("scan_tile_m", 2.0))
+    if m.get("scan"):
+        want, tex = find_scan_surface(m["scan"], surfaces)
+    if not tex and m.get("acg"):
+        want, tex, tile = m["acg"], acg_surface(m["acg"]), float(m.get("acg_tile_m", 1.0))
+    if not tex:
+        return None
+    mat = fresh("M_Scene_" + key, SCENES_DEST + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    try_set(mat, "used_with_instanced_static_meshes", True)
+    try_set(mat, "used_with_nanite", True)
+    g = Graph(mat)
+    tc = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)
+    uv = g.op(unreal.MaterialExpressionDivide, tc, g.const(tile))
+
+    def sample(t, kind):
+        e = g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=scan_sampler(t, kind))
+        g.link(uv, e, "UVs")
+        return e
+    col = sample(tex["color"], "color")
+    if key.startswith("paint"):
+        r, gg, b = m.get("tint", [1, 1, 1])
+        lum = g.custom("return saturate(dot(C, float3(0.3, 0.59, 0.11)) / 0.35);", ["C"], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        g.link(col, lum, "C", "RGB")
+        base = g.mul(lum, g.const((r, gg, b)))
+    elif m.get("scan_tint"):
+        base = g.mul(col, g.const(tuple(m["scan_tint"])), a_out="RGB")
+    else:
+        base = col
+    M = unreal.MaterialProperty
+    mel.connect_material_property(base, "RGB" if base is col else "", M.MP_BASE_COLOR)
+    mel.connect_material_property(sample(tex["normal"], "normal"), "RGB", M.MP_NORMAL)
+    if "orm" in tex:
+        orm = sample(tex["orm"], "data")
+        mel.connect_material_property(orm, "R", M.MP_AMBIENT_OCCLUSION)
+        mel.connect_material_property(orm, "G", M.MP_ROUGHNESS)
+        mel.connect_material_property(orm, "B", M.MP_METALLIC)
+    else:
+        if "rough" in tex:
+            mel.connect_material_property(sample(tex["rough"], "data"), "R", M.MP_ROUGHNESS)
+        else:
+            mel.connect_material_property(g.const(float(m.get("rough", 0.85))), "", M.MP_ROUGHNESS)
+        if "ao" in tex:
+            mel.connect_material_property(sample(tex["ao"], "data"), "R", M.MP_AMBIENT_OCCLUSION)
+        mel.connect_material_property(g.const(float(m.get("metal", 0.0))), "", M.MP_METALLIC)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    log("scenes: %s wears the scanned %s" % (key, want) if m.get("scan") and want in m["scan"] else "scenes: %s wears ambientCG %s" % (key, want))
+    return mat
 
 
 def place_scenes(baked=False):
@@ -2216,6 +2360,8 @@ def place_scenes(baked=False):
         warn("scenes: no models imported; none drawn")
         return
     frame = find_frame(meshes[first["name"]], os.path.join(project(), first["file"]))
+    # (The person's Fab objects standing in for ours, by the same Settings switch as the walls': scanned.json "scenes".)
+    scans = barrier_scans(spec["models"], meshes, frame, "scenes")
     coll = {"all": unreal.DIBarrierCollision.ALL, "pawn": unreal.DIBarrierCollision.PAWN, "none": unreal.DIBarrierCollision.NONE}
     models = []
     for m in spec["models"]:
@@ -2227,6 +2373,12 @@ def place_scenes(baked=False):
         e.set_editor_property("draw_metres", float(m["draw"]))
         e.set_editor_property("shadow", m["kind"] != "wire")
         e.set_editor_property("traced", m["kind"] in ("dyke", "dyke_end", "bothy", "hut", "stone"))
+        if m["name"] in scans:
+            scan, yaw, fit, lift = scans[m["name"]]
+            e.set_editor_property("scanned", scan)
+            e.set_editor_property("scan_yaw", float(yaw))
+            e.set_editor_property("scan_fit", unreal.Vector(*[float(v) for v in fit]))
+            e.set_editor_property("scan_lift", float(lift))
         models.append(e)
     for a in actors.get_all_level_actors():
         if a.get_class().get_name() == "DIBarriers" and str(a.get_editor_property("barriers_dir")) == "Scenes":
@@ -2240,7 +2392,7 @@ def place_scenes(baked=False):
     a.set_editor_property("frame_yaw", float(frame[0]))
     a.set_editor_property("frame_mirror", float(frame[1]))
     a.set_editor_property("frame_scale", float(frame[2]))
-    log("scenes: %d models, %s pieces on the estate (placed at Play)" % (len(models), spec.get("counts", {}).get("items")))
+    log("scenes: %d models (%d scanned), %s pieces on the estate (placed at Play)" % (len(models), len(scans), spec.get("counts", {}).get("items")))
 
 def clear_old():
     n = 0

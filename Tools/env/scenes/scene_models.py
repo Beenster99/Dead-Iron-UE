@@ -399,8 +399,9 @@ def culvert():
     """One end of a culvert under a track (make_scenes places one at each side): a 1 m concrete pipe, its
     invert at y 0, running back into the bank along -x and standing 0.4 m proud of a dry stone headwall (x 0),
     with a few apron stones in the burn's bed before it. Scaled to the pipe's own size."""
-    cyl("Pipe", (-0.55, 0.5, 0.0), 0.5, 2.5, "concrete_old", axis="x", verts=32, bevel=0.0)
-    cyl("Bore", (-0.5, 0.5, 0.0), 0.42, 2.62, "soil", axis="x", verts=32, bevel=0.0)
+    # (Only 0.3 m of it behind the headwall: the rest is under the track's embankment, and drawn there it lay on the verge.)
+    cyl("Pipe", (0.3, 0.5, 0.0), 0.5, 1.2, "concrete_old", axis="x", verts=32, bevel=0.0)
+    cyl("Bore", (0.35, 0.5, 0.0), 0.42, 1.32, "soil", axis="x", verts=32, bevel=0.0)
     rng = random.Random(19)
     dry_stone("Head", [(0.25, -1.5), (0.25, 1.5)], 1.25, 0.5, "stone", rng, cap="turf", course=0.25)
     for k in range(7):
@@ -475,7 +476,7 @@ def trig_point():
 @model("standing_stone")
 def standing_stone():
     rng = random.Random(23)
-    rough_rock("Stone", (0.0, 1.45, 0.0), (0.55, 3.2, 1.05), "stone_dark", rng, subdiv=8, amount=0.45, taper=0.45)
+    rough_rock("Stone", (0.0, 1.45, 0.0), (0.55, 3.2, 1.05), "rock", rng, subdiv=8, amount=0.45, taper=0.45)
     for k in range(5):
         a = rng.uniform(0, 6.28)
         box("Packer%d" % k, (0.7 * math.cos(a), 0.05, 0.7 * math.sin(a)), (0.3, 0.14, 0.22), "stone", bevel=0.05,
@@ -538,7 +539,7 @@ def jetty():
     for k in range(5):
         x = 0.4 + k * (L - 0.8) / 4
         for s in (-1, 1):
-            cyl("Pile%d_%d" % (k, s), (x, -0.5, s * (W / 2 - 0.1)), 0.13, 3.1, "timber_tar", verts=12, bevel=0.0)
+            cyl("Pile%d_%d" % (k, s), (x, -1.75, s * (W / 2 - 0.1)), 0.13, 5.6, "timber_tar", verts=12, bevel=0.0)   # (driven 4.5 m down: into the bed where it shelves)
         if k:
             tube("Brace%d" % k, [(x, 0.85, -W / 2 + 0.1), (x - 0.5, -1.0, W / 2 - 0.1)], 0.04, "timber_tar", sides=6)
     for s in (-1, 1):
