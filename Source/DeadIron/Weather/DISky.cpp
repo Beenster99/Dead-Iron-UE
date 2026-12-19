@@ -366,6 +366,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_adapt"), V) && V >= 0.0) WhiteAdapt = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
 		if ((*Phys)->TryGetNumberField(TEXT("adapt_to_bright"), V) && V > 0.0) AdaptToBright = float(V);
@@ -621,7 +622,26 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			const float FloorCvar = CVarNightFloor.GetValueOnGameThread();
 			NightLux = FMath::Max(NightLux, FloorCvar >= 0.f ? FloorCvar : NightFloorLux);
 		}
-		Sun->SetIntensity(NightLux);
+		// [L4+ one picture] Under a closed deck there is no beam: the ground's light is all diffuse, from the deck's
+		// base (Budget.SunLux goes to ~0 as Budget.Closed goes to 1). SkyModel only dims the sun to sun_dim_dull, so
+		// trees cast crisp shadows under 97% cover (weather thread, 19 Dec round 11). The beam on the ground follows the
+		// budget's closing; the cloud is still lit by the full sun (CloudScatteredLuminanceScale makes up the cut), so
+		// the base, and the sky light captured from it, stay as bright as the budget says.
+		float DeckCut = 1.f;
+		if (!bNightFloor && S.MoonTakeover <= 0.5)
+			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
+		Sun->SetIntensity(NightLux * DeckCut);
+		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
+		{
+			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
+				if (P->Struct == TBaseStructure<FLinearColor>::Get())
+				{
+					const float Up = 1.f / DeckCut;
+					*P->ContainerPtrToValuePtr<FLinearColor>(Sun) = FLinearColor(Up, Up, Up, 1.f);
+					Sun->MarkRenderStateDirty();
+				}
+			AppliedDeckCut = DeckCut;
+		}
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
 		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);

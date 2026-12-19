@@ -142,6 +142,8 @@ private:
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
 	float NightFloorLux = 0.01f;      // the least light on the ground at night, any moon (physical.night_floor_lux, di.NightFloor)
 	float NightFloorDeg = 60.f;       // the floor light's height (deg): high and wide, as a sky's glow
+	float DeckBeamCut = 0.98f;    // (physical.deck_beam_cut) the share of the beam a closed deck takes off the ground
+	float AppliedDeckCut = 1.f;
 	float WhiteTintSign = 1.f;    // (physical.white_tint_sign) Duv -> Unreal's WhiteTint direction; 0 turns the tint off
 	float WhiteAdapt = 0.75f;     // (physical.white_adapt) how far by day the eye takes the light budget's colour for white
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
