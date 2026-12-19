@@ -145,9 +145,9 @@ private:
 	float NightFloorDeg = 60.f;       // the floor light's height (deg): high and wide, as a sky's glow
 	float DeckBeamCut = 0.98f;    // (physical.deck_beam_cut) the share of the beam a closed deck takes off the ground
 	float AppliedDeckCut = 1.f;
-	float WhiteTintSign = 1.f;
+	float WhiteTintSign = 1.f;    // (physical.white_tint_sign) Duv -> Unreal's WhiteTint direction; 0 turns the tint off
 	float WhiteTintMax = 0.1f;    // (physical.white_tint_max) the most white tint the eye's correction takes
-	float SunElevationNow = 45.f; // the sun's elevation at the last Apply (deg)    // (physical.white_tint_sign) Duv -> Unreal's WhiteTint direction; 0 turns the tint off
+	float SunElevationNow = 45.f; // the sun's elevation at the last Apply (deg)
 	float WhiteAdapt = 0.75f;     // (physical.white_adapt) how far by day the eye takes the light budget's colour for white
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
 	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
