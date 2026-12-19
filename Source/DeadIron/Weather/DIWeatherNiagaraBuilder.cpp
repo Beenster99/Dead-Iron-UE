@@ -586,6 +586,35 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 #endif
 }
 
+#if WITH_EDITOR
+// The ground's tessellation only near: its displacement (ruts, snow) fades out as it shrinks on screen, and Nanite
+// stops tessellating where it is gone (the person chose 'small trade-offs' for outdoor frame rate, 19 Dec: tessellation
+// off measured 1.6 ms a frame and 5 ms off the 1% low at 4K, Docs/Performance.md). The sizes are the full displacement
+// (+-120 cm) in rendered pixels, not the screen's: at 4K Epic (rendered 2562x1441) from the truck's 80 degree view it
+// starts to fade at about 61 m and is flat beyond about 153 m (on foot, 90 degrees: 51 and 128 m).
+static constexpr float DisplacementFadeStartPx = 30.f, DisplacementFadeEndPx = 12.f;
+static void FadeDisplacement(UMaterial* Material)
+{
+	Material->bEnableDisplacementFade = true; // off by default: without it the range below is ignored
+	Material->DisplacementFadeRange.StartSizePixels = DisplacementFadeStartPx;
+	Material->DisplacementFadeRange.EndSizePixels = DisplacementFadeEndPx;
+}
+#endif
+
+bool UDIWeatherNiagaraBuilder::FadeGroundDisplacement(UMaterial* Material)
+{
+#if WITH_EDITOR
+	if (!Material || !Material->bEnableTessellation) return false;
+	if (Material->bEnableDisplacementFade && Material->DisplacementFadeRange.StartSizePixels == DisplacementFadeStartPx
+		&& Material->DisplacementFadeRange.EndSizePixels == DisplacementFadeEndPx) return false;
+	Material->Modify();
+	FadeDisplacement(Material);
+	return true;
+#else
+	return false;
+#endif
+}
+
 bool UDIWeatherNiagaraBuilder::SetGroundDisplacement(UMaterial* Material, UMaterialExpression* From, float MagnitudeCm, float Center)
 {
 #if WITH_EDITOR
@@ -594,6 +623,7 @@ bool UDIWeatherNiagaraBuilder::SetGroundDisplacement(UMaterial* Material, UMater
 	Material->bEnableTessellation = true;
 	Material->DisplacementScaling.Magnitude = MagnitudeCm;
 	Material->DisplacementScaling.Center = Center;
+	FadeDisplacement(Material);
 	return UMaterialEditingLibrary::ConnectMaterialProperty(From, FString(), MP_Displacement);
 #else
 	return false;
@@ -608,6 +638,7 @@ bool UDIWeatherNiagaraBuilder::SetSnowDisplacement(UMaterial* Material, UMateria
 	Material->bEnableTessellation = true;
 	Material->DisplacementScaling.Magnitude = FullCm;
 	Material->DisplacementScaling.Center = 0.0f;
+	FadeDisplacement(Material);
 	return UMaterialEditingLibrary::ConnectMaterialProperty(From, FString(), MP_Displacement);
 #else
 	return false;
