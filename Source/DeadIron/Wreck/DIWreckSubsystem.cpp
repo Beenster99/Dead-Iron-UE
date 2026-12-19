@@ -34,6 +34,7 @@
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopSubsystem.h"
+#include "Wreck/DIBeacon.h"
 #include "Wreck/DISurveyHands.h"
 #include "Wreck/DIWreckLog.h"
 #include "Recovery/DIRecoverySubsystem.h"
@@ -111,6 +112,9 @@ void UDIWreckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		UDISaveGames::RegisterSection(TEXT("wreck"),
 			[](UWorld* W, TArray<uint8>& Out) { if (UDIWreckSubsystem* S = Get(W)) S->SaveTo(Out); },
 			[](UWorld* W, const TArray<uint8>& In) { if (UDIWreckSubsystem* S = Get(W)) S->LoadFrom(In); });
+		// [Bikes M6] The team's beacons and route notes.
+		UDISaveGames::RegisterSection(TEXT("beacons"), [](UWorld* W, TArray<uint8>& Out) { ADIBeacon::SaveAll(W, Out); },
+			[](UWorld* W, const TArray<uint8>& In) { ADIBeacon::LoadAll(W, In); });
 	}
 }
 
@@ -153,6 +157,10 @@ void UDIWreckSubsystem::FitOut(AActor* A)
 		UDISurveyHands* H = NewObject<UDISurveyHands>(P, TEXT("SurveyHands"));
 		P->AddInstanceComponent(H);
 		H->RegisterComponent();
+		// [Bikes M6] Beacons and route notes, from the clipboard too.
+		UDIBeaconHands* B = NewObject<UDIBeaconHands>(P, TEXT("BeaconHands"));
+		P->AddInstanceComponent(B);
+		B->RegisterComponent();
 	}
 }
 
@@ -491,6 +499,18 @@ void UDIWreckSubsystem::HostTickLogs(float Dt)
 }
 
 // ---- surveying ----
+
+FString UDIWreckSubsystem::HostKeyOf(const ADITruck* Truck) const { return Un(KeyOf(Truck)); }
+
+ADITruck* UDIWreckSubsystem::HostTruckOfKey(const FString& Key) const
+{
+	for (const FMade& M : Made)
+		if (M.Truck.IsValid() && Un("dir-" + std::to_string(M.Deal)) == Key) return M.Truck.Get();
+	if (const UDITruckSubsystem* TS = UDITruckSubsystem::Get(this))
+		for (ADITruck* T : TS->AllTrucks())
+			if (IsValid(T) && T->GetName() == Key) return T;
+	return nullptr;
+}
 
 std::string UDIWreckSubsystem::KeyOf(const ADITruck* Truck) const
 {

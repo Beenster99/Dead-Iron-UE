@@ -1,0 +1,4 @@
+{
+  "about": "What a rider can take on a motorbike (motorbikes plan M6, 'what you carry on a bike'; Docs/Bikes.md 'What a bike carries'): in hand or in the backpack, only these kit kinds (Data/Kit/items.json ids). The recce's small set: the clipboard (survey, job sheet, beacons), the compass, the torch, a tow rope and straps, and the small hand tools. Anything else (planks, shovels, jerry cans, the lifting bag, the jack, batteries, drums) stays for the trucks, so the trucks stay essential for the recovery itself. Getting on with anything else in hand or packed is refused, saying what to leave.",
+  "carries": ["clipboard", "compass", "torch", "kineticRope", "strap", "ratchetStrap", "spanner", "screwdriver", "multimeter", "rag", "copperWasher"]
+}

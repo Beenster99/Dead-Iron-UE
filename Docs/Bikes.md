@@ -182,6 +182,19 @@ The person's 0.20.2 ride asked for the hands and speedo in first person, a HUD i
 - **PC steps**: compile; `ue_import_bikes.py all` (the helmet); `Tools/ue_build_mud.py` (M2 roost ceiling);
   `Tools/bike_test.ps1`; then a ride.
 
+## Recce by bike (M6)
+
+Ride out to a wreck call on a bike, survey it with the clipboard, plant its beacon, ride home and tool up: the
+survey writes a **job sheet** (which truck carries it, whose winch, what to bring, the way in) and pins it to the
+wreck's card on the noticeboard; the **beacon** shows on the map, the compass and everyone's screen, and **route
+notes** ("Cross here", "Bog", "Gate", "Rocky") mark the way in. Docs/Wreck.md "The job sheet" and "Beacons and route
+notes".
+
+**What a bike carries** (`Data/Bikes/carry.json`, `ADIBike::TooLaden`): in hand or packed, only the recce's small set:
+the clipboard, compass, torch, kinetic rope, tree and ratchet straps, and small hand tools. Getting on with anything
+else (planks, shovel, jerry can, lifting bag, jack, batteries) is refused, saying what to leave, so the trucks stay
+essential for the recovery itself.
+
 ## Frames
 
 - Sim: metres, right-handed, +Y up; body x right, y up, z back (nose -z). Unreal = (x, z, y) x 100 (`DIBikeFrame`).

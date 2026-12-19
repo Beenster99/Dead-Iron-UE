@@ -2,6 +2,8 @@
 
 #include "Bike/DIBikeFrame.h"
 #include "Bike/DIBikeHands.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
 #include "Bike/DIBikePhysics.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "Components/BoxComponent.h"
@@ -742,6 +744,38 @@ bool ADIBike::InReach(const FVector& Where) const
 }
 
 // ---- on and off ----
+
+FString ADIBike::TooLaden(const APawn* Walker)
+{
+	// (Read once: the kinds that may come.)
+	static TSet<FName> Carries;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		FString Text;
+		if (FFileHelper::LoadFileToString(Text, *FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Bikes/carry.json"))))
+		{
+			TSharedPtr<FJsonObject> J;
+			if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), J) && J.IsValid())
+			{
+				const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+				if (J->TryGetArrayField(TEXT("carries"), List))
+					for (const TSharedPtr<FJsonValue>& V : *List) Carries.Add(FName(V->AsString()));
+			}
+		}
+	}
+	const UDIKitComponent* K = UDIKitComponent::Of(Walker);
+	if (!K || Carries.Num() == 0) return FString();
+	TArray<FString> Leave;
+	auto Check = [&](FName Kind) {
+		if (!Kind.IsNone() && !Carries.Contains(Kind) && !Leave.Contains(Kind.ToString())) Leave.Add(Kind.ToString());
+	};
+	if (const ADIKitItem* C = K->Carrying()) Check(C->Kind());
+	for (const FDIPacked& P : K->Pack()) Check(P.Kind);
+	if (Leave.Num() == 0) return FString();
+	return FString::Printf(TEXT("Leave the %s: on a bike you carry only the clipboard, compass, torch, a tow rope, straps and small tools."), *FString::Join(Leave, TEXT(", the ")));
+}
 
 bool ADIBike::Board(APawn* Walker)
 {

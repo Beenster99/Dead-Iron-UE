@@ -1,4 +1,6 @@
 #include "UI/DIHUD.h"
+#include "Compass/DIHandCompass.h"
+#include "Wreck/DIBeacon.h"
 
 #include "UI/DIPrompts.h"
 
@@ -91,6 +93,9 @@ void ADIHUD::DrawHUD()
 		UDITruckLamps::DrawBeacons(Canvas, PC, Small);   // (trucks whose amber beacons turn, from far off)
 		const UDIKitComponent* Kit = UDIKitComponent::Of(PC->GetPawn());
 		if (Kit && Kit->InHand() == FName(TEXT("compass"))) DrawCompass(PC, Small);
+		// [Bikes M6] Beacons and route notes; the wrecks' bearings beside a compass in hand or held up.
+		const UDIHandCompass* HC = PC->GetPawn() ? PC->GetPawn()->FindComponentByClass<UDIHandCompass>() : nullptr;
+		ADIBeacon::DrawAll(Canvas, PC, Small, (Kit && Kit->InHand() == FName(TEXT("compass"))) || (HC && HC->IsShown()));
 		if (const ADIBike* Bike = Cast<ADIBike>(PC->GetPawn())) DrawBike(Bike, Small);
 	}
 

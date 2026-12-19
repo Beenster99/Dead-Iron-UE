@@ -16,6 +16,9 @@
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Wreck/DIBeacon.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -303,6 +306,24 @@ int32 SDIChartView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 			Line({P + FVector2f(-6, -6), P + FVector2f(6, 6)}, Pencil, 2.f);
 			Line({P + FVector2f(-6, 6), P + FVector2f(6, -6)}, Pencil, 2.f);
 		}
+		// [Bikes M6] Beacons (a red flag at a surveyed wreck, its name by it) and route notes (pencilled words).
+		if (UWorld* World = H ? H->GetWorld() : nullptr)
+			for (TActorIterator<ADIBeacon> It(World); It; ++It)
+			{
+				double Bx, Bz;
+				It->SimAt(Bx, Bz);
+				const FVector2f P = Local(Bx, Bz);
+				if (It->Kind == EDIBeaconKind::Wreck)
+				{
+					Line({P, P + FVector2f(0, -16), P + FVector2f(11, -12), P + FVector2f(0, -8)}, RedInk, 2.5f);
+					Text(It->Label, FVector2D(P.X + 13, P.Y - 18), 11, RedInk);
+				}
+				else
+				{
+					Line({P + FVector2f(-3, -3), P + FVector2f(3, -3), P + FVector2f(3, 3), P + FVector2f(-3, 3), P + FVector2f(-3, -3)}, Pencil, 1.5f);
+					Text(ADIBeacon::Word(It->Kind), FVector2D(P.X + 5, P.Y - 6), 9, Pencil);
+				}
+			}
 	}
 
 	// The key, bottom right: a sample of every layer drawn by the same code as the map, on a paper card edged in ink.

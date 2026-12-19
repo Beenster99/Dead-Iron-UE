@@ -18,6 +18,7 @@
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Bike/DIBike.h"
+#include "Bike/DIBikeHands.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Camera/CameraTypes.h"
@@ -732,6 +733,10 @@ void ADICharacter::ServerBoard_Implementation()
 			if (BikeD < DoorD)
 			{
 				if (Bike->IsDown()) Bike->StandUp();
+				else if (const FString Why = ADIBike::TooLaden(this); !Why.IsEmpty())
+				{
+					if (UDIBikeHands* BH = UDIBikeHands::Of(this)) BH->Tell(Why);
+				}
 				else Bike->Board(this);
 				return;
 			}

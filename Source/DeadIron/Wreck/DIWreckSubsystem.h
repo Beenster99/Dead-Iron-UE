@@ -101,6 +101,9 @@ public:
 	// surveyed, as printed lines ("Job sheet", "Carry: ...") for the clipboard and the noticeboard's card; empty until
 	// then. Worked out afresh after a load (it is not saved: it comes from her and her ground).
 	TArray<FString> HostJobLines(const ADITruck* Truck);
+	// The survey key of a wreck ("dir-<deal>", or its name), and the wreck with a key (the beacons find theirs).
+	FString HostKeyOf(const ADITruck* Truck) const;
+	ADITruck* HostTruckOfKey(const FString& Key) const;
 	// Its working (for the tests).
 	bool HostJobSheet(const ADITruck* Truck, DeadIronWreck::JobSheet& Out);
 

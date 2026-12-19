@@ -106,6 +106,9 @@ public:
 
 	// Host: the walker gets on (possessed, his body sat on it). False: someone is on it, it is down, or too far.
 	bool Board(APawn* Walker);
+	// [M6] What a walker has that can't come on a bike (Data/Bikes/carry.json: the recce's small set only), as the
+	// refusal says it ("Leave the plank and the jerry can: ..."); "" when they can get on.
+	static FString TooLaden(const APawn* Walker);
 	// Host: the rider gets off on its left, the bike left on its side stand.
 	void Leave();
 	// Host: a fallen bike stood up where it lies (on the nearest clear level spot), engine off, no rider.
