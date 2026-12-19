@@ -30,10 +30,14 @@ has found the canopy's trees and before it picks species, on the estate and on e
 | 10 | belt | larch or Scots pine 14-26 m deep along 40% of the outer edge | the block's age; larch or pine by the run of edge |
 | 11 | hill | open-hill glen strips along burns below ~220 m | broken strips of broadleaves |
 
-- **Blocks** are make_trees' compartments (jittered Voronoi cells 320 m across, seed 11), so a block's crop, age and
-  edges agree. Ages: tall 50%, pole 28%, thicket 22% (hashed per block).
-- **Rides** run along 75% of the block edges inside a plantation (22% of those are firebreaks), straight, as
-  foresters cut them; a ride crosses felled ground as felled ground.
+- **Blocks** are laid out as a forester lays them (19 Dec 2026, `forester.blocks`): the forest roads and tracks
+  (OpenStreetMap's), the burns and the plantation's own edge part the plantation; a block still bigger than 22 ha is
+  cut by a ride along its contour or straight down its fall line (whichever runs across it, between its 35th and 65th
+  percentile, wandering a few metres), again up to 6 times, never leaving a side under 4 ha or 120 m wide. So blocks
+  come in every size and shape and the rides end at the track or burn they meet. A block has one crop (make_trees
+  reads it) and one age: tall 50%, pole 28%, thicket 22% (hashed per block). The same rules run in every map bake.
+- **Rides**: the cuts (22% of them firebreaks, 18 m) and every track's verge through the forest (5 m each side of
+  the track, ride ground, no stumps); a ride crosses felled ground as felled ground.
 - **Windblow**: one candidate pocket in every 110 m cell, taken (45%) where it lies in tall timber on a windward
   edge (open ground, a ride or a felled block within 40 m to the south-west) or a knoll; 10-28 m, ragged and drawn
   out down-wind. The trees fall to the north-east (+-17 degrees), 80% torn up by the roots.
@@ -58,6 +62,9 @@ row by row from the north-west on the map's 2 m grid. Reader: `forester.read(fol
 3.70 million trees (was 2.30 million): 1.31 million replanted at pole stage, 1.12 million thicket, 98,000 taken off
 the rides, 9,900 windblown in ~170 pockets, 7,900 dead standing, 40,000 birch and rowan on the hill, 9,000 in the
 glen strips, 23,600 broadleaves planted back by the burns. Rides and firebreaks 1.6% of the map.
+
+19 Dec 2026 (blocks from the tracks and burns): 797 blocks, 3.99 million trees, rides, verges and firebreaks 1.1% of
+the map; 13,600 trees taken back out of the dykes, ruins and posts (the forest rebuild of 17 Dec had put them back).
 
 **Cost:** the young blocks are most of the new trees (small, but many instances). The 60 fps floor is checked on
 Si-Beast in the densest pole and thicket blocks; if it fails, `POLE_SPACING` and `THICKET_SPACING` are the knobs
