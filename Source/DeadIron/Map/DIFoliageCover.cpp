@@ -248,11 +248,16 @@ void ADIFoliageCover::Update()
 	{
 		Reach.Init(0.25, int32(Cover->Species.size()));
 		for (int32 Si = 0; Si < Reach.Num() && Si < Species.Num(); ++Si)
-			if (const UStaticMesh* M = Species[Si].Mesh)
-			{
-				const FVector E = M->GetBounds().BoxExtent;
-				Reach[Si] = FMath::Clamp(FMath::Max(E.X, E.Y) / 100.0 * FrameScale, 0.05, 1.5);
-			}
+		{
+			// (The widest it may be drawn: the game's own model or any scanned one, at its own fit; scanned tufts are
+			// wider than the models they stand in for, 19 Dec.)
+			double Most = 0.0;
+			auto Half = [](const UStaticMesh* M) { const FVector E = M->GetBounds().BoxExtent; return FMath::Max(E.X, E.Y) / 100.0; };
+			if (const UStaticMesh* M = Species[Si].Mesh) Most = Half(M) * FrameScale;
+			for (int32 V = 0; V < Species[Si].NumScanned(); ++V)
+				if (const UStaticMesh* M = Species[Si].ScannedAt(V)) Most = FMath::Max(Most, Half(M) * Species[Si].FitAt(V));
+			if (Most > 0.0) Reach[Si] = FMath::Clamp(Most, 0.05, 1.5);
+		}
 	}
 	for (const FWant& W : Want)
 	{

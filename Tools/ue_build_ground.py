@@ -437,7 +437,9 @@ col *= 1.0 - 0.35 * tread;
 // (Less when the whole ground is soaked dark already: in a long rain the shore drew dark rings round every low
 // hump a thin film covered, 19 Dec.)
 col *= 1.0 - 0.35 * shore * (1.0 - 0.7 * saturate(Puddles.w));
-float silt = saturate(abs(c.r) / 0.05) * fade;
+// (Water on worked ground is always stirred brown, at least 60%: the peat colour on the barely changed ridges
+// between ruts drew dark smudges, 19 Dec.)
+float silt = saturate(0.6 + abs(c.r) / 0.05) * fade;
 col = lerp(col, lerp(float3(0.03, 0.026, 0.018), float3(0.085, 0.06, 0.036), silt), puddle * 0.9);
 return col;
 """
