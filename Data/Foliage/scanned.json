@@ -564,8 +564,12 @@
       ]
     }
   },
+  "scenesRoot": "/Game/Fab/Megascans",
+  "scenesAlsoRoots": [
+    "/Game/Megascans/3D_Assets"
+  ],
   "scenes": {
-    "_about": "Fab/Megascans objects for Tools/map/make_scenes.py's kinds (place_scenes fits each to our model's length, height and width, as the walls'). 'find' words in the asset's name (all of them), or 'any' Megascans ids. 19 Dec 2026, the person: 'lean in on fab materials and objects as much as you can'. dyke: the fanks' walls, the same scans as the walls' dykes. The rest wait for the person's Fab fetches (Docs/EstateScenes.md 'Fab'); a kind with no scan keeps our own model.",
+    "_about": "Fab/Megascans objects for Tools/map/make_scenes.py's kinds (place_scenes fits each to our model's length, height and width, as the walls'). 'find' words in the asset's name (all of them), or 'any' Megascans ids. 19 Dec 2026, the person: 'lean in on fab materials and objects as much as you can'. dyke: the fanks' walls, the same scans as the walls' dykes. The rest wait for the person's Fab fetches (Docs/EstateScenes.md 'Fab'); a kind with no scan keeps our own model. 19 Dec, the person said yes to the Medieval Village Megascans sample (G:\\Dev\\MedievalVillageMegascansS, copied by install_scans to /Game/Megascans, scenesAlsoRoots): its Old Wooden Trough stands in for the fank troughs. Its barrels, beams and logs are not this place's (wooden casks, not oil drums; single logs, not a stack): not used.",
     "dyke": {
       "any": [
         "uh1rbecfa",
@@ -594,7 +598,9 @@
     },
     "trough": {
       "find": [
-        "stone",
+        "woodentrough"
+      ],
+      "allow": [
         "trough"
       ]
     },

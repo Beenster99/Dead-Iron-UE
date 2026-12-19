@@ -1992,7 +1992,8 @@ def barrier_scans(spec_models, meshes, frame, section="barriers"):
     out = {}
     if not spec or section not in spec:
         return out
-    root = spec.get("barriersRoot", spec.get("rocksRoot", spec["root"]))
+    root = spec.get(section + "Root", spec.get("barriersRoot", spec.get("rocksRoot", spec["root"])))
+    also = spec.get(section + "AlsoRoots", spec.get("alsoRoots", []))
     skip = [w.lower() for w in spec.get("skip", [])]
     found, seen = {}, {}
     for m in spec_models:
@@ -2005,7 +2006,7 @@ def barrier_scans(spec_models, meshes, frame, section="barriers"):
             finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits and drawable(p)]
+                hits += [p for p in scanned_meshes(root, f, sk, also) if p not in hits and drawable(p)]
             # A Megascans fence comes as its parts (posts and rails, 16 Dec): a post kind takes only the upright ones,
             # a wall only the long ones.
             want = e.get("shape")
