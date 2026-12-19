@@ -76,7 +76,7 @@ asking Overpass for everything in the square, silently, for many minutes).
    pine, woods pine and birch, pine seeding onto the moor; everywhere else Kintyre's (mostly Sitka).
 9. **Rocks and walls** (16 Dec 2026, the estate's terrain pass): `make_rocks.py --pack` (`Rocks/`, drawn by the
    baked level's Rocks `ADIFoliage`), `make_barriers.py --pack --no-ruins` (`Barriers/`, `obstacles_barriers.json`:
-   OpenStreetMap's walls and fences, the plantation's deer fence and the in-bye's head dyke, gates; drawn by
+   OpenStreetMap's walls and fences, the plantation's deer fence and the in-bye's head dyke, gates, and a field gateway every ~220 m of dyke; drawn by
    `ADIBarriers`, Docs/Foliage.md), and the ground's look as the estate's (`bake.py ground_look`: make_terrain's
    layer weights with their 10-20 m ecotones as `Weights_A.png`/`Weights_B.png`, 2048 px, and its macro picture
    `Macro.png`, 1024 px; `ADIBakedGround` reads them in place of the weights it would build from the classes, and

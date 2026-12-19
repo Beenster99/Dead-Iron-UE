@@ -21,7 +21,9 @@ Where they come from (16 Dec 2026, "Finish the estate environment"):
 
 Every line breaks: where a way crosses (a gate for a fence or a dyke on a track, swung open along the line so
 the way stays clear; a plain gap on a road), at a burn's bed (a water gap), on crags and ground steeper than
-STEEP, over the sea or a loch, in a site's radius, the yard's way out, and at a bridge or ford.
+STEEP, over the sea or a loch, in a site's radius, the yard's way out, and at a bridge or ford. And a dyke has a
+field gateway every GATEWAY_M or so on its gentlest ground (19 Dec), most with an open gate, some an old gap, so a
+truck can always find a way across the in-bye.
 
 How a line becomes pieces:
   dyke    the environment set's dry-stone lengths (boundary.dry_stone.wall_a-h, 2.35 m), laid end to end
@@ -66,6 +68,15 @@ POST_M = {"stock": 3.2, "deer": 4.0}
 GATE_M = 4.2        # the gap a gate fills (a 3.6 m field gate and its posts)
 CLOSE_M = 40.0      # the forest's rides and inner gaps closed over before its edge is traced
 TUMBLED = {"dyke": 0.18, "stock": 0.15, "deer": 0.4}   # share of each kind that's old and falling down
+# (19 Dec, the person: "add some gaps and gateways in the walls as I noticed they're unbroken which make navigating
+# the map tricky".) Along a dyke, a field gateway every GATEWAY_M or so (between GATEWAY_M * 0.7 and * 1.3), put on
+# the gentlest ground near that spot so a truck can drive through it: most hold an open field gate, the rest are old
+# gateways whose gate is long gone (a plain gap, a few stones tumbled at its sides).
+GATEWAY_M = 220.0
+GATEWAY_LOOK_M = 45.0   # how far either side of the spot the gentlest ground is looked for
+GATEWAY_STEEP = 0.28    # rise over run past which no gateway goes (a truck wouldn't climb through it)
+GATEWAY_GATE = 0.65     # share of the gateways with a gate in them
+GATEWAY, OLD_GATEWAY = 6, 7   # their codes in runs' break list (after blockers' 0-5)
 
 # The kit: every model a barrier can use, in this order (ADIBarriers' Models, entry for entry by name).
 # name: (mesh file under Data/Env, kind, collision "all" | "pawn" | "none", draw metres).
@@ -390,6 +401,42 @@ def blockers(est, trails=None):
     return B, K
 
 
+def gateways(est, R, b, rng):
+    """Field gateways along a dyke (R points every 0.5 m, b its break codes, changed in place): along each unbroken
+    stretch, one every GATEWAY_M or so on the gentlest ground within GATEWAY_LOOK_M of its spot, marked GATEWAY (a gate
+    goes in) or OLD_GATEWAY (a plain gap). None within MIN_RUN_M of a stretch's ends, so no stub of wall is left."""
+    S = getattr(est, "_slope", None)
+    if S is None:
+        S = est._slope = np.hypot(*np.gradient(est.H, est.cell))
+    jj, ii = est.point(R[:, 0], R[:, 1])
+    s = S[jj, ii]
+    look = int(GATEWAY_LOOK_M / 0.5)
+    n = len(R)
+    k = 0
+    while k < n:
+        if b[k] != 0:
+            k += 1
+            continue
+        e = k
+        while e < n and b[e] == 0:
+            e += 1
+        lo, hi = k + int(MIN_RUN_M / 0.5), e - int(MIN_RUN_M / 0.5)
+        at = k + int(rng.uniform(0.35, 0.65) * GATEWAY_M / 0.5)
+        while at < hi:
+            old = rng.uniform() >= GATEWAY_GATE
+            w = int(round((GATE_M if not old else rng.uniform(4.5, 7.0)) / 0.5))
+            a0, a1 = max(lo, at - look), min(hi - w, at + look)
+            if a1 > a0:
+                # (the gentlest window of the gateway's width: its steepest point the least steep)
+                win = np.array([s[c:c + w].max() for c in range(a0, a1)])
+                c = a0 + int(np.argmin(win))
+                if win[c - a0] <= GATEWAY_STEEP:
+                    b[c:c + w] = OLD_GATEWAY if old else GATEWAY
+                    at = c + w
+            at += int(rng.uniform(0.7, 1.3) * GATEWAY_M / 0.5)
+        k = e
+
+
 def runs(est, kind, P, B, K, feats, rng):
     """A line broken into runs [(points every 0.5 m, start cap, end cap)] and its gates [(x, z, yaw)]."""
     R = resample(P, 0.5)
@@ -410,6 +457,8 @@ def runs(est, kind, P, B, K, feats, rng):
         b[(a > -15) & (a < 60) & (np.abs(c) < 20)] = 2
     if kind in ("stock", "deer"):
         b[b == 3] = 0   # (a sheep trail stops at a fence, or runs along it: the wires stay whole)
+    if kind == "dyke":
+        gateways(est, R, b, rng)
     out, gates = [], []
     k = 0
     while k < len(R):
@@ -423,13 +472,13 @@ def runs(est, kind, P, B, K, feats, rng):
             e = k
             while e < len(R) and b[e] == b[k]:
                 e += 1
-            if b[k] in (1, 4, 5) and kind in ("dyke", "stock", "deer") and k > 0 and e < len(R):
+            if b[k] in (1, 4, 5, GATEWAY, OLD_GATEWAY) and kind in ("dyke", "stock", "deer") and k > 0 and e < len(R):
                 # A way through: a gate (fences and dykes) swung open along the line, hinged at the far side; on a
                 # trail, its stile, kissing gate or bridle gate.
                 mid = (k + e) // 2
                 d = R[min(e + 2, len(R) - 1)] - R[max(k - 2, 0)]
                 yaw = math.degrees(math.atan2(d[1], d[0]))
-                gates.append((R[mid, 0], R[mid, 1], yaw, R[k], R[e - 1], int(b[k])))
+                gates.append((R[mid, 0], R[mid, 1], yaw, R[k], R[e - 1], 1 if b[k] == GATEWAY else int(b[k])))
             k = e
     res = []
     for a, e in out:
@@ -584,6 +633,8 @@ def lay_gate(o, g, kind, rng):
     """A field gate in the gap: its hinge post at one side, swung open (60-100 degrees) along the line, clear of
     the way; for a dyke, stone stoops either side would be the set's (posts here)."""
     x, z, yaw, pa, pb, code = g
+    if code == OLD_GATEWAY:
+        return lay_old_gateway(o, g, rng)
     if code != 1:
         return lay_trail_gate(o, g, kind, rng)
     d = np.array(pb) - np.array(pa)
@@ -594,6 +645,22 @@ def lay_gate(o, g, kind, rng):
         o.add("SM_boundary_post_timber_1800", p[0], float(o.est.height(*p)) - 0.5, p[1], rng.uniform(0, 360), 0, 0, 1.6, 1.6, 1.0)
     open_by = rng.uniform(70, 100) * (1 if rng.uniform() < 0.5 else -1)
     o.add("SM_boundary_gate_field", pa[0], float(o.est.height(*pa)), pa[1], yaw + 180 + open_by, 0, 0, 1, 1, 1)
+
+
+def lay_old_gateway(o, g, rng):
+    """An old gateway, its gate long gone: the wall's ends stand either side (its runs' end pieces), and a few of
+    their stones lie tumbled at the sides, clear of the middle where the trucks go through."""
+    x, z, yaw, pa, pb, code = g
+    stones = [n for n in NAMES if "gritstone" in n]
+    d = np.array(pb, float) - np.array(pa, float)
+    L = float(np.hypot(*d)) or 1.0
+    u = d / L
+    for p, sgn in ((np.array(pa, float), 1.0), (np.array(pb, float), -1.0)):
+        for _ in range(int(rng.integers(1, 4))):
+            q = p + u * sgn * rng.uniform(0.0, 0.6) + np.array([-u[1], u[0]]) * rng.normal(0, 0.7)
+            sc = rng.uniform(0.5, 1.0)
+            o.add(stones[int(rng.integers(len(stones)))], q[0], float(o.est.height(q[0], q[1])) - 0.05, q[1],
+                  rng.uniform(0, 360), rng.uniform(-20, 20), rng.uniform(-20, 20), sc, sc, sc)
 
 
 def lay_trail_gate(o, g, kind, rng):
