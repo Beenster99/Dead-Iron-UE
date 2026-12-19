@@ -7,7 +7,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\perf_sweep.ps1 -Game "G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.20.2\Windows\DeadIronUE-0.20.2.exe"
 #   powershell -ExecutionPolicy Bypass -File Tools\perf_sweep.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" -Project G:\Dev\Dead-Iron-UE-B\DeadIron.uproject
-#   ... -Trace     also an Insights trace (cpu, gpu, frame, bookmark, loadtime; named events) next to the log
+#   ... -Trace     also an Insights trace (cpu, gpu, frame, bookmark, region, loadtime; named events) next to the log
 #   ... -List <file>   another sweep list
 #
 # Needs the GPU to itself (book GPU-EXCLUSIVE and SCREEN in slots.md): it takes the screen at 4K for about 12 minutes.
@@ -47,7 +47,7 @@ if ($List -ne "") { $RunArgs += "-DIPerfList=`"$List`"" }
 if ($Trace) {
 	$TraceFile = Join-Path $Saved "Logs\perf_sweep.utrace"
 	Remove-Item -ErrorAction SilentlyContinue $TraceFile
-	$RunArgs += @("-trace=cpu,gpu,frame,bookmark,log,loadtime", "-statnamedevents", "-tracefile=`"$TraceFile`"")
+	$RunArgs += @("-trace=cpu,gpu,frame,bookmark,region,log,loadtime", "-statnamedevents", "-tracefile=`"$TraceFile`"")
 }
 if ($Win -ne "") { DIWaitPackageGamesClosed $Win }
 Write-Host "Frame-rate sweep: $Exe $($RunArgs -join ' ')"
