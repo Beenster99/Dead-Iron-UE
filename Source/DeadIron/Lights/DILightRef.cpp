@@ -95,6 +95,7 @@ void UDILightRefSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	R->bPathTrace = !FParse::Param(FCommandLine::Get(), TEXT("DILightRefNoPath"));
 	FParse::Value(FCommandLine::Get(), TEXT("DILightRefSpp="), R->Spp);
 	R->bProfileGpu = FParse::Param(FCommandLine::Get(), TEXT("DILightRefProfile"));
+	R->bAlbedo = FParse::Param(FCommandLine::Get(), TEXT("DILightRefAlbedo"));
 	R->Spp = FMath::Clamp(R->Spp, 16, 16384);
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: light references, %d moments on %s (path traced: %s, %d spp)"),
 		R->Moments.Num(), *Map, R->bPathTrace ? TEXT("yes") : TEXT("no"), R->Spp);
@@ -442,7 +443,11 @@ void ADILightRef::Finish(bool bOk)
 	Current.Reset();
 	if (UWorld* World = GetWorld())
 	{
-		if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetPathTracing(false);
+		if (UGameViewportClient* V = World->GetGameViewport())
+		{
+			V->EngineShowFlags.SetPathTracing(false);
+			V->EngineShowFlags.SetVisualizeBuffer(false);
+		}
 		PathParity(false);
 		UGameplayStatics::SetGamePaused(this, false);
 	}
@@ -611,6 +616,39 @@ void ADILightRef::Tick(float DeltaSeconds)
 			return;
 		}
 		Current->SetStringField(TEXT("game"), FPaths::GetCleanFilename(Pending));
+		if (bAlbedo)
+		{
+			// [one picture] The same view's base colour, as the G-buffer holds it (every material as drawn, its
+			// textures and tints together): the light's raw material. light_ref_report.py scores it against real
+			// surfaces' albedos (a shed dark enough to be a cave, or a wall saturated enough to tint it all).
+			Exec(TEXT("r.BufferVisualizationTarget BaseColor"));
+			if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetVisualizeBuffer(true);
+			AlbedoFrames = 0;
+			Phase = EPhase::Albedo;
+			PhaseAt = Age;
+			return;
+		}
+		[[fallthrough]];
+	case EPhase::Albedo:
+		if (Phase == EPhase::Albedo)
+		{
+			if (++AlbedoFrames < 4) return;   // (a few frames so the view is surely the buffer's)
+			Shot(M->Id + TEXT("_albedo.png"));
+			Phase = EPhase::AlbedoWrite;
+			return;
+		}
+		[[fallthrough]];
+	case EPhase::AlbedoWrite:
+		if (Phase == EPhase::AlbedoWrite)
+		{
+			if (!Written())
+			{
+				if (Age - PhaseAt > WriteTimeout) return Fail(TEXT("nothing written to ") + Pending);
+				return;
+			}
+			Current->SetStringField(TEXT("albedo"), FPaths::GetCleanFilename(Pending));
+			if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetVisualizeBuffer(false);
+		}
 		if (!bPathTrace || !M->bPath)
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS lightref:%s fps %.1f (1%% low %.1f)"), *M->Id, Current->GetNumberField(TEXT("fps")), Current->GetNumberField(TEXT("fps_low1")));
