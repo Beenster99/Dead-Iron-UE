@@ -236,7 +236,7 @@ SKY_PARAMS = (
     ("MoonDisc", 0.0), ("EarthShine", 0.004), ("SkyGlow", 0.0),
     # Stage 7, storms: the storm cloud's anvil (0 .. 1); a lightning flash's glow in the cloud (nits), where
     # (metres from the camera along x and y) and how wide (metres).
-    ("CloudFillR", 0.0), ("CloudFillG", 0.0), ("CloudFillB", 0.0), ("Anvil", 0.0), ("Flash", 0.0), ("FlashX", 0.0), ("FlashY", 0.0), ("FlashR", 5000.0),
+    ("StarLowM", 1000.0), ("StarMidM", 3500.0), ("CloudFillR", 0.0), ("CloudFillG", 0.0), ("CloudFillB", 0.0), ("Anvil", 0.0), ("Flash", 0.0), ("FlashX", 0.0), ("FlashY", 0.0), ("FlashR", 5000.0),
     # Rare skies: sun dogs, contrails, the fogbow and the glory (0 .. 1 each); the aurora (nits), the height
     # of its top (degrees) and its bearing (degrees from north); noctilucent cloud (nits); the meteor in
     # the sky now: where it starts (degrees up, bearing), its way (degrees from straight down), how long
@@ -1237,6 +1237,22 @@ float el = degrees(asin(clamp(up, -1.0, 1.0)));
     float life = sin(3.14159 * headT);
     col += Meteor * life * onTrail * tailFade * exp(-across * across / (0.0006 * 0.0006)) * float3(0.92, 0.95, 1.0);
 }
+// [L4+ one picture, 19 Dec] Behind the cloud drawn where the eye looks: up the view to the low and middle
+// bases, the weather map's cover there (R low, G middle; camera-relative metres + MapX/MapY over MapSize, as
+// M_DICloud). The moon and stars go out behind a storm far off, not only under the cover overhead.
+[branch] if (MapOn > 0.0 && MapSize > 1.0)
+{
+    float3 dw = normalize(-View);
+    float upw = max(dw.z, 0.02);
+    float2 pl = dw.xy * (StarLowM / upw), pm = dw.xy * (StarMidM / upw);
+    float2 ul = (pl + float2(MapX, MapY)) / MapSize + 0.5, um = (pm + float2(MapX, MapY)) / MapSize + 0.5;
+    float2 el = min(ul, 1.0 - ul), em = min(um, 1.0 - um);
+    float inl = saturate(min(el.x, el.y) / 0.05) * step(0.0, min(el.x, el.y));
+    float inm = saturate(min(em.x, em.y) / 0.05) * step(0.0, min(em.x, em.y));
+    float cl = WeatherMap.SampleLevel(WeatherMapSampler, saturate(ul), 0).r * inl;
+    float cmid = WeatherMap.SampleLevel(WeatherMapSampler, saturate(um), 0).g * inm;
+    col *= 1.0 - smoothstep(0.25, 0.75, max(cl, cmid));
+}
 return col;
 """
 
@@ -1283,13 +1299,16 @@ def stars_material():
         try_set(g.m, k, True)
     names = ("View", "Lat", "Lst", "Stars", "MilkyWay", "SkyGlow", "MoonE", "MoonN", "MoonU", "SunE", "SunN", "SunU",
              "MoonDisc", "EarthShine", "Aurora", "AuroraTop", "AuroraBearing", "Nlc",
-             "MeteorEl", "MeteorAz", "MeteorDir", "MeteorLen", "MeteorAlong", "Meteor", "Clock", "StarTex")
+             "MeteorEl", "MeteorAz", "MeteorDir", "MeteorLen", "MeteorAlong", "Meteor",
+             "StarLowM", "StarMidM", "MapOn", "MapX", "MapY", "MapSize", "Clock", "StarTex", "WeatherMap")
     c = _custom(g, STARS_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT3, names)
     link(g.node(unreal.MaterialExpressionCameraVectorWS), c, "View")
-    for n in names[1:-2]:
+    for n in names[1:-3]:
         link(sky_param(g, n), c, n)
     link(g.node(unreal.MaterialExpressionTime), c, "Clock")
     link(g.node(unreal.MaterialExpressionTextureObject, texture=tex), c, "StarTex")
+    # (ADISky's instance puts the painted weather map here; the default is the star texture, MapOn 0 until then)
+    link(g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=tex), c, "WeatherMap")
     if not mel.connect_material_property(c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         bad.append("emissive")
     mel.recompile_material(g.m)

@@ -83,6 +83,9 @@ estate-wide in bursts while the sky drew its clouds on its own, so a shower burs
   ground-bounce switch (`cloud_ground_light`) filled only a little of it, with speckle and a grainy edge, so it
   is off. M_DICloud now emits Extinction x `CloudFillR/G/B` (MPC_Sky, set by ADISky each frame from the budget's
   `BaseLum` x `BaseColour` x `cloud.cloud_fill_share`), so deep in cloud the radiance tends to the budget's base.
+- **Stars hide behind the cloud drawn where you look** (19 Dec): M_DIStars wears the weather map (ADISky's
+  `StarMid`) and looks up the view to the low and middle bases (`StarLowM`/`StarMidM`, metres above the
+  camera), putting the stars and moon out behind cloud there, not only under the cover overhead.
 - **Rain shafts are lit by their own cloud** (19 Dec): `M_DIRainShaft`'s light is the `Light` parameter ADISky
   sets per shaft from the budget (`DILight::UnderShowerLux`: the sun and sky above mixed white through the
   shower's depth, 80, or 144 when thundery) times `shaft_light` 0.13; it was the clear-air sun's illuminance

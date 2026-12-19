@@ -789,6 +789,9 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		SetSkyMpc(TEXT("LowRagged"), (float)Lo.Look.Ragged);
 		SetSkyMpc(TEXT("LowBaseDark"), (float)Lo.Look.BaseDark);
 		SetSkyMpc(TEXT("MidCover"), (float)Mi.CoverShown);
+		// (the star dome looks up through the weather map at these heights: stars hide behind the cloud drawn there)
+		SetSkyMpc(TEXT("StarLowM"), (float)FMath::Max(S.BaseAsl - ViewAslNow, 50.0));
+		SetSkyMpc(TEXT("StarMidM"), (float)FMath::Max((S.Mid.BaseAsl > 0.0 ? S.Mid.BaseAsl : S.BaseAsl + 2500.0) - ViewAslNow, 100.0));
 		SetSkyMpc(TEXT("MidBottom"), (float)(Mi.Bottom * SpanScale));
 		SetSkyMpc(TEXT("MidTop"), (float)(Mi.Top * SpanScale));
 		SetSkyMpc(TEXT("MidDensity"), (float)FMath::Min(Mi.Look.Density * Looks.ExtinctionScale, DensityMost));
@@ -1470,6 +1473,20 @@ void ADISky::TickStarDome()
 		|| Last.Aurora > 0.001 || Last.Noctilucent > 0.001);
 	if (Dome->IsVisible() != bShow) Dome->SetVisibility(bShow);
 	if (!bShow) return;
+	// [L4+ one picture, 19 Dec] the weather map in its own instance, so stars hide behind the cloud drawn
+	// where the eye looks, not only behind the cover overhead (the lighting sweep: stars through a storm at dusk)
+	if (!StarMid && MapTex)
+	{
+		if (UMaterialInterface* M = Dome->GetMaterial(0))
+		{
+			StarMid = UMaterialInstanceDynamic::Create(M, Dome);
+			if (StarMid)
+			{
+				StarMid->SetTextureParameterValue(FName(TEXT("WeatherMap")), MapTex);
+				Dome->SetMaterial(0, StarMid);
+			}
+		}
+	}
 	const APlayerController* PC = W->GetFirstPlayerController();
 	if (PC && PC->PlayerCameraManager) Dome->SetWorldLocation(PC->PlayerCameraManager->GetCameraLocation());
 }

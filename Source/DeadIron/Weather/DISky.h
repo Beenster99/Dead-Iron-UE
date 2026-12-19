@@ -137,6 +137,7 @@ private:
 	class UTexture2D* MeterMask();
 	void ApplyExposure(struct FPostProcessSettings& PS, float DayLight);
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> StarMid = nullptr;   // the star dome's, wearing the weather map
 	float CloudFillShare = 1.f;       // the cloud's diffuse fill, share of the budget's base luminance (cloud.cloud_fill_share)
 	FLinearColor CloudFillShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
