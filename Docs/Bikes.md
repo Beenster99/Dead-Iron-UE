@@ -90,7 +90,10 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
 - Water (`BikeSim::Water`, from the game's `IWater`): drag on each wheel and on the bike's body above 0.15 m, end on
   and side on to the current, which pushes it downstream. Water over the airbox (`intakeHeight` in ride.json, 0.6 m on
   the Corvano) while the engine runs drowns it (`Drowned`): it won't start until fetched back to the lean-to
-  (`ADIBike::FillUp`). The trails' burn crossings are about 0.22 m deep: ride them, slowly.
+  (`ADIBike::FillUp`). The trails' burn crossings are about 0.22 m deep: ride them, slowly. A tyre's spray drag grows
+  with the square of its speed only up to 14 m/s, where it starts to plane, then falls off with speed (ESDU 83042's
+  contaminant drag). Before that, 15 cm of water at 20 m/s stopped the front wheel dead and threw the rider (0.20.2).
+  `bike_dirt_test` "a shallow puddle or burn edge at speed": puddles at any speed, 15 cm at 12 m/s, 22 cm at a crawl.
 - Standing on the pegs (`BikeSim::Standing`, Left Shift / RB toggles it): the rider's body rides on their legs, a
   spring and damper (2 Hz, 0.16 m of travel) between the pegs and the body, so the bumps reach them softened. Sat
   down, the rider is part of the bike. The camera's eye rises with them (`RiderPlaces`, `RiderBob`).

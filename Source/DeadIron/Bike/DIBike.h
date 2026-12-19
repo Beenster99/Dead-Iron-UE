@@ -296,6 +296,8 @@ private:
 
 	// The views.
 	bool bFirstPerson = true;
+	uint64 PadSeenFrame = 0;          // (the last frame PadControls ran: a gap means it has just been got on)
+	bool bPadLeaveArmed = false;      // the Leave button let go since getting on
 	FRotator ChaseLook = FRotator::ZeroRotator;   // the chase camera's look about the bike, the mouse's
 	float ChaseYaw = 0.f;
 	bool bChaseYawKnown = false;

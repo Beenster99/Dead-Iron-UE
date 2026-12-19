@@ -960,6 +960,11 @@ void ADIBike::OnView(const FInputActionValue&)
 {
 	bFirstPerson = !bFirstPerson;
 	bChaseYawKnown = false;
+	// (Remembered, as the trucks' view is: the person, 0.20.2, "when you get on the bike it should keep the last view
+	// you had". One driving view for trucks and bikes alike.)
+	FDISettings& S = FDISettings::Get();
+	S.DrivingView = bFirstPerson ? 0 : 1;
+	S.Save();
 }
 
 void ADIBike::OnLeave(const FInputActionValue&) { ServerLeave(); }
@@ -975,12 +980,20 @@ void ADIBike::PadControls()
 	if (!PC) return;
 	auto Just = [PC](EDIKey A) { return FDIKeys::PadJust(PC, A, true); };
 	const FInputActionValue None;
+	// Getting on and off are the same button (Y): the press that put the rider on is still "just pressed" in the frame
+	// the bike takes over, and got them straight off again (the person, 0.20.2: "I cant get on the bike with the
+	// controller"). Off only on a press that starts after it has been let go since getting on.
+	if (GFrameCounter > PadSeenFrame + 1) bPadLeaveArmed = false;
+	PadSeenFrame = GFrameCounter;
+	const bool bLeaveDown = FDIKeys::PadDown(PC, EDIKey::Leave, true);
+	const bool bLeave = bPadLeaveArmed && Just(EDIKey::Leave);
+	if (!bLeaveDown) bPadLeaveArmed = true;
 	if (Just(EDIKey::View)) OnView(None);
 	if (Just(EDIKey::Lights)) OnLights(None);
 	if (Just(EDIKey::GearUp)) OnStand(None);
 	if (Just(EDIKey::Starter)) OnStarter(None);
 	if (Just(EDIKey::Stop)) OnStop(None);
-	if (Just(EDIKey::Leave)) OnLeave(None);
+	if (bLeave) OnLeave(None);
 }
 
 // ---- views ----

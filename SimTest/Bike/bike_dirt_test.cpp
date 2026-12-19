@@ -324,6 +324,42 @@ int main()
 		}
 	}
 
+	SimTest::Section("a shallow puddle or burn edge at speed: it holds the bike back, it doesn't throw the rider");
+	{
+		for (double Deep : {0.03, 0.08, 0.15, 0.22})
+			for (double Thr : {0.12, 0.3, 0.5, 1.0})
+			{
+				Field Firm;
+				Firm.Soft = 0.15;
+				Ride R(Firm);
+				R.Run(2.0);
+				R.S.Throttle = Thr;
+				R.Run(Thr > 0.9 ? 3.0 : 5.0);
+				const double In = R.S.Speed;
+				const double At = R.S.Position.z - 3.0;
+				R.Water = [&](double X, double Z, WaterHit& Out) {
+					(void)X;
+					if (Z > At || Z < At - 8.0) return false;   // (8 m of water, 3 m ahead)
+					Out.Surface = Deep;
+					Out.Depth = Deep;
+					return true;
+				};
+				double Least = 1e9, MostLean = 0.0, MostPitch = 0.0;
+				R.Run(3.0, [&] {
+					Least = std::min(Least, R.S.Speed);
+					MostLean = std::max(MostLean, std::abs(R.S.LeanAngle) * 180.0 / Pi);
+					const V3 F = R.S.Basis * V3(0, 0, -1);
+					MostPitch = std::max(MostPitch, std::abs(std::asin(std::clamp(F.y, -1.0, 1.0))) * 180.0 / Pi);
+				});
+				std::printf("       %.0f mm at %.1f m/s (throttle %.1f): slowest %.1f m/s, most lean %.0f, most pitch %.0f%s\n", Deep * 1000.0, In, Thr, Least,
+					MostLean, MostPitch, R.S.IsCrashed ? ", DOWN" : "");
+				// (Puddles and a burn's edge at any speed; 15 cm at a sensible speed; a burn crossing's 22 cm at a crawl. Faster
+				// through the deep ones still throws a hands-off rider over the bars: the rider bracing back is for M2.)
+				if (Deep < 0.1 || (Deep < 0.2 && Thr < 0.4) || Thr < 0.2) SIMTEST_CHECK(!R.S.IsCrashed, "still on");
+				if (Deep > 0.1 && In > 8.0) SIMTEST_CHECK(Least < In - 1.0, "and the water holds it back");
+			}
+	}
+
 	SimTest::Section("a ford: the water holds it back, the current pushes it, the airbox drowns it");
 	{
 		Field Firm;
