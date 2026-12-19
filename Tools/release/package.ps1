@@ -15,7 +15,7 @@ param(
     [string]$Config = "Development",
     [switch]$NoLaunch,
     # Which checks run after packaging: "all" (the default), "none", or a comma list of the names below
-    # (props,start,sound,hoist,pit,pad,coop,push,shop,bay,torque,wash,leak,bake_screen,smooth,load,pso).
+    # (props,start,sound,hoist,pit,pad,coop,push,shop,bay,torque,wash,leak,bake_screen,smooth,load,play,pso).
     # Tools/release/pick_tests.py picks them for a quick run (Docs/Releases.md "Test time").
     [string]$Checks = "all",
     # Package without NVIDIA's DLSS plugin (TSR only). By default it's installed (install_dlss.ps1) and the
@@ -294,6 +294,15 @@ if (Want "load") {
     $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe *>&1
     $Load | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Write-Output "release: warning, the first minute is slow ($(Why $Load))" }
+}
+if (Want "play") {
+    # Real play at the player's settings, Epic at 4K (Tools/play_test.ps1, Game/DIPlayTest.h, Docs/Releases.md
+    # "The play check"): the shed on foot by day, a Ranger driven out across the estate, then the same at night.
+    # A gate: a frame over 100 ms, a 1% low under 40 fps or repeating hitches fails the release. 0.20.1 shipped a
+    # hitch every 4 s that the one-minute loading check at 1080p only called a warning.
+    $Play = & (Join-Path $Repo "Tools\play_test.ps1") -Game $Exe *>&1
+    $Play | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("real play stutters or runs slow at 4K Epic ($(Why $Play))") }
 }
 if (Want "pso") {
     # Recording the PSO cache needs a second launch with -logPSO; a quick run skips it unless materials changed.

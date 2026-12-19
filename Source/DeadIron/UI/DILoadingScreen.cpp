@@ -541,6 +541,12 @@ void UDILoadingScreen::TickLoadTest(float DeltaTime)
 		if (Now - LoadTestAt < 0.5) return;   // (the splash goes up within the frame Start Solo is pressed)
 		PlayReadyAfter = Now - LoadTestAt;
 		UE_LOG(LogDeadIron, Display, TEXT("DI TEST load: play handed over %.1f s after Start Solo"), PlayReadyAfter);
+		// The play check (Game/DIPlayTest.h) takes it from here: its own minutes of play, its own judging and quit.
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIPlayTest")))
+		{
+			LoadTestStep = 4;
+			return;
+		}
 		LoadTestStep = 3;
 		LoadTestAt = Now;
 		FrameMs.Reset();
