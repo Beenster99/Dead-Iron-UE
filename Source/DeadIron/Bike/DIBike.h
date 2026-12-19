@@ -161,6 +161,9 @@ public:
 	// (Tests) The sim, host only, and what it last did.
 	const TorqueSim::BikeSim* Sim() const { return SimPtr.Get(); }
 	FString TestLine() const;
+	// (Tests) Everything the host's sim stepped last, for a trace line each frame: pitch, roll, both wheels' load,
+	// sink, softness and contact, the push on the body, the body's spin.
+	FString TestTrace() const;
 
 private:
 	// Body.
@@ -293,6 +296,8 @@ private:
 
 	// The views.
 	bool bFirstPerson = true;
+	uint64 PadSeenFrame = 0;          // (the last frame PadControls ran: a gap means it has just been got on)
+	bool bPadLeaveArmed = false;      // the Leave button let go since getting on
 	FRotator ChaseLook = FRotator::ZeroRotator;   // the chase camera's look about the bike, the mouse's
 	float ChaseYaw = 0.f;
 	bool bChaseYawKnown = false;
