@@ -219,6 +219,30 @@ int main()
 		SIMTEST_CHECK(Pressed > 3, "and leaves a rut the trucks will feel");
 	}
 
+	SimTest::Section("deep bog (deformable mud on): the back wheel digs in no deeper than the bike can take");
+	{
+		Field Bog;
+		Bog.Soft = 0.95;
+		Bog.Type = 4;
+		Ride R(Bog);
+		DeadIronSim::FDigConfig Deep;
+		Deep.bDeep = true;
+		R.Dig = DeadIronSim::FDigMap(Deep);
+		R.S.Standing = true;
+		R.Run(2.0);
+		R.S.Throttle = 1.0;
+		double MostDug = 0.0, LeastLoad = 1e9;
+		R.Run(8.0, [&] {
+			MostDug = std::max(MostDug, R.Soil.State(1).Sink);
+			if (R.S.Wheels[1].Contact) LeastLoad = std::min(LeastLoad, R.S.Wheels[1].Load);
+		});
+		std::printf("       8 s flat out, stood up: dug in %.0f mm at most, %.1f m/s, back wheel's least load %.0f N%s\n", MostDug * 1000.0, R.S.Speed,
+			LeastLoad, R.S.IsCrashed ? ", DOWN" : "");
+		SIMTEST_CHECK(MostDug <= Dirt.MaxSink + 0.005, "no deeper than dirt.json's maxSink");
+		SIMTEST_CHECK(!R.S.IsCrashed, "still on");
+		SIMTEST_CHECK(R.S.Speed > 2.0, "and it gets through, not beached");
+	}
+
 	SimTest::Section("a ford: the water holds it back, the current pushes it, the airbox drowns it");
 	{
 		Field Firm;

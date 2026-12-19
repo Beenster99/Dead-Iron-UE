@@ -28,6 +28,10 @@ struct DirtTable
 	// mud, and its bearing (the load at which it settles fully, times its standing load: a knobbly's lugs and a light
 	// machine ride higher in soft ground than the truck numbers would put them).
 	double Drag = 1.0, Churn = 1.0, Bearing = 1.0;
+	// The deepest a bike's wheel digs itself in (m; dirt.json "tyre" maxSink): the trucks' mud would take it to its hub
+	// in deep bog, but a bike's belly (its frame, on the landscape's own collision) is only about 0.3 m up, so it
+	// beached with its back wheel spinning in the air (Si-Beast, 19 Dec 2026). <= 0: the trucks' own limits.
+	double MaxSink = 0.12;
 	DirtFeel Default;
 	std::vector<DirtFeel> Types;
 	const DirtFeel& For(int Type) const { return Type >= 0 && size_t(Type) < Types.size() ? Types[size_t(Type)] : Default; }
@@ -46,5 +50,9 @@ public:
 
 private:
 	DeadIronSim::MudContact::FState Mud[2];
+	// The world's tuning without deep bog's extra sink (made again when the world or the limit changes).
+	DeadIronSim::SimWorld Own;
+	const DeadIronSim::SimWorld* OwnFrom = nullptr;
+	double OwnMax = -1.0;
 };
 } // namespace TorqueSim

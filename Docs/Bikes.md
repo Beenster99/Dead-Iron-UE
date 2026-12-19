@@ -76,7 +76,9 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
   and Sink with the world's tuning (`Data/Sim/Vehicles/_world.json` "mud"), at a bike's weight. What comes back
   (`SoilOut`): the grip times the tyre's, how late its grip peaks (loose ground peaks later and holds on, so it slides
   and digs in rather than letting go), the mud's drag and churn, a rut's walls (Hold) and how far it sinks. The sink
-  presses the dig map (`IDig`), so a bike leaves ruts the trucks feel; it rides lower in a rut already pressed.
+  presses the dig map (`IDig`), so a bike leaves ruts the trucks feel; it rides lower in a rut already pressed. A bike digs itself in no deeper
+  than dirt.json's `maxSink` (0.12 m), deep bog or not: its frame meets the landscape's own collision about 0.3 m up,
+  and on Si-Beast (19 Dec) a back wheel spinning flat out in deep mud dug 0.3 m and beached it.
 - `Data/Bikes/dirt.json`: the knobbly's bite on each ground type (`bite` x grip, `softLoss` how much soft ground takes
   off, `peak` x its slip peak) and the truck model's drag, churn and bearing scaled to a bike ("tyre"). Swept in
   `bike_dirt_test` (DI_BIKE_SWEEP=1): from rest, 6 s flat out, firm 25-29 m/s, soft 0.54 15 m/s, dry bog 6.6, wet bog 4.8.
