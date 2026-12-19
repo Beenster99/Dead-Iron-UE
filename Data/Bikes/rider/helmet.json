@@ -1,0 +1,28 @@
+{
+ "_note": "Made by Tools/bikes/make_helmet.py: the rider's helmet, its origin the avatar's head joint (Blender x forward, y left, z up, m). ue_import_bikes.py imports it as /Game/Bikes/Rider/SM_Helmet.",
+ "file": "helmet.glb",
+ "triangles": 5240,
+ "slots": [
+  "bakelite__s0",
+  "bakelite__s1",
+  "rubber__s2",
+  "glass__s3"
+ ],
+ "bounds": [
+  [
+   -0.154,
+   -0.1283,
+   -0.034
+  ],
+  [
+   0.24,
+   0.1283,
+   0.255
+  ]
+ ],
+ "head": [
+  1.0,
+  0.0,
+  157.0
+ ]
+}

@@ -26,6 +26,7 @@ class ADITruck;
 class ADIBike;
 class UMaterialInstanceDynamic;
 class UPoseableMeshComponent;
+class UStaticMeshComponent;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIAvatarComponent : public UActorComponent
@@ -77,6 +78,15 @@ private:
 	TObjectPtr<UPoseableMeshComponent> Self;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Material;
+	// [M3] The motocross helmet (Tools/bikes/make_helmet.py, /Game/Bikes/Rider/SM_Helmet) on his head while he rides
+	// a motorbike: on his head bone as posed, its mesh turned from Blender's axes by its AxisX/Y/Z sockets. None
+	// until imported (Tools/bikes/ue_import_bikes.py): he rides bare-headed.
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Helmet;
+	FQuat HelmetTurn = FQuat::Identity;
+	int32 HeadBody = -1;
+	void SetupHelmet();
+	void PlaceHelmet();
 
 	bool bReady = false;
 	FString Why;

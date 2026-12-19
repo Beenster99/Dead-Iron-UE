@@ -17,6 +17,8 @@ the ground: split_bike.py exports Blender's +y left as glTF -z) on its own X, Y,
     z (up) landed, measured on Data/Tools/axis_probe.glb as the hand tools and the crane do, so ADIBike::BuildModel
     lays each part right whatever frame the glTF importer used (0.20.1: assumed, not measured).
 
+The rider's helmet (Data/Bikes/rider/helmet.glb, Tools/bikes/make_helmet.py) lands at /Game/Bikes/Rider/SM_Helmet.
+
 Bought models (Data/Bikes/bought.json on the PC, never in git: the person's CGTrader bikes) go through the same.
 """
 import json
@@ -165,7 +167,28 @@ def main(args):
     log("glTF frame: Blender x -> %s, y -> %s, z -> %s" % tuple(str(T.to_ue(frame, v)) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1))))
     ids = [d for d in sorted(os.listdir(DATA)) if os.path.exists(os.path.join(DATA, d, "model.json"))]
     total = sum(import_bike(i, force, mats, frame) for i in ids)
-    log("DI BIKES IMPORTED: %d groups on %d bikes" % (total, len(ids)))
+    helmet = import_helmet(force, mats, frame)
+    log("DI BIKES IMPORTED: %d groups on %d bikes%s" % (total, len(ids), ", the rider's helmet" if helmet else ""))
+
+
+def import_helmet(force, mats, frame):
+    """(M3) The rider's helmet (Tools/bikes/make_helmet.py: Data/Bikes/rider/helmet.glb, its origin the avatar's head
+    joint) as /Game/Bikes/Rider/SM_Helmet, which Avatar/DIAvatarComponent wears while riding: the bikes' sockets and
+    bare materials; Nanite off (its goggle lens is see-through)."""
+    glb = os.path.join(DATA, "rider", "helmet.glb")
+    path = DEST + "/Rider/SM_Helmet"
+    if not os.path.exists(glb):
+        warn("no Data/Bikes/rider/helmet.glb (Tools/bikes/make_helmet.py): the rider rides bare-headed")
+        return False
+    if eal.does_asset_exist(path) and not force:
+        return True
+    mesh = import_mesh(glb, DEST + "/Rider", "SM_Helmet")
+    axis_sockets(mesh, frame)
+    set_nanite(mesh, True)
+    slots = dress(mesh, glb, mats)
+    eal.save_loaded_asset(mesh)
+    log("helmet imported, %d slots dressed" % slots)
+    return True
 
 
 if __name__ == "__main__":

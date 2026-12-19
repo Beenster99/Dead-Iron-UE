@@ -15,6 +15,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/World.h"
@@ -147,6 +149,8 @@ void UDIAvatarComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Body) Body->DestroyComponent();
 	if (Self) Self->DestroyComponent();
+	if (Helmet) Helmet->DestroyComponent();
+	Helmet = nullptr;
 	Body = Self = nullptr;
 	Super::EndPlay(Reason);
 }
@@ -188,7 +192,60 @@ bool UDIAvatarComponent::Setup()
 	Self->SetVisibility(false);
 	if (!FindFrame()) return false;
 	SetJacket(Jacket);
+	SetupHelmet();
 	return true;
+}
+
+void UDIAvatarComponent::SetupHelmet()
+{
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Bikes/Rider/SM_Helmet.SM_Helmet"));
+	FString Unused;
+	const DeadIronAvatar::FBody* B = TheBody(Unused);
+	if (!Mesh || !B) return;
+	HeadBody = B->Find("head");
+	if (HeadBody < 0) return;
+	// (Its sockets: 1 cm along where Blender's x forward, y left and z up landed in the mesh; his body frame is x forward,
+	// y right, z up. Row vectors: the mesh's axes back to Blender's, then Blender's to his.)
+	FVector Ax[3];
+	const TCHAR* Names[3] = {TEXT("AxisX"), TEXT("AxisY"), TEXT("AxisZ")};
+	bool bAxes = true;
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const UStaticMeshSocket* S = Mesh->FindSocket(FName(Names[I]));
+		if (!S || S->RelativeLocation.IsNearlyZero()) { bAxes = false; break; }
+		Ax[I] = S->RelativeLocation.GetSafeNormal();
+	}
+	if (bAxes)
+	{
+		const FMatrix A(Ax[0], Ax[1], Ax[2], FVector::ZeroVector);
+		const FMatrix Bm(FVector(1, 0, 0), FVector(0, -1, 0), FVector(0, 0, 1), FVector::ZeroVector);
+		HelmetTurn = FTransform(A.Inverse() * Bm).GetRotation();
+	}
+	Helmet = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("AvatarHelmet"));
+	Helmet->SetupAttachment(GetOwner()->GetRootComponent());
+	Helmet->SetUsingAbsoluteLocation(true);
+	Helmet->SetUsingAbsoluteRotation(true);
+	Helmet->SetUsingAbsoluteScale(true);
+	Helmet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Helmet->SetGenerateOverlapEvents(false);
+	Helmet->SetCanEverAffectNavigation(false);
+	Helmet->SetStaticMesh(Mesh);
+	Helmet->bCastHiddenShadow = true;   // (his own, seen from his eyes: its shadow, as Body's)
+	Helmet->SetVisibility(false);
+	Helmet->SetCastShadow(false);
+	Helmet->RegisterComponent();
+}
+
+void UDIAvatarComponent::PlaceHelmet()
+{
+	if (!Helmet) return;
+	const bool bOn = Bike.IsValid() && HeadBody >= 0 && HeadBody < int32(Posed.Pos.size());
+	if (Helmet->IsVisible() != (bOn && !bFirstPerson)) Helmet->SetVisibility(bOn && !bFirstPerson);
+	if (Helmet->CastShadow != bOn) Helmet->SetCastShadow(bOn);
+	if (!bOn) return;
+	// (Posed in his body frame, which Frame lays in the world: the head bone's joint and its turn from rest.)
+	const FQuat Q = Frame.GetRotation() * ToF(Posed.W[HeadBody]) * HelmetTurn;
+	Helmet->SetWorldLocationAndRotation(Frame.TransformPosition(ToF(Posed.Pos[HeadBody])), Q);
 }
 
 bool UDIAvatarComponent::FindFrame()
@@ -325,6 +382,7 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	if (Self->IsVisible() != bFirstPerson) Self->SetVisibility(bFirstPerson);
 	Apply(Body, false);
 	if (bFirstPerson) Apply(Self, true);
+	PlaceHelmet();
 	CostMs = (FPlatformTime::Seconds() - T0) * 1000.0;
 }
 
