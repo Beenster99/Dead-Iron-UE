@@ -82,6 +82,8 @@ private:
 	double GpuMs = 0.0, GameMs = 0.0, RenderMs = 0.0;   // summed while measuring (the GPU's, the game and render threads')
 	int32 PathFrames = 0;          // frames drawn since the path tracer started
 	int32 AlbedoFrames = 0;        // frames drawn since the base-colour view went on
+	int32 DlssWas = -1;            // r.NGX.DLSS.Enable before the base-colour shot (DLSS off for it), -1 none
+	void RestoreDlss();
 	int32 WalkShot = 0;
 	double NextWalkShot = 0.0;
 	int32 Passed = 0, Failed = 0;
