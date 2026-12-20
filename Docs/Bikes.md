@@ -195,6 +195,17 @@ the clipboard, compass, torch, kinetic rope, tree and ratchet straps, and small 
 else (planks, shovel, jerry can, lifting bag, jack, batteries) is refused, saying what to leave, so the trucks stay
 essential for the recovery itself.
 
+## It gets dirty (M8)
+
+A bike takes a coat of mud as a truck does (Docs/Mud.md): `UDIMudSubsystem` gives it its own tile of
+`RT_MudCoat` while it is within 80 m of the eye (back when it is past 150 m, or taken only when a tile is free:
+trucks keep theirs), and feeds it to `NS_DIMudFling` as one more coat box, round its frame, forks and swingarm,
+fixed in its own frame. Its parts get the same custom primitive data as a truck's (25-34, the look's 0-7), so
+their materials (the trucks' `M_DIVehicle_<kind>` through `ue_import_bikes.py`) draw the mud where it struck:
+its own roost, another bike's or a truck's, and the bog it rides through. The lean-to's washer scrubs it (the
+jet's drops scrub any coat box they strike in); a ford washes it up to the water at its wheels; it dries as a
+truck's does. Its wheels turn, so they have no coat yet. The bike test's `coat` step checks it has a tile.
+
 ## Races (M7)
 
 Point to point races, set up on the CB's Race page and the paper map by every player, with a countdown, any route,

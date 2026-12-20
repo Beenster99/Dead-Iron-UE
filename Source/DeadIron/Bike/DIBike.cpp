@@ -292,6 +292,13 @@ bool ADIBike::LoadData()
 	return true;
 }
 
+bool ADIBike::IsWheelMesh(const UStaticMeshComponent* C) const
+{
+	for (const FGroup& G : Groups)
+		if (G.Mesh == C) return G.Id == FName(TEXT("front_wheel")) || G.Id == FName(TEXT("rear_wheel"));
+	return false;
+}
+
 ADIBike::FGroup* ADIBike::Group(const TCHAR* Id)
 {
 	const FName N(Id);

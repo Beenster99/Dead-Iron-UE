@@ -280,6 +280,10 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			const int64 Bits = Mud ? Mud->BikeBitsThrown() - BitsAtBog : 0;
 			if (Bits < 50) { Fail(TEXT("roost"), FString::Printf(TEXT("its wheels threw %lld bits of mud in the bog"), (long long)Bits)); return; }
 			Pass(TEXT("roost"), FString::Printf(TEXT("%lld bits of mud thrown in 5 s"), (long long)Bits));
+			// [Bikes M8] Its own coat: a tile of the mud atlas and its box round it, so the mud it meets sticks.
+			const int32 Tile = Mud ? Mud->BikeTileOf(B) : 0;
+			if (Tile <= 0) { Fail(TEXT("coat"), TEXT("the bike has no mud coat tile (more trucks near than tiles?)")); return; }
+			Pass(TEXT("coat"), FString::Printf(TEXT("coat tile %d"), Tile));
 		}
 		if (!bStoodUp) { Fail(TEXT("stand"), TEXT("the rider never stood up")); return; }
 		Pass(TEXT("stand"));

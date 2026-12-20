@@ -511,6 +511,7 @@ int32 UDIMudSubsystem::FreeTile() const
 	{
 		bool bTaken = false;
 		for (const auto& It : Trucks) bTaken |= It.Value.Tile == T;
+		for (const auto& It : BikeCoats) bTaken |= It.Value.Tile == T;   // [Bikes M8]
 		if (!bTaken) return T;
 	}
 	return 0; // more trucks than tiles: she flings mud but has no coat (until ShareTiles gives her one)
@@ -826,6 +827,128 @@ void UDIMudSubsystem::PlaceWheels(ADITruck* Truck, FTruckMud& M)
 		M.WheelRef[I] = RefL;
 		M.WheelOut[I] = bOut;
 	}
+}
+
+// ---- [Bikes M8] the bikes' coats ----
+// A bike's coat is a truck's body coat (the same tile, splats and look, Tools/mud/coat.hlsl): its box round its frame,
+// forks and swingarm in its own frame (x across it, y up from its floor, z along it), built once when it takes a
+// tile (its parts move with the suspension and the bars, but stay inside it). Its wheels turn, so they take none
+// (their tyres show the ground's mud as a truck's wet marks do not: left for later). The lean-to's washer scrubs it
+// as it does a truck (the jet's drops scrub any coat box they strike in, niagara_mud.hlsl); a ford washes it up to
+// the water at its wheels; it dries as a truck's does.
+void UDIMudSubsystem::BikeCoat(ADIBike* Bike, double Dt, FMudFeed& Feed)
+{
+	FBikeMud* Mp = BikeCoats.Find(Bike);
+	if (!Mp || Mp->Tile <= 0) return;
+	FBikeMud& M = *Mp;
+	const FTransform& Her = Bike->GetActorTransform();
+	TArray<UStaticMeshComponent*> Meshes;
+	Bike->GetComponents<UStaticMeshComponent>(Meshes);
+	auto OnCoat = [&](const UStaticMeshComponent* C) {
+		return C && C->IsVisible() && !C->bHiddenInGame && C->GetStaticMesh() && !Bike->IsWheelMesh(C) && !C->IsA<USplineMeshComponent>();
+	};
+	if (!M.bHasBox)
+	{
+		FBox All(ForceInit);
+		for (UStaticMeshComponent* C : Meshes)
+		{
+			if (!OnCoat(C)) continue;
+			const FBox U = C->CalcBounds(C->GetComponentTransform().GetRelativeTransform(Her)).GetBox();
+			if (U.IsValid && U.GetSize().GetMax() < 400.0) All += U;
+		}
+		if (!All.IsValid) return;
+		// (Actor frame, cm: x forward, y right, z up. 8 cm round it, as a truck's 10.)
+		M.FloorCm = All.Min.Z - 8.0;
+		M.Lo = V3((All.Min.Y - 8.0) / 100.0, 0.0, (All.Min.X - 8.0) / 100.0);
+		M.Hi = V3((All.Max.Y + 8.0) / 100.0, (All.Max.Z + 8.0 - M.FloorCm) / 100.0, (All.Max.X + 8.0) / 100.0);
+		M.bHasBox = true;
+		M.bCleanNow = true;
+		M.bPlaceAll = true;
+		UE_LOG(LogDIMud, Log, TEXT("DI MUD: bike %s coat box %.2f x %.2f x %.2f m, coat tile %d"), *Bike->GetName(), M.Hi.x - M.Lo.x, M.Hi.y, M.Hi.z - M.Lo.z, M.Tile);
+	}
+	const FVector Ax = Her.GetUnitAxis(EAxis::Y), Ay = Her.GetUnitAxis(EAxis::Z), Az = Her.GetUnitAxis(EAxis::X);
+	const FVector O = Her.TransformPosition(FVector(0, 0, M.FloorCm));
+	M.Vel = M.bHasLast ? (O - M.LastOrigin) / Dt : FVector::ZeroVector;
+	if (M.Vel.SizeSquared() > 6000.0 * 6000.0) M.Vel = FVector::ZeroVector;
+	M.LastOrigin = O;
+	M.bHasLast = true;
+	// Its row, as a truck's (niagara_mud.hlsl, five float4).
+	Feed.Trucks.Add(F4(O - Feed.Origin, M.Tile));
+	Feed.Trucks.Add(F4(Ax, M.Lo.x));
+	Feed.Trucks.Add(F4(Ay, M.Hi.y));
+	Feed.Trucks.Add(F4(Az, M.Lo.z));
+	Feed.Trucks.Add(FVector4f(float(M.Hi.x), float(M.Hi.z), float(FVector::DotProduct(M.Vel, Az)), float(FVector::DotProduct(M.Vel, Ax))));
+	++Feed.TruckCount;
+	// Its tile: in use, washed clean now (a new one's), drying; a ford washes it band by band (a quarter metre
+	// each, as a truck's) up to the water standing at its wheels, while it moves through (still in it, slowly).
+	FVector4f* Out = &Feed.Tiles[(M.Tile - 1) * TileFloats];
+	const float Dry = float(FMath::Exp(-UE_LN2 * Dt / DryHalfLife));
+	Out[0] = FVector4f(1.f, M.bCleanNow ? 1.f : 0.f, Dry, float(M.Hi.y));
+	M.bCleanNow = false;
+	ADIBike::FMudWheel Bw[2];
+	double Water = 0.0;
+	if (Bike->MudWheels(Bw)) Water = FMath::Max(double(Bw[0].Water), double(Bw[1].Water));
+	const double Moving = FMath::Clamp(M.Vel.Size() / 300.0, 0.15, 1.0);
+	float Keep[8], Most[8], Unwash[8];
+	for (int32 I = 0; I < 8; ++I)
+	{
+		const double Under = FMath::Clamp((Water - I * 0.25) / 0.25, 0.0, 1.0);
+		Keep[I] = float(FMath::Exp(-Dt * Moving * Under / 3.0));
+		Most[I] = 1.f;
+		Unwash[I] = 0.f;
+	}
+	for (int32 Q = 0; Q < 2; ++Q)
+	{
+		Out[1 + Q] = FVector4f(Keep[Q * 4], Keep[Q * 4 + 1], Keep[Q * 4 + 2], Keep[Q * 4 + 3]);
+		Out[3 + Q] = FVector4f(Most[Q * 4], Most[Q * 4 + 1], Most[Q * 4 + 2], Most[Q * 4 + 3]);
+		Out[5 + Q] = FVector4f(Unwash[Q * 4], Unwash[Q * 4 + 1], Unwash[Q * 4 + 2], Unwash[Q * 4 + 3]);
+	}
+	// Its parts: where each is on its coat (custom primitive data, as PlaceParts gives a truck's), again when one
+	// moved on it (the bars, the forks, the swingarm: most frames while it rides, so only past a centimetre).
+	const double Lx = FMath::Max(1e-3, M.Hi.x - M.Lo.x), Lz = FMath::Max(1e-3, M.Hi.z - M.Lo.z);
+	// The look's wheels along its box (front, none, rear) and radius, its box, its hubs' height (Tools/mud/mud_look.hlsl).
+	FVector4 Arch(-1, -1, -1, 0);
+	// (Its outside, from the middle of its box: as wide as its pegs and bars, not only its tyres.)
+	double HubY = 0;
+	const double HalfOut = 0.5 * Lx;
+	if (Bw[0].Radius > 0 && Bw[1].Radius > 0)
+	{
+		const FVector Fh = Her.InverseTransformPosition(Bw[0].Hub), Rh = Her.InverseTransformPosition(Bw[1].Hub);
+		Arch = FVector4((Rh.X / 100.0 - M.Lo.z) / Lz, -1, (Fh.X / 100.0 - M.Lo.z) / Lz, FMath::Max(Bw[0].Radius, Bw[1].Radius) * 100.0);
+		HubY = 0.5 * (Fh.Z + Rh.Z) - M.FloorCm;
+	}
+	const FVector4 Box(Lz * 100.0, Lx * 100.0, HubY, FMath::Min(999.0, HalfOut * 100.0));
+	for (UStaticMeshComponent* P : Meshes)
+	{
+		if (!OnCoat(P)) continue;
+		const FTransform Rel = P->GetComponentTransform().GetRelativeTransform(Her);
+		const FTransform* Was = M.Placed.Find(P);
+		if (!M.bPlaceAll && Was && Was->Equals(Rel, 1.0)) continue;
+		M.Placed.Add(P, Rel);
+		const FQuat R = P->GetComponentQuat();
+		const FVector S = P->GetComponentScale();
+		const FVector T = P->GetComponentLocation();
+		const FVector Cx = S * R.UnrotateVector(Ax) / (100.0 * Lx);
+		const FVector Cz = S * R.UnrotateVector(Az) / (100.0 * Lz);
+		const double Wx = (M.Lo.x - FVector::DotProduct(Ax, T - O) / 100.0) / Lx;
+		const double Wz = (M.Lo.z - FVector::DotProduct(Az, T - O) / 100.0) / Lz;
+		const FVector N = S * R.UnrotateVector(Ay);
+		P->SetCustomPrimitiveDataVector4(CpdWetPlane, FVector4(N.X, N.Y, N.Z, FVector::DotProduct(Ay, O - T)));
+		P->SetCustomPrimitiveDataVector4(CpdCoatX, FVector4(Cx.X, Cx.Y, Cx.Z, Wx));
+		P->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(Cz.X, Cz.Y, Cz.Z, Wz));
+		P->SetCustomPrimitiveDataFloat(CpdTile, float(M.Tile));
+		P->SetCustomPrimitiveDataFloat(CpdHeight, float(M.Hi.y * 100.0));
+		P->SetCustomPrimitiveDataVector4(CpdArch, Arch);
+		P->SetCustomPrimitiveDataVector4(CpdBox, Box);
+	}
+	M.bPlaceAll = false;
+}
+
+void UDIMudSubsystem::DropBikeTile(FBikeMud& M)
+{
+	for (const auto& P : M.Placed)
+		if (UStaticMeshComponent* C = P.Key.Get()) C->SetCustomPrimitiveDataFloat(CpdTile, 0.f);
+	M = FBikeMud();
 }
 
 void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
@@ -1186,6 +1309,20 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 		{
 			const ADIBike* Bike = BikePtr.Get();
 			ADIBike::FMudWheel Bw[2];
+			// [Bikes M8] Its coat: a tile while it is near the eye (80 m), given back when it is far (150 m).
+			if (IsValid(Bike))
+			{
+				const double D2 = FVector::DistSquared(Bike->GetActorLocation(), Eye);
+				FBikeMud& Bm = BikeCoats.FindOrAdd(const_cast<ADIBike*>(Bike));
+				if (Bm.Tile > 0 && D2 > 15000.0 * 15000.0) DropBikeTile(Bm);
+				else if (Bm.Tile == 0 && D2 < 8000.0 * 8000.0)
+					if (const int32 Free = FreeTile())
+					{
+						Bm = FBikeMud();
+						Bm.Tile = Free;
+					}
+				if (Bm.Tile > 0) BikeCoat(const_cast<ADIBike*>(Bike), Dt, Feed);
+			}
 			if (!IsValid(Bike) || FVector::DistSquared(Bike->GetActorLocation(), Eye) > 15000.0 * 15000.0 || !Bike->MudWheels(Bw)) continue;
 			for (int32 I = 0; I < 2; ++I)
 			{
@@ -1232,6 +1369,8 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	BikeHubs = MoveTemp(HubsNow);
 	MudFling.ForgetUnseen();
 	for (auto It = Trucks.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = BikeCoats.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 
 	// Where the jet's drops struck, as the GPU found them (a frame or two late): its spray, and the mud it

@@ -163,6 +163,8 @@ public:
 		float Ceiling = 0.f;                  // cm above the hub its roost stays under (the chase camera's view), 0: none
 	};
 	bool MudWheels(FMudWheel Out[2]) const;
+	// [Bikes M8] Its wheels' meshes (they turn: not on its coat).
+	bool IsWheelMesh(const UStaticMeshComponent* C) const;
 
 	// (Physics thread, Bike/DIBikePhysics) One substep of the host's sim on its body.
 	void PhysicsSubstep(double Dt);
