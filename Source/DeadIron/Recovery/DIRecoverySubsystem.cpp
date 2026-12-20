@@ -15,7 +15,10 @@
 #include "Fix/DIFixComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Map/DIBarriers.h"
 #include "Map/DIEstate.h"
+#include "Map/DIFoliage.h"
+#include "Sim/Foliage/EstateTrees.h"
 #include "Recovery/DIEstateJobs.h"
 #include "Recovery/DIProvingGround.h"
 #include "Recovery/DIRecoveryHands.h"
@@ -122,6 +125,12 @@ void UDIRecoverySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		AddAnchor(FName(*FString::Printf(TEXT("spare%d"), I)), true, 0.0, 0.0, -10000.0);
 		ParkAnchor(I);
 	}
+	// Then the wild ones (trees, stumps, rocks and posts anywhere: FDIWildSpot).
+	for (int32 I = 0; I < WildAnchors; I++)
+	{
+		AddAnchor(FName(*FString::Printf(TEXT("wild%d"), I)), true, 0.0, 0.0, -10000.0);
+		ParkAnchor(FirstWild() + I);
+	}
 }
 
 void UDIRecoverySubsystem::Deinitialize()
@@ -148,7 +157,7 @@ void UDIRecoverySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	RWorld = MakeUnique<DeadIronSim::RecoveryWorld>(Kit, Ground);
 	// (Anchors added before play began are put into the world now.)
 	for (const FDIAnchor& A : AnchorList) RWorld->AddAnchor(TCHAR_TO_UTF8(*A.Id.ToString()), A.bTree, A.X, A.Z);
-	for (int32 I = 0; I < SpareAnchors && I < AnchorList.Num(); I++)
+	for (int32 I = 0; I < SpareAnchors + WildAnchors && I < AnchorList.Num(); I++)
 	{
 		const DeadIronSim::V3 At = DITruckFrame::FromUnreal(AnchorList[I].At);
 		PlaceAnchor(I, AnchorList[I].X, AnchorList[I].Z, At.y);
@@ -343,7 +352,18 @@ bool UDIRecoverySubsystem::TargetAt(const FDIHookTarget& T, FVector& Out)
 
 FString UDIRecoverySubsystem::TargetName(const FDIHookTarget& T)
 {
-	if (T.Anchor >= 0) return AnchorList.IsValidIndex(T.Anchor) ? (AnchorList[T.Anchor].bTree ? TEXT("the tree") : TEXT("the post")) : FString();
+	if (T.Anchor >= 0)
+	{
+		if (!AnchorList.IsValidIndex(T.Anchor)) return FString();
+		const FDIAnchor& A = AnchorList[T.Anchor];
+		if (A.WildKind >= 0)
+		{
+			FDIWildSpot W;
+			W.Kind = EDIWildKind(A.WildKind);
+			return WildName(W);
+		}
+		return A.bTree ? TEXT("the tree") : TEXT("the post");
+	}
 	const DeadIronSim::RecoverySpec* S = IsValid(T.Truck) ? SpecFor(T.Truck) : nullptr;
 	if (!S || T.Point < 0 || T.Point >= int32(S->TowPoints.size())) return FString();
 	const FString P = UTF8_TO_TCHAR(S->TowPoints[size_t(T.Point)].Name.c_str());
@@ -1568,4 +1588,182 @@ FString UDIRecoverySubsystem::KitName(EKit Kind)
 	case EKit::Strap: return TEXT("Tree strap and block");
 	default: return TEXT("Kinetic rope");
 	}
+}
+
+// ---- wild anchors: any solid tree, stump, rock or fence post ----
+
+FVector FDIWildSpot::At() const { return DITruckFrame::ToUnreal(DeadIronSim::V3(X, AtY, Z)); }
+
+FString UDIRecoverySubsystem::WildName(const FDIWildSpot& S)
+{
+	switch (S.Kind)
+	{
+	case EDIWildKind::Stump: return TEXT("the stump");
+	case EDIWildKind::Rock: return TEXT("the rock");
+	case EDIWildKind::Post: return TEXT("the post");
+	default: return TEXT("the tree");
+	}
+}
+
+namespace
+{
+int64 PostKey(int64 X, int64 Y) { return (X << 32) ^ (Y & 0xffffffff); }
+constexpr double PostSquareCm = 800.0;
+} // namespace
+
+void UDIRecoverySubsystem::IndexPosts() const
+{
+	const ADIBarriers* B = ADIBarriers::Find(this);
+	if (!B || !B->IsBuilt()) return; // (asked again later: its pieces are read on a worker thread)
+	bPostsIndexed = true;
+	for (int32 K = 0; K < B->PiecesRead(); K++)
+	{
+		const FDIBarrierModel* M = B->PieceModel(K);
+		// Timber fence posts (a stock or deer fence's): not the gates, wire, walls or waymarkers.
+		if (!M || !M->Name.ToString().Contains(TEXT("_post_"))) continue;
+		const FVector P = B->PieceTransform(K).GetLocation();
+		PostSquares.FindOrAdd(PostKey(int64(FMath::FloorToDouble(P.X / PostSquareCm)), int64(FMath::FloorToDouble(P.Y / PostSquareCm)))).Add(P);
+	}
+}
+
+void UDIRecoverySubsystem::WildNear(const FVector& Around, float RadiusCm, TArray<FDIWildSpot>& Out) const
+{
+	const DeadIronSim::V3 C = DITruckFrame::FromUnreal(Around);
+	const double R = RadiusCm / 100.0;
+	auto IsAnchor = [this](double X, double Z) {
+		for (const FDIAnchor& A : AnchorList)
+			if (FMath::Square(A.X - X) + FMath::Square(A.Z - Z) < 0.36 && A.At.Z > -500000.0) return true;
+		return false;
+	};
+	// The map's trees, stumps and rocks (every ADIFoliage set: the trees', the rocks', the dead wood's).
+	if (UWorld* W = GetWorld())
+		for (TActorIterator<ADIFoliage> It(W); It; ++It)
+		{
+			const DeadIronSim::FEstateTrees* T = It->Trees();
+			if (!T) continue;
+			std::vector<size_t> Near;
+			T->AnchorsNear(C.x, C.z, R, Near);
+			for (const size_t I : Near)
+			{
+				const DeadIronSim::FTree& Tr = T->Trees[I];
+				if (size_t(Tr.Model) >= T->Models.size()) continue;
+				const DeadIronSim::FTreeModel& M = T->Models[Tr.Model];
+				const double H = T->TreeHeight(Tr);
+				FDIWildSpot S;
+				S.Index = int32(I);
+				S.X = Tr.X;
+				S.Z = Tr.Z;
+				using EShape = DeadIronSim::FTreeModel::EShape;
+				if (M.Shape == EShape::Upright)
+				{
+					if (H < 1.0) continue; // (a sapling: nothing to winch on)
+					S.Kind = EDIWildKind::Tree;
+					S.AtY = Tr.Y + FMath::Min(Kit.TreeHeight, H * 0.5);
+				}
+				else if (M.Shape == EShape::Stump)
+				{
+					if (H < 0.25) continue;
+					S.Kind = EDIWildKind::Stump;
+					S.AtY = Tr.Y + FMath::Clamp(H - 0.12, 0.15, Kit.TreeHeight);
+				}
+				else if (M.Shape == EShape::Dome)
+				{
+					// (A boulder you can get a strap round: half a metre high or more.)
+					if (H < 0.5) continue;
+					S.Kind = EDIWildKind::Rock;
+					S.AtY = Tr.Y + FMath::Clamp(H * 0.45, 0.2, 0.7);
+				}
+				else continue; // (lying logs and windblow: no good to sling round)
+				if (!IsAnchor(S.X, S.Z)) Out.Add(S);
+			}
+		}
+	// Fence posts.
+	if (!bPostsIndexed) IndexPosts();
+	const int64 X0 = int64(FMath::FloorToDouble((Around.X - RadiusCm) / PostSquareCm)), X1 = int64(FMath::FloorToDouble((Around.X + RadiusCm) / PostSquareCm));
+	const int64 Y0 = int64(FMath::FloorToDouble((Around.Y - RadiusCm) / PostSquareCm)), Y1 = int64(FMath::FloorToDouble((Around.Y + RadiusCm) / PostSquareCm));
+	for (int64 Y = Y0; Y <= Y1; Y++)
+		for (int64 X = X0; X <= X1; X++)
+			if (const TArray<FVector>* Sq = PostSquares.Find(PostKey(X, Y)))
+				for (int32 K = 0; K < Sq->Num(); K++)
+				{
+					const FVector& P = (*Sq)[K];
+					if (FVector::Dist2D(P, Around) > RadiusCm) continue;
+					const DeadIronSim::V3 Ps = DITruckFrame::FromUnreal(P);
+					FDIWildSpot S;
+					S.Kind = EDIWildKind::Post;
+					S.Index = K;
+					S.X = Ps.x;
+					S.Z = Ps.z;
+					S.AtY = Ps.y + FMath::Min(Kit.PostHeight, 0.6);
+					if (!IsAnchor(S.X, S.Z)) Out.Add(S);
+				}
+}
+
+bool UDIRecoverySubsystem::AnchorInUse(int32 I) const
+{
+	if (!RWorld) return false;
+	for (const DeadIronSim::KitPiece& Kp : RWorld->Kit)
+		if (Kp.Place != DeadIronSim::EKitPlace::Stowed && (Kp.Anchor == I || Kp.Ends[0].Anchor == I || Kp.Ends[1].Anchor == I)) return true;
+	for (int32 S = 0; S < RWorld->Slots(); S++)
+		if (const DeadIronSim::WinchState* Wn = RWorld->Winch(S))
+			if (Wn->Hook == DeadIronSim::EHook::Anchored && Wn->On.Anchor == I) return true;
+	return false;
+}
+
+void UDIRecoverySubsystem::PlaceWild(int32 I, const FDIWildSpot& S)
+{
+	const int32 A = FirstWild() + I;
+	if (I < 0 || I >= WildAnchors || !AnchorList.IsValidIndex(A)) return;
+	PlaceAnchor(A, S.X, S.Z, S.AtY);
+	AnchorList[A].bTree = S.Kind != EDIWildKind::Post;
+	AnchorList[A].WildKind = int8(S.Kind);
+	if (RWorld && A < int32(RWorld->Anchors.size())) RWorld->Anchors[size_t(A)].Tree = AnchorList[A].bTree;
+}
+
+int32 UDIRecoverySubsystem::HostClaimWild(const FDIWildSpot& Asked, FString* Why)
+{
+	auto No = [Why](const TCHAR* S) {
+		if (Why) *Why = S;
+		return -1;
+	};
+	// (The host's own reading of the map at that spot: it must be there, and of that kind.)
+	TArray<FDIWildSpot> There;
+	WildNear(Asked.At(), 60.f, There);
+	const FDIWildSpot* Found = nullptr;
+	double Best = 1e9;
+	for (const FDIWildSpot& S : There)
+	{
+		const double D = FMath::Square(S.X - Asked.X) + FMath::Square(S.Z - Asked.Z);
+		if (S.Kind == Asked.Kind && D < Best) Best = D, Found = &S;
+	}
+	if (!Found)
+	{
+		// Already a wild anchor there (another player's, or one put there before)?
+		for (int32 I = 0; I < WildAnchors; I++)
+		{
+			const FDIAnchor& A = AnchorList[FirstWild() + I];
+			if (FMath::Square(A.X - Asked.X) + FMath::Square(A.Z - Asked.Z) < 0.36 && A.WildKind == int8(Asked.Kind)) return FirstWild() + I;
+		}
+		return No(TEXT("There's nothing solid there to go round"));
+	}
+	// A free one: never placed first, then the one placed longest ago with nothing round it.
+	int32 Free = -1;
+	for (int32 I = 0; I < WildAnchors && Free < 0; I++)
+		if (AnchorList[FirstWild() + I].WildKind < 0) Free = I;
+	if (Free < 0)
+		for (int32 n = 0; n < WildAnchors && Free < 0; n++)
+		{
+			const int32 I = (WildNext + n) % WildAnchors;
+			if (!AnchorInUse(FirstWild() + I)) Free = I;
+		}
+	if (Free < 0) return No(TEXT("Too many straps and winches out already: take one in first"));
+	WildNext = (Free + 1) % WildAnchors;
+	PlaceWild(Free, *Found);
+	if (ADIRecoveryState* St = State())
+	{
+		St->Wild.SetNum(WildAnchors);
+		St->Wild[Free] = *Found;
+	}
+	UE_LOG(LogDIRecovery, Log, TEXT("Wild anchor %d: %s at sim (%.1f, %.1f), hook at %.2f m"), Free, *WildName(*Found), Found->X, Found->Z, Found->AtY);
+	return FirstWild() + Free;
 }

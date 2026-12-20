@@ -1,5 +1,7 @@
 #include "Ground/RutPatch.h"
 
+#include "Wet/DIWetSubsystem.h"
+
 #include "Ground/GroundMemorySubsystem.h"
 #include "Sim/Ground/RutShade.h"
 #include "Sim/Wet/Puddle.h"
@@ -150,6 +152,8 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 	const double Cell = Map.Config().Cell;
 	const double Unit = Map.Config().Unit;
 	TArray<float> Change, Padded, Hollow;
+	const UDIWetSubsystem* Wet = GetWorld() ? GetWorld()->GetSubsystem<UDIWetSubsystem>() : nullptr;
+	const double Fill = Wet ? Wet->PuddleFill() : 0.0;
 	for (const DeadIronSim::FRutRegion& R : Regions)
 	{
 		const int32 Count = R.W * R.H;
@@ -182,7 +186,12 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 				// G: 1 + how well the ground holds water where drawn (so still above the mask's cut), 0 where not.
 				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f + static_cast<float>(HollowM > 0 ? DeadIronSim::Puddle::Holding(Soft) : 0.0) : 0.0f);
 				Half[4 * K + 2] = FFloat16(static_cast<float>(Shade));
-				Half[4 * K + 3] = FFloat16(HollowM);
+				// A: the water standing here (m). Near the viewer, what has gathered (Sim/Wet/PuddleWater.h: run down
+				// into the low places, level); further out each hollow a share full by the weather (Puddle.h).
+				double Water = 0.0;
+				if (bDrawn && !(Wet && Wet->PuddleWaterAt(R.I0 + I, R.J0 + J, Water)))
+					Water = HollowM > 0 ? DeadIronSim::Puddle::Depth(Change[K], HollowM, DeadIronSim::Puddle::Holding(Soft), Fill) : 0.0;
+				Half[4 * K + 3] = FFloat16(static_cast<float>(Water));
 			}
 		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), 4 * sizeof(FFloat16));
 		// The survey at the grid's corners (i x cell): where the patch's vertices stand.

@@ -26,6 +26,7 @@ bool LiftBagTuning::FromJson(const Json& J, std::string* Error)
 	Relief = J.Num("relief", Relief), PumpRate = J.Num("pumpRate", PumpRate), PumpMost = J.Num("pumpMost", PumpMost);
 	Damping = J.Num("damping", Damping), Grip = J.Num("grip", Grip), Vent = J.Num("vent", Vent);
 	LayNear = J.Num("layNear", LayNear), LayReach = J.Num("layReach", LayReach), SpotPastMiddle = J.Num("spotPastMiddle", SpotPastMiddle);
+	UnderMost = J.Num("underMost", UnderMost), UnderIn = J.Num("underIn", UnderIn);
 	if (!(Length > 0 && Diameter > Flat && Flat > 0))
 	{
 		if (Error) *Error = "length, diameter and flat must be positive, the diameter more than the flat";
@@ -61,13 +62,58 @@ BagBody BodyBoxOf(const TruckSim& Sim)
 {
 	const TruckKit& K = Sim.Kit();
 	BagBody B{V3(1e9, 1e9, 1e9), V3(-1e9, -1e9, -1e9)};
-	for (const V3& P : K.BodyPoints)
+	// (Her body points are kept from her centre of mass: back into her design frame, as BodyAbove reads the box.)
+	for (const V3& Pc : K.BodyPoints)
 	{
+		const V3 P = Pc + K.Com;
 		B.Lo = V3(std::min(B.Lo.x, P.x), std::min(B.Lo.y, P.y), std::min(B.Lo.z, P.z));
 		B.Hi = V3(std::max(B.Hi.x, P.x), std::max(B.Hi.y, P.y), std::max(B.Hi.z, P.z));
 	}
 	if (K.BodyPoints.empty()) B = BagBody{K.Com, K.Com};
+	B.Belly = K.BodyPoints.empty() ? 0.3 : std::max(0.05, B.Lo.y);
 	return B;
+}
+
+BagBody BoxFor(const BagBody& Box, const LiftBag& Bag)
+{
+	if (!Bag.Under) return Box;
+	BagBody B = Box;
+	B.Lo.y = std::max(B.Lo.y, Box.Belly);
+	return B;
+}
+
+bool BagSpotUnder(const LiftBagTuning& T, const BagBody& Box, const TruckSim& Sim, const TruckState& S, double Fx, double Fz, double& X, double& Z, double& Yaw)
+{
+	const TruckKit& K = Sim.Kit();
+	const V3 Up = V3(0, 1, 0).Rotated(S.Rot);
+	if (Up.y <= 0.8) return false;
+	// Her own right and forward across the ground, and where the player stands from her middle in those.
+	V3 R = V3(1, 0, 0).Rotated(S.Rot), F = V3(0, 0, -1).Rotated(S.Rot);
+	R = V3(R.x, 0, R.z).Normalized();
+	F = V3(F.x, 0, F.z).Normalized();
+	// Her box's middle and half sizes along those (design frame: x right, -z forward).
+	const V3 Mid = (Box.Lo + Box.Hi) * 0.5;
+	const double HalfW = std::max(0.3, (Box.Hi.x - Box.Lo.x) * 0.5), HalfL = std::max(0.5, (Box.Hi.z - Box.Lo.z) * 0.5);
+	const V3 C = S.Pos + (Mid - K.Com).Rotated(S.Rot);
+	const V3 To(Fx - C.x, 0, Fz - C.z);
+	const double Across = To.Dot(R), Along = To.Dot(F);
+	if (std::fabs(Along) / HalfL > std::fabs(Across) / HalfW)
+	{
+		// An end: across her, under the chassis UnderIn in from it.
+		const double At = (Along > 0 ? 1 : -1) * std::max(0.0, HalfL - T.UnderIn);
+		X = C.x + F.x * At;
+		Z = C.z + F.z * At;
+		Yaw = std::atan2(R.x, R.z);
+	}
+	else
+	{
+		// A side: along her, under the chassis UnderIn in from it.
+		const double At = (Across > 0 ? 1 : -1) * std::max(0.0, HalfW - T.UnderIn);
+		X = C.x + R.x * At;
+		Z = C.z + R.z * At;
+		Yaw = std::atan2(F.x, F.z);
+	}
+	return true;
 }
 
 bool BodyAbove(const BagBody& Box, const TruckSim& Sim, const TruckState& S, double X, double Z, double Ground, double& H)
@@ -163,7 +209,7 @@ void StepBag(const LiftBagTuning& T, LiftBag& Bag, double Dt, double Inflow, con
 		{
 			const double X = Bag.X + Ux * BagAlong[i] * T.Length, Z = Bag.Z + Uz * BagAlong[i] * T.Length;
 			double H = 0;
-			if (!BodyAbove(Tr.Box, *Tr.Sim, *Tr.S, X, Z, Bag.Ground[i], H) || H > T.Diameter) continue;
+			if (!BodyAbove(BoxFor(Tr.Box, Bag), *Tr.Sim, *Tr.S, X, Z, Bag.Ground[i], H) || H > T.Diameter) continue;
 			Y = std::min(Y, H);
 		}
 	}
@@ -182,13 +228,15 @@ void StepBag(const LiftBagTuning& T, LiftBag& Bag, double Dt, double Inflow, con
 		Free = Lo;
 	}
 	Y = std::max(T.Flat, std::min(Y, Free));
+	// (Under her on her wheels, it lifts her chassis no more than UnderMost: its sides, not round, hold it there.)
+	if (Bag.Under) Y = std::min(Y, std::max(T.Flat, T.UnderMost));
 	// The relief valve: no more than Relief over the air in what it holds now.
 	const double V = T.Length * BagSection(T, Y).Area;
 	Gas = std::min(Gas, V * (P0 + T.Relief) / P0);
 	Bag.Gas = Gas;
 	Bag.Lift = Y;
 	// (The readout: what it would push with on whatever is down on it.)
-	const bool bOn = Y < Free - 1e-3 || Y < T.Diameter - 1e-3;
+	const bool bOn = Y < Free - 1e-3 || Y < (Bag.Under ? T.UnderMost : T.Diameter) - 1e-3;
 	Bag.Load = bOn ? BagPressure(T, Gas, Y) * T.Length * BagSection(T, Y).Flat : 0;
 }
 
@@ -208,7 +256,7 @@ void BagPush(const LiftBagTuning& T, const LiftBag& Bag, const BagBody& Box, con
 		const double X = Bag.X + Ux * BagAlong[i] * T.Length, Z = Bag.Z + Uz * BagAlong[i] * T.Length;
 		const double G = Bag.Ground[i];
 		double H = 0;
-		if (!BodyAbove(Box, Sim, S, X, Z, G, H) || H > T.Diameter) continue;
+		if (!BodyAbove(BoxFor(Box, Bag), Sim, S, X, Z, G, H) || H > T.Diameter) continue;
 		Hits[N++] = {X, Z, G, H};
 		Y = std::min(Y, H);
 	}
@@ -228,7 +276,10 @@ void BagPush(const LiftBagTuning& T, const LiftBag& Bag, const BagBody& Box, con
 		if (O.H > Y + 0.03) continue;
 		const V3 At(O.X, O.G + std::max(T.Flat, O.H), O.Z);
 		const V3 Vel = -((At - S.Pos).Cross(S.AngVel)) + S.Vel;
-		const double Share = Force / On;
+		double Share = Force / On;
+		// (Under her on her wheels: its sides come taut as it nears UnderMost high, so it holds her up there, steady,
+		// however hard it is blown, rather than throwing her off it.)
+		if (Bag.Under) Share *= Clamp((T.UnderMost - O.H) / 0.12, 0.0, 1.0);
 		const double Up = std::max(0.0, Share - T.Damping * Vel.y);
 		// (Its rubber holds her against sliding off it.)
 		const double Most = T.Grip * Up;

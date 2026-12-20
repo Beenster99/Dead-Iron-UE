@@ -65,6 +65,7 @@ struct FContact
 	double Plough = 0;  // how far it is having to press fresh ground (and, deep, push the bow wave) (m)
 	double Pit = 0;     // how far it is down in a hole spun out of grass (m)
 	double SlipPeak = 0, AnglePeak = 0;
+	bool Deep = false;  // the dig map keeps deep mud (IDig::Deep): the game's ground, not Dead Iron's traces
 	double Bow = 0;     // Deep: the loose mud heaped in front of it (m)
 	double Kept = 1;    // how much of a rut's floor holds the wheel up (1; bog only stirred, to 0)
 	V3 N;               // Deep: the ground's normal at the tyre with the rut's walls in it (else the terrain's)
@@ -174,7 +175,7 @@ inline void Read(const SimWorld& W, const ITerrain& Terrain, const IDig* Dig, co
 	Out.Rut = 0;
 	Out.Bow = 0;
 	Out.N = Terrain.Normal(P.x, P.z);
-	const bool bDeep = Dig && Dig->Deep();
+	const bool bDeep = Out.Deep = Dig && Dig->Deep();
 	if (Dig)
 	{
 		if (std::fabs(In.Vx) > 0.05)
@@ -227,6 +228,20 @@ inline void Read(const SimWorld& W, const ITerrain& Terrain, const IDig* Dig, co
 inline double Grip(const SimWorld& W, double BaseMu, double SoftLoss, double Worn, double Spread, double OnRim, double Soft)
 {
 	return std::fmax(0.05, BaseMu - (W.Mud.MuLoss * SoftLoss * Worn * Soft) / Spread) * OnRim;
+}
+
+/**
+ * 2b. Deep: a tyre sunk in bog bites the mud round it (terramechanics' cohesion: grip from the area sheared, which grows
+ * as it sinks), so a truck that has dug in still claws forward, slowly. The grip added (to its friction): DeepBite at its
+ * hub in full bog, none on firmer ground or off deep mud (Dead Iron's own traces). 19 Dec 2026, the person: the bogs
+ * were "a little too treacherous - even a 6 wheel drive vehicle should be able to make some progress".
+ */
+inline double Bite(const SimWorld& W, bool bDeep, double Soft, double Sink, double Radius)
+{
+	const auto& M = W.Mud;
+	if (!bDeep || M.DeepBite <= 0 || Radius <= 0) return 0.0;
+	const double Bog = Clamp01((Soft - M.DeepFrom) / (1 - M.DeepFrom));
+	return M.DeepBite * Bog * Clamp01(Sink / (M.DeepHub * Radius));
 }
 
 /**
@@ -285,7 +300,9 @@ inline double Drag(const SimWorld& W, const FWheel& In, double TrackSpread, cons
 {
 	const auto& M = W.Mud;
 	const double R = In.Radius;
-	double D = Give(W, C.Soft) * In.Load * ((M.DragSoft * C.Soft) / (In.Tracked ? std::sqrt(TrackSpread) : 1) + (M.DragSink * C.Plough) / M.MaxSink) * (1 + M.DragSpeed * std::fabs(In.Vx));
+	// Deep: past MaxSink in bog the mud is wet and flows round the wheel: that depth drags DeepDrag as hard.
+	const double Plough = C.Deep && C.Plough > M.MaxSink ? M.MaxSink + (C.Plough - M.MaxSink) * M.DeepDrag : C.Plough;
+	double D = Give(W, C.Soft) * In.Load * ((M.DragSoft * C.Soft) / (In.Tracked ? std::sqrt(TrackSpread) : 1) + (M.DragSink * Plough) / M.MaxSink) * (1 + M.DragSpeed * std::fabs(In.Vx));
 	if (C.Pit > 0)
 	{
 		const auto& SO = M.Turf;

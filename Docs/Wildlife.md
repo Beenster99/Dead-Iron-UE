@@ -25,13 +25,15 @@ distance the way real ones on a Scottish hill do, and nothing is ever drawn near
 | Roe deer (does, a buck) | open ground within 40 m of a wood's edge (clear-fell, rides, tussock, bracken) | 45 |
 | Red grouse | coveys of 2-8 in the heather | 846 |
 | Buzzards | a pair's range every 180 ha, over wood edges, the hill and the in-bye | 60 |
-| Golden eagles | one pair over the highest, roughest ground (needs 300 ha over 250 m) | 2 |
+| Golden eagles | one pair over the highest, roughest ground (needs 300 ha over 250 m), only in their 1970s range (Scotland's hills, Galloway) | 2 |
 | Kestrels | a range every 350 ha of rough grass | 6 |
-| Hooded crows | small groups on pasture, the shore, clear-fell | 60 |
+| Hooded crows (carrion crows on a baked map outside hoodie country: England, Wales, the south and east of Scotland) | small groups on pasture, the shore, clear-fell | 60 |
 | Rooks | feeding flocks on the in-bye within 1.2 km of a farm (the yard) | 120 |
 | Herring gulls | along the shore | 75 |
 | Greenland white-fronted geese | winter skeins between a roost (a loch, the shore) and the pasture | 4 skeins |
 | Midges | a spot every 70 m along the burns' banks and on the bog | 6,609 spots |
+
+Heights count from the map's floor (the sea, or inland the valley floor: `ground_types.floor_height`), and the map's place (map.json `place`) picks the crow and whether eagles breed there, so a baked Kielder gets carrion crows, sheep on its glen pasture and no eagles.
 
 Nothing lives in the yard (250 m round it) or on the trucks' way out; no flock's home is within 25 m of a track.
 

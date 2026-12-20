@@ -59,6 +59,8 @@ public:
 	UFUNCTION(Client, Reliable) void ClientSay(const FString& S);
 	// The hand winch (Docs/Recovery.md "The hand winch").
 	UFUNCTION(Server, Reliable) void ServerSlingWinch(int32 Anchor);
+	// What: 0 the hook in hand on it, 1 the strap round it, 2 the hand winch slung round it.
+	UFUNCTION(Server, Reliable) void ServerWild(const FDIWildSpot& Spot, uint8 What);
 	UFUNCTION(Server, Reliable) void ServerHookWinch(ADITruck* Truck, int32 Point);
 	UFUNCTION(Server, Reliable) void ServerUnhookWinch();
 	UFUNCTION(Server, Reliable) void ServerPackWinch(bool bInHand);
@@ -106,6 +108,7 @@ private:
 		EAim What = EAim::None;
 		ADITruck* Truck = nullptr;
 		FDIHookTarget Target;
+		FDIWildSpot Wild; // a tree, stump, rock or post that isn't an anchor yet (Point, with no Target)
 		int32 Piece = -1, End = 0;
 		FVector At = FVector::ZeroVector;
 		float Dist = 1e9f;
@@ -119,6 +122,9 @@ private:
 	bool bRestShown = false, bRestAimed = false;
 	FVector RestAt = FVector::ZeroVector;
 	void Offer(FAim& Best, EAim What, const FVector& At) const;
+	// The trees, stumps, rocks and posts near P that aren't anchors yet, offered as Points along their height (you look
+	// at a trunk anywhere up it, not only at where the strap goes).
+	void OfferWild(FAim& Best, APawn* P) const;
 	FAim LookFor(APawn* P, bool bHook, int32 Carry);
 	bool GroundAt(APawn* P, FVector& Out) const;
 

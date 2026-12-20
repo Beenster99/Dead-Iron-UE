@@ -756,6 +756,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		c.Mu = Off ? RG.DrumGrip : MudContact::Grip(W, TY.Mu * Hard, TY.SoftLoss, DeadIronBench::Tyres::SoftLossMul(Tread), In.Spread, OnRim, c.Soft);
 		// (Ground types, Docs/GroundTypes.md: wet pasture and bracken greasy, heather and rock grippy. 1 without them.)
 		if (!Off && !c.Made) c.Mu *= Ground.GripScale(c.Point.x, c.Point.z);
+		// (Deep bog: a tyre sunk in it bites the mud round it. None off deep mud.)
+		if (!Off && !c.Made && !Tracked) c.Mu += MudContact::Bite(W, Mc.Deep, c.Soft, w.Sink, R) * OnRim;
 		// (Snow, Docs/Weather.md "Snow": less grip, worse packed or on ice, set by the difficulty; a mud
 		// tread or tracks lose less. Deep snow drags like soft ground. None where no snow lies: Dead Iron's own.)
 		{

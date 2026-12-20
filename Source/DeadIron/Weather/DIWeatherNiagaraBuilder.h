@@ -35,4 +35,8 @@ public:
 	// mud, Docs/Ground.md) down, so its middle is Center (0.5) and Magnitude the whole span (cm).
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Weather")
 	static bool SetGroundDisplacement(class UMaterial* Material, class UMaterialExpression* From, float MagnitudeCm, float Center);
+	// A tessellated material's displacement faded out with distance (Docs/Performance.md), for one built before the
+	// fade: true if it changed (then recompile and save it).
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Weather")
+	static bool FadeGroundDisplacement(class UMaterial* Material);
 };

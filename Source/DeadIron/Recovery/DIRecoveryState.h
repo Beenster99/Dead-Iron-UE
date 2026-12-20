@@ -14,6 +14,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Recovery/DIRecoverySubsystem.h"
 #include "DIRecoveryState.generated.h"
 
 class ADITruck;
@@ -144,6 +145,10 @@ public:
 	UPROPERTY(Replicated) TArray<FDIStowSnap> Stowed;
 	UPROPERTY(Replicated) TArray<FDIJobSnap> Jobs;
 	UPROPERTY(Replicated) TArray<FDIPullerSnap> Pullers;
+	// Where each wild anchor is (UDIRecoverySubsystem::WildAnchors, by index; unset ones parked): a tree, stump, rock or
+	// post a player put something round. Each machine places its own copy of the anchor from it.
+	UPROPERTY(ReplicatedUsing = OnRep_Wild) TArray<FDIWildSpot> Wild;
+	UFUNCTION() void OnRep_Wild();
 
 	const FDIWinchSnap* WinchOf(const ADITruck* T, int32 Which = 0) const;
 	// Where her hook is drawn now (Unreal's), false at home.

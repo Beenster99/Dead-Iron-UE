@@ -53,6 +53,15 @@ void ADIRecoveryState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADIRecoveryState, Stowed);
 	DOREPLIFETIME(ADIRecoveryState, Jobs);
 	DOREPLIFETIME(ADIRecoveryState, Pullers);
+	DOREPLIFETIME(ADIRecoveryState, Wild);
+}
+
+void ADIRecoveryState::OnRep_Wild()
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!R) return;
+	for (int32 I = 0; I < Wild.Num(); I++)
+		if (Wild[I].IsSet()) R->PlaceWild(I, Wild[I]);
 }
 
 void ADIRecoveryState::EndPlay(const EEndPlayReason::Type Reason)

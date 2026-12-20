@@ -24,5 +24,8 @@
  "layNear": 6,
  "layReach": 3.5,
  "spotPastMiddle": 0.4,
+ "underMost": 0.9,
+ "underIn": 0.7,
+ "_under": "m: laid under a truck on her wheels (the person, 19 Dec 2026: 'deployable even if your vehicle is not on its side'), as an exhaust jack under her chassis, the side or end the player stands at, `underIn` in from it; it lifts her chassis up to `underMost` and holds her there.",
  "_lay": "m: a bag is laid within `layReach` of the player's feet and `layNear` of a truck's middle; the hands put it along her, `spotPastMiddle` past her middle towards her roof (LiftBag.h BagSpot), where it stands her up best."
 }

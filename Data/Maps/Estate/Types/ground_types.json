@@ -268,12 +268,12 @@
   "boulder": 0.0109,
   "crag": 0.0017,
   "burn": 0.0081,
-  "plantation": 0.3193,
-  "clearfell": 0.0883,
-  "broadleaf": 0.0141,
+  "plantation": 0.3238,
+  "clearfell": 0.088,
+  "broadleaf": 0.0144,
   "shore": 0.0009,
   "water": 0.0198,
-  "ride": 0.0153,
+  "ride": 0.0109,
   "path": 0.0073,
   "rocky path": 0.0004
  }

@@ -52,6 +52,7 @@ private:
 	bool bDone = false, bFailed = false;
 	double FrameSum = 0.0; // (deep mud views: the frame time while the truck settles in the ruts)
 	int32 FrameN = 0;
+	float OldTimeScale = 1.f; // (the puddles' rain: the weather's clock run fast, then put back)
 	double BaseMs = 0.0; // (the same with the truck in view before the ruts are ploughed)
 
 	UPROPERTY()

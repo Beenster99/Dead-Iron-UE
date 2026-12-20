@@ -35,6 +35,7 @@ struct FDIAnchor
 	double X = 0, Z = 0; // sim, m
 	FVector At = FVector::ZeroVector; // where a hook or strap goes (Unreal's, cm)
 	FVector Foot = FVector::ZeroVector;
+	int8 WildKind = -1; // a wild anchor's EDIWildKind once placed (TargetName), else -1
 };
 
 // What a hook goes on: an anchor (by index), or a truck's tow point (her spec's index).
@@ -48,6 +49,36 @@ struct FDIHookTarget
 	UPROPERTY() int32 Point = -1;
 
 	bool IsSet() const { return Anchor >= 0 || (Truck && Point >= 0); }
+};
+
+// (19 Dec 2026, the person: "I couldn't get the hand winch to attach to a post of a tree, or a tree stump") Something
+// solid in the world a strap, a hand winch or a hook goes round, found where you look: any of the map's solid trees,
+// stumps and big rocks (ADIFoliage's sets), or a fence post (ADIBarriers). Every machine reads the same map files, so
+// what it is (Source, Index) means the same thing on each; the host checks it and gives it a wild anchor (WildNear,
+// HostClaimWild).
+UENUM()
+enum class EDIWildKind : uint8
+{
+	Tree,
+	Stump,
+	Rock,
+	Post,
+};
+
+USTRUCT()
+struct FDIWildSpot
+{
+	GENERATED_BODY()
+
+	UPROPERTY() EDIWildKind Kind = EDIWildKind::Tree;
+	UPROPERTY() int32 Index = -1; // into its set (a foliage set's trees, or the barriers' pieces)
+	UPROPERTY() int8 Set = 0;     // which ADIFoliage set (in actor order), for trees, stumps and rocks
+	UPROPERTY() double X = 0;     // sim m: its middle
+	UPROPERTY() double Z = 0;
+	UPROPERTY() double AtY = 0;   // sim m: where the hook or strap goes round it
+
+	bool IsSet() const { return Index >= 0; }
+	FVector At() const;           // Unreal's
 };
 
 UCLASS()
@@ -86,6 +117,19 @@ public:
 	void PlaceAnchor(int32 I, double SimX, double SimZ, double AtY);
 	void ParkAnchor(int32 I) { PlaceAnchor(I, 0.0, 0.0, -10000.0); }
 	ADIRecoveryState* State() const { return StateActor.Get(); }
+	// Wild anchors: after the spares, WildAnchors more ("wild<n>"), parked until a player puts a strap, a hand winch or
+	// a hook round a tree, stump, rock or post that isn't one of the map's own anchors (FDIWildSpot). The host places
+	// one there and its place replicates (ADIRecoveryState::Wild). One stays where it was put until it is wanted again
+	// with nothing round it.
+	static constexpr int32 WildAnchors = 16;
+	static int32 FirstWild() { return SpareAnchors; }
+	// The solid things within RadiusCm of Around (Unreal's), not already an anchor; appended to Out.
+	void WildNear(const FVector& Around, float RadiusCm, TArray<FDIWildSpot>& Out) const;
+	// "the tree", "the stump", "the rock", "the post".
+	static FString WildName(const FDIWildSpot& S);
+	// Host: the anchor for a spot a player asked for (checked against the map: it must be there), placing a free wild
+	// anchor on it if it hasn't one; -1 if there's nothing there or none is free.
+	int32 HostClaimWild(const FDIWildSpot& S, FString* Why = nullptr);
 
 	// Where a point of a truck's design frame is drawn now (Unreal's, cm): her fairlead, a tow point.
 	static FVector DesignPoint(const ADITruck* T, const DeadIronSim::V3& P);
@@ -245,4 +289,15 @@ private:
 	ADIRecoveryPiece* SpawnPiece(int32 Piece, const FTransform& At);
 	void ClearHands(APawn* P);
 	int32 StrapOn(int32 Anchor) const;
+	// (Wild anchors) Anything round anchor I: a strap, a hand winch, a winch's hook.
+	bool AnchorInUse(int32 I) const;
+	// The fence posts by 8 m square (Unreal's cm positions), made the first time they're asked for.
+	mutable TMap<int64, TArray<FVector>> PostSquares;
+	mutable bool bPostsIndexed = false;
+	int32 WildNext = 0; // (host) where the search for a free wild anchor starts: the one after the last placed
+	void IndexPosts() const;
+
+public:
+	// Both sides: put wild anchor I (0 .. WildAnchors - 1) round a spot (the host, and each machine from ADIRecoveryState::Wild).
+	void PlaceWild(int32 I, const FDIWildSpot& S);
 };

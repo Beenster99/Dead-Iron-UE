@@ -3,11 +3,15 @@
 (environment plan stage E4, Docs/Forest.md). make_trees.py finds where the canopy map says trees stand;
 the forester then decides what each part of a plantation IS and replants it with the same models:
 
-    compartments   the plantations in blocks (jittered Voronoi cells, COMPARTMENT_M across, the same cells
-                   make_trees.compartments gives each block its crop), each planted in one year: tall timber,
-                   pole stage or thicket, so neighbouring blocks stand at different heights with a hard edge
-    rides          most block edges are rides (8 m) or firebreaks (18 m): unplanted, rank grass and drains,
-                   straight, the way through a plantation (the only way through a thicket)
+    compartments   the plantations in blocks as a forester lays them out (19 Dec, the person's go): the
+                   forest roads and tracks (OpenStreetMap's) and the burns are the blocks' edges; a block still
+                   bigger than BLOCK_HA is cut by a ride along the contour or straight down the fall line
+                   (whichever crosses it), again until none is, so blocks come in every size and shape. Each
+                   is planted in one year (tall timber, pole stage or thicket, so neighbours stand at
+                   different heights with a hard edge) with one crop (make_trees.species_for reads the block)
+    rides          the cuts are rides (8 m) or firebreaks (18 m): unplanted, rank grass and drains, the way
+                   through a plantation (the only way through a thicket), ending at the track or burn they
+                   meet; every track through the forest keeps its verge (VERGE_M each side) of the same ground
     belts          larch or Scots pine along a share of the outer edges, as foresters plant them
     burnsides      no conifers within 8-16 m of a burn: alder, willow, birch and rowan (and in the open hill's
                    glens below 220 m, broken strips of the same)
@@ -47,8 +51,14 @@ import foliage_land as FL  # noqa: E402
 
 # --- The forester's numbers -------------------------------------------------------------------------------
 
-COMPARTMENT_M = 320.0          # (make_trees.COMPARTMENT_M: the same cells)
-COMPARTMENT_SEED = 11          # (make_trees.compartments' default seed)
+BLOCK_HA = 22.0                # ha: a block bigger than this gets a ride through it ...
+BLOCK_MIN_HA = 4.0             # ... unless that would leave a side smaller than this ...
+BLOCK_MIN_W = 120.0            # ... or narrower than this (m, across the ride: no long slivers)
+BLOCK_CELL = 2                 # grid points to a cell when finding the blocks (4 m on the 2 m grid)
+BLOCK_ROUNDS = 6               # cuts at most, one after another, through any block
+BLOCK_SEED = 11
+VERGE_M = 5.0                  # m from a track's side kept clear in a plantation (its verge: ride ground)
+BURN_EDGE_M = 6.0              # m either side of a burn that parts two blocks
 AGES = (("tall", 0.50), ("pole", 0.28), ("thicket", 0.22))
 POLE_H = (8.0, 13.5)           # m: a pole-stage block's mean height (each tree +-10%), at most; but always
 POLE_OF_TALL = (0.45, 0.68)    # ... this share of the map's own tall timber (median of its trees 6 m and up),
@@ -56,8 +66,7 @@ POLE_TALL_MIN = 6.0            #     so the pole stage stands clearly under the 
 THICKET_H = (2.6, 5.5)         # m: a thicket's
 POLE_SPACING = 2.9             # m between trees (hexagonal): a pole stage after its first thinning
 THICKET_SPACING = 2.3          # m: as planted (2 m rows), a few lost
-RIDE_SHARE = 0.75              # of the block edges inside a plantation, the share that are rides
-FIREBREAK_SHARE = 0.22         # ... of those, the share that are firebreaks
+FIREBREAK_SHARE = 0.22         # of the rides cut through blocks, the share that are firebreaks
 RIDE_W = 8.0                   # m, trunk to trunk
 FIREBREAK_W = 18.0
 BELT_SHARE = 0.4               # of a plantation's outer edge, the share with a belt
@@ -101,45 +110,128 @@ def _hash01(*a):
     return (np.sin(h * 0.000731 + 0.3) * 15731.743) % 1.0
 
 
-def _seed_of(a, b, seed=COMPARTMENT_SEED, g=COMPARTMENT_M):
-    """make_trees.compartments' seed point and id for lattice cell (a, b)."""
-    hsh = (a * 73856093) ^ (b * 19349663) ^ seed
-    sx = (a + ((np.sin(hsh * 0.0001) * 43758.5453) % 1.0)) * g
-    sz = (b + ((np.sin(hsh * 0.00013 + 1.7) * 24634.6345) % 1.0)) * g
-    return sx, sz, hsh
+def label(mask):
+    """Connected parts of a boolean grid (4-neighbour), without scipy: each point's label is the flat index of
+    its part's first point (-1 off the mask). Hook every edge's larger root onto its smaller, then jump
+    pointers, until nothing moves."""
+    nz, nx = mask.shape
+    idx = np.arange(nz * nx, dtype=np.int64).reshape(nz, nx)
+    h = mask[:, :-1] & mask[:, 1:]
+    v = mask[:-1, :] & mask[1:, :]
+    a = np.concatenate([idx[:, :-1][h], idx[:-1, :][v]])
+    b = np.concatenate([idx[:, 1:][h], idx[1:, :][v]])
+    parent = idx.ravel().copy()
+    while True:
+        ra, rb = parent[a], parent[b]
+        diff = ra != rb
+        if not diff.any():
+            break
+        lo, hi = np.minimum(ra[diff], rb[diff]), np.maximum(ra[diff], rb[diff])
+        np.minimum.at(parent, hi, lo)
+        while True:
+            nxt = parent[parent]
+            if np.array_equal(nxt, parent):
+                break
+            parent = nxt
+    return np.where(mask.ravel(), parent, -1).reshape(nz, nx)
 
 
-def compartment_grid(est, rows=250):
-    """Per grid point: the compartment's id (int64), the neighbour across its nearest edge (id), and how far
-    the point is from that edge (m)."""
-    xs = est.xs()
-    cid = np.zeros((est.nz, est.nx), np.int64)
-    nid = np.zeros((est.nz, est.nx), np.int64)
-    edge = np.zeros((est.nz, est.nx), np.float32)
-    g = COMPARTMENT_M
-    for j0 in range(0, est.nz, rows):
-        zs = est.zs()[j0:j0 + rows]
-        X, Z = np.meshgrid(xs, zs)
-        gi = np.floor(X / g).astype(np.int64); gj = np.floor(Z / g).astype(np.int64)
-        SX, SZ, ID, D = [], [], [], []
-        for dj in (-2, -1, 0, 1, 2):
-            for di in (-2, -1, 0, 1, 2):
-                if abs(di) == 2 and abs(dj) == 2:
-                    continue
-                sx, sz, hsh = _seed_of(gi + di, gj + dj)
-                SX.append(sx); SZ.append(sz); ID.append(hsh); D.append((X - sx) ** 2 + (Z - sz) ** 2)
-        D = np.stack(D); SX = np.stack(SX); SZ = np.stack(SZ); ID = np.stack(ID)
-        k1 = D.argmin(0)
-        take = lambda A, k: np.take_along_axis(A, k[None], 0)[0]   # noqa: E731
-        s1x, s1z, d1 = take(SX, k1), take(SZ, k1), take(D, k1)
-        # The distance to each other seed's bisector: (|p - s|^2 - |p - s1|^2) / (2 |s - s1|).
-        sep = np.sqrt((SX - s1x[None]) ** 2 + (SZ - s1z[None]) ** 2)
-        bis = np.where(sep > 1e-6, (D - d1[None]) / (2 * np.maximum(sep, 1e-6)), 1e9)
-        k2 = bis.argmin(0)
-        cid[j0:j0 + rows] = take(ID, k1)
-        nid[j0:j0 + rows] = take(ID, k2)
-        edge[j0:j0 + rows] = take(bis, k2)
-    return cid, nid, edge
+def _coarse(a, r, how):
+    nz, nx = a.shape[0] // r * r, a.shape[1] // r * r
+    v = a[:nz, :nx].reshape(nz // r, r, nx // r, r)
+    return v.any((1, 3)) if how == "any" else v.all((1, 3)) if how == "all" else v.mean((1, 3))
+
+
+def blocks(est, forest, near_burn, seed=BLOCK_SEED):
+    """The plantation's blocks and what is cut through them: (cid: a block's id at every forest point, 0 off
+    the forest; ride, firebreak, verge: masks; how many blocks). A block is what the tracks, the burns and the
+    plantation's own edge part; one still bigger than BLOCK_HA is cut along its contour or its fall line,
+    whichever runs across it, near (not at) its middle; and so on, BLOCK_ROUNDS times at most."""
+    r = BLOCK_CELL
+    c = est.cell * r
+    ways = np.isin(est.K, (FL.TRACK, FL.ROAD, FL.YARD, FL.MUD, FL.BRIDGE))
+    verge = FL.distance(ways, int(VERGE_M / est.cell) + 2, est.cell) <= VERGE_M
+    edge = verge | (near_burn < BURN_EDGE_M)
+    plant = _coarse(forest, r, "all") & ~_coarse(edge, r, "any")
+    nzc, nxc = plant.shape
+    xs = est.xs()[: nxc * r].reshape(nxc, r).mean(1)
+    zs = est.zs()[: nzc * r].reshape(nzc, r).mean(1)
+    X, Z = np.meshgrid(xs, zs)
+    # The lie of the land over a block's width (a ride is laid to the hill, not to every knoll).
+    Hb = FL.box_mean(_coarse(est.H.astype(np.float32), r, "mean"), max(1, int(30 / c)))
+    gz, gx = np.gradient(Hb, c)
+    rides = np.zeros(plant.shape, bool)
+    fire = np.zeros(plant.shape, bool)
+    lab = label(plant)
+    for rnd in range(BLOCK_ROUNDS):
+        on = lab >= 0
+        ids, inv = np.unique(lab[on], return_inverse=True)
+        cnt = np.bincount(inv).astype(np.float64)
+        big = cnt * c * c > BLOCK_HA * 1e4
+        if not big.any():
+            break
+        x, z = X[on], Z[on]
+        mx, mz = np.bincount(inv, x) / cnt, np.bincount(inv, z) / cnt
+        dx, dz = x - mx[inv], z - mz[inv]
+        cxx, czz, cxz = (np.bincount(inv, dx * dx) / cnt, np.bincount(inv, dz * dz) / cnt, np.bincount(inv, dx * dz) / cnt)
+        ang = 0.5 * np.arctan2(2 * cxz, cxx - czz)          # the long axis
+        ax = np.stack([np.cos(ang), np.sin(ang)], 1)
+        g = np.stack([np.bincount(inv, gx[on]) / cnt, np.bincount(inv, gz[on]) / cnt], 1)
+        gn = np.linalg.norm(g, axis=1)
+        # (On the flat the ride goes straight across the block.)
+        g = np.where((gn < 0.02)[:, None], np.stack([-ax[:, 1], ax[:, 0]], 1), g / np.maximum(gn, 1e-9)[:, None])
+        contour = np.stack([-g[:, 1], g[:, 0]], 1)
+        d = np.where((np.abs((contour * ax).sum(1)) < np.abs((g * ax).sum(1)))[:, None], contour, g)
+        off = dx * -d[inv, 1] + dz * d[inv, 0]
+        along = dx * d[inv, 0] + dz * d[inv, 1]
+        # Where across the block: between its 35th and 65th percentile (by the block's own hash).
+        q = 0.35 + 0.3 * _hash01(ids, 31 + rnd, seed)
+        order = np.lexsort((off, inv))
+        start = np.concatenate([[0], np.cumsum(cnt)[:-1]]).astype(np.int64)
+        c0 = off[order][np.minimum(start + (q * cnt).astype(np.int64), len(off) - 1)]
+        is_fire = _hash01(ids, 41 + rnd, seed) < FIREBREAK_SHARE
+        half = np.where(is_fire, FIREBREAK_W, RIDE_W) / 2
+        wob = 6.0 * np.sin(along / 140.0 + 6.28 * _hash01(ids, 51 + rnd, seed)[inv])   # (it follows the ground a little)
+        rel = off - c0[inv] - wob
+        cut = big[inv] & (np.abs(rel) < half[inv])
+        ok = big
+        for side in ((rel < 0) & ~cut, (rel >= 0) & ~cut):
+            n_s = np.maximum(np.bincount(inv, side, len(ids)), 1)
+            m1 = np.bincount(inv, side * rel, len(ids)) / n_s
+            m2 = np.bincount(inv, side * rel * rel, len(ids)) / n_s
+            width = 3.46 * np.sqrt(np.maximum(m2 - m1 * m1, 0))     # (a strip's width from its spread across the ride)
+            ok = ok & (n_s * c * c > BLOCK_MIN_HA * 1e4) & (width > BLOCK_MIN_W)
+        cut &= ok[inv]
+        if not cut.any():
+            break
+        cm = np.zeros(plant.shape, bool)
+        cm[on] = cut
+        fm = np.zeros(plant.shape, bool)
+        fm[on] = cut & is_fire[inv]
+        rides |= cm & ~fm
+        fire |= fm
+        plant &= ~cm
+        lab = label(plant)
+    # Back on the grid: every forest point takes the nearest block's id (the cuts and verges their neighbours'),
+    # the cuts at full width.
+    lab_f = lab.copy()
+    for _ in range(int(14 / c) + 2):
+        g_ = lab_f.copy()
+        for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            src = np.full_like(lab_f, -1)
+            src[max(dj, 0):lab_f.shape[0] + min(dj, 0), max(di, 0):lab_f.shape[1] + min(di, 0)] = \
+                lab_f[max(-dj, 0):lab_f.shape[0] + min(-dj, 0), max(-di, 0):lab_f.shape[1] + min(-di, 0)]
+            m = (g_ < 0) & (src >= 0)
+            g_[m] = src[m]
+        lab_f = g_
+    up = lambda a: np.repeat(np.repeat(a, r, 0), r, 1)  # noqa: E731
+    pad = lambda a, v: np.pad(a, ((0, est.nz - a.shape[0]), (0, est.nx - a.shape[1])), mode="edge") if v is None else \
+        np.pad(a, ((0, est.nz - a.shape[0]), (0, est.nx - a.shape[1])), constant_values=v)  # noqa: E731
+    cid = np.where(forest, pad(up(lab_f + 1), None), 0)
+    ride = pad(up(rides), False) & forest
+    fb = pad(up(fire), False) & forest
+    verge &= forest & ~ways
+    return cid, ride, fb, verge, int((np.unique(lab) >= 0).sum())
 
 
 def age_of(cid):
@@ -156,9 +248,9 @@ def plan(est, C, forest, wood, near_burn, region="west", seed=7, tree_min=3.0):
     noise = FL.Noise(seed + 400)
     X, Z = np.meshgrid(est.xs(), est.zs())
     canopy = C >= tree_min
-    cid, nid, edge = compartment_grid(est)
+    cid, ride_cut, fire_cut, verge, nblocks = blocks(est, forest, near_burn)
     age, age_u = age_of(cid)
-    print("  forester: compartments (%.0f s)" % (time.time() - t0), flush=True)
+    print("  forester: %d blocks (%.0f s)" % (nblocks, time.time() - t0), flush=True)
     S = np.zeros(C.shape, np.uint8)
     stocked = forest & canopy
     # Felled: the canopy map's own open ground inside the plantations; lately (young restock, or in patches a
@@ -173,15 +265,11 @@ def plan(est, C, forest, wood, near_burn, region="west", seed=7, tree_min=3.0):
     bw = BELT_W[0] + (BELT_W[1] - BELT_W[0]) * noise(X, Z, 60.0, 150)
     belt = forest & ~felled & (inside <= bw) & (noise.fbm(X, Z, 260.0, 151) > 1.0 - BELT_SHARE - 0.1)
     S[belt] = CODE["belt"]
-    # Rides and firebreaks along the block edges (half the width either side of the edge line).
-    pair_lo, pair_hi = np.minimum(cid, nid), np.maximum(cid, nid)
-    pu = _hash01(pair_lo, pair_hi)
-    is_ride = pu < RIDE_SHARE
-    fire = pu < RIDE_SHARE * FIREBREAK_SHARE
-    half = np.where(fire, FIREBREAK_W, RIDE_W) / 2 + 0.6 * (noise(X, Z, 23.0, 152) - 0.5)
-    ride = forest & is_ride & (edge < half)
-    # (A ride stops at a crag; the felled ground keeps its own name, the ride runs on through it.)
-    S[ride & ~felled] = np.where(fire[ride & ~felled], CODE["firebreak"], CODE["ride"])
+    # Rides and firebreaks: the cuts through the blocks, and the tracks' verges.
+    # (the felled ground keeps its own name, the ride runs on through it; a track's verge is ride ground)
+    ride = ride_cut | fire_cut | verge
+    S[(ride_cut | verge) & ~felled] = CODE["ride"]
+    S[fire_cut & ~felled] = CODE["firebreak"]
     # Burnsides: broadleaves either side of every burn in a plantation.
     rw = RIP_W[0] + (RIP_W[1] - RIP_W[0]) * noise(X, Z, 45.0, 153)
     S[forest & (near_burn < rw) & ~ride & ~(felled & ~recent)] = CODE["burnside"]

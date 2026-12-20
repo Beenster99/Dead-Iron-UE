@@ -186,27 +186,27 @@
  ],
  "counts": {
   "places": {
-   "clearfell": 557881,
-   "clearfell_wood": 2632,
-   "oldfell": 210755,
-   "ridecut": 3342,
-   "plantation": 123083,
-   "broadleaf": 1922,
-   "burn": 94,
-   "bog": 476,
-   "snapped_stump": 2015,
-   "forest_windblow": 9883
+   "clearfell": 557667,
+   "clearfell_wood": 2678,
+   "oldfell": 210685,
+   "ridecut": 1782,
+   "plantation": 125716,
+   "broadleaf": 1919,
+   "burn": 103,
+   "bog": 576,
+   "snapped_stump": 1755,
+   "forest_windblow": 8659
   },
   "kinds": {
-   "stump": 544888,
-   "log": 3255,
-   "windblow": 8040,
-   "oldstump": 252668,
-   "mossylog": 328,
-   "bogpine": 468
+   "stump": 544582,
+   "log": 3068,
+   "windblow": 7151,
+   "oldstump": 250059,
+   "mossylog": 375,
+   "bogpine": 557
   },
-  "solid": 9342,
-  "ride": 809647,
-  "total": 809647
+  "solid": 8199,
+  "ride": 805792,
+  "total": 805792
  }
 }

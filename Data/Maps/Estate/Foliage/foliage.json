@@ -1252,7 +1252,7 @@
   },
   {
    "name": "moor_dry",
-   "share": 0.0007,
+   "share": 0.0008,
    "layers": [
     {
      "layer": 10,
@@ -1674,7 +1674,7 @@
   },
   {
    "name": "forest_floor",
-   "share": 0.2838,
+   "share": 0.2884,
    "layers": [
     {
      "layer": 10,
@@ -1746,7 +1746,7 @@
   },
   {
    "name": "forest_edge",
-   "share": 0.0326,
+   "share": 0.0331,
    "layers": [
     {
      "layer": 10,
@@ -1892,7 +1892,7 @@
   },
   {
    "name": "clearfell",
-   "share": 0.0784,
+   "share": 0.0781,
    "layers": [
     {
      "layer": 10,
@@ -2424,7 +2424,7 @@
   },
   {
    "name": "ride",
-   "share": 0.0146,
+   "share": 0.0098,
    "layers": [
     {
      "layer": 10,
@@ -3024,7 +3024,7 @@
   },
   {
    "name": "broom_bank",
-   "share": 0.0031,
+   "share": 0.0028,
    "layers": [
     {
      "layer": 12,
@@ -3258,7 +3258,7 @@
   },
   {
    "name": "bramble_patch",
-   "share": 0.0175,
+   "share": 0.0176,
    "layers": [
     {
      "layer": 12,

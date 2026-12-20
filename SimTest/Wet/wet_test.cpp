@@ -188,10 +188,11 @@ void Puddles()
 {
 	SIMTEST_SECTION("Puddles: the ruts fill with the weather, flat across the hollow");
 	using namespace Puddle;
-	SIMTEST_NEAR(Fill(0.35, 0.0), 1.0 / 3.0, 1e-12, "a third full at the map's usual wetness");
+	SIMTEST_CHECK(Fill(0.35, 0.0) <= 0.1 + 1e-12, "next to nothing at the map's usual wetness");
 	SIMTEST_NEAR(Fill(0.12, 0.0), 0.0, 1e-12, "empty in a dry spell");
-	SIMTEST_NEAR(Fill(0.75, 0.0), 1.0, 1e-12, "brim full waterlogged");
-	SIMTEST_CHECK(Fill(0.35, 1.0) > Fill(0.35, 0.0) + 0.25, "a downpour fills them at once");
+	SIMTEST_CHECK(Fill(0.6, 0.5) > 0.5, "over half full once a long rain has wet the ground through");
+	SIMTEST_NEAR(Fill(0.8, 0.0), 1.0, 1e-12, "brim full waterlogged");
+	SIMTEST_CHECK(Fill(0.35, 1.0) < 0.3, "a downpour on dry ground doesn't fill them at once: they come with time");
 	const double Bog = Holding(0.9), Track = Holding(0.05);
 	SIMTEST_NEAR(Bog, 1.0, 1e-12, "bog holds all of it");
 	SIMTEST_NEAR(Track, 0.2, 1e-12, "a firm track lets most drain");

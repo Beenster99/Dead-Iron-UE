@@ -388,13 +388,18 @@ bool UDILiftBagSubsystem::HostLay(APawn* P, ADITruck* Truck, FString* Why)
 	if (!K || K->InHand() != ADILiftBag::Item) return No(TEXT("The lifting bag isn't in your hands"));
 	if (BagOf(P)) return No(TEXT("Your lifting bag is already laid out: roll it up first"));
 	if (!IsValid(Truck) || !Truck->SimState() || !Truck->Sim()) return No(TEXT("No truck there"));
-	if (!Truck->IsOver()) return No(TEXT("That truck is on its wheels: the bag is for one lying on its side or roof"));
 	const float Reach = float((T.LayNear + T.LayReach) * 100.0);
 	if (!Near(P, Truck->GetActorLocation(), Reach)) return No(TEXT("Go nearer the truck to lay the bag"));
 	const DeadIronSim::BagBody* Box = BoxOf(Truck);
 	const DeadIronSim::V3 Me = DITruckFrame::FromUnreal(P->GetActorLocation());
 	DeadIronSim::LiftBag Sim;
-	if (!Box || !DeadIronSim::BagSpot(T, *Box, *Truck->Sim(), *Truck->SimState(), Me.x, Me.z, Sim.X, Sim.Z, Sim.Yaw)) return No(TEXT("That truck is on its wheels"));
+	if (!Box) return No(TEXT("No truck there"));
+	// Lying over: where it stands her up. On her wheels (bogged, or to get planks or a wheel under her): under her
+	// chassis at the side or end you stand by, to lift it out of the ruts (the person, 19 Dec 2026).
+	Sim.Under = !Truck->IsOver();
+	const bool bSpot = Sim.Under ? DeadIronSim::BagSpotUnder(T, *Box, *Truck->Sim(), *Truck->SimState(), Me.x, Me.z, Sim.X, Sim.Z, Sim.Yaw)
+								 : DeadIronSim::BagSpot(T, *Box, *Truck->Sim(), *Truck->SimState(), Me.x, Me.z, Sim.X, Sim.Z, Sim.Yaw);
+	if (!bSpot) return No(TEXT("The bag won't go under that truck as it lies"));
 	// Its mouth (the +along end) toward her exhaust, so its hose reaches it.
 	FVector E;
 	if (ExhaustOf(Truck, E))

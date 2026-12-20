@@ -88,3 +88,12 @@ di_sim_test(trails_test trails_test.cpp
   ${DI_SIM}/Map/EstateGround.cpp
   ${DI_SIM}/Map/WornWays.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# Puddles on the estate's own worn ways (Sim/Wet/PuddleWater): separate puddles after a couple of hours of rain,
+# strips in a long downpour on soaked ground, separate again as they soak away.
+di_sim_test(puddle_road_test puddle_road_test.cpp
+  ${DI_SIM}/Wet/PuddleWater.cpp
+  ${DI_SIM}/Ground/DigMap.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Map/WornWays.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)

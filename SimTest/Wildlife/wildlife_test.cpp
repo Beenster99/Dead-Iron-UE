@@ -105,6 +105,11 @@ int main()
 	for (size_t K = 0; K < size_t(EWild::Count); ++K)
 	{
 		std::printf("    %-12s %d\n", WildKindName(EWild(K)), Count[K]);
+		if (EWild(K) == EWild::CarrionCrow)   // (Kintyre is hoodie country: carrion crows are for the baked maps elsewhere)
+		{
+			SIMTEST_CHECK(Count[K] == 0, "the estate's crows are hooded crows, not carrion crows");
+			continue;
+		}
 		SIMTEST_CHECK(Count[K] > 0, (std::string("the estate has ") + WildKindName(EWild(K))).c_str());
 	}
 	SIMTEST_CHECK(L.MidgeSpots().size() > 500, "midge spots along the burns and on the bog");

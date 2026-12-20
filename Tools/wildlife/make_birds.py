@@ -1,10 +1,10 @@
 """Dead Iron's moor birds (environment plan E7, Docs/Wildlife.md): seen at a distance, in the poses ADIWildlife flips
 between as each flies. Made by torque-shed-ue's Tools/make_ride_birds.py (the person's own Ride UK birds, copied here
-with its species cut to the estate's and three added: red grouse, golden eagle, hooded crow).
+with its species cut to the estate's and four added: red grouse, golden eagle, hooded and carrion crows).
 
   buzzard, golden_eagle, kestrel   birds of prey: soaring over the hill (the eagle high over the tops), hovering (kestrel)
   red_grouse                       up out of the heather on whirring wings, then gliding low on bowed wings
-  hooded_crow, rook                feeding on the in-bye and the shore, flapping off when someone comes near
+  hooded_crow, carrion_crow, rook  feeding on the in-bye and the shore, flapping off when someone comes near
   gull                             herring gulls along the shore
   goose                            Greenland white-fronts' skeins in the winter half of the year
 
@@ -115,6 +115,8 @@ SPECIES = [
        tail_spread=45.0, poses=["flap0", "flap1", "flap2", "flap3", "glide"]),
     Sp("hooded_crow", length=0.47, span=0.95, girth=0.115, depth=0.12, tail=0.36, tail_w=0.62, head=1.0, bill=0.055, bill_d=0.85,
        fingers=5, point=0.2, chord=0.33, hand=0.52, glide_up=5.0, leg=0.055, upright=30.0, tail_spread=35.0),
+    Sp("carrion_crow", length=0.47, span=0.95, girth=0.112, depth=0.118, tail=0.36, tail_w=0.6, head=1.0, bill=0.056, bill_d=0.9,
+       fingers=5, point=0.2, chord=0.33, hand=0.52, glide_up=5.0, leg=0.055, upright=30.0, tail_spread=32.0),
     Sp("red_grouse", length=0.4, span=0.62, girth=0.15, depth=0.14, tail=0.25, tail_w=0.6, head=0.8, neck=0.9, bill=0.016, bill_d=0.9,
        hook=0.4, fingers=0, point=0.25, chord=0.42, hand=0.5, glide_up=-6.0, leg=0.05, upright=12.0, tail_spread=30.0,
        poses=["flap0", "flap1", "flap2", "flap3", "glide"]),
@@ -143,7 +145,7 @@ def plumage(sp, part, u, v, top, k, n, p):
     if part == "leg":
         c = {"buzzard": "#e0b830", "red_kite": "#e0b830", "kestrel": "#e8c020", "gull": "#e0a8a0", "wood_pigeon": "#c86070",
              "rook": "#151515", "starling": "#c08070", "blackbird": "#4a3a30", "chaffinch": "#906858", "sparrow": "#a08070",
-             "pheasant": "#8a7a6a", "goose": "#e8a090", "golden_eagle": "#d8b040", "hooded_crow": "#151515",
+             "pheasant": "#8a7a6a", "goose": "#e8a090", "golden_eagle": "#d8b040", "hooded_crow": "#151515", "carrion_crow": "#121212",
              "red_grouse": "#e8e0d4"}[nm]
         return np.tile(srgb(c), (N, 1))
     if part == "cere":
@@ -163,8 +165,8 @@ def plumage(sp, part, u, v, top, k, n, p):
             return mix(np.tile(srgb("#d89090"), (N, 1)), np.tile(srgb("#f0e060"), (N, 1)), smooth(0.5, 0.8, u))
         if nm == "rook":
             return mix(np.tile(srgb("#c8c0b8"), (N, 1)), np.tile(srgb("#202020"), (N, 1)), smooth(0.45, 0.75, u))
-        if nm == "hooded_crow":
-            return np.tile(srgb("#121212"), (N, 1))
+        if nm in ("hooded_crow", "carrion_crow"):
+            return np.tile(srgb("#121212"), (N, 1))   # (a carrion crow's bill is black and feathered at the base: no rook's face)
         if nm == "red_grouse":
             return np.tile(srgb("#2a2420"), (N, 1))
         if nm in ("buzzard", "red_kite", "kestrel", "golden_eagle"):
@@ -363,6 +365,10 @@ def plumage(sp, part, u, v, top, k, n, p):
             c = mix(mix(brown, col("#4a4038"), 0.4), dark, bars * 0.5)
             c = mix(c, dark, smooth(0.8, 0.9, u))
         return c
+    if nm == "carrion_crow":
+        # all black, a faint green-blue gloss on the wings and tail (a rook's is purple; no bare face)
+        black = col("#0d0d0f")
+        return mix(black, col("#161c1e") if part != "body" else col("#141416"), sp2 * 0.55)
     if nm == "hooded_crow":
         # ash-grey body and back, the head, throat, wings and tail black.
         black, grey = col("#0e0e10"), col("#8a8a88")

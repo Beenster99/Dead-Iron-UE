@@ -372,6 +372,13 @@ def apply_all():
             changed = _refresh_code(m)
             if displace == "nanite" and not _tessellated(m) and _displace_again(m):
                 changed = True
+            # (Its displacement faded out with distance: the person's outdoor frame-rate choice, 19 Dec,
+            # Docs/Performance.md. Materials built before it get it here.)
+            builder = getattr(unreal, "DIWeatherNiagaraBuilder", None)
+            if displace == "nanite" and builder is not None and hasattr(builder, "fade_ground_displacement") \
+                    and builder.fade_ground_displacement(m):
+                log("%s: displacement fades out with distance" % m.get_name())
+                changed = True
             if changed:
                 log("%s: snow code brought up to date" % m.get_name())
                 mel.recompile_material(m)
