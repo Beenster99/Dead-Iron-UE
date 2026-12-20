@@ -944,6 +944,13 @@ void UDIMudSubsystem::BikeCoat(ADIBike* Bike, double Dt, FMudFeed& Feed)
 	M.bPlaceAll = false;
 }
 
+int32 UDIMudSubsystem::BikeTileOf(const ADIBike* Bike) const
+{
+	// (Here, not in the header: a weak pointer to a bike needs the whole ADIBike.)
+	const FBikeMud* M = BikeCoats.Find(const_cast<ADIBike*>(Bike));
+	return M && M->bHasBox ? M->Tile : 0;
+}
+
 void UDIMudSubsystem::DropBikeTile(FBikeMud& M)
 {
 	for (const auto& P : M.Placed)

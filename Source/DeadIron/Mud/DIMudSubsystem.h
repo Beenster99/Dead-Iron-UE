@@ -111,11 +111,7 @@ public:
 	// (M1) Bits the motorbikes' tyres have thrown (their roost and spray), all told.
 	int64 BikeBitsThrown() const { return BikeBits; }
 	// [Bikes M8] The bike's coat tile (0: none) and whether its box is built (the bike test's "coat" step).
-	int32 BikeTileOf(const ADIBike* Bike) const
-	{
-		const FBikeMud* M = BikeCoats.Find(const_cast<ADIBike*>(Bike));
-		return M && M->bHasBox ? M->Tile : 0;
-	}
+	int32 BikeTileOf(const ADIBike* Bike) const;
 	/** About how many bits are in the air now (what was thrown in the last second and a half). */
 	int32 InAir() const;
 	/** A wheel's tread (her wheel I): how much mud it carries, 0..1. */
