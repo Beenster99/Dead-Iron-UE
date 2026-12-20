@@ -99,6 +99,9 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
   their grip (a slide); on soft ground it stays, as a back tyre spinning through mud is always past it. Before that a
   bike meeting a bog a few degrees sideways, flat out, was thrown (1 in 6 of the game's bike tests, 20 Dec).
   `bike_dirt_test` "into a bog from 7 m/s crooked". None at full sim, as all the rider's help.
+- The front brake on rough ground (BRAKE_LEAN_*): it pulls a leaning bike down, so past 3 degrees further over than the
+  rider is leaning it they let go of it, altogether by 8, until it is back up. Not at full sim. With the balance above,
+  `bike_dirt_test` "braking on rough slopes" went from 298 falls in 1000 to 13.
 - Standing on the pegs (`BikeSim::Standing`, Left Shift / RB toggles it): the rider's body rides on their legs, a
   spring and damper (2 Hz, 0.16 m of travel) between the pegs and the body, so the bumps reach them softened. Sat
   down, the rider is part of the bike. The camera's eye rises with them (`RiderPlaces`, `RiderBob`).

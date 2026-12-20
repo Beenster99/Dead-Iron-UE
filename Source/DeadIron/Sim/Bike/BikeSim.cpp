@@ -136,6 +136,9 @@ const double STRUGGLE_CRANK = 1.8;
 // further from its own, so both together still stop in the road tests' range (SimTest/realism_test).
 const double BRAKE_KEEP_FRONT = 0.55;
 const double BRAKE_KEEP_REAR = 0.2;
+// [Dead Iron] The front brake pulls a leaning bike down: this far over past the lean they asked for the rider starts to
+// let go of it, and has let go altogether this much further on (rad).
+const double BRAKE_LEAN_FROM = DegToRad(3.0), BRAKE_LEAN_OVER = DegToRad(5.0);
 // Linked brakes (a ride mode setting): how much of the front lever the back brake gets, and of the
 // pedal the front, as Honda's and BMW's linked systems share them.
 const double LINK_FRONT_TO_REAR = 0.5;
@@ -1373,7 +1376,14 @@ void BikeSim::WheelForces(Wheel& W, double Delta)
 	if (Care > 0.0 && VLong > 1.0 && W.BrakeTorque > 0.0)
 	{
 		// The rider (or ABS) eases the brake before it goes past the grip left with the cornering.
-		const double Left = std::max(std::sqrt(std::max(1.0 - Sy * Sy, 0.0)), 0.25);
+		double Left = std::max(std::sqrt(std::max(1.0 - Sy * Sy, 0.0)), 0.25);
+		if (IsFront)
+		{
+			// [Dead Iron] And lets go of the front as the bike goes over further than they are leaning it, until it is back
+			// up (bike_dirt_test "braking on rough slopes": the game's bike test met its bog 27 degrees over, 20 Dec).
+			const double Over = std::max(std::fabs(LeanAngle) - std::fabs(TargetLean()), 0.0);
+			Left *= Clamp(1.0 - (Over - BRAKE_LEAN_FROM) / BRAKE_LEAN_OVER, 0.0, 1.0);
+		}
 		const double Allowed = Left * (IsFront ? BRAKE_KEEP_FRONT : BRAKE_KEEP_REAR) + CARELESS_SLIP * (1.0 - Care) / Care;
 		if ((OmegaNew * REff - VLong) / Vden / Kp < -Allowed)
 		{

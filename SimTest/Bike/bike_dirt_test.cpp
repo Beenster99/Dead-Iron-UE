@@ -25,11 +25,13 @@ struct Field : DeadIronSim::ITerrain
 	int Type = 1;
 	double Bumps = 0.0, Pitch = 1.2;   // bump height (m) and spacing along z
 	double Side = 0.0;                 // a slope across (rise per m of x)
+	double Rough = 0.0, Ph = 0.0;      // uneven both ways: waves this high (m) across and along, and where they start
 	double CrestZ = -1e9, Drop = 0.0;  // past CrestZ (ahead is -z) the ground falls away, Drop per m
 	double Step = 0.0, SlopeFor = 1e9; // a sheer drop at CrestZ, and the slope stops (flat again) after SlopeFor m
 	double Height(double X, double Z) const override
 	{
-		return Side * X + (Z < CrestZ ? -Step - Drop * std::min(CrestZ - Z, SlopeFor) : 0.0) + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
+		const double Waves = Rough > 0.0 ? Rough * (std::sin(1.3 * X + 0.7 * Z + Ph) + std::sin(0.6 * X - 1.1 * Z + 2.0 * Ph) + 0.5 * std::sin(2.1 * X + 1.9 * Z + 3.0 * Ph)) : 0.0;
+		return Waves + Side * X + (Z < CrestZ ? -Step - Drop * std::min(CrestZ - Z, SlopeFor) : 0.0) + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
 	}
 	double Softness(double X, double Z) const override { (void)X, (void)Z; return Soft; }
 	int Surface(double X, double Z) const override { (void)X, (void)Z; return DeadIronSim::SurfaceGrass; }
@@ -582,6 +584,55 @@ int main()
 		std::printf("       in at %.1f m/s: %.1f m/s after 5 s, most lean %.0f deg, most yaw rate %.2f%s\n", In, R.S.Speed, MostLean, MostYaw, R.S.IsCrashed ? ", DOWN" : "");
 		SIMTEST_CHECK(!R.S.IsCrashed, "still on");
 		SIMTEST_CHECK(R.S.Speed > 2.0, "and going");
+	}
+
+	SimTest::Section("braking on rough slopes, then flat out into a bog (the game's bike test on uneven ground): the front brake doesn't pull it over");
+	{
+		unsigned Seed = 77u;
+		auto Draw = [&Seed](double Lo, double Hi) {
+			Seed = Seed * 1664525u + 1013904223u;
+			return Lo + (Hi - Lo) * ((Seed >> 8) / 16777216.0);
+		};
+		const char* Many = std::getenv("DI_BIKE_CROOKED");
+		const int Rides = Many ? std::atoi(Many) : 200;
+		int Braking = 0, InBog = 0, Far = 0;
+		for (int N = 0; N < Rides; ++N)
+		{
+			Field G;
+			G.Soft = 0.1;
+			G.Side = Draw(-0.15, 0.15);
+			G.Rough = Draw(0.0, 0.06);
+			G.Ph = Draw(0.0, 2.0 * Pi);
+			G.Drop = Draw(-0.12, 0.12);
+			const double Ground = Draw(0.35, 0.6), For = Draw(2.0, 5.0);
+			Ride R(G);
+			R.S.Assist = 0.7;   // (the game's default)
+			DeadIronSim::FDigConfig Deep;
+			Deep.bDeep = true;
+			R.Dig = DeadIronSim::FDigMap(Deep);
+			R.Run(1.0);
+			R.S.Throttle = 0.5;
+			R.Run(For);
+			R.F.Soft = Ground;
+			R.S.Throttle = 0.0;
+			R.S.FrontBrake = 0.5;
+			for (int K = 0; K < 2400 && R.S.Speed > 7.0 && !R.S.IsCrashed; ++K) R.Run(Dt);
+			if (R.S.IsCrashed || R.S.Speed > 7.0)
+			{
+				++Braking;
+				continue;
+			}
+			Far += std::abs(R.S.LeanAngle) > 20.0 * Pi / 180.0;
+			R.S.FrontBrake = 0.0;
+			R.F.Soft = 0.86;
+			R.F.Type = 4;
+			R.S.Standing = true;
+			R.S.Throttle = 1.0;
+			R.Run(4.0);
+			InBog += R.S.IsCrashed;
+		}
+		std::printf("       %d rides: %d fell (or never slowed) braking, %d met the bog past 20 degrees over, %d fell in it\n", Rides, Braking, Far, InBog);
+		SIMTEST_CHECK((Braking + InBog) * 25 <= Rides, "still on 24 times in 25");
 	}
 
 	SimTest::Section("into a bog from 7 m/s crooked (as the game's bike test met it on Si-Beast, 20 Dec): leaning, the bars turned, rolling, the back wheel off the ground, sliding");
