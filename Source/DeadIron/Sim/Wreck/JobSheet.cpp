@@ -17,7 +17,9 @@ const double Pi = 3.14159265358979323846;
 // Ground types (Tools/map/ground_types.py, Docs/GroundTypes.md).
 const int TypeBog = 4, TypeBoulder = 6, TypeCrag = 7, TypeBurn = 8, TypeWater = 13;
 
-std::string Say(const char* Fmt, ...) __attribute__((format(printf, 1, 2)));
+#if defined(__GNUC__) || defined(__clang__)
+std::string Say(const char* Fmt, ...) __attribute__((format(printf, 1, 2)));   // (MSVC has no such check)
+#endif
 std::string Say(const char* Fmt, ...)
 {
 	char Buf[320];
