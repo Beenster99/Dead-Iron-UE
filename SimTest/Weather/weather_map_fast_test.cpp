@@ -145,6 +145,24 @@ int main()
 			Check(CellsMs < 5.0, "storm cells: found in under 5 ms on the game thread");
 		}
 	}
+	// The drawn cloud toward the sun: a cloud patch 6 km east of the camera at 1-2 km; the sun low in the east
+	// looks through it, the sun overhead doesn't.
+	{
+		const int Px = 64;
+		const double Size = 64000.0;   // (1 km texels)
+		std::vector<unsigned char> B(static_cast<size_t>(Px) * Px * 4, 0);
+		for (int R = 28; R < 36; ++R)
+			for (int C = 36; C < 42; ++C) B[((size_t)R * Px + C) * 4 + 2] = 255;   // (x 4-10 km east, y -4..4 km)
+		const double El = std::atan2(1500.0, 7000.0);
+		const DIWeatherMap::FSunPath East = DIWeatherMap::CoverTowardSun(B, Px, Size, 0.0, 0.0, std::cos(El), 0.0, std::sin(El), 1000.0, 2000.0, 3000.0, 4000.0);
+		const DIWeatherMap::FSunPath Up = DIWeatherMap::CoverTowardSun(B, Px, Size, 0.0, 0.0, 0.0, 0.0, 1.0, 1000.0, 2000.0, 3000.0, 4000.0);
+		const DIWeatherMap::FSunPath West = DIWeatherMap::CoverTowardSun(B, Px, Size, 0.0, 0.0, -std::cos(El), 0.0, std::sin(El), 1000.0, 2000.0, 3000.0, 4000.0);
+		const DIWeatherMap::FSunPath Far = DIWeatherMap::CoverTowardSun(B, Px, Size, 0.0, 0.0, 0.999, 0.0, 0.03, 1000.0, 2000.0, 3000.0, 4000.0);
+		std::printf("     toward the sun: east %.2f, overhead %.2f, west %.2f, very low %s\n", East.LowCover, Up.LowCover, West.LowCover, Far.bInMap ? "in map" : "off the map");
+		Check(East.LowCover > 0.7 && East.bInMap, "toward the sun: a low sun behind a cloud patch is shaded by it");
+		Check(Up.LowCover < 0.05 && West.LowCover < 0.05, "toward the sun: the same patch doesn't shade a sun overhead or in the west");
+		Check(!Far.bInMap, "toward the sun: a ray that leaves the map says so (the caller uses the camera's cover)");
+	}
 	std::printf("%s\n", Fails ? "weather_map_fast_test FAILED" : "weather_map_fast_test PASS");
 	return Fails ? 1 : 0;
 }

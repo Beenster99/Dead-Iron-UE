@@ -360,6 +360,9 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		const TSharedPtr<FJsonObject>* Cloud = nullptr;
 		double V = 0.0;
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_fill_share"), V) && V >= 0.0) CloudFillShare = float(V);
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_tracing_max_km"), V) && V >= 10.0) CloudTracingMaxKm = float(FMath::Min(V, 400.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_extent_km"), V) && V >= 5.0) CloudShadowExtentKm = float(FMath::Min(V, 150.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_res_scale"), V) && V >= 0.5) CloudShadowResScale = float(FMath::Min(V, 8.0));
 	}
 	if (bRead && Root->TryGetObjectField(TEXT("physical"), Phys))
 	{
@@ -611,6 +614,27 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		B.Sky = S;
 		B.MoonLux = MoonFullLux * S.MoonLight / FMath::Max(Looks.MoonLightOfSun, 1e-9);
 		B.SnowCover = FMath::Clamp(WeatherState.SnowDepth / 0.03, 0.0, 1.0);   // (white from about 3 cm)
+		// [19 Dec] The drawn cloud on the sun's ray, from the map M_DICloud draws (0.21.0's shed: a full hard sun
+		// under a grey drawn sky; the noon before, a fair drawn sky shading everything): the beam follows the screen.
+		{
+			const UDirectionalLightComponent* SunC = SunPtr.Get();
+			const UWorld* W = GetWorld();
+			const APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+			const int32 Px = MapShown.empty() ? 0 : FMath::RoundToInt(FMath::Sqrt((double)MapShown.size() / 4.0));
+			if (SunC && PC && PC->PlayerCameraManager && Px > 0 && Looks.MapGain > 0.0 && S.MoonTakeover <= 0.5)
+			{
+				const FVector Cam = PC->PlayerCameraManager->GetCameraLocation();
+				const FVector ToSun = -SunC->GetForwardVector();
+				const DIWeatherMap::FSunPath P = DIWeatherMap::CoverTowardSun(MapShown, Px, Looks.MapSizeM,
+					(Cam.X - MapCentreShown.X) / 100.0, (Cam.Y - MapCentreShown.Y) / 100.0, ToSun.X, -ToSun.Y, ToSun.Z,
+					S.Low.BaseAsl - ViewAsl, S.Low.TopAsl - ViewAsl, S.Mid.BaseAsl - ViewAsl, S.Mid.TopAsl - ViewAsl);
+				if (P.bInMap)
+				{
+					B.SunRayLow = S.Low.Cover > 0.0 || S.LowDrawn.Cover > 0.0 ? P.LowCover : 0.0;
+					B.SunRayMid = S.Mid.Cover > 0.0 || S.MidDrawn.Cover > 0.0 ? P.MidCover : 0.0;
+				}
+			}
+		}
 		B.NightFloorLux = NightFloorLux;   // (the same floor the night's light keeps, NightLightNow)
 		Budget = DILight::Budget(B);
 	}
@@ -625,8 +649,14 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// bases the engine draws well; round 14: a fill under fair cumulus drew them flat white)
 		const double Want = Budget.BaseLum * CloudFillShare * FMath::SmoothStep(0.3, 0.9, Budget.Closed);
 		const FLinearColor Fill((float)(Budget.BaseColour.R * Want), (float)(Budget.BaseColour.G * Want), (float)(Budget.BaseColour.B * Want), 1.f);
-		const float Ease = FMath::Clamp((GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.1f) * 0.5f, 0.f, 1.f);   // (~2 s)
-		CloudFillShown = CloudFillShown.R < 0.f ? Fill : FMath::Lerp(CloudFillShown, Fill, Ease);
+		// (eased over ~2 s of real time since the last call: Apply runs every 0.1 s, not every frame; round 15b
+		// eased by one frame's time and took ~19 s. A big jump, a clock change or a load, is shown at once.)
+		const double NowS = GetWorld() ? GetWorld()->GetRealTimeSeconds() : 0.0;
+		const float Since = CloudFillAt < 0.0 ? 1e6f : (float)(NowS - CloudFillAt);
+		CloudFillAt = NowS;
+		const bool bJump = CloudFillShown.R < 0.f || Since > 2.f
+			|| FMath::Abs(Fill.G - CloudFillShown.G) > 4.f * FMath::Max(FMath::Min(Fill.G, CloudFillShown.G), 1.f);
+		CloudFillShown = bJump ? Fill : FMath::Lerp(CloudFillShown, Fill, FMath::Clamp(Since * 0.5f, 0.f, 1.f));
 		SetSkyMpc(TEXT("CloudFillR"), CloudFillShown.R);
 		SetSkyMpc(TEXT("CloudFillG"), CloudFillShown.G);
 		SetSkyMpc(TEXT("CloudFillB"), CloudFillShown.B);
@@ -656,9 +686,15 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// trees cast crisp shadows under 97% cover (weather thread, 19 Dec round 11). The beam on the ground follows the
 		// budget's closing; the cloud is still lit by the full sun (CloudScatteredLuminanceScale makes up the cut), so
 		// the base, and the sky light captured from it, stay as bright as the budget says.
+		// [19 Dec, the person's 0.21.0 shed: a hard full sun across the floor under a sky that looked overcast; round 3:
+		// a fair noon greyed out] The beam follows the cloud DRAWN on the sun's ray from here (Budget.BeamClosed, from
+		// the painted map M_DICloud draws: weather thread's DIWeatherMap::CoverTowardSun), not the sky's overhead closing
+		// (Budget.Closed stays for the base, haze and sky). A sun in a gap of an overcast shines; a sun behind the one
+		// cloud of a fair sky doesn't. Its strength, mirror image, width and the cloud shadows all hang off it.
+		const float BeamShut = (!bNightFloor && S.MoonTakeover <= 0.5) ? float(FMath::Clamp(Budget.BeamClosed, 0.0, 1.0)) : 0.f;
 		float DeckCut = 1.f;
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
-			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
+			DeckCut = FMath::Clamp(1.f - BeamShut * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
 		{
 			// (19 Dec, puddles thread round 3: white glare on wet road, verge and water under a full overcast went away
@@ -668,7 +704,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			// white. The beam keeps its diffuse share; its mirror image fades as the deck closes.
 			float Spec = 1.f;
 			if (!bNightFloor && S.MoonTakeover <= 0.5)
-				Spec = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckSpecCut, 0.f, 1.f);
+				Spec = FMath::Clamp(1.f - BeamShut * DeckSpecCut, 0.f, 1.f);
 			if (FMath::Abs(Spec - AppliedDeckSpec) > 0.02f || (Spec == 1.f && AppliedDeckSpec != 1.f))
 			{
 				Sun->SetSpecularScale(Spec);
@@ -691,7 +727,13 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		}
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
-		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);
+		// (19 Dec) Widened only as far as the sun's own ray is clouded: a sun shining through a gap or a thin veil keeps
+		// its crisp shadows (SunThrough near 1), one behind cloud spreads to the bright patch's width.
+		{
+			const float Hidden = FMath::Max(BeamShut, float(FMath::Clamp(1.0 - Budget.SunThrough, 0.0, 1.0)));
+			const float Wide = (bNightFloor || S.MoonTakeover > 0.5) ? (float)S.SunAngle : (float)S.SunAngle * Hidden;
+			Sun->SetLightSourceAngle(SunAngle + Wide);
+		}
 		const float Disc = (S.MoonTakeover > 0.5 || bNightFloor) ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon; the floor has no disc)
 		Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Disc, Disc, Disc, 1.0f));
 		const FLinearColor Base(SunColour);
@@ -716,12 +758,28 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			if (Top > 1.f) Warm = FLinearColor(Warm.R / Top, Warm.G / Top, Warm.B / Top, 1.0f);
 		}
 		if (!Sun->GetLightColor().Equals(Warm, 0.004f)) Sun->SetLightColor(Warm);
-		// The drawn clouds' shadows on the ground: on while the sky is broken, off as the deck closes.
-		const float Strength = (float)S.CloudShadows;
+		// The drawn clouds' shadows on the ground: on wherever the sun's beam still comes through here, off once the
+		// cloud on its ray has shut it (the beam is cut above, so the shadow on top would darken it twice). A sun in a
+		// gap of an overcast keeps them: the sunlit patch with the deck's shadow round it.
+		const float Strength = (bNightFloor || S.MoonTakeover > 0.5 || !CloudsDrawn()) ? (float)S.CloudShadows : 1.f - BeamShut;
 		if (FMath::Abs(Strength - AppliedShadowStrength) > 0.02f && SetFloatProperty(Sun, TEXT("CloudShadowOnSurfaceStrength"), Strength))
 		{
 			AppliedShadowStrength = Strength;
 			Sun->MarkRenderStateDirty();
+		}
+		// [19 Dec, lighting sweep round 3] The cloud shadow map's reach and detail. The engine's 150 km at its
+		// default resolution is ~300 m a texel: a 19% fair-weather sky of small cumulus averaged into one grey
+		// shadow over the whole view (noon shade / sun 0.82 against the path tracer's 0.47; 0.56 with the map off).
+		// Held near (cloud.cloud_shadow_extent_km, 40) and finer (cloud_shadow_res_scale, 4: ~2048 texels, ~20 m),
+		// so each drawn cloud casts its own shadow with sunlight between.
+		if (CloudShadowExtentKm != AppliedShadowExtentKm)
+		{
+			AppliedShadowExtentKm = CloudShadowExtentKm;
+			const bool bExt = SetFloatProperty(Sun, TEXT("CloudShadowExtent"), CloudShadowExtentKm);
+			const bool bRes = SetFloatProperty(Sun, TEXT("CloudShadowMapResolutionScale"), CloudShadowResScale);
+			Sun->MarkRenderStateDirty();
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: cloud shadow map %.0f km (%s) x%.1f resolution (%s)"), CloudShadowExtentKm,
+				bExt ? TEXT("set") : TEXT("NOT set"), CloudShadowResScale, bRes ? TEXT("set") : TEXT("NOT set"));
 		}
 	}
 	if (Sky)
@@ -834,6 +892,18 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		}
 		const float ViewSamples = (float)FMath::Clamp(Looks.CloudViewSamples, 0.25, 8.0);
 		const float ShadowSamples = (float)FMath::Clamp(Looks.CloudShadowSamples, 0.25, 8.0);
+		// [19 Dec, round 16] How far out the cloud is drawn. The engine's default stops at 50 km, so from low ground
+		// a closed deck ended about a degree above the horizon and the bare sky showed beneath it, a near-black strip
+		// (lit by the cut beam) between a 2,500 cd/m2 base and the haze. A deck 1 km up meets the horizon ~115 km off
+		// over the curved earth: drawn out to cloud.cloud_tracing_max_km (180).
+		if (CloudTracingMaxKm != AppliedTracingMaxKm)
+		{
+			AppliedTracingMaxKm = CloudTracingMaxKm;
+			const bool bSet = SetFloatProperty(Cloud, TEXT("TracingMaxDistance"), CloudTracingMaxKm);
+			SetFloatProperty(Cloud, TEXT("TracingStartMaxDistance"), FMath::Max(350.f, CloudTracingMaxKm * 2.f));
+			Cloud->MarkRenderStateDirty();
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: cloud drawn out to %.0f km (%s)"), CloudTracingMaxKm, bSet ? TEXT("set") : TEXT("NOT set"));
+		}
 		if (ViewSamples != AppliedViewSamples || ShadowSamples != AppliedShadowSamples)
 		{
 			AppliedViewSamples = ViewSamples;

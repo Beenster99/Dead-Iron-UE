@@ -68,6 +68,7 @@ public:
 	TArray<FMoment> Moments;
 	bool bPathTrace = true;
 	bool bProfileGpu = false;      // -DILightRefProfile: Unreal's GPU profile of each moment into the log
+	bool bAlbedo = false;          // -DILightRefAlbedo: also each view's base colour (the G-buffer's albedo), <id>_albedo.png
 	int32 Spp = 512;
 
 private:
@@ -75,11 +76,12 @@ private:
 	UPROPERTY() TObjectPtr<ADITruck> Truck;
 	int32 Next = -1;
 	double Age = 0.0, PhaseAt = 0.0;
-	enum class EPhase : uint8 { Settle, Begin, Pre, Wait, Fps, Game, GameWrite, Path, PathWrite, Walk, Done } Phase = EPhase::Settle;
+	enum class EPhase : uint8 { Settle, Begin, Pre, Wait, Fps, Game, GameWrite, Albedo, AlbedoWrite, Path, PathWrite, Walk, Done } Phase = EPhase::Settle;
 	FString Pending;
 	TArray<float> Frames;          // frame times (s) while measuring
 	double GpuMs = 0.0, GameMs = 0.0, RenderMs = 0.0;   // summed while measuring (the GPU's, the game and render threads')
 	int32 PathFrames = 0;          // frames drawn since the path tracer started
+	int32 AlbedoFrames = 0;        // frames drawn since the base-colour view went on
 	int32 WalkShot = 0;
 	double NextWalkShot = 0.0;
 	int32 Passed = 0, Failed = 0;

@@ -199,6 +199,12 @@ FLightBudget Budget(const FBudgetInputs& In)
 
 	// The beam where no drawn cloud shades it: thinned by the high veil, gone as the deck closes.
 	const double HighThin = std::exp(-CH * TauHigh / Mu);
+	// (the beam here: the drawn cloud on the sun's ray, or with no map the cover overhead)
+	{
+		const double RL = In.SunRayLow >= 0.0 ? Clamp01(In.SunRayLow) : CL, RM = In.SunRayMid >= 0.0 ? Clamp01(In.SunRayMid) : CM;
+		B.SunThrough = HighThin * ((1.0 - RL) + RL * std::exp(-TauLow / Mu)) * ((1.0 - RM) + RM * std::exp(-TauMid / Mu));
+		B.BeamClosed = Smooth(0.85, 0.97, std::max(RL, RM));
+	}
 	B.SunLux = DirTop * HighThin * Lerp(1.0, std::exp(-B.Tau / Mu), B.Closed);
 	B.SunColour = DirColour;
 	B.BeamColour = Mix(DirColour, 1.0 - B.Closed, Mix(DirColour, DirTop, DiffColour, DiffTop), B.Closed);

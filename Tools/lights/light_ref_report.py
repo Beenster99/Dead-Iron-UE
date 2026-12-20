@@ -16,6 +16,11 @@ The numbers, per moment (all on the picture as shown, sRGB decoded to linear lig
                             tracer's figure is the floor a perfectly clean picture of that scene reaches
   fps, fps_low1             from the game
   gpu_ms, game_ms, render_ms each frame's cost (GPU, game thread, render thread)
+  albedo                    (with -Albedo) the view's base colour (the G-buffer's, every material as drawn): median
+                            and mean luminance, share darker than any real dry surface but coal or fresh asphalt
+                            (< 0.03 linear) and brighter than all but fresh snow (> 0.85), and the scene's colour
+                            bias (mean albedo per channel over its luminance: what the bounced light is tinted by).
+                            Real surfaces: concrete 0.2-0.4, grass 0.15-0.25, soil 0.1-0.3, weathered paint 0.1-0.5.
 Walks: step (largest brightness change between pictures, stops), overshoot (beyond where it settles, stops) and
 settle (seconds from arriving until within 1/6 stop of where it ends).
 
@@ -79,6 +84,16 @@ def stats(srgb, lin):
         "clipped": float((srgb.max(axis=2) > 0.985).mean()),
         "grit": grit(L),
     }
+
+
+def albedo_stats(lin):
+    """The base colour's figures: how dark, how bright, how tinted the scene's surfaces are."""
+    Y = luma(lin)
+    m = lin.reshape(-1, 3).mean(0)
+    my = float(m[0] * 0.2126 + m[1] * 0.7152 + m[2] * 0.0722)
+    return {"median": float(np.median(Y)), "mean": my,
+            "too_dark": float((Y < 0.03).mean()), "too_bright": float((Y > 0.85).mean()),
+            "bias": [round(float(c) / max(my, EPS), 3) for c in m]}
 
 
 def diff_picture(Lg, Lp):
@@ -200,6 +215,11 @@ def main():
                     r.update(compare(luma(lg), luma(lp)))
                     dp, _ = diff_picture(luma(lg), luma(lp))
                     tiles += [Image.fromarray((sp * 255).astype(np.uint8)), dp]
+            al = os.path.join(a.dir, m.get("albedo") or "")
+            if os.path.isfile(al):
+                sa, la = load_linear(al, a.width)
+                r["albedo_stats"] = albedo_stats(la)
+                tiles.append(Image.fromarray((sa * 255).astype(np.uint8)))
             w = sum(t.width for t in tiles)
             sheet = Image.new("RGB", (w, tiles[0].height))
             x = 0
@@ -222,13 +242,15 @@ def main():
     out = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>Dead Iron light references</title><style>",
            "body{background:#151517;color:#ddd;font:14px system-ui;margin:20px}img{max-width:100%}h2{margin-top:36px}",
            "td,th{padding:3px 8px;border-bottom:1px solid #333;text-align:right}td:first-child,th:first-child{text-align:left}</style></head><body>",
-           "<h1>Light references</h1><p>Each sheet: the game | path traced (the truth) | blue where the game is darker, red where brighter (2 stops = full colour).</p>",
-           "<table><tr><th>moment</th><th>fps</th><th>1% low</th><th>GPU ms</th><th>game ms</th><th>stops off</th><th>darks off</th><th>grit</th><th>grit (truth)</th><th>crushed</th><th>clipped</th></tr>"]
+           "<h1>Light references</h1><p>Each sheet: the game | path traced (the truth) | blue where the game is darker, red where brighter (2 stops = full colour) | (with -Albedo) the surfaces' base colour.</p>",
+           "<table><tr><th>moment</th><th>fps</th><th>1% low</th><th>GPU ms</th><th>game ms</th><th>stops off</th><th>darks off</th><th>grit</th><th>grit (truth)</th><th>crushed</th><th>clipped</th><th>albedo median</th><th>albedo &lt;0.03</th><th>albedo bias r/g/b</th></tr>"]
     for r in rows:
         gs, ps = r.get("game_stats") or {}, r.get("path_stats") or {}
-        out.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+        al = r.get("albedo_stats") or {}
+        out.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
             html.escape(r.get("title") or r["id"]), f(r.get("fps"), "%.0f"), f(r.get("fps_low1"), "%.0f"), f(r.get("gpu_ms"), "%.1f"), f(r.get("game_ms"), "%.1f"), f(r.get("stops_off"), "%+.2f"), f(r.get("dark_err"), "%+.2f"),
-            f(gs.get("grit"), "%.3f"), f(ps.get("grit"), "%.3f"), f((gs.get("crushed") or 0) * 100, "%.1f%%"), f((gs.get("clipped") or 0) * 100, "%.1f%%")))
+            f(gs.get("grit"), "%.3f"), f(ps.get("grit"), "%.3f"), f((gs.get("crushed") or 0) * 100, "%.1f%%"), f((gs.get("clipped") or 0) * 100, "%.1f%%"),
+            f(al.get("median"), "%.3f"), f((al.get("too_dark") or 0) * 100 if al else None, "%.0f%%"), "/".join("%.2f" % c for c in al.get("bias", [])) or "-"))
     out.append("</table>")
     for r in rows:
         out.append("<h2>%s</h2><p>%s. %s</p>" % (html.escape(r.get("title") or r["id"]), html.escape(r.get("proves") or ""), html.escape(r.get("failed") or "")))

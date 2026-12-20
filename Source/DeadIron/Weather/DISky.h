@@ -143,6 +143,10 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> StarMid = nullptr;   // the star dome's, wearing the weather map
 	float CloudFillShare = 1.f;       // the cloud's diffuse fill, share of the budget's base luminance (cloud.cloud_fill_share)
 	FLinearColor CloudFillShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
+	double CloudFillAt = -1.0;
+	float CloudTracingMaxKm = 180.f;  // how far out the cloud is drawn (cloud.cloud_tracing_max_km)
+	float AppliedTracingMaxKm = -1.f;
+	float CloudShadowExtentKm = 40.f, CloudShadowResScale = 4.f, AppliedShadowExtentKm = -1.f;   // (cloud.cloud_shadow_extent_km / _res_scale)
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
 	float NightFloorLux = 0.01f;      // the least light on the ground at night, any moon (physical.night_floor_lux, di.NightFloor)
 	float NightFloorDeg = 60.f;       // the floor light's height (deg): high and wide, as a sky's glow
