@@ -65,9 +65,9 @@ ADIRaceState::ADIRaceState()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("At"));
 }
 
-void ADIRaceState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void ADIRaceState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADIRaceState, bStart);
 	DOREPLIFETIME(ADIRaceState, bFinish);
 	DOREPLIFETIME(ADIRaceState, Start);
