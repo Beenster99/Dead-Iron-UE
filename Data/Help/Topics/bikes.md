@@ -44,7 +44,7 @@ Stand up on the pegs over rough ground: your legs soak up the bumps. Sit down fo
 
 Burns and fords: ride through slowly. The water holds the bike back and the current pushes it downstream. If the water comes over the airbox while the engine runs, it drowns and won't start: fetch it back to the lean-to.
 
-Mud sticks to the bike as it does to the trucks: your own roost, the bog you ride through. A ford washes some off; the pressure washer in the lean-to takes the rest.
+Mud sticks to the bike as it does to the trucks: your own roost, the soft ground you ride through. A ford washes some off; the pressure washer in the lean-to takes the rest.
 
 Petrol: the tank lasts a long ride. When it runs dry, fetch the bike back to the lean-to.
 
