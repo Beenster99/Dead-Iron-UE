@@ -689,6 +689,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
 			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
+		DeckCutNow = DeckCut;
 		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
 		{
 			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
@@ -820,6 +821,17 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// A white-grey west-coast overcast: almost no Rayleigh (the blue), thick Mie (the white haze).
 		Atmo->SetMieScatteringScale(Mie * (float)S.MieScale);
 		Atmo->SetRayleighScatteringScale(Rayleigh * (float)S.RayleighScale);
+		// [20 Dec, round 18] Under a deck the lighting side cuts the directional beam (deck_beam_cut, to 2%) so the
+		// ground gets no sun; the sky atmosphere is lit by the same light, so the bare sky showing at the horizon
+		// below the deck's far edge went near black (a strip of ~20 cd/m2 between a 2,500 base and the haze; with the
+		// cut off, ~900). The atmosphere's own luminance is given the cut back: the sky as lit by the uncut sun, the
+		// ground still cut.
+		const float SkyBack = 1.f / FMath::Max(DeckCutNow, 0.02f);
+		if (FMath::Abs(SkyBack - SkyBackShown) > 0.02f * SkyBackShown)
+		{
+			SkyBackShown = SkyBack;
+			Atmo->SetSkyLuminanceFactor(FLinearColor(SkyBack, SkyBack, SkyBack, 1.f));
+		}
 	}
 	// The clouds: the drawn layer's base and depth, above the planet's top.
 	// [L4] The showers in view are towers, wherever they are (the sky model heaps the cloud only by the
