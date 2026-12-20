@@ -696,7 +696,12 @@ void ADIBike::Park(const FVector& GroundAt, float NoseYawDeg)
 	SetActorLocationAndRotation(Com, Q, false, nullptr, ETeleportType::TeleportPhysics);
 	FScopeLock L(&Lock);
 	HostIn = FDIBikeInput();
-	bStopAsk = true;
+	// (The engine is stopped here, below. A stop left asked for waited out the parking, as no substep runs parked, and
+	// then cancelled the starter of whoever got straight back on: RespawnOn, HostRaceStart.)
+	bStartAsk = bStopAsk = false;
+	Stepped.bEngine = Stepped.bCranking = false;
+	Show.bEngine = Show.bCranking = false;   // (nor is it still shown running until the next snapshot)
+	Stepped.Rpm = 0.f;
 	Stepped.bCrashed = false;
 	Show.bCrashed = false;   // ([M3] at once: getting straight back on (RespawnOn) mustn't wait for the next snapshot)
 	Stepped.Speed = 0.f;

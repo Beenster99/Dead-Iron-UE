@@ -318,7 +318,7 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			if (In > 8.0) Fail(TEXT("respawn"), FString::Printf(TEXT("back on, but the engine not running 6 s later: %s"), *B->TestLine()));
 			return;
 		}
-		Pass(TEXT("respawn"), FString::Printf(TEXT("back on it, upright (roll %.1f deg), engine running"), B->GetActorRotation().Roll));
+		Pass(TEXT("respawn"), FString::Printf(TEXT("back on it, upright (roll %.1f deg), engine running %.1f s after the fall"), B->GetActorRotation().Roll, In));
 		{
 			// Off, and left on its stand facing its way (as the Board key leaves it).
 			const FVector Nose = B->GetActorQuat().RotateVector(FVector(0.0, -1.0, 0.0));
