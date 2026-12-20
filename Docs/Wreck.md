@@ -77,6 +77,47 @@ it advises: strip it when its three best carryable parts (under 150 kg) are 55% 
 it whole; the contract's `surveyed` goal is met then too. The CB's job list shows `ShortLine`. Surveys of the
 director's wrecks are saved by deal (section "wreck").
 
+## The job sheet
+
+Motorbikes plan M6, "recce by bike". Once enough of a wreck is surveyed for the advice, the host writes its job
+sheet (`Sim/Wreck/JobSheet`, numbers in `Data/Wreck/jobsheet.json`): what its recovery will need, so the crew
+loads the right truck with the right kit first time. Nothing is paid for it (no recce bonus, the person, 18 Dec).
+
+- **Carry**: the smallest deck that takes its weight and length (the same rule as `Sim/Haul/Deck` DeckWhyNot),
+  from every kind's own tuning (`Data/Sim/Vehicles/<kind>.json`: mass, axles, body ends, deck, winch, trailer); a
+  trailer's deck says "towed". Or tow it home on its own wheels when they turn.
+- **Winch**: the pull it takes, its weight times a share along the ground (rolling 0.05, dragged 0.55 on locked,
+  burnt or missing wheels, more in soft ground and for every metre sunk) plus its weight up the steepest pitch
+  when it lies below the track. The lightest other truck whose winch is up to that with 30% over, or one through
+  a snatch block (twice the pull).
+- **Bring**: tree strap and block (down a bank, too steep, in the trees, no track near; or a ground anchor when
+  nothing within 25 m to anchor to), planks (two, or two pairs to leapfrog, for 6 m or more of bog on the straight
+  way in from the nearest track), a shovel (sunk), the lifting bag (on its side), the tree strap for a fallen tree
+  across it, room for the pieces lying round it.
+- **Way in**: how far off the track and how far below it, the steepest pitch, bog, burns, open water and rock.
+- **Notes**: its lie (out of a barn's front only, burnt, flooded) and wheels off or seized.
+
+The surveyor is told "Job sheet written" with its first line; the whole sheet is pinned under the wreck's card on
+the noticeboard (`FDIContractView::JobSheet`, `SDIContractsPage`) and over the brief on the card's note on the cork
+(`DIContractPinboard`). It is worked out afresh after a load. `SimTest/Wreck/job_sheet_test` checks it with the
+real fleet over made-up ground (a Scout by the track, a Ranger down a bank in the trees, a buried Ranger in bog, a
+burnt Drover on its side).
+
+## Beacons and route notes
+
+With the clipboard in hand, AltWork (the right mouse, rebindable) marks where you look, up to 60 m off, for the
+whole team (`Wreck/DIBeacon`: `ADIBeacon` replicated, `UDIBeaconHands` on every character):
+
+- Within 40 m of a wreck surveyed enough: its **beacon** (one each, "Wreck: Tarbert Ranger"). Everyone sees it on
+  screen at any range (held at the screen's edge when off it) with its distance, on the paper map as a red flag
+  with its name, and while the compass is in hand or held up, its bearing and distance from where you stand. It
+  goes when the wreck does.
+- Anywhere else: a **route note**, "Cross here". Again on your own note (within 4 m) changes it: Bog, Gate, Rocky,
+  Note, then it is rubbed out. Notes show on screen within 600 m and on the map as small pencilled words; 40 each,
+  the oldest goes.
+
+They are kept in the host's save (section "beacons").
+
 ## Checks
 
 - `SimTest/Wreck`: fallen trees (how often, across the wreck, the same from a seed, held under its drag,

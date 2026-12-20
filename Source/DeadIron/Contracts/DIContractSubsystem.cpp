@@ -1,4 +1,5 @@
 #include "Contracts/DIContractSubsystem.h"
+#include "Wreck/DIWreckSubsystem.h"
 
 #include "Contracts/DIContractPinboard.h"
 
@@ -461,6 +462,14 @@ void UDIContractSubsystem::Write()
 		V.Seed = ConStr(O.Seed);
 		for (const std::string& N : O.Needs) V.Needs.Add(ConStr(N));
 		V.NeedsLine = ConStr(DeadIronLoop::NeedsLine(O.Needs));
+		// [Bikes M6] The job sheet of the wreck it is about, once surveyed.
+		if (UDIWreckSubsystem* Wr = UDIWreckSubsystem::Get(this))
+			for (const DeadIronContracts::Goal& G : O.Goals)
+				if (const ADITruck* T = G.Who.empty() ? nullptr : HostTruckOf(ConStr(G.Who)))
+				{
+					V.JobSheet = Wr->HostJobLines(T);
+					if (V.JobSheet.Num() > 0) break;
+				}
 		V.WorkedWith = ConStr(C.WorkedWith);
 		V.Bonus = C.Bonus;
 		V.Standing = ConStr(O.Standing);

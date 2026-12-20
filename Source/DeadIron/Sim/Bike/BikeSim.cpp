@@ -52,6 +52,9 @@ const double BALANCE_FROM = 0.35;
 const double BALANCE_RATE_GAIN = 5.5;
 const double BALANCE_RATE_MAX = 1.5;
 const double BALANCE_CATCH = 3.0;
+// [Dead Iron] How soft the ground is (Wheel::Soft) where the rider starts to keep their balance with the tyres past
+// their grip, and where they keep all of it (ApplyRiderBalance).
+const double BALANCE_SOFT_FROM = 0.3, BALANCE_SOFT_FULL = 0.7;
 const double HANG_OFF = 0.12;
 const double CRASH_LEAN = DegToRad(78.0);
 const double CRASH_PITCH = DegToRad(72.0);
@@ -93,6 +96,12 @@ const double NEUTRAL_FIND_SPEED = 2.0;
 const double FREE_REV_LOAD = 0.12;
 // Seconds on the starter before it fires, and how much longer a struggling start cranks.
 const double START_TIME = 0.7;
+// (M8, the person's 0.20.2 ride: "Starter sound could be improved") The starter's speed turning it over: a 450
+// single's electric start spins it at about 700-900 rpm through its decompressor (Engine Simulator's render of the
+// Corvano, voice.json starter_rpm 720). It was 0.3 of idle (570), so the voice picked its weak-battery crank,
+// labouring, every start. A struggling start turns slower, down to CRANK_SLOW of it.
+const double CRANK_RPM = 760.0;
+const double CRANK_SLOW = 0.8;
 // Paddling backwards (walking pace, after holding the front brake this long at a standstill), a
 // burnout (below this speed, front brake and throttle) and how fast a full-lock one swings round.
 const double PADDLE_SPEED = 1.1;
@@ -127,12 +136,22 @@ const double STRUGGLE_CRANK = 1.8;
 // further from its own, so both together still stop in the road tests' range (SimTest/realism_test).
 const double BRAKE_KEEP_FRONT = 0.55;
 const double BRAKE_KEEP_REAR = 0.2;
+// [Dead Iron] The front brake pulls a leaning bike down: this far over past the lean they asked for the rider starts to
+// let go of it, and has let go altogether this much further on (rad).
+const double BRAKE_LEAN_FROM = DegToRad(3.0), BRAKE_LEAN_OVER = DegToRad(5.0);
 // Linked brakes (a ride mode setting): how much of the front lever the back brake gets, and of the
 // pedal the front, as Honda's and BMW's linked systems share them.
 const double LINK_FRONT_TO_REAR = 0.5;
 const double LINK_REAR_TO_FRONT = 0.3;
 const double AIR_DENSITY = 1.2;
 const double AIR_REV_PITCH = 7.0;
+// [Dead Iron, M2] The rider's own setting of the bike in the air (riding realism): from this
+// much assist up to all of it at Easy; how quickly they bring it round (rad/s, a critically-ish damped 3 Hz); the
+// steepest line they follow (a nose-down drop off a big bank is still theirs to hold).
+const double AIR_SET_FROM = 0.2, AIR_SET_RATE = 4.0, AIR_SET_MOST = DegToRad(35.0);
+const double AIR_CATCH_RATE = 5.0, AIR_CATCH_MOST = 600.0;   // the rider's weight back onto a dug-in front (N m for a PITCH_LIFT_REF bike)
+const double WHIP_MOST = DegToRad(32.0), WHIP_RATE = 8.0, WHIP_AIR = 0.15;   // a whip's most turn off the line, how quickly (rad/s), after this long up (s)
+const double WATER_BRACE_ARM = 0.6;   // m: the water's pull low on the wheels, below the bike and rider's centre
 } // namespace
 
 namespace
@@ -230,6 +249,8 @@ void BikeSim::Place(const V3& Pos, double Heading)
 {
 	IsCrashed = false;
 	KnockedOff = false;
+	LandedOff = false;
+	AirTime = LastLandInto = LastLandSlip = 0.0;
 	CrashTimer = 0.0;
 	Basis = M3::AxisAngle(UP, Heading);
 	Position = Pos + UP * (Build.RearRadius + 0.05);
@@ -398,6 +419,7 @@ void BikeSim::Step(double Delta)
 	ApplyFeet();
 	ApplyDonut(Delta);
 	Heat.Step(*this, Delta);
+	CheckLanding(Delta);
 	CheckCrash();
 	Integrate(Delta);
 	if (!ExternalBody) ResolveContacts(Delta);
@@ -485,6 +507,7 @@ void BikeSim::ResolveContacts(double Delta)
 				IsCrashed = true;
 				CrashTimer = 0.0;
 				KnockedOff = true;
+				LandedOff = false;
 			}
 		}
 	}
@@ -858,7 +881,7 @@ void BikeSim::UpdateEngine(double Delta)
 	{
 		// The starter cranking it over; it fires when it's done.
 		Starting -= Delta;
-		Rpm = std::max(Rpm, IdleRpm * 0.3);
+		Rpm = std::max(Rpm, CRANK_RPM * CrankShare);
 		if (Starting <= 0.0)
 		{
 			Starting = 0.0;
@@ -1087,6 +1110,7 @@ std::string BikeSim::StartEngine(double Struggle)
 	if (FuelLitres <= 0.0) return "Out of petrol.";
 	if (Drowned) return "The engine's full of water: fetch the bike back to the lean-to.";
 	Starting = START_TIME + (Struggle >= STRUGGLE_FROM ? STRUGGLE_CRANK * Clamp(Struggle, 0.0, 1.0) : 0.0);
+	CrankShare = 1.0 - (1.0 - CRANK_SLOW) * Clamp(Struggle, 0.0, 1.0);
 	return "";
 }
 
@@ -1352,7 +1376,14 @@ void BikeSim::WheelForces(Wheel& W, double Delta)
 	if (Care > 0.0 && VLong > 1.0 && W.BrakeTorque > 0.0)
 	{
 		// The rider (or ABS) eases the brake before it goes past the grip left with the cornering.
-		const double Left = std::max(std::sqrt(std::max(1.0 - Sy * Sy, 0.0)), 0.25);
+		double Left = std::max(std::sqrt(std::max(1.0 - Sy * Sy, 0.0)), 0.25);
+		if (IsFront)
+		{
+			// [Dead Iron] And lets go of the front as the bike goes over further than they are leaning it, until it is back
+			// up (bike_dirt_test "braking on rough slopes": the game's bike test met its bog 27 degrees over, 20 Dec).
+			const double Over = std::max(std::fabs(LeanAngle) - std::fabs(TargetLean()), 0.0);
+			Left *= Clamp(1.0 - (Over - BRAKE_LEAN_FROM) / BRAKE_LEAN_OVER, 0.0, 1.0);
+		}
 		const double Allowed = Left * (IsFront ? BRAKE_KEEP_FRONT : BRAKE_KEEP_REAR) + CARELESS_SLIP * (1.0 - Care) / Care;
 		if ((OmegaNew * REff - VLong) / Vden / Kp < -Allowed)
 		{
@@ -1736,7 +1767,12 @@ void BikeSim::ApplyRiderBalance(double Delta)
 	const double Stop = std::sqrt(2.0 * BALANCE_CATCH * std::fabs(Err));
 	RHelp = Clamp(RHelp, -Stop, Stop);
 	const double Used = std::max(Wheels[0].GripUsed, Wheels[1].GripUsed);
-	double Tau = 4.0 * (RHelp - LeanRate) * Mass * Strength * Clamp((1.05 - Used) / 0.25, 0.0, 1.0);
+	// On firm ground a tyre past its grip is a slide, and the rider's balance goes with it. In a bog the back tyre is
+	// always past it on the gas, just spinning to get through: that is riding there, and the rider keeps their balance.
+	// Without it a bike that met a bog a few degrees sideways flat out was thrown over (the game's bike test, 20 Dec;
+	// bike_dirt_test "into a bog from 7 m/s crooked": 561 falls in 1000 such entries, 35 with it).
+	const double Soft = Clamp((std::max(Wheels[0].Soft, Wheels[1].Soft) - BALANCE_SOFT_FROM) / (BALANCE_SOFT_FULL - BALANCE_SOFT_FROM), 0.0, 1.0);
+	double Tau = 4.0 * (RHelp - LeanRate) * Mass * Strength * std::max(Soft, Clamp((1.05 - Used) / 0.25, 0.0, 1.0));
 	FeetDown *= Clamp((DegToRad(55.0) - std::fabs(LeanAngle)) / DegToRad(15.0), 0.0, 1.0);
 	Tau = Lerp(Tau, (22.0 * Err - 4.0 * LeanRate) * Mass, FeetDown);
 	// The rider's body sways on their hips and soaks up a quick rocking of the bike (a weave).
@@ -1778,11 +1814,106 @@ void BikeSim::ApplyRiderBalance(double Delta)
 	{
 		const double Revs = EngineOn ? Throttle - 0.33 : -0.2;
 		PitchTau += (Revs - RearBrake * 0.6) * AIR_REV_PITCH * Build.Inertia.x;
+		// [Dead Iron, M2] The rider sets the bike for the landing: off a lip or a crest they bring it to the line it is
+		// flying along (nose down as it falls, so both wheels meet a landing slope together), with their weight and the
+		// throttle, as a real rider does without thinking. As much of it as the riding realism gives (none at full sim,
+		// where it is all yours); a push of your own weight forward or back takes over from it. Without it the 0.20.2
+		// bike went off a crest at 20 m/s nose first and over the bars, flat out or not (bike_dirt_test "off a crest").
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0) * Clamp(1.0 - (std::fabs(BodyShift) - 0.15) / 0.2, 0.0, 1.0);
+		const double Flat = std::sqrt(LinearVelocity.x * LinearVelocity.x + LinearVelocity.z * LinearVelocity.z);
+		if (Help > 0.0 && Flat > 2.0)
+		{
+			const double Line = Clamp(std::atan2(LinearVelocity.y, Flat), -AIR_SET_MOST, AIR_SET_MOST);
+			PitchTau += Help * Build.Inertia.x * (AIR_SET_RATE * AIR_SET_RATE * (Line - PitchAngle) - 2.0 * 0.8 * AIR_SET_RATE * PitchRate);
+		}
 	}
-	else if (Wheels[0].Contact != Wheels[1].Contact)
+	// [Dead Iron, M2] Water hauling the bike back (a burn or a deep puddle at speed): the rider braces, weight back
+	// and arms locked, against its pull low on the wheels trying to pitch the bike over the front. As much as the
+	// riding realism gives, and no more than a body can (AIR_CATCH_MOST). Without it 22 cm of water above a crawl
+	// threw a hands-off rider over the bars (bike_dirt_test "a shallow puddle or burn edge").
+	if (AnyContact && !IsCrashed)
+	{
+		const double Back = -WaterForce.Dot(FwdFlat);
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0);
+		if (Back > 0.0 && Help > 0.0)
+			PitchTau += Help * std::min(Back * WATER_BRACE_ARM, AIR_CATCH_MOST * Build.TotalMass * Build.Wheelbase / PITCH_LIFT_REF);
+	}
+	if (AnyContact && Wheels[0].Contact != Wheels[1].Contact)
+	{
 		PitchTau -= PitchRate * Build.Inertia.x * Lerp(0.2, 0.8, Assist);   // a little steadying; the rest is the rider's
+		// [Dead Iron, M2] Down on the front alone with the nose going (a landing front first into soft ground, the
+		// front dug in): the rider throws their weight back over the rear and gets the back wheel down again, as much as
+		// the riding realism gives. Not while they're asking for a stoppie (weight forward on the front brake), and no
+		// stronger than a rider's body can haul (AIR_CATCH_MOST x the bike's size). Without it the 0.20.2 bike test
+		// landed off a crest front first in the bog and went slowly over the bars (bike_dirt_test "into a bog").
+		const bool Stoppie = BodyShift >= 0.25 && FrontBrake > 0.2;
+		const double Down = RoadPitch - PitchAngle - DegToRad(2.0);
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0);
+		if (Wheels[0].Contact && !Stoppie && Help > 0.0 && Down > 0.0)
+		{
+			const double Most = AIR_CATCH_MOST * Build.TotalMass * Build.Wheelbase / PITCH_LIFT_REF;
+			const double Want = Build.Inertia.x * (AIR_CATCH_RATE * AIR_CATCH_RATE * Down - 2.0 * AIR_CATCH_RATE * std::min(PitchRate, 0.0));
+			PitchTau += Help * Clamp(Want, 0.0, Most);
+		}
+	}
 	ApplyTorque(Right * PitchTau);
+	// [Dead Iron, M2] Whips: off a big jump, leaning throws the bike sideways in the air, laid over with its nose turned
+	// into the lean (WHIP_MOST at full lean), from hips and knees as a motocross rider does; let go and the rider brings
+	// it back straight with the line it's flying for the landing, as much as the riding realism gives (at full sim that's
+	// yours too: lean back the other way). Landing still crossed up past LAND_SLIP puts you off (CheckLanding).
 	if (!AnyContact) ApplyTorque(-B.Y * AngularVelocity.Dot(B.Y) * Mass * 0.6);
+	V3 Go = LinearVelocity;
+	Go.y = 0.0;
+	if (!AnyContact && AirTime > WHIP_AIR && Go.Length() > 5.0 && !IsCrashed)
+	{
+		const V3 GoDir = Go.Normalized();
+		const double Off = std::atan2(GoDir.Cross(FwdFlat).y, GoDir.Dot(FwdFlat));   // + the nose turned left of the line
+		const bool Whip = std::fabs(LeanInput) > 0.1;
+		const double Help = Clamp((Assist - AIR_SET_FROM) / (1.0 - AIR_SET_FROM), 0.0, 1.0);
+		const double Gain = Whip ? 1.0 : std::min(1.0, Help * 1.6);   // (back at least as quick as it went, at the default realism)
+		const double Target = Whip ? -LeanInput * WHIP_MOST : 0.0;
+		if (Gain > 0.0)
+			ApplyTorque(UP * (Gain * Build.Inertia.y * (WHIP_RATE * WHIP_RATE * (Target - Off) - 2.0 * 0.8 * WHIP_RATE * AngularVelocity.y)));
+	}
+}
+
+namespace
+{
+// [Dead Iron, M2] Landings. A rider on the pegs soaks up a landing into the ground at this speed (m/s along the
+// ground's normal: about a 3.7 m drop to flat) on a motocross bike's 310 mm of travel, sitting about 6.5 m/s
+// (2.2 m); past it they're thrown off or the bike's cased. Less travel, less: scaled by the root of it. A landing
+// onto a downslope meets it at a glancing angle, so a big jump to a good landing is fine; the same jump to flat isn't.
+const double LAND_HARD_STAND = 8.5, LAND_HARD_SIT = 6.5, LAND_TRAVEL_REF = 0.31;
+// Landing with the bike pointing this far off the way it's going (crossed up past what a whip comes back from),
+// above a walking pace, the tyres bite sideways and it highsides or washes out.
+const double LAND_SLIP = DegToRad(38.0), LAND_SLIP_SPEED = 5.0;
+const double LAND_AIR = 0.25;   // a jump, not a bump: in the air at least this long
+}
+
+void BikeSim::CheckLanding(double Delta)
+{
+	const bool Front = Wheels[0].Contact, Rear = Wheels[1].Contact;
+	if (!Front && !Rear) { AirTime += Delta; return; }
+	const double Was = AirTime;
+	AirTime = 0.0;
+	if (Was < LAND_AIR || IsCrashed || IsGhost()) return;
+	V3 N = (Front && Rear) ? (Wheels[0].Normal + Wheels[1].Normal) : (Front ? Wheels[0].Normal : Wheels[1].Normal);
+	N = N.Length() > 0.01 ? N.Normalized() : UP;
+	LastLandInto = std::max(0.0, -LinearVelocity.Dot(N));
+	const V3 Go = LinearVelocity - N * LinearVelocity.Dot(N);
+	V3 Point = -Basis.Z - N * (-Basis.Z).Dot(N);
+	LastLandSlip = 0.0;
+	if (Go.Length() > LAND_SLIP_SPEED && Point.Length() > 0.1)
+		LastLandSlip = std::acos(Clamp(Go.Normalized().Dot(Point.Normalized()), -1.0, 1.0));
+	const double Soak = (Standing ? LAND_HARD_STAND : LAND_HARD_SIT) * Clamp(std::sqrt(std::min(Build.FrontTravel, Build.RearTravel) / LAND_TRAVEL_REF), 0.6, 1.1);
+	// (Backwards down a slope is a slip of near 180: anything past the limit counts.)
+	if (LastLandInto > Soak || LastLandSlip > LAND_SLIP)
+	{
+		IsCrashed = true;
+		CrashTimer = 0.0;
+		GhostLeft = 0.0;
+		LandedOff = true;
+	}
 }
 
 void BikeSim::CheckCrash()
@@ -1792,6 +1923,7 @@ void BikeSim::CheckCrash()
 		IsCrashed = true;
 		CrashTimer = 0.0;
 		GhostLeft = 0.0;   // came off by itself: the ghost's over, the next respawn starts another
+		LandedOff = false;
 	}
 }
 } // namespace TorqueSim

@@ -15,6 +15,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/World.h"
@@ -147,6 +149,8 @@ void UDIAvatarComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Body) Body->DestroyComponent();
 	if (Self) Self->DestroyComponent();
+	if (Helmet) Helmet->DestroyComponent();
+	Helmet = nullptr;
 	Body = Self = nullptr;
 	Super::EndPlay(Reason);
 }
@@ -188,7 +192,115 @@ bool UDIAvatarComponent::Setup()
 	Self->SetVisibility(false);
 	if (!FindFrame()) return false;
 	SetJacket(Jacket);
+	SetupHelmet();
 	return true;
+}
+
+void UDIAvatarComponent::SetupHelmet()
+{
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Bikes/Rider/SM_Helmet.SM_Helmet"));
+	FString Unused;
+	const DeadIronAvatar::FBody* B = TheBody(Unused);
+	if (!Mesh || !B) return;
+	HeadBody = B->Find("head");
+	if (HeadBody < 0) return;
+	// (Its sockets: 1 cm along where Blender's x forward, y left and z up landed in the mesh; his body frame is x forward,
+	// y right, z up. Row vectors: the mesh's axes back to Blender's, then Blender's to his.)
+	FVector Ax[3];
+	const TCHAR* Names[3] = {TEXT("AxisX"), TEXT("AxisY"), TEXT("AxisZ")};
+	bool bAxes = true;
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const UStaticMeshSocket* S = Mesh->FindSocket(FName(Names[I]));
+		if (!S || S->RelativeLocation.IsNearlyZero()) { bAxes = false; break; }
+		Ax[I] = S->RelativeLocation.GetSafeNormal();
+	}
+	if (bAxes)
+	{
+		const FMatrix A(Ax[0], Ax[1], Ax[2], FVector::ZeroVector);
+		const FMatrix Bm(FVector(1, 0, 0), FVector(0, -1, 0), FVector(0, 0, 1), FVector::ZeroVector);
+		HelmetTurn = FTransform(A.Inverse() * Bm).GetRotation();
+	}
+	Helmet = NewObject<UStaticMeshComponent>(GetOwner(), TEXT("AvatarHelmet"));
+	Helmet->SetupAttachment(GetOwner()->GetRootComponent());
+	Helmet->SetUsingAbsoluteLocation(true);
+	Helmet->SetUsingAbsoluteRotation(true);
+	Helmet->SetUsingAbsoluteScale(true);
+	Helmet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Helmet->SetGenerateOverlapEvents(false);
+	Helmet->SetCanEverAffectNavigation(false);
+	Helmet->SetStaticMesh(Mesh);
+	Helmet->bCastHiddenShadow = true;   // (his own, seen from his eyes: its shadow, as Body's)
+	Helmet->SetVisibility(false);
+	Helmet->SetCastShadow(false);
+	Helmet->RegisterComponent();
+}
+
+void UDIAvatarComponent::StartThrow()
+{
+	FString Unused;
+	const DeadIronAvatar::FBody* B = TheBody(Unused);
+	if (!B || BikePose.Pos.empty()) return;
+	if (!Rag) Rag = MakeUnique<DeadIronAvatar::FRagdoll>(*B);
+	if (!Rag->Ok()) return;
+	// Off the seat at the speed it went, lifted a little (the bike kicks him up as it goes down), tumbling forward
+	// over the bars the faster it was going.
+	FVector V = RideVel.GetClampedToMaxSize(3000.0);
+	V.Z = FMath::Max(V.Z, 0.0) + 150.0;
+	const FVector Right = BikeFrame.GetRotation().GetRightVector();
+	const FVector Spin = Right * FMath::Clamp(RideVel.Size2D() / 350.0, 0.5, 6.0);
+	const FQuat R = BikeFrame.GetRotation();
+	Rag->Start(BikePose, ToV(BikeFrame.GetLocation()), DeadIronSim::Quat(R.X, R.Y, R.Z, R.W), ToV(V), ToV(Spin));
+	bThrown = true;
+	ThrownFor = 0.f;
+}
+
+bool UDIAvatarComponent::StepThrown(float Dt)
+{
+	ThrownFor += Dt;
+	// Over: his capsule stood up where he lies (ADICharacter: host and owner), or long enough.
+	const FVector Mid = ThrownAt();
+	const AActor* Me = GetOwner();
+	if (!Rag || ThrownFor > 8.f || (ThrownFor > 0.5f && Rag->AtRest() && FVector::Dist2D(Me->GetActorLocation(), Mid) < 150.0))
+	{
+		bThrown = false;
+		LastBike = nullptr;
+		return false;
+	}
+	// The ground under each of his points: the first face looking up below a little over his middle (not a roof
+	// over him), nothing of his own nor the bike that threw him.
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRagdoll), false, Me);
+	if (ADIBike* B = LastBike.Get()) Q.AddIgnoredActor(B);
+	UWorld* W = GetWorld();
+	const double RefZ = Mid.Z;
+	const DeadIronAvatar::FGroundAt Ground = [&](double X, double Y, double& Z, DeadIronSim::V3& N) {
+		FHitResult H;
+		if (!W->LineTraceSingleByChannel(H, FVector(X, Y, RefZ + 80.0), FVector(X, Y, RefZ - 3000.0), ECC_Visibility, Q) || H.bStartPenetrating) return false;
+		Z = H.ImpactPoint.Z;
+		N = ToV(H.ImpactNormal.Z > 0.2 ? FVector(H.ImpactNormal) : FVector::UpVector);
+		return true;
+	};
+	Rag->Step(Dt, Ground);
+	Rag->PoseOut(Posed);
+	Frame = FTransform::Identity;   // (the ragdoll's pose is in the world frame)
+	Nudge = FVector::ZeroVector;
+	return true;
+}
+
+FVector UDIAvatarComponent::ThrownAt() const { return Rag ? ToF(Rag->Pelvis()) : GetOwner()->GetActorLocation(); }
+
+bool UDIAvatarComponent::ReadyToStand() const { return bThrown && Rag && ((Rag->AtRest() && ThrownFor > 0.5f) || ThrownFor > 5.f); }
+
+void UDIAvatarComponent::PlaceHelmet()
+{
+	if (!Helmet) return;
+	const bool bOn = (Bike.IsValid() || bThrown) && HeadBody >= 0 && HeadBody < int32(Posed.Pos.size());
+	if (Helmet->IsVisible() != (bOn && !bFirstPerson)) Helmet->SetVisibility(bOn && !bFirstPerson);
+	if (Helmet->CastShadow != bOn) Helmet->SetCastShadow(bOn);
+	if (!bOn) return;
+	// (Posed in his body frame, which Frame lays in the world: the head bone's joint and its turn from rest.)
+	const FQuat Q = Frame.GetRotation() * ToF(Posed.W[HeadBody]) * HelmetTurn;
+	Helmet->SetWorldLocationAndRotation(Frame.TransformPosition(ToF(Posed.Pos[HeadBody])), Q);
 }
 
 bool UDIAvatarComponent::FindFrame()
@@ -291,6 +403,34 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 		if (OnBike) PrimaryComponentTick.AddPrerequisite(OnBike, OnBike->PrimaryActorTick);
 		Bike = OnBike;
 	}
+	// [M3] Thrown off it: the bike says whom it threw (FellRider), on clients perhaps a moment after he is let go.
+	if (OnBike || Now)
+	{
+		bThrown = false;
+		LastBike = OnBike;
+		OffBikeFor = 0.f;
+	}
+	else if (LastBike.IsValid() && !bThrown)
+	{
+		OffBikeFor += DeltaTime;
+		if (LastBike->FellOff() == Pawn && bRode) StartThrow();
+		else if (OffBikeFor > 1.f) LastBike = nullptr;
+	}
+	if (!OnBike) bRode = false;
+	if (bThrown)
+	{
+		bFirstPerson = false;   // (he sees himself fall: ADICharacter's fall camera)
+		if (StepThrown(DeltaTime))
+		{
+			Place();
+			if (!Body->IsVisible()) Body->SetVisibility(true);
+			if (Self->IsVisible()) Self->SetVisibility(false);
+			Apply(Body, false);
+			PlaceHelmet();
+			CostMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+			return;
+		}
+	}
 
 	// Whose eyes: his own view (on his machine, looking from his eyes or from her cab).
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
@@ -321,10 +461,21 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 		Self->SetBoundsScale(Bounds);
 	}
 	Place();
+	if (OnBike)
+	{
+		// (What a throw starts from: this pose, its frame, and how fast he went, eased over a few frames.)
+		const FVector Was = BikeFrame.GetLocation();
+		BikePose = Posed;
+		BikeFrame = Frame;
+		if (bRode && Dt > 0.f) RideVel = FMath::Lerp(RideVel, (Frame.GetLocation() - Was) / Dt, 0.4f);
+		else RideVel = FVector::ZeroVector;
+		bRode = true;
+	}
 	if (Body->IsVisible() == bFirstPerson) Body->SetVisibility(!bFirstPerson);
 	if (Self->IsVisible() != bFirstPerson) Self->SetVisibility(bFirstPerson);
 	Apply(Body, false);
 	if (bFirstPerson) Apply(Self, true);
+	PlaceHelmet();
 	CostMs = (FPlatformTime::Seconds() - T0) * 1000.0;
 }
 
@@ -599,8 +750,9 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt, int32 Seat)
 
 void UDIAvatarComponent::GatherOnBike(ADIBike* B, float Dt)
 {
-	// Sat on it (M0; standing on the pegs, the elbows out and a foot out in the turns are M3's): his eye where the bike
-	// puts it, his hands round the grips, the balls of his feet on the pegs, all relative to his eye.
+	// Sat on it or stood on the pegs: his eye where the bike puts it (RiderPlaces: the stance), his hands round the grips
+	// with his elbows up and out (M3, the motocross attack position), the balls of his feet on the pegs, all relative to
+	// his eye; the inside foot out in a slow tight turn, and a foot down when stopped (both on soft ground).
 	In = DeadIronAvatar::FAvatarIn();
 	In.Dt = Dt;
 	In.bSeated = true;
@@ -627,6 +779,39 @@ void UDIAvatarComponent::GatherOnBike(ADIBike* B, float Dt)
 		T.Grip = 0.9;
 		// (The ankle over the peg: a little back of it and up, the ball of the foot on it.)
 		In.Foot[H] = Rel(P.Peg[H]) + DeadIronAvatar::V3(-9.0, 0.0, 8.5);
+	}
+	{
+		const FDIBikeShow& S = B->Shown();
+		const float V = FMath::Abs(S.Speed);
+		const FQuat R = P.Eye.GetRotation();
+		const FVector Fwd = R.GetAxisX(), Right = R.GetAxisY();
+		const int32 Low = S.Lean > 0.f ? 1 : 0;   // (+ lean: over to the right)
+		const bool bSoft = S.Soft[0] > 128 || S.Soft[1] > 128;
+		for (int32 H = 0; H < 2; ++H)
+		{
+			const float Out = H == 1 ? 1.f : -1.f;
+			// In a slow tight turn, the inside foot out and forward, skimming the ground (a save if the front washes out).
+			const float Turn = FMath::Clamp((FMath::Abs(S.Lean) - 0.25f) / 0.15f, 0.f, 1.f) * FMath::Clamp((11.f - V) / 3.f, 0.f, 1.f) *
+							   FMath::Clamp((V - 1.5f) / 1.f, 0.f, 1.f) * (H == Low ? 1.f : 0.f);
+			// Stopped (not on its stand): a foot down on the low side, both on soft ground.
+			const bool bStop = V < 1.2f && !S.bStand && !S.bCrashed && (H == Low || bSoft);
+			const float Want = (bStop || Turn > 0.f) && !S.bStanding ? FMath::Max(Turn, bStop ? 1.f : 0.f) : 0.f;
+			FootOut[H] = FMath::FInterpTo(FootOut[H], Want, Dt, 8.f);
+			if (FootOut[H] < 0.01f) continue;
+			FVector To = P.Peg[H] + Fwd * (bStop ? 6.f : 30.f) + Right * Out * (bStop ? 22.f : 18.f);
+			if (bStop)
+			{
+				// (On the ground below there, the ankle a little over it.)
+				FHitResult Hit;
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRiderFoot), false, B);
+				Q.AddIgnoredActor(GetOwner());
+				if (GetWorld()->LineTraceSingleByChannel(Hit, To + FVector(0, 0, 40), To - FVector(0, 0, 120), ECC_Visibility, Q)) To = Hit.ImpactPoint + FVector(0, 0, 9);
+				else To.Z -= 30.f;
+			}
+			else To.Z -= 15.f;
+			In.Foot[H] = In.Foot[H] + (Rel(To) - In.Foot[H]) * double(FootOut[H]);
+		}
+		In.ElbowsUp = S.bStanding ? 1.0 : 0.75;
 	}
 	In.bFeetOnFloor = true;
 	In.SeatBelowEye = B->Shown().bStanding ? 0.0 : -Rel(P.Seat).z;   // (stood up on the pegs: off the seat)

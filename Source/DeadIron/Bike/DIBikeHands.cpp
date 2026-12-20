@@ -44,6 +44,13 @@ void UDIBikeHands::Local()
 	UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this);
 	if (!PC || !K || !Bikes || PC->bShowMouseCursor || K->PanelOpen()) return;
 	const FVector Feet = GetOwner()->GetActorLocation();
+	// [M3] Just thrown off one: the Board key puts them back on it (ADICharacter::ServerBoard, ADIBike::RespawnOn).
+	for (ADIBike* B : Bikes->All())
+	{
+		if (!IsValid(B) || !B->CanRespawn(Cast<APawn>(GetOwner()))) continue;
+		K->SetPrompt(FString::Printf(TEXT("%s: back on the %s"), *FDIPrompts::Key(EDIKey::Board), *B->DisplayName()));
+		return;
+	}
 	// By a bike's seat: what the Board key does.
 	for (ADIBike* B : Bikes->All())
 	{

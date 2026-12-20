@@ -280,6 +280,10 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			const int64 Bits = Mud ? Mud->BikeBitsThrown() - BitsAtBog : 0;
 			if (Bits < 50) { Fail(TEXT("roost"), FString::Printf(TEXT("its wheels threw %lld bits of mud in the bog"), (long long)Bits)); return; }
 			Pass(TEXT("roost"), FString::Printf(TEXT("%lld bits of mud thrown in 5 s"), (long long)Bits));
+			// [Bikes M8] Its own coat: a tile of the mud atlas and its box round it, so the mud it meets sticks.
+			const int32 Tile = Mud ? Mud->BikeTileOf(B) : 0;
+			if (Tile <= 0) { Fail(TEXT("coat"), TEXT("the bike has no mud coat tile (more trucks near than tiles?)")); return; }
+			Pass(TEXT("coat"), FString::Printf(TEXT("coat tile %d"), Tile));
 		}
 		if (!bStoodUp) { Fail(TEXT("stand"), TEXT("the rider never stood up")); return; }
 		Pass(TEXT("stand"));
@@ -296,6 +300,25 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		Pass(TEXT("stop"));
 		SetBog(false);
 		B->TestInput(nullptr);
+		// [M3] Thrown off where it stopped (as a fall does), then straight back on with the Board key's respawn.
+		B->TestThrowOff();
+		Next();
+		return;
+	case 6:
+		if (In < 1.6) return;
+		if (!B->HasRider())
+		{
+			if (!B->CanRespawn(Walker.Get())) { Fail(TEXT("respawn"), TEXT("thrown off, but no respawn on it offered")); return; }
+			if (!B->RespawnOn(Walker.Get())) { Fail(TEXT("respawn"), TEXT("RespawnOn refused")); return; }
+			return;
+		}
+		if (PC->GetPawn() != B || B->RiderPawn() != Walker.Get()) { Fail(TEXT("respawn"), TEXT("the player is not back on the bike")); return; }
+		if (!B->EngineRunning())
+		{
+			if (In > 8.0) Fail(TEXT("respawn"), FString::Printf(TEXT("back on, but the engine not running 6 s later: %s"), *B->TestLine()));
+			return;
+		}
+		Pass(TEXT("respawn"), FString::Printf(TEXT("back on it, upright (roll %.1f deg), engine running %.1f s after the fall"), B->GetActorRotation().Roll, In));
 		{
 			// Off, and left on its stand facing its way (as the Board key leaves it).
 			const FVector Nose = B->GetActorQuat().RotateVector(FVector(0.0, -1.0, 0.0));
@@ -303,7 +326,7 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		}
 		Next();
 		return;
-	case 6:
+	case 7:
 		if (In < 1.0) return;
 		if (!PC || PC->GetPawn() != Walker.Get() || B->HasRider()) { Fail(TEXT("leave"), TEXT("the player is not back on foot")); return; }
 		Pass(TEXT("leave"));
