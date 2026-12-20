@@ -584,6 +584,67 @@ int main()
 		SIMTEST_CHECK(R.S.Speed > 2.0, "and going");
 	}
 
+	SimTest::Section("into a bog from 7 m/s crooked (as the game's bike test met it on Si-Beast, 20 Dec): leaning, the bars turned, rolling, the back wheel off the ground, sliding");
+	{
+		// (The fall: 8 degrees over to the left, the bars 0.28 rad that way, the back wheel in the air and pitching, straight
+		// from the front brake to flat out. Entries drawn round that, the same ones every time.)
+		unsigned Seed = 20261220u;
+		auto Draw = [&Seed](double Lo, double Hi) {
+			Seed = Seed * 1664525u + 1013904223u;
+			return Lo + (Hi - Lo) * ((Seed >> 8) / 16777216.0);
+		};
+		const char* Many = std::getenv("DI_BIKE_CROOKED");
+		const int Rides = Many ? std::atoi(Many) : 200;
+		int Falls = 0;
+		for (int N = 0; N < Rides; ++N)
+		{
+			const double LeanDeg = Draw(-12, 12), Bars = Draw(-0.3, 0.3), RollDeg = Draw(-40, 40), YawDeg = Draw(-30, 30), PitchDeg = Draw(-75, 75);
+			const double NoseDeg = Draw(-6, 0), OffDeg = Draw(-10, 10), Up = Draw(0.0, 0.08), Vy = Draw(-0.7, 0.3), Side = Draw(-0.12, 0.12), Fall = Draw(-0.1, 0.1);
+			Field G;
+			G.Soft = 0.15;
+			G.Side = Side;
+			G.Bumps = 0.02;
+			Ride R(G);
+			DeadIronSim::FDigConfig Deep;
+			Deep.bDeep = true;
+			R.Dig = DeadIronSim::FDigMap(Deep);
+			R.Run(1.5);
+			R.S.Throttle = 0.5;
+			R.Run(3.0);
+			R.S.Throttle = 0.0;
+			R.S.FrontBrake = 0.5;
+			for (int K = 0; K < 2400 && R.S.Speed > 7.0; ++K) R.Run(Dt);
+			R.S.FrontBrake = 0.0;
+			const double Rad = Pi / 180.0;
+			const V3 Ahead = (R.B->Rot * V3(0, 0, -1)).Normalized(), Right = (R.B->Rot * V3(1, 0, 0)).Normalized();
+			R.B->Rot = M3::AxisAngle(UP, OffDeg * Rad) * M3::AxisAngle(Right, NoseDeg * Rad) * M3::AxisAngle(Ahead, LeanDeg * Rad - R.S.LeanAngle) * R.B->Rot;
+			R.B->Com.y += Up;
+			R.B->Vel.y = Vy;
+			R.B->AngVel = Ahead * (RollDeg * Rad) + Right * (PitchDeg * Rad) + UP * (YawDeg * Rad);
+			R.S.Steer = Bars;
+			R.F.CrestZ = R.S.Position.z;
+			R.F.Drop = Fall;
+			R.F.Soft = 0.86;
+			R.F.Type = 4;
+			R.S.Standing = true;
+			R.S.Throttle = 1.0;
+			double MostLean = 0.0, MostYaw = 0.0, DownAt = -1.0, T = 0.0;
+			R.Run(4.0, [&] {
+				T += Dt;
+				if (R.S.IsCrashed) { if (DownAt < 0.0) DownAt = T; return; }
+				MostLean = std::max(MostLean, std::abs(R.S.LeanAngle) / Rad);
+				MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y));
+			});
+			Falls += DownAt >= 0.0;
+			if (Many || DownAt >= 0.0)
+				std::printf("       ride %d: lean %.1f bars %.2f roll %.0f yaw %.0f pitch %.0f nose %.1f off %.1f up %.3f vy %.2f side %.3f fall %.3f -> most %.0f deg, yaw rate %.2f, %.1f m/s, down %.2f\n", N, LeanDeg,
+					Bars, RollDeg, YawDeg, PitchDeg, NoseDeg, OffDeg, Up, Vy, Side, Fall, MostLean, MostYaw, R.S.Speed, DownAt);
+		}
+		std::printf("       %d falls in %d\n", Falls, Rides);
+		// (Not every one: the most sideways of these throw a real rider too. It was more than half of them.)
+		SIMTEST_CHECK(Falls * 20 <= Rides, "met crooked, the rider gathers it up: still on 19 times in 20");
+	}
+
 	SimTest::Section("a shallow puddle or burn edge at speed: it holds the bike back, it doesn't throw the rider");
 	{
 		for (double Deep : {0.03, 0.08, 0.15, 0.22})

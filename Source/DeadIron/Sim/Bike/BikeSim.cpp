@@ -52,6 +52,9 @@ const double BALANCE_FROM = 0.35;
 const double BALANCE_RATE_GAIN = 5.5;
 const double BALANCE_RATE_MAX = 1.5;
 const double BALANCE_CATCH = 3.0;
+// [Dead Iron] How soft the ground is (Wheel::Soft) where the rider starts to keep their balance with the tyres past
+// their grip, and where they keep all of it (ApplyRiderBalance).
+const double BALANCE_SOFT_FROM = 0.3, BALANCE_SOFT_FULL = 0.7;
 const double HANG_OFF = 0.12;
 const double CRASH_LEAN = DegToRad(78.0);
 const double CRASH_PITCH = DegToRad(72.0);
@@ -1754,7 +1757,12 @@ void BikeSim::ApplyRiderBalance(double Delta)
 	const double Stop = std::sqrt(2.0 * BALANCE_CATCH * std::fabs(Err));
 	RHelp = Clamp(RHelp, -Stop, Stop);
 	const double Used = std::max(Wheels[0].GripUsed, Wheels[1].GripUsed);
-	double Tau = 4.0 * (RHelp - LeanRate) * Mass * Strength * Clamp((1.05 - Used) / 0.25, 0.0, 1.0);
+	// On firm ground a tyre past its grip is a slide, and the rider's balance goes with it. In a bog the back tyre is
+	// always past it on the gas, just spinning to get through: that is riding there, and the rider keeps their balance.
+	// Without it a bike that met a bog a few degrees sideways flat out was thrown over (the game's bike test, 20 Dec;
+	// bike_dirt_test "into a bog from 7 m/s crooked": 561 falls in 1000 such entries, 35 with it).
+	const double Soft = Clamp((std::max(Wheels[0].Soft, Wheels[1].Soft) - BALANCE_SOFT_FROM) / (BALANCE_SOFT_FULL - BALANCE_SOFT_FROM), 0.0, 1.0);
+	double Tau = 4.0 * (RHelp - LeanRate) * Mass * Strength * std::max(Soft, Clamp((1.05 - Used) / 0.25, 0.0, 1.0));
 	FeetDown *= Clamp((DegToRad(55.0) - std::fabs(LeanAngle)) / DegToRad(15.0), 0.0, 1.0);
 	Tau = Lerp(Tau, (22.0 * Err - 4.0 * LeanRate) * Mass, FeetDown);
 	// The rider's body sways on their hips and soaks up a quick rocking of the bike (a weave).

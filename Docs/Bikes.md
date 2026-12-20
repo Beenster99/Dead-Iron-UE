@@ -95,6 +95,10 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
   contaminant drag). Before that, 15 cm of water at 20 m/s stopped the front wheel dead and threw the rider (0.20.2).
   `bike_dirt_test` "a shallow puddle or burn edge at speed": puddles and 15 cm at any speed, 22 cm up to about 40 km/h
   (the rider bracing back, M2).
+- Balance in a bog (`ApplyRiderBalance`, BALANCE_SOFT_*): on firm ground the rider's balance fades as the tyres pass
+  their grip (a slide); on soft ground it stays, as a back tyre spinning through mud is always past it. Before that a
+  bike meeting a bog a few degrees sideways, flat out, was thrown (1 in 6 of the game's bike tests, 20 Dec).
+  `bike_dirt_test` "into a bog from 7 m/s crooked". None at full sim, as all the rider's help.
 - Standing on the pegs (`BikeSim::Standing`, Left Shift / RB toggles it): the rider's body rides on their legs, a
   spring and damper (2 Hz, 0.16 m of travel) between the pegs and the body, so the bumps reach them softened. Sat
   down, the rider is part of the bike. The camera's eye rises with them (`RiderPlaces`, `RiderBob`).
