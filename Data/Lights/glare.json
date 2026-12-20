@@ -10,12 +10,12 @@
    "veil_radius": 0.06
   },
   "streak": {
-   "amp": 0.0015,
-   "length": 0.15,
+   "amp": 0.0004,
+   "length": 0.06,
    "tail": 0.0,
    "tail_length": 0.3,
    "width_px": 0.9,
-   "soft_amp": 0.0004,
+   "soft_amp": 0.0002,
    "soft_width_px": 3.5,
    "tint": [
     0.86,
