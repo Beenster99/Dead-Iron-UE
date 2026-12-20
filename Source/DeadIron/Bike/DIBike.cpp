@@ -377,19 +377,27 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 void ADIBike::SetupBody()
 {
 	// The frame and engine as one box: from the swingarm pivot forward to the steering head, the sump to the seat.
+	// Its floor, like the wheels' stops below, is raised by as deep as a tyre may dig into soft ground (dirt.json's
+	// maxSink): in a bog the sim's wheels sit that far below the surveyed surface, which is what Chaos's shapes meet,
+	// and the belly slides on the mud there rather than catching on the hard ground under it.
+	const double Dug = FMath::Max(0.0, FDIBikeGround::Dirt().MaxSink);
 	const V3 Com = SimPtr ? SimPtr->BodyCom() : V3(0.0, Spec.ComHeight - Spec.RearRadius, 0.06 + Spec.ComOffset.z);
 	auto At = [&](double X, double Z) { return BodyToActor(ModelToBody(X, 0.0, Z, Spec.Wheelbase, Spec.RearRadius), Com); };
-	const FVector A = At(0.40, 0.30), B = At(1.12, 1.00);
+	const FVector A = At(0.40, 0.30 + Dug), B = At(1.12, 1.00);
 	EngineBox->SetRelativeLocation((A + B) * 0.5);
 	EngineSound->SetRelativeLocation((A + B) * 0.5);   // (its voice from the engine, in the frame)
 	EngineBox->SetBoxExtent(FVector(14.f, FMath::Abs(A.Y - B.Y) * 0.5f, FMath::Abs(A.Z - B.Z) * 0.5f));
-	// The wheels as they bottom out (full travel): what it lands on when the springs can give no more.
+	// The wheels as they bottom out (full travel): what it lands on when the springs can give no more (the sim's own
+	// bump stops take a hard landing first; these are the backstop). Smaller than the tyres by as deep as a tyre may
+	// dig into soft ground (dirt.json's maxSink): the sim's wheel sits that far below the surveyed surface in a bog, and
+	// a stop as big as the tyre then met the hard terrain under the mud at speed, as the fork dived, and Chaos threw the
+	// bike off (0.20.2 bike test, 2 falls in 3 runs: comp 0/0, over at 1.3-1.5 s in). Still well outside the rims.
 	const V3 FrontFull = V3(0.0, 0.0, -Spec.Wheelbase * 0.5) + Spec.ForkPath * Spec.FrontTravel;
 	const V3 RearFull = Spec.RearAxleAt(Spec.RearTravel);
 	FrontStop->SetRelativeLocation(BodyToActor(FrontFull, Com));
-	FrontStop->SetSphereRadius(float(Spec.FrontRadius * 100.0 - 3.0));
+	FrontStop->SetSphereRadius(float((Spec.FrontRadius - Dug) * 100.0 - 3.0));
 	RearStop->SetRelativeLocation(BodyToActor(RearFull, Com));
-	RearStop->SetSphereRadius(float(Spec.RearRadius * 100.0 - 3.0));
+	RearStop->SetSphereRadius(float((Spec.RearRadius - Dug) * 100.0 - 3.0));
 	for (UPrimitiveComponent* C : {(UPrimitiveComponent*)EngineBox.Get(), (UPrimitiveComponent*)FrontStop.Get(), (UPrimitiveComponent*)RearStop.Get()})
 		C->WeldTo(Root);
 }
@@ -952,6 +960,11 @@ void ADIBike::OnView(const FInputActionValue&)
 {
 	bFirstPerson = !bFirstPerson;
 	bChaseYawKnown = false;
+	// (Remembered, as the trucks' view is: the person, 0.20.2, "when you get on the bike it should keep the last view
+	// you had". One driving view for trucks and bikes alike.)
+	FDISettings& S = FDISettings::Get();
+	S.DrivingView = bFirstPerson ? 0 : 1;
+	S.Save();
 }
 
 void ADIBike::OnLeave(const FInputActionValue&) { ServerLeave(); }
@@ -967,12 +980,20 @@ void ADIBike::PadControls()
 	if (!PC) return;
 	auto Just = [PC](EDIKey A) { return FDIKeys::PadJust(PC, A, true); };
 	const FInputActionValue None;
+	// Getting on and off are the same button (Y): the press that put the rider on is still "just pressed" in the frame
+	// the bike takes over, and got them straight off again (the person, 0.20.2: "I cant get on the bike with the
+	// controller"). Off only on a press that starts after it has been let go since getting on.
+	if (GFrameCounter > PadSeenFrame + 1) bPadLeaveArmed = false;
+	PadSeenFrame = GFrameCounter;
+	const bool bLeaveDown = FDIKeys::PadDown(PC, EDIKey::Leave, true);
+	const bool bLeave = bPadLeaveArmed && Just(EDIKey::Leave);
+	if (!bLeaveDown) bPadLeaveArmed = true;
 	if (Just(EDIKey::View)) OnView(None);
 	if (Just(EDIKey::Lights)) OnLights(None);
 	if (Just(EDIKey::GearUp)) OnStand(None);
 	if (Just(EDIKey::Starter)) OnStarter(None);
 	if (Just(EDIKey::Stop)) OnStop(None);
-	if (Just(EDIKey::Leave)) OnLeave(None);
+	if (bLeave) OnLeave(None);
 }
 
 // ---- views ----
@@ -1119,6 +1140,22 @@ bool ADIBike::MudWheels(FMudWheel Out[2]) const
 		W.bContact = (Show.Touch >> I) & 1;
 	}
 	return true;
+}
+
+FString ADIBike::TestTrace() const
+{
+	FDIBikeShow N;
+	{
+		FScopeLock L(&Lock);
+		N = Stepped;
+	}
+	const FRotator R = GetActorRotation();
+	const FVector W = Root ? Root->GetPhysicsAngularVelocityInDegrees() : FVector::ZeroVector;
+	const FVector V = Root ? Root->GetPhysicsLinearVelocity() : FVector::ZeroVector;
+	return FString::Printf(TEXT("v %.1f (vz %.2f) rpm %.0f g%d lean %.1f rot P%.1f R%.1f Y%.1f steer %.2f comp %.0f/%.0f sink %.0f/%.0f soft %d/%d touch %d force (%.0f %.0f %.0f) torque (%.0f %.0f %.0f) spin (%.0f %.0f %.0f) deg/s%s"),
+		N.Speed, V.Z * 0.01, N.Rpm, int32(N.Gear), FMath::RadiansToDegrees(N.Lean), R.Pitch, R.Roll, R.Yaw, N.Steer, N.Comp[0] * 1000.f, N.Comp[1] * 1000.f,
+		N.Sink[0] * 1000.f, N.Sink[1] * 1000.f, int32(N.Soft[0]), int32(N.Soft[1]), int32(N.Touch), N.Force.X, N.Force.Y, N.Force.Z, N.Torque.X * 1e-4, N.Torque.Y * 1e-4,
+		N.Torque.Z * 1e-4, W.X, W.Y, W.Z, N.bCrashed ? TEXT(" DOWN") : TEXT(""));
 }
 
 FString ADIBike::TestLine() const

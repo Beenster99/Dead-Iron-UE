@@ -305,6 +305,9 @@ def set_material(tex_any):
     """M_DISurfaceSet: one set on its own (UV0 in metres), tinted by Tint, its tile size a parameter."""
     m = material("M_DISurfaceSet")
     try_set(m, "used_with_nanite", True)
+    # (The estate's scenes, ue_foliage.scene_materials, draw its instances on instanced meshes: without this the
+    # game draws them all in the grey default material.)
+    try_set(m, "used_with_instanced_static_meshes", True)
     try_set(m, "used_with_static_lighting", True)
     g = Graph(m)
     tc = g.node(unreal.MaterialExpressionTextureCoordinate, -1600, 0, coordinate_index=0)

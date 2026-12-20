@@ -966,6 +966,17 @@ def grass_sample(g, path):
     return g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=getattr(S, "SAMPLERTYPE_" + kind))
 
 
+# Fab's newer plants by their Megascans id (a word in the path): a tint on the scan's own colour, the most of the
+# ground's colour the plant takes at its roots (the rest have 0.6, right for a grass that grows out of the sward but
+# not for a leaf 5 cm up), and the light it lets through (the rest LEAF_THROUGH, a thin blade's yellow). (19 Dec) The clovers were lost in the pasture's yellow green.
+GRASS_LOOK = {
+    "rbdjz": ((0.45, 0.72, 0.85), 0.2, (0.2, 0.42, 0.2)),
+    "rbpof": ((0.45, 0.72, 0.85), 0.2, (0.2, 0.42, 0.2)),
+}
+PALE_MOST = 0.4                          # white heads (cotton grass): brighter than a leaf may be...
+PALE_THROUGH = (0.2, 0.2, 0.2)           # ...and passing less, all colours alike: together under 0.5 still
+
+
 def grass_material(path):
     """A material for a Megascans grass, which comes from Fab with its pictures but none (14 Dec): its colour cut
     out by its opacity, taking the ground's colour at the roots and with distance, the wind, the wet and the
@@ -991,22 +1002,39 @@ def grass_material(path):
     local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
     g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
     h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
-    base = grass_chan(g, tex["BaseColor"], rgb=True)
-    base = g.mul(base, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
+    own = grass_chan(g, tex["BaseColor"], rgb=True)
+    fab = isinstance(tex["Opacity"], tuple)      # (Fab's newer plants, their light passing in one channel)
+    tint, roots, through = next((v for k, v in GRASS_LOOK.items() if k in path.lower()), ((1.0, 1.0, 1.0), 0.6, LEAF_THROUGH))
+    if tint != (1.0, 1.0, 1.0):
+        own = g.mul(own, g.const(tint))
+    base = g.mul(own, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
     s = ground_colour(m)
     root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
     d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
     far = g.op(unreal.MaterialExpressionSaturate, d)
-    base = g.lerp(base, s, g.lerp(g.lerp(g.const(0.6), g.const(0.15), root), g.const(GROUND_FAR), far))
+    share = g.lerp(g.const(roots), g.const(min(roots, 0.15)), root)
+    most, passes = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST)), g.const(through)
+    if fab:
+        # The white parts, by their darkest channel: whiter than a leaf, and no yellow light through them.
+        dark = g.op(unreal.MaterialExpressionMin, g.op(unreal.MaterialExpressionMin, g.mask(own, r=True), g.mask(own, g=True)), g.mask(own, b=True))
+        pale = g.op(unreal.MaterialExpressionSaturate, g.k(g.k(dark, -0.22, unreal.MaterialExpressionAdd), 6.0))
+        most = g.lerp(most, g.const((PALE_MOST,) * 3), pale)
+        passes = g.lerp(passes, g.const(PALE_THROUGH), pale)
+        share = g.mul(share, g.op(unreal.MaterialExpressionOneMinus, pale))
+    base = g.lerp(base, s, g.lerp(share, g.const(GROUND_FAR), far))
     base = wet_darken(g, base, "Wetness")
-    most = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST))
     base = g.op(unreal.MaterialExpressionMin, base, most)
     through = base
-    if "Translucency" in tex:
+    if fab:
+        # (One channel says how MUCH passes, not its colour: used as a colour, with LEAF_THROUGH, every leaf and
+        # every white head glowed the same yellow, 18 Dec. The leaf's own colour, by that much.)
+        t = g.op(unreal.MaterialExpressionSaturate, g.k(grass_chan(g, tex["Translucency"]), 1.5))
+        through = g.lerp(g.mul(base, t), base, far)
+    elif "Translucency" in tex:
         t = grass_chan(g, tex["Translucency"], rgb=not isinstance(tex["Translucency"], tuple))
         through = g.lerp(g.op(unreal.MaterialExpressionMin, t, most), base, far)
     mel.connect_material_property(base, "", P.MP_BASE_COLOR)
-    mel.connect_material_property(g.mul(through, g.const(LEAF_THROUGH)), "", P.MP_SUBSURFACE_COLOR)
+    mel.connect_material_property(g.mul(through, passes), "", P.MP_SUBSURFACE_COLOR)
     mel.connect_material_property(grass_chan(g, tex["Opacity"]), "", P.MP_OPACITY_MASK)
     if "AO" in tex:
         mel.connect_material_property(grass_chan(g, tex["AO"]), "", P.MP_AMBIENT_OCCLUSION)
@@ -1207,16 +1235,20 @@ def larch_needles(mi):
     """The larch's needle material: a copy of a scan's needle instance (every value it draws with, its parents'
     included) on larch_master."""
     key = mi.get_path_name()
-    if key in _LARCH:
-        return _LARCH[key]
-    dest = LARCH_COPIES + "/Materials/" + mi.get_name().replace("Norway_Spruce", "DI_Larch")
+    if key not in _LARCH:
+        _LARCH[key] = leaves_onto(mi, larch_master(), LARCH_COPIES + "/Materials/" + mi.get_name().replace("Norway_Spruce", "DI_Larch"))
+    return _LARCH[key]
+
+
+def leaves_onto(mi, master, dest):
+    """A copy, at `dest`, of a scan's leaf instance (every value it draws with, its parents' included) on `master`."""
     if eal.does_asset_exist(dest):
         eal.delete_asset(dest)
-    out = eal.duplicate_asset(key, dest)
+    out = eal.duplicate_asset(mi.get_path_name(), dest)
     vals = [(n, mel.get_material_instance_scalar_parameter_value(mi, n)) for n in mel.get_scalar_parameter_names(mi)]
     vecs = [(n, mel.get_material_instance_vector_parameter_value(mi, n)) for n in mel.get_vector_parameter_names(mi)]
     texs = [(n, mel.get_material_instance_texture_parameter_value(mi, n)) for n in mel.get_texture_parameter_names(mi)]
-    mel.set_material_instance_parent(out, larch_master())
+    mel.set_material_instance_parent(out, master)
     for n, v in vals:
         mel.set_material_instance_scalar_parameter_value(out, n, v)
     for n, v in vecs:
@@ -1226,8 +1258,108 @@ def larch_needles(mi):
             mel.set_material_instance_texture_parameter_value(out, n, v)
     mel.update_material_instance(out)
     eal.save_loaded_asset(out)
-    _LARCH[key] = out
     return out
+
+
+# ---- Our own shrubs (Tools/map/ue_pve_shrubs.py grows them in the Procedural Vegetation Editor) ---------
+
+SHRUB_COPIES = SCAN_COPIES + "/Shrubs"
+# Gorse, broom, juniper and bramble: the scan's own leaf picture, its brightness kept and its colour the shrub's.
+# Flowers are yellow flecks, one cell of the plant in so many (BloomYear all year, BloomSpring more while the trees'
+# leaves are fresh, mid-April to late June: when gorse and broom are out), melting to their mean colour far off, where a
+# fleck is smaller than a pixel. (Whole numbers pick the cells: a sine this far from the map's middle runs out of
+# precision, and juniper, with no flowers, came out with some.) Alpha: how much of the pixel is flower.
+SHRUB_COLOUR_HLSL = """float l = dot(Base, float3(0.3, 0.59, 0.11));
+float3 c = l * Leaf / max(dot(Leaf, float3(0.3, 0.59, 0.11)), 0.01) * Gain;
+float plant = frac(sin(dot(floor(Object / 50.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+c *= 0.88 + 0.24 * plant;
+float bloom = saturate((BloomYear + BloomSpring * saturate(Fresh)) * (0.4 + 1.2 * plant));
+float3 cell = floor(Pos / 3.5);
+uint3 q = uint3(cell - 1024.0 * floor(cell / 1024.0));
+uint n = (q.x * 73856093u) ^ (q.y * 19349663u) ^ (q.z * 83492791u);
+n = (n ^ (n >> 13)) * 1274126177u;
+float h = float((n >> 8) & 65535u) / 65536.0;
+float f = lerp(h < bloom ? 1.0 : 0.0, bloom * 0.65, saturate((Dist - 1200.0) / 2500.0));
+return float4(lerp(c, Flower * (0.75 + 0.5 * saturate(l * 3.0)), f), f);
+"""
+# kind: leaf colour (linear), gain, flowers all the year, flowers more in spring
+SHRUB_LOOK = {"gorse": ((0.062, 0.105, 0.030), 0.85, 0.04, 0.30), "broom": ((0.075, 0.150, 0.034), 1.0, 0.0, 0.34),
+              "juniper": ((0.052, 0.092, 0.058), 0.75, 0.0, 0.0), "bramble": ((0.060, 0.125, 0.032), 1.0, 0.0, 0.0)}
+FLOWER_YELLOW = (0.58, 0.37, 0.012)
+FLOWER_MOST, FLOWER_THROUGH = 0.6, (0.15, 0.13, 0.02)
+_SHRUB = {}
+
+
+def shrub_master():
+    """MA_DIShrub: a copy of the Procedural Vegetation Editor's foliage master with the leaves' colour and flowers
+    taken over (SHRUB_COLOUR_HLSL) and the leaves' energy cap (LEAF_MOST, LEAF_THROUGH; petals are brighter, and let
+    little through)."""
+    if "master" in _SHRUB:
+        return _SHRUB["master"]
+    dest = SHRUB_COPIES + "/Materials/MA_DIShrub"
+    if eal.does_asset_exist(dest):
+        eal.delete_asset(dest)
+    m = eal.duplicate_asset(PVE_MASTER, dest)
+    if m is None:
+        raise RuntimeError("couldn't copy %s: is the ProceduralVegetationEditor plugin on?" % PVE_MASTER)
+    for u in ("used_with_nanite", "used_with_instanced_static_meshes", "used_with_skeletal_mesh"):
+        try_set(m, u, True)
+    P = unreal.MaterialProperty
+    src = mel.get_material_property_input_node(m, P.MP_MATERIAL_ATTRIBUTES)
+    src_out = mel.get_material_property_input_node_output_name(m, P.MP_MATERIAL_ATTRIBUTES) if src else ""
+    if src is None or not m.get_editor_property("use_material_attributes"):
+        raise RuntimeError("%s doesn't hand on material attributes: the shrubs' colours can't be added" % PVE_MASTER)
+    g = Graph(m)
+    g.y = 6000
+    brk = g.node(unreal.MaterialExpressionBreakMaterialAttributes, 2400)
+    g.link(src, brk, "", src_out)
+    mk = g.node(unreal.MaterialExpressionMakeMaterialAttributes, 3400)
+
+    def number(name, v):
+        return g.node(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=v)
+
+    leaf = g.node(unreal.MaterialExpressionVectorParameter, parameter_name="ShrubLeaf", default_value=unreal.LinearColor(0.06, 0.12, 0.035, 1.0))
+    pos = g.node(unreal.MaterialExpressionWorldPosition)   # (where the twig stands at rest: its flowers stay on it in the wind)
+    pos.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    c = g.custom(SHRUB_COLOUR_HLSL, ("Base", "Leaf", "Gain", "BloomYear", "BloomSpring", "Fresh", "Pos", "Object", "Dist", "Flower"),
+                 unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    g.link(brk, c, "Base", "BaseColor")
+    for src_, pin in ((g.mask(leaf, r=True, g=True, b=True), "Leaf"), (number("ShrubGain", 1.0), "Gain"), (number("BloomYear", 0.0), "BloomYear"),
+                      (number("BloomSpring", 0.0), "BloomSpring"), (wp(g, "LeafFresh"), "Fresh"), (pos, "Pos"),
+                      (g.node(unreal.MaterialExpressionObjectPositionWS), "Object"), (g.node(unreal.MaterialExpressionPixelDepth), "Dist"),
+                      (g.const(FLOWER_YELLOW), "Flower")):
+        g.link(src_, c, pin)
+    petal = g.mask(c, al=True)
+    base = wet_darken(g, g.mask(c, r=True, g=True, b=True), "Wetness")
+    base = g.op(unreal.MaterialExpressionMin, base, g.lerp(g.const((LEAF_MOST,) * 3), g.const((FLOWER_MOST,) * 3), petal))
+    through = g.lerp(g.const(LEAF_THROUGH), g.const(FLOWER_THROUGH), petal)
+    swap = {"BaseColor": base, "SubsurfaceColor": g.mul(g.mul(base, through), wp(g, "LeafGlow"))}
+    for a in ATTRS:
+        if a in swap:
+            g.link(swap[a], mk, a)
+        elif not mel.connect_material_expressions(brk, a, mk, a):
+            warn("MA_DIShrub: attribute %s not handed on" % a)
+    mel.connect_material_property(mk, "", P.MP_MATERIAL_ATTRIBUTES)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _SHRUB["master"] = m
+    return m
+
+
+def shrub_leaves(mi, kind):
+    """The shrub `kind`'s leaf material: a scan's leaf instance on shrub_master in SHRUB_LOOK's colours."""
+    key = (mi.get_path_name(), kind)
+    if key not in _SHRUB:
+        out = leaves_onto(mi, shrub_master(), "%s/Materials/MI_DI_%s_%s" % (SHRUB_COPIES, kind.capitalize(), mi.get_name()[3:]))
+        leaf, gain, year, spring = SHRUB_LOOK[kind]
+        mel.set_material_instance_vector_parameter_value(out, "ShrubLeaf", unreal.LinearColor(*leaf, 1.0))
+        for n, v in (("ShrubGain", gain), ("BloomYear", year), ("BloomSpring", spring)):
+            mel.set_material_instance_scalar_parameter_value(out, n, v)
+        mel.update_material_instance(out)
+        eal.save_loaded_asset(out)
+        _SHRUB[key] = out
+    return _SHRUB[key]
 
 
 def plant_copy(path):
@@ -1244,8 +1376,8 @@ def plant_copy(path):
     master = plant_master()
     for i, slot in enumerate(src.get_editor_property("static_materials")):
         mi = slot.get_editor_property("material_interface")
-        if not isinstance(mi, unreal.MaterialInstanceConstant):
-            continue
+        if not isinstance(mi, unreal.MaterialInstanceConstant) or mi.get_base_material().get_name() == "MA_DIShrub":
+            continue   # (our grown shrubs' leaves: colours of their own, and tall enough to stand out far off)
         mdest = PLANT_COPIES + "/Materials/" + mi.get_name()
         out = unreal.load_asset(mdest) if eal.does_asset_exist(mdest) else eal.duplicate_asset(mi.get_path_name(), mdest)
         # (Every value the scan's instance draws with, its parents' included, set on the copy: an instance of an
@@ -1432,7 +1564,9 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key, many=1):
             finds = ([[w.lower() for w in e["find"]]] if e.get("find") else []) + [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []),
+                # (Also a section's own extra roots, "<section>AlsoRoots": the dead wood's logs from the Medieval
+                # Village sample's /Game/Megascans/3D_Assets, 19 Dec.)
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", []) + spec.get(section + "AlsoRoots", []),
                                                    PLANT_VARIANTS if section == "plants" else SCAN_VARIANTS) if p not in hits
                          and not p.startswith((ROCK_COPIES, GRASS_COPIES, PLANT_COPIES))   # (our own copies:
                          # 18 Dec a stale copy of Fab's clover in PLANT_COPIES was picked instead of Fab's own)
@@ -1852,20 +1986,21 @@ def wire_material():
     return m
 
 
-def barrier_scans(spec_models, meshes, frame):
+def barrier_scans(spec_models, meshes, frame, section="barriers"):
     """{name: (scan, yaw, fit (x, y, z) in the scan's own axes, lift cm)} from Data/Foliage/scanned.json
     "barriers" (kind: {"find" | "any", ...}), each fitted to the game model's length, height and width
     (a stone's own proportions kept across: the width by the mean of the other two)."""
     spec = scanned_spec()
     out = {}
-    if not spec or "barriers" not in spec:
+    if not spec or section not in spec:
         return out
-    root = spec.get("barriersRoot", spec.get("rocksRoot", spec["root"]))
+    root = spec.get(section + "Root", spec.get("barriersRoot", spec.get("rocksRoot", spec["root"])))
+    also = spec.get(section + "AlsoRoots", spec.get("alsoRoots", []))
     skip = [w.lower() for w in spec.get("skip", [])]
     found, seen = {}, {}
     for m in spec_models:
         kind = m["kind"]
-        e = spec["barriers"].get(kind)
+        e = spec[section].get(kind)
         if not e or m["name"] not in meshes:
             continue
         if kind not in found:
@@ -1873,7 +2008,7 @@ def barrier_scans(spec_models, meshes, frame):
             finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits and drawable(p)]
+                hits += [p for p in scanned_meshes(root, f, sk, also) if p not in hits and drawable(p)]
             # A Megascans fence comes as its parts (posts and rails, 16 Dec): a post kind takes only the upright ones,
             # a wall only the long ones.
             want = e.get("shape")
@@ -1887,7 +2022,7 @@ def barrier_scans(spec_models, meshes, frame):
                     continue
                 keep.append(rock_copy(p, BARRIER_COPIES))
             found[kind] = keep
-            log("barriers: %s: %d scans%s" % (kind, len(found[kind]), (" (" + ", ".join(h.split(".")[-1] for h in found[kind][:4]) + ")") if found[kind] else ""))
+            log("%s: %s: %d scans%s" % (section, kind, len(found[kind]), (" (" + ", ".join(h.split(".")[-1] for h in found[kind][:4]) + ")") if found[kind] else ""))
         var = found[kind]
         if not var:
             continue
@@ -1991,7 +2126,12 @@ def scene_materials():
     if parent is None:
         warn("scenes: no %s/M_DISurfaceSet (run Tools/surfaces/ue_build_surfaces.py first): wood, paint and rust keys left as imported" % SURFACES)
     out = {}
+    surfaces = scan_surfaces()
     for key, m in spec.items():
+        mi = scene_scan_material(key, m, surfaces)
+        if mi is not None:
+            out[key] = mi
+            continue
         if m.get("fd"):
             path = "/Game/Env/Materials/FredDibnah/MI_Env_" + m["fd"]
             if eal.does_asset_exist(path):
@@ -2021,6 +2161,144 @@ def scene_materials():
         eal.save_loaded_asset(mi)
         out[key] = mi
     return out
+
+
+def scan_surfaces():
+    """Every Fab/Megascans surface texture's package path (the person's library, copied in by install_scans)."""
+    ar = unreal.AssetRegistryHelpers.get_asset_registry()
+    return sorted(str(a.package_name) for a in ar.get_assets_by_path("/Game/Fab/Megascans/Surfaces", recursive=True))
+
+
+def find_scan_surface(wants, surfaces):
+    """The first of `wants` (folder name prefixes, best first) found among the surfaces: {color, normal, orm | rough, ao}
+    textures (Fab's older _BaseColor/_Normal/_Roughness/_AO and newer _B/_N/_ORM names, as ue_build_estate's ue_find)."""
+    for want in wants:
+        found = {}
+        for path in surfaces:
+            folder = path.split("/")[-2] if path.count("/") >= 2 else ""
+            if not folder.lower().startswith(want.lower() + "_"):
+                continue
+            for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO"),
+                                ("color", "_B"), ("normal", "_N"), ("orm", "_ORM")):
+                if path.endswith(suffix) and key not in found:
+                    found[key] = path
+        if "color" in found and "normal" in found:
+            return want, {k: unreal.load_asset(v) for k, v in found.items()}
+    return None, None
+
+
+def acg_surface(asset):
+    """An ambientCG CC0 surface's {color, normal, rough, ao} textures in /Game/Env/Scenes/Textures, fetched to
+    build/map/textures like the ground's (Tools/map/fetch_textures.py) and imported once; None if it can't be had."""
+    root = os.path.join(project(), "build", "map", "textures")
+    folder = os.path.join(root, asset)
+    if not os.path.exists(os.path.join(folder, "color.jpg")):
+        try:
+            sys.path.insert(0, os.path.join(project(), "Tools", "map"))
+            import fetch_textures
+            fetch_textures.fetch(asset, "2K", root)
+        except Exception as e:  # noqa: BLE001
+            warn("scenes: ambientCG %s not fetched (%s)" % (asset, e))
+            return None
+    dest = SCENES_DEST + "/Textures/" + asset
+    out = {}
+    for name in ("color", "normal", "rough", "ao"):
+        f = os.path.join(folder, name + ".jpg")
+        if not os.path.exists(f):
+            continue
+        path = dest + "/T_%s_%s" % (asset, name)
+        if not eal.does_asset_exist(path):
+            t = unreal.AssetImportTask()
+            t.set_editor_property("filename", f)
+            t.set_editor_property("destination_path", dest)
+            t.set_editor_property("destination_name", "T_%s_%s" % (asset, name))
+            t.set_editor_property("automated", True)
+            t.set_editor_property("replace_existing", True)
+            t.set_editor_property("save", False)
+            asset_tools.import_asset_tasks([t])
+            tex = unreal.load_asset(path)
+            if not tex:
+                warn("scenes: couldn't import " + f)
+                continue
+            if name != "color":
+                tex.set_editor_property("srgb", False)
+            if name == "normal":
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                try_set(tex, "flip_green_channel", True)   # (ambientCG's normals are OpenGL's, y up)
+            eal.save_loaded_asset(tex)
+        out[name] = unreal.load_asset(path)
+    return out if "color" in out and "normal" in out else None
+
+
+def scan_sampler(tex, kind):
+    """The sampler a texture's compression asks for (ue_build_estate.sampler_for: UE refuses a mismatch)."""
+    S = unreal.MaterialSamplerType
+    T = unreal.TextureCompressionSettings
+    try:
+        cs, srgb = tex.get_editor_property("compression_settings"), bool(tex.get_editor_property("srgb"))
+    except Exception:  # noqa: BLE001
+        cs, srgb = None, kind == "color"
+    table = {T.TC_NORMALMAP: S.SAMPLERTYPE_NORMAL, T.TC_MASKS: S.SAMPLERTYPE_MASKS, T.TC_ALPHA: S.SAMPLERTYPE_ALPHA,
+             T.TC_GRAYSCALE: S.SAMPLERTYPE_GRAYSCALE if srgb else S.SAMPLERTYPE_LINEAR_GRAYSCALE}
+    if cs in table:
+        return table[cs]
+    if kind == "normal":
+        return S.SAMPLERTYPE_NORMAL
+    return S.SAMPLERTYPE_COLOR if srgb else S.SAMPLERTYPE_LINEAR_COLOR
+
+
+def scene_scan_material(key, m, surfaces):
+    """M_Scene_<key>: the key's best Fab/Megascans surface (materials.json "scan"), UV0 in metres at "scan_tile_m" a
+    tile, or None when the person's library has none of them. Painted keys keep their paint colour: the scan's
+    lightness times the tint, so a chipped, dirty painted metal reads in the estate's own colours."""
+    want, tex, tile = None, None, float(m.get("scan_tile_m", 2.0))
+    if m.get("scan"):
+        want, tex = find_scan_surface(m["scan"], surfaces)
+    if not tex and m.get("acg"):
+        want, tex, tile = m["acg"], acg_surface(m["acg"]), float(m.get("acg_tile_m", 1.0))
+    if not tex:
+        return None
+    mat = fresh("M_Scene_" + key, SCENES_DEST + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    try_set(mat, "used_with_instanced_static_meshes", True)
+    try_set(mat, "used_with_nanite", True)
+    g = Graph(mat)
+    tc = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)
+    uv = g.op(unreal.MaterialExpressionDivide, tc, g.const(tile))
+
+    def sample(t, kind):
+        e = g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=scan_sampler(t, kind))
+        g.link(uv, e, "UVs")
+        return e
+    col = sample(tex["color"], "color")
+    if key.startswith("paint"):
+        r, gg, b = m.get("tint", [1, 1, 1])
+        lum = g.custom("return saturate(dot(C, float3(0.3, 0.59, 0.11)) / 0.35);", ["C"], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        g.link(col, lum, "C", "RGB")
+        base = g.mul(lum, g.const((r, gg, b)))
+    elif m.get("scan_tint"):
+        base = g.mul(col, g.const(tuple(m["scan_tint"])), a_out="RGB")
+    else:
+        base = col
+    M = unreal.MaterialProperty
+    mel.connect_material_property(base, "RGB" if base is col else "", M.MP_BASE_COLOR)
+    mel.connect_material_property(sample(tex["normal"], "normal"), "RGB", M.MP_NORMAL)
+    if "orm" in tex:
+        orm = sample(tex["orm"], "data")
+        mel.connect_material_property(orm, "R", M.MP_AMBIENT_OCCLUSION)
+        mel.connect_material_property(orm, "G", M.MP_ROUGHNESS)
+        mel.connect_material_property(orm, "B", M.MP_METALLIC)
+    else:
+        if "rough" in tex:
+            mel.connect_material_property(sample(tex["rough"], "data"), "R", M.MP_ROUGHNESS)
+        else:
+            mel.connect_material_property(g.const(float(m.get("rough", 0.85))), "", M.MP_ROUGHNESS)
+        if "ao" in tex:
+            mel.connect_material_property(sample(tex["ao"], "data"), "R", M.MP_AMBIENT_OCCLUSION)
+        mel.connect_material_property(g.const(float(m.get("metal", 0.0))), "", M.MP_METALLIC)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    log("scenes: %s wears the scanned %s" % (key, want) if m.get("scan") and want in m["scan"] else "scenes: %s wears ambientCG %s" % (key, want))
+    return mat
 
 
 def place_scenes(baked=False):
@@ -2084,6 +2362,8 @@ def place_scenes(baked=False):
         warn("scenes: no models imported; none drawn")
         return
     frame = find_frame(meshes[first["name"]], os.path.join(project(), first["file"]))
+    # (The person's Fab objects standing in for ours, by the same Settings switch as the walls': scanned.json "scenes".)
+    scans = barrier_scans(spec["models"], meshes, frame, "scenes")
     coll = {"all": unreal.DIBarrierCollision.ALL, "pawn": unreal.DIBarrierCollision.PAWN, "none": unreal.DIBarrierCollision.NONE}
     models = []
     for m in spec["models"]:
@@ -2095,6 +2375,12 @@ def place_scenes(baked=False):
         e.set_editor_property("draw_metres", float(m["draw"]))
         e.set_editor_property("shadow", m["kind"] != "wire")
         e.set_editor_property("traced", m["kind"] in ("dyke", "dyke_end", "bothy", "hut", "stone"))
+        if m["name"] in scans:
+            scan, yaw, fit, lift = scans[m["name"]]
+            e.set_editor_property("scanned", scan)
+            e.set_editor_property("scan_yaw", float(yaw))
+            e.set_editor_property("scan_fit", unreal.Vector(*[float(v) for v in fit]))
+            e.set_editor_property("scan_lift", float(lift))
         models.append(e)
     for a in actors.get_all_level_actors():
         if a.get_class().get_name() == "DIBarriers" and str(a.get_editor_property("barriers_dir")) == "Scenes":
@@ -2108,7 +2394,7 @@ def place_scenes(baked=False):
     a.set_editor_property("frame_yaw", float(frame[0]))
     a.set_editor_property("frame_mirror", float(frame[1]))
     a.set_editor_property("frame_scale", float(frame[2]))
-    log("scenes: %d models, %s pieces on the estate (placed at Play)" % (len(models), spec.get("counts", {}).get("items")))
+    log("scenes: %d models (%d scanned), %s pieces on the estate (placed at Play)" % (len(models), len(scans), spec.get("counts", {}).get("items")))
 
 def clear_old():
     n = 0

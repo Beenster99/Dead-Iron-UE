@@ -5,6 +5,8 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+
+#include <algorithm>
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -165,6 +167,28 @@ void ADIFoliageCover::Tick(float DeltaSeconds)
 	Update();
 }
 
+namespace
+{
+// Whether a plant's patch reaches into one of the worn ways' wheel tracks (pressed over 1.2 cm): asked at its root and
+// on two rings round it, 8 points half way and 16 at 0.85 of its model's half width (`Reach`, m at scale 1), a third
+// of a metre apart on the widest grass carpet, so a narrow rut can't slip between them. Nothing grows in the tracks
+// (the traffic keeps them bare, and their puddles showed grass standing through the water, 19 Dec). Thread safe.
+bool InWheelTrack(const DeadIronSim::FEstateGround& Ground, const DeadIronSim::FPlant& P, double Reach)
+{
+	auto Pressed = [&Ground](double X, double Z) { return Ground.Worn.Change(X, Z, 0) < -0.012; };
+	if (Pressed(P.X, P.Z)) return true;
+	const double Rad = Reach * P.Scale * 0.85;
+	for (int32 K = 0; K < 24; ++K)
+	{
+		const bool bOuter = K >= 8;
+		const double A = bOuter ? (K - 8) * UE_DOUBLE_PI / 8.0 : K * UE_DOUBLE_PI / 4.0 + UE_DOUBLE_PI / 8.0;
+		const double D = bOuter ? Rad : Rad * 0.5;
+		if (Pressed(P.X + D * FMath::Cos(A), P.Z + D * FMath::Sin(A))) return true;
+	}
+	return false;
+}
+} // namespace
+
 void ADIFoliageCover::Update()
 {
 	// Finished squares first: a few a frame.
@@ -212,6 +236,29 @@ void ADIFoliageCover::Update()
 			Want.Add({FIntPoint(X, Z), Need | (C ? C->Layers : 0), D});
 		}
 	Want.Sort([](const FWant& A, const FWant& B) { return A.D < B.D; });
+	// For keeping plants out of the worn ways' wheel tracks (InWheelTrack, on the worker): the ground, and each
+	// species' half width on it (m, its model's bounds at the frame's scale).
+	const ADIEstate* Estate = Want.Num() ? ADIEstate::Find(this) : nullptr;
+	// (Shared: a worker holds it while it scatters, whatever happens to the estate meanwhile.)
+	TSharedPtr<const DeadIronSim::FEstateGround> Ground;
+	if (Estate) Ground = Estate->GroundShared();
+	if (Ground && Ground->Worn.Empty()) Ground.Reset();
+	TArray<double> Reach;
+	if (Ground)
+	{
+		Reach.Init(0.25, int32(Cover->Species.size()));
+		for (int32 Si = 0; Si < Reach.Num() && Si < Species.Num(); ++Si)
+		{
+			// (The widest it may be drawn: the game's own model or any scanned one, at its own fit; scanned tufts are
+			// wider than the models they stand in for, 19 Dec.)
+			double Most = 0.0;
+			auto Half = [](const UStaticMesh* M) { const FVector E = M->GetBounds().BoxExtent; return FMath::Max(E.X, E.Y) / 100.0; };
+			if (const UStaticMesh* M = Species[Si].Mesh) Most = Half(M) * FrameScale;
+			for (int32 V = 0; V < Species[Si].NumScanned(); ++V)
+				if (const UStaticMesh* M = Species[Si].ScannedAt(V)) Most = FMath::Max(Most, Half(M) * Species[Si].FitAt(V));
+			if (Most > 0.0) Reach[Si] = FMath::Clamp(Most, 0.05, 1.5);
+		}
+	}
 	for (const FWant& W : Want)
 	{
 		if (*InFlight >= MaxInFlight) break;
@@ -225,7 +272,7 @@ void ADIFoliageCover::Update()
 		const float Keep = KeepDensity;
 		const int32 WantLayers = W.Layers;
 		const FIntPoint Key = W.Key;
-		Async(EAsyncExecution::ThreadPool, [Cv, Flight, Self, X0, Z0, Cell, Keep, WantLayers, Key]()
+		Async(EAsyncExecution::ThreadPool, [Cv, Flight, Self, X0, Z0, Cell, Keep, WantLayers, Key, Ground, Reach]()
 		{
 			TSharedPtr<FResult, ESPMode::ThreadSafe> R = MakeShared<FResult, ESPMode::ThreadSafe>();
 			R->Key = Key;
@@ -233,6 +280,10 @@ void ADIFoliageCover::Update()
 			std::vector<DeadIronSim::FPlant> Out;
 			for (int32 L = 0; L < int32(Cv->Layers.size()); ++L)
 				if (WantLayers & (1 << L)) Cv->Scatter(L, X0, Z0, Cell, nullptr, Keep, Out);
+			if (Ground && Ground->Worn.AnyIn(X0 - 1.5, Z0 - 1.5, X0 + Cell + 1.5, Z0 + Cell + 1.5)) // (a patch reaches past its square)
+				Out.erase(std::remove_if(Out.begin(), Out.end(), [&Ground, &Reach](const DeadIronSim::FPlant& P) {
+					return InWheelTrack(*Ground, P, Reach.IsValidIndex(P.Species) ? Reach[P.Species] : 0.25);
+				}), Out.end());
 			R->Plants.Append(Out.data(), int32(Out.size()));
 			AsyncTask(ENamedThreads::GameThread, [Self, R, Flight]()
 			{

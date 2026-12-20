@@ -98,6 +98,21 @@ larch (`"winter": "bare"`) gets a bare model of its own (`ue_foliage.bare_copy`:
 shoots), drawn while the leaves are down as the broadleaves' bare ones are. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
 bounce turns the woods green at night.
 
+**Our own shrubs** (19 Dec): gorse, broom, juniper and bramble, which no free scan covers. `Tools/map/ue_pve_shrubs.py`
+grows them the same way, up to four plants each, from Megaplants' greasewood (gorse, broom, juniper) and beach rose
+(bramble): a Gravity node of PVE's own put in before each plant's Scale bends the branches up or over, the twigs'
+size and angle are the shrub's, and the juniper wears the Utah juniper's sprays (its `SHRUBS` table). Their leaves are on
+`MA_DIShrub` (`ue_foliage.shrub_master`, colours in `SHRUB_LOOK`): each one's own green, and yellow flowers on gorse and
+broom while the trees' leaves are fresh (`LeafFresh`, late April to June; gorse keeps a few all year). They are the release
+builder `shrubs`, before the estate; without them the game draws its own (`make_foliage.shrub`). They grow in patches of
+their own, the communities `gorse_bank` (dry banks and crags below 190 m), `broom_bank` (burns, tracks, the wood's edge),
+`juniper_heath` (heather and crags) and `bramble_patch` (clearfell, the wood's edge, dyke foots), in the `shrub` layer.
+
+**Fab's newer plants** (18-19 Dec: SM_<id>_VarX, pictures T_<id>_4K_B, _N, _ORT): each has its own material named by its id
+(they all shared one until 19 Dec, so each wore the last one's pictures). White heads (cotton grass) stay white: a pale
+picture lets little light through and takes no colour from the ground; leaves let through their own colour. All were
+looked at side by side in game on 19 Dec and are on, but for one toad rush mesh (a bush 1.1 m wide: its entry's `skip`).
+
 ## Performance (60 fps)
 
 - All plants and trees are Nanite (preserve area); no foliage is in Lumen's distance fields or the ray
@@ -186,6 +201,15 @@ fence in first, low range (through it: `drive_fence`) and at a dyke (stopped: `d
 barriers" when all four pass. (16 Dec: the posts' instance bodies blocked the trucks' channel, though the
 component said ignore; the ranger stopped dead 3 m short of the fence. The responses are now set in one go
 and the bodies made again.) Run it as its own game: started under the off-screen picture driver (which sets `di.TimeScale 0` and the weather) the player never moved and the ranger froze mid-drive (not followed up).
+
+### Field gateways (19 Dec 2026)
+
+The person found the dykes unbroken for a kilometre at a time, hard to get across. `make_barriers.py gateways()` now
+opens a field gateway along every dyke about every `GATEWAY_M` (220 m, 0.7-1.3x), on the gentlest ground within
+45 m of its spot (none steeper than 0.28 rise over run, none within `MIN_RUN_M` of a run's end): 65% hold an open field
+gate (`lay_gate`), the rest are old gateways, a plain 4.5-7 m gap with a few stones tumbled at its sides
+(`lay_old_gateway`). The trucks' circles stop at the gap. Estate: 82 gateways, the longest unbroken dyke 318 m (was
+1,187 m). Baked maps get them too (`--pack`). Fences need none: the trucks push through the wire.
 
 ## Scanned grasses (14 Dec 2026)
 

@@ -25,13 +25,13 @@ namespace DeadIronSim
 struct Json;
 
 // The groups' kinds, as wildlife.json names them.
-enum class EWild : uint8_t { Sheep, RedDeer, RoeDeer, Grouse, Buzzard, Kestrel, GoldenEagle, HoodedCrow, Rook, Gull, Count };
+enum class EWild : uint8_t { Sheep, RedDeer, RoeDeer, Grouse, Buzzard, Kestrel, GoldenEagle, HoodedCrow, Rook, Gull, CarrionCrow, Count };
 
 // What is drawn: one model set each (Tools/wildlife/make_beasts.py, make_birds.py).
 enum class EWildModel : uint8_t
 {
 	Ewe, Lamb, Hind, Stag, Roe, RoeBuck,                                   // beasts: SM_Beast_<name>_<pose>[_<variant>]
-	Buzzard, Kestrel, GoldenEagle, HoodedCrow, Rook, Gull, Goose, RedGrouse, // birds: SM_Bird_<name>_<pose>
+	Buzzard, Kestrel, GoldenEagle, HoodedCrow, Rook, Gull, Goose, RedGrouse, CarrionCrow, // birds: SM_Bird_<name>_<pose>
 	Count
 };
 // The beasts' poses (make_beasts.py POSES) and the birds' (make_birds.py POSES_ALL), in their files' order.

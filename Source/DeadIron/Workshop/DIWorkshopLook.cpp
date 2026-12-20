@@ -1,6 +1,7 @@
 #include "Workshop/DIWorkshopLook.h"
 
 #include "DeadIron.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -126,6 +127,7 @@ FDIPartFinish Starting(FName Part, float Age)
 
 bool Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(DIWorkshopLook_Apply);
 	UMaterialInterface* Base = MaterialFor(C);
 	if (!C || !Base) return true;
 	// (A mesh still being loaded has no slot names to read yet: garbage ones crashed build 30's bay test.)

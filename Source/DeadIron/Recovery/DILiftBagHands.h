@@ -2,6 +2,7 @@
 // the old Backspace auto-right (the person, 16 Dec 2026). All on the left mouse (Work), as every interaction:
 //
 //   the bag in hand (Tab: the backpack), looking at a truck on its side or roof   lay the bag where it stands it up best
+//   the bag in hand, looking at a truck on its wheels                           lay it under her chassis, the side or end you stand at
 //   looking at a laid bag's hose end, its hose off                               put it on the exhaust its hose reaches
 //   looking at it with its hose on an exhaust                                    take the hose off (the bag lets down)
 //   the foot pump in hand, looking at a laid bag (held)                          tread it up

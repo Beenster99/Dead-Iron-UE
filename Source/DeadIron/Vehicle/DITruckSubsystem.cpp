@@ -2,6 +2,10 @@
 
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/IAssetRegistry.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
@@ -88,6 +92,12 @@ void UDITruckSubsystem::Deinitialize()
 {
 	DITruckPhysics::UnregisterCallback(GetWorld(), Callback);
 	Callback = nullptr;
+	if (PreloadWait.IsValid())
+	{
+		if (IAssetRegistry* R = IAssetRegistry::Get()) R->OnFilesLoaded().Remove(PreloadWait);
+		PreloadWait.Reset();
+	}
+	Preload.Reset();
 	if (StepTick.IsTickFunctionRegistered()) StepTick.UnRegisterTickFunction();
 	Trucks.Reset();
 	Kinds.Reset();
@@ -101,6 +111,7 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	Trace.SetWorld(&InWorld);
+	if (InWorld.IsGameWorld() && !IsRunningDedicatedServer()) PreloadVehicles();
 	// Each Chaos substep, the trucks (Vehicle/DITruckPhysics.h): both sides.
 	if (!Callback) Callback = DITruckPhysics::RegisterCallback(&InWorld, this);
 	if (!Callback) { UE_LOG(LogDITruck, Error, TEXT("No physics solver to hook the trucks into: they are stepped by the truck sim alone")); }
@@ -392,11 +403,62 @@ ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw, FNa
 		P.Name = Name;
 		P.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 	}
+	TRACE_CPUPROFILER_EVENT_SCOPE(DITruck_Spawn);
+	const double T0 = FPlatformTime::Seconds();
 	ADITruck* T = W->SpawnActor<ADITruck>(ADITruck::StaticClass(), FTransform(FRotator(0.f, Yaw, 0.f), At), P);
 	if (!T) return nullptr;
 	T->Kind = Kind;
+	const double T1 = FPlatformTime::Seconds();
 	T->FinishSpawning(FTransform(FRotator(0.f, Yaw, 0.f), At));
+	const double T2 = FPlatformTime::Seconds();
+	// (Docs/Performance.md "Spawns": a truck stood out mid-play was a 150-170 ms frame in 0.20.2.)
+	UE_LOG(LogDITruck, Display, TEXT("[DeadIron] stood a %s in %.1f ms: made %.1f, begun %.1f (built %.1f: model %.1f, body %.1f; the rest of her begin-play and her parts' %.1f)"),
+		*Kind.ToString(), (T2 - T0) * 1000.0, (T1 - T0) * 1000.0, (T2 - T1) * 1000.0, T->BuildMs, T->ModelMs, T->BodyMs, (T2 - T1) * 1000.0 - T->BuildMs);
 	return T;
+}
+
+void UDITruckSubsystem::PreloadVehicles()
+{
+	if (Preload.IsValid()) return;
+	IAssetRegistry* Registry = IAssetRegistry::Get();
+	if (!Registry) return;
+	// An editor -game run begins play before the registry has scanned (sweep 2: done ~3 s later, so the list was
+	// empty and nothing was preloaded; sweep 3: not even begun, so IsLoadingAssets was still false). Wait for the
+	// scan to end, once. (A packaged game's registry is the cooked one, read whole at start: no scan to wait for.)
+	bool bScanning = Registry->IsLoadingAssets();
+#if WITH_EDITOR
+	bScanning = bScanning || !Registry->IsSearchAllAssets();
+#endif
+	if (bScanning)
+	{
+		if (!PreloadWait.IsValid())
+		{
+			PreloadWait = Registry->OnFilesLoaded().AddWeakLambda(this, [this]() {
+				if (IAssetRegistry* R = IAssetRegistry::Get()) R->OnFilesLoaded().Remove(PreloadWait);
+				PreloadWait.Reset();
+				PreloadVehicles();
+			});
+			UE_LOG(LogDITruck, Display, TEXT("[DeadIron] vehicle preload waits for the asset registry's scan"));
+		}
+		return;
+	}
+	// Every static mesh under the vehicles' folders (each kind's parts, upgrades, wheels: ADITruck::PartMeshAsset).
+	TArray<FAssetData> List;
+	Registry->GetAssetsByPath(FName(TEXT("/Game/Vehicles")), List, true);
+	TArray<FSoftObjectPath> Paths;
+	for (const FAssetData& A : List)
+		if (A.AssetClassPath == UStaticMesh::StaticClass()->GetClassPathName()) Paths.Add(A.GetSoftObjectPath());
+	if (Paths.IsEmpty())
+	{
+		UE_LOG(LogDITruck, Warning, TEXT("[DeadIron] vehicle preload found no meshes under /Game/Vehicles: first spawns will load theirs in the frame"));
+		return;
+	}
+	PreloadFrom = FPlatformTime::Seconds();
+	const int32 N = Paths.Num();
+	Preload = Streamable.RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, N]() {
+		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] every vehicle's meshes loaded in the background: %d in %.1f s"), N, FPlatformTime::Seconds() - PreloadFrom);
+	}), FStreamableManager::DefaultAsyncLoadPriority - 100, false); // (below everything else: UE 5.8 names no low priority)
+	UE_LOG(LogDITruck, Display, TEXT("[DeadIron] loading every vehicle's meshes in the background (%d), kept while the level plays"), N);
 }
 
 TStatId UDITruckSubsystem::GetStatId() const

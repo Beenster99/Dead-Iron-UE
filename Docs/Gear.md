@@ -36,6 +36,14 @@ clear, red where it hits something (`ECC_PhysicsBody`); a notch on its far side.
 The workshop's loose parts, the kit's things (`Gear/DICarryHands`) and the equipment all use it. The host
 checks a put-down is within the furthest the square reaches (`DeadIronGear::HostCanPutDown`).
 
+Out on the estate's ground (the person, 2026-12-19: "I should be able to put objects down in the field, I
+always get a red box"): the ground is never flat under a footprint, so the box from the one spot under its
+middle went into the bank beside it and the square was red everywhere off the shed floor. Now, where the spot
+is the level's terrain (components tagged `DIEstateGround`) or a truck's dug ground, the ground is sampled at
+nine points across the footprint, the thing rests on the highest (`DeadIronGear::RestOnGround`, Chaos settles
+it onto the rest) and the ground is left out of the box test; rocks, logs, parts and people still turn it red.
+Red too if the ground falls more than `RoughMostCm` (45 cm) under it.
+
 On a shelf (the person, 2026-11-30: "Items should be placeable on these shelves"): when the look lands on
 a shed prop tagged `DIShelf` (every steel rack: the delivery and supplies shelves and the Shelving
 upgrade's, `"collide": "complex"` in `Data/Shed/layout.json` so each board is hit), the square goes on the
