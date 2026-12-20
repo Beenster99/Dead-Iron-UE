@@ -327,6 +327,7 @@ private:
 	bool HavePrev = false;
 	double Seen[4] = {0, 0, 0, 0};
 	double Starting = 0.0, StoppedBrake = 0.0;
+	double CrankShare = 1.0;   // (M8) of CRANK_RPM this start turns at
 	V3 BurnoutAt, FeetAt;
 	double StandUpV = 0.0, StandAccel = 0.0;   // [Dead Iron, M1] the bike's speed up its own axis last step, and its rise (ApplyStance)
 	bool StandHave = false;

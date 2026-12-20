@@ -93,6 +93,12 @@ const double NEUTRAL_FIND_SPEED = 2.0;
 const double FREE_REV_LOAD = 0.12;
 // Seconds on the starter before it fires, and how much longer a struggling start cranks.
 const double START_TIME = 0.7;
+// (M8, the person's 0.20.2 ride: "Starter sound could be improved") The starter's speed turning it over: a 450
+// single's electric start spins it at about 700-900 rpm through its decompressor (Engine Simulator's render of the
+// Corvano, voice.json starter_rpm 720). It was 0.3 of idle (570), so the voice picked its weak-battery crank,
+// labouring, every start. A struggling start turns slower, down to CRANK_SLOW of it.
+const double CRANK_RPM = 760.0;
+const double CRANK_SLOW = 0.8;
 // Paddling backwards (walking pace, after holding the front brake this long at a standstill), a
 // burnout (below this speed, front brake and throttle) and how fast a full-lock one swings round.
 const double PADDLE_SPEED = 1.1;
@@ -869,7 +875,7 @@ void BikeSim::UpdateEngine(double Delta)
 	{
 		// The starter cranking it over; it fires when it's done.
 		Starting -= Delta;
-		Rpm = std::max(Rpm, IdleRpm * 0.3);
+		Rpm = std::max(Rpm, CRANK_RPM * CrankShare);
 		if (Starting <= 0.0)
 		{
 			Starting = 0.0;
@@ -1098,6 +1104,7 @@ std::string BikeSim::StartEngine(double Struggle)
 	if (FuelLitres <= 0.0) return "Out of petrol.";
 	if (Drowned) return "The engine's full of water: fetch the bike back to the lean-to.";
 	Starting = START_TIME + (Struggle >= STRUGGLE_FROM ? STRUGGLE_CRANK * Clamp(Struggle, 0.0, 1.0) : 0.0);
+	CrankShare = 1.0 - (1.0 - CRANK_SLOW) * Clamp(Struggle, 0.0, 1.0);
 	return "";
 }
 

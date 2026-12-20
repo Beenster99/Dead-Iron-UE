@@ -199,5 +199,30 @@ int main()
 		GroundSurf = SURF_TARMAC;
 		GroundGripScale = 1.0;
 	}
+	{
+		// (M8) The starter turns it at a 450's electric-start speed (the voice then plays its healthy crank, not the
+		// weak battery's, as it did at 0.3 of idle); a struggling start turns it slower; it fires and idles.
+		SimTest::Section("Corvano MX starter");
+		BikeSim S;
+		S.Setup(Mx);
+		S.Ray = FlatRay;
+		S.Place(V3(0, 0, 0), 0.0);
+		for (int I = 0; I < 240; ++I) S.Step(Dt120);
+		S.StopEngine();
+		for (int I = 0; I < 600; ++I) S.Step(Dt120);
+		SIMTEST_CHECK(S.StartEngine().empty(), "starts");
+		for (int I = 0; I < 24; ++I) S.Step(Dt120);
+		const double Crank = S.Rpm;
+		SIMTEST_CHECK(S.IsStarting(), "still on the starter 0.2 s in");
+		SIMTEST_NEAR(Crank, 760.0, 60.0, "cranks at about 760 rpm");
+		for (int I = 0; I < 120; ++I) S.Step(Dt120);
+		SIMTEST_CHECK(S.EngineOn && !S.IsStarting(), "fired within a second");
+		S.StopEngine();
+		for (int I = 0; I < 600; ++I) S.Step(Dt120);
+		SIMTEST_CHECK(S.StartEngine(1.0).empty(), "a hard start starts too");
+		for (int I = 0; I < 24; ++I) S.Step(Dt120);
+		const double Slow = S.Rpm;
+		SIMTEST_CHECK(Slow < Crank - 80.0 && Slow > 500.0, ("a hard start turns slower (" + std::to_string(int(Slow)) + " rpm)").c_str());
+	}
 	return SimTest::Finish("bike_ride_test");
 }

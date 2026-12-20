@@ -206,6 +206,14 @@ its own roost, another bike's or a truck's, and the bog it rides through. The le
 jet's drops scrub any coat box they strike in); a ford washes it up to the water at its wheels; it dries as a
 truck's does. Its wheels turn, so they have no coat yet. The bike test's `coat` step checks it has a tile.
 
+## The starter (M8)
+
+The starter turns the engine at 760 rpm (`BikeSim` CRANK_RPM: a 450 single's electric start through its decompressor;
+Engine Simulator rendered the Corvano's at 720). The voice picks its crank clip by that speed, so it plays the
+good-battery crank. Before M8 it cranked at 0.3 of idle (570 rpm), which picked the weak-battery crank, labouring, on
+every start (the person's 0.20.2 ride: "Starter sound could be improved"). A struggling start turns slower, down to
+0.8 of it, and so sounds weaker.
+
 ## Races (M7)
 
 Point to point races, set up on the CB's Race page and the paper map by every player, with a countdown, any route,
