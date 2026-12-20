@@ -1656,6 +1656,13 @@
     "bolts"
    ],
    "why": "The person, 15 Dec 2026: \"the bolts for the long rand antenna on the scout should be on the antenna base - not on the actual aeriel\". Its fixings were left at the old raised roof's height (raise_cab.py, #271) when it came down with the roof; now on its clamp feet, on the roof."
+  },
+  {
+   "part": "lid",
+   "fields": [
+    "bounds"
+   ],
+   "why": "Carrier and spare travel on the hinged panel."
   }
  ],
  "addSurfaces": [
@@ -1838,6 +1845,11 @@
    "part": "fixed",
    "tag": "knob_red",
    "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
+  },
+  {
+   "part": "lid",
+   "tag": "black_metal",
+   "why": "Pressed spare wheel and carrier on the bonnet."
   }
  ],
  "floating": [

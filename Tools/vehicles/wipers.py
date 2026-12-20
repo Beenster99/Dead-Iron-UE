@@ -70,8 +70,8 @@ def norm(v):
 # region (lo, hi) a wiper's pieces lie wholly inside; keep: boxes of pieces in there that stay on the frame (a
 # motor's housing, the frame's screws); claws: x of each blade claw where two wipers' boxes overlap; pane: the
 # screen part it wipes. Coordinates as the Blender scripts lay them (see each script's wiper lines).
-_WAY = screen_z(1.27, 0.652, 1.27 + 1.0, 0.652 - 0.754)   # the Wayfarer's raked glass (wayfarer.py scr)
-_WAY_N = norm((0, 0.754, 1.0))
+# The spindle's original service stud stays fixed. The carrier follows the new glass normal.
+_WAY_N = norm((0, 0.105, 1.0))
 _CAR_Z = lambda y: 1.393 - 0.1656 * (y - 2.045)  # noqa: E731  (carrier.py zf_screen)
 
 
@@ -118,11 +118,11 @@ SPEC = {
         # rail as it swings, as a top-hung wiper's does: only the blade must stay on the glass. 0.13.0 playtest,
         # "windscreen wipers need to clear more of the windscreen": blades lengthened to reach the glass's foot.)
         'pivot': [0.62, 1.80, 0.493], 'axis': [0.0, 0.0, 1.0], 'overRail': 0.15,
-        'box': ([0.605, 1.44, 0.475], [0.66, 1.812, 0.52]), 'paneL': 'screen', 'paneR': 'screen'})},
+        'box': ([0.397, 1.39, 0.475], [0.698, 1.812, 0.52]), 'paneL': 'screen', 'paneR': 'screen'})},
     'wayfarer': {'host': 'screenFrame', 'wipers': _pair({
-        # (A post splits her screen: each wipes its own half. Until 14 Dec 2026 the right one, its spindle by the post,
-        # lay parked across it and swung through it: "one windscreen wiper appears to be on the inside of the cabin".)
-        'pivot': list(np.array([0.14, 1.262, _WAY(1.262)]) + _WAY_N * 0.018), 'axis': list(_WAY_N),
+        # The centre post separates the two blades. Keep both service bolts on the original brackets.
+        'pivot': [0.14, 1.2728, 0.6724], 'axis': list(_WAY_N),
+        'mount': ([0.0, 0.602, 0.7985], 0.018),
         'box': ([0.12, 1.25, 0.63], [0.51, 1.33, 0.70]), 'claws': [0.18 + k * 0.075 for k in range(5)],
         'paneL': 'screen', 'paneR': 'screen'})},
     'colossus': {'host': 'screen', 'wipers': _pair({
