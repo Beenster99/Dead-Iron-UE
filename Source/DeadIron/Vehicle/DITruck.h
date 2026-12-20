@@ -708,6 +708,10 @@ private:
 
 	// Set up from her kind once it is known (both sides).
 	void Build();
+public:
+	// (Docs/Performance.md "Spawns") How long her last Build took, and its model's and Chaos body's shares, ms.
+	float BuildMs = 0.f, ModelMs = 0.f, BodyMs = 0.f;
+private:
 	const DeadIronSim::TruckSim* SimPtr = nullptr;
 	bool bBuilt = false;
 	bool bOwnSim = false;

@@ -1,0 +1,100 @@
+[2026.12.19-18.01.14:391][  0]LogDeadIron: Display: DI TEST start: play on Estate
+[2026.12.19-18.01.14:469][  0]LogDITruck: Display: [DeadIron] vehicle preload waits for the asset registry's scan
+[2026.12.19-18.01.14:476][  0]LogDITruck: Display: [DeadIron] stood a ranger in 0.9 ms: made 0.7, begun 0.2 (built 0.0: model 0.0, body 0.0; the rest of her begin-play and her parts' 0.2)
+[2026.12.19-18.01.18:361][  0]LogDITruck: Display: [DeadIron] loading every vehicle's meshes in the background (1948), kept while the level plays
+[2026.12.19-18.01.19:828][  0]LogDeadIron: Display: DI TEST load: the title is ready 28.3 s after the game started
+[2026.12.19-18.01.20:829][  1]LogDITruck: Display: [DeadIron] stood a ranger in 76.1 ms: made 2.0, begun 74.1 (built 72.4: model 29.3, body 39.1; the rest of her begin-play and her parts' 1.7)
+[2026.12.19-18.01.20:903][  1]LogDITruck: Display: [DeadIron] stood a ranger in 73.7 ms: made 0.3, begun 73.4 (built 71.5: model 29.1, body 39.0; the rest of her begin-play and her parts' 1.9)
+[2026.12.19-18.01.20:982][  1]LogDITruck: Display: [DeadIron] stood a ranger in 79.4 ms: made 0.3, begun 79.1 (built 77.3: model 34.5, body 38.0; the rest of her begin-play and her parts' 1.8)
+[2026.12.19-18.01.22:180][  1]LogDIWorkshop: Workshop: ranger's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.01.24:986][  3]LogDeadIron: Display: DI TEST load: play handed over 1.8 s after Start Solo
+[2026.12.19-18.01.26:016][  4]LogDLSSNGX: [DLSS-SR]: [2026-12-19 18:01:26] [tid:8084][NgxRR2Pipeline::EnsureRR2State:821] Update RR2 creation time resolution: 2562 x 1441 -> 1920 x 1080. TensorBuffer: 2592 x 1472 -> required 1920 x 1088.
+[2026.12.19-18.01.27:669][  7]LogDITruck: Display: [DeadIron] stood a scout in 1202.0 ms: made 0.6, begun 1201.4 (built 1199.7: model 1160.6, body 26.6; the rest of her begin-play and her parts' 1.7)
+[2026.12.19-18.01.27:922][  8]LogDeadIron: Display: DI TEST play: shed begins
+[2026.12.19-18.01.28:102][  8]LogDIWorkshop: Workshop: scout's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.01.28:320][  9]LogDITruck: Display: [DeadIron] stood a scout in 71.7 ms: made 0.3, begun 71.4 (built 69.6: model 29.8, body 35.2; the rest of her begin-play and her parts' 1.8)
+[2026.12.19-18.01.29:823][ 11]LogDITruck: Display: [DeadIron] stood a scout in 70.8 ms: made 1.6, begun 69.2 (built 67.1: model 24.9, body 37.7; the rest of her begin-play and her parts' 2.1)
+[2026.12.19-18.01.31:762][ 49]LogDeadIron: Error: DI TEST FAILED play:shed: only 1 frames timed
+[2026.12.19-18.01.31:770][ 49]LogDeadIron: Display: DI PERF census shed: 345 actors (52 ticking), 21806 components (165 ticking), 15256 drawn (4337 within 100 m, 10654 cast shadows, 2364 movable); counted in 8 ms
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: meshes 982 Nanite, 254 not (67 within 100 m), 1419912 triangles not Nanite (256391 within 100 m) by owner: DITruck 1064278, StaticMeshActor 314324, Actor 17472, DIOverheadHoist 7248, DIWorkPower 6048, DIAirCompressor 5036, DIRecoveryState 3584, DISky 1922
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: triangles not Nanite by mesh: SM_CBCab 151032, SM_Ranger_fixed 138400, SM_Ranger_fixtures 78024, Water_Sea 61274, SM_Scout_fixtures 51570, SM_Ranger_lampR 50064, SM_Ranger_lampL 50064, SM_Scout_sideL 48756, SM_Scout_sideR 48756, SM_Ranger_roof 44880, SM_LockerBatteries 34496, Water_Burns_3_1 29821, SM_WinchBox 26488, SM_CabLampLens 26152, SM_CabLamp 26012, SM_Ranger_cabBack 22256, Water_Burns_1_3 21517, SM_Ranger_doorL 20768, SM_Ranger_doorR 20768, Water_Burns_3_2 20247
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: 13876 instanced meshes (1152 not Nanite), 3127100 instances (2167 not Nanite); most: SM_TreeFar_spruce_0 504914, SM_TreeFar_spruce_1 503813, SM_TreeFar_spruce_2 503386, Tree_Norway_Spruce_01_A_Static 220784, Tree_Norway_Spruce_01_B_Static 111662, SM_TreeFar_larch_2 106330, SM_TreeFar_larch_0 105826, SM_TreeFar_larch_1 105565, SM_TreeFar_pine_0 79651, SM_TreeFar_pine_2 79445, SM_TreeFar_pine_1 79290, Tree_Baltic_Pine_01_A_Static 75802
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: 94 procedural meshes, 115 sections, 36272 triangles, by owner: DITruck 84, DIRecoveryState 7, DIFluidCan 3; 2 skinned meshes; 240 dynamic material instances
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: procedural triangles by kind: ProceduralMeshComponent_ 10668, DipstickHandle 8008, FillerCap0 3136, FillerCap1 3136, FillerCap2 3136, RadiatorTap 3136, DashDials 2044, CanShell 1544, water_ 768, CanCap 192
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: 16 Niagara systems running: NS_DIExhaust 7, NS_DIRain 1, NS_DISnow 1, NS_DIRainSplash 1, NS_DIWheelSpray 1, NS_DIMist 1, NS_DIRunoff 1, NS_DIShedAir 1, NS_DIMudFling 1, NS_DIDrip 1
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: 8 lamps lit (8 cast shadows), 8 within 100 m (8 cast shadows), 1 suns/moons
+[2026.12.19-18.01.31:771][ 49]LogDeadIron: Display: DI PERF census shed: ticking actors: DIDugGround 7, DITruck 7, DIFoliage 3, DIBarriers 2, DIRollerDoor 2, DIAmbience 1, AbstractNavData 1, VolumetricCloud 1, DIHUD 1, DIWeather 1, DIPlayTest 1, DIOverheadHoist 1
+[2026.12.19-18.01.31:772][ 49]LogDeadIron: Display: DI PERF census shed: ticking components: DIRopeComponent 22, CameraComponent 8, DIDrainLook 7, DIBatteryLocker 7, SpringArmComponent 7, DICargoComponent 7, DITruckCab 7, DITruckLamps 7, DIFillerLook 7, DITruckReach 7, DITeardownComponent 7, DISeverityComponent 7
+[2026.12.19-18.01.31:772][ 49]LogDeadIron: Display: DI PERF census shed: drawn by kind: InstancedStaticMeshComponent 13870, StaticMeshComponent 1231, ProceduralMeshComponent 94, TextRenderComponent 26, SplineComponent 18, SplineMeshComponent 7, HLODInstancedStaticMeshComponent 6, PoseableMeshComponent 1, WidgetComponent 1, SkeletalMeshComponent 1, GameplayDebuggerRenderingComponent 1
+[2026.12.19-18.01.32:038][ 50]LogDeadIron: Display: DI TEST play: route of 570 points, 2276 m, from the way 33 m from the yard
+[2026.12.19-18.01.32:146][ 50]LogDITruck: Display: [DeadIron] stood a ranger in 98.1 ms: made 0.6, begun 97.6 (built 95.5: model 37.3, body 52.7; the rest of her begin-play and her parts' 2.1)
+[2026.12.19-18.01.34:819][111]LogDeadIron: Display: DI PERF sweep: the Ranger parked on the track at V(X=305528.46, Y=-183684.11, Z=4053.97), the view from her seat
+[2026.12.19-18.01.40:842][243]LogDeadIron: Display: DI PERF census parked on the track: 428 actors (54 ticking), 25584 components (184 ticking), 18146 drawn (5342 within 100 m, 12687 cast shadows, 2699 movable); counted in 9 ms
+[2026.12.19-18.01.40:842][243]LogDeadIron: Display: DI PERF census parked on the track: meshes 1160 Nanite, 271 not (93 within 100 m), 1525860 triangles not Nanite (408063 within 100 m) by owner: DITruck 1169714, StaticMeshActor 314324, Actor 17472, DIOverheadHoist 7248, DIWorkPower 6048, DIAirCompressor 5036, DIRecoveryState 4096, DISky 1922
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: triangles not Nanite by mesh: SM_Ranger_fixed 173000, SM_CBCab 172608, SM_Ranger_fixtures 97530, SM_Ranger_lampL 62580, SM_Ranger_lampR 62580, Water_Sea 61274, SM_Ranger_roof 56100, SM_Scout_fixtures 51570, SM_Scout_sideR 48756, SM_Scout_sideL 48756, SM_LockerBatteries 39424, SM_WinchBox 30272, SM_CabLampLens 29888, Water_Burns_3_1 29821, SM_CabLamp 29728, SM_Ranger_cabBack 27820, SM_PrimerLever 21728, Water_Burns_1_3 21517, Water_Burns_3_2 20247, SM_Scout_tailgate 19188
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: 16520 instanced meshes (1322 not Nanite), 3991766 instances (2472 not Nanite); most: SM_TreeFar_spruce_0 661930, SM_TreeFar_spruce_1 660382, SM_TreeFar_spruce_2 660263, Tree_Norway_Spruce_01_A_Static 220784, SM_TreeFar_larch_2 154036, SM_TreeFar_larch_1 153162, SM_TreeFar_larch_0 153020, Tree_Norway_Spruce_01_B_Static 111662, SM_TreeFar_pine_0 110710, SM_TreeFar_pine_1 110450, SM_TreeFar_pine_2 110248, Tree_Baltic_Pine_01_A_Static 75802
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: 144 procedural meshes, 253 sections, 518989 triangles, by owner: DITruck 133, DIRecoveryState 8, DIFluidCan 3; 2 skinned meshes; 874 dynamic material instances
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: procedural triangles by kind: Dented_ 477885, ProceduralMeshComponent_ 12200, DipstickHandle 9152, FillerCap0 3584, FillerCap2 3584, FillerCap1 3584, RadiatorTap 3584, DashDials 2336, CanShell 1544, water_ 768
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: 17 Niagara systems running: NS_DIExhaust 8, NS_DIRain 1, NS_DISnow 1, NS_DIRainSplash 1, NS_DIWheelSpray 1, NS_DIMist 1, NS_DIRunoff 1, NS_DIShedAir 1, NS_DIMudFling 1, NS_DIDrip 1
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: 8 lamps lit (8 cast shadows), 8 within 100 m (8 cast shadows), 1 suns/moons
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: ticking actors: DIDugGround 8, DITruck 8, DIFoliage 3, DIBarriers 2, DIRollerDoor 2, DIAmbience 1, AbstractNavData 1, VolumetricCloud 1, DIHUD 1, DIWeather 1, DIPlayTest 1, DIOverheadHoist 1
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: ticking components: DIRopeComponent 24, CameraComponent 9, DIDrainLook 8, DIBatteryLocker 8, SpringArmComponent 8, DICargoComponent 8, DITruckCab 8, DITruckLamps 8, DIFillerLook 8, DITruckReach 8, DITeardownComponent 8, DISeverityComponent 8
+[2026.12.19-18.01.40:843][243]LogDeadIron: Display: DI PERF census parked on the track: drawn by kind: InstancedStaticMeshComponent 16520, StaticMeshComponent 1425, ProceduralMeshComponent 144, TextRenderComponent 25, SplineComponent 20, SplineMeshComponent 8, SkeletalMeshComponent 1, PoseableMeshComponent 1, WidgetComponent 1, GameplayDebuggerRenderingComponent 1
+[2026.12.19-18.01.40:915][243]LogDeadIron: Display: DI PERF spawns: 11 kinds, each stood 40 m ahead twice
+[2026.12.19-18.01.42:446][280]LogDITruck: Display: [DeadIron] stood a boxtrailer in 102.6 ms: made 0.6, begun 102.0 (built 101.2: model 55.6, body 41.3; the rest of her begin-play and her parts' 0.8)
+[2026.12.19-18.01.42:483][280]LogDIWorkshop: Workshop: boxtrailer's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.01.43:590][310]LogDeadIron: Display: DI PERF spawn boxtrailer (first): the spawn itself 102.6 ms, worst of the 30 frames after 161.9 ms
+[2026.12.19-18.01.45:140][348]LogDITruck: Display: [DeadIron] stood a boxtrailer in 35.7 ms: made 0.4, begun 35.3 (built 34.7: model 7.3, body 25.9; the rest of her begin-play and her parts' 0.6)
+[2026.12.19-18.01.46:349][378]LogDeadIron: Display: DI PERF spawn boxtrailer (again): the spawn itself 35.7 ms, worst of the 30 frames after 64.4 ms
+[2026.12.19-18.01.48:223][416]LogDITruck: Display: [DeadIron] stood a carrier in 339.9 ms: made 0.5, begun 339.4 (built 336.1: model 272.4, body 44.3; the rest of her begin-play and her parts' 3.3)
+[2026.12.19-18.01.48:594][416]LogDIWorkshop: Workshop: carrier's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.01.50:131][446]LogDeadIron: Display: DI PERF spawn carrier (first): the spawn itself 339.9 ms, worst of the 30 frames after 784.3 ms
+[2026.12.19-18.01.51:756][483]LogDITruck: Display: [DeadIron] stood a carrier in 91.4 ms: made 0.5, begun 90.9 (built 88.4: model 20.4, body 63.5; the rest of her begin-play and her parts' 2.5)
+[2026.12.19-18.01.52:988][513]LogDeadIron: Display: DI PERF spawn carrier (again): the spawn itself 91.4 ms, worst of the 30 frames after 145.8 ms
+[2026.12.19-18.01.54:554][551]LogDITruck: Display: [DeadIron] stood a cartrailer in 63.5 ms: made 0.4, begun 63.1 (built 62.6: model 25.9, body 34.9; the rest of her begin-play and her parts' 0.5)
+[2026.12.19-18.01.54:590][551]LogDIWorkshop: Workshop: cartrailer's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.01.55:713][581]LogDeadIron: Display: DI PERF spawn cartrailer (first): the spawn itself 63.5 ms, worst of the 30 frames after 114.2 ms
+[2026.12.19-18.01.57:260][620]LogDITruck: Display: [DeadIron] stood a cartrailer in 28.1 ms: made 0.4, begun 27.7 (built 27.3: model 2.4, body 24.3; the rest of her begin-play and her parts' 0.4)
+[2026.12.19-18.01.58:427][650]LogDeadIron: Display: DI PERF spawn cartrailer (again): the spawn itself 28.1 ms, worst of the 30 frames after 57.9 ms
+[2026.12.19-18.02.00:295][688]LogDITruck: Display: [DeadIron] stood a colossus in 354.9 ms: made 0.4, begun 354.4 (built 352.7: model 314.5, body 26.3; the rest of her begin-play and her parts' 1.7)
+[2026.12.19-18.02.00:392][688]LogDIWorkshop: Workshop: colossus's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.02.01:736][718]LogDeadIron: Display: DI PERF spawn colossus (first): the spawn itself 354.9 ms, worst of the 30 frames after 511.1 ms
+[2026.12.19-18.02.03:302][756]LogDITruck: Display: [DeadIron] stood a colossus in 65.1 ms: made 0.3, begun 64.8 (built 62.6: model 21.6, body 34.9; the rest of her begin-play and her parts' 2.1)
+[2026.12.19-18.02.04:457][786]LogDeadIron: Display: DI PERF spawn colossus (again): the spawn itself 65.1 ms, worst of the 30 frames after 111.9 ms
+[2026.12.19-18.02.06:807][825]LogDITruck: Display: [DeadIron] stood a drover in 816.6 ms: made 0.4, begun 816.2 (built 814.4: model 772.4, body 26.5; the rest of her begin-play and her parts' 1.8)
+[2026.12.19-18.02.07:031][825]LogDIWorkshop: Workshop: drover's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.02.08:426][855]LogDeadIron: Display: DI PERF spawn drover (first): the spawn itself 816.6 ms, worst of the 30 frames after 1117.9 ms
+[2026.12.19-18.02.10:022][893]LogDITruck: Display: [DeadIron] stood a drover in 85.9 ms: made 0.8, begun 85.2 (built 83.2: model 30.1, body 48.5; the rest of her begin-play and her parts' 2.0)
+[2026.12.19-18.02.11:265][923]LogDeadIron: Display: DI PERF spawn drover (again): the spawn itself 86.0 ms, worst of the 30 frames after 143.7 ms
+[2026.12.19-18.02.13:458][962]LogDITruck: Display: [DeadIron] stood a gunner in 661.4 ms: made 0.3, begun 661.0 (built 659.1: model 621.4, body 26.7; the rest of her begin-play and her parts' 1.9)
+[2026.12.19-18.02.13:613][962]LogDIWorkshop: Workshop: gunner's meshes are laid as glTF (x, z, y) (off by 44.4 cm)
+[2026.12.19-18.02.14:918][992]LogDeadIron: Display: DI PERF spawn gunner (first): the spawn itself 661.4 ms, worst of the 30 frames after 877.9 ms
+[2026.12.19-18.02.16:519][ 31]LogDITruck: Display: [DeadIron] stood a gunner in 70.6 ms: made 0.3, begun 70.3 (built 68.7: model 21.7, body 42.9; the rest of her begin-play and her parts' 1.6)
+[2026.12.19-18.02.17:703][ 61]LogDeadIron: Display: DI PERF spawn gunner (again): the spawn itself 70.6 ms, worst of the 30 frames after 120.6 ms
+[2026.12.19-18.02.19:316][ 98]LogDITruck: Display: [DeadIron] stood a ranger in 75.6 ms: made 0.4, begun 75.2 (built 73.5: model 29.3, body 40.3; the rest of her begin-play and her parts' 1.7)
+[2026.12.19-18.02.20:526][128]LogDeadIron: Display: DI PERF spawn ranger (first): the spawn itself 75.6 ms, worst of the 30 frames after 125.0 ms
+[2026.12.19-18.02.22:123][165]LogDITruck: Display: [DeadIron] stood a ranger in 78.2 ms: made 0.3, begun 77.8 (built 76.1: model 30.4, body 41.1; the rest of her begin-play and her parts' 1.7)
+[2026.12.19-18.02.23:331][195]LogDeadIron: Display: DI PERF spawn ranger (again): the spawn itself 78.2 ms, worst of the 30 frames after 128.6 ms
+[2026.12.19-18.02.24:925][233]LogDITruck: Display: [DeadIron] stood a scout in 58.4 ms: made 0.4, begun 58.1 (built 56.2: model 19.8, body 32.0; the rest of her begin-play and her parts' 1.8)
+[2026.12.19-18.02.26:122][263]LogDeadIron: Display: DI PERF spawn scout (first): the spawn itself 58.5 ms, worst of the 30 frames after 99.8 ms
+[2026.12.19-18.02.27:718][301]LogDITruck: Display: [DeadIron] stood a scout in 56.0 ms: made 0.3, begun 55.7 (built 54.0: model 18.7, body 31.6; the rest of her begin-play and her parts' 1.7)
+[2026.12.19-18.02.28:898][331]LogDeadIron: Display: DI PERF spawn scout (again): the spawn itself 56.0 ms, worst of the 30 frames after 98.2 ms
+[2026.12.19-18.02.30:506][380]LogDITruck: Display: [DeadIron] stood a sixty in 83.4 ms: made 0.3, begun 83.0 (built 82.6: model 43.2, body 36.3; the rest of her begin-play and her parts' 0.4)
+[2026.12.19-18.02.30:634][381]LogDIWorkshop: Workshop: sixty's meshes are laid as glTF (x, z, y) (off by 0.7 cm)
+[2026.12.19-18.02.31:792][410]LogDeadIron: Display: DI PERF spawn sixty (first): the spawn itself 83.4 ms, worst of the 30 frames after 205.3 ms
+[2026.12.19-18.02.33:330][446]LogDITruck: Display: [DeadIron] stood a sixty in 30.7 ms: made 0.4, begun 30.4 (built 30.0: model 3.0, body 26.0; the rest of her begin-play and her parts' 0.4)
+[2026.12.19-18.02.34:646][476]LogDeadIron: Display: DI PERF spawn sixty (again): the spawn itself 30.8 ms, worst of the 30 frames after 92.1 ms
+[2026.12.19-18.02.36:361][512]LogDITruck: Display: [DeadIron] stood a surveyor in 196.0 ms: made 0.4, begun 195.6 (built 193.8: model 147.4, body 31.9; the rest of her begin-play and her parts' 1.9)
+[2026.12.19-18.02.36:592][512]LogDIWorkshop: Workshop: surveyor's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.02.37:891][542]LogDeadIron: Display: DI PERF spawn surveyor (first): the spawn itself 196.0 ms, worst of the 30 frames after 486.5 ms
+[2026.12.19-18.02.39:496][579]LogDITruck: Display: [DeadIron] stood a surveyor in 75.2 ms: made 0.4, begun 74.8 (built 72.8: model 23.0, body 45.4; the rest of her begin-play and her parts' 2.0)
+[2026.12.19-18.02.40:724][608]LogDITruck: Display: [DeadIron] every vehicle's meshes loaded in the background: 1948 in 82.4 s
+[2026.12.19-18.02.40:739][609]LogDeadIron: Display: DI PERF spawn surveyor (again): the spawn itself 75.2 ms, worst of the 30 frames after 135.1 ms
+[2026.12.19-18.02.42:437][652]LogDITruck: Display: [DeadIron] stood a wayfarer in 195.5 ms: made 0.5, begun 195.0 (built 193.0: model 124.9, body 57.7; the rest of her begin-play and her parts' 2.0)
+[2026.12.19-18.02.42:564][652]LogDIWorkshop: Workshop: wayfarer's meshes are laid as glTF (x, z, y) (off by 0.0 cm)
+[2026.12.19-18.02.43:783][682]LogDeadIron: Display: DI PERF spawn wayfarer (first): the spawn itself 195.6 ms, worst of the 30 frames after 332.7 ms
+[2026.12.19-18.02.45:379][718]LogDITruck: Display: [DeadIron] stood a wayfarer in 77.0 ms: made 0.3, begun 76.7 (built 74.8: model 21.6, body 49.5; the rest of her begin-play and her parts' 1.9)
+[2026.12.19-18.02.46:619][748]LogDeadIron: Display: DI PERF spawn wayfarer (again): the spawn itself 77.0 ms, worst of the 30 frames after 118.6 ms
+[2026.12.19-18.02.48:117][785]LogDeadIron: Display: DI PERF spawns: done
+[2026.12.19-18.02.48:117][785]LogDeadIron: Display: DI TEST PASS play:spawns
+[2026.12.19-18.02.48:118][785]LogDeadIron: Error: DI TEST FAILED play: see the lines above

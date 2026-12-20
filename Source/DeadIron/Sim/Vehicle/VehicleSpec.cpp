@@ -402,6 +402,8 @@ bool SimWorld::FromJson(const Json& J, std::string* Error)
 	Mud.DeepFrom = M.Num("deepFrom", 0.6);
 	Mud.DeepHub = M.Num("deepHub", 0.85);
 	Mud.BowPlough = M.Num("bowPlough");
+	Mud.DeepBite = M.Num("deepBite", 0);
+	Mud.DeepDrag = M.Num("deepDrag", 1);
 	const Json& Tf = Obj(M, "turf");
 	const Json& So = Obj(Tf, "soil");
 	Mud.Turf = {Tf.Num("press"), Tf.Num("tear"), Tf.Num("rate"), Obj(So, "rate").At(0), Obj(So, "rate").At(1), So.Num("spinFrom"), So.Num("spinMost"), So.Num("wet", 1),

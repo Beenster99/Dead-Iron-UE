@@ -50,7 +50,8 @@ struct FLightBudget
 	double Cover = 0.0;            // its cover (the drawn one)
 	double Closed = 0.0;           // 0 broken .. 1 a closed deck (the sun goes out)
 	// The beam here, from the cloud drawn between here and the sun (the shadow you see on screen): the share of
-	// the clear beam that reaches this spot (high veil included), and how closed the cloud on the ray is.
+	// the clear beam that reaches this spot (high veil and a closing cloud; broken cloud is the shadow map's), and
+	// how closed the cloud on the ray is.
 	// Hang the directional's strength, softness and the cloud shadows' strength off these, not off Closed.
 	double SunThrough = 1.0;
 	double BeamClosed = 0.0;

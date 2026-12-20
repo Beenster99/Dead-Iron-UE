@@ -2,6 +2,9 @@
 
 #include "DeadIron.h"
 #include "Engine/World.h"
+#include "HAL/FileManager.h"
+#include "Misc/Paths.h"
+#include "ProfilingDebugging/MiscTrace.h"
 #include "Game/DITitlePawn.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -21,6 +24,10 @@ ADIPlayTest::ADIPlayTest()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PrePhysics;
+	// (The sweep times the game paused: it goes on timing.)
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	bSweep = FParse::Param(FCommandLine::Get(), TEXT("DIPlaySweep"));
+	bSpawnsOnly = bSweep && FParse::Param(FCommandLine::Get(), TEXT("DIPerfSpawnsOnly"));
 }
 
 void ADIPlayTest::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }
@@ -34,6 +41,8 @@ void ADIPlayTest::Fail(const FString& Step, const FString& Why)
 void ADIPlayTest::Quit()
 {
 	if (Stage == EStage::Done) return;
+	Sweep.Abort();
+	if (ADITruck* S = Spawned.Get()) S->Destroy();
 	if (!Part.IsEmpty()) EndPart();
 	Stage = EStage::Done;
 	if (bAllOk) Pass(TEXT("play"));
@@ -58,7 +67,11 @@ void ADIPlayTest::BeginPart(const FString& Name)
 	WindowFrames = 0;
 	FrameMs.Reset();
 	FrameAt.Reset();
+	WindowThreads.Reset();
+	PartThreads.Reset();
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %s begins"), *Part);
+	// (An Insights region per part: Tools/perf_sweep.ps1 -Trace exports each one's timers.)
+	TRACE_BEGIN_REGION(*(TEXT("play:") + Part));
 }
 
 void ADIPlayTest::Measure(float DeltaSeconds)
@@ -70,16 +83,19 @@ void ADIPlayTest::Measure(float DeltaSeconds)
 	{
 		FrameMs.Add(Ms);
 		FrameAt.Add(In);
+		PartThreads.Add(Ms);
 	}
 	WindowMs += Ms;
 	++WindowFrames;
+	WindowThreads.Add(Ms);
 	if (Age - WindowAt >= 10.0)
 	{
 		const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 		const APawn* Me = PC ? PC->GetPawn() : nullptr;
-		UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %s %3.0f-%3.0f s: %.1f fps, frame %.1f ms, at %s"),
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %s %3.0f-%3.0f s: %.1f fps, frame %.1f ms, at %s; %s"),
 			*Part, WindowAt - PartAt, Age - PartAt, 1000.0 * FMath::Max(1, WindowFrames) / FMath::Max(1.0, WindowMs),
-			WindowMs / FMath::Max(1, WindowFrames), Me ? *Me->GetActorLocation().ToCompactString() : TEXT("?"));
+			WindowMs / FMath::Max(1, WindowFrames), Me ? *Me->GetActorLocation().ToCompactString() : TEXT("?"), *WindowThreads.Text());
+		WindowThreads.Reset();
 		WindowAt = Age;
 		WindowMs = 0;
 		WindowFrames = 0;
@@ -90,6 +106,7 @@ void ADIPlayTest::EndPart()
 {
 	const FString Step = TEXT("play:") + Part;
 	const FString Name = Part;
+	TRACE_END_REGION(*Step);
 	Part.Reset();
 	if (FrameMs.Num() < 60)
 	{
@@ -133,6 +150,7 @@ void ADIPlayTest::EndPart()
 		*Name, Fps, Median, 1000.f / FMath::Max(0.1f, P99), P99, Worst, At.Num(), Over, Span,
 		At.Num() >= 4 ? *FString::Printf(TEXT(" (every %.1f s, spread %.0f%%)"), Beat, Spread * 100.0) : TEXT(""),
 		Times.IsEmpty() ? TEXT("") : *(TEXT(": ") + Times), N);
+	UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: %s threads: %s"), *Name, *PartThreads.Text());
 	TArray<FString> Why;
 	if (Worst > WorstMs) Why.Add(FString::Printf(TEXT("a %.0f ms frame"), Worst));
 	if (1000.f / FMath::Max(0.1f, P99) < LowFps) Why.Add(FString::Printf(TEXT("1%% low %.1f fps"), 1000.f / P99));
@@ -273,7 +291,7 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	Age += DeltaSeconds;
 	if (Stage == EStage::Done) return;
-	if (Age > Timeout)
+	if (Age > Timeout + (bSweep ? 900.0 : 0.0))
 	{
 		Fail(TEXT("play"), FString::Printf(TEXT("timed out after %.0f s"), Timeout));
 		Quit();
@@ -301,11 +319,12 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 		const double In = Age - StageAt;
 		if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 25.f * DeltaSeconds, 0.f));
 		if (Me && FMath::Fmod(In, 6.0) < 4.0) Me->AddMovementInput(Me->GetActorForwardVector(), 0.6f);
-		if (In >= ShedFor)
+		if (In >= (bSpawnsOnly ? 3.0 : ShedFor))
 		{
 			// (Judged before the check stands its own Ranger out: a truck made from nothing is the check's doing.
 			// 0.20.2's 153 ms shed frame was that spawn.)
 			EndPart();
+			if (bSweep) CensusNow(TEXT("shed"));
 			Go(EStage::Truck);
 		}
 		return;
@@ -354,11 +373,22 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 			Quit();
 			return;
 		}
+		if (bSweep)
+		{
+			StartSweep();
+			return;
+		}
 		DriveFrom = Truck->GetActorLocation();
 		Gear = 1;
 		ShiftAt = Age;
 		Go(EStage::Start);
 		BeginPart(TEXT("drive"));
+		return;
+	case EStage::Sweep:
+		TickSweep(DeltaSeconds);
+		return;
+	case EStage::Spawns:
+		TickSpawns(DeltaSeconds);
 		return;
 	case EStage::Start:
 	case EStage::Drive:
@@ -388,6 +418,7 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 			const double Metres = (Truck->GetActorLocation() - DriveFrom).Size2D() / 100.0;
 			UE_LOG(LogDeadIron, Display, TEXT("DI TEST play: drive ended %.0f m along the route, %.0f m from where she started"), RouteMetres, Metres);
 			EndPart();
+			if (bSweep) CensusNow(TEXT("after the drive"));
 			if (RouteMetres < 300.0) Fail(TEXT("play:drive"), FString::Printf(TEXT("she only got %.0f m along the track, so little of the estate streamed in"), RouteMetres));
 			if (Wx) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 3.0, true);
 			Go(EStage::Rain);
@@ -409,6 +440,163 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 	default:
 		return;
 	}
+}
+
+// ---- -DIPlaySweep (Game/DIPerfProbe) ----
+
+void ADIPlayTest::CensusNow(const FString& Label) const
+{
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	FVector Eye = FVector::ZeroVector;
+	FRotator Look;
+	if (PC) PC->GetPlayerViewPoint(Eye, Look);
+	DIPerfProbe::Census(GetWorld(), Eye, Label);
+}
+
+FVector ADIPlayTest::Ahead(double Metres) const
+{
+	if (!Route.Num()) return FVector::ZeroVector;
+	double Left = Metres * 100.0;
+	for (int32 I = FMath::Clamp(RouteAt, 0, Route.Num() - 1); I + 1 < Route.Num(); ++I)
+	{
+		const double Leg = FVector::Dist2D(Route[I], Route[I + 1]);
+		if (Leg >= Left) return FMath::Lerp(Route[I], Route[I + 1], Leg > 0.0 ? Left / Leg : 0.0);
+		Left -= Leg;
+	}
+	return Route.Last();
+}
+
+void ADIPlayTest::Idle()
+{
+	// Parked on the track, her engine running (the cost of a running truck is in every try), the view still.
+	ADITruck* T = Truck.Get();
+	const DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
+	if (!T || !S) return;
+	FDITruckControls& C = T->TestControls();
+	C.bMaster = true;
+	C.bHandbrake = true;
+	C.Gear = 0;
+	C.bLights = false;
+	C.bStarter = !S->Engine.Running;
+	T->TestPedals(0.f, 0.f, 0.f);
+}
+
+void ADIPlayTest::StartSweep()
+{
+	Go(EStage::Sweep);
+	// (Dry and held so: 19 Dec's sweep had the weather turn mid-sweep, and every try after it was against a
+	// different picture.)
+	if (ADIWeather* Wx = ADIWeather::Get(this)) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 3.0, false);
+	UE_LOG(LogDeadIron, Display, TEXT("DI PERF sweep: the Ranger parked on the track at %s, the view from her seat"), *Truck->GetActorLocation().ToCompactString());
+}
+
+void ADIPlayTest::TickSweep(float DeltaSeconds)
+{
+	Idle();
+	const DeadIronSim::TruckState* S = Truck.IsValid() ? Truck->SimState() : nullptr;
+	// (Her engine running and 4 s settled before anything is timed; the census once, before the first try.)
+	static constexpr double Before = 6.0;
+	if (Age - StageAt < Before || !S || !S->Engine.Running)
+	{
+		if (Age - StageAt > 30.0 && (!S || !S->Engine.Running))
+		{
+			Fail(TEXT("play:sweep"), TEXT("her engine didn't start"));
+			Quit();
+		}
+		return;
+	}
+	if (SpawnAt == 0 && SpawnKinds.Num() == 0 && !Spawned.IsValid())
+	{
+		// (First time here.)
+		CensusNow(TEXT("parked on the track"));
+		UWorld* W = GetWorld();
+		if (!bSpawnsOnly && !Sweep.Begin(W, W ? W->GetFirstPlayerController() : nullptr)) Fail(TEXT("play:sweep"), TEXT("no sweep list"));
+		SpawnKinds.Add(NAME_None);   // (marks the sweep begun)
+	}
+	if (!bSpawnsOnly && !Sweep.Tick(DeltaSeconds)) return;
+	// On to the spawns: each kind with a sim and a model, twice.
+	SpawnKinds.Reset();
+	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+	{
+		TArray<FString> Dirs;
+		IFileManager::Get().FindFiles(Dirs, *(FPaths::ProjectDir() / TEXT("Data/Vehicles/*")), false, true);
+		Dirs.Sort();
+		for (const FString& D : Dirs)
+		{
+			const FName K(*D);
+			if (!FPaths::FileExists(FPaths::ProjectDir() / TEXT("Data/Vehicles") / D / TEXT("vehicle.json"))) continue;
+			if (UDITruckSubsystem::IsRetiredKind(K) || !Trucks->SimOf(K)) continue;
+			SpawnKinds.Add(K);
+			SpawnKinds.Add(K);
+		}
+	}
+	SpawnAt = 0;
+	SpawnFrames = -1;
+	UE_LOG(LogDeadIron, Display, TEXT("DI PERF spawns: %d kinds, each stood 40 m ahead twice"), SpawnKinds.Num() / 2);
+	Go(EStage::Spawns);
+}
+
+void ADIPlayTest::TickSpawns(float DeltaSeconds)
+{
+	Idle();
+	const float Ms = FApp::GetDeltaTime() * 1000.f;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (SpawnFrames >= 0)
+	{
+		// Watching the frames after one.
+		SpawnWorst = FMath::Max(SpawnWorst, Ms);
+		if (++SpawnFrames < 30) return;
+		const FName K = SpawnKinds[SpawnAt];
+		const bool bAgain = SpawnAt > 0 && SpawnKinds[SpawnAt - 1] == K;
+		UE_LOG(LogDeadIron, Display, TEXT("DI PERF spawn %s (%s): the spawn itself %.1f ms, worst of the 30 frames after %.1f ms"),
+			*K.ToString(), bAgain ? TEXT("again") : TEXT("first"), SpawnCallMs, SpawnWorst);
+		TRACE_END_REGION(*SpawnRegion);
+		if (ADITruck* T = Spawned.Get()) T->Destroy();
+		Spawned.Reset();
+		SpawnFrames = -1;
+		++SpawnAt;
+		StageAt = Age;
+		return;
+	}
+	if (Age - StageAt < 1.5) return;   // (settled after the last one went)
+	if (!Trucks || SpawnAt >= SpawnKinds.Num())
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("DI PERF spawns: done"));
+		if (bSpawnsOnly)
+		{
+			Pass(TEXT("play:spawns"));
+			Quit();
+			return;
+		}
+		DriveFrom = Truck.IsValid() ? Truck->GetActorLocation() : FVector::ZeroVector;
+		Gear = 1;
+		ShiftAt = Age;
+		Go(EStage::Start);
+		BeginPart(TEXT("drive"));
+		return;
+	}
+	const FName K = SpawnKinds[SpawnAt];
+	for (const double M : {40.0, 55.0, 70.0, 90.0})
+	{
+		const FVector At = Ahead(M), Next = Ahead(M + 5.0);
+		const float Yaw = float((Next - At).Rotation().Yaw);
+		if (!Trucks->ClearFor(K, At, Yaw)) continue;
+		SpawnRegion = FString::Printf(TEXT("spawn:%s:%s"), *K.ToString(), SpawnAt > 0 && SpawnKinds[SpawnAt - 1] == K ? TEXT("again") : TEXT("first"));
+		TRACE_BEGIN_REGION(*SpawnRegion);
+		const double T0 = FPlatformTime::Seconds();
+		Spawned = Trucks->Spawn(K, At + FVector(0, 0, 60.f), Yaw);
+		SpawnCallMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+		break;
+	}
+	if (!Spawned.IsValid())
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("DI PERF spawn %s: nowhere clear ahead"), *K.ToString());
+		++SpawnAt;
+		StageAt = Age;
+		return;
+	}
+	SpawnWorst = 0.f;
+	SpawnFrames = 0;
 }
 
 void UDIPlayTestSubsystem::OnWorldBeginPlay(UWorld& InWorld)

@@ -18,6 +18,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/EngineBaseTypes.h"
+#include "Engine/StreamableManager.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Sim/Smooth/Smooth.h"
 #include "Sim/Vehicle/Hitch.h"
@@ -173,6 +174,14 @@ public:
 	FTickFunction& StepTickFunction() { return StepTick; }
 
 private:
+	// (Docs/Performance.md "Spawns") Every vehicle's meshes and what they draw with, loaded in the background from the
+	// start of play and kept: the first truck of a kind stood out mid-play (a job's wreck, an order) loaded hers
+	// from disk on the game thread, 0.75-0.96 s for the big trucks and a 2 s frame after it (19 Dec sweep).
+	FStreamableManager Streamable;
+	TSharedPtr<FStreamableHandle> Preload;
+	double PreloadFrom = 0.0;
+	FDelegateHandle PreloadWait; // bound to the asset registry's scan end while it is still scanning
+	void PreloadVehicles();
 	double CoolLogIn = 30.0;   // (Frame: the next "DI COOL" log line)
 	void StepAll();
 	// Steps one hitch group (a truck, or a truck and her trailer) a small step of Dt: her pulls, then the

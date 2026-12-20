@@ -22,9 +22,13 @@ Where (the types; 10 m cells):
   grouse       red grouse coveys of 2-8 in the heather (a covey a few hectares).
   buzzards     a pair's range every BUZZARD_HA, anywhere but the sea, over wood edges and open hill.
   eagle        golden eagles: one pair's range over the highest, roughest ground (crag, boulder, heather), if the map
-               has enough high hill (over EAGLE_LOW m).
+               has enough high hill (over EAGLE_LOW m) and is in their 1970s range (Scotland's hills: eagles_here).
+
+Heights (INBYE_LOW, DEER_LOW, EAGLE_LOW) count from the map's floor (ground_types.floor_height): the sea, or inland the
+valley floor. The place (map.json "place" lat/lon; the estate's own when it has none) picks the crows and the eagle.
   kestrels     a range every KESTREL_HA of rough grass (tussock, pasture edges, rides).
-  hooded crows small groups on pasture, shore and clear-fell (Kintyre is hoodie country).
+  crows        small groups on pasture, shore and clear-fell: hooded crows in hoodie country (the north and west of
+               Scotland, Man, Ulster), carrion crows everywhere else (crow_kind, by the map's place).
   rooks        feeding flocks on the pasture near the farms (a site or the yard within ROOK_FARM_M).
   gulls        herring gulls along the shore (none on an inland map).
   geese        Greenland white-fronted geese, a winter skein's line from a roost (loch or shore) to the pasture.
@@ -51,11 +55,12 @@ OUT = os.path.join(FL.ESTATE, "Wildlife")
 
 STEP = 5                 # grid points to a cell (2 m points: 10 m cells)
 INBYE_M = 300.0          # m from pasture that tussock still counts as in-bye
-INBYE_LOW = 140.0        # m above the sea: tussock lower than this is in-bye wherever it is
-DEER_LOW = 120.0         # m: red deer's open hill is above this ...
-DEER_FROM_INBYE = 400.0  # ... and this far from the in-bye
+INBYE_LOW = 140.0        # m above the floor: tussock lower than this is in-bye wherever it is
+DEER_LOW = 120.0         # m above the floor: red deer's open hill is above this ...
+DEER_FROM_INBYE = 400.0  # ... and this far from the in-bye ...
+DEER_EDGE_M = 500.0      # ... and this far inside the map's edge
 ROE_EDGE_M = 40.0        # m from a wood's edge that roe come out to feed
-EAGLE_LOW = 250.0        # m: a golden eagle's range needs hill above this
+EAGLE_LOW = 250.0        # m above the floor: a golden eagle's range needs hill above this
 YARD_KEEP_M = 250.0      # m round the yard where nothing grazes
 WAY_KEEP_M = 25.0        # m from a track or road that no flock's home is
 ROOK_FARM_M = 1200.0     # m from a farm (a site, the yard) that rooks feed
@@ -71,13 +76,14 @@ DENSITY = {
     "roe_deer": (1 / 35.0, (1, 2), 60.0),
     "grouse": (1 / 10.0, (2, 8), 40.0),
     "hooded_crow": (1 / 70.0, (2, 6), 120.0),
+    "carrion_crow": (1 / 70.0, (2, 6), 120.0),
     "rook": (1 / 60.0, (12, 40), 150.0),
     "gull": (1 / 3.0, (3, 12), 200.0),
 }
 
 
 def coarse(est, Ty):
-    """The cells: types (the commonest in each), heights, positions; masks of the ground nothing lives on."""
+    """The cells: types (each cell's first point's), heights, positions; masks of the ground nothing lives on."""
     s = STEP
     T = Ty[::s, ::s]
     H = est.H[::s, ::s]
@@ -118,8 +124,10 @@ def groups_on(mask, per_ha, size, cell, rng, X, Z, min_gap=0.0):
     out = []
     for c in pick:
         j, i = divmod(int(c), mask.shape[1])
-        x = float(X[i] + rng.uniform(-0.5, 0.5) * cell)
-        z = float(Z[j] + rng.uniform(-0.5, 0.5) * cell)
+        # (On the sampled point itself, whose type the mask was made from: 19 Dec, a home jittered half a cell
+        # off could stand on the heather beside the in-bye. The draws are kept so the rest stays as it was.)
+        rng.uniform(-0.5, 0.5, 2)
+        x, z = float(X[i]), float(Z[j])
         if min_gap and any((x - a) ** 2 + (z - b) ** 2 < min_gap ** 2 for a, b, _ in out):
             continue
         out.append((x, z, int(rng.integers(size[0], size[1] + 1))))
@@ -128,10 +136,36 @@ def groups_on(mask, per_ha, size, cell, rng, X, Z, min_gap=0.0):
     return out
 
 
-def place(est, Ty, seed):
+ESTATE_AT = (55.53, -5.55)   # the estate's field middle (lat, lon)
+
+
+def crow_kind(lat, lon):
+    """Hooded or carrion crow, by the place (roughly the hybrid zone of the 1970s: the Highlands and islands, Argyll and
+    Kintyre, Man and Ulster hooded; England, Wales, the Southern Uplands, Fife and the Lothians carrion)."""
+    hooded = (lat >= 56.8 or (lon <= -5.0 and lat >= 55.2) or lon <= -5.4
+              or (54.0 <= lat <= 54.45 and -4.85 <= lon <= -4.3))
+    return "hooded_crow" if hooded else "carrion_crow"
+
+
+def eagles_here(lat, lon):
+    """Golden eagles bred only in Scotland in the 1970s: the Highlands, Argyll, the islands, a few pairs in Galloway."""
+    return lat >= 56.0 or (lon <= -4.0 and lat >= 55.0)
+
+
+def where(folder):
+    try:
+        pl = json.load(open(os.path.join(folder, "map.json"))).get("place") or {}
+        return float(pl["lat"]), float(pl["lon"])
+    except (OSError, KeyError, TypeError, ValueError):
+        return ESTATE_AT
+
+
+def place(est, Ty, seed, at=ESTATE_AT):
     rng = np.random.default_rng(seed + 7000)
     T, H, K, X, Z, cell = coarse(est, Ty)
     block, water = blocked(est, T, K, H, X, Z, cell)
+    floor = GT.floor_height(est)
+    H = H - floor                     # (heights above the map's floor; the estate's is the sea's 0)
     steps = lambda m: int(m / cell) + 1   # noqa: E731
     pasture = T == GT.PASTURE
     d_pasture = FL.distance(pasture, steps(DEER_FROM_INBYE), cell)
@@ -144,7 +178,7 @@ def place(est, Ty, seed):
     hill = np.isin(T, (GT.HEATHER, GT.TUSSOCK, GT.BOG, GT.BOULDER, GT.BRACKEN)) & (H > DEER_LOW) & (d_inbye > DEER_FROM_INBYE)
     edge = np.isin(T, (GT.CLEARFELL, GT.RIDE, GT.TUSSOCK, GT.BRACKEN)) & (d_wood <= ROE_EDGE_M) & ~wood
     heather = T == GT.HEATHER
-    shore = (T == GT.SHORE) | (FL.dilate(water, 2) & ~water & np.isin(T, (GT.PASTURE, GT.TUSSOCK, GT.SHORE)) & (H < est.sea + 6))
+    shore = (T == GT.SHORE) | (FL.dilate(water, 2) & ~water & np.isin(T, (GT.PASTURE, GT.TUSSOCK, GT.SHORE)) & (H + floor < est.sea + 6))
     shore &= ~(T == GT.WATER)
     farms = [v for k, v in est.features.get("sites", {}).items() if isinstance(v, dict) and "x" in v
              and v.get("kind") != "ruin" and k != "quarry"]
@@ -163,10 +197,14 @@ def place(est, Ty, seed):
     add("sheep", pasture, "sheep_pasture", gap=90.0)
     add("sheep", inbye, "sheep_inbye", gap=120.0)
     # Red deer: the quietest hill first (high, and far from the ways), so a small map's few groups are where deer are.
-    add("red_deer", hill & (H > np.percentile(H[hill], 30) if hill.any() else hill), gap=600.0)
+    # (Not against the map's edge: a herd bolting from a truck needs room to run, 19 Dec.)
+    gxm, gzm = np.meshgrid(X, Z)
+    inside = ((gxm - X[0] > DEER_EDGE_M) & (X[-1] - gxm > DEER_EDGE_M) & (gzm - Z[0] > DEER_EDGE_M) & (Z[-1] - gzm > DEER_EDGE_M))
+    hill_in = hill & inside if (hill & inside).any() else hill
+    add("red_deer", hill_in & (H > np.percentile(H[hill_in], 30) if hill_in.any() else hill_in), gap=600.0)
     add("roe_deer", edge, gap=150.0)
     add("grouse", heather, gap=60.0)
-    add("hooded_crow", pasture | shore | (T == GT.CLEARFELL), gap=200.0)
+    add(crow_kind(*at), pasture | shore | (T == GT.CLEARFELL), gap=200.0)
     add("rook", (pasture | inbye) & near_farm, gap=300.0)
     if shore.any():
         add("gull", shore, gap=250.0)
@@ -179,7 +217,7 @@ def place(est, Ty, seed):
             groups.append({"kind": kind, "x": round(x, 1), "z": round(z, 1), "r": r, "n": 1 if kind == "kestrel" else 2,
                            "seed": int(rng.integers(1, 2 ** 31))})
     high = land & (H > EAGLE_LOW) & np.isin(T, (GT.CRAG, GT.BOULDER, GT.HEATHER, GT.TUSSOCK))
-    if high.sum() * cell * cell / 1e4 > 300:   # (300 ha of high hill at least)
+    if eagles_here(*at) and high.sum() * cell * cell / 1e4 > 300:   # (300 ha of high hill at least)
         j, i = np.unravel_index(np.argmax(np.where(high, H, -1e9)), H.shape)
         groups.append({"kind": "golden_eagle", "x": round(float(X[i]), 1), "z": round(float(Z[j]), 1), "r": 2500.0, "n": 2,
                        "seed": int(rng.integers(1, 2 ** 31))})
@@ -231,7 +269,7 @@ def picture(path, est, Ty, groups, midges):
     im = Image.fromarray(rgb)
     d = ImageDraw.Draw(im)
     col = {"sheep": (255, 255, 255), "red_deer": (200, 40, 20), "roe_deer": (230, 120, 30), "grouse": (120, 20, 60),
-           "buzzard": (60, 30, 10), "kestrel": (160, 90, 30), "golden_eagle": (255, 200, 0), "hooded_crow": (40, 40, 40),
+           "buzzard": (60, 30, 10), "kestrel": (160, 90, 30), "golden_eagle": (255, 200, 0), "hooded_crow": (40, 40, 40), "carrion_crow": (20, 20, 20),
            "rook": (0, 0, 0), "gull": (200, 220, 255)}
     px = lambda x, z: ((x - est.x0) / (est.cell * 5), (z - est.z0) / (est.cell * 5))   # noqa: E731
     for x, z in midges:
@@ -260,7 +298,7 @@ def main(argv=None):
     Ty = GT.read(folder)
     if Ty is None:
         sys.exit("make_wildlife: no ground types in %s (run Tools/map/ground_types.py first)" % folder)
-    groups, midges, geese = place(est, Ty, seed)
+    groups, midges, geese = place(est, Ty, seed, where(folder))
     kinds = write(out, groups, midges, geese, seed)
     print("wildlife: %d groups %s, %d midge spots, %d goose skeins; %.0f s" % (len(groups), kinds, len(midges), len(geese), time.time() - t0))
     if a.picture:

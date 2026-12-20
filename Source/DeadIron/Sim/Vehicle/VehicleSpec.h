@@ -294,6 +294,11 @@ struct SimWorld
 		// MaxSink a wheel can sink in bog (softness from DeepFrom up), but no further than DeepHub of its
 		// radius; and how much of the loose mud heaped in front of a wheel counts as ground to plough.
 		double DeepSink = 0, DeepFrom = 0.6, DeepHub = 0.85, BowPlough = 0;
+		// (19 Dec 2026, the person: "the bogs do seem a little too treacherous - even a 6 wheel drive vehicle should be
+		// able to make some progress") Deep bog only: a tyre sunk in it bites the mud round it (more of it to shear: the
+		// grip DeepBite more at its hub, in full bog), and the mud it sinks through past MaxSink is wet and flows round
+		// it, dragging DeepDrag as hard as the mud above. 0 and 1: as before.
+		double DeepBite = 0, DeepDrag = 1;
 		struct
 		{
 			double Press = 0, Tear = 0, Rate = 0;
