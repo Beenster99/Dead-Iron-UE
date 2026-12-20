@@ -202,8 +202,12 @@ FLightBudget Budget(const FBudgetInputs& In)
 	// (the beam here: the drawn cloud on the sun's ray, or with no map the cover overhead)
 	{
 		const double RL = In.SunRayLow >= 0.0 ? Clamp01(In.SunRayLow) : CL, RM = In.SunRayMid >= 0.0 ? Clamp01(In.SunRayMid) : CM;
-		B.SunThrough = HighThin * ((1.0 - RL) + RL * std::exp(-TauLow / Mu)) * ((1.0 - RM) + RM * std::exp(-TauMid / Mu));
-		B.BeamClosed = Smooth(0.85, 0.97, std::max(RL, RM));
+		// (only the closing part: the map's cover is a mean over ~1.4 km texels, and a broken sky's cumulus is either
+		// on the sun or not, which the engine's cloud shadow map draws pixel by pixel; round 17: a fair noon with
+		// 18% on the ray read 0.64 and would have softened the whole sun)
+		const double ShutL = Smooth(0.85, 0.97, RL), ShutM = Smooth(0.85, 0.97, RM);
+		B.SunThrough = HighThin * Lerp(1.0, std::exp(-TauLow / Mu), ShutL) * Lerp(1.0, std::exp(-TauMid / Mu), ShutM);
+		B.BeamClosed = std::max(ShutL, ShutM);
 	}
 	B.SunLux = DirTop * HighThin * Lerp(1.0, std::exp(-B.Tau / Mu), B.Closed);
 	B.SunColour = DirColour;

@@ -137,7 +137,9 @@ int main()
 			G.SunThrough, G.BeamClosed, Sh.SunThrough, Plain.SunThrough);
 		Check(G.SunThrough > 0.9 && G.BeamClosed < 0.05, "beam: a gap toward the sun lets it through, under a deck overhead");
 		Check(Sh.SunThrough < 0.05 && Sh.BeamClosed > 0.95, "beam: a cloud on the sun puts it out, on a broken day");
-		Check(Plain.SunThrough > Sh.SunThrough && Plain.SunThrough < G.SunThrough, "beam: with no ray known, the cover overhead stands in");
+		Check(Plain.SunThrough > 0.95, "beam: broken cloud overhead leaves the beam to the cloud shadow map (no grey noon)");
+		FBudgetInputs Deck = Moment(EWx::Overcast, 30.0);
+		Check(Budget(Deck).SunThrough < 0.05, "beam: with no ray known, a closed deck overhead stands in");
 	}
 	{
 		// A rain shaft's light: under its own cloud, whatever the camera's sky; a thundery one darker; white.

@@ -618,8 +618,8 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// under a grey drawn sky; the noon before, a fair drawn sky shading everything): the beam follows the screen.
 		{
 			const UDirectionalLightComponent* SunC = SunPtr.Get();
-			const UWorld* W = GetWorld();
-			const APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+			const UWorld* SunWorld = GetWorld();   // (not W: the function's own W, C4456)
+			const APlayerController* PC = SunWorld ? SunWorld->GetFirstPlayerController() : nullptr;
 			const int32 Px = MapShown.empty() ? 0 : FMath::RoundToInt(FMath::Sqrt((double)MapShown.size() / 4.0));
 			if (SunC && PC && PC->PlayerCameraManager && Px > 0 && Looks.MapGain > 0.0 && S.MoonTakeover <= 0.5)
 			{
