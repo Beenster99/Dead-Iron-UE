@@ -173,7 +173,8 @@ private:
 	{
 		int32 Tile = 0;
 		bool bHasBox = false, bCleanNow = true, bPlaceAll = true;
-		DeadIronSim::V3 Lo, Hi;   // m: x across it (its right), y up from its floor, z along it (forward)
+		bool bAlongY = false;     // its actor y runs along it (else x), from its wheels
+		DeadIronSim::V3 Lo, Hi;   // m: x across it, y up from its floor, z along it
 		double FloorCm = 0;       // its floor, actor frame z (cm): the lowest of its parts when the box was built
 		FVector LastOrigin = FVector::ZeroVector;
 		bool bHasLast = false;

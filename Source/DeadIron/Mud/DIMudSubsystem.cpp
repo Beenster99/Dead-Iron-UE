@@ -857,16 +857,27 @@ void UDIMudSubsystem::BikeCoat(ADIBike* Bike, double Dt, FMudFeed& Feed)
 			if (U.IsValid && U.GetSize().GetMax() < 400.0) All += U;
 		}
 		if (!All.IsValid) return;
-		// (Actor frame, cm: x forward, y right, z up. 8 cm round it, as a truck's 10.)
+		// (Actor frame, cm, z up. Which of its x and y runs along it is read off its wheels: the rear hub to the
+		// front's; 20 Dec, the first PC run, found the box 2.03 m across and 1.13 m long with x taken as along.)
+		ADIBike::FMudWheel Hw[2];
+		if (Bike->MudWheels(Hw))
+		{
+			const FVector D = Her.InverseTransformPosition(Hw[0].Hub) - Her.InverseTransformPosition(Hw[1].Hub);
+			M.bAlongY = FMath::Abs(D.Y) > FMath::Abs(D.X);
+		}
+		else M.bAlongY = All.GetSize().Y > All.GetSize().X;
+		const double AlongLo = M.bAlongY ? All.Min.Y : All.Min.X, AlongHi = M.bAlongY ? All.Max.Y : All.Max.X;
+		const double AcrossLo = M.bAlongY ? All.Min.X : All.Min.Y, AcrossHi = M.bAlongY ? All.Max.X : All.Max.Y;
+		// (8 cm round it, as a truck's 10.)
 		M.FloorCm = All.Min.Z - 8.0;
-		M.Lo = V3((All.Min.Y - 8.0) / 100.0, 0.0, (All.Min.X - 8.0) / 100.0);
-		M.Hi = V3((All.Max.Y + 8.0) / 100.0, (All.Max.Z + 8.0 - M.FloorCm) / 100.0, (All.Max.X + 8.0) / 100.0);
+		M.Lo = V3((AcrossLo - 8.0) / 100.0, 0.0, (AlongLo - 8.0) / 100.0);
+		M.Hi = V3((AcrossHi + 8.0) / 100.0, (All.Max.Z + 8.0 - M.FloorCm) / 100.0, (AlongHi + 8.0) / 100.0);
 		M.bHasBox = true;
 		M.bCleanNow = true;
 		M.bPlaceAll = true;
 		UE_LOG(LogDIMud, Log, TEXT("DI MUD: bike %s coat box %.2f x %.2f x %.2f m, coat tile %d"), *Bike->GetName(), M.Hi.x - M.Lo.x, M.Hi.y, M.Hi.z - M.Lo.z, M.Tile);
 	}
-	const FVector Ax = Her.GetUnitAxis(EAxis::Y), Ay = Her.GetUnitAxis(EAxis::Z), Az = Her.GetUnitAxis(EAxis::X);
+	const FVector Ax = Her.GetUnitAxis(M.bAlongY ? EAxis::X : EAxis::Y), Ay = Her.GetUnitAxis(EAxis::Z), Az = Her.GetUnitAxis(M.bAlongY ? EAxis::Y : EAxis::X);
 	const FVector O = Her.TransformPosition(FVector(0, 0, M.FloorCm));
 	M.Vel = M.bHasLast ? (O - M.LastOrigin) / Dt : FVector::ZeroVector;
 	if (M.Vel.SizeSquared() > 6000.0 * 6000.0) M.Vel = FVector::ZeroVector;
@@ -914,7 +925,8 @@ void UDIMudSubsystem::BikeCoat(ADIBike* Bike, double Dt, FMudFeed& Feed)
 	if (Bw[0].Radius > 0 && Bw[1].Radius > 0)
 	{
 		const FVector Fh = Her.InverseTransformPosition(Bw[0].Hub), Rh = Her.InverseTransformPosition(Bw[1].Hub);
-		Arch = FVector4((Rh.X / 100.0 - M.Lo.z) / Lz, -1, (Fh.X / 100.0 - M.Lo.z) / Lz, FMath::Max(Bw[0].Radius, Bw[1].Radius) * 100.0);
+		const double Fa = ((M.bAlongY ? Fh.Y : Fh.X) / 100.0 - M.Lo.z) / Lz, Ra = ((M.bAlongY ? Rh.Y : Rh.X) / 100.0 - M.Lo.z) / Lz;
+		Arch = FVector4(FMath::Min(Fa, Ra), -1, FMath::Max(Fa, Ra), FMath::Max(Bw[0].Radius, Bw[1].Radius) * 100.0);
 		HubY = 0.5 * (Fh.Z + Rh.Z) - M.FloorCm;
 	}
 	const FVector4 Box(Lz * 100.0, Lx * 100.0, HubY, FMath::Min(999.0, HalfOut * 100.0));
