@@ -6,6 +6,8 @@ Dead Iron draws and moves (Docs/Bikes.md), with each surface's look as a Dead Ir
     .bpy/bin/python Tools/bikes/split_bike.py <glb> <id> --out <dir>        (M4: the person's bought bikes, split from
                                                                              Torque Shed's exports on their PC into
                                                                              Data/Bikes/Bought/<id>, never in git)
+    ... --shock Tools/bikes/bought/<id>/shock.json                         (M4: a bought bike whose shock the export
+                                                                             fused into other surfaces: carve_shock)
 
 Writes Data/Bikes/<id>/parts/<group>.glb and Data/Bikes/<id>/model.json (or <dir>/...):
   groups   body (the frame and all that is fixed to it), steer (bars, top of the fork), front_hub (fork lowers,
@@ -125,8 +127,127 @@ def finish_tag(s, name):
     return tag
 
 
+def carve_shock(src, spec, slot_group):
+    """(M4) A bought bike whose rear shock Torque Shed's export fused into other surfaces (the Kawasakis'): its
+    faces carved out into shock_top (body and top eye), shock_bottom (rod, lower seat, bottom eye) and
+    shock_spring, by Tools/bikes/bought/<id>/shock.json (our own measurements of the model).
+
+    A piece is taken whole or not at all: each island (faces joined at a shared point) of a named surface that lies
+    wholly inside the capsule (radius_mm round the axis from the top mount to the bottom one, and inside that
+    surface's span along it, mm from the top mount), so no bracket or linkage plate is torn. The taken faces are cut
+    across the axis at split_mm: below it they go with the bottom eye (the rod slides up into the body as the
+    swingarm rises). The spring: an island of a named spring surface, or one whose every corner lies between the
+    spring's inner and outer radius (a coil round a body of its own surface), cut in half across the axis: its upper
+    half is shock_spring, its lower half goes with the bottom eye. Each taken face keeps its look: its slot is copied
+    for the group it now moves with."""
+    top = Vector(spec["top_mm"]) / 1000.0
+    bottom = Vector(spec["bottom_mm"]) / 1000.0
+    axis = bottom - top
+    axis.normalize()
+    radius = spec["radius_mm"] / 1000.0
+    spans = {k: (v[0] / 1000.0, v[1] / 1000.0) for k, v in spec["surfaces"].items()}
+    spring = spec.get("spring", {})
+    spring_surfaces = set(spring.get("surfaces", []))
+    inner, outer = spring.get("inner_mm", -1.0) / 1000.0, spring.get("outer_mm", -1.0) / 1000.0
+    split = spec["split_mm"] / 1000.0
+    names = {i: m.name.split("__", 1)[-1] for i, m in enumerate(src.data.materials)}
+
+    def along(co):
+        d = co - top
+        t = d.dot(axis)
+        return t, (d - axis * t).length
+
+    bm = bmesh.new()
+    bm.from_mesh(src.data)
+    bm.faces.ensure_lookup_table()
+    # Islands, joined where faces share a point (the import splits points at hard edges: matched by place, 0.05 mm).
+    parent = list(range(len(bm.faces)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    first = {}
+    for f in bm.faces:
+        if names[f.material_index] not in spans:
+            continue
+        for v in f.verts:
+            k = (round(v.co.x * 20000), round(v.co.y * 20000), round(v.co.z * 20000), f.material_index)
+            j = first.setdefault(k, f.index)
+            a, b = root(j), root(f.index)
+            if a != b:
+                parent[a] = b
+    inside, coil = {}, {}
+    for f in bm.faces:
+        if names[f.material_index] not in spans:
+            continue
+        lo, hi = spans[names[f.material_index]]
+        corners = [along(v.co) for v in f.verts]
+        r = root(f.index)
+        inside[r] = inside.get(r, True) and all(rr <= radius and lo <= t <= hi for t, rr in corners)
+        coil[r] = coil.get(r, True) and (names[f.material_index] in spring_surfaces or
+                                         (inner >= 0 and all(inner <= rr <= outer for _, rr in corners)))
+    # (1 a piece of the shock, 2 of its spring.)
+    layer = bm.faces.layers.int.new("shock")
+    taken = 0
+    for f in bm.faces:
+        if names[f.material_index] in spans and inside[root(f.index)]:
+            f[layer] = 2 if coil[root(f.index)] else 1
+            taken += 1
+    if not taken:
+        raise SystemExit("shock.json: no piece of %s lies wholly inside the capsule" % sorted(spans))
+    # The game turns the spring with the body and does not squash it (DIBike.cpp): left whole, its coils would hang
+    # below the bottom eye as the shock shortens. So its lower half rides with the bottom eye and its upper half with
+    # the body, each half on its own seat; the halves overlap in the middle as the shock closes.
+    ts = [along(v.co)[0] for f in bm.faces if f[layer] == 2 for v in f.verts]
+    coil_mid = (min(ts) + max(ts)) * 0.5 if ts else None
+
+    def cut_at(t, which):
+        faces = [f for f in bm.faces if f[layer] in which]
+        edges = list({e for f in faces for e in f.edges})
+        verts = list({v for f in faces for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=faces + edges + verts, plane_co=top + axis * t, plane_no=axis)
+    # Cut across the axis at the split (a long face of the body would otherwise go whole to one end), the spring at
+    # its middle.
+    cut_at(split, (1,))
+    if coil_mid is not None:
+        cut_at(coil_mid, (2,))
+    copies = {}
+    counts = {"shock_top": 0, "shock_bottom": 0, "shock_spring": 0}
+    for f in bm.faces:
+        if not f[layer]:
+            continue
+        t = along(f.calc_center_median())[0]
+        if f[layer] == 2:
+            g = "shock_spring" if t <= coil_mid else "shock_bottom"
+        elif t > split:
+            g = "shock_bottom"
+        else:
+            g = "shock_top"
+        key = (f.material_index, g)
+        if key not in copies:
+            src.data.materials.append(src.data.materials[f.material_index])
+            copies[key] = len(src.data.materials) - 1
+            slot_group[copies[key]] = g
+        f.material_index = copies[key]
+        counts[g] += 1
+    bm.faces.layers.int.remove(layer)
+    bm.to_mesh(src.data)
+    bm.free()
+    src.data.update()
+    print("shock carved from %s: %s faces (top %d, bottom %d, spring %d)" % (
+        ", ".join(sorted(spans)), taken, counts["shock_top"], counts["shock_bottom"], counts["shock_spring"]))
+
+
 def main(argv):
     out = None
+    shock = None
+    if "--shock" in argv:
+        # (M4) Tools/bikes/bought/<id>/shock.json: where the model's own shock is (carve_shock).
+        i = argv.index("--shock")
+        shock = json.load(open(argv[i + 1]))
+        argv = argv[:i] + argv[i + 2:]
     if "--out" in argv:
         i = argv.index("--out")
         out = argv[i + 1]
@@ -145,9 +266,12 @@ def main(argv):
     info = json.load(open(os.path.splitext(glb)[0] + ".json"))
     surfaces = info["surfaces"]
     pts = info["points_mm"]
+    if shock:
+        # (M4) The model's own shock, measured (shock.json): its mounts are the points the game swings it on.
+        pts["shock_top"], pts["shock_bottom"] = list(shock["top_mm"]), list(shock["bottom_mm"])
     # (M4) Torque Shed's split of a bought bike names its shock only when it found one apart (the Kawasakis' sits in
     # the frame's surfaces, so it does not move): stand-ins, the bottom a third of the way back along the swingarm,
-    # the top 25 cm above its pivot, so the game has the points; no group hangs on them.
+    # the top 25 cm above its pivot, so the game has the points; no group hangs on them (unless --shock measured it).
     if "shock_top" not in pts or "shock_bottom" not in pts:
         sp, ra = pts["swing_pivot"], pts["rear_axle"]
         pts["shock_bottom"] = [sp[0] + (ra[0] - sp[0]) / 3.0, 0.0, sp[2] + (ra[2] - sp[2]) / 3.0]
@@ -192,6 +316,8 @@ def main(argv):
         bsdf.inputs["Roughness"].default_value = float(s.get("roughness", 0.5))
         if tag == "glass":
             bsdf.inputs["Alpha"].default_value = alpha
+    if shock:
+        carve_shock(src, shock, slot_group)
 
     model = {"id": bike_id, "source": "torque-shed-ue Data/BikesV2/%s (%s)" % (os.path.basename(glb), info.get("name", "")),
              "frame": "x forward from the rear axle, y left, z up from the ground, m (Unreal: X forward, Y right, Z up)",

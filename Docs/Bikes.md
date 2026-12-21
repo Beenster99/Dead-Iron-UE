@@ -246,8 +246,13 @@ Super Adventure 2026) are bought files: they and everything made from them stay 
 - Engine voices: Engine Simulator renders (EngineSoundSimulator `engines/characters.json`: KLE 451 180-degree twin,
   KLR 652 single, Ducati 1158 Twin Pulse V4, KTM 1350 V-twin on the builder's 90-degree twin), in
   `Data/Sounds/Engines/voice/sim/<id>` via `make_voice.py --bike <id> --pack ...`.
-- Gaps in Torque Shed's split (accepted for now as part of the body): KLE/KLR have no shock groups, the KLR's chain
-  and callipers sit in the frame.
+- Gaps in Torque Shed's split (accepted for now as part of the body): the KLR's chain and callipers sit in the frame.
+- The Kawasakis' rear shocks: their exports fused them into other surfaces (KLE: the engine's black metal; KLR: the
+  frame's chrome and iron, the spring in the side panels' black). `Tools/bikes/bought/<id>/shock.json` (our own
+  measurements: mounts, a capsule round the axis, each surface's span along it, where the body meets the rod) has
+  `split_bike.py --shock` (install.py passes it) carve them out whole into shock_top, shock_bottom and shock_spring.
+  The game turns the spring and does not squash it, so its lower half rides with the bottom eye and the halves
+  overlap as the shock closes. The Uni-Trak linkage stays with the frame: the bottom eye follows the swingarm.
 
 ## Frames
 
