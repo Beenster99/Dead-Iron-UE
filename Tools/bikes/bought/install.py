@@ -8,7 +8,10 @@ make_rides.py) is copied beside it; and Data/Bikes/Bought/places.json lists them
 Tools/bikes/ue_import_bikes.py (in the editor) imports them as it does the Corvano.
 
     python Tools/bikes/bought/install.py --blender "G:/Blender Foundation/Blender 5.2/blender.exe" \
-        kawasaki_kle500="G:/CGTrader Models/game/kawasaki_kle500.glb" ...
+        [--treads G:/Dev/torque-shed-ue/Data/Parts/Redrawn/tyre] kawasaki_kle500="G:/CGTrader Models/game/kawasaki_kle500.glb" ...
+
+The exports have rims only: the game bends Torque Shed's tread round each (--treads: torque-shed-ue's tyre treads,
+when the exports are not inside torque-shed-ue's Data).
 """
 import json
 import os
@@ -28,6 +31,11 @@ def main(argv):
         i = argv.index("--blender")
         blender = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
+    treads = []
+    if "--treads" in argv:
+        i = argv.index("--treads")
+        treads = ["--treads", argv[i + 1]]
+        argv = argv[:i] + argv[i + 2:]
     if not blender or not argv:
         raise SystemExit(__doc__)
     done = []
@@ -42,7 +50,7 @@ def main(argv):
         if os.path.isdir(os.path.join(dest, "parts")):
             shutil.rmtree(os.path.join(dest, "parts"))
         os.makedirs(dest, exist_ok=True)
-        r = subprocess.run([blender, "-b", "--factory-startup", "-P", SPLIT, "--", glb, bike_id, "--out", dest])
+        r = subprocess.run([blender, "-b", "--factory-startup", "-P", SPLIT, "--", glb, bike_id, "--out", dest] + treads)
         if r.returncode != 0 or not os.path.exists(os.path.join(dest, "model.json")):
             raise SystemExit("split_bike.py failed on %s" % bike_id)
         shutil.copyfile(ride, os.path.join(dest, "ride.json"))

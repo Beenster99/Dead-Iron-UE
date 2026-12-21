@@ -131,6 +131,12 @@ def main(argv):
         i = argv.index("--out")
         out = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
+    treads = None
+    if "--treads" in argv:
+        # (M4) The bought bikes' exports sit away from torque-shed-ue: its Data/Parts/Redrawn/tyre named here.
+        i = argv.index("--treads")
+        treads = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
     glb, bike_id = argv[0], argv[1]
     here = os.path.dirname(os.path.abspath(__file__))
     out_dir = out or os.path.join(here, "..", "..", "Data", "Bikes", bike_id)
@@ -139,6 +145,14 @@ def main(argv):
     info = json.load(open(os.path.splitext(glb)[0] + ".json"))
     surfaces = info["surfaces"]
     pts = info["points_mm"]
+    # (M4) Torque Shed's split of a bought bike names its shock only when it found one apart (the Kawasakis' sits in
+    # the frame's surfaces, so it does not move): stand-ins, the bottom a third of the way back along the swingarm,
+    # the top 25 cm above its pivot, so the game has the points; no group hangs on them.
+    if "shock_top" not in pts or "shock_bottom" not in pts:
+        sp, ra = pts["swing_pivot"], pts["rear_axle"]
+        pts["shock_bottom"] = [sp[0] + (ra[0] - sp[0]) / 3.0, 0.0, sp[2] + (ra[2] - sp[2]) / 3.0]
+        pts["shock_top"] = [sp[0] - 30.0, 0.0, sp[2] + 250.0]
+        print("no shock in the model's points: stand-in top %s, bottom %s mm" % (pts["shock_top"], pts["shock_bottom"]))
 
     def at(key):
         p = pts[key]
@@ -235,7 +249,8 @@ def main(argv):
             front = g == "front_wheel"
             st = pts["stats"]
             tread = st.get("tread_front" if front else "tread_rear", "knobs")
-            path = os.path.join(os.path.dirname(os.path.abspath(glb)), "..", "Parts", "Redrawn", "tyre", tread + ".glb")
+            path = os.path.join(treads or os.path.join(os.path.dirname(os.path.abspath(glb)), "..", "Parts", "Redrawn", "tyre"),
+                                tread + ".glb")
             if not os.path.exists(path):
                 raise SystemExit("no tread %s (%s): the tyres come from torque-shed-ue Data/Parts/Redrawn/tyre" % (tread, path))
             rim_w = 2.0 * max(abs(v.co.y) for poly in dup.data.polygons if poly.material_index == 0
