@@ -1,0 +1,19 @@
+{
+  "_note": "The job sheet a survey makes (motorbikes plan M6, Docs/Wreck.md 'The job sheet'; Source/DeadIron/Sim/Wreck/JobSheet). step: m between samples on the way in from the track. The pull it takes is its weight times a share (rollK on wheels that turn, slideK dragged, + softK x the ground's softness, + sinkK per m sunk) along the ground, plus its weight up the steepest pitch when it is below the track; a winch is up to it with `spare` over that, a snatch block multiplies a winch by `block`. planksFrom: m of bog (type bog or softness >= bogSoft) on the way in that asks for planks, plankLength m each. steepDeg / tooSteepDeg: pitches noted / to be winched up. bankM: m below the track that is down a bank. anchorWithin: m round it a tree or rock counts as an anchor. onSideDeg: roll past which it is on its side (lifting bag). mostWay: m of way in walked at most. The fleet's figures come from each kind's Data/Sim/Vehicles/<kind>.json.",
+  "step": 2.0,
+  "rollK": 0.05,
+  "slideK": 0.55,
+  "softK": 0.35,
+  "sinkK": 1.5,
+  "spare": 1.3,
+  "block": 2.0,
+  "planksFrom": 6.0,
+  "plankLength": 2.4,
+  "bogSoft": 0.6,
+  "steepDeg": 18.0,
+  "tooSteepDeg": 28.0,
+  "bankM": 4.0,
+  "anchorWithin": 25.0,
+  "onSideDeg": 55.0,
+  "mostWay": 1500.0
+}

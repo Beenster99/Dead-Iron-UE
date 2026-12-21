@@ -66,6 +66,9 @@ struct FAvatarIn
 	// than a sitting man's (Dead Iron's drivers sit forward, low behind the wheel): he leans forward from
 	// the hips, back kept straight and face level, until his seat is on her cushion (at most MaxSeatLean).
 	double SeatBelowEye = 0.0;
+	// Seated, hands given: 0 the elbows down and out (a wheel, a tool) .. 1 up and out, level with the bars (a motocross
+	// rider's attack position: Docs/Bikes.md "Rider and crashes (M3)").
+	double ElbowsUp = 0.0;
 	// On foot: how far his eye is forward of where it stands (cm; the player leaning in over an engine
 	// bay or a wheel, DICharacter Lean): he bends from the hips until it is there (at most MaxReachLean).
 	double EyeForward = 0.0;

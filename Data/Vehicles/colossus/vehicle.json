@@ -38,7 +38,7 @@
  "wheelRadius": 0.7,
  "wheelWidth": 0.42,
  "mass": 20000,
- "triangles": 750270,
+ "triangles": 751158,
  "zFighting": {
   "found": 35,
   "foundArea": 0.12185,
@@ -22313,7 +22313,7 @@
  ],
  "upgradeAllowanceKg": 1483,
  "rebuild": {
-  "newMeshes": 210,
+  "newMeshes": 213,
   "oldMeshes": 0
  }
 }

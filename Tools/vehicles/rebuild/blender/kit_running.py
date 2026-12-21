@@ -75,9 +75,17 @@ def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=No
     # Carcass: one turned solid, rounded section, smooth.
     P.sweep_ring(c, ax, tyre_section(R, rb, W), tyre_tag, n=SEG)
     # Lugs: chevrons in two staggered rows meeting near the centre, each running over its shoulder.
+    # A directional tyre is fitted so the chevrons' points face the front on top of the tyre (looking down on
+    # it, a "^" towards the bonnet: the point meets the ground first rolling forward), on BOTH sides of the
+    # truck: so the left and right tyres are mirror images, not one tyre turned round (the person, 20 Dec 2026:
+    # "the tyre treads are the wrong way round": the left side's had their points to the back). +phi runs
+    # forward over the top for a wheel facing -x and back over it for one facing +x, so the sweep's sign
+    # follows the side. (A wheel whose axle isn't along x is a spare that doesn't roll: as before.)
     nl = lugs or int(round(2 * math.pi * R / 0.095))
     wl = 0.42 * 2 * math.pi / nl                       # a lug's width (angle)
     sk = 0.9 * 2 * math.pi / nl                        # how far it sweeps round across the tread
+    if abs(ax.x) > 0.9 and ax.x > 0:
+        sk = -sk                                       # (the shoulders behind the middle on top, both sides)
     for i in range(nl):
         for sgn in (1, -1):
             phi = 2 * math.pi * i / nl + (math.pi / nl if sgn < 0 else 0.0)

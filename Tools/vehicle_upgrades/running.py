@@ -125,7 +125,9 @@ def tread(style):
                     a = 2 * math.pi * (k + 0.5 * row) / n
                     sector(md, 'rubber', x0, x1, R - 0.02, R + 0.012, a, a + 0.6 * 2 * math.pi / n, skip=(INNER,))
         elif style == 'mud':
-            # Big open lugs, each in two steps toward the middle (a chevron), left and right in turn.
+            # Big open lugs, each in two steps toward the middle (a chevron), left and right in turn. The
+            # chevron's point faces the front on top of the tyre (the inner step ahead of the outer there: the
+            # angle runs back over the top), on every wheel; it was the other way round until 20 Dec 2026.
             n = 16
             step = 2 * math.pi / n
             for k in range(n):
@@ -135,8 +137,8 @@ def tread(style):
                     mid = (lo + hi) / 2
                     outer = (mid, hi) if sgn > 0 else (lo, mid)
                     inner = (lo, mid) if sgn > 0 else (mid, hi)
-                    sector(md, 'rubber', outer[0], outer[1], R - 0.02, R + 0.026, a, a + 0.32 * step, skip=(INNER,))
-                    sector(md, 'rubber', inner[0], inner[1], R - 0.02, R + 0.026, a + 0.18 * step, a + 0.5 * step, skip=(INNER,))
+                    sector(md, 'rubber', inner[0], inner[1], R - 0.02, R + 0.026, a, a + 0.32 * step, skip=(INNER,))
+                    sector(md, 'rubber', outer[0], outer[1], R - 0.02, R + 0.026, a + 0.18 * step, a + 0.5 * step, skip=(INNER,))
         elif style == 'chains':
             # Cross chains over the tread from side chains running round her tyre's walls.
             n = 10

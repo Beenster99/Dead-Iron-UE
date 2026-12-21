@@ -1318,17 +1318,17 @@
   },
   "upg_mudTyres": {
    "area_m2": 1.4301,
-   "cover": 0.302,
-   "glb": "2064be819a9ca3fe",
+   "cover": 0.301,
+   "glb": "d462160ee67558d7",
    "res": 1024,
-   "src": "91578ba81d247efe"
+   "src": "73b25e6ae6c5bbcd"
   },
   "upg_mudTyres_w2": {
    "area_m2": 1.1843,
    "cover": 0.252,
-   "glb": "f308d378f45cf8a0",
+   "glb": "a066fd8ef76bac3c",
    "res": 1024,
-   "src": "cf8008036b62bff6"
+   "src": "81305c78b4fea6ff"
   },
   "upg_oilCooler": {
    "area_m2": 0.7158,
@@ -1639,46 +1639,46 @@
    "src": "195975328d3b7af9"
   },
   "wheel0": {
-   "area_m2": 8.4301,
+   "area_m2": 8.4264,
    "cover": 0.437,
-   "glb": "5faf501f4867925e",
+   "glb": "dbc6c9b4f13a7675",
    "res": 2048,
-   "src": "f8978e0aa8d82803"
+   "src": "3e2f6d7dc69a2fea"
   },
   "wheel1": {
-   "area_m2": 8.4301,
+   "area_m2": 8.4264,
    "cover": 0.437,
-   "glb": "47bc6bb7ca7a712a",
+   "glb": "3e6d5cacee7c16eb",
    "res": 2048,
-   "src": "66d652866118750f"
+   "src": "c4033baebb3fb61f"
   },
   "wheel2": {
-   "area_m2": 8.4292,
-   "cover": 0.438,
-   "glb": "44f4e813252e5e33",
+   "area_m2": 8.4255,
+   "cover": 0.437,
+   "glb": "7a13ef98dfa67c48",
    "res": 2048,
-   "src": "28a95dfd3940f452"
+   "src": "62bad6010c161b27"
   },
   "wheel3": {
-   "area_m2": 8.4292,
+   "area_m2": 8.4255,
    "cover": 0.437,
-   "glb": "d5ae4f4761702482",
+   "glb": "86e1db491cff6107",
    "res": 2048,
-   "src": "91a7b52a9d5a19b9"
+   "src": "76c009b42978ea81"
   },
   "wheel4": {
-   "area_m2": 8.4292,
-   "cover": 0.438,
-   "glb": "7b9b1beff166dad6",
+   "area_m2": 8.4255,
+   "cover": 0.437,
+   "glb": "db97f118c0e0f5f0",
    "res": 2048,
-   "src": "3faf6838925c4e50"
+   "src": "c6312125eaad966b"
   },
   "wheel5": {
-   "area_m2": 8.4292,
+   "area_m2": 8.4255,
    "cover": 0.437,
-   "glb": "9c5dfde09a4cd879",
+   "glb": "2c73d03762a366d1",
    "res": 2048,
-   "src": "490a066000ba9d90"
+   "src": "4d8618c4a84cc62b"
   },
   "wingL": {
    "area_m2": 3.338,

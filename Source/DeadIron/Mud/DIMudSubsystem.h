@@ -32,6 +32,7 @@
 #include "DIMudSubsystem.generated.h"
 
 class ADIFlungMud;
+class ADIBike;
 class ADITruck;
 class UStaticMeshComponent;
 class UTextureRenderTarget2D;
@@ -109,6 +110,8 @@ public:
 	int64 BowsThrown() const { return TotalBows; }
 	// (M1) Bits the motorbikes' tyres have thrown (their roost and spray), all told.
 	int64 BikeBitsThrown() const { return BikeBits; }
+	// [Bikes M8] The bike's coat tile (0: none) and whether its box is built (the bike test's "coat" step).
+	int32 BikeTileOf(const ADIBike* Bike) const;
 	/** About how many bits are in the air now (what was thrown in the last second and a half). */
 	int32 InAir() const;
 	/** A wheel's tread (her wheel I): how much mud it carries, 0..1. */
@@ -164,6 +167,23 @@ private:
 		bool bPlaceAll = true;
 		FVector4 LastArch = FVector4(-9, -9, -9, -9); // the wheels' places last set on her parts (custom primitive data 0-3)
 	};
+	// [Bikes M8] A bike's coat (Docs/Bikes.md "It gets dirty"): its own tile of the atlas, like a truck's body coat,
+	// in a box round its frame, forks and swingarm (not its wheels, which turn), fixed in its own frame.
+	struct FBikeMud
+	{
+		int32 Tile = 0;
+		bool bHasBox = false, bCleanNow = true, bPlaceAll = true;
+		bool bAlongY = false;     // its actor y runs along it (else x), from its wheels
+		DeadIronSim::V3 Lo, Hi;   // m: x across it, y up from its floor, z along it
+		double FloorCm = 0;       // its floor, actor frame z (cm): the lowest of its parts when the box was built
+		FVector LastOrigin = FVector::ZeroVector;
+		bool bHasLast = false;
+		FVector Vel = FVector::ZeroVector;
+		TMap<TWeakObjectPtr<UStaticMeshComponent>, FTransform> Placed;
+	};
+	void BikeCoat(ADIBike* Bike, double Dt, FMudFeed& Feed);
+	void DropBikeTile(FBikeMud& M);
+
 	struct FSpot
 	{
 		int32 Tile = 0, Region = 0;
@@ -200,6 +220,7 @@ private:
 
 	DeadIronSim::FMudFling MudFling;
 	TMap<TWeakObjectPtr<ADITruck>, FTruckMud> Trucks;
+	TMap<TWeakObjectPtr<ADIBike>, FBikeMud> BikeCoats;   // [Bikes M8]
 	TArray<FSpot> Spots;            // waiting to be sent (at most 32 a frame)
 	TArray<FVector4f> WaterDue;     // the jet's water waiting to be thrown (two float4 each, world places)
 	TArray<FMudJetHit> JetHits;     // where its drops struck, from the GPU, waiting to be taken (a second or so at most)

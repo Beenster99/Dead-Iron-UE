@@ -48,6 +48,9 @@ struct FDIContractView
 	// and as the card says it ("Needs a crane (1.5 t)."); "" for none.
 	UPROPERTY() TArray<FString> Needs;
 	UPROPERTY() FString NeedsLine;
+	// [Bikes M6] Its wreck's job sheet once surveyed (Wreck/DIWreckSubsystem HostJobLines: "Job sheet", "Carry: ...",
+	// "Bring: ..."), pinned to its card on the board; empty until then.
+	UPROPERTY() TArray<FString> JobSheet;
 	// Done: the team's truck it was done with ("the Ranger you pulled out of a barn") and the own-restoration
 	// bonus it paid on top.
 	UPROPERTY() FString WorkedWith;

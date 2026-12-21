@@ -26,7 +26,8 @@ ADIBikeTest::ADIBikeTest()
 
 void ADIBikeTest::StartIfAsked(UWorld* World)
 {
-	if (!FParse::Param(FCommandLine::Get(), TEXT("DIBikeTest"))) return;
+	FString Which;
+	if (!FParse::Param(FCommandLine::Get(), TEXT("DIBikeTest")) && !FParse::Value(FCommandLine::Get(), TEXT("DIBikeTest="), Which)) return;
 	if (!World || World->GetNetMode() == NM_Client || TActorIterator<ADIBikeTest>(World)) return;
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -166,7 +167,20 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	{
 		APawn* Me = PC ? PC->GetPawn() : nullptr;
 		if (In < 10.0 || !Me || !Bikes || Bikes->All().Num() == 0) return;
+		// -DIBikeTest=<id> rides that bike (M4: each bought one), else the lean-to's first.
 		ADIBike* First = Bikes->All()[0].Get();
+		FString Want;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DIBikeTest="), Want) && !Want.IsEmpty())
+		{
+			First = nullptr;
+			for (ADIBike* Each : Bikes->All())
+				if (IsValid(Each) && Each->BikeId.ToString() == Want) First = Each;
+			if (!First)
+			{
+				Fail(TEXT("leanto"), FString::Printf(TEXT("no bike '%s' in the lean-to"), *Want));
+				return;
+			}
+		}
 		if (!IsValid(First)) return;
 		if (!bLookedAtLeanTo)
 		{
@@ -280,6 +294,10 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			const int64 Bits = Mud ? Mud->BikeBitsThrown() - BitsAtBog : 0;
 			if (Bits < 50) { Fail(TEXT("roost"), FString::Printf(TEXT("its wheels threw %lld bits of mud in the bog"), (long long)Bits)); return; }
 			Pass(TEXT("roost"), FString::Printf(TEXT("%lld bits of mud thrown in 5 s"), (long long)Bits));
+			// [Bikes M8] Its own coat: a tile of the mud atlas and its box round it, so the mud it meets sticks.
+			const int32 Tile = Mud ? Mud->BikeTileOf(B) : 0;
+			if (Tile <= 0) { Fail(TEXT("coat"), TEXT("the bike has no mud coat tile (more trucks near than tiles?)")); return; }
+			Pass(TEXT("coat"), FString::Printf(TEXT("coat tile %d"), Tile));
 		}
 		if (!bStoodUp) { Fail(TEXT("stand"), TEXT("the rider never stood up")); return; }
 		Pass(TEXT("stand"));
@@ -296,6 +314,25 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		Pass(TEXT("stop"));
 		SetBog(false);
 		B->TestInput(nullptr);
+		// [M3] Thrown off where it stopped (as a fall does), then straight back on with the Board key's respawn.
+		B->TestThrowOff();
+		Next();
+		return;
+	case 6:
+		if (In < 1.6) return;
+		if (!B->HasRider())
+		{
+			if (!B->CanRespawn(Walker.Get())) { Fail(TEXT("respawn"), TEXT("thrown off, but no respawn on it offered")); return; }
+			if (!B->RespawnOn(Walker.Get())) { Fail(TEXT("respawn"), TEXT("RespawnOn refused")); return; }
+			return;
+		}
+		if (PC->GetPawn() != B || B->RiderPawn() != Walker.Get()) { Fail(TEXT("respawn"), TEXT("the player is not back on the bike")); return; }
+		if (!B->EngineRunning())
+		{
+			if (In > 8.0) Fail(TEXT("respawn"), FString::Printf(TEXT("back on, but the engine not running 6 s later: %s"), *B->TestLine()));
+			return;
+		}
+		Pass(TEXT("respawn"), FString::Printf(TEXT("back on it, upright (roll %.1f deg), engine running %.1f s after the fall"), B->GetActorRotation().Roll, In));
 		{
 			// Off, and left on its stand facing its way (as the Board key leaves it).
 			const FVector Nose = B->GetActorQuat().RotateVector(FVector(0.0, -1.0, 0.0));
@@ -303,7 +340,7 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		}
 		Next();
 		return;
-	case 6:
+	case 7:
 		if (In < 1.0) return;
 		if (!PC || PC->GetPawn() != Walker.Get() || B->HasRider()) { Fail(TEXT("leave"), TEXT("the player is not back on foot")); return; }
 		Pass(TEXT("leave"));

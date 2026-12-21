@@ -546,7 +546,10 @@ def build_wheel(P, s):
         for side in (1, -1):
             t0 = 2 * math.pi * (k + (0.5 if side < 0 else 0.0)) / n
             w = 2 * math.pi / n * 0.42
-            skew = 0.10 * side
+            # (Both rows swept back from the middle: a chevron with its point to the front on top of the tyre, as
+            # the KrAZ's herringbone is fitted. It was 0.10 * side, a diagonal across the tread, 20 Dec 2026;
+            # t runs forward over the top on either side, so one sign serves both.)
+            skew = -0.10
             a0, a1 = 0.012 * side, 0.196 * side
             pts = []
             for (a, tt) in ((a0, t0), (a1, t0 + skew)):

@@ -1,0 +1,123 @@
+{
+ "_note": "How the KTM 1390 Super Adventure S rides (Sim/Bike/BikeData.h; Tools/bikes/bought/make_rides.py writes this). KTM 2025-26 1390 Super Adventure S (ktm.com): 127 kW at 9,500 rpm, 145 Nm at 8,000 rpm, 245 kg fully fuelled, 200/200 mm travel, head angle 65.2 deg (rake 24.8), trail 110 mm, wheelbase 1,558 mm, 23 L, 19/17 in. Springs, damping, inertias and brakes scaled from the Corvano's tuning: approximate. Lengths m, masses kg, forces N, rates N/m, damping N/(m/s), torques N m.",
+ "name": "KTM 1390 Super Adventure S",
+ "bikeMass": 245.0,
+ "riderMass": 75.0,
+ "wheelbase": 1.558,
+ "comHeight": 0.78,
+ "rakeDeg": 24.8,
+ "forkOffset": 0.0365,
+ "seatHeight": 0.857,
+ "intakeHeight": 0.8,
+ "cdA": 0.62,
+ "leanClearanceDeg": 50.0,
+ "flick": 0.95,
+ "barWidthMm": 880.0,
+ "steerMass": 15.5,
+ "steerInertia": 0.525,
+ "front": {
+  "travel": 0.2,
+  "spring": 16262,
+  "bump": 1742,
+  "rebound": 2612,
+  "progression": 0.4,
+  "preload": 0.019
+ },
+ "rear": {
+  "travel": 0.2,
+  "spring": 19279,
+  "bump": 1975,
+  "rebound": 3072,
+  "progression": 0.6,
+  "preload": 0.025
+ },
+ "swingLength": 0.6462,
+ "swingDrop": 0.089,
+ "countershaft": [
+  0.0,
+  0.02,
+  -0.06
+ ],
+ "sprocketFront": 0.0432,
+ "sprocketRear": 0.1062,
+ "frontRadius": 0.325,
+ "rearRadius": 0.317,
+ "frontInertia": 0.509,
+ "rearInertia": 0.739,
+ "rolling": 0.016,
+ "tyreFront": {
+  "construction": "radial",
+  "profile": 1.0,
+  "stiffness": 1.0,
+  "slide": 0.82,
+  "widthMm": 120.0,
+  "gripTarmac": 1.05,
+  "gripGravel": 0.75,
+  "gripGrass": 0.67
+ },
+ "tyreRear": {
+  "construction": "radial",
+  "profile": 1.0,
+  "stiffness": 1.0,
+  "slide": 0.82,
+  "widthMm": 170.0,
+  "gripTarmac": 1.05,
+  "gripGravel": 0.75,
+  "gripGrass": 0.67
+ },
+ "tyreHeat": {
+  "lo": -10.0,
+  "hi": 120.0,
+  "coldGrip": 0.95
+ },
+ "frontBrakeTorque": 1326,
+ "rearBrakeTorque": 448,
+ "abs": true,
+ "tractionControl": true,
+ "engine": {
+  "displacement": 1350.0,
+  "cylinders": 2,
+  "liquid": true,
+  "rpm": [
+   1500,
+   2500,
+   3500,
+   4500,
+   5500,
+   6500,
+   7500,
+   8000,
+   8500,
+   9500,
+   10000
+  ],
+  "nm": [
+   85,
+   100,
+   112,
+   122,
+   130,
+   137,
+   143,
+   145,
+   143,
+   128,
+   118
+  ],
+  "idleRpm": 1400.0,
+  "redline": 10000.0,
+  "primary": 1.9,
+  "finalDrive": 2.4706,
+  "gears": [
+   2.583,
+   1.882,
+   1.428,
+   1.13,
+   0.96,
+   0.84
+  ],
+  "shiftTime": 0.05,
+  "efficiency": 0.92
+ },
+ "fuelLitres": 23.0
+}

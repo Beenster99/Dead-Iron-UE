@@ -150,7 +150,15 @@ void SDIContractsPage::Rebuild()
 				SNew(STextBlock).Text(FText::FromString(Needs)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(NeedsColour).AutoWrapText(true)
 				.Visibility(Needs.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)
 			]
-			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Clocks)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(ClockColour).AutoWrapText(true)];
+			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Clocks)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(ClockColour).AutoWrapText(true)]
+			// [Bikes M6] The recce's job sheet, pinned under the card: what to bring, which truck, the way in.
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
+			[
+				SNew(STextBlock)
+				.Text(FText::FromString(FString::Join(V.JobSheet, TEXT("\n"))))
+				.Font(DIBoardPages::Font(11)).ColorAndOpacity(DIBoardPages::Ink).AutoWrapText(true)
+				.Visibility(V.JobSheet.Num() > 0 ? EVisibility::Visible : EVisibility::Collapsed)
+			];
 	};
 
 	// The cork: a note for each contract on offer and each the team has on, as they hang on the board

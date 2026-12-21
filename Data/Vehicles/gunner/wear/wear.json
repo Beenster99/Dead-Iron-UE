@@ -1297,10 +1297,10 @@
   },
   "upg_mudTyres": {
    "area_m2": 0.8208,
-   "cover": 0.176,
-   "glb": "d42b7237fc35b2bd",
+   "cover": 0.175,
+   "glb": "c3e66af53cb616fe",
    "res": 1024,
-   "src": "0802fbf14bf9283c"
+   "src": "e7eec2220db92984"
   },
   "upg_oilCooler": {
    "area_m2": 0.388,

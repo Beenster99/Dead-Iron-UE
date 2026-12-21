@@ -198,6 +198,14 @@ void ADIContractPinboard::Draw()
 			P.Title = TCHAR_TO_UTF8(*V.Title);
 			// (L1: what the job needs leads, so it isn't cut off the bottom of a long brief.)
 			P.Brief = TCHAR_TO_UTF8(*(V.NeedsLine.IsEmpty() ? V.Brief : V.NeedsLine + TEXT(" ") + V.Brief));
+			// [Bikes M6] A surveyed wreck's job sheet is pinned over the brief on the cork (what to carry it on, the
+			// winch, what to bring): the full sheet is on the board's page.
+			if (V.JobSheet.Num() > 1)
+			{
+				TArray<FString> Sheet = V.JobSheet;
+				Sheet.RemoveAt(0);
+				P.Brief = TCHAR_TO_UTF8(*FString::Join(Sheet, TEXT(" ")));
+			}
 			P.Caller = TCHAR_TO_UTF8(*V.Caller);
 			P.Where = TCHAR_TO_UTF8(*V.Place);
 			if (V.bHasWedge)

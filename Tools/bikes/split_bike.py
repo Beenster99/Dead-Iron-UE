@@ -3,7 +3,11 @@ Dead Iron draws and moves (Docs/Bikes.md), with each surface's look as a Dead Ir
 
     .bpy/bin/python Tools/bikes/split_bike.py <torque-shed-ue>/Data/BikesV2/corvano_mx.glb corvano_mx
 
-Writes Data/Bikes/<id>/parts/<group>.glb and Data/Bikes/<id>/model.json:
+    .bpy/bin/python Tools/bikes/split_bike.py <glb> <id> --out <dir>        (M4: the person's bought bikes, split from
+                                                                             Torque Shed's exports on their PC into
+                                                                             Data/Bikes/Bought/<id>, never in git)
+
+Writes Data/Bikes/<id>/parts/<group>.glb and Data/Bikes/<id>/model.json (or <dir>/...):
   groups   body (the frame and all that is fixed to it), steer (bars, top of the fork), front_hub (fork lowers,
            calliper, mudguard: slide up the legs), front_wheel, swingarm (with chain and calliper), rear_wheel,
            shock_top, shock_bottom, shock_spring, side_stand. Each group's glb has its origin at its pivot
@@ -108,15 +112,47 @@ def group_of(surface):
     return surface["node"] or "body"
 
 
+def finish_tag(s, name):
+    """A surface's Dead Iron tag: its finish's, or (M4: a bought model's own finishes, painted bodywork and the like)
+    by how it looks: shiny metal chrome, metal the plate's, anything else the bakelite's (the rubber's material in the
+    glb's own colour and roughness: paint, plastic)."""
+    tag = FINISH_TAG.get(s.get("ue", ""))
+    if tag:
+        return tag
+    metal, rough = float(s.get("metallic", 0.0)), float(s.get("roughness", 0.5))
+    tag = ("chrome" if rough < 0.25 else "alu_plate") if metal > 0.5 else "bakelite"
+    print("finish %s (%s): no tag of its own, drawn as %s" % (s.get("ue", "?"), name, tag))
+    return tag
+
+
 def main(argv):
+    out = None
+    if "--out" in argv:
+        i = argv.index("--out")
+        out = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+    treads = None
+    if "--treads" in argv:
+        # (M4) The bought bikes' exports sit away from torque-shed-ue: its Data/Parts/Redrawn/tyre named here.
+        i = argv.index("--treads")
+        treads = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
     glb, bike_id = argv[0], argv[1]
     here = os.path.dirname(os.path.abspath(__file__))
-    out_dir = os.path.join(here, "..", "..", "Data", "Bikes", bike_id)
+    out_dir = out or os.path.join(here, "..", "..", "Data", "Bikes", bike_id)
     parts_dir = os.path.join(out_dir, "parts")
     os.makedirs(parts_dir, exist_ok=True)
     info = json.load(open(os.path.splitext(glb)[0] + ".json"))
     surfaces = info["surfaces"]
     pts = info["points_mm"]
+    # (M4) Torque Shed's split of a bought bike names its shock only when it found one apart (the Kawasakis' sits in
+    # the frame's surfaces, so it does not move): stand-ins, the bottom a third of the way back along the swingarm,
+    # the top 25 cm above its pivot, so the game has the points; no group hangs on them.
+    if "shock_top" not in pts or "shock_bottom" not in pts:
+        sp, ra = pts["swing_pivot"], pts["rear_axle"]
+        pts["shock_bottom"] = [sp[0] + (ra[0] - sp[0]) / 3.0, 0.0, sp[2] + (ra[2] - sp[2]) / 3.0]
+        pts["shock_top"] = [sp[0] - 30.0, 0.0, sp[2] + 250.0]
+        print("no shock in the model's points: stand-in top %s, bottom %s mm" % (pts["shock_top"], pts["shock_bottom"]))
 
     def at(key):
         p = pts[key]
@@ -144,9 +180,7 @@ def main(argv):
         s = surfaces.get(m.name)
         if not s:
             raise SystemExit("surface %s not in the model's json" % m.name)
-        tag = FINISH_TAG.get(s["ue"])
-        if not tag:
-            raise SystemExit("no Dead Iron tag for finish %s (%s)" % (s["ue"], m.name))
+        tag = finish_tag(s, m.name)
         slot_group[i] = group_of(s)
         slot_name[i] = "%s__%s" % (tag, m.name)
         m.name = slot_name[i]
@@ -199,14 +233,24 @@ def main(argv):
         dup.data.polygons.foreach_set("material_index", index)
         dup.data.update()
         dup.name = "%s_%s" % (bike_id, g)
-        if g in ("front_wheel", "rear_wheel"):
+        # (M4) A bought model's wheels have their own tyres: none is bent round them. Told by its reach: a rim alone
+        # stops well inside the stats' radius.
+        model_tyre = False
+        if g in ("front_wheel", "rear_wheel") and dup.data.vertices:
+            reach = max(math.hypot(v.co.x, v.co.z) for v in dup.data.vertices)
+            want = pts["stats"]["front_radius" if g == "front_wheel" else "rear_radius"] / 1000.0
+            model_tyre = reach > 0.95 * want
+            if model_tyre:
+                print("%-13s the model's own tyre (reaches %.3f of %.3f m)" % (g, reach, want))
+        if g in ("front_wheel", "rear_wheel") and not model_tyre:
             # Its tyre (Torque Shed's model has rims only: the game bends a tread round each one). A motocross
             # knobbly: the stats' radius, rim and width, the stats' tread (0.20.1 showed bare rims floating
             # 6 cm off the ground, the person: "with no tyres").
             front = g == "front_wheel"
             st = pts["stats"]
             tread = st.get("tread_front" if front else "tread_rear", "knobs")
-            path = os.path.join(os.path.dirname(os.path.abspath(glb)), "..", "Parts", "Redrawn", "tyre", tread + ".glb")
+            path = os.path.join(treads or os.path.join(os.path.dirname(os.path.abspath(glb)), "..", "Parts", "Redrawn", "tyre"),
+                                tread + ".glb")
             if not os.path.exists(path):
                 raise SystemExit("no tread %s (%s): the tyres come from torque-shed-ue Data/Parts/Redrawn/tyre" % (tread, path))
             rim_w = 2.0 * max(abs(v.co.y) for poly in dup.data.polygons if poly.material_index == 0

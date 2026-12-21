@@ -65,6 +65,8 @@ public:
 	// The Goal.Who a truck answers to ("running", "upright", "stopped", "at", "home", "found").
 	void HostTagTruck(ADITruck* T, const FString& Tag);
 	ADITruck* HostTruckOf(const FString& Tag) const;
+	// Host: write the board's cards again now (a wreck's job sheet was written: Wreck/DIWreckSubsystem).
+	void HostRefreshViews() { Write(); }
 	// Who answers Goal.Kind "custom" with Goal.Arg == Key (and "fixed" / "delivered" under those keys).
 	void SetCustomFacts(FName Key, TFunction<bool(const DeadIronContracts::Contract&, const DeadIronContracts::Goal&)> Fn);
 	// The book itself, for the save and the tests.

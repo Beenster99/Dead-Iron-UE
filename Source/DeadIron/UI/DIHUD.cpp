@@ -1,6 +1,11 @@
 #include "UI/DIHUD.h"
+#include "Compass/DIHandCompass.h"
+#include "Race/DIRaceSubsystem.h"
+#include "Wreck/DIBeacon.h"
 
 #include "UI/DIPrompts.h"
+
+#include "Bike/DIBike.h"
 
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
@@ -89,6 +94,12 @@ void ADIHUD::DrawHUD()
 		UDITruckLamps::DrawBeacons(Canvas, PC, Small);   // (trucks whose amber beacons turn, from far off)
 		const UDIKitComponent* Kit = UDIKitComponent::Of(PC->GetPawn());
 		if (Kit && Kit->InHand() == FName(TEXT("compass"))) DrawCompass(PC, Small);
+		// [Bikes M6] Beacons and route notes; the wrecks' bearings beside a compass in hand or held up.
+		const UDIHandCompass* HC = PC->GetPawn() ? PC->GetPawn()->FindComponentByClass<UDIHandCompass>() : nullptr;
+		ADIBeacon::DrawAll(Canvas, PC, Small, (Kit && Kit->InHand() == FName(TEXT("compass"))) || (HC && HC->IsShown()));
+		if (const ADIBike* Bike = Cast<ADIBike>(PC->GetPawn())) DrawBike(Bike, Small);
+		// [Bikes M7] The race: countdown, clock, next point, the ghost, results.
+		UDIRaceSubsystem::DrawRace(Canvas, PC, Small, FDIStyle::Font(EDIFace::Stencil));
 	}
 
 	// Every hint and prompt, in one band just above the hot bar (UI/DIPrompts.h); not over a menu. Its keys
@@ -182,4 +193,47 @@ void ADIHUD::DrawCompass(const APlayerController* PC, UFont* Font)
 	float NW = 0.f, NH = 0.f;
 	GetTextSize(N, NW, NH, Font, 1.3f);
 	DrawText(N, FLinearColor(1.f, 0.55f, 0.1f), Mid - NW * 0.5f, Top + Hgt + 5.f, Font, 1.3f);
+}
+
+void ADIHUD::DrawBike(const ADIBike* Bike, UFont* Font)
+{
+	// [M3] The bike's gauges, small in the bottom left corner, in both views (the person's 0.20.2 ride: "We need a HUD
+	// for both 1st and 3rd person views"): its speed big, the gear beside it, the revs and the fuel as bars, and what
+	// matters now (stood up, lights, drowned, low fuel). Sized to the screen as the prompts are.
+	const FDIBikeShow& S = Bike->Shown();
+	const float K = FMath::Max(1.f, FDIPrompts::ScaleFor(Canvas->ClipY));
+	const float W = 210.f * K, Pad = 10.f * K;
+	const float X = 16.f * K, Y = Canvas->ClipY - 118.f * K - 16.f * K;
+	DrawRect(FLinearColor(0.02f, 0.02f, 0.02f, 0.45f), X, Y, W, 118.f * K);
+	const FLinearColor White(1.f, 1.f, 1.f, 0.95f), Dim(1.f, 1.f, 1.f, 0.6f), Amber(1.f, 0.65f, 0.2f), Red(1.f, 0.25f, 0.2f);
+	const int32 Mph = FMath::RoundToInt(FMath::Abs(S.Speed) * 2.23694f);
+	DrawText(FString::Printf(TEXT("%d"), Mph), White, X + Pad, Y + Pad * 0.6f, Font, 2.6f * K);
+	float TW = 0.f, TH = 0.f;
+	GetTextSize(FString::Printf(TEXT("%d"), Mph), TW, TH, Font, 2.6f * K);
+	DrawText(TEXT("mph"), Dim, X + Pad + TW + 6.f * K, Y + Pad * 0.6f + TH * 0.55f, Font, 1.f * K);
+	const FString Gear = S.Gear <= 0 ? TEXT("N") : FString::Printf(TEXT("%d"), int32(S.Gear));
+	float GW = 0.f, GH = 0.f;
+	GetTextSize(Gear, GW, GH, Font, 2.2f * K);
+	DrawText(Gear, White, X + W - Pad - GW, Y + Pad * 0.6f, Font, 2.2f * K);
+	// The revs: a bar to the redline, amber past nine tenths of it.
+	const float Line = FMath::Max(1000.f, Bike->RedlineRpm());
+	const float Revs = S.bEngine ? FMath::Clamp(S.Rpm / Line, 0.f, 1.f) : 0.f;
+	const float BarX = X + Pad, BarW = W - 2.f * Pad, RevY = Y + 62.f * K, FuelY = Y + 86.f * K, BarH = 7.f * K;
+	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.12f), BarX, RevY, BarW, BarH);
+	DrawRect(Revs > 0.9f ? Amber : White, BarX, RevY, BarW * Revs, BarH);
+	DrawText(TEXT("revs"), Dim, BarX, RevY - 13.f * K, Font, 0.8f * K);
+	// The fuel: a bar, amber under a fifth, red under a tenth.
+	const float Fuel = FMath::Clamp(S.FuelLitres / FMath::Max(1.f, Bike->TankSize()), 0.f, 1.f);
+	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.12f), BarX, FuelY, BarW, BarH);
+	DrawRect(Fuel < 0.1f ? Red : (Fuel < 0.2f ? Amber : White), BarX, FuelY, BarW * Fuel, BarH);
+	DrawText(TEXT("fuel"), Dim, BarX, FuelY - 12.f * K, Font, 0.8f * K);
+	// What matters now.
+	FString Note;
+	FLinearColor NoteColour = Dim;
+	if (S.bDrowned) { Note = TEXT("water in the airbox"); NoteColour = Red; }
+	else if (!S.bEngine) Note = S.bCranking ? TEXT("starting") : TEXT("engine off");
+	else if (Fuel < 0.1f) { Note = TEXT("fuel low"); NoteColour = Amber; }
+	else Note = S.bStanding ? TEXT("stood up") : TEXT("seated");
+	if (S.bLights) Note += TEXT("  lights");
+	DrawText(Note, NoteColour, BarX, FuelY + 12.f * K, Font, 0.85f * K);
 }

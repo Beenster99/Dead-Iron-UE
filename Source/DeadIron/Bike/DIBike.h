@@ -29,6 +29,7 @@ class USphereComponent;
 class UStaticMeshComponent;
 class USpotLightComponent;
 class UPointLightComponent;
+class UTextRenderComponent;
 class UInputAction;
 class ULocalPlayer;
 class UInputMappingContext;
@@ -105,6 +106,9 @@ public:
 
 	// Host: the walker gets on (possessed, his body sat on it). False: someone is on it, it is down, or too far.
 	bool Board(APawn* Walker);
+	// [M6] What a walker has that can't come on a bike (Data/Bikes/carry.json: the recce's small set only), as the
+	// refusal says it ("Leave the plank and the jerry can: ..."); "" when they can get on.
+	static FString TooLaden(const APawn* Walker);
 	// Host: the rider gets off on its left, the bike left on its side stand.
 	void Leave();
 	// Host: a fallen bike stood up where it lies (on the nearest clear level spot), engine off, no rider.
@@ -113,10 +117,27 @@ public:
 	void PlaceAt(const FVector& At, float YawDeg);
 	// Whether the point is close enough to get on (the bike's left side, by the seat) or to stand it up.
 	bool InReach(const FVector& Where) const;
+	// [M3] Respawn on the bike (the person's 0.20.2 ride: "When you fall off the bike separates from you - so it would
+	// be good to have a respawn on bike"): the rider it last threw off can get straight back on it with the Board key,
+	// wherever they landed, for a minute after: upright where it came to rest, engine running as it was. If it came to
+	// rest somewhere hopeless (in deep water, at the foot of a drop), at the last good spot it was ridden through.
+	bool CanRespawn(const APawn* Walker) const { return Walker && FellRider == Walker && !Rider; }
+	// The rider it last threw off (every machine: the avatar draws them thrown, Avatar/DIAvatarComponent).
+	const APawn* FellOff() const { return FellRider; }
+	// Host: does it (false: not yet, still tumbling; it says why).
+	bool RespawnOn(APawn* Walker);
 	bool IsDown() const { return Show.bCrashed; }
 	bool HasRider() const { return Rider != nullptr; }
+	// [M7] Host: a race's start (Race/DIRaceSubsystem): the walker put on it at the start line, its engine started,
+	// held on the brakes (no throttle) until go.
+	bool HostRaceStart(APawn* Walker, const FVector& At, float YawDeg);
+	void SetHeld(bool bIn) { bHeld = bIn; }
+	bool IsHeld() const { return bHeld; }
 	APawn* RiderPawn() const { return Rider; }
 	const FDIBikeShow& Shown() const { return Show; }
+	// [M3] For the HUD: where the revs end and how much the tank holds.
+	float RedlineRpm() const { return float(Spec.Redline); }
+	float TankSize() const { return float(TankLitres); }
 	bool InFirstPerson() const { return bFirstPerson; }
 	float SpeedMs() const { return Show.Speed; }
 
@@ -139,8 +160,11 @@ public:
 		float SpinRate = 0.f;                 // rad/s, + rolling forward
 		float Sink = 0.f, Soft = 0.f, Water = 0.f;
 		bool bContact = false;
+		float Ceiling = 0.f;                  // cm above the hub its roost stays under (the chase camera's view), 0: none
 	};
 	bool MudWheels(FMudWheel Out[2]) const;
+	// [Bikes M8] Its wheels' meshes (they turn: not on its coat).
+	bool IsWheelMesh(const UStaticMeshComponent* C) const;
 
 	// (Physics thread, Bike/DIBikePhysics) One substep of the host's sim on its body.
 	void PhysicsSubstep(double Dt);
@@ -157,6 +181,9 @@ public:
 	}
 	void TestEngine(bool bOn) { ServerEngine(bOn); }
 	void TestStand(bool bUp) { ServerStand(bUp); }
+	// [M3] Thrown off as a fall throws the rider (HostCrashed), engine left as it is.
+	void TestThrowOff() { if (Rider) HostCrashed(); }
+	bool EngineRunning() const { return Show.bEngine; }
 
 	// (Tests) The sim, host only, and what it last did.
 	const TorqueSim::BikeSim* Sim() const { return SimPtr.Get(); }
@@ -179,6 +206,12 @@ private:
 	TObjectPtr<USpotLightComponent> Headlight;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> TailLight;
+	// [M3] The speedo: a small trip meter on the bar clamp, facing the rider, turning with the bars (the person's 0.20.2
+	// ride: "1st person view needs to be able to see ... the speedo"). Miles an hour, as the trucks' are; the gear under it.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UTextRenderComponent> Speedo;
+	FVector SpeedoAt = FVector::ZeroVector;   // (actor cm, the bars straight)
+	int32 SpeedoShows = -1;
 	// Its engine's voice (Fix/DIEngineAudio, Sim/TruckSound/EngineVoice): voice.json kind = its id, made live from the
 	// sim's revs, throttle and starter. Engine Simulator's render until the person's own recordings come in.
 	UPROPERTY(VisibleAnywhere)
@@ -237,6 +270,21 @@ private:
 	// Rider.
 	UPROPERTY(Replicated)
 	TObjectPtr<APawn> Rider;
+	// [M3] The rider it last threw off, for a minute (host clears it), and when; whether the engine was running.
+	UPROPERTY(Replicated)
+	TObjectPtr<APawn> FellRider;
+	bool bHeld = false;   // [M7] on the start line: brakes on, no throttle
+	float FellAt = -1.f;
+	bool bFellRunning = false;
+	// [M3] (Host) Good spots it was ridden through, the newest last: both wheels down, upright, out of deep water.
+	struct FSafeSpot
+	{
+		FVector At;
+		float Yaw = 0.f, Time = 0.f;
+	};
+	TArray<FSafeSpot> SafeSpots;
+	float SafeSeenAt = -1.f;
+	void NoteSafeSpot(const FDIBikeShow& Now);
 	FDIBikeInput Want;               // owner's machine
 	FDIBikeInput TestIn;             // (TestInput) what the test rides with
 	bool bTestIn = false;
@@ -301,6 +349,9 @@ private:
 	FRotator ChaseLook = FRotator::ZeroRotator;   // the chase camera's look about the bike, the mouse's
 	float ChaseYaw = 0.f;
 	bool bChaseYawKnown = false;
+	// [M2] Where the chase camera was last drawn from (world z, cm) and the frame: the roost is kept under it.
+	float ChaseCamZ = 0.f;
+	uint64 ChaseCamFrame = 0;
 	float LookIdle = 0.f;
 
 	// Fuel (host): burnt by what the engine makes (Sim/Bike/FuelModel.h); filled in the lean-to.

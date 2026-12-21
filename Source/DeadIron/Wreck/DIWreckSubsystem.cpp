@@ -34,11 +34,13 @@
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopSubsystem.h"
+#include "Wreck/DIBeacon.h"
 #include "Wreck/DISurveyHands.h"
 #include "Wreck/DIWreckLog.h"
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Sim/Recovery/Recovery.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Vehicle/DITruckFrame.h"
 
 const FName UDIWreckSubsystem::SurveyedKey(TEXT("surveyed"));
 
@@ -93,6 +95,14 @@ void UDIWreckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] wreck: %s"), *Un(Err));
 	}
+	{
+		std::string JErr;
+		const FString JobPath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Wreck/jobsheet.json"));
+		if (!JobTu.LoadFile(Std(JobPath), &JErr))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] job sheet: %s"), *Un(JErr));
+		}
+	}
 	Walls = MakeShared<FWalls>(*this);
 	// The surveys of the director's wrecks, in the host's save (section "wreck").
 	static bool bSection = false;
@@ -102,6 +112,9 @@ void UDIWreckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		UDISaveGames::RegisterSection(TEXT("wreck"),
 			[](UWorld* W, TArray<uint8>& Out) { if (UDIWreckSubsystem* S = Get(W)) S->SaveTo(Out); },
 			[](UWorld* W, const TArray<uint8>& In) { if (UDIWreckSubsystem* S = Get(W)) S->LoadFrom(In); });
+		// [Bikes M6] The team's beacons and route notes.
+		UDISaveGames::RegisterSection(TEXT("beacons"), [](UWorld* W, TArray<uint8>& Out) { ADIBeacon::SaveAll(W, Out); },
+			[](UWorld* W, const TArray<uint8>& In) { ADIBeacon::LoadAll(W, In); });
 	}
 }
 
@@ -144,6 +157,10 @@ void UDIWreckSubsystem::FitOut(AActor* A)
 		UDISurveyHands* H = NewObject<UDISurveyHands>(P, TEXT("SurveyHands"));
 		P->AddInstanceComponent(H);
 		H->RegisterComponent();
+		// [Bikes M6] Beacons and route notes, from the clipboard too.
+		UDIBeaconHands* B = NewObject<UDIBeaconHands>(P, TEXT("BeaconHands"));
+		P->AddInstanceComponent(B);
+		B->RegisterComponent();
 	}
 }
 
@@ -483,6 +500,18 @@ void UDIWreckSubsystem::HostTickLogs(float Dt)
 
 // ---- surveying ----
 
+FString UDIWreckSubsystem::HostKeyOf(const ADITruck* Truck) const { return Un(KeyOf(Truck)); }
+
+ADITruck* UDIWreckSubsystem::HostTruckOfKey(const FString& Key) const
+{
+	for (const FMade& M : Made)
+		if (M.Truck.IsValid() && Un("dir-" + std::to_string(M.Deal)) == Key) return M.Truck.Get();
+	if (const UDITruckSubsystem* TS = UDITruckSubsystem::Get(this))
+		for (ADITruck* T : TS->AllTrucks())
+			if (IsValid(T) && T->GetName() == Key) return T;
+	return nullptr;
+}
+
 std::string UDIWreckSubsystem::KeyOf(const ADITruck* Truck) const
 {
 	for (const FMade& M : Made)
@@ -645,7 +674,103 @@ bool UDIWreckSubsystem::HostSurvey(APawn* By, ADITruck* Truck, FName Part, FStri
 	if (const UDIStoresSubsystem* Stores = UDIStoresSubsystem::Get(this))
 		if (const FString Verdict = Stores->HostVerdictWords(Truck); !Verdict.IsEmpty()) Said += TEXT(" ") + Verdict;
 	if (HostPinned(Truck)) Said += TEXT(" A fallen tree lies across it: winch the tree off before you move it.");
+	// [Bikes M6] Surveyed enough: the job sheet is written (and pinned to its card on the noticeboard). Once, the first
+	// time; it is rewritten as more is surveyed, quietly.
+	if (Sum.bAdvice)
+	{
+		const std::string Key = KeyOf(Truck);
+		const bool bNew = Sheets.find(Key) == Sheets.end();
+		Sheets.erase(Key);
+		const TArray<FString> Lines = HostJobLines(Truck);
+		if (bNew && Lines.Num() > 2) Said += TEXT(" Job sheet written (on its card on the noticeboard): ") + Lines[1] + TEXT(".");
+		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostRefreshViews();
+	}
 	return true;
+}
+
+void UDIWreckSubsystem::ReadFleet()
+{
+	if (bFleetRead) return;
+	bFleetRead = true;
+	// Every kind a yard can order (a find-only kind only once the team has one: not on the sheet yet).
+	DeadIronSim::Json K;
+	const FString KindsPath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/kinds.json"));
+	if (!DeadIronSim::Json::ParseFile(Std(KindsPath), K)) return;
+	const DeadIronSim::Json* Kinds = K.Get("kinds");
+	if (!Kinds || !Kinds->IsObject()) return;
+	for (const auto& KV : Kinds->O)
+	{
+		DeadIronWreck::Hauler H;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sim/Vehicles") / (Un(KV.first) + TEXT(".json")));
+		if (!DeadIronWreck::ReadHauler(Std(Path), KV.first, H)) continue;
+		// (Its figures are kept even when find-only, so a found one's own weight and length are known; it is not
+		// offered as a hauler.)
+		if (KV.second.Bool("findOnly")) H.WinchPull = 0, H.bDeck = false;
+		Fleet.push_back(H);
+	}
+}
+
+DeadIronWreck::JobSite UDIWreckSubsystem::SiteOf(const ADITruck* Truck) const
+{
+	DeadIronWreck::JobSite S;
+	S.Kind = Std(Truck->Kind.ToString());
+	if (const DeadIronSim::TruckState* St0 = Truck->SimState())
+	{
+		if (St0->Spec) S.MassNow = St0->Spec->Mass - St0->MassOff;
+		for (const DeadIronSim::WheelState& W : St0->Wheels)
+		{
+			S.SinkM = std::max(S.SinkM, W.Sink);
+			if (W.Seized > 0.5) S.bWheelsTurn = false;
+		}
+	}
+	for (const FMade& M : Made)
+		if (M.Truck.Get() == Truck)
+		{
+			S.L = M.Lie;
+			S.PartsApart = M.Off;
+			if (M.Lie == DeadIronWreck::Lie::Buried) S.SinkM = std::max(S.SinkM, Tu.Of(M.Lie).Sink);
+		}
+	S.bLog = HostPinned(Truck);
+	if (const UDITeardownComponent* TD = Truck->FindComponentByClass<UDITeardownComponent>())
+		for (const FName& P : TD->GoneParts())
+		{
+			const FString N = P.ToString();
+			if (N.StartsWith(TEXT("wheel")) && !N.Contains(TEXT("nut")) && !N.Contains(TEXT("Nut"))) ++S.WheelsOff;
+		}
+	const FRotator R = Truck->GetActorRotation();
+	S.RollDeg = R.Roll;
+	S.PitchDeg = R.Pitch;
+	const DeadIronSim::V3 At = DITruckFrame::FromUnreal(Truck->GetActorLocation());
+	S.X = At.x;
+	S.Z = At.z;
+	if (const UDIDirectorSubsystem* Dir = UDIDirectorSubsystem::Get(this)) S.bWay = Dir->NearestWay(S.X, S.Z, S.WayX, S.WayZ);
+	if (const UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this))
+		for (const UDIRecoverySubsystem::FJob& J : Rec->Jobs())
+			if (J.Truck.Get() == Truck)
+				S.Job = J.Job == DeadIronSim::EJob::OverTheEdge ? "edge" : J.Job == DeadIronSim::EJob::DeadOnHill ? "hill" : "bogged";
+	return S;
+}
+
+bool UDIWreckSubsystem::HostJobSheet(const ADITruck* Truck, DeadIronWreck::JobSheet& Out)
+{
+	if (!Truck) return false;
+	ReadFleet();
+	const UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	Out = DeadIronWreck::MakeJobSheet(SiteOf(Truck), Fleet, Trucks ? Trucks->GetTerrain() : nullptr, JobTu);
+	return true;
+}
+
+TArray<FString> UDIWreckSubsystem::HostJobLines(const ADITruck* Truck)
+{
+	if (!Truck || !HostSurveyed(Truck)) return {};
+	const std::string Key = KeyOf(Truck);
+	if (const auto It = Sheets.find(Key); It != Sheets.end()) return It->second;
+	DeadIronWreck::JobSheet J;
+	if (!HostJobSheet(Truck, J)) return {};
+	TArray<FString> Lines;
+	for (const std::string& L : DeadIronWreck::JobSheetLines(J)) Lines.Add(Un(L));
+	Sheets[Key] = Lines;
+	return Lines;
 }
 
 // ---- the save ----

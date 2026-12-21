@@ -134,12 +134,25 @@ bool UDIBikeSubsystem::LoadPlaces()
 	const double Spacing = (*L)->GetNumberField(TEXT("spacing"));
 	const TArray<TSharedPtr<FJsonValue>>* Ids = nullptr;
 	if (!(*L)->TryGetArrayField(TEXT("bikes"), Ids)) return false;
-	const int32 N = Ids->Num();
+	TArray<FString> All;
+	for (const TSharedPtr<FJsonValue>& V : *Ids) All.Add(V->AsString());
+	// (M4) The person's bought bikes, after the repo's own: Data/Bikes/Bought/places.json "bikes" (on their PC only,
+	// written by Tools/bikes/bought/install.py), each only if its ride is there.
+	{
+		FString BText;
+		TSharedPtr<FJsonObject> B;
+		const TArray<TSharedPtr<FJsonValue>>* BIds = nullptr;
+		if (FFileHelper::LoadFileToString(BText, *(FPaths::ProjectDir() / TEXT("Data/Bikes/Bought/places.json"))) &&
+			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(BText), B) && B && B->TryGetArrayField(TEXT("bikes"), BIds))
+			for (const TSharedPtr<FJsonValue>& V : *BIds)
+				if (FPaths::FileExists(FPaths::ProjectDir() / TEXT("Data/Bikes/Bought") / V->AsString() / TEXT("ride.json"))) All.AddUnique(V->AsString());
+	}
+	const int32 N = All.Num();
 	Places.Reset();
 	for (int32 I = 0; I < N; ++I)
 	{
 		FPlace P;
-		P.Id = FName(*(*Ids)[I]->AsString());
+		P.Id = FName(*All[I]);
 		P.Local = FVector(0.0, (I - (N - 1) * 0.5) * Spacing, 0.0);
 		P.Yaw = 0.f;
 		Places.Add(P);
