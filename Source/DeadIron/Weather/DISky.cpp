@@ -69,6 +69,12 @@ TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
 	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
 static TAutoConsoleVariable<float> CVarNightFloor(TEXT("di.NightFloor"), -1.f,
 	TEXT("The least light on the ground at night (lux), any moon; -1 uses Data/Sky/sky_looks.json physical.night_floor_lux."));
+// [21 Dec, round 19] Measurement trims for the haze under a closing deck (L4+ one picture), live on screen:
+// the far ground's aerial perspective (lit by the deck-cut beam, the dark horizon strip) and the fog's glow.
+static TAutoConsoleVariable<float> CVarAerialDeck(TEXT("di.AerialDeck"), -1.f,
+	TEXT("The sky atmosphere's aerial perspective distance scale under a closed deck; -1 uses Data/Sky/sky_looks.json cloud.aerial_under_deck."));
+static TAutoConsoleVariable<float> CVarHazeTrim(TEXT("di.HazeTrim"), 1.f,
+	TEXT("Times the height fog's glow (the light budget's ambient); 1 = as it is."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 // (lighting plan L1) Live trims for tuning the moments on screen (L7), without a rebuild.
@@ -361,6 +367,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		double V = 0.0;
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_fill_share"), V) && V >= 0.0) CloudFillShare = float(V);
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_tracing_max_km"), V) && V >= 10.0) CloudTracingMaxKm = float(FMath::Min(V, 400.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("aerial_under_deck"), V) && V >= 0.0) AerialUnderDeck = float(FMath::Min(V, 4.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_extent_km"), V) && V >= 5.0) CloudShadowExtentKm = float(FMath::Min(V, 150.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_res_scale"), V) && V >= 0.5) CloudShadowResScale = float(FMath::Min(V, 8.0));
 	}
@@ -809,7 +816,8 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
 		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
 		const DILight::FRgb A = DILight::AmbientScale(Budget);
-		const FLinearColor Ambient((float)A.R, (float)A.G, (float)A.B, 1.0f);
+		const float HazeTrim = FMath::Max(CVarHazeTrim.GetValueOnGameThread(), 0.f);
+		const FLinearColor Ambient((float)A.R * HazeTrim, (float)A.G * HazeTrim, (float)A.B * HazeTrim, 1.0f);
 		if (!Ambient.Equals(FogAmbientShown, 0.01f))
 		{
 			FogAmbientShown = Ambient;
@@ -831,6 +839,19 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		{
 			SkyBackShown = SkyBack;
 			Atmo->SetSkyLuminanceFactor(FLinearColor(SkyBack, SkyBack, SkyBack, 1.f));
+		}
+		// [21 Dec, round 19] The factor above reaches only bare sky pixels (SkyAtmosphere.usf): the strip is far
+		// ground and sea seen through the aerial perspective, lit by the cut beam. Under a closing deck the
+		// distance's look is the haze's (the fog, lit by the budget), so the atmosphere's own aerial perspective
+		// is scaled by cloud.aerial_under_deck as the deck closes (1 = the engine's, as before).
+		const float AerialCvar = CVarAerialDeck.GetValueOnGameThread();
+		const float AerialDeck = AerialCvar >= 0.f ? AerialCvar : AerialUnderDeck;
+		const float Aerial = FMath::Lerp(1.f, AerialDeck, (float)FMath::SmoothStep(0.75, 0.95, Budget.Closed));
+		if (FMath::Abs(Aerial - AerialShown) > 0.01f)
+		{
+			AerialShown = Aerial;
+			Atmo->SetAerialPespectiveViewDistanceScale(Aerial);
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: aerial perspective x%.2f (closed %.2f)"), Aerial, Budget.Closed);
 		}
 	}
 	// The clouds: the drawn layer's base and depth, above the planet's top.
