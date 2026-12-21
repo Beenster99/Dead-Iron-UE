@@ -829,19 +829,17 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// A white-grey west-coast overcast: almost no Rayleigh (the blue), thick Mie (the white haze).
 		Atmo->SetMieScatteringScale(Mie * (float)S.MieScale);
 		Atmo->SetRayleighScatteringScale(Rayleigh * (float)S.RayleighScale);
-		// [20 Dec, round 18] Under a deck the lighting side cuts the directional beam (deck_beam_cut, to 2%) so the
-		// ground gets no sun; the sky atmosphere is lit by the same light, so the bare sky showing at the horizon
-		// below the deck's far edge went near black (a strip of ~20 cd/m2 between a 2,500 base and the haze; with the
-		// cut off, ~900). The atmosphere's own luminance is given the cut back: the sky as lit by the uncut sun, the
-		// ground still cut.
-		const float SkyBack = 1.f / FMath::Max(DeckCutNow, 0.02f);
-		if (FMath::Abs(SkyBack - SkyBackShown) > 0.02f * SkyBackShown)
+		// [20 Dec, round 18 -> 21 Dec, round 19] 0d26825e gave the atmosphere 1/DeckCut back (SkyLuminanceFactor) for the
+		// dark horizon strip under a deck. Taken out: UE applies it only to bare-sky pixels (SkyAtmosphere.usf), the strip
+		// is far ground seen through the aerial perspective, and a low sun's ray through cloud (BeamClosed -> 1) drove it
+		// to 50x, clipping dawn-glen's sky 60-70% (lighting round 5). Held at 1 (the engine's).
+		if (SkyBackShown != 1.f)
 		{
-			SkyBackShown = SkyBack;
-			Atmo->SetSkyLuminanceFactor(FLinearColor(SkyBack, SkyBack, SkyBack, 1.f));
+			SkyBackShown = 1.f;
+			Atmo->SetSkyLuminanceFactor(FLinearColor::White);
 		}
-		// [21 Dec, round 19] The factor above reaches only bare sky pixels (SkyAtmosphere.usf): the strip is far
-		// ground and sea seen through the aerial perspective, lit by the cut beam. Under a closing deck the
+		// [21 Dec, round 19] The strip is far ground and sea seen through the aerial perspective, lit by the cut
+		// beam. Under a closing deck the
 		// distance's look is the haze's (the fog, lit by the budget), so the atmosphere's own aerial perspective
 		// is scaled by cloud.aerial_under_deck as the deck closes (1 = the engine's, as before).
 		const float AerialCvar = CVarAerialDeck.GetValueOnGameThread();
