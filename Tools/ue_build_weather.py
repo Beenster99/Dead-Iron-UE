@@ -236,7 +236,7 @@ SKY_PARAMS = (
     ("MoonDisc", 0.0), ("EarthShine", 0.004), ("SkyGlow", 0.0),
     # Stage 7, storms: the storm cloud's anvil (0 .. 1); a lightning flash's glow in the cloud (nits), where
     # (metres from the camera along x and y) and how wide (metres).
-    ("Anvil", 0.0), ("Flash", 0.0), ("FlashX", 0.0), ("FlashY", 0.0), ("FlashR", 5000.0),
+    ("StarLowM", 1000.0), ("StarMidM", 3500.0), ("CloudFillR", 0.0), ("CloudFillG", 0.0), ("CloudFillB", 0.0), ("Anvil", 0.0), ("Flash", 0.0), ("FlashX", 0.0), ("FlashY", 0.0), ("FlashR", 5000.0),
     # Rare skies: sun dogs, contrails, the fogbow and the glory (0 .. 1 each); the aurora (nits), the height
     # of its top (degrees) and its bearing (degrees from north); noctilucent cloud (nits); the meteor in
     # the sky now: where it starts (degrees up, bearing), its way (degrees from straight down), how long
@@ -357,7 +357,13 @@ def weather_mpc():
 CLOUD_FLASH_HLSL = r"""
 float2 d = P - float2(FlashX, FlashY);
 float fall = exp(-dot(d, d) / max(FlashR * FlashR, 1.0));
-return Flash * fall * saturate(Ext * 40.0) * float3(0.82, 0.86, 1.0);
+// [L4+ one picture, 19 Dec] + the diffuse fill (ADISky from the light budget, cd/m2): the light bounced round
+// inside the cloud from every side, which the engine's few octaves leave out; emitted per unit extinction, so
+// deep in a deck the radiance tends to the budget's base luminance and thin wisps add almost nothing.
+// (the engine adds a volume's emissive once in each multiple-scattering octave: Si-Beast round 15 drew the
+// base 4.24x the fill with 2 octaves, 3 passes; so the fill is shared out over the passes, built in)
+float3 fill = max(float3(FillR, FillG, FillB), 0.0) * max(Ext, 0.0) / FillPasses;
+return Flash * fall * saturate(Ext * 40.0) * float3(0.82, 0.86, 1.0) + fill;
 """
 
 CLOUD_ALBEDO_HLSL = r"""
@@ -658,10 +664,13 @@ def cloud_material_v2():
     dkm = g.node(unreal.MaterialExpressionDivide, -750, const_b=1000.0)
     link(dist, dkm, "A")
     link(dkm, c, "DistKm")
-    flash = _custom(g, CLOUD_FLASH_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "FlashX", "FlashY", "FlashR", "Flash", "Ext"))
+    flash = _custom(g, CLOUD_FLASH_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ("P", "FlashX", "FlashY", "FlashR", "Flash", "Ext", "FillR", "FillG", "FillB", "FillPasses"))
     link(mq, flash, "P")
     for n in ("FlashX", "FlashY", "FlashR", "Flash"):
         link(sky_param(g, n), flash, n)
+    for n, mpc_n in (("FillR", "CloudFillR"), ("FillG", "CloudFillG"), ("FillB", "CloudFillB")):
+        link(sky_param(g, mpc_n), flash, n)
+    link(g.const(float(1 + int(max(0, min(2, round(sky_look("cloud_ms_octaves", 2))))))), flash, "FillPasses")
     link(c, flash, "Ext")
     # (the weather map's slot: ADISky's instance puts its painted map in it)
     wmap = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=detail_tex)
@@ -1231,6 +1240,22 @@ float el = degrees(asin(clamp(up, -1.0, 1.0)));
     float life = sin(3.14159 * headT);
     col += Meteor * life * onTrail * tailFade * exp(-across * across / (0.0006 * 0.0006)) * float3(0.92, 0.95, 1.0);
 }
+// [L4+ one picture, 19 Dec] Behind the cloud drawn where the eye looks: up the view to the low and middle
+// bases, the weather map's cover there (R low, G middle; camera-relative metres + MapX/MapY over MapSize, as
+// M_DICloud). The moon and stars go out behind a storm far off, not only under the cover overhead.
+[branch] if (MapOn > 0.0 && MapSize > 1.0)
+{
+    float3 dw = normalize(-View);
+    float upw = max(dw.z, 0.02);
+    float2 pl = dw.xy * (StarLowM / upw), pm = dw.xy * (StarMidM / upw);
+    float2 ul = (pl + float2(MapX, MapY)) / MapSize + 0.5, um = (pm + float2(MapX, MapY)) / MapSize + 0.5;
+    float2 el = min(ul, 1.0 - ul), em = min(um, 1.0 - um);
+    float inl = saturate(min(el.x, el.y) / 0.05) * step(0.0, min(el.x, el.y));
+    float inm = saturate(min(em.x, em.y) / 0.05) * step(0.0, min(em.x, em.y));
+    float cl = WeatherMap.SampleLevel(WeatherMapSampler, saturate(ul), 0).r * inl;
+    float cmid = WeatherMap.SampleLevel(WeatherMapSampler, saturate(um), 0).g * inm;
+    col *= 1.0 - smoothstep(0.25, 0.75, max(cl, cmid));
+}
 return col;
 """
 
@@ -1277,13 +1302,16 @@ def stars_material():
         try_set(g.m, k, True)
     names = ("View", "Lat", "Lst", "Stars", "MilkyWay", "SkyGlow", "MoonE", "MoonN", "MoonU", "SunE", "SunN", "SunU",
              "MoonDisc", "EarthShine", "Aurora", "AuroraTop", "AuroraBearing", "Nlc",
-             "MeteorEl", "MeteorAz", "MeteorDir", "MeteorLen", "MeteorAlong", "Meteor", "Clock", "StarTex")
+             "MeteorEl", "MeteorAz", "MeteorDir", "MeteorLen", "MeteorAlong", "Meteor",
+             "StarLowM", "StarMidM", "MapOn", "MapX", "MapY", "MapSize", "Clock", "StarTex", "WeatherMap")
     c = _custom(g, STARS_HLSL, unreal.CustomMaterialOutputType.CMOT_FLOAT3, names)
     link(g.node(unreal.MaterialExpressionCameraVectorWS), c, "View")
-    for n in names[1:-2]:
+    for n in names[1:-3]:
         link(sky_param(g, n), c, n)
     link(g.node(unreal.MaterialExpressionTime), c, "Clock")
     link(g.node(unreal.MaterialExpressionTextureObject, texture=tex), c, "StarTex")
+    # (ADISky's instance puts the painted weather map here; the default is the star texture, MapOn 0 until then)
+    link(g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="WeatherMap", texture=tex), c, "WeatherMap")
     if not mel.connect_material_property(c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         bad.append("emissive")
     mel.recompile_material(g.m)

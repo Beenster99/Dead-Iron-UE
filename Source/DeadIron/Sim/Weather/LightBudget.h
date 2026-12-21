@@ -38,6 +38,9 @@ struct FBudgetInputs
 	double SnowCover = 0.0;        // lying snow round about, 0 .. 1 (the ground's albedo)
 	double GroundAlbedo = 0.15;    // the bare ground's (grass, heather, peat)
 	double NightFloorLux = 0.01;   // the least light on the ground at night (lighting thread rule, 18 Dec)
+	// [19 Dec] The drawn cloud on the sun's ray (DIWeatherMap::CoverTowardSun, the painted map M_DICloud draws),
+	// 0 .. 1 each; < 0: not known (no map, or the ray leaves it), then the cover overhead stands in.
+	double SunRayLow = -1.0, SunRayMid = -1.0;
 };
 
 struct FLightBudget
@@ -46,6 +49,12 @@ struct FLightBudget
 	double Tau = 0.0;              // the drawn cloud's optical depth overhead (low + middle + high), cloud-covered part
 	double Cover = 0.0;            // its cover (the drawn one)
 	double Closed = 0.0;           // 0 broken .. 1 a closed deck (the sun goes out)
+	// The beam here, from the cloud drawn between here and the sun (the shadow you see on screen): the share of
+	// the clear beam that reaches this spot (high veil and a closing cloud; broken cloud is the shadow map's), and
+	// how closed the cloud on the ray is.
+	// Hang the directional's strength, softness and the cloud shadows' strength off these, not off Closed.
+	double SunThrough = 1.0;
+	double BeamClosed = 0.0;
 	double Transmit = 1.0;         // the share of the light above a cloud that comes through it, diffuse
 	// The ground's light (horizontal), lux.
 	double SunLux = 0.0;           // the sun's (or moon's) direct beam where no drawn cloud shades it

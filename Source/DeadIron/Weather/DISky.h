@@ -140,6 +140,20 @@ private:
 	class UTexture2D* MeterMask();
 	void ApplyExposure(struct FPostProcessSettings& PS, float DayLight);
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> StarMid = nullptr;   // the star dome's, wearing the weather map
+	float CloudFillShare = 1.f;       // the cloud's diffuse fill, share of the budget's base luminance (cloud.cloud_fill_share)
+	FLinearColor CloudFillShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
+	double CloudFillAt = -1.0;
+	float CloudTracingMaxKm = 180.f;  // how far out the cloud is drawn (cloud.cloud_tracing_max_km)
+	float FogEmissiveShare = 1.f, FogSunThroughShare = 1.f;   // (cloud.fog_emissive_share, cloud.fog_sun_through)
+	float FogSunShare = 1.f, FogSunShown = -1.f;
+	FLinearColor FogEmissiveShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
+	float SkyLightUnderFill = 0.28f;   // (cloud.sky_light_under_fill: the sky light under a closed, filled deck)
+	float AerialUnderDeck = 1.f, AerialShown = -1.f;   // (cloud.aerial_under_deck: the atmosphere's aerial perspective under a closed deck)
+	float AppliedTracingMaxKm = -1.f;
+	float CloudShadowExtentKm = 40.f, CloudShadowResScale = 4.f, AppliedShadowExtentKm = -1.f, AppliedShadowRes = -1.f;   // (cloud.cloud_shadow_extent_km / _res_scale)
+	bool bShadowCoarse = false;
+	float DeckCutNow = 1.f, SkyBackShown = -1.f;   // (the beam's deck cut this frame, given back to the sky atmosphere)
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
 	float NightFloorLux = 0.01f;      // the least light on the ground at night, any moon (physical.night_floor_lux, di.NightFloor)
 	float NightFloorDeg = 60.f;       // the floor light's height (deg): high and wide, as a sky's glow

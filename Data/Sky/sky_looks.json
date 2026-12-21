@@ -70,7 +70,7 @@
   "sun_dim_wet": 0.1,
   "sun_wide_deg": 40.0,
   "disc_hide_over_deg": 1.5,
-  "sky_light_dull": 2.5,
+  "sky_light_dull": 1.0,
   "exposure_dull_stops": 1.6,
   "exposure_wet_stops": 1.9,
   "direct_trust": 0.5,
@@ -297,10 +297,19 @@
   "_ms_dull_19dec": "[L4+ one picture, 19 Dec] cloud_ms_dull 0.2 -> 1: a thick deck's base is lit almost wholly by light bounced through it, so cutting the bounce under a dull sky drew every deck near black (Si-Beast round 11: base 0.3 x the ground where the light budget wants 6.7 x). A deck is darker by its depth, not by losing its bounce. cloud_ground_light 0 -> 1: the ground (snow above all) lights the base back.",
   "cloud_ms_dull": 1.0,
   "_marching": "The cloud's ray marching (build 148: the grey drizzle sky sparkled and flickered): cloud_view_samples and cloud_shadow_samples are times the engine's samples (more is smoother, costs GPU; restart only); density_most caps the material's density (x 0.1 per metre); cloud_ground_light 0/1 lights the base from the ground (built into the material: rebuild the level).",
-  "cloud_view_samples": 2.0,
+  "cloud_view_samples": 4.0,
   "cloud_shadow_samples": 2.0,
   "density_most": 8.0,
-  "cloud_ground_light": 1
+  "cloud_ground_light": 0,
+  "cloud_fill_share": 0.87,
+  "cloud_tracing_max_km": 180.0,
+  "aerial_under_deck": 1.0,
+  "sky_light_under_fill": 0.28,
+  "fog_emissive_share": 1.0,
+  "fog_sun_through": 1.0,
+  "cloud_shadow_extent_km": 40.0,
+  "cloud_shadow_res_scale": 2.0,
+  "_fill_19dec": "Si-Beast round 13: cloud_ground_light 1 made the speckle (4.6 vs 0.5) and the drizzle sky's grainy vertical edge (the engine traces the ground per sample); off again. The base's missing light (153 cd/m2 vs the budget's 2,555) comes instead from the diffuse fill: M_DICloud emits Extinction x the budget's base luminance x cloud_fill_share (MPC_Sky CloudFillR/G/B, ADISky), only as the deck closes. Round 14: share 1 drew the base 4.4x the budget (the sky light's live capture of the glowing cloud lights it again), but that was the lighting side's beam cut relighting the cloud up to 50x (PR 745 sets deck_cloud_relight 0), so back to the physical 1.0; re-measure after 745. Round 15: still 4.24x with 745 in: the engine adds emissive once per multiple-scattering octave (3 passes), so M_DICloud divides the fill by 1 + cloud_ms_octaves; the rest (~1.4x) is the deeper passes' lighter extinction: share 0.71 puts the steady-rain base on the budget (round 15b: 2,547 vs 2,555). sky_light_dull 2.5 -> 1.0 (it made up for dark bases, now filled): ground 1,618 -> 659 vs 394. Round 17: cloud_view_samples 2 -> 4 took the speckle 1.45 -> 0.41 (~0.3 ms at 720p) and the base 18% darker, so 0.71 / 0.82 = 0.87. Cloud shadow map 40 km x4 fixed the grey noon (0.84 -> 0.55) at ~2-3 ms at 4K, ~7 ms in rain: x2, and the engine's coarse map under a closing deck."
  },
  "kinds_rules": {
   "_": "Stage 3: which kind of cloud each layer shows. Every rule is a band blended across, never a switch.",
@@ -360,7 +369,6 @@
   "shaft_most": 8,
   "shaft_radius_m": 1500.0,
   "shaft_opacity": 0.4,
-  "shaft_light": 0.012,
   "rainbow_opacity": 0.55
  },
  "night": {

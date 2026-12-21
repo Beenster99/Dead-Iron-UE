@@ -34,6 +34,20 @@ private:
 // MapWeatherAt every 5 s on the game thread (tens of ms, every weather, 19 Dec).
 std::vector<TorqueStorm::Cell> StormCells(const TorqueSky::MapGrids& G, const TorqueWeather::State& Here, double Lat, double Lon, const TorqueSky::Looks& L);
 
+// [L4+ one picture, 19 Dec] The DRAWN cloud between a point and the sun: the painted weather map (what
+// M_DICloud draws) read where the sun's ray crosses the low and middle layers, so the beam follows the cloud on
+// screen, not the camera's weather (0.21.0: a hard full sun across the shed under a grey drawn sky; the noon
+// before it, a fair sky shading everything). Map axes as the material's: UE metres (x east, y south) from the
+// map's centre, uv = p / SizeM + 0.5, B G R A bytes (R low cover, G middle). Each layer is read at its bottom,
+// middle and top (the ray leans through it) over a footprint the width of a shadow's blur (FootM), bilinear.
+struct FSunPath
+{
+	double LowCover = 0.0, MidCover = 0.0;   // 0 .. 1, the map's cover on the sun's ray
+	bool bInMap = false;                     // false: the ray leaves the map (a low sun): use the camera's
+};
+FSunPath CoverTowardSun(const std::vector<unsigned char>& Bgra, int Px, double SizeM, double FromX, double FromY,
+	double SunE, double SunN, double SunU, double LowBottomM, double LowTopM, double MidBottomM, double MidTopM, double FootM = 400.0);
+
 // The same map as TorqueSky::PaintWeatherMap(G, Lat, Lon, L).
 TorqueSky::WeatherMap Paint(const TorqueSky::MapGrids& G, double Lat, double Lon, const TorqueSky::Looks& L);
 // [L4, 18 Dec] Only showers heap up into towers: the map's CAPE (alpha) is kept where it rains (or within a

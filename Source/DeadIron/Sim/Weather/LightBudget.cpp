@@ -31,13 +31,23 @@ constexpr double KindTau[TorqueSky::KindCount] = {15.0, 18.0, 20.0, 60.0, 80.0, 
 // A conservative scattering layer's diffuse transmission (two-stream, asymmetry g = 0.85): 1 / (1 + 3/4 (1-g) tau).
 double Through(double Tau) { return 1.0 / (1.0 + 0.75 * (1.0 - 0.85) * std::max(Tau, 0.0)); }
 
+void PlanckXy(double T, double& x, double& y);
+FRgb PlanckRgb(double T);
+double KelvinOf(const FRgb& C);
 // The light's colour: the sun's beam through the air (redder as the air mass grows); the clear sky's blue.
+// [19 Dec] put on the Planckian line at its own temperature: the air mass's red and blue losses as three
+// numbers drift off it towards magenta at a low sun (Si-Beast round 15: storm dusk drawn pink-purple, the
+// budget's base R/G 1.9 B/G 1.09, Duv -0.022; real daylight and twilight sit within about +-0.005).
 FRgb SunColourAt(double ElevationDeg)
 {
 	const double E = std::max(ElevationDeg, 0.5);
 	const double AirMass = 1.0 / (std::sin(E * DegToRad) + 0.50572 * std::pow(E + 6.07995, -1.6364));
-	return Unit({1.0, std::exp(-0.055 * (AirMass - 1.0)), 0.93 * std::exp(-0.16 * (AirMass - 1.0))});
+	const FRgb Raw = Unit({1.0, std::exp(-0.055 * (AirMass - 1.0)), 0.93 * std::exp(-0.16 * (AirMass - 1.0))});
+	return PlanckRgb(KelvinOf(Raw));
 }
+// The clear sky's diffuse on the ground as the sun sets: towards a neutral 6,500 K near sunset (the blue
+// overhead and the bright warm horizon round the sun together), back to the deep blue of the blue hour.
+FRgb TwilightSkyColour(double ElevationDeg);
 const FRgb ClearSkyBlue = Unit({0.78, 0.93, 1.32});
 const FRgb MoonColour = Unit({1.04, 1.0, 0.92});
 const FRgb NightFloorColour = Unit({1.0, 0.97, 0.92});   // (airglow green and towns' sodium averaged near neutral)
@@ -94,6 +104,24 @@ void UvOf(double x, double y, double& u, double& v)
 	const double D = -2.0 * x + 12.0 * y + 3.0;
 	u = 4.0 * x / D;
 	v = 6.0 * y / D;
+}
+}
+namespace
+{
+// A blackbody's colour, linear Rec.709 of unit luminance.
+FRgb PlanckRgb(double T)
+{
+	double x = 0.0, y = 0.0;
+	PlanckXy(T, x, y);
+	const double X = x / std::max(y, 1e-9), Y = 1.0, Z = (1.0 - x - y) / std::max(y, 1e-9);
+	return Unit({std::max(3.2406 * X - 1.5372 * Y - 0.4986 * Z, 0.0), std::max(-0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0),
+		std::max(0.0557 * X - 0.2040 * Y + 1.0570 * Z, 0.0)});
+}
+double KelvinOf(const FRgb& C) { return Kelvin(C); }
+FRgb TwilightSkyColour(double ElevationDeg)
+{
+	const double W = 0.8 * Smooth(15.0, 0.0, ElevationDeg) * Smooth(-7.0, -1.5, ElevationDeg);
+	return Mix(ClearSkyBlue, 1.0 - W, PlanckRgb(6500.0), W);
 }
 }
 
@@ -157,7 +185,7 @@ FLightBudget Budget(const FBudgetInputs& In)
 		DiffTop = ClearLux - DirTop;
 		DirColour = SunColourAt(Elev);
 		// (the clear sky's light turns from blue toward the low sun's as it sets)
-		DiffColour = Mix(ClearSkyBlue, 1.0, DirColour, Smooth(15.0, -2.0, Elev) * 0.6);
+		DiffColour = TwilightSkyColour(Elev);
 	}
 	else
 	{
@@ -171,6 +199,16 @@ FLightBudget Budget(const FBudgetInputs& In)
 
 	// The beam where no drawn cloud shades it: thinned by the high veil, gone as the deck closes.
 	const double HighThin = std::exp(-CH * TauHigh / Mu);
+	// (the beam here: the drawn cloud on the sun's ray, or with no map the cover overhead)
+	{
+		const double RL = In.SunRayLow >= 0.0 ? Clamp01(In.SunRayLow) : CL, RM = In.SunRayMid >= 0.0 ? Clamp01(In.SunRayMid) : CM;
+		// (only the closing part: the map's cover is a mean over ~1.4 km texels, and a broken sky's cumulus is either
+		// on the sun or not, which the engine's cloud shadow map draws pixel by pixel; round 17: a fair noon with
+		// 18% on the ray read 0.64 and would have softened the whole sun)
+		const double ShutL = Smooth(0.85, 0.97, RL), ShutM = Smooth(0.85, 0.97, RM);
+		B.SunThrough = HighThin * Lerp(1.0, std::exp(-TauLow / Mu), ShutL) * Lerp(1.0, std::exp(-TauMid / Mu), ShutM);
+		B.BeamClosed = std::max(ShutL, ShutM);
+	}
 	B.SunLux = DirTop * HighThin * Lerp(1.0, std::exp(-B.Tau / Mu), B.Closed);
 	B.SunColour = DirColour;
 	B.BeamColour = Mix(DirColour, 1.0 - B.Closed, Mix(DirColour, DirTop, DiffColour, DiffTop), B.Closed);
