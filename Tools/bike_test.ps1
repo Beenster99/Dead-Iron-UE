@@ -15,6 +15,7 @@ param(
 	[int]$ResX = 1920,
 	[int]$ResY = 1080,
 	[int]$TimeoutMin = 5,
+	[string]$Bike = "",       # a bike id (e.g. ktm_1390sa), else the lean-to's first
 	[switch]$Hidden          # drawn off screen (no window)
 )
 
@@ -30,7 +31,7 @@ New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 $Log = Join-Path $Logs "bike_test.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
 
-$RunArgs = $Pre + @("/Game/Maps/$Map", "-DIBikeTest", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash", "-LiveCoding=0", "-unattended")
+$RunArgs = $Pre + @("/Game/Maps/$Map", $(if ($Bike -ne "") { "-DIBikeTest=$Bike" } else { "-DIBikeTest" }), "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash", "-LiveCoding=0", "-unattended")
 # (-log opens a console window that -RenderOffScreen does not hide: off screen, -ABSLOG writes the log without it.)
 if ($Hidden) { $RunArgs = @($RunArgs | Where-Object { $_ -ne "-log" -and $_ -ne "-windowed" }) + "-RenderOffScreen" }
 Write-Host "The $Map : a bike ridden through a bog (leave the window alone)"

@@ -26,7 +26,8 @@ ADIBikeTest::ADIBikeTest()
 
 void ADIBikeTest::StartIfAsked(UWorld* World)
 {
-	if (!FParse::Param(FCommandLine::Get(), TEXT("DIBikeTest"))) return;
+	FString Which;
+	if (!FParse::Param(FCommandLine::Get(), TEXT("DIBikeTest")) && !FParse::Value(FCommandLine::Get(), TEXT("DIBikeTest="), Which)) return;
 	if (!World || World->GetNetMode() == NM_Client || TActorIterator<ADIBikeTest>(World)) return;
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -166,7 +167,20 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	{
 		APawn* Me = PC ? PC->GetPawn() : nullptr;
 		if (In < 10.0 || !Me || !Bikes || Bikes->All().Num() == 0) return;
+		// -DIBikeTest=<id> rides that bike (M4: each bought one), else the lean-to's first.
 		ADIBike* First = Bikes->All()[0].Get();
+		FString Want;
+		if (FParse::Value(FCommandLine::Get(), TEXT("DIBikeTest="), Want) && !Want.IsEmpty())
+		{
+			First = nullptr;
+			for (ADIBike* B : Bikes->All())
+				if (IsValid(B) && B->BikeId.ToString() == Want) First = B;
+			if (!First)
+			{
+				Fail(TEXT("leanto"), FString::Printf(TEXT("no bike '%s' in the lean-to"), *Want));
+				return;
+			}
+		}
 		if (!IsValid(First)) return;
 		if (!bLookedAtLeanTo)
 		{
