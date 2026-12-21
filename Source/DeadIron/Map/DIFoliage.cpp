@@ -34,6 +34,10 @@ static TAutoConsoleVariable<float> CVarTreeNearScale(
 static TAutoConsoleVariable<int32> CVarScannedPlants(
 	TEXT("di.ScannedPlants"), 1,
 	TEXT("1: photo-scanned trees and ground plants where the map has them (Megaplants); 0: the game's own models. Live."));
+static TAutoConsoleVariable<int32> CVarScannedFar(
+	TEXT("di.ScannedFar"), 1,
+	TEXT("1: a scanned tree with no far model of its own draws its scan (Nanite) in the far chunks too; 0: the game's own far ")
+	TEXT("model there (lighter: leaf masses of a few hundred triangles). Live."));
 static TAutoConsoleVariable<float> CVarTreeFarKeep(
 	TEXT("di.TreeFarKeep"), -1.0f,
 	TEXT("Share of the far chunks' trees drawn, 0..1 (-1: the actor's FarKeep). Takes effect as chunks are rebuilt."));
@@ -108,6 +112,21 @@ void ADIFoliage::Loaded(TSharedPtr<DeadIronSim::FEstateTrees> InTrees, double Se
 	if (Models.Num() != int32(TreesPtr->Models.size()))
 		{ UE_LOG(LogDIFoliage, Warning, TEXT("[DeadIron] trees.json lists %d models, the actor has %d meshes: run Tools/map/ue_foliage.py again"),
 			int32(TreesPtr->Models.size()), Models.Num()); }
+	{
+		// (Which set draws, in every log: the person asked why the tests showed the game's own trees, 21 Dec.)
+		int32 NScan = 0, NFar = 0;
+		TArray<FString> Own;
+		for (int32 M = 0; M < Models.Num(); ++M)
+		{
+			const bool bScan = ScannedModels.IsValidIndex(M) && ScannedModels[M].Near;
+			NScan += bScan ? 1 : 0;
+			NFar += bScan && ScannedModels[M].Far ? 1 : 0;
+			if (!bScan) Own.Add(Models[M].Name.ToString());
+		}
+		UE_LOG(LogDIFoliage, Log, TEXT("[DeadIron] trees: %s models; %d of %d have a scan (%d with a far one); the game's own: %s"),
+			CVarScannedPlants.GetValueOnGameThread() != 0 ? TEXT("scanned") : TEXT("the game's own (di.ScannedPlants 0)"),
+			NScan, Models.Num(), NFar, Own.Num() ? *FString::Join(Own, TEXT(", ")) : TEXT("none"));
+	}
 	HookObstacles();
 	UpdateClock = 1.0f;
 }
@@ -178,10 +197,11 @@ void ADIFoliage::Update()
 	const bool bSeasonChanged = bDown != bLeavesDown;
 	bLeavesDown = bDown;
 	// Scanned trees or the game's own changed (Settings > Graphics): every built chunk again, nearest first.
-	const int32 Scanned = CVarScannedPlants.GetValueOnGameThread() != 0 ? 1 : 0;
+	const int32 Scanned = (CVarScannedPlants.GetValueOnGameThread() != 0 ? 1 : 0) + (CVarScannedFar.GetValueOnGameThread() != 0 ? 2 : 0);
 	if (ScannedShown >= 0 && Scanned != ScannedShown)
 	{
-		UE_LOG(LogDIFoliage, Log, TEXT("[DeadIron] trees: %s models"), Scanned ? TEXT("scanned") : TEXT("the game's own"));
+		UE_LOG(LogDIFoliage, Log, TEXT("[DeadIron] trees: %s models%s"), (Scanned & 1) ? TEXT("scanned") : TEXT("the game's own"),
+			(Scanned & 1) ? ((Scanned & 2) ? TEXT(", far too") : TEXT(", near only")) : TEXT(""));
 		for (int32 J = 0; J < T.ChunksZ; ++J)
 			for (int32 I = 0; I < T.ChunksX; ++I)
 				if (Chunks[J * T.ChunksX + I].Look != EChunkLook::None) BuildChunk(I, J, EChunkLook::None);
@@ -334,7 +354,9 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 			// (A broadleaf scan with no bare winter model leaves the winter to the game's own bare one; an
 			// evergreen, which has none of its own, stays scanned.)
 			const bool bOwnBare = Models.IsValidIndex(Model) && Models[Model].Bare;
-			UStaticMesh* Pick = Look == EChunkLook::Far ? S.Far.Get()
+			// (Far: the scan's own far model, else the scan itself (Nanite thins it), unless di.ScannedFar 0. Before 21 Dec
+			// every far chunk drew the game's own far model: the person saw "home grown" trees in every test picture.)
+			UStaticMesh* Pick = Look == EChunkLook::Far ? (S.Far ? S.Far.Get() : CVarScannedFar.GetValueOnGameThread() != 0 ? S.Near.Get() : nullptr)
 				: Look == EChunkLook::NearBare && (S.Bare || bOwnBare) ? S.Bare.Get() : S.Near.Get();
 			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit, Lift = S.Lift, Turn = S.Turn, bHug = S.bHug;
 		}
