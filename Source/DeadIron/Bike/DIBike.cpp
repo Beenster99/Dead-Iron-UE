@@ -75,6 +75,15 @@ constexpr float RespawnAfter = 1.2f, RespawnWithin = 60.f, SafeEvery = 1.f, Safe
 constexpr float RoostUnderCam = 60.f, RoostLeast = 40.f;
 
 // "corvano_mx" -> "CorvanoMx" (the importer's folder and mesh names: Tools/bikes/ue_import_bikes.py).
+// (M4) A bike's folder: Data/Bikes/<id>, or for the person's bought bikes Data/Bikes/Bought/<id> (on their PC only,
+// ignored by git: the models are bought; Tools/bikes/bought/install.py).
+FString DataDir(const FString& Id)
+{
+	const FString Own = FPaths::ProjectDir() / TEXT("Data/Bikes") / Id;
+	if (FPaths::FileExists(Own / TEXT("ride.json"))) return Own;
+	return FPaths::ProjectDir() / TEXT("Data/Bikes/Bought") / Id;
+}
+
 FString TitleOf(const FString& Id)
 {
 	FString Out;
@@ -244,7 +253,7 @@ float ADIBike::Assist()
 bool ADIBike::LoadData()
 {
 	const FString Id = BikeId.ToString();
-	const FString Dir = FPaths::ProjectDir() / TEXT("Data/Bikes") / Id;
+	const FString Dir = DataDir(Id);
 	BikeTitle = TitleOf(Id);
 	BikeName = BikeTitle;
 	std::string Error;

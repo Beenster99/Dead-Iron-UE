@@ -29,6 +29,8 @@ import unreal
 
 ROOT = os.path.normpath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 DATA = os.path.join(ROOT, "Data", "Bikes")
+# (M4) The person's bought bikes, split on their PC (Tools/bikes/bought/install.py), never in git.
+BOUGHT = os.path.join(DATA, "Bought")
 DEST = "/Game/Bikes"
 sys.path.insert(0, os.path.join(ROOT, "Tools"))
 import ue_build_vehicle_materials as look  # noqa: E402
@@ -134,8 +136,13 @@ def axis_sockets(mesh, frame):
         mesh.add_socket(sk)
 
 
+def bike_dir(bike_id):
+    own = os.path.join(DATA, bike_id)
+    return own if os.path.exists(os.path.join(own, "model.json")) else os.path.join(BOUGHT, bike_id)
+
+
 def import_bike(bike_id, force, mats, frame):
-    folder = os.path.join(DATA, bike_id)
+    folder = bike_dir(bike_id)
     model = json.load(open(os.path.join(folder, "model.json")))
     t = title(bike_id)
     dest = "%s/%s" % (DEST, t)
@@ -166,6 +173,8 @@ def main(args):
     frame = T.measure_frame()
     log("glTF frame: Blender x -> %s, y -> %s, z -> %s" % tuple(str(T.to_ue(frame, v)) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1))))
     ids = [d for d in sorted(os.listdir(DATA)) if os.path.exists(os.path.join(DATA, d, "model.json"))]
+    if os.path.isdir(BOUGHT):
+        ids += [d for d in sorted(os.listdir(BOUGHT)) if os.path.exists(os.path.join(BOUGHT, d, "model.json")) and d not in ids]
     total = sum(import_bike(i, force, mats, frame) for i in ids)
     helmet = import_helmet(force, mats, frame)
     log("DI BIKES IMPORTED: %d groups on %d bikes%s" % (total, len(ids), ", the rider's helmet" if helmet else ""))

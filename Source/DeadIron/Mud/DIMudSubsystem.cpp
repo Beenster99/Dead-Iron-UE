@@ -1335,11 +1335,35 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 				FBikeMud& Bm = BikeCoats.FindOrAdd(const_cast<ADIBike*>(Bike));
 				if (Bm.Tile > 0 && D2 > 15000.0 * 15000.0) DropBikeTile(Bm);
 				else if (Bm.Tile == 0 && D2 < 8000.0 * 8000.0)
-					if (const int32 Free = FreeTile())
+				{
+					int32 Free = FreeTile();
+					if (!Free)
+					{
+						// (M4) None free: a bike being ridden, or one 20 m nearer the eye, takes the farthest coated
+						// bike's that is not ridden (five bikes in the lean-to and four trucks near: the fifth, the
+						// one ridden, had no coat).
+						FBikeMud* Far = nullptr;
+						double FarD2 = -1.0;
+						for (auto& It : BikeCoats)
+						{
+							const ADIBike* Other = It.Key.Get();
+							if (Other == Bike || It.Value.Tile <= 0 || !IsValid(Other) || Other->HasRider()) continue;
+							const double Od2 = FVector::DistSquared(Other->GetActorLocation(), Eye);
+							if (Od2 > FarD2) { FarD2 = Od2; Far = &It.Value; }
+						}
+						if (Far && (Bike->HasRider() || FMath::Sqrt(D2) + 2000.0 < FMath::Sqrt(FarD2)))
+						{
+							Free = Far->Tile;
+							UE_LOG(LogDIMud, Log, TEXT("DI MUD: bike %s takes coat tile %d from a bike %.0f m off"), *Bike->GetName(), Free, FMath::Sqrt(FarD2) / 100.0);
+							DropBikeTile(*Far);
+						}
+					}
+					if (Free)
 					{
 						Bm = FBikeMud();
 						Bm.Tile = Free;
 					}
+				}
 				if (Bm.Tile > 0) BikeCoat(const_cast<ADIBike*>(Bike), Dt, Feed);
 			}
 			if (!IsValid(Bike) || FVector::DistSquared(Bike->GetActorLocation(), Eye) > 15000.0 * 15000.0 || !Bike->MudWheels(Bw)) continue;

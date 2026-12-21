@@ -199,6 +199,28 @@ int main()
 		GroundSurf = SURF_TARMAC;
 		GroundGripScale = 1.0;
 	}
+	// (M4) The person's bought bikes (Tools/bikes/bought/make_rides.py; their models stay on the PC): each rides
+	// as every bike must, on an outside body as Chaos runs it.
+	{
+		struct Bought { const char* Id; double ZeroTo; double Secs; };
+		const Bought All[] = {{"kawasaki_kle500", 80.0, 8.0}, {"kawasaki_klr650", 80.0, 8.0}, {"ducati_multistrada_v4", 100.0, 5.0}, {"ktm_1390sa", 100.0, 5.0}};
+		for (const Bought& Bt : All)
+		{
+			BikeSpec Sp;
+			std::string Err;
+			const std::string Path = std::string("Tools/bikes/bought/") + Bt.Id + "/ride.json";
+			const bool bLoaded = LoadBikeSpec(Path, Sp, &Err);
+			SIMTEST_CHECK(bLoaded, (Path + " loads " + Err).c_str());
+			if (!bLoaded) continue;
+			BikeSim S;
+			S.Setup(Sp);
+			S.Ray = FlatRay;
+			S.ExternalBody = true;
+			S.Place(V3(0, 0, 0), 0.0);
+			OutsideBody B(S);
+			Ride((std::string(Bt.Id) + " on hard ground, outside body, 240 Hz").c_str(), S, [&](double Dt) { B.Step(Dt); }, Dt240, Bt.ZeroTo, Bt.Secs);
+		}
+	}
 	{
 		// (M8) The starter turns it at a 450's electric-start speed (the voice then plays its healthy crank, not the
 		// weak battery's, as it did at 0.3 of idle); a struggling start turns it slower; it fires and idles.
