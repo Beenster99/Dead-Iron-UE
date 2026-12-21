@@ -73,6 +73,10 @@ static TAutoConsoleVariable<float> CVarNightFloor(TEXT("di.NightFloor"), -1.f,
 // the far ground's aerial perspective (lit by the deck-cut beam, the dark horizon strip) and the fog's glow.
 static TAutoConsoleVariable<float> CVarAerialDeck(TEXT("di.AerialDeck"), -1.f,
 	TEXT("The sky atmosphere's aerial perspective distance scale under a closed deck; -1 uses Data/Sky/sky_looks.json cloud.aerial_under_deck."));
+static TAutoConsoleVariable<int32> CVarHazeDeckBack(TEXT("di.HazeDeckBack"), 1,
+	TEXT("1: the fog's glow gets the deck's beam cut back (1/DeckCut); 0: as before 21 Dec, for A/B."));
+static TAutoConsoleVariable<float> CVarSkyLightTrim(TEXT("di.SkyLightTrim"), 1.f,
+	TEXT("Times the sky light's intensity, for measuring on screen; 1 = as it is."));
 static TAutoConsoleVariable<float> CVarHazeTrim(TEXT("di.HazeTrim"), 1.f,
 	TEXT("Times the height fog's glow (the light budget's ambient); 1 = as it is."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
@@ -774,7 +778,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// in it on Si-Beast (8 Dec). It goes down to night_sky_light of itself as the day goes.
 		const float CvarNight = CVarSkyNight.GetValueOnGameThread();
 		const float NightShare = CvarNight >= 0.f ? FMath::Min(CvarNight, 1.f) : NightSkyLight;
-		Sky->SetIntensity(SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
+		Sky->SetIntensity(FMath::Max(CVarSkyLightTrim.GetValueOnGameThread(), 0.f) * SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
 	}
 	// (lighting plan L1, Docs/Lighting.md "One exposure model") The eye, not a set of cases. One histogram meter over
 	// the whole real range of light (physical.ev_range, EV100: a moonless moor to the sun on wet rock), weighted to
@@ -816,7 +820,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
 		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
 		const DILight::FRgb A = DILight::AmbientScale(Budget);
-		const float HazeTrim = FMath::Max(CVarHazeTrim.GetValueOnGameThread(), 0.f);
+		// [21 Dec, round 20] The sky atmosphere's ambient that lights the fog is the atmosphere as lit by the
+		// directional light, which under a deck the lighting side cuts to DeckCut (2%): the far fog went ~20x too
+		// dark (the black horizon strip, gone with ShowFlag.Fog 0; di.HazeTrim 1.56 moved it 3%). AmbientScale
+		// assumes the uncut sun, so the cut is given back here, to the fog only (not the sky: dawn clipping).
+		const float DeckBack = CVarHazeDeckBack.GetValueOnGameThread() > 0 ? 1.f / FMath::Max(DeckCutNow, 0.02f) : 1.f;
+		const float HazeTrim = FMath::Max(CVarHazeTrim.GetValueOnGameThread(), 0.f) * DeckBack;
 		const FLinearColor Ambient((float)A.R * HazeTrim, (float)A.G * HazeTrim, (float)A.B * HazeTrim, 1.0f);
 		if (!Ambient.Equals(FogAmbientShown, 0.01f))
 		{
