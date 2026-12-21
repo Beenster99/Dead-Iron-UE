@@ -170,10 +170,10 @@
   },
   "upg_mudTyres": {
    "area_m2": 0.4239,
-   "cover": 0.234,
-   "glb": "d3445e7a3a88d3db",
+   "cover": 0.227,
+   "glb": "c1cfeb85ee5127f8",
    "res": 512,
-   "src": "a89c46db54d3da5b"
+   "src": "2c74c1dc680c969d"
   },
   "upg_plankMounts": {
    "area_m2": 0.4871,
@@ -225,32 +225,32 @@
    "src": "24a1b9d6f7a87c1e"
   },
   "wheel0": {
-   "area_m2": 2.0522,
-   "cover": 0.22,
-   "glb": "fc95343fe8d7a280",
+   "area_m2": 2.0433,
+   "cover": 0.218,
+   "glb": "bfb0671c86af054b",
    "res": 1024,
-   "src": "e1e8dc89789b5dae"
+   "src": "c15875697561de77"
   },
   "wheel1": {
-   "area_m2": 2.0522,
-   "cover": 0.221,
-   "glb": "1ebf693d7b20b9f1",
+   "area_m2": 2.0433,
+   "cover": 0.22,
+   "glb": "bb5125dfd392137f",
    "res": 1024,
-   "src": "697f7be88282c643"
+   "src": "6155482f819a6889"
   },
   "wheel2": {
-   "area_m2": 2.0522,
-   "cover": 0.222,
-   "glb": "b84a4562be3f070f",
+   "area_m2": 2.0433,
+   "cover": 0.22,
+   "glb": "64b1ff15b928ed49",
    "res": 1024,
-   "src": "c3cb7d2a052e86f6"
+   "src": "dea6bd67b571207d"
   },
   "wheel3": {
-   "area_m2": 2.0522,
+   "area_m2": 2.0433,
    "cover": 0.22,
-   "glb": "8f48b7ab11750972",
+   "glb": "8e969fda7476e2ee",
    "res": 1024,
-   "src": "7ac40e185a3a4cda"
+   "src": "d4d745993afef5e1"
   },
   "wingL": {
    "area_m2": 1.1041,
