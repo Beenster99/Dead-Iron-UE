@@ -1276,10 +1276,10 @@
   },
   "upg_mudTyres": {
    "area_m2": 1.4301,
-   "cover": 0.302,
-   "glb": "381d8f9e4aef4249",
+   "cover": 0.301,
+   "glb": "cf0eb1c1e7d56a54",
    "res": 1024,
-   "src": "7fd98455c24b2cee"
+   "src": "d7e7a930db31c71b"
   },
   "upg_oilCooler": {
    "area_m2": 0.3916,
@@ -1570,45 +1570,45 @@
   },
   "wheel0": {
    "area_m2": 9.2817,
-   "cover": 0.233,
-   "glb": "a491d3f32b26e1ae",
+   "cover": 0.372,
+   "glb": "f461f7825735adbe",
    "res": 2048,
-   "src": "27d689f6ee1628b1"
+   "src": "598c1368157ee600"
   },
   "wheel1": {
    "area_m2": 9.2817,
-   "cover": 0.233,
-   "glb": "183204347622c553",
+   "cover": 0.373,
+   "glb": "0c20580b0f4a71cf",
    "res": 2048,
-   "src": "3f812f31947bdfa9"
+   "src": "0cb23d2cb3539a66"
   },
   "wheel2": {
    "area_m2": 9.2817,
-   "cover": 0.234,
-   "glb": "ea918a679bdd0fc9",
+   "cover": 0.373,
+   "glb": "5ba85265b9a00d7d",
    "res": 2048,
-   "src": "cf6f08fc01553e6c"
+   "src": "4812519c14480973"
   },
   "wheel3": {
    "area_m2": 9.2817,
-   "cover": 0.233,
-   "glb": "27834dabebe9407c",
+   "cover": 0.37,
+   "glb": "afcc59f3825b6556",
    "res": 2048,
-   "src": "9bd4f3313ea0391d"
+   "src": "3b89cb7693d67961"
   },
   "wheel4": {
    "area_m2": 9.2817,
-   "cover": 0.233,
-   "glb": "b14bd2dfbed4575c",
+   "cover": 0.373,
+   "glb": "9db99b549d2d6ae8",
    "res": 2048,
-   "src": "af99f753e5509398"
+   "src": "71211a040b4da187"
   },
   "wheel5": {
    "area_m2": 9.2817,
-   "cover": 0.234,
-   "glb": "10e795e21120714b",
+   "cover": 0.373,
+   "glb": "ec491e1bc3c508ab",
    "res": 2048,
-   "src": "96795edc62ce9c69"
+   "src": "7d9912281ce292be"
   },
   "wingL": {
    "area_m2": 3.1289,

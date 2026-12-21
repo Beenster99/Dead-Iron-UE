@@ -14,6 +14,7 @@ public:
 	// Server: this player's place in the palette.
 	void SetColourIndex(int32 Index);
 	FLinearColor GetColour() const;
+	int32 GetColourIndex() const { return ColourIndex; }
 	static FLinearColor PaletteColour(int32 Index);
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

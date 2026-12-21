@@ -85,32 +85,32 @@
    "src": "ff05a0d679c637de"
   },
   "wheel0": {
-   "area_m2": 2.0293,
-   "cover": 0.217,
-   "glb": "3fa2837edc7f6d5a",
+   "area_m2": 2.0245,
+   "cover": 0.219,
+   "glb": "bd7100a62b352a0b",
    "res": 1024,
-   "src": "40e0c0c44f2e2601"
+   "src": "71abc3ae87393b87"
   },
   "wheel1": {
-   "area_m2": 2.0293,
+   "area_m2": 2.0245,
    "cover": 0.22,
-   "glb": "4c182272d80f9cbc",
+   "glb": "5fcc1d6e102db9fa",
    "res": 1024,
-   "src": "73007f8150ecde45"
+   "src": "a13ed06d1e870d52"
   },
   "wheel2": {
-   "area_m2": 2.0293,
-   "cover": 0.22,
-   "glb": "e473eb9b623b043f",
+   "area_m2": 2.0245,
+   "cover": 0.219,
+   "glb": "84623d46dd866afd",
    "res": 1024,
-   "src": "8bd82b8f21ff7d1a"
+   "src": "c8e2c78c3380a4c0"
   },
   "wheel3": {
-   "area_m2": 2.0293,
-   "cover": 0.22,
-   "glb": "3384d4f1e2ca7821",
+   "area_m2": 2.0245,
+   "cover": 0.219,
+   "glb": "512eac200f760a51",
    "res": 1024,
-   "src": "7f574eb9211dd351"
+   "src": "9c8159a1e75359b7"
   },
   "winch": {
    "area_m2": 0.3036,

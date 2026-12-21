@@ -25,9 +25,13 @@ struct Field : DeadIronSim::ITerrain
 	int Type = 1;
 	double Bumps = 0.0, Pitch = 1.2;   // bump height (m) and spacing along z
 	double Side = 0.0;                 // a slope across (rise per m of x)
+	double Rough = 0.0, Ph = 0.0;      // uneven both ways: waves this high (m) across and along, and where they start
+	double CrestZ = -1e9, Drop = 0.0;  // past CrestZ (ahead is -z) the ground falls away, Drop per m
+	double Step = 0.0, SlopeFor = 1e9; // a sheer drop at CrestZ, and the slope stops (flat again) after SlopeFor m
 	double Height(double X, double Z) const override
 	{
-		return Side * X + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
+		const double Waves = Rough > 0.0 ? Rough * (std::sin(1.3 * X + 0.7 * Z + Ph) + std::sin(0.6 * X - 1.1 * Z + 2.0 * Ph) + 0.5 * std::sin(2.1 * X + 1.9 * Z + 3.0 * Ph)) : 0.0;
+		return Waves + Side * X + (Z < CrestZ ? -Step - Drop * std::min(CrestZ - Z, SlopeFor) : 0.0) + (Bumps > 0.0 ? Bumps * 0.5 * (1.0 - std::cos(2.0 * Pi * Z / Pitch)) : 0.0);
 	}
 	double Softness(double X, double Z) const override { (void)X, (void)Z; return Soft; }
 	int Surface(double X, double Z) const override { (void)X, (void)Z; return DeadIronSim::SurfaceGrass; }
@@ -324,6 +328,189 @@ int main()
 		}
 	}
 
+	SimTest::Section("off a crest at speed (M2): the rider sets the bike to the line it flies, and lands it");
+	{
+		auto Crest = [&](double Drop, double Assist, double Thr, double& MostPitch) {
+			Field G;
+			G.Soft = 0.15;
+			Ride R(G);
+			R.S.Assist = Assist;
+			R.Run(2.0);
+			R.S.Throttle = 0.5;
+			R.Run(5.0);
+			const double In = R.S.Speed;
+			R.F.CrestZ = R.S.Position.z - 0.5;
+			R.F.Drop = Drop;
+			R.S.Throttle = Thr;
+			MostPitch = 0.0;
+			R.Run(4.0, [&] { MostPitch = std::max(MostPitch, std::abs(R.S.PitchAngle) * 180.0 / Pi); });
+			std::printf("       %.0f%% drop at %.1f m/s, realism assist %.1f, throttle %.1f: most pitch %.0f deg, now %.1f m/s%s\n", Drop * 100.0, In, Assist, Thr,
+				MostPitch, R.S.Speed, R.S.IsCrashed ? ", DOWN" : "");
+			return !R.S.IsCrashed;
+		};
+		double P = 0.0;
+		for (double Drop : {0.15, 0.2, 0.3})
+			for (double Thr : {1.0, 0.0})
+			{
+				SIMTEST_CHECK(Crest(Drop, 0.7, Thr, P), "default assist: still on");
+				SIMTEST_CHECK(Crest(Drop, 0.5, Thr, P), "half assist: still on");
+			}
+		{
+			// (The 0.20.2 bike test's fall: over a crest flat out at 20 m/s and into a bog, stood up.)
+			Field G;
+			G.Soft = 0.15;
+			Ride R(G);
+			R.S.Assist = 0.7;
+			R.Run(2.0);
+			R.S.Throttle = 0.5;
+			R.Run(5.0);
+			R.F.CrestZ = R.S.Position.z - 0.5;
+			R.F.Drop = 0.2;
+			R.F.Soft = 0.86;
+			R.F.Type = 4;
+			R.S.Standing = true;
+			R.S.Throttle = 1.0;
+			double Tt = 0.0;
+			R.Run(5.0, [&] {
+				Tt += Dt;
+				if (std::getenv("DI_TRACE") && int(Tt / Dt) % 12 == 0 && Tt < 2.0)
+					std::printf("         t %.2f v %.1f vy %.2f pitch %.1f lean %.1f comp %.0f/%.0f sink %.0f/%.0f touch %d%d drag %.0f\n", Tt, R.S.Speed, R.B->Vel.y,
+						R.S.PitchAngle * 180.0 / Pi, R.S.LeanAngle * 180.0 / Pi, R.S.Wheels[0].Compression * 1000, R.S.Wheels[1].Compression * 1000,
+						R.S.Wheels[0].Sink * 1000, R.S.Wheels[1].Sink * 1000, int(R.S.Wheels[0].Contact), int(R.S.Wheels[1].Contact), R.Last.Drag);
+			});
+			std::printf("       over a 20%% crest into a bog, stood up flat out: %.1f m/s%s\n", R.S.Speed, R.S.IsCrashed ? ", DOWN" : "");
+			SIMTEST_CHECK(!R.S.IsCrashed, "over a crest into a bog flat out (the 0.20.2 bike test): still on");
+		}
+		Crest(0.2, 0.0, 1.0, P);
+		std::printf("       (full sim: the landing is the rider's own, by weight and throttle)\n");
+	}
+
+	SimTest::Section("landings (M2): to flat from a small drop, a big drop onto a downslope, too big to flat, crossed up");
+	{
+		// Throttle 0.5 to about 10 m/s, then off a sheer ledge Step m high onto ground falling Drop per m for SlopeFor m.
+		// Whip: lean held this long in the air (s; < 0 all the way down). MostOff: the most it turned off its line (deg).
+		double Whip = 0.0, MostOff = 0.0;
+		auto Ledge = [&](double Step, double Drop, double SlopeFor, bool Stand, double Kick, BikeSim*& Out, Ride*& Keep) {
+			Field G;
+			G.Soft = 0.15;
+			Keep = new Ride(G);
+			Ride& R = *Keep;
+			R.S.Assist = 0.7;
+			R.S.Standing = Stand;
+			R.Run(2.0);
+			R.S.Throttle = 0.5;
+			R.Run(4.0);
+			const double In = R.S.Speed;
+			R.F.CrestZ = R.S.Position.z - 0.5;
+			R.F.Step = Step;
+			R.F.Drop = Drop;
+			R.F.SlopeFor = SlopeFor;
+			bool Kicked = false, Up = false, Down = false;
+			double Air = 0.0;
+			MostOff = 0.0;
+			R.Run(4.0, [&] {
+				const bool Off = !R.S.Wheels[0].Contact && !R.S.Wheels[1].Contact;
+				if (!Kicked && Off) { Kicked = true; R.B->AngVel.y += Kick; }
+				if (Off && !Down) { Up = true; Air += Dt; }
+				if (Up && !Off && !Down && std::getenv("DI_TRACE")) std::printf("         landed: lean %.0f deg, air %.2f s\n", R.S.LeanAngle * 180.0 / Pi, Air);
+				if (Up && !Off) Down = true;
+				R.S.LeanInput = Whip != 0.0 && Up && (Whip < 0.0 ? !Down : Air < Whip) ? 1.0 : 0.0;
+				if (Up && !Down)
+				{
+					V3 Go = R.S.LinearVelocity, Pt = R.S.Basis * V3(0, 0, -1);
+					Go.y = Pt.y = 0.0;
+					if (Go.Length() > 1.0) MostOff = std::max(MostOff, std::acos(std::clamp(Go.Normalized().Dot(Pt.Normalized()), -1.0, 1.0)) * 180.0 / Pi);
+				}
+			});
+			std::printf("       %.1f m ledge, then %.0f%% down for %.0f m, %s at %.1f m/s%s: into the ground %.1f m/s, %.0f deg off line%s\n", Step, Drop * 100.0,
+				std::min(SlopeFor, 99.0), Stand ? "stood" : "sat", In, Kick != 0.0 ? ", yawed in the air" : "", R.S.LastLandInto, R.S.LastLandSlip * 180.0 / Pi,
+				R.S.IsCrashed ? (R.S.LandedOff ? ", OFF (landing)" : ", DOWN") : "");
+			Out = &R.S;
+		};
+		BikeSim* S = nullptr;
+		Ride* R = nullptr;
+		Ledge(1.2, 0.0, 0.0, true, 0.0, S, R);
+		SIMTEST_CHECK(!S->IsCrashed, "a metre-odd drop to flat, stood up: ridden out");
+		delete R;
+		Ledge(1.2, 0.0, 0.0, false, 0.0, S, R);
+		SIMTEST_CHECK(!S->IsCrashed, "and sitting down");
+		delete R;
+		Ledge(4.5, 0.0, 0.0, true, 0.0, S, R);
+		SIMTEST_CHECK(S->IsCrashed && S->LandedOff, "4.5 m to flat: too hard, off");
+		delete R;
+		Ledge(0.5, 0.4, 200.0, true, 0.0, S, R);   // (off the lip at 18 m/s it falls about 11 m, landing on the slope)
+		SIMTEST_CHECK(!S->IsCrashed, "a big jump onto a steep downslope landing: ridden out");
+		delete R;
+		Ledge(2.5, 0.0, 0.0, true, 1.5, S, R);
+		SIMTEST_CHECK(!S->IsCrashed, "knocked sideways in the air: the rider brings it straight for the landing");
+		delete R;
+		// (Whips: off a 2.5 m ledge at 18 m/s, about 0.7 s up.)
+		Whip = 0.35;
+		Ledge(2.5, 0.0, 0.0, true, 0.0, S, R);
+		std::printf("       whipped for 0.35 s: turned %.0f deg off its line\n", MostOff);
+		SIMTEST_CHECK(MostOff > 15.0, "a whip: leaning in the air throws it sideways");
+		SIMTEST_CHECK(!S->IsCrashed, "and let go, it's brought back straight for the landing");
+		delete R;
+		Whip = -1.0;
+		Ledge(2.5, 0.0, 0.0, true, 0.0, S, R);
+		std::printf("       whipped all the way down: turned %.0f deg off its line\n", MostOff);
+		SIMTEST_CHECK(S->IsCrashed, "held whipped into the landing, crossed up: off");
+		delete R;
+		Whip = 0.0;
+	}
+
+	SimTest::Section("wheelies and stoppies on dirt (M2): weight back on the gas brings the front up and holds it; weight forward on the front brake lifts the back");
+	{
+		auto Start = [&](Ride& R) {
+			R.S.Assist = 0.7;
+			R.S.Standing = true;
+			R.Run(2.0);
+			R.S.Throttle = 0.35;
+			R.Run(3.0);
+		};
+		for (int Type : {0, 1, 4})
+		{
+			// (0 a made track, 1 pasture, 4 bog: the trucks' ground types.)
+			Field G;
+			G.Soft = Type == 4 ? 0.55 : (Type == 0 ? 0.05 : 0.15);
+			G.Type = Type;
+			for (double Shift : {-0.5, -0.8})
+			{
+				Ride R(G);
+				Start(R);
+				const double In = R.S.Speed;
+				R.S.BodyShift = Shift;
+				R.S.Throttle = 1.0;
+				double Up = 0.0, MostUp = 0.0;
+				R.Run(4.0, [&] {
+					if (!R.S.Wheels[0].Contact && R.S.Wheels[1].Contact) Up += Dt;
+					MostUp = std::max(MostUp, R.S.PitchAngle * 180.0 / Pi);
+				});
+				std::printf("       ground type %d, weight %.1f, flat out from %.1f m/s: front up %.1f s of 4, most %.0f deg, now %.1f m/s%s\n", Type, Shift, In, Up, MostUp,
+					R.S.Speed, R.S.IsCrashed ? ", DOWN (looped)" : "");
+				// (Right back and flat out it loops, as Torque Shed has it: "asked for, nothing holds it up". Half back holds.)
+				if (Shift > -0.6) SIMTEST_CHECK(!R.S.IsCrashed, "a wheelie on dirt, weight half back: not looped");
+				if (Shift > -0.6 && Type != 4) SIMTEST_CHECK(Up > 3.0, "and the front stays up");
+			}
+			Ride R(G);
+			Start(R);
+			R.S.Throttle = 0.6;
+			R.Run(2.0);
+			const double In = R.S.Speed;
+			R.S.Throttle = 0.0;
+			R.S.BodyShift = 0.6;
+			R.S.FrontBrake = 0.9;
+			double Back = 0.0, MostDown = 0.0;
+			R.Run(3.0, [&] {
+				if (R.S.Wheels[0].Contact && !R.S.Wheels[1].Contact) Back += Dt;
+				MostDown = std::max(MostDown, -R.S.PitchAngle * 180.0 / Pi);
+			});
+			std::printf("       a stoppie from %.1f m/s: back up %.2f s, most %.0f deg, now %.1f m/s%s\n", In, Back, MostDown, R.S.Speed, R.S.IsCrashed ? ", DOWN" : "");
+			SIMTEST_CHECK(!R.S.IsCrashed, "a stoppie on dirt: not over the bars");
+			if (Type == 0) SIMTEST_CHECK(Back > 0.2, "and on a made track the back comes up");
+		}
+	}
+
 	SimTest::Section("braking from speed on a camber (as the game's bike test before its bog): the front stops it, a locked back steps out");
 	{
 		auto Brake = [&](double Fb, double Rb, double& MostYaw) {
@@ -340,15 +527,31 @@ int main()
 			R.S.FrontBrake = Fb;
 			R.S.RearBrake = Rb;
 			MostYaw = 0.0;
-			R.Run(6.0, [&] { MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y)); });
+			double Tt = 0.0;
+			R.Run(6.0, [&] {
+				MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y));
+				Tt += Dt;
+				if (std::getenv("DI_TRACE") && int(Tt / Dt) % 12 == 0 && Tt < 3.0)
+				{
+					V3 Go = R.S.LinearVelocity, Pt = R.S.Basis * V3(0, 0, -1);
+					Go.y = Pt.y = 0.0;
+					const double Off = Go.Length() > 0.5 ? std::acos(std::clamp(Go.Normalized().Dot(Pt.Normalized()), -1.0, 1.0)) * 180.0 / Pi : 0.0;
+					std::printf("         t %.2f v %.1f yaw %.2f off %.0f lean %.1f rear w %.1f\n", Tt, R.S.Speed, R.B->AngVel.y, Off, R.S.LeanAngle * 180.0 / Pi, R.S.Wheels[1].Omega);
+				}
+			});
 			std::printf("       brakes %.1f front / %.1f back from %.1f m/s: now %.1f, most yaw rate %.2f rad/s%s\n", Fb, Rb, In, R.S.Speed, MostYaw,
 				R.S.IsCrashed ? ", DOWN" : "");
 			return !R.S.IsCrashed && std::abs(R.S.Speed) < 1.0;
 		};
 		double YawFront = 0.0, YawBack = 0.0;
 		SIMTEST_CHECK(Brake(0.5, 0.0, YawFront), "the front brake alone stops it, still on");
-		Brake(0.0, 0.4, YawBack);
-		SIMTEST_CHECK(YawBack > 1.0 && YawBack > YawFront * 5.0, "the back brake locked: it steps out downhill (the skid, M1)");
+		SIMTEST_CHECK(Brake(0.0, 0.4, YawBack), "the back brake alone stops it, still on, the skid theirs to ride");
+		SIMTEST_CHECK(YawBack > 0.5 && YawBack > YawFront * 5.0, "but it steps out downhill first (the skid, M1)");
+		double YawBoth = 0.0;
+		Brake(0.4, 0.4, YawBoth);
+		// (Open: both brakes hard on a camber, the light back locks, steps out and spins a hands-off rider round. An eased back
+		// brake (tried in M2) didn't save it: the front brake on a leaning bike pulls it down. A rider's catch here is still to do.)
+		std::printf("       (both brakes hard on a camber: a hands-off rider isn't saved yet)\n");
 	}
 
 	SimTest::Section("into a bog from 7 m/s on a camber, stood up flat out (the game's bike test bog step)");
@@ -383,6 +586,116 @@ int main()
 		SIMTEST_CHECK(R.S.Speed > 2.0, "and going");
 	}
 
+	SimTest::Section("braking on rough slopes, then flat out into a bog (the game's bike test on uneven ground): the front brake doesn't pull it over");
+	{
+		unsigned Seed = 77u;
+		auto Draw = [&Seed](double Lo, double Hi) {
+			Seed = Seed * 1664525u + 1013904223u;
+			return Lo + (Hi - Lo) * ((Seed >> 8) / 16777216.0);
+		};
+		const char* Many = std::getenv("DI_BIKE_CROOKED");
+		const int Rides = Many ? std::atoi(Many) : 200;
+		int Braking = 0, InBog = 0, Far = 0;
+		for (int N = 0; N < Rides; ++N)
+		{
+			Field G;
+			G.Soft = 0.1;
+			G.Side = Draw(-0.15, 0.15);
+			G.Rough = Draw(0.0, 0.06);
+			G.Ph = Draw(0.0, 2.0 * Pi);
+			G.Drop = Draw(-0.12, 0.12);
+			const double Ground = Draw(0.35, 0.6), For = Draw(2.0, 5.0);
+			Ride R(G);
+			R.S.Assist = 0.7;   // (the game's default)
+			DeadIronSim::FDigConfig Deep;
+			Deep.bDeep = true;
+			R.Dig = DeadIronSim::FDigMap(Deep);
+			R.Run(1.0);
+			R.S.Throttle = 0.5;
+			R.Run(For);
+			R.F.Soft = Ground;
+			R.S.Throttle = 0.0;
+			R.S.FrontBrake = 0.5;
+			for (int K = 0; K < 2400 && R.S.Speed > 7.0 && !R.S.IsCrashed; ++K) R.Run(Dt);
+			if (R.S.IsCrashed || R.S.Speed > 7.0)
+			{
+				++Braking;
+				continue;
+			}
+			Far += std::abs(R.S.LeanAngle) > 20.0 * Pi / 180.0;
+			R.S.FrontBrake = 0.0;
+			R.F.Soft = 0.86;
+			R.F.Type = 4;
+			R.S.Standing = true;
+			R.S.Throttle = 1.0;
+			R.Run(4.0);
+			InBog += R.S.IsCrashed;
+		}
+		std::printf("       %d rides: %d fell (or never slowed) braking, %d met the bog past 20 degrees over, %d fell in it\n", Rides, Braking, Far, InBog);
+		SIMTEST_CHECK((Braking + InBog) * 25 <= Rides, "still on 24 times in 25");
+	}
+
+	SimTest::Section("into a bog from 7 m/s crooked (as the game's bike test met it on Si-Beast, 20 Dec): leaning, the bars turned, rolling, the back wheel off the ground, sliding");
+	{
+		// (The fall: 8 degrees over to the left, the bars 0.28 rad that way, the back wheel in the air and pitching, straight
+		// from the front brake to flat out. Entries drawn round that, the same ones every time.)
+		unsigned Seed = 20261220u;
+		auto Draw = [&Seed](double Lo, double Hi) {
+			Seed = Seed * 1664525u + 1013904223u;
+			return Lo + (Hi - Lo) * ((Seed >> 8) / 16777216.0);
+		};
+		const char* Many = std::getenv("DI_BIKE_CROOKED");
+		const int Rides = Many ? std::atoi(Many) : 200;
+		int Falls = 0;
+		for (int N = 0; N < Rides; ++N)
+		{
+			const double LeanDeg = Draw(-12, 12), Bars = Draw(-0.3, 0.3), RollDeg = Draw(-40, 40), YawDeg = Draw(-30, 30), PitchDeg = Draw(-75, 75);
+			const double NoseDeg = Draw(-6, 0), OffDeg = Draw(-10, 10), Up = Draw(0.0, 0.08), Vy = Draw(-0.7, 0.3), Side = Draw(-0.12, 0.12), Fall = Draw(-0.1, 0.1);
+			Field G;
+			G.Soft = 0.15;
+			G.Side = Side;
+			G.Bumps = 0.02;
+			Ride R(G);
+			DeadIronSim::FDigConfig Deep;
+			Deep.bDeep = true;
+			R.Dig = DeadIronSim::FDigMap(Deep);
+			R.Run(1.5);
+			R.S.Throttle = 0.5;
+			R.Run(3.0);
+			R.S.Throttle = 0.0;
+			R.S.FrontBrake = 0.5;
+			for (int K = 0; K < 2400 && R.S.Speed > 7.0; ++K) R.Run(Dt);
+			R.S.FrontBrake = 0.0;
+			const double Rad = Pi / 180.0;
+			const V3 Ahead = (R.B->Rot * V3(0, 0, -1)).Normalized(), Right = (R.B->Rot * V3(1, 0, 0)).Normalized();
+			R.B->Rot = M3::AxisAngle(UP, OffDeg * Rad) * M3::AxisAngle(Right, NoseDeg * Rad) * M3::AxisAngle(Ahead, LeanDeg * Rad - R.S.LeanAngle) * R.B->Rot;
+			R.B->Com.y += Up;
+			R.B->Vel.y = Vy;
+			R.B->AngVel = Ahead * (RollDeg * Rad) + Right * (PitchDeg * Rad) + UP * (YawDeg * Rad);
+			R.S.Steer = Bars;
+			R.F.CrestZ = R.S.Position.z;
+			R.F.Drop = Fall;
+			R.F.Soft = 0.86;
+			R.F.Type = 4;
+			R.S.Standing = true;
+			R.S.Throttle = 1.0;
+			double MostLean = 0.0, MostYaw = 0.0, DownAt = -1.0, T = 0.0;
+			R.Run(4.0, [&] {
+				T += Dt;
+				if (R.S.IsCrashed) { if (DownAt < 0.0) DownAt = T; return; }
+				MostLean = std::max(MostLean, std::abs(R.S.LeanAngle) / Rad);
+				MostYaw = std::max(MostYaw, std::abs(R.B->AngVel.y));
+			});
+			Falls += DownAt >= 0.0;
+			if (Many || DownAt >= 0.0)
+				std::printf("       ride %d: lean %.1f bars %.2f roll %.0f yaw %.0f pitch %.0f nose %.1f off %.1f up %.3f vy %.2f side %.3f fall %.3f -> most %.0f deg, yaw rate %.2f, %.1f m/s, down %.2f\n", N, LeanDeg,
+					Bars, RollDeg, YawDeg, PitchDeg, NoseDeg, OffDeg, Up, Vy, Side, Fall, MostLean, MostYaw, R.S.Speed, DownAt);
+		}
+		std::printf("       %d falls in %d\n", Falls, Rides);
+		// (Not every one: the most sideways of these throw a real rider too. It was more than half of them.)
+		SIMTEST_CHECK(Falls * 20 <= Rides, "met crooked, the rider gathers it up: still on 19 times in 20");
+	}
+
 	SimTest::Section("a shallow puddle or burn edge at speed: it holds the bike back, it doesn't throw the rider");
 	{
 		for (double Deep : {0.03, 0.08, 0.15, 0.22})
@@ -412,9 +725,9 @@ int main()
 				});
 				std::printf("       %.0f mm at %.1f m/s (throttle %.1f): slowest %.1f m/s, most lean %.0f, most pitch %.0f%s\n", Deep * 1000.0, In, Thr, Least,
 					MostLean, MostPitch, R.S.IsCrashed ? ", DOWN" : "");
-				// (Puddles and a burn's edge at any speed; 15 cm at a sensible speed; a burn crossing's 22 cm at a crawl. Faster
-				// through the deep ones still throws a hands-off rider over the bars: the rider bracing back is for M2.)
-				if (Deep < 0.1 || (Deep < 0.2 && Thr < 0.4) || Thr < 0.2) SIMTEST_CHECK(!R.S.IsCrashed, "still on");
+				// (Puddles and 15 cm at any speed, the rider bracing back (M2); a burn crossing's 22 cm up to about 40 km/h.
+				// Flat out into 22 cm still throws a hands-off rider over the bars, as it would a real one.)
+				if (Deep < 0.2 || Thr < 0.4) SIMTEST_CHECK(!R.S.IsCrashed, "still on");
 				if (Deep > 0.1 && In > 8.0) SIMTEST_CHECK(Least < In - 1.0, "and the water holds it back");
 			}
 	}

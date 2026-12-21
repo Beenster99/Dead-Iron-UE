@@ -93,7 +93,15 @@ bike and a truck feel the same bog, and the ruts one leaves the other drives in.
   (`ADIBike::FillUp`). The trails' burn crossings are about 0.22 m deep: ride them, slowly. A tyre's spray drag grows
   with the square of its speed only up to 14 m/s, where it starts to plane, then falls off with speed (ESDU 83042's
   contaminant drag). Before that, 15 cm of water at 20 m/s stopped the front wheel dead and threw the rider (0.20.2).
-  `bike_dirt_test` "a shallow puddle or burn edge at speed": puddles at any speed, 15 cm at 12 m/s, 22 cm at a crawl.
+  `bike_dirt_test` "a shallow puddle or burn edge at speed": puddles and 15 cm at any speed, 22 cm up to about 40 km/h
+  (the rider bracing back, M2).
+- Balance in a bog (`ApplyRiderBalance`, BALANCE_SOFT_*): on firm ground the rider's balance fades as the tyres pass
+  their grip (a slide); on soft ground it stays, as a back tyre spinning through mud is always past it. Before that a
+  bike meeting a bog a few degrees sideways, flat out, was thrown (1 in 6 of the game's bike tests, 20 Dec).
+  `bike_dirt_test` "into a bog from 7 m/s crooked". None at full sim, as all the rider's help.
+- The front brake on rough ground (BRAKE_LEAN_*): it pulls a leaning bike down, so past 3 degrees further over than the
+  rider is leaning it they let go of it, altogether by 8, until it is back up. Not at full sim. With the balance above,
+  `bike_dirt_test` "braking on rough slopes" went from 298 falls in 1000 to 13.
 - Standing on the pegs (`BikeSim::Standing`, Left Shift / RB toggles it): the rider's body rides on their legs, a
   spring and damper (2 Hz, 0.16 m of travel) between the pegs and the body, so the bumps reach them softened. Sat
   down, the rider is part of the bike. The camera's eye rises with them (`RiderPlaces`, `RiderBob`).
@@ -115,6 +123,136 @@ every run. A hands-off bike off a crest at speed is the jumps' business: pitch i
 
 `SimTest/Bike/bike_dirt_test.cpp`: firm ground as M0, a bog (knobbly against a plain tread, the sink, the rut), a ford
 (drag, current, drowning, the fetch home), standing on the pegs, the roost and the skids.
+
+## Air and tricks (M2)
+
+All in `BikeSim` (`ApplyRiderBalance`, `CheckLanding`), the rider's help scaled by riding realism (Assist: none at 0.2
+or under, all of it at 1; the game's default 0.7). At full sim it is all the player's.
+
+- In the air the rider sets the bike to the line it's flying (AIR_SET_*): off a crest or a lip the nose follows the
+  fall, so both wheels meet a landing slope together. A body shift of the player's own (weight forward or back)
+  takes over. Throttle still lifts the nose and the back brake drops it, as in Torque Shed.
+- Down on the front alone with the nose going (landing front first into soft ground): the rider throws their weight
+  back and gets the back wheel down (AIR_CATCH_*, no more than a body can haul; not during a stoppie). The 0.20.2
+  bike test's fall (over a crest at 20 m/s into a bog) now rides out.
+- Water hauling the bike back: the rider braces against it (WATER_BRACE_ARM), 15 cm of water at any speed.
+- Landings (`CheckLanding`, after 0.25 s in the air): into the ground faster than LAND_HARD_* along its normal (8.5 m/s
+  stood, 6.5 sat, on 310 mm of travel; about a 3.7 m and a 2.2 m drop to flat) or with the bike pointing more than 38
+  degrees off the way it's going puts the rider off (`LandedOff`). A big jump onto a downslope meets it at a glancing
+  angle and rides out; the same jump to flat doesn't.
+- Whips: leaning in the air (the steer keys or stick) turns the bike sideways, nose into the lean, up to 32 degrees;
+  let go and the rider straightens it for the landing (at full sim, lean back yourself). Held into the landing, off.
+- Wheelies and stoppies are Torque Shed's, and work the same on every ground type: weight half back flat out holds a
+  wheelie, weight right back flat out loops it ("asked for, nothing holds it up"); weight forward on the front brake
+  lifts the back on a made track and pasture, and in a bog the front digs in.
+- Roost: the back tyre's mud stays under the chase camera (`ADIBike::MudWheels` Ceiling, from `CalcCamera`; the fling's
+  row 6 x for a bike, `Tools/mud/niagara_mud.hlsl`), so it flies off below the view rather than across it (the
+  person's 0.20.2 ride). Only on the bike being watched, only from behind. Needs `Tools/ue_build_mud.py` rerun.
+- Open: hard on both brakes on a camber, the light back wheel locks, steps out and spins a hands-off rider round. An
+  eased back brake didn't save it (the front brake on a leaning bike pulls it down); the game's bike test stops on the
+  front brake.
+
+`bike_dirt_test`: "off a crest at speed (M2)", "landings (M2)" (with the whips), "wheelies and stoppies on dirt (M2)".
+
+## Rider and crashes (M3)
+
+The person's 0.20.2 ride asked for the hands and speedo in first person, a HUD in both views, and respawn on the bike.
+
+- **First person** (ADIBike::CalcCamera): a helmet camera 16 cm back and 4 cm up from the eye, looking 17 degrees
+  down, field of view 100 (the grips sit ~60 degrees under a seated eye), so the hands on the grips, the bars and the
+  speedo are in view. Chase view: field of view 85 (FDISettings FovFor).
+- **Speedo** on the bar clamp (a text render turned with the bars): mph and the gear; blank with the engine off.
+- **HUD** (UI/DIHUD DrawBike, both views): mph, gear (N), revs bar (amber past 90% of the redline), fuel bar (amber
+  under 20%, red under 10%), and a note: water in the airbox, engine off, starting, fuel low, stood up or seated, lights.
+- **Respawn** (ADIBike::RespawnOn, host): the rider it threw off gets straight back on with the Board key, from 1.2 s
+  after the fall for a minute, wherever they landed: upright where the bike lies, engine running if it was. If it lies
+  somewhere hopeless (wading over 0.3 m, drowned, more than 4 m below where it was last ridden) it goes back to the
+  last good spot ridden through at least 2 s before the fall (kept once a second while both tyres are down, upright,
+  moving, not wading). The bike test's `respawn` step checks it.
+- **Stance** (Sim/Avatar AvatarPose ElbowsUp, DIAvatarComponent GatherOnBike, ADIBike RiderPlaces): elbows up and out
+  (fully stood up, three quarters seated), the eye forward over the bars climbing and back descending (0.9 cm a degree
+  stood, 0.35 seated, at most 16 cm), the inside foot out in a slow tight turn (lean over 0.25 rad at 1.5-11 m/s), a
+  foot down on the low side when stopped (both on soft ground) on a line trace to the ground.
+- **Helmet**: `Tools/bikes/make_helmet.py` (bpy) writes `Data/Bikes/rider/helmet.glb` (shell with beak chin bar,
+  peak, goggles, strap; white and red bakelite, rubber, glass; origin at the head joint, AxisX/Y/Z sockets);
+  `ue_import_bikes.py` imports it to `/Game/Bikes/Rider/SM_Helmet`. Worn on the head bone while riding or thrown,
+  not drawn in first person (its shadow is).
+- **Ragdoll** (Sim/Avatar/Ragdoll, made in code: no physics asset): 19 points (pelvis, chest, neck, head and crown,
+  shoulders, elbows, hands, hips, knees, ankles, balls of the feet) held by stiff links, trunk braces and stops that
+  keep an elbow or knee from folding shut; Verlet, 4 substeps a frame, 10 passes; ground from line traces with
+  friction, at rest after 0.6 s under 25 cm/s. The bones between points (spine, neck, collarbones) bend to reach them.
+  Thrown (the avatar sees the bike it left name him as FellRider) from his last pose on the bike, at its speed plus
+  1.5 m/s up, tumbling forward faster the faster it went. Every machine runs it from the same start (nothing more is
+  sent). His own view is a fall camera 3.5 m back along his look; he can't walk while thrown. At rest (or after 5 s)
+  host and owner stand his capsule up where he lies; the body is drawn until then, he gets back on, or 8 s pass.
+  SimTest Avatar/ragdoll_test: a drop, a 15 m/s throw, a 25 degree slope, free fall.
+- **PC steps**: compile; `ue_import_bikes.py all` (the helmet); `Tools/ue_build_mud.py` (M2 roost ceiling);
+  `Tools/bike_test.ps1`; then a ride.
+
+## Recce by bike (M6)
+
+Ride out to a wreck call on a bike, survey it with the clipboard, plant its beacon, ride home and tool up: the
+survey writes a **job sheet** (which truck carries it, whose winch, what to bring, the way in) and pins it to the
+wreck's card on the noticeboard; the **beacon** shows on the map, the compass and everyone's screen, and **route
+notes** ("Cross here", "Bog", "Gate", "Rocky") mark the way in. Docs/Wreck.md "The job sheet" and "Beacons and route
+notes".
+
+**What a bike carries** (`Data/Bikes/carry.json`, `ADIBike::TooLaden`): in hand or packed, only the recce's small set:
+the clipboard, compass, torch, kinetic rope, tree and ratchet straps, and small hand tools. Getting on with anything
+else (planks, shovel, jerry can, lifting bag, jack, batteries) is refused, saying what to leave, so the trucks stay
+essential for the recovery itself.
+
+## It gets dirty (M8)
+
+A bike takes a coat of mud as a truck does (Docs/Mud.md): `UDIMudSubsystem` gives it its own tile of
+`RT_MudCoat` while it is within 80 m of the eye (back when it is past 150 m, or taken only when a tile is free:
+trucks keep theirs), and feeds it to `NS_DIMudFling` as one more coat box, round its frame, forks and swingarm,
+fixed in its own frame. Its parts get the same custom primitive data as a truck's (25-34, the look's 0-7), so
+their materials (the trucks' `M_DIVehicle_<kind>` through `ue_import_bikes.py`) draw the mud where it struck:
+its own roost, another bike's or a truck's, and the bog it rides through. The lean-to's washer scrubs it (the
+jet's drops scrub any coat box they strike in); a ford washes it up to the water at its wheels; it dries as a
+truck's does. Its wheels turn, so they have no coat yet. The bike test's `coat` step checks it has a tile.
+
+## The starter (M8)
+
+The starter turns the engine at 760 rpm (`BikeSim` CRANK_RPM: a 450 single's electric start through its decompressor;
+Engine Simulator rendered the Corvano's at 720). The voice picks its crank clip by that speed, so it plays the
+good-battery crank. Before M8 it cranked at 0.3 of idle (570 rpm), which picked the weak-battery crank, labouring, on
+every start (the person's 0.20.2 ride: "Starter sound could be improved"). A struggling start turns slower, down to
+0.8 of it, and so sounds weaker.
+
+## Races (M7)
+
+Point to point races, set up on the CB's Race page and the paper map by every player, with a countdown, any route,
+results, awards, a replay on the map, and a ghost of the best time. See [Race.md](Race.md). While a bike is lined up
+at the start it is held on both brakes with no throttle (`ADIBike::SetHeld`), released at go.
+
+## The bought bikes (M4)
+
+The person's four CGTrader bikes (Kawasaki KLE 500 2026, Kawasaki KLR 650 2023, Ducati Multistrada V4 2024, KTM 1390
+Super Adventure 2026) are bought files: they and everything made from them stay on the PC, never in git.
+
+- `Tools/bikes/bought/make_rides.py` (committed): our own riding numbers from the published specs plus the PC survey's
+  measured geometry (wheel radii, wheelbase, swingarm pivot); writes `Tools/bikes/bought/<id>/ride.json`. Springs and
+  dampers scale from the Corvano by mass and travel. `--check` fails if a file is stale. `bike_ride_test` rides each
+  (Kawasakis 0-80 km/h inside 8 s, Ducati/KTM 0-100 inside 5 s, lean, stand up, stop).
+- `Tools/bikes/bought/install.py --blender <exe> <id>=<glb> ...` (PC): splits Torque Shed's V2 exports
+  (`G:\CGTrader Models\game\<id>.glb`) with `split_bike.py --out Data/Bikes/Bought/<id>`, copies the ride.json and
+  writes `Data/Bikes/Bought/places.json`. `Data/Bikes/Bought/` is git-ignored.
+- A bought model's own tyres are kept (a wheel whose mesh reaches the stats' radius gets no bent tread); a finish
+  with no tag falls back by metalness/roughness and says so.
+- The game reads `Data/Bikes/<id>` first, else `Data/Bikes/Bought/<id>` (`DIBikeDetail::DataDir`); the lean-to adds
+  the Bought places after the repo's own. `ue_import_bikes.py all` imports them too.
+- Engine voices: Engine Simulator renders (EngineSoundSimulator `engines/characters.json`: KLE 451 180-degree twin,
+  KLR 652 single, Ducati 1158 Twin Pulse V4, KTM 1350 V-twin on the builder's 90-degree twin), in
+  `Data/Sounds/Engines/voice/sim/<id>` via `make_voice.py --bike <id> --pack ...`.
+- Gaps in Torque Shed's split (accepted for now as part of the body): the KLR's chain and callipers sit in the frame.
+- The Kawasakis' rear shocks: their exports fused them into other surfaces (KLE: the engine's black metal; KLR: the
+  frame's chrome and iron, the spring in the side panels' black). `Tools/bikes/bought/<id>/shock.json` (our own
+  measurements: mounts, a capsule round the axis, each surface's span along it, where the body meets the rod) has
+  `split_bike.py --shock` (install.py passes it) carve them out whole into shock_top, shock_bottom and shock_spring.
+  The game turns the spring and does not squash it, so its lower half rides with the bottom eye and the halves
+  overlap as the shock closes. The Uni-Trak linkage stays with the frame: the bottom eye follows the swingarm.
 
 ## Frames
 

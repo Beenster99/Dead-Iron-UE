@@ -1,0 +1,9 @@
+{
+ "_note": "Where the KLR650's rear shock is in Torque Shed's export (kawasaki_klr650.glb), measured by us on section renders of the model (7 Dec 2026 export, 21 Dec 2026): body, top eye and rod in the frame's chrome (s002), the spring in the side panels' black (s038), the lower seat and bottom clevis in the frame's iron (s014), the bottom eye on the Uni-Trak linkage below the swingarm (the linkage plates stay with the frame). Tools/bikes/split_bike.py carve_shock reads this. Points mm in the model frame (x forward from the rear axle, y left, z up from the ground); surfaces' spans and split_mm along the axis from the top mount.",
+ "top_mm": [544.5, 0.0, 650.0],
+ "bottom_mm": [444.5, 0.0, 266.0],
+ "radius_mm": 46.0,
+ "surfaces": {"s002": [-25.0, 330.0], "s038": [100.0, 340.0], "s014": [290.0, 425.0]},
+ "spring": {"surfaces": ["s038"]},
+ "split_mm": 240.0
+}
