@@ -396,6 +396,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_sign"), V)) WhiteTintSign = float(FMath::Clamp(V, -1.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("white_tint_max"), V) && V >= 0.0) WhiteTintMax = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("deck_beam_cut"), V) && V >= 0.0) DeckBeamCut = float(FMath::Min(V, 0.98));
+		if ((*Phys)->TryGetNumberField(TEXT("deck_spec_cut"), V) && V >= 0.0) DeckSpecCut = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("deck_cloud_relight"), V) && V >= 0.0) DeckCloudRelight = float(FMath::Min(V, 1.0));
 		// (L1) the one exposure model
 		if ((*Phys)->TryGetNumberField(TEXT("exposure_bias"), V)) ExposureBias = float(FMath::Clamp(V, -4.0, 4.0));
@@ -635,7 +636,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// under a grey drawn sky; the noon before, a fair drawn sky shading everything): the beam follows the screen.
 		{
 			const UDirectionalLightComponent* SunC = SunPtr.Get();
-			const UWorld* SunWorld = GetWorld();
+			const UWorld* SunWorld = GetWorld();   // (not W: the function's own W, C4456)
 			const APlayerController* PC = SunWorld ? SunWorld->GetFirstPlayerController() : nullptr;
 			const int32 Px = MapShown.empty() ? 0 : FMath::RoundToInt(FMath::Sqrt((double)MapShown.size() / 4.0));
 			if (SunC && PC && PC->PlayerCameraManager && Px > 0 && Looks.MapGain > 0.0 && S.MoonTakeover <= 0.5)
@@ -703,11 +704,32 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// trees cast crisp shadows under 97% cover (weather thread, 19 Dec round 11). The beam on the ground follows the
 		// budget's closing; the cloud is still lit by the full sun (CloudScatteredLuminanceScale makes up the cut), so
 		// the base, and the sky light captured from it, stay as bright as the budget says.
+		// [19 Dec, the person's 0.21.0 shed: a hard full sun across the floor under a sky that looked overcast; round 3:
+		// a fair noon greyed out] The beam follows the cloud DRAWN on the sun's ray from here (Budget.BeamClosed, from
+		// the painted map M_DICloud draws: weather thread's DIWeatherMap::CoverTowardSun), not the sky's overhead closing
+		// (Budget.Closed stays for the base, haze and sky). A sun in a gap of an overcast shines; a sun behind the one
+		// cloud of a fair sky doesn't. Its strength, mirror image, width and the cloud shadows all hang off it.
+		const float BeamShut = (!bNightFloor && S.MoonTakeover <= 0.5) ? float(FMath::Clamp(Budget.BeamClosed, 0.0, 1.0)) : 0.f;
 		float DeckCut = 1.f;
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
-			DeckCut = FMath::Clamp(1.f - float(FMath::SmoothStep(0.6, 1.0, Budget.Closed)) * DeckBeamCut, 0.02f, 1.f);
+			DeckCut = FMath::Clamp(1.f - BeamShut * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
 		DeckCutNow = DeckCut;
+		{
+			// (19 Dec, puddles thread round 3: white glare on wet road, verge and water under a full overcast went away
+			// only with the sun's specular at 0.) Through a closed deck there is no sun disc to mirror: a wet surface
+			// shows the deck's base, which Lumen's reflections and the sky light already carry. The leftover cut beam
+			// (2% of 120 klx, spread over sun_wide_deg) is still far brighter than the base, so it painted wet ground
+			// white. The beam keeps its diffuse share; its mirror image fades as the deck closes.
+			float Spec = 1.f;
+			if (!bNightFloor && S.MoonTakeover <= 0.5)
+				Spec = FMath::Clamp(1.f - BeamShut * DeckSpecCut, 0.f, 1.f);
+			if (FMath::Abs(Spec - AppliedDeckSpec) > 0.02f || (Spec == 1.f && AppliedDeckSpec != 1.f))
+			{
+				Sun->SetSpecularScale(Spec);
+				AppliedDeckSpec = Spec;
+			}
+		}
 		if (FMath::Abs(DeckCut - AppliedDeckCut) > 0.03f || (DeckCut == 1.f && AppliedDeckCut != 1.f))
 		{
 			if (FStructProperty* P = CastField<FStructProperty>(Sun->GetClass()->FindPropertyByName(TEXT("CloudScatteredLuminanceScale"))))
@@ -724,7 +746,13 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		}
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
-		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);
+		// (19 Dec) Widened only as far as the sun's own ray is clouded: a sun shining through a gap or a thin veil keeps
+		// its crisp shadows (SunThrough near 1), one behind cloud spreads to the bright patch's width.
+		{
+			const float Hidden = FMath::Max(BeamShut, float(FMath::Clamp(1.0 - Budget.SunThrough, 0.0, 1.0)));
+			const float Wide = (bNightFloor || S.MoonTakeover > 0.5) ? (float)S.SunAngle : (float)S.SunAngle * Hidden;
+			Sun->SetLightSourceAngle(SunAngle + Wide);
+		}
 		const float Disc = (S.MoonTakeover > 0.5 || bNightFloor) ? 0.0f : (float)S.SunDisc;   // (the star dome draws the moon; the floor has no disc)
 		Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Disc, Disc, Disc, 1.0f));
 		const FLinearColor Base(SunColour);
@@ -749,8 +777,23 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			if (Top > 1.f) Warm = FLinearColor(Warm.R / Top, Warm.G / Top, Warm.B / Top, 1.0f);
 		}
 		if (!Sun->GetLightColor().Equals(Warm, 0.004f)) Sun->SetLightColor(Warm);
-		// The drawn clouds' shadows on the ground: on while the sky is broken, off as the deck closes.
-		const float Strength = (float)S.CloudShadows;
+		// The drawn clouds' shadows on the ground: on wherever the sun's beam still comes through here, off once the
+		// cloud on its ray has shut it (the beam is cut above, so the shadow on top would darken it twice). A sun in a
+		// gap of an overcast keeps them: the sunlit patch with the deck's shadow round it.
+		float Strength = (bNightFloor || S.MoonTakeover > 0.5 || !CloudsDrawn()) ? (float)S.CloudShadows : 1.f - BeamShut;
+		// [20 Dec, round 4: the moonlit moor went black, -3.6 stops under a cloud's shadow, +0.06 with cloud shadows
+		// off] By night the sky light is a sliver (night_sky_light) and barely fills a shadow (0.04 -> 0.12 lifted it
+		// 0.2 stops), so a full-strength cloud shadow left the shaded ground 8% of the open, against the budget's
+		// ShadeRatio (22% that night: what the moonlit sky and cloud base give the shade). As the night eye comes in,
+		// the shadow keeps the budget's shade share of the beam itself: never darker than the light that is there.
+		{
+			// (21 Dec, round 5: gated by the light level alone, a bright moon's 0.2 lux left it half on: strength 0.93
+			// against the budget's 0.78, the valley still a stop dark. Full once the moon or the night floor is the light.)
+			double NightEye = 1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)));
+			if (bNightFloor || S.MoonTakeover > 0.5) NightEye = 1.0;
+			const float Keep = float(FMath::Clamp(Budget.ShadeRatio, 0.0, 1.0) * NightEye);
+			Strength = FMath::Min(Strength, 1.f - Keep);
+		}
 		if (FMath::Abs(Strength - AppliedShadowStrength) > 0.02f && SetFloatProperty(Sun, TEXT("CloudShadowOnSurfaceStrength"), Strength))
 		{
 			AppliedShadowStrength = Strength;

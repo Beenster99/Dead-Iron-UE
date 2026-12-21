@@ -1,12 +1,117 @@
 {
-  "about": "Real surfaces for the grey-box blocks the level builders make (Tools/ue_build_yard.py's barn, pad, ramp and field): Tools/shed/ue_shed.py gives every block whose label layout.json's 'skins' names this material instead of M_GreyBox. M_ShedSurface lays a Poly Haven scan (CC0, fetched into build/shed/_tex) by world position, so a stretched engine cube shows it at its real size: 'size' is the scan's width in metres (Poly Haven's own), 'tint' multiplies its colours, 'rough' its roughness. 'lower' is a second scan below world height 'top' (cm): the barn's blockwork dado under its sheeting. Walls' scans stand upright, a roof's or floor's lies flat.",
-  "skins": {
-    "shed_wall": {"texture": "box_profile_metal_sheet", "size": 2.0, "tint": [0.62, 0.72, 0.64], "rough": 1.0,
-                  "lower": {"texture": "concrete_block_wall", "size": 2.0, "tint": [0.95, 0.95, 0.92], "top": 125.0}},
-    "booth_wall": {"texture": "box_profile_metal_sheet", "size": 2.0, "tint": [0.93, 0.94, 0.92], "rough": 0.8},
-    "shed_roof": {"texture": "corrugated_iron_02", "size": 2.7, "tint": [0.8, 0.82, 0.84], "rough": 1.0},
-    "yard_concrete": {"texture": "concrete_floor_worn_001", "size": 3.0, "tint": [1.0, 1.0, 1.0], "rough": 1.0},
-    "pit_concrete": {"texture": "concrete_floor_worn_001", "size": 3.0, "tint": [0.72, 0.7, 0.66], "rough": 1.0},
-    "yard_grass": {"texture": "sparse_grass", "size": 2.0, "tint": [0.9, 1.0, 0.85], "rough": 1.0}
+ "about": "Real surfaces for the grey-box blocks the level builders make (Tools/ue_build_yard.py's barn, pad, ramp and field): Tools/shed/ue_shed.py gives every block whose label layout.json's 'skins' names this material instead of M_GreyBox. M_ShedSurface lays a Poly Haven scan (CC0, fetched into build/shed/_tex) by world position, so a stretched engine cube shows it at its real size: 'size' is the scan's width in metres (Poly Haven's own), 'tint' multiplies its colours, 'rough' its roughness. 'lower' is a second scan below world height 'top' (cm): the barn's blockwork dado under its sheeting. Walls' scans stand upright, a roof's or floor's lies flat. 'albedo' (19 Dec, the person's 0.21.0 shed: dark corners, red bounce over everything): the part's real mean albedo (linear luminance; concrete block 0.2-0.3, a workshop floor 0.15-0.25, weathered oxide-red sheet 0.06-0.1, galvanised roof 0.2); 'scan_rgb' the scan's own mean albedo (Poly Haven's diffuse, linear), and 'tint' is set so tint x scan_rgb has that luminance. Tools/lights/albedo_check.py checks it. The scans as fetched were a third to a fifth of real (concrete block 0.05), so the shed was a cave lit mostly by its red walls.",
+ "skins": {
+  "shed_wall": {
+   "texture": "box_profile_metal_sheet",
+   "size": 2.0,
+   "tint": [
+    1.226,
+    2.247,
+    2.247
+   ],
+   "rough": 1.0,
+   "lower": {
+    "texture": "concrete_block_wall",
+    "size": 2.0,
+    "tint": [
+     4.298,
+     4.298,
+     4.298
+    ],
+    "top": 125.0,
+    "albedo": 0.22,
+    "scan_rgb": [
+     0.0622,
+     0.0496,
+     0.0343
+    ]
+   },
+   "albedo": 0.07,
+   "scan_rgb": [
+    0.1447,
+    0.0192,
+    0.0087
+   ]
+  },
+  "booth_wall": {
+   "texture": "box_profile_metal_sheet",
+   "size": 2.0,
+   "tint": [
+    1.226,
+    2.247,
+    2.247
+   ],
+   "rough": 0.8,
+   "albedo": 0.07,
+   "scan_rgb": [
+    0.1447,
+    0.0192,
+    0.0087
+   ]
+  },
+  "shed_roof": {
+   "texture": "corrugated_iron_02",
+   "size": 2.7,
+   "tint": [
+    2.019,
+    2.06,
+    2.143
+   ],
+   "rough": 1.0,
+   "albedo": 0.2,
+   "scan_rgb": [
+    0.0997,
+    0.098,
+    0.083
+   ]
+  },
+  "yard_concrete": {
+   "texture": "concrete_floor_worn_001",
+   "size": 3.0,
+   "tint": [
+    1.922,
+    1.922,
+    1.922
+   ],
+   "rough": 1.0,
+   "albedo": 0.18,
+   "scan_rgb": [
+    0.0932,
+    0.0943,
+    0.0891
+   ]
+  },
+  "pit_concrete": {
+   "texture": "concrete_floor_worn_001",
+   "size": 3.0,
+   "tint": [
+    1.305,
+    1.279,
+    1.228
+   ],
+   "rough": 1.0,
+   "albedo": 0.12,
+   "scan_rgb": [
+    0.0932,
+    0.0943,
+    0.0891
+   ]
+  },
+  "yard_grass": {
+   "texture": "sparse_grass",
+   "size": 2.0,
+   "tint": [
+    1.64,
+    1.726,
+    1.553
+   ],
+   "rough": 1.0,
+   "albedo": 0.09,
+   "scan_rgb": [
+    0.0816,
+    0.0491,
+    0.0087
+   ]
   }
+ }
 }

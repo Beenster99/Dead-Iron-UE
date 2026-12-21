@@ -30,6 +30,7 @@ param(
 	[string]$Python = "python",
 	[switch]$ProjectSettings,
 	[switch]$ProfileGpu,
+	[switch]$Albedo,
 	[switch]$FullScreen,
 	[string[]]$Extra = @(),
 	[int]$Quality = -1,
@@ -70,6 +71,7 @@ foreach ($Map in $Maps)
 	$RunArgs += "-DIWeatherSeed=1"
 	if ($NoPath) { $RunArgs += "-DILightRefNoPath" }
 	if ($ProfileGpu) { $RunArgs += "-DILightRefProfile" }
+	if ($Albedo) { $RunArgs += "-DILightRefAlbedo" }
 	if ($Quality -ge 0) { $RunArgs += "-DIQuality=$Quality" }
 	# (-Extra: more of the game's own arguments, e.g. log categories for a diagnosis)
 	$RunArgs += $Extra

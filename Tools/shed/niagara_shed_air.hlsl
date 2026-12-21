@@ -12,10 +12,10 @@
 //   Life       a lump's life, s (each fades in and out over it, so the haze never pops)
 //   Dt         the frame's time, s
 //
-// Each lump: a sphere of haze 2.4-4.2 m across, somewhere inside, drifting slowly (a few cm a second, mostly
+// Each lump: a sphere of haze 4.5-7 m across (many overlapping, so the haze reads even, not as balls), somewhere inside, drifting slowly (a few cm a second, mostly
 // sideways, a little rising and sinking), kept inside: one that reaches a wall turns back. Particles.Color: rgb
-// unused (white), a its share of the haze now (its fade times its own thickness, 0.35-1); the material makes
-// extinction 0.03 a metre at a thick lump's heart, 0.01 at a thin one's, thinning to nothing at its edge.
+// unused (white), a its share of the haze now (its fade times its own thickness, 0.7-1); the material makes
+// extinction 0.004 a metre at a lump's heart, thinning softly to nothing at its edge; about 9 overlap anywhere.
 //
 //== AIR_SPAWN
 float3 ax = normalize(float3(U_Across.x, U_Across.y, 0.0) + float3(0.0001, 0.0, 0.0));
@@ -27,7 +27,7 @@ Particles.Position = U_Origin + ax * lx + ay * ly + float3(0.0, 0.0, lz);
 float a = rand(1.0f) * 6.2831853;
 float sp = lerp(2.0, 6.0, rand(1.0f));
 Particles.Velocity = (ax * cos(a) + ay * sin(a)) * sp + float3(0.0, 0.0, (rand(1.0f) - 0.5) * 1.5);
-float size = lerp(240.0, 420.0, rand(1.0f));
+float size = lerp(450.0, 700.0, rand(1.0f));
 Particles.SpriteSize = float2(size, size);
 Particles.SpriteRotation = rand(1.0f) * 360.0;
 // DIState: x its own thickness (0.35-1), y its age, z its life (s; its own clock, as the mud's: the template's
@@ -35,7 +35,7 @@ Particles.SpriteRotation = rand(1.0f) * 360.0;
 float life = U_Life * lerp(0.8, 1.2, rand(1.0f));
 // (At the start, each its own way through its life, so they don't all fade together.)
 float age0 = U_Start > 0.5 ? rand(1.0f) * life * 0.9 : 0.0;
-Particles.DIState = float4(lerp(0.35, 1.0, rand(1.0f)), age0, life, 0.0);
+Particles.DIState = float4(lerp(0.7, 1.0, rand(1.0f)), age0, life, 0.0);
 Particles.Lifetime = 100000.0;
 Particles.Age = 0.0;
 Particles.Color = float4(1.0, 1.0, 1.0, 0.0);
