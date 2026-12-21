@@ -11,7 +11,8 @@ Tools/bikes/ue_import_bikes.py (in the editor) imports them as it does the Corva
         [--treads G:/Dev/torque-shed-ue/Data/Parts/Redrawn/tyre] kawasaki_kle500="G:/CGTrader Models/game/kawasaki_kle500.glb" ...
 
 The exports have rims only: the game bends Torque Shed's tread round each (--treads: torque-shed-ue's tyre treads,
-when the exports are not inside torque-shed-ue's Data).
+when the exports are not inside torque-shed-ue's Data). A bike with a Tools/bikes/bought/<id>/shock.json (the
+Kawasakis: their exports fused the rear shock into other surfaces) has its shock carved out to move (--shock).
 """
 import json
 import os
@@ -50,7 +51,10 @@ def main(argv):
         if os.path.isdir(os.path.join(dest, "parts")):
             shutil.rmtree(os.path.join(dest, "parts"))
         os.makedirs(dest, exist_ok=True)
-        r = subprocess.run([blender, "-b", "--factory-startup", "-P", SPLIT, "--", glb, bike_id, "--out", dest] + treads)
+        # (M4) A bike whose shock the export fused into other surfaces has its own measured in shock.json: carved out.
+        shock = os.path.join(HERE, bike_id, "shock.json")
+        shock = ["--shock", shock] if os.path.exists(shock) else []
+        r = subprocess.run([blender, "-b", "--factory-startup", "-P", SPLIT, "--", glb, bike_id, "--out", dest] + treads + shock)
         if r.returncode != 0 or not os.path.exists(os.path.join(dest, "model.json")):
             raise SystemExit("split_bike.py failed on %s" % bike_id)
         shutil.copyfile(ride, os.path.join(dest, "ride.json"))
