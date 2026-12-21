@@ -173,8 +173,8 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		if (FParse::Value(FCommandLine::Get(), TEXT("DIBikeTest="), Want) && !Want.IsEmpty())
 		{
 			First = nullptr;
-			for (ADIBike* B : Bikes->All())
-				if (IsValid(B) && B->BikeId.ToString() == Want) First = B;
+			for (ADIBike* Each : Bikes->All())
+				if (IsValid(Each) && Each->BikeId.ToString() == Want) First = Each;
 			if (!First)
 			{
 				Fail(TEXT("leanto"), FString::Printf(TEXT("no bike '%s' in the lean-to"), *Want));
