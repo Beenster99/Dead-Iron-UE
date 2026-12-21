@@ -398,3 +398,9 @@ ComputeInscatteringColor; FogRendering.cpp). `ADISky` sets `SkyAtmosphereAmbient
 `DILight::AmbientScale(Budget)`, the budget's diffuse light and colour over a clear sky's, so the haze under a
 deck glows with the deck's light (no white band) and keeps the clear sky's glow on a fine day.
 
+
+### Fog and sky light under the deck (21 Dec, rounds 19-21)
+- With `r.SupportExpFogMatchesVolumetricFog` the height fog ignores FogInscatteringColor/DirectionalInscatteringColor (FogRendering.cpp:450-452); its glow is `(VolumetricFogEmissive + sky ambient x albedo) x (1 - T) + sun x phase x albedo`, and both lit terms carry the deck's beam cut and no cloud.
+- ADISky now sets the atmosphere's HeightFogContribution to Budget.SunThrough (the fog's sunlit glow through the cloud on the sun's ray; `cloud.fog_sun_through`, `di.FogSunThrough`), dividing the ambient scale by it, and under a closing deck (the fill's gate) gives the fog the budget's haze as VolumetricFogEmissive (`cloud.fog_emissive_share`, `di.FogEmissive`) while the ambient fades out.
+- The sky light under a filled deck is x `cloud.sky_light_under_fill` (0.28): its live capture of the fill gave the ground 3.2x the budget's light (round 21). `di.SkyLightTrim`, `di.HazeTrim`, `di.HazeDeckBack`, `di.AerialDeck` are measuring trims.
+- SkyLuminanceFactor stays 1: it reaches only bare-sky pixels and drove dawn skies to clip.
