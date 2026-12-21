@@ -32,7 +32,7 @@ BIKES = {
     "kawasaki_kle500": {
         "name": "Kawasaki KLE500", "wet": 194.0, "wheelbase": 1.524, "rake": 28.5, "trail": 0.126, "seat": 0.870,
         "rf": 0.340, "rr": 0.307, "pivot": (0.576, 0.437), "travel": (0.210, 0.196), "tank": 16.0,
-        "cc": 451.0, "idle": 1300.0, "redline": 10500.0,
+        "cc": 451.0, "cylinders": 2, "idle": 1300.0, "redline": 10500.0,
         "curve": [(1500, 26), (2500, 31), (3500, 35), (4500, 38), (5500, 40), (6500, 42), (7500, 42.6), (8500, 38.5),
                   (9000, 35.4), (10000, 30), (10500, 26)],
         "primary": 2.029, "gears": [2.929, 2.056, 1.619, 1.333, 1.154, 1.037], "teeth": (14, 45), "shift": 0.09,
@@ -43,7 +43,7 @@ BIKES = {
     "kawasaki_klr650": {
         "name": "Kawasaki KLR650", "wet": 207.0, "wheelbase": 1.539, "rake": 30.0, "trail": 0.122, "seat": 0.871,
         "rf": 0.347, "rr": 0.323, "pivot": (0.562, 0.411), "travel": (0.201, 0.203), "tank": 23.0,
-        "cc": 652.0, "idle": 1300.0, "redline": 7500.0,
+        "cc": 652.0, "cylinders": 1, "idle": 1300.0, "redline": 7500.0,
         "curve": [(1500, 38), (2000, 44), (2500, 48), (3500, 52), (4500, 53), (5000, 52), (5500, 50), (6000, 46),
                   (6500, 41), (7500, 33)],
         "primary": 2.270, "gears": [2.333, 1.500, 1.136, 0.955, 0.826], "teeth": (15, 43), "shift": 0.1,
@@ -54,7 +54,7 @@ BIKES = {
     "ducati_multistrada_v4": {
         "name": "Ducati Multistrada V4 S", "wet": 240.0, "wheelbase": 1.567, "rake": 24.5, "trail": 0.108, "seat": 0.840,
         "rf": 0.322, "rr": 0.308, "pivot": (0.639, 0.451), "travel": (0.170, 0.180), "tank": 22.0,
-        "cc": 1158.0, "idle": 1300.0, "redline": 11500.0,
+        "cc": 1158.0, "cylinders": 4, "idle": 1300.0, "redline": 11500.0,
         "curve": [(1500, 68), (2500, 82), (3500, 92), (4500, 100), (5500, 106), (6500, 111), (7500, 116), (8500, 121),
                   (9000, 124), (9750, 122), (10750, 113), (11500, 102)],
         "primary": 1.80, "gears": [2.533, 1.938, 1.556, 1.320, 1.143, 1.000], "teeth": (15, 41), "shift": 0.05,
@@ -65,7 +65,7 @@ BIKES = {
     "ktm_1390sa": {
         "name": "KTM 1390 Super Adventure S", "wet": 245.0, "wheelbase": 1.558, "rake": 24.8, "trail": 0.110, "seat": 0.857,
         "rf": 0.325, "rr": 0.317, "pivot": (0.640, 0.406), "travel": (0.200, 0.200), "tank": 23.0,
-        "cc": 1350.0, "idle": 1400.0, "redline": 10000.0,
+        "cc": 1350.0, "cylinders": 2, "idle": 1400.0, "redline": 10000.0,
         "curve": [(1500, 85), (2500, 100), (3500, 112), (4500, 122), (5500, 130), (6500, 137), (7500, 143), (8000, 145),
                   (8500, 143), (9500, 128), (10000, 118)],
         "primary": 1.90, "gears": [2.583, 1.882, 1.428, 1.130, 0.960, 0.840], "teeth": (17, 42), "shift": 0.05,
@@ -119,7 +119,7 @@ def ride(b):
         # Brakes: the torque that stops it at that many g (bike and rider), at the tyre's radius.
         "frontBrakeTorque": round(fb * mt * G * b["rf"]), "rearBrakeTorque": round(rb * mt * G * b["rr"]),
         "abs": True, "tractionControl": b["tc"],
-        "engine": {"displacement": b["cc"], "liquid": True, "rpm": [r for r, _ in b["curve"]], "nm": [n for _, n in b["curve"]],
+        "engine": {"displacement": b["cc"], "cylinders": b["cylinders"], "liquid": True, "rpm": [r for r, _ in b["curve"]], "nm": [n for _, n in b["curve"]],
                    "idleRpm": b["idle"], "redline": b["redline"], "primary": b["primary"],
                    "finalDrive": round(b["teeth"][1] / b["teeth"][0], 4), "gears": b["gears"], "shiftTime": b["shift"],
                    "efficiency": 0.92},

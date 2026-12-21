@@ -76,6 +76,7 @@
  "tractionControl": true,
  "engine": {
   "displacement": 1350.0,
+  "cylinders": 2,
   "liquid": true,
   "rpm": [
    1500,

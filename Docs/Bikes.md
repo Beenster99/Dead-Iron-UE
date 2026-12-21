@@ -243,6 +243,9 @@ Super Adventure 2026) are bought files: they and everything made from them stay 
   with no tag falls back by metalness/roughness and says so.
 - The game reads `Data/Bikes/<id>` first, else `Data/Bikes/Bought/<id>` (`DIBikeDetail::DataDir`); the lean-to adds
   the Bought places after the repo's own. `ue_import_bikes.py all` imports them too.
+- Engine voices: Engine Simulator renders (EngineSoundSimulator `engines/characters.json`: KLE 451 180-degree twin,
+  KLR 652 single, Ducati 1158 Twin Pulse V4, KTM 1350 V-twin on the builder's 90-degree twin), in
+  `Data/Sounds/Engines/voice/sim/<id>` via `make_voice.py --bike <id> --pack ...`.
 - Gaps in Torque Shed's split (accepted for now as part of the body): KLE/KLR have no shock groups, the KLR's chain
   and callipers sit in the frame.
 

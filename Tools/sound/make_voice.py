@@ -104,11 +104,22 @@ def marks(env, period):
 # stays "" and the voice plays the simulated set on either setting). A single's firing is sharp and high: little sub.
 BIKES = {
     "corvano_mx": dict(recorded="", simulated="corvano_mx", cylinders=1, pitch=1.0, sub=0.15, sub_hz=70),
+    # The person's bought bikes (M4, Docs/Bikes.md): rides under Tools/bikes/bought, models on the PC only.
+    "kawasaki_kle500": dict(recorded="", simulated="kawasaki_kle500", cylinders=2, pitch=1.0, sub=0.2, sub_hz=65),
+    "kawasaki_klr650": dict(recorded="", simulated="kawasaki_klr650", cylinders=1, pitch=1.0, sub=0.3, sub_hz=50),
+    "ducati_multistrada_v4": dict(recorded="", simulated="ducati_multistrada_v4", cylinders=4, pitch=1.0, sub=0.3, sub_hz=60),
+    "ktm_1390sa": dict(recorded="", simulated="ktm_1390sa", cylinders=2, pitch=1.0, sub=0.4, sub_hz=45),
 }
 
 
+def bike_ride(k):
+    """A bike's ride.json: the repo's own bikes in Data/Bikes, the bought ones' in Tools/bikes/bought."""
+    own = os.path.join(ROOT, "Data", "Bikes", k, "ride.json")
+    return own if os.path.exists(own) else os.path.join(ROOT, "Tools", "bikes", "bought", k, "ride.json")
+
+
 def bike_kind(k, spec, sets):
-    V = json.load(open(os.path.join(ROOT, "Data", "Bikes", k, "ride.json")))["engine"]
+    V = json.load(open(bike_ride(k)))["engine"]
     return {"recorded": spec["recorded"], "simulated": "sim_" + spec["simulated"] if "sim_" + spec["simulated"] in sets else "",
             "cylinders": spec["cylinders"], "idle_rpm": V["idleRpm"], "max_rpm": V["redline"],
             "pitch": spec["pitch"], "sub": spec["sub"], "sub_hz": spec["sub_hz"], "bike": True}
