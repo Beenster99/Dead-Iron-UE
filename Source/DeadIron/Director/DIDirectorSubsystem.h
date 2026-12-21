@@ -21,6 +21,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Async/Future.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Director/Director.h"
 #include "Director/Sites.h"
@@ -34,6 +35,9 @@
 #include "Sim/Vehicle/VecMath.h"
 // (Whole: the generated code deletes GroundView, so its type must be complete here.)
 #include "Sim/Director/EstateDirectorGround.h"
+// (The paper map printed off the game thread: the features, the sheet and its top layers. In the .cpp.)
+struct FDIPaperMapJob;
+
 #include "DIDirectorSubsystem.generated.h"
 
 class ADITruck;
@@ -151,6 +155,13 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> SheetTex;
 	UPROPERTY() TObjectPtr<UTexture2D> GroundTex;
 	DeadIronChart::Layers Layered;
+	// The map's features read and its sheet printed on a pool thread (0.21.0: 3.3 s on the game thread at the start);
+	// TryReady finishes it on the game thread once it's done.
+	TSharedPtr<FDIPaperMapJob> MapJob;
+	TFuture<void> MapJobDone;
+	FDelegateHandle TearDownHandle;
+	void FinishReady();
+	void WaitForMapJob();
 	TUniquePtr<DeadIronDirector::FEstateDirectorGround> GroundView;
 	DeadIronDirector::Director Dir;
 	DeadIronRadio::Radio Radio;
