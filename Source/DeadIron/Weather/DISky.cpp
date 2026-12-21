@@ -762,7 +762,17 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// The drawn clouds' shadows on the ground: on wherever the sun's beam still comes through here, off once the
 		// cloud on its ray has shut it (the beam is cut above, so the shadow on top would darken it twice). A sun in a
 		// gap of an overcast keeps them: the sunlit patch with the deck's shadow round it.
-		const float Strength = (bNightFloor || S.MoonTakeover > 0.5 || !CloudsDrawn()) ? (float)S.CloudShadows : 1.f - BeamShut;
+		float Strength = (bNightFloor || S.MoonTakeover > 0.5 || !CloudsDrawn()) ? (float)S.CloudShadows : 1.f - BeamShut;
+		// [20 Dec, round 4: the moonlit moor went black, -3.6 stops under a cloud's shadow, +0.06 with cloud shadows
+		// off] By night the sky light is a sliver (night_sky_light) and barely fills a shadow (0.04 -> 0.12 lifted it
+		// 0.2 stops), so a full-strength cloud shadow left the shaded ground 8% of the open, against the budget's
+		// ShadeRatio (22% that night: what the moonlit sky and cloud base give the shade). As the night eye comes in,
+		// the shadow keeps the budget's shade share of the beam itself: never darker than the light that is there.
+		{
+			const double NightEye = 1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)));
+			const float Keep = float(FMath::Clamp(Budget.ShadeRatio, 0.0, 1.0) * NightEye);
+			Strength = FMath::Min(Strength, 1.f - Keep);
+		}
 		if (FMath::Abs(Strength - AppliedShadowStrength) > 0.02f && SetFloatProperty(Sun, TEXT("CloudShadowOnSurfaceStrength"), Strength))
 		{
 			AppliedShadowStrength = Strength;
