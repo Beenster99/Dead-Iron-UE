@@ -145,6 +145,7 @@ private:
 	FLinearColor CloudFillShown = FLinearColor(-1.f, -1.f, -1.f, 1.f);
 	double CloudFillAt = -1.0;
 	float CloudTracingMaxKm = 180.f;  // how far out the cloud is drawn (cloud.cloud_tracing_max_km)
+	float SkyLightUnderFill = 0.28f;   // (cloud.sky_light_under_fill: the sky light under a closed, filled deck)
 	float AerialUnderDeck = 1.f, AerialShown = -1.f;   // (cloud.aerial_under_deck: the atmosphere's aerial perspective under a closed deck)
 	float AppliedTracingMaxKm = -1.f;
 	float CloudShadowExtentKm = 40.f, CloudShadowResScale = 4.f, AppliedShadowExtentKm = -1.f, AppliedShadowRes = -1.f;   // (cloud.cloud_shadow_extent_km / _res_scale)

@@ -372,6 +372,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_fill_share"), V) && V >= 0.0) CloudFillShare = float(V);
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_tracing_max_km"), V) && V >= 10.0) CloudTracingMaxKm = float(FMath::Min(V, 400.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("aerial_under_deck"), V) && V >= 0.0) AerialUnderDeck = float(FMath::Min(V, 4.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("sky_light_under_fill"), V) && V > 0.0) SkyLightUnderFill = float(FMath::Min(V, 2.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_extent_km"), V) && V >= 5.0) CloudShadowExtentKm = float(FMath::Min(V, 150.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_res_scale"), V) && V >= 0.5) CloudShadowResScale = float(FMath::Min(V, 8.0));
 	}
@@ -778,7 +779,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// in it on Si-Beast (8 Dec). It goes down to night_sky_light of itself as the day goes.
 		const float CvarNight = CVarSkyNight.GetValueOnGameThread();
 		const float NightShare = CvarNight >= 0.f ? FMath::Min(CvarNight, 1.f) : NightSkyLight;
-		Sky->SetIntensity(FMath::Max(CVarSkyLightTrim.GetValueOnGameThread(), 0.f) * SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
+		// [21 Dec, round 21] Under a closing deck the sky light's live capture sees the cloud's diffuse fill (M_DICloud)
+		// and gave the ground 3.2x the budget's light (steady rain: 26,300 lux on a 0.094-albedo patch against 8,243;
+		// sky light x0.31 -> 9,700; Lumen GI off and the sun off changed nothing; fair noon 0.98x). It is held to the
+		// budget by cloud.sky_light_under_fill with the fill's own gate, so a fair sky is untouched.
+		const float UnderFill = FMath::Lerp(1.f, SkyLightUnderFill, (float)FMath::SmoothStep(0.3, 0.9, Budget.Closed));
+		Sky->SetIntensity(UnderFill * FMath::Max(CVarSkyLightTrim.GetValueOnGameThread(), 0.f) * SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
 	}
 	// (lighting plan L1, Docs/Lighting.md "One exposure model") The eye, not a set of cases. One histogram meter over
 	// the whole real range of light (physical.ev_range, EV100: a moonless moor to the sun on wet rock), weighted to
