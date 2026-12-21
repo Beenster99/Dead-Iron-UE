@@ -21,6 +21,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Async/Future.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Director/Director.h"
 #include "Director/Sites.h"
@@ -34,6 +35,9 @@
 #include "Sim/Vehicle/VecMath.h"
 // (Whole: the generated code deletes GroundView, so its type must be complete here.)
 #include "Sim/Director/EstateDirectorGround.h"
+// (The paper map printed off the game thread: the features, the sheet and its top layers. In the .cpp.)
+struct FDIPaperMapJob;
+
 #include "DIDirectorSubsystem.generated.h"
 
 class ADITruck;
@@ -151,6 +155,13 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> SheetTex;
 	UPROPERTY() TObjectPtr<UTexture2D> GroundTex;
 	DeadIronChart::Layers Layered;
+	// The map's features read and its sheet printed on a pool thread (0.21.0: 3.3 s on the game thread at the start);
+	// TryReady finishes it on the game thread once it's done.
+	TSharedPtr<FDIPaperMapJob> MapJob;
+	TFuture<void> MapJobDone;
+	FDelegateHandle TearDownHandle;
+	void FinishReady();
+	void WaitForMapJob();
 	TUniquePtr<DeadIronDirector::FEstateDirectorGround> GroundView;
 	DeadIronDirector::Director Dir;
 	DeadIronRadio::Radio Radio;
@@ -217,6 +228,10 @@ private:
 	double FoundFor(const DeadIronDirector::Deal& D) const;
 	// From her place to the nearest point of its way (sim, a unit vector): a barn's open front faces it.
 	void WayOut(const DeadIronDirector::Site& S, double& OutX, double& OutZ) const;
+public:
+	// [Bikes M6] The nearest point of any of the map's ways (tracks) to (X, Z) (sim m): the job sheet's way in.
+	bool NearestWay(double X, double Z, double& OutX, double& OutZ) const;
+private:
 	FDIRadioCall ToRep(const DeadIronDirector::Deal& D, const DeadIronRadio::Call& C, int32 Contract) const;
 	// Where those in a truck's cab away from the yard are (a cab's call-in is dealt for one of them).
 	void CabsAway(std::vector<DeadIronDirector::Point>& Out) const;

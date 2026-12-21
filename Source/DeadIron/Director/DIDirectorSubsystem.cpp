@@ -1,4 +1,5 @@
 #include "Director/DIDirectorSubsystem.h"
+#include "Async/Async.h"
 #include "Loop/DIWindowSubsystem.h"
 
 #include "Loop/DIEarnSubsystem.h"
@@ -133,14 +134,37 @@ void UDIDirectorSubsystem::RegisterSave()
 		});
 }
 
+// What the pool thread reads and prints (TryReady): nothing in it is touched by the game thread until it's done.
+struct FDIPaperMapJob
+{
+	DeadIronDirector::Features F;
+	DeadIronChart::Sheet Ground, Inked;
+	DeadIronChart::Layers Layers;
+	bool bLoaded = false;
+	std::string Err;
+	size_t Strokes = 0;
+	double Ms = 0;
+};
+
 void UDIDirectorSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	RegisterSave();
+	// The print reads the estate's ground: never let the world go while it's running.
+	TearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddWeakLambda(this, [this](UWorld* W) {
+		if (W == GetWorld()) WaitForMapJob();
+	});
+}
+
+void UDIDirectorSubsystem::WaitForMapJob()
+{
+	if (MapJobDone.IsValid()) MapJobDone.Wait();
 }
 
 void UDIDirectorSubsystem::Deinitialize()
 {
+	WaitForMapJob();
+	FWorldDelegates::OnWorldBeginTearDown.Remove(TearDownHandle);
 	if (State.IsValid()) State->OnHeard.Remove(LineHeard);
 	Line.Reset();
 	GroundView.Reset();
@@ -235,25 +259,21 @@ void UDIDirectorSubsystem::Tick(float DeltaTime)
 
 void UDIDirectorSubsystem::TryReady()
 {
+	// The print running: finish it here once it's done.
+	if (MapJob.IsValid())
+	{
+		if (MapJobDone.IsValid() && MapJobDone.IsReady()) FinishReady();
+		return;
+	}
 	const ADIEstate* Estate = ADIEstate::Find(this);
 	if (!Estate || !Estate->Ground()) return;
 	// The trees load a moment after the ground; a map without them goes on without (after 20 s).
 	const ADIFoliage* Foliage = ADIFoliage::Find(this);
 	const bool bTrees = Foliage && Foliage->Trees() && Foliage->Trees()->IsLoaded();
 	if (!bTrees && Waited < 20.f) return;
-	std::string Err;
-	// The current map's pack (Docs/Map.md "Map packs"): its features, and its named landmarks if it has any.
-	if (!Feat.Load(Std(FDIMaps::DataFile(this, TEXT("features.json"))), Std(FDIMaps::ExtraFile(this, TEXT("landmarks"))), &Err))
-	{
-		UE_LOG(LogDIDirector, Error, TEXT("The map's features did not load: %s. No director on this map."), *Un(Err));
-		bReady = true;
-		bHostBegun = true;
-		return;
-	}
 	GroundView = MakeUnique<DeadIronDirector::FEstateDirectorGround>(*Estate->Ground(), bTrees ? Foliage->Trees() : nullptr);
-	DeadIronDirector::FillHeights(*GroundView, Feat);
 
-	// The paper map, printed once on every machine.
+	// The paper map's tuning.
 	DeadIronChart::PrintTuning PT;
 	DeadIronSim::Json RJ;
 	if (DeadIronSim::Json::ParseFile(Std(Path(TEXT("Data/Radio/radio.json"))), RJ))
@@ -272,8 +292,47 @@ void UDIDirectorSubsystem::TryReady()
 				GridFrame.bReal = true;
 			}
 	}
-	const double Half = 5000.0;
-	DeadIronChart::Print(*GroundView, Feat, -Half, -Half, 2 * Half, PT, Printed);
+
+	// On a pool thread (it took 3.3 s of the game thread in 0.21.0, freezing a joining guest): the current map's pack
+	// (Docs/Map.md "Map packs": its features, its named landmarks if it has any), the sheet printed from the ground
+	// (reads only: FEstateGround's heights, classes and dry softness), its top layers (Sim/Chart/MapLayers: ways,
+	// burns, trails, walls, marks, read from the pack beside features.json) and a copy with them inked in for the wall map.
+	const FString FeatPath = FDIMaps::DataFile(this, TEXT("features.json"));
+	const std::string Feats = Std(FeatPath), Lands = Std(FDIMaps::ExtraFile(this, TEXT("landmarks"))), Pack = Std(FPaths::GetPath(FeatPath) + TEXT("/"));
+	MapJob = MakeShared<FDIPaperMapJob>();
+	const DeadIronDirector::IGround* G = GroundView.Get();
+	MapJobDone = Async(EAsyncExecution::ThreadPool, [Job = MapJob, G, Feats, Lands, Pack, PT]() {
+		const double T0 = FPlatformTime::Seconds();
+		if (!Job->F.Load(Feats, Lands, &Job->Err)) return;
+		Job->bLoaded = true;
+		DeadIronDirector::FillHeights(*G, Job->F);
+		const double Half = 5000.0;
+		DeadIronChart::Print(*G, Job->F, -Half, -Half, 2 * Half, PT, Job->Ground);
+		Job->Layers.Build(Job->F, Pack);
+		Job->Inked = Job->Ground;
+		std::vector<DeadIronChart::Stroke> Strokes;
+		Job->Layers.Draw(DeadIronChart::SheetView(Job->Inked), Strokes);
+		DeadIronChart::Ink(Strokes, Job->Inked);
+		Job->Strokes = Strokes.size();
+		Job->Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+	});
+}
+
+void UDIDirectorSubsystem::FinishReady()
+{
+	const TSharedPtr<FDIPaperMapJob> Job = MapJob;
+	MapJob.Reset();
+	MapJobDone = TFuture<void>();
+	if (!Job->bLoaded)
+	{
+		UE_LOG(LogDIDirector, Error, TEXT("The map's features did not load: %s. No director on this map."), *Un(Job->Err));
+		bReady = true;
+		bHostBegun = true;
+		return;
+	}
+	Feat = std::move(Job->F);
+	Printed = std::move(Job->Inked);
+	Layered = std::move(Job->Layers);
 	auto MakeTex = [](const DeadIronChart::Sheet& S) -> UTexture2D* {
 		UTexture2D* T = UTexture2D::CreateTransient(S.Pixels, S.Pixels, PF_R8G8B8A8);
 		if (!T) return nullptr;
@@ -285,21 +344,15 @@ void UDIDirectorSubsystem::TryReady()
 		T->UpdateResource();
 		return T;
 	};
-	// The ground alone for the chart panel; then its top layers (Sim/Chart/MapLayers: ways, burns, trails, walls, marks)
-	// read from the pack beside features.json and inked in for the wall map.
-	GroundTex = MakeTex(Printed);
-	{
-		const FString FeatPath = FDIMaps::DataFile(this, TEXT("features.json"));
-		Layered.Build(Feat, Std(FPaths::GetPath(FeatPath) + TEXT("/")));
-		std::vector<DeadIronChart::Stroke> Strokes;
-		Layered.Draw(DeadIronChart::SheetView(Printed), Strokes);
-		DeadIronChart::Ink(Strokes, Printed);
-		UE_LOG(LogDIDirector, Log, TEXT("The paper map's top layers: %d lines, %d marks, %d strokes on the wall map's sheet."), int32(Layered.Lines().size()),
-			int32(Layered.Marks().size()), int32(Strokes.size()));
-	}
+	// The ground alone for the chart panel (it draws the layers sharp over it); the inked one for the wall map.
+	GroundTex = MakeTex(Job->Ground);
 	SheetTex = MakeTex(Printed);
+	UE_LOG(LogDIDirector, Log, TEXT("The paper map's top layers: %d lines, %d marks, %d strokes on the wall map's sheet (read and printed in the background in %.0f ms)."),
+		int32(Layered.Lines().size()), int32(Layered.Marks().size()), int32(Job->Strokes), Job->Ms);
 
 	// The shed's set: on its shelf beside the noticeboard, on the same wall (Data/Radio/radio.json "set").
+	DeadIronSim::Json RJ;
+	DeadIronSim::Json::ParseFile(Std(Path(TEXT("Data/Radio/radio.json"))), RJ);
 	PlaceShedSet(RJ);
 	bReady = true;
 	UE_LOG(LogDIDirector, Log, TEXT("The paper map is printed (%d px); %d landmarks; the shed's CB set %s."), Printed.Pixels, int32(Feat.Landmarks.size()),
@@ -685,6 +738,27 @@ void UDIDirectorSubsystem::WayOut(const DeadIronDirector::Site& S, double& OutX,
 	if (Len < 0.5) return;
 	OutX = (Bx - S.X) / Len;
 	OutZ = (Bz - S.Z) / Len;
+}
+
+bool UDIDirectorSubsystem::NearestWay(double X, double Z, double& OutX, double& OutZ) const
+{
+	double Best = 1e18;
+	for (const auto& W : Feat.Ways)
+		for (size_t I = 1; I < W.Pts.size(); ++I)
+		{
+			const double Ax = W.Pts[I - 1].X, Az = W.Pts[I - 1].Z, Dx = W.Pts[I].X - Ax, Dz = W.Pts[I].Z - Az;
+			const double L2 = Dx * Dx + Dz * Dz;
+			const double F = L2 > 0 ? FMath::Clamp(((X - Ax) * Dx + (Z - Az) * Dz) / L2, 0.0, 1.0) : 0.0;
+			const double Px = Ax + Dx * F, Pz = Az + Dz * F;
+			const double Dd = (Px - X) * (Px - X) + (Pz - Z) * (Pz - Z);
+			if (Dd < Best)
+			{
+				Best = Dd;
+				OutX = Px;
+				OutZ = Pz;
+			}
+		}
+	return Best < 1e17;
 }
 
 FString UDIDirectorSubsystem::PlaceName(const DeadIronDirector::Site& S) const

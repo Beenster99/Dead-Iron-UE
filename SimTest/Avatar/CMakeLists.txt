@@ -16,3 +16,12 @@ di_sim_test(grip_test grip_test.cpp
   ${DI_SIM}/Avatar/ToolGrip.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp
   ${DI_SIM}/Workshop/Glb.cpp)
+
+# The thrown rider: the avatar as a ragdoll made in code (falls, tumbles, slides and rests on the ground, bones their
+# own lengths). Docs/Bikes.md "Rider and crashes (M3)".
+di_sim_test(ragdoll_test ragdoll_test.cpp
+  ${DI_SIM}/Avatar/AvatarBody.cpp
+  ${DI_SIM}/Avatar/AvatarPose.cpp
+  ${DI_SIM}/Avatar/Ragdoll.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Workshop/Glb.cpp)

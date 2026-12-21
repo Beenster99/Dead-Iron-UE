@@ -2,10 +2,13 @@
 
 #include "Bike/DIBikeFrame.h"
 #include "Bike/DIBikeHands.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
 #include "Bike/DIBikePhysics.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -22,6 +25,7 @@
 #include "Fix/DIEngineAudio.h"
 #include "Water/DIWaterSubsystem.h"
 #include "Game/DIKeys.h"
+#include "UI/DIPrompts.h"
 #include "Game/DIPlayerController.h"
 #include "Game/DISettings.h"
 #include "GameFramework/Character.h"
@@ -57,9 +61,29 @@ constexpr double StandLeanDeg = 9.0;          // parked on the side stand, leani
 constexpr double ParkSag = 0.03;              // m, each end's springs under the bike alone
 constexpr float LeaveSpeed = 3.f;             // m/s: slower than this to get off
 constexpr float ReachCm = 160.f;              // the Board key's reach, from the seat
-constexpr float ChaseBack = 330.f, ChaseUp = 140.f;
+constexpr float ChaseBack = 330.f, ChaseUp = 140.f, ChaseFov = 85.f;
+// [M3] The rider's own view: back in the head (cm), up, dipped (deg) and as wide as a helmet camera's (before the
+// player's own field of view setting, which moves both views as it moves the walker's).
+constexpr float EyesBackCm = 16.f, EyesUpCm = 4.f, EyesDipDeg = -17.f, EyesFov = 100.f;
+// [M3] Respawn on the bike: after this long tumbling (s) and for this long (s); a good spot noted this often (s), no
+// deeper in water than this (m, a burn crossing's 0.22 is fine); a resting place this far below the last good spot
+// (cm) is down a drop: back to the good spot.
+constexpr float RespawnAfter = 1.2f, RespawnWithin = 60.f, SafeEvery = 1.f, SafeWading = 0.3f, DropTooFarCm = 400.f;
+// [M2] The roost off the back tyre stays this far under the chase camera, so it flies off below the view rather
+// than across it (the person's 0.20.2 ride: "the mud that comes off the rear tyre should go underneath the 3rd
+// person camera as its quite distracting"). Only for the bike the camera's on, and only from behind.
+constexpr float RoostUnderCam = 60.f, RoostLeast = 40.f;
 
 // "corvano_mx" -> "CorvanoMx" (the importer's folder and mesh names: Tools/bikes/ue_import_bikes.py).
+// (M4) A bike's folder: Data/Bikes/<id>, or for the person's bought bikes Data/Bikes/Bought/<id> (on their PC only,
+// ignored by git: the models are bought; Tools/bikes/bought/install.py).
+FString DataDir(const FString& Id)
+{
+	const FString Own = FPaths::ProjectDir() / TEXT("Data/Bikes") / Id;
+	if (FPaths::FileExists(Own / TEXT("ride.json"))) return Own;
+	return FPaths::ProjectDir() / TEXT("Data/Bikes/Bought") / Id;
+}
+
 FString TitleOf(const FString& Id)
 {
 	FString Out;
@@ -197,6 +221,15 @@ ADIBike::ADIBike()
 	TailLight->SetIntensity(4.f);
 	TailLight->SetAttenuationRadius(300.f);
 	TailLight->SetLightColor(FLinearColor(1.f, 0.05f, 0.02f));
+	Speedo = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Speedo"));
+	Speedo->SetupAttachment(Root);
+	Speedo->SetHorizontalAlignment(EHTA_Center);
+	Speedo->SetVerticalAlignment(EVRTA_TextCenter);
+	Speedo->SetWorldSize(2.4f);   // cm a line: a trip meter's figures
+	Speedo->SetTextRenderColor(FColor(255, 196, 120));
+	Speedo->SetCastShadow(false);
+	Speedo->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Speedo->SetVisibility(false);
 	TailLight->SetVisibility(false);
 }
 
@@ -206,6 +239,7 @@ void ADIBike::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 	DOREPLIFETIME(ADIBike, BikeId);
 	DOREPLIFETIME(ADIBike, Show);
 	DOREPLIFETIME(ADIBike, Rider);
+	DOREPLIFETIME(ADIBike, FellRider);
 }
 
 float ADIBike::Assist()
@@ -219,7 +253,7 @@ float ADIBike::Assist()
 bool ADIBike::LoadData()
 {
 	const FString Id = BikeId.ToString();
-	const FString Dir = FPaths::ProjectDir() / TEXT("Data/Bikes") / Id;
+	const FString Dir = DataDir(Id);
 	BikeTitle = TitleOf(Id);
 	BikeName = BikeTitle;
 	std::string Error;
@@ -265,6 +299,13 @@ bool ADIBike::LoadData()
 	}
 	SetupBody();
 	return true;
+}
+
+bool ADIBike::IsWheelMesh(const UStaticMeshComponent* C) const
+{
+	for (const FGroup& G : Groups)
+		if (G.Mesh == C) return G.Id == FName(TEXT("front_wheel")) || G.Id == FName(TEXT("rear_wheel"));
+	return false;
 }
 
 ADIBike::FGroup* ADIBike::Group(const TCHAR* Id)
@@ -372,6 +413,9 @@ void ADIBike::BuildModel(const TSharedPtr<FJsonObject>& Model)
 	Headlight->SetRelativeLocation(SteerPivot + SteerAxis * 25.f + FVector(0.f, -15.f, 0.f));
 	Headlight->SetRelativeRotation(FRotator(-4.f, -90.f, 0.f));
 	TailLight->SetRelativeLocation(At(FVector(-0.05, 0.0, 0.95)));
+	// The speedo on the top clamp, a little up the steering axis and back toward the rider.
+	SpeedoAt = SteerTop + SteerAxis * 6.f + FVector(0.f, 4.f, 0.f);
+	Speedo->SetVisibility(true);
 }
 
 void ADIBike::SetupBody()
@@ -501,6 +545,8 @@ void ADIBike::Tick(float DeltaSeconds)
 			Show = Now;
 		}
 		if (Now.bCrashed && Rider) HostCrashed();
+		if (Rider) NoteSafeSpot(Now);
+		if (FellRider && GetWorld()->GetTimeSeconds() - FellAt > RespawnWithin) FellRider = nullptr;
 		ApplyMass();
 	}
 	Headlight->SetVisibility(Show.bLights);
@@ -550,9 +596,9 @@ void ADIBike::PhysicsSubstep(double Dt)
 		Ground.Reset();
 	}
 	S.Standing = bStanding;
-	S.Throttle = HostIn.Throttle;
-	S.FrontBrake = HostIn.Front;
-	S.RearBrake = HostIn.Rear;
+	S.Throttle = bHeld ? 0.f : HostIn.Throttle;
+	S.FrontBrake = bHeld ? 1.f : HostIn.Front;
+	S.RearBrake = bHeld ? 1.f : HostIn.Rear;
 	S.LeanInput = HostIn.Lean;
 	S.BodyShift = HostIn.Shift;
 	S.Assist = Assist();
@@ -659,8 +705,14 @@ void ADIBike::Park(const FVector& GroundAt, float NoseYawDeg)
 	SetActorLocationAndRotation(Com, Q, false, nullptr, ETeleportType::TeleportPhysics);
 	FScopeLock L(&Lock);
 	HostIn = FDIBikeInput();
-	bStopAsk = true;
+	// (The engine is stopped here, below. A stop left asked for waited out the parking, as no substep runs parked, and
+	// then cancelled the starter of whoever got straight back on: RespawnOn, HostRaceStart.)
+	bStartAsk = bStopAsk = false;
+	Stepped.bEngine = Stepped.bCranking = false;
+	Show.bEngine = Show.bCranking = false;   // (nor is it still shown running until the next snapshot)
+	Stepped.Rpm = 0.f;
 	Stepped.bCrashed = false;
+	Show.bCrashed = false;   // ([M3] at once: getting straight back on (RespawnOn) mustn't wait for the next snapshot)
 	Stepped.Speed = 0.f;
 	Stepped.Force = Stepped.Torque = FVector::ZeroVector;
 	if (SimPtr)
@@ -713,6 +765,53 @@ bool ADIBike::InReach(const FVector& Where) const
 }
 
 // ---- on and off ----
+
+bool ADIBike::HostRaceStart(APawn* Walker, const FVector& At, float YawDeg)
+{
+	if (!HasAuthority() || !Walker) return false;
+	if (Rider && Rider != Walker) return false;
+	FellRider = nullptr;
+	PlaceAt(At, YawDeg);
+	if (!Board(Walker)) return false;
+	{
+		FScopeLock L(&Lock);
+		bStartAsk = true;
+	}
+	bHeld = true;
+	return true;
+}
+
+FString ADIBike::TooLaden(const APawn* Walker)
+{
+	// (Read once: the kinds that may come.)
+	static TSet<FName> Carries;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		FString Text;
+		if (FFileHelper::LoadFileToString(Text, *FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Bikes/carry.json"))))
+		{
+			TSharedPtr<FJsonObject> J;
+			if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), J) && J.IsValid())
+			{
+				const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+				if (J->TryGetArrayField(TEXT("carries"), List))
+					for (const TSharedPtr<FJsonValue>& V : *List) Carries.Add(FName(V->AsString()));
+			}
+		}
+	}
+	const UDIKitComponent* K = UDIKitComponent::Of(Walker);
+	if (!K || Carries.Num() == 0) return FString();
+	TArray<FString> Leave;
+	auto Check = [&](FName Kind) {
+		if (!Kind.IsNone() && !Carries.Contains(Kind) && !Leave.Contains(Kind.ToString())) Leave.Add(Kind.ToString());
+	};
+	if (const ADIKitItem* C = K->Carrying()) Check(C->Kind());
+	for (const FDIPacked& P : K->Pack()) Check(P.Kind);
+	if (Leave.Num() == 0) return FString();
+	return FString::Printf(TEXT("Leave the %s: on a bike you carry only the clipboard, compass, torch, a tow rope, straps and small tools."), *FString::Join(Leave, TEXT(", the ")));
+}
 
 bool ADIBike::Board(APawn* Walker)
 {
@@ -775,10 +874,76 @@ void ADIBike::Leave()
 
 void ADIBike::HostCrashed()
 {
-	// Off: the rider thrown clear (M3 brings the ragdoll and the respawn at the fall), the bike left to tumble.
+	// Off: the rider thrown clear, the bike left to tumble; the Board key puts them back on it (RespawnOn).
 	APawn* Walker = Rider;
+	{
+		FScopeLock L(&Lock);
+		bFellRunning = SimPtr && SimPtr->EngineOn;
+	}
 	Leave();
-	if (UDIBikeHands* H = UDIBikeHands::Of(Walker)) H->Tell(TEXT("Off! The Board key by the bike picks it up"));
+	FellRider = Walker;
+	FellAt = GetWorld()->GetTimeSeconds();
+	ForceNetUpdate();
+	if (UDIBikeHands* H = UDIBikeHands::Of(Walker))
+		H->Tell(FString::Printf(TEXT("Off! %s puts you back on the bike"), *FDIPrompts::Key(EDIKey::Board)));
+}
+
+void ADIBike::NoteSafeSpot(const FDIBikeShow& Now)
+{
+	const float T = GetWorld()->GetTimeSeconds();
+	if (T - SafeSeenAt < SafeEvery) return;
+	// (Both tyres on the ground, near upright, moving, not wading deep, not drowned.)
+	if (Now.Touch != 3 || FMath::Abs(Now.Lean) > 0.35f || FMath::Abs(Now.Speed) < 1.f || Now.Wading > SafeWading || Now.bDrowned || Now.bCrashed) return;
+	FVector G;
+	if (!GroundBelow(GetActorLocation(), G)) return;
+	SafeSeenAt = T;
+	SafeSpots.Add({G, NoseYaw(), T});
+	if (SafeSpots.Num() > 12) SafeSpots.RemoveAt(0);
+}
+
+bool ADIBike::RespawnOn(APawn* Walker)
+{
+	if (!HasAuthority() || !CanRespawn(Walker)) return false;
+	const float T = GetWorld()->GetTimeSeconds();
+	if (T - FellAt < RespawnAfter)
+	{
+		if (UDIBikeHands* H = UDIBikeHands::Of(Walker)) H->Tell(TEXT("Wait for it to stop"));
+		return false;
+	}
+	// Where it lies, unless that is hopeless: in water deeper than a burn crossing, drowned, or well below where it was
+	// last ridden (off a drop, down a gully). Then the newest good spot at least a couple of seconds before the fall
+	// (the moment before it is often what threw them).
+	FVector Here;
+	const bool bGround = GroundBelow(GetActorLocation(), Here);
+	const FSafeSpot* Back = nullptr;
+	for (int32 I = SafeSpots.Num() - 1; I >= 0; --I)
+		if (SafeSpots[I].Time < FellAt - 2.f) { Back = &SafeSpots[I]; break; }
+	if (!Back && SafeSpots.Num()) Back = &SafeSpots[0];
+	const bool bHopeless = !bGround || Show.Wading > SafeWading || Show.bDrowned || (Back && Back->At.Z - Here.Z > DropTooFarCm);
+	FVector At = Here;
+	float Yaw = NoseYaw();
+	if (bHopeless && Back)
+	{
+		At = Back->At;
+		Yaw = Back->Yaw;
+	}
+	// (Facing the way it lay, as StandUp: a fallen bike's nose may point anywhere, so from its body.)
+	if (!bHopeless || !Back)
+	{
+		const FVector Fwd = GetActorQuat().RotateVector(FVector(0.0, -1.0, 0.0));
+		if (Fwd.Size2D() > 0.2) Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(Fwd.Y, Fwd.X)));
+	}
+	const bool bRunning = bFellRunning;
+	FellRider = nullptr;
+	PlaceAt(At, Yaw);
+	if (!Board(Walker)) return false;
+	if (bRunning && !bDrowned && Fuel > 0.0)
+	{
+		FScopeLock L(&Lock);
+		bStartAsk = true;
+	}
+	if (bHopeless && Back) Say(TEXT("Back where you last rode it"));
+	return true;
 }
 
 void ADIBike::Say(const FString& S) const
@@ -1000,15 +1165,22 @@ void ADIBike::PadControls()
 
 void ADIBike::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
-	OutResult.FOV = 85.f;
+	OutResult.FOV = FDISettings::Get().FovFor(ChaseFov);
 	FRiderPlaces P;
 	const FQuat Body = GetActorQuat() * FRotator(0.f, -90.f, 0.f).Quaternion();   // x the nose, y right, z up
 	const FRotator BodyRot = Body.Rotator();
 	if (bFirstPerson && RiderPlaces(P))
 	{
 		// From his eyes: the bike's heading and pitch, half its lean (a rider's head stays nearer level), the look on top.
-		OutResult.Location = P.Eye.GetLocation();
-		OutResult.Rotation = FRotator(BodyRot.Pitch + ChaseLook.Pitch, BodyRot.Yaw + ChaseLook.Yaw, BodyRot.Roll * 0.5f);
+		// [M3] A real rider's hands and bars are almost straight below their eyes, seen at the bottom of a view far wider
+		// than a screen's. So the view sits a little back in the (folded away) head, a little wider, and dipped, as a
+		// helmet camera is: the hands on the grips, the bars and the speedo across the bottom of the screen (the person's
+		// 0.20.2 ride: "1st person view needs to be able to see the hands on the grips and the speedo").
+		const FRotator Head(BodyRot.Pitch + EyesDipDeg + ChaseLook.Pitch, BodyRot.Yaw + ChaseLook.Yaw, BodyRot.Roll * 0.5f);
+		const FQuat BodyLevel = FRotator(0.f, BodyRot.Yaw, 0.f).Quaternion();
+		OutResult.Location = P.Eye.GetLocation() + BodyLevel.RotateVector(FVector(-EyesBackCm, 0.f, EyesUpCm));
+		OutResult.Rotation = Head;
+		OutResult.FOV = FDISettings::Get().FovFor(EyesFov);
 		return;
 	}
 	// Behind it, following its heading (eased), level, the look swinging round it.
@@ -1028,6 +1200,8 @@ void ADIBike::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	if (GetWorld()->SweepSingleByChannel(Hit, Pivot, CamAt, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Q)) CamAt = Hit.Location;
 	OutResult.Location = CamAt;
 	OutResult.Rotation = Look;
+	ChaseCamZ = float(CamAt.Z);
+	ChaseCamFrame = GFrameCounter;
 }
 
 // ---- the rider's places and the model ----
@@ -1039,10 +1213,12 @@ bool ADIBike::RiderPlaces(FRiderPlaces& Out) const
 	const FQuat Bars(SteerAxis, Show.Steer);
 	const FQuat Body = A.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();
 	// His eye over his hips: sat, leant a little forward to the bars. (M1) Up on the pegs: off the seat, knees and
-	// hips bent, further over the bars, his body riding on his legs as they soak the ground (Show.RiderBob). (M3
-	// brings the full motocross stance.)
-	const FVector EyeLocal = Show.bStanding ? HipAt + FVector(0.0, -24.0, 74.0 + 26.0 + Show.RiderBob * 100.0)
-											: HipAt + FVector(0.0, -14.0, 74.0);
+	// hips bent, further over the bars, his body riding on his legs as they soak the ground (Show.RiderBob). (M3) His
+	// weight forward over the bars up a climb and back over the rear down a descent, standing most (actor +Y is back).
+	const float Pitch = Body.Rotator().Pitch;   // + nose up
+	const float Shift = FMath::Clamp(-Pitch * (Show.bStanding ? 0.9f : 0.35f), -16.f, 16.f);
+	const FVector EyeLocal = Show.bStanding ? HipAt + FVector(0.0, -24.0 + Shift, 74.0 + 26.0 + Show.RiderBob * 100.0)
+											: HipAt + FVector(0.0, -14.0 + Shift, 74.0);
 	Out.Eye = FTransform(Body, A.TransformPosition(EyeLocal));
 	Out.Seat = A.TransformPosition(HipAt);
 	for (int32 S = 0; S < 2; ++S)
@@ -1105,6 +1281,19 @@ void ADIBike::DrawModel(float Dt)
 		}
 		if (G.Mesh) G.Mesh->SetRelativeTransform(T);
 	}
+	// [M3] The speedo, turned with the bars, its face toward the rider and tipped up to their eyes (+X of a text render
+	// is the way it faces: the actor's +Y is back).
+	if (!SpeedoAt.IsZero())
+	{
+		Speedo->SetRelativeLocationAndRotation(SteerPivot + Bars.RotateVector(SpeedoAt - SteerPivot), Bars * FRotator(50.f, 90.f, 0.f).Quaternion());
+		const int32 Mph = FMath::RoundToInt(FMath::Abs(S.Speed) * 2.23694f);
+		const int32 Shows = S.bEngine ? Mph * 16 + FMath::Clamp(int32(S.Gear), 0, 9) : -2;
+		if (Shows != SpeedoShows)
+		{
+			SpeedoShows = Shows;
+			Speedo->SetText(S.bEngine ? FText::FromString(FString::Printf(TEXT("%d<br>mph  %d"), Mph, int32(S.Gear))) : FText::GetEmpty());
+		}
+	}
 	// (M1) Where its hubs are as drawn, and how fast each tyre turns, for the mud it throws (MudWheels).
 	const FTransform& A = GetActorTransform();
 	HubDrawn[0] = A.TransformPosition(SteerPivot + Bars.RotateVector(FrontAxle + Slide - SteerPivot));
@@ -1138,6 +1327,7 @@ bool ADIBike::MudWheels(FMudWheel Out[2]) const
 		W.Soft = Show.Soft[I] / 255.f;
 		W.Water = Show.Wading;
 		W.bContact = (Show.Touch >> I) & 1;
+		W.Ceiling = !bFirstPerson && GFrameCounter <= ChaseCamFrame + 2 ? FMath::Max(RoostLeast, ChaseCamZ - RoostUnderCam - float(W.Hub.Z)) : 0.f;
 	}
 	return true;
 }

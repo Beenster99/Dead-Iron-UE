@@ -90,7 +90,9 @@ void ADIAutoTest::TickHost()
 {
 	UWorld* World = GetWorld();
 	const APlayerController* Me = World->GetFirstPlayerController();
-	if (FirstSeen.Num() > 0) TickHostPart();
+	// (The part waits for the guest's walk, not just its character: a guest still loading the map (a 9 s frame in the
+	// 20 Dec run) missed the whole carry and timed out.)
+	if (bPassedCoop) TickHostPart();
 	if (!bPassedCoop)
 	{
 		if (Age > CoopTimeout)
@@ -139,7 +141,7 @@ void ADIAutoTest::TickHostPart()
 	if (!Pawn) return;
 	if (PartAt < 0.0)
 	{
-		// (A few seconds after the guest's character arrives, so it has the world round it.)
+		// (A few seconds after the guest has walked, so it is up and has the world round it.)
 		if (SpawnAt < 0.0) SpawnAt = Age + 3.0;
 		if (Age < SpawnAt) return;
 		// The engine's cylinder: the character's body uses it, so it is in every build.

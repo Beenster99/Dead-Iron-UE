@@ -370,6 +370,35 @@ int main()
 		SIMTEST_CHECK(WorstWrist < 80.0, Say("no wrist bent past 80 degrees (worst %.1f)", WorstWrist));
 	}
 
+	SIMTEST_SECTION("On a motorbike's bars (M3): elbows up and out");
+	{
+		// (The Corvano's grips from its sat rider's eye: Data/Bikes/corvano_mx/model.json, Bike/DIBike RiderPlaces.)
+		double ElbowZ[2] = {0.0, 0.0}, ElbowOut[2] = {0.0, 0.0}, Miss[2] = {0.0, 0.0};
+		for (int Up = 0; Up < 2; ++Up)
+		{
+			FPoser S(Body);
+			FAvatarIn In;
+			In.bSeated = true;
+			In.ElbowsUp = Up ? 1.0 : 0.0;
+			for (int h = 0; h < 2; ++h)
+			{
+				const double Sg = h ? 1.0 : -1.0;
+				In.Hand[h].bOn = true;
+				In.Hand[h].At = V3(24.0, 32.0 * Sg, -43.0);
+				In.Hand[h].Palm = V3(0, 0, -1);
+				In.Hand[h].Fingers = V3(1, 0, 0);
+				In.Foot[h] = V3(-24.0, 22.0 * Sg, -126.0);
+			}
+			for (int i = 0; i < 90; ++i) S.Step(In, P);
+			ElbowZ[Up] = P.Pos[Lower[1]].z - P.Pos[HandR].z;
+			ElbowOut[Up] = P.Pos[Lower[1]].y;
+			Miss[Up] = std::max(P.HandMiss[0], P.HandMiss[1]);
+		}
+		SIMTEST_CHECK(Miss[0] < 3.0 && Miss[1] < 3.0, Say("both hands on the grips either way (%.1f, %.1f cm off)", Miss[0], Miss[1]));
+		SIMTEST_CHECK(ElbowZ[1] > ElbowZ[0] + 4.0, Say("elbows up: the elbow higher over the grip (%.1f cm, down and out %.1f)", ElbowZ[1], ElbowZ[0]));
+		SIMTEST_CHECK(ElbowOut[1] >= ElbowOut[0] - 1.0, Say("and still out (%.1f cm, was %.1f)", ElbowOut[1], ElbowOut[0]));
+	}
+
 	SIMTEST_SECTION("In every kind's seat (Data/Vehicles/cabs.json, her models)");
 	{
 		std::map<std::string, DeadIronSim::CabSeat> Cabs;

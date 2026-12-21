@@ -39,7 +39,8 @@
 //                    smears + depth (its bow wave's bits after its smears)
 //                  5 its first bit this frame, its clods, globs and flecks of spray
 //                  6 its coat's line square to its axle, turning with it (unit, world), its slot in her wheel
-//                    tile + 1 (+ if its axle points out of her; 0 no coat)
+//                    tile + 1 (+ if its axle points out of her; 0 no coat); a bike's (no coat, its truck -9): x the height
+//                    over its hub (cm) its bits must stay under, the chase camera's view (0: none)
 //   ShedStart, ShedCount   the jet's bits (after the wheels'); Sheds, two float4 each: place xyz, kind (1 glob,
 //                2 spray: mud knocked off; 3 the pressure washer's water, 4 its bounced spray); velocity xyz, and
 //                for its water, the share of the coat each drop takes off where it strikes
@@ -269,6 +270,19 @@ if (wk >= 0)
         // of globs from tiny droplets to large lumps"): most small, a few big, as torn mud breaks up.
         st.z = kind == 0 ? lerp(0.035, 0.1, u * u) * lumps : (kind == 1 ? lerp(0.012, 0.06 * lumps, u * u * u) : lerp(0.002, 0.015, u * u * u));
         st.x = wk;
+        // A bike's roost, ridden from behind: thrown no higher than under the chase camera (the person, 0.20.2: "the mud
+        // that comes off the rear tyre should go underneath the 3rd person camera"). Its rise cut to what tops out there;
+        // its speed back kept.
+        if (w4.z < -8.5)
+        {
+            float4 w6 = float4(0.0, 0.0, 0.0, 0.0);
+            Wheels.Get(wk * 7 + 6, w6);
+            if (w6.x > 0.0)
+            {
+                float room = max(w6.x - (p.z - (U_Origin.z + w0.z)), 0.0);
+                v.z = min(v.z, sqrt(2.0 * 981.0 * room));
+            }
+        }
     }
 }
 else if (i >= U_ShedStart && i < U_ShedStart + U_ShedCount)

@@ -1,0 +1,123 @@
+{
+ "_note": "How the Kawasaki KLE500 rides (Sim/Bike/BikeData.h; Tools/bikes/bought/make_rides.py writes this). Kawasaki 2026 KLE500 spec sheets (kawasaki.ca, kawasaki.com.au): 194 kg kerb, 33.4 kW (45 PS) at 9,000 rpm and 42.6 Nm at 7,500 rpm (the UK/EU A2 engine), 210/196 mm travel, 16 L, seat 870 mm. 21/18 in wheels, rake 28.5 deg and trail 126 mm measured on the model. Springs, damping, inertias and brakes scaled from the Corvano's tuning: approximate. Lengths m, masses kg, forces N, rates N/m, damping N/(m/s), torques N m.",
+ "name": "Kawasaki KLE500",
+ "bikeMass": 194.0,
+ "riderMass": 75.0,
+ "wheelbase": 1.524,
+ "comHeight": 0.78,
+ "rakeDeg": 28.5,
+ "forkOffset": 0.0515,
+ "seatHeight": 0.87,
+ "intakeHeight": 0.75,
+ "cdA": 0.62,
+ "leanClearanceDeg": 48.0,
+ "flick": 1.05,
+ "barWidthMm": 880.0,
+ "steerMass": 14.2,
+ "steerInertia": 0.441,
+ "front": {
+  "travel": 0.21,
+  "spring": 13020,
+  "bump": 1429,
+  "rebound": 2143,
+  "progression": 0.4,
+  "preload": 0.02
+ },
+ "rear": {
+  "travel": 0.196,
+  "spring": 16537,
+  "bump": 1677,
+  "rebound": 2609,
+  "progression": 0.6,
+  "preload": 0.025
+ },
+ "swingLength": 0.5905,
+ "swingDrop": 0.13,
+ "countershaft": [
+  0.0,
+  0.02,
+  -0.06
+ ],
+ "sprocketFront": 0.0357,
+ "sprocketRear": 0.1138,
+ "frontRadius": 0.34,
+ "rearRadius": 0.307,
+ "frontInertia": 0.51,
+ "rearInertia": 0.611,
+ "rolling": 0.016,
+ "tyreFront": {
+  "construction": "bias",
+  "profile": 1.1,
+  "stiffness": 0.85,
+  "slide": 0.88,
+  "widthMm": 90.0,
+  "gripTarmac": 1.0,
+  "gripGravel": 0.85,
+  "gripGrass": 0.77
+ },
+ "tyreRear": {
+  "construction": "bias",
+  "profile": 1.1,
+  "stiffness": 0.85,
+  "slide": 0.88,
+  "widthMm": 130.0,
+  "gripTarmac": 1.0,
+  "gripGravel": 0.85,
+  "gripGrass": 0.77
+ },
+ "tyreHeat": {
+  "lo": -10.0,
+  "hi": 120.0,
+  "coldGrip": 0.95
+ },
+ "frontBrakeTorque": 942,
+ "rearBrakeTorque": 365,
+ "abs": true,
+ "tractionControl": false,
+ "engine": {
+  "displacement": 451.0,
+  "cylinders": 2,
+  "liquid": true,
+  "rpm": [
+   1500,
+   2500,
+   3500,
+   4500,
+   5500,
+   6500,
+   7500,
+   8500,
+   9000,
+   10000,
+   10500
+  ],
+  "nm": [
+   26,
+   31,
+   35,
+   38,
+   40,
+   42,
+   42.6,
+   38.5,
+   35.4,
+   30,
+   26
+  ],
+  "idleRpm": 1300.0,
+  "redline": 10500.0,
+  "primary": 2.029,
+  "finalDrive": 3.2143,
+  "gears": [
+   2.929,
+   2.056,
+   1.619,
+   1.333,
+   1.154,
+   1.037
+  ],
+  "shiftTime": 0.09,
+  "efficiency": 0.92
+ },
+ "fuelLitres": 16.0
+}

@@ -18,8 +18,10 @@
 #include "Wade/DIWadeComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Bike/DIBike.h"
+#include "Bike/DIBikeHands.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraTypes.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -188,6 +190,19 @@ void ADICharacter::Tick(float DeltaSeconds)
 			if (!FMath::IsNearlyZero(Look.Roll, 0.01f)) C->SetControlRotation(FRotator(Look.Pitch, Look.Yaw, 0.f));
 		}
 	}
+	// [M3] Thrown off a motorbike: once the body has come to rest (or after a while), the capsule stood up where it lies,
+	// by host and owner both (each runs the same ragdoll from the same start), so he walks on from there.
+	if (HasAuthority() || IsLocallyControlled())
+		if (UDIAvatarComponent* A = UDIAvatarComponent::Of(this); A && A->ReadyToStand() && !GetAttachParentActor())
+		{
+			const FVector Mid = A->ThrownAt();
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIThrownStand), false, this);
+			FHitResult H;
+			const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const FVector G = GetWorld()->LineTraceSingleByChannel(H, Mid + FVector(0, 0, 80), Mid - FVector(0, 0, 400), ECC_Visibility, Q) && !H.bStartPenetrating ? H.ImpactPoint : Mid;
+			if (FVector::Dist2D(GetActorLocation(), Mid) >= 100.0)
+				SetActorLocation(G + FVector(0, 0, Half + 2.f), false, nullptr, ETeleportType::TeleportPhysics);
+		}
 	// Lying: any truck that came since is ignored too (host and owner move him; both must agree).
 	if (bLying && (HasAuthority() || IsLocallyControlled()) && GetWorld()->GetTimeSeconds() - TrucksCheckedAt > 1.f) IgnoreTrucks(true);
 	if (IsLocallyControlled())
@@ -504,10 +519,31 @@ void ADICharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	AddMapping();
 }
 
+bool ADICharacter::IsThrown() const
+{
+	const UDIAvatarComponent* A = UDIAvatarComponent::Of(this);
+	return A && A->IsThrown();
+}
+
+void ADICharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
+{
+	Super::CalcCamera(DeltaTime, OutResult);
+	const UDIAvatarComponent* A = UDIAvatarComponent::Of(this);
+	if (!A || !A->IsThrown()) return;
+	// 3.5 m back along his look from his middle and a little up, kept out of walls and the ground.
+	const FVector Mid = A->ThrownAt() + FVector(0, 0, 30);
+	const FVector Want = Mid - GetControlRotation().Vector() * 350.0 + FVector(0, 0, 90);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIThrownView), false, this);
+	FHitResult H;
+	const FVector Cam = GetWorld()->SweepSingleByChannel(H, Mid, Want, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f), Q) ? H.Location : Want;
+	OutResult.Location = Cam;
+	OutResult.Rotation = (Mid - Cam).Rotation();
+}
+
 void ADICharacter::Move(const FInputActionValue& Value)
 {
 	const FVector2D V = Value.Get<FVector2D>();
-	if (!Controller) return;
+	if (!Controller || IsThrown()) return;
 	const FRotator Yaw(0.f, Controller->GetControlRotation().Yaw, 0.f);
 	AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X), V.Y);
 	AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y), V.X);
@@ -545,7 +581,7 @@ void ADICharacter::PadMove(const FInputActionValue& Value)
 {
 	const FVector2D Raw = Value.Get<FVector2D>();
 	const FVector2D V = FDIPad::Walk(Raw);
-	if (Controller && !V.IsZero())
+	if (Controller && !V.IsZero() && !IsThrown())
 	{
 		const FRotator Yaw(0.f, Controller->GetControlRotation().Yaw, 0.f);
 		AddMovementInput(FRotationMatrix(Yaw).GetUnitAxis(EAxis::X), V.Y);
@@ -645,6 +681,14 @@ void ADICharacter::ServerBoard_Implementation()
 		RideTruck->HostUnride(this);
 		return;
 	}
+	// [M3] Just thrown off a motorbike: straight back on it, wherever it lies (Bike/DIBike RespawnOn).
+	if (UDIBikeSubsystem* Bikes = UDIBikeSubsystem::Get(this))
+		for (ADIBike* Bike : Bikes->All())
+			if (IsValid(Bike) && Bike->CanRespawn(this))
+			{
+				Bike->RespawnOn(this);
+				return;
+			}
 	// The truck whose driver's or passenger's door is nearest, if you stand by one: the seat by that door,
 	// else the other (the driver's taken: a passenger seat; the passenger seats taken: the driver's).
 	ADITruck* Best = nullptr;
@@ -689,6 +733,10 @@ void ADICharacter::ServerBoard_Implementation()
 			if (BikeD < DoorD)
 			{
 				if (Bike->IsDown()) Bike->StandUp();
+				else if (const FString Why = ADIBike::TooLaden(this); !Why.IsEmpty())
+				{
+					if (UDIBikeHands* BH = UDIBikeHands::Of(this)) BH->Tell(Why);
+				}
 				else Bike->Board(this);
 				return;
 			}
