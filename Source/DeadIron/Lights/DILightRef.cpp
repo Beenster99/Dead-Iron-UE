@@ -435,6 +435,13 @@ void ADILightRef::Fail(const FString& Why)
 	Finish(false);
 }
 
+void ADILightRef::RestoreDlss()
+{
+	if (DlssWas < 0) return;
+	if (IConsoleVariable* Dl = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable"))) Dl->Set(DlssWas, ECVF_SetByCode);
+	DlssWas = -1;
+}
+
 void ADILightRef::Finish(bool bOk)
 {
 	if (bOk) ++Passed;
@@ -448,6 +455,7 @@ void ADILightRef::Finish(bool bOk)
 			V->EngineShowFlags.SetPathTracing(false);
 			V->EngineShowFlags.SetVisualizeBuffer(false);
 		}
+		RestoreDlss();
 		PathParity(false);
 		UGameplayStatics::SetGamePaused(this, false);
 	}
@@ -621,8 +629,13 @@ void ADILightRef::Tick(float DeltaSeconds)
 			// [one picture] The same view's base colour, as the G-buffer holds it (every material as drawn, its
 			// textures and tints together): the light's raw material. light_ref_report.py scores it against real
 			// surfaces' albedos (a shed dark enough to be a cave, or a wall saturated enough to tint it all).
+			// (DLSS's upscaler asserts on a buffer view, "DLSS-SR requires TemporalUpscale": off for the shot, then back)
+			if (IConsoleVariable* Dl = IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.Enable")))
+			{
+				DlssWas = Dl->GetInt();
+				Dl->Set(0, ECVF_SetByCode);
+			}
 			Exec(TEXT("r.BufferVisualizationTarget BaseColor"));
-			if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetVisualizeBuffer(true);
 			AlbedoFrames = 0;
 			Phase = EPhase::Albedo;
 			PhaseAt = Age;
@@ -632,7 +645,10 @@ void ADILightRef::Tick(float DeltaSeconds)
 	case EPhase::Albedo:
 		if (Phase == EPhase::Albedo)
 		{
-			if (++AlbedoFrames < 4) return;   // (a few frames so the view is surely the buffer's)
+			// (two frames for DLSS to be off before the buffer view goes on, then a few so the view is surely the buffer's)
+			if (++AlbedoFrames == 2)
+				if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetVisualizeBuffer(true);
+			if (AlbedoFrames < 6) return;
 			Shot(M->Id + TEXT("_albedo.png"));
 			Phase = EPhase::AlbedoWrite;
 			return;
@@ -648,6 +664,7 @@ void ADILightRef::Tick(float DeltaSeconds)
 			}
 			Current->SetStringField(TEXT("albedo"), FPaths::GetCleanFilename(Pending));
 			if (UGameViewportClient* V = World->GetGameViewport()) V->EngineShowFlags.SetVisualizeBuffer(false);
+			RestoreDlss();
 		}
 		if (!bPathTrace || !M->bPath)
 		{

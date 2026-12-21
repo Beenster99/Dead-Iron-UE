@@ -696,6 +696,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
 			DeckCut = FMath::Clamp(1.f - BeamShut * DeckBeamCut, 0.02f, 1.f);
 		Sun->SetIntensity(NightLux * DeckCut);
+		DeckCutNow = DeckCut;
 		{
 			// (19 Dec, puddles thread round 3: white glare on wet road, verge and water under a full overcast went away
 			// only with the sun's specular at 0.) Through a closed deck there is no sun disc to mirror: a wet surface
@@ -761,7 +762,17 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// The drawn clouds' shadows on the ground: on wherever the sun's beam still comes through here, off once the
 		// cloud on its ray has shut it (the beam is cut above, so the shadow on top would darken it twice). A sun in a
 		// gap of an overcast keeps them: the sunlit patch with the deck's shadow round it.
-		const float Strength = (bNightFloor || S.MoonTakeover > 0.5 || !CloudsDrawn()) ? (float)S.CloudShadows : 1.f - BeamShut;
+		float Strength = (bNightFloor || S.MoonTakeover > 0.5 || !CloudsDrawn()) ? (float)S.CloudShadows : 1.f - BeamShut;
+		// [20 Dec, round 4: the moonlit moor went black, -3.6 stops under a cloud's shadow, +0.06 with cloud shadows
+		// off] By night the sky light is a sliver (night_sky_light) and barely fills a shadow (0.04 -> 0.12 lifted it
+		// 0.2 stops), so a full-strength cloud shadow left the shaded ground 8% of the open, against the budget's
+		// ShadeRatio (22% that night: what the moonlit sky and cloud base give the shade). As the night eye comes in,
+		// the shadow keeps the budget's shade share of the beam itself: never darker than the light that is there.
+		{
+			const double NightEye = 1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)));
+			const float Keep = float(FMath::Clamp(Budget.ShadeRatio, 0.0, 1.0) * NightEye);
+			Strength = FMath::Min(Strength, 1.f - Keep);
+		}
 		if (FMath::Abs(Strength - AppliedShadowStrength) > 0.02f && SetFloatProperty(Sun, TEXT("CloudShadowOnSurfaceStrength"), Strength))
 		{
 			AppliedShadowStrength = Strength;
@@ -772,14 +783,21 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// shadow over the whole view (noon shade / sun 0.82 against the path tracer's 0.47; 0.56 with the map off).
 		// Held near (cloud.cloud_shadow_extent_km, 40) and finer (cloud_shadow_res_scale, 4: ~2048 texels, ~20 m),
 		// so each drawn cloud casts its own shadow with sunlight between.
-		if (CloudShadowExtentKm != AppliedShadowExtentKm)
+		// (round 17: x4 cost ~7 ms of a 13 ms frame in steady rain, where a closed deck casts no shadow of its own
+		// to draw. So the sharp map only while the sky is broken; under a closing deck the engine's coarse one,
+		// switched with a margin so it doesn't flap.)
+		if (Budget.Closed > 0.9) bShadowCoarse = true;
+		else if (Budget.Closed < 0.75) bShadowCoarse = false;
+		const float WantExtent = bShadowCoarse ? 150.f : CloudShadowExtentKm, WantRes = bShadowCoarse ? 1.f : CloudShadowResScale;
+		if (WantExtent != AppliedShadowExtentKm || WantRes != AppliedShadowRes)
 		{
-			AppliedShadowExtentKm = CloudShadowExtentKm;
-			const bool bExt = SetFloatProperty(Sun, TEXT("CloudShadowExtent"), CloudShadowExtentKm);
-			const bool bRes = SetFloatProperty(Sun, TEXT("CloudShadowMapResolutionScale"), CloudShadowResScale);
+			AppliedShadowExtentKm = WantExtent;
+			AppliedShadowRes = WantRes;
+			const bool bExt = SetFloatProperty(Sun, TEXT("CloudShadowExtent"), WantExtent);
+			const bool bRes = SetFloatProperty(Sun, TEXT("CloudShadowMapResolutionScale"), WantRes);
 			Sun->MarkRenderStateDirty();
-			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: cloud shadow map %.0f km (%s) x%.1f resolution (%s)"), CloudShadowExtentKm,
-				bExt ? TEXT("set") : TEXT("NOT set"), CloudShadowResScale, bRes ? TEXT("set") : TEXT("NOT set"));
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: cloud shadow map %.0f km (%s) x%.1f resolution (%s)%s"), WantExtent,
+				bExt ? TEXT("set") : TEXT("NOT set"), WantRes, bRes ? TEXT("set") : TEXT("NOT set"), bShadowCoarse ? TEXT(", coarse under a deck") : TEXT(""));
 		}
 	}
 	if (Sky)
@@ -843,6 +861,17 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// A white-grey west-coast overcast: almost no Rayleigh (the blue), thick Mie (the white haze).
 		Atmo->SetMieScatteringScale(Mie * (float)S.MieScale);
 		Atmo->SetRayleighScatteringScale(Rayleigh * (float)S.RayleighScale);
+		// [20 Dec, round 18] Under a deck the lighting side cuts the directional beam (deck_beam_cut, to 2%) so the
+		// ground gets no sun; the sky atmosphere is lit by the same light, so the bare sky showing at the horizon
+		// below the deck's far edge went near black (a strip of ~20 cd/m2 between a 2,500 base and the haze; with the
+		// cut off, ~900). The atmosphere's own luminance is given the cut back: the sky as lit by the uncut sun, the
+		// ground still cut.
+		const float SkyBack = 1.f / FMath::Max(DeckCutNow, 0.02f);
+		if (FMath::Abs(SkyBack - SkyBackShown) > 0.02f * SkyBackShown)
+		{
+			SkyBackShown = SkyBack;
+			Atmo->SetSkyLuminanceFactor(FLinearColor(SkyBack, SkyBack, SkyBack, 1.f));
+		}
 	}
 	// The clouds: the drawn layer's base and depth, above the planet's top.
 	// [L4] The showers in view are towers, wherever they are (the sky model heaps the cloud only by the
