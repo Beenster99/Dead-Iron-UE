@@ -227,6 +227,25 @@ Point to point races, set up on the CB's Race page and the paper map by every pl
 results, awards, a replay on the map, and a ghost of the best time. See [Race.md](Race.md). While a bike is lined up
 at the start it is held on both brakes with no throttle (`ADIBike::SetHeld`), released at go.
 
+## The bought bikes (M4)
+
+The person's four CGTrader bikes (Kawasaki KLE 500 2026, Kawasaki KLR 650 2023, Ducati Multistrada V4 2024, KTM 1390
+Super Adventure 2026) are bought files: they and everything made from them stay on the PC, never in git.
+
+- `Tools/bikes/bought/make_rides.py` (committed): our own riding numbers from the published specs plus the PC survey's
+  measured geometry (wheel radii, wheelbase, swingarm pivot); writes `Tools/bikes/bought/<id>/ride.json`. Springs and
+  dampers scale from the Corvano by mass and travel. `--check` fails if a file is stale. `bike_ride_test` rides each
+  (Kawasakis 0-80 km/h inside 8 s, Ducati/KTM 0-100 inside 5 s, lean, stand up, stop).
+- `Tools/bikes/bought/install.py --blender <exe> <id>=<glb> ...` (PC): splits Torque Shed's V2 exports
+  (`G:\CGTrader Models\game\<id>.glb`) with `split_bike.py --out Data/Bikes/Bought/<id>`, copies the ride.json and
+  writes `Data/Bikes/Bought/places.json`. `Data/Bikes/Bought/` is git-ignored.
+- A bought model's own tyres are kept (a wheel whose mesh reaches the stats' radius gets no bent tread); a finish
+  with no tag falls back by metalness/roughness and says so.
+- The game reads `Data/Bikes/<id>` first, else `Data/Bikes/Bought/<id>` (`DIBikeDetail::DataDir`); the lean-to adds
+  the Bought places after the repo's own. `ue_import_bikes.py all` imports them too.
+- Gaps in Torque Shed's split (accepted for now as part of the body): KLE/KLR have no shock groups, the KLR's chain
+  and callipers sit in the frame.
+
 ## Frames
 
 - Sim: metres, right-handed, +Y up; body x right, y up, z back (nose -z). Unreal = (x, z, y) x 100 (`DIBikeFrame`).

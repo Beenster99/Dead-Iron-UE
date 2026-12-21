@@ -1,0 +1,119 @@
+{
+ "_note": "How the Kawasaki KLR650 rides (Sim/Bike/BikeData.h; Tools/bikes/bought/make_rides.py writes this). Kawasaki 2023 KLR650 spec sheet: 207 kg kerb (non-ABS 456.2 lb, full tank), 53 Nm (39.1 lb-ft) at 4,500 rpm, about 40 hp, 7.9/8.0 in travel, wheelbase 60.6 in, rake 30 deg, trail 4.8 in, 23 L. 21/17 in wheels measured on the model. Springs, damping, inertias and brakes scaled from the Corvano's tuning: approximate. Lengths m, masses kg, forces N, rates N/m, damping N/(m/s), torques N m.",
+ "name": "Kawasaki KLR650",
+ "bikeMass": 207.0,
+ "riderMass": 75.0,
+ "wheelbase": 1.539,
+ "comHeight": 0.78,
+ "rakeDeg": 30.0,
+ "forkOffset": 0.0678,
+ "seatHeight": 0.871,
+ "intakeHeight": 0.8,
+ "cdA": 0.65,
+ "leanClearanceDeg": 46.0,
+ "flick": 1.0,
+ "barWidthMm": 900.0,
+ "steerMass": 14.5,
+ "steerInertia": 0.462,
+ "front": {
+  "travel": 0.201,
+  "spring": 14260,
+  "bump": 1531,
+  "rebound": 2296,
+  "progression": 0.4,
+  "preload": 0.019
+ },
+ "rear": {
+  "travel": 0.203,
+  "spring": 16738,
+  "bump": 1728,
+  "rebound": 2687,
+  "progression": 0.6,
+  "preload": 0.026
+ },
+ "swingLength": 0.5688,
+ "swingDrop": 0.088,
+ "countershaft": [
+  0.0,
+  0.02,
+  -0.06
+ ],
+ "sprocketFront": 0.0382,
+ "sprocketRear": 0.1087,
+ "frontRadius": 0.347,
+ "rearRadius": 0.323,
+ "frontInertia": 0.531,
+ "rearInertia": 0.677,
+ "rolling": 0.016,
+ "tyreFront": {
+  "construction": "bias",
+  "profile": 1.1,
+  "stiffness": 0.85,
+  "slide": 0.88,
+  "widthMm": 90.0,
+  "gripTarmac": 1.0,
+  "gripGravel": 0.85,
+  "gripGrass": 0.77
+ },
+ "tyreRear": {
+  "construction": "bias",
+  "profile": 1.1,
+  "stiffness": 0.85,
+  "slide": 0.88,
+  "widthMm": 130.0,
+  "gripTarmac": 1.0,
+  "gripGravel": 0.85,
+  "gripGrass": 0.77
+ },
+ "tyreHeat": {
+  "lo": -10.0,
+  "hi": 120.0,
+  "coldGrip": 0.95
+ },
+ "frontBrakeTorque": 960,
+ "rearBrakeTorque": 402,
+ "abs": true,
+ "tractionControl": false,
+ "engine": {
+  "displacement": 652.0,
+  "liquid": true,
+  "rpm": [
+   1500,
+   2000,
+   2500,
+   3500,
+   4500,
+   5000,
+   5500,
+   6000,
+   6500,
+   7500
+  ],
+  "nm": [
+   38,
+   44,
+   48,
+   52,
+   53,
+   52,
+   50,
+   46,
+   41,
+   33
+  ],
+  "idleRpm": 1300.0,
+  "redline": 7500.0,
+  "primary": 2.27,
+  "finalDrive": 2.8667,
+  "gears": [
+   2.333,
+   1.5,
+   1.136,
+   0.955,
+   0.826
+  ],
+  "shiftTime": 0.1,
+  "efficiency": 0.92
+ },
+ "fuelLitres": 23.0
+}
