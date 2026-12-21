@@ -73,6 +73,14 @@ static TAutoConsoleVariable<float> CVarNightFloor(TEXT("di.NightFloor"), -1.f,
 // the far ground's aerial perspective (lit by the deck-cut beam, the dark horizon strip) and the fog's glow.
 static TAutoConsoleVariable<float> CVarAerialDeck(TEXT("di.AerialDeck"), -1.f,
 	TEXT("The sky atmosphere's aerial perspective distance scale under a closed deck; -1 uses Data/Sky/sky_looks.json cloud.aerial_under_deck."));
+static TAutoConsoleVariable<int32> CVarHazeDeckBack(TEXT("di.HazeDeckBack"), 1,
+	TEXT("1: the fog's glow gets the deck's beam cut back (1/DeckCut); 0: as before 21 Dec, for A/B."));
+static TAutoConsoleVariable<float> CVarFogEmissive(TEXT("di.FogEmissive"), -1.f,
+	TEXT("The fog's own glow under a closing deck, times the budget's haze; -1 uses Data/Sky/sky_looks.json cloud.fog_emissive_share."));
+static TAutoConsoleVariable<float> CVarFogSunThrough(TEXT("di.FogSunThrough"), -1.f,
+	TEXT("How much of the cloud on the sun's ray shades the fog's sunlit glow (0 = none, 1 = all); -1 uses cloud.fog_sun_through."));
+static TAutoConsoleVariable<float> CVarSkyLightTrim(TEXT("di.SkyLightTrim"), 1.f,
+	TEXT("Times the sky light's intensity, for measuring on screen; 1 = as it is."));
 static TAutoConsoleVariable<float> CVarHazeTrim(TEXT("di.HazeTrim"), 1.f,
 	TEXT("Times the height fog's glow (the light budget's ambient); 1 = as it is."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
@@ -368,6 +376,9 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_fill_share"), V) && V >= 0.0) CloudFillShare = float(V);
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_tracing_max_km"), V) && V >= 10.0) CloudTracingMaxKm = float(FMath::Min(V, 400.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("aerial_under_deck"), V) && V >= 0.0) AerialUnderDeck = float(FMath::Min(V, 4.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("sky_light_under_fill"), V) && V > 0.0) SkyLightUnderFill = float(FMath::Min(V, 2.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("fog_emissive_share"), V) && V >= 0.0) FogEmissiveShare = float(FMath::Min(V, 4.0));
+		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("fog_sun_through"), V) && V >= 0.0) FogSunThroughShare = float(FMath::Min(V, 1.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_extent_km"), V) && V >= 5.0) CloudShadowExtentKm = float(FMath::Min(V, 150.0));
 		if (bRead && Root->TryGetObjectField(TEXT("cloud"), Cloud) && (*Cloud)->TryGetNumberField(TEXT("cloud_shadow_res_scale"), V) && V >= 0.5) CloudShadowResScale = float(FMath::Min(V, 8.0));
 	}
@@ -817,7 +828,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// in it on Si-Beast (8 Dec). It goes down to night_sky_light of itself as the day goes.
 		const float CvarNight = CVarSkyNight.GetValueOnGameThread();
 		const float NightShare = CvarNight >= 0.f ? FMath::Min(CvarNight, 1.f) : NightSkyLight;
-		Sky->SetIntensity(SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
+		// [21 Dec, round 21] Under a closing deck the sky light's live capture sees the cloud's diffuse fill (M_DICloud)
+		// and gave the ground 3.2x the budget's light (steady rain: 26,300 lux on a 0.094-albedo patch against 8,243;
+		// sky light x0.31 -> 9,700; Lumen GI off and the sun off changed nothing; fair noon 0.98x). It is held to the
+		// budget by cloud.sky_light_under_fill with the fill's own gate, so a fair sky is untouched.
+		const float UnderFill = FMath::Lerp(1.f, SkyLightUnderFill, (float)FMath::SmoothStep(0.3, 0.9, Budget.Closed));
+		Sky->SetIntensity(UnderFill * FMath::Max(CVarSkyLightTrim.GetValueOnGameThread(), 0.f) * SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
 	}
 	// (lighting plan L1, Docs/Lighting.md "One exposure model") The eye, not a set of cases. One histogram meter over
 	// the whole real range of light (physical.ev_range, EV100: a moonless moor to the sun on wet rock), weighted to
@@ -859,12 +875,38 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// fine day (Si-Beast round 11: the band under the deck went with ShowFlag.Fog 0). Scaled here to the
 		// light budget's diffuse light and colour, the haze glows with the light that is actually there.
 		const DILight::FRgb A = DILight::AmbientScale(Budget);
-		const float HazeTrim = FMath::Max(CVarHazeTrim.GetValueOnGameThread(), 0.f);
-		const FLinearColor Ambient((float)A.R * HazeTrim, (float)A.G * HazeTrim, (float)A.B * HazeTrim, 1.0f);
+		// [21 Dec, round 20] The sky atmosphere's ambient that lights the fog is the atmosphere as lit by the
+		// directional light, which under a deck the lighting side cuts to DeckCut (2%): the far fog went ~20x too
+		// dark (the black horizon strip, gone with ShowFlag.Fog 0; di.HazeTrim 1.56 moved it 3%). AmbientScale
+		// assumes the uncut sun, so the cut is given back here, to the fog only (not the sky: dawn clipping).
+		const float DeckBack = CVarHazeDeckBack.GetValueOnGameThread() > 0 ? 1.f / FMath::Max(DeckCutNow, 0.02f) : 1.f;
+		const float HazeTrim = FMath::Max(CVarHazeTrim.GetValueOnGameThread(), 0.f) * DeckBack;
+		// [21 Dec, round 21 + UE 5.8 source] With ExpFogMatchesVolumetricFog the fog's glow is
+		//   (VolumetricFogEmissive + sky ambient x albedo) x (1 - T) + sun x phase x albedo   (HeightFogCommon.ush:407)
+		// and the inscattering colours above are ignored (FogRendering.cpp:450-452). Both lit terms carry the deck's
+		// beam cut and know nothing of the drawn cloud between the sun and the air (the atmosphere's
+		// HeightFogContribution scales both, SkyAtmosphereCommon.ush:356, HeightFogCommon.ush:334). So:
+		//  - the sun's term goes through the cloud on the sun's ray: HeightFogContribution = Budget.SunThrough
+		//    (dawn-glen, 82% broken cloud, SunThrough 0.31: the fog drew +0.5 stop over the path tracer, which shades
+		//    it with the cloud), the ambient scale divided by it so the sky's share stays;
+		//  - under a closing deck (the fill's gate) the fog's own glow is the budget's haze, as emissive (cd/m2: the
+		//    luminance thick fog tends to, near and far alike, lighting no surface), and the ambient fades out so the
+		//    light isn't counted twice. Round 20: the far fog was ~20x too dark (the horizon strip).
+		const float FogGate = (float)FMath::SmoothStep(0.3, 0.9, Budget.Closed);
+		FogSunShare = FMath::Clamp((float)FMath::Lerp(1.0, Budget.SunThrough, (double)(CVarFogSunThrough.GetValueOnGameThread() >= 0.f ? FMath::Min(CVarFogSunThrough.GetValueOnGameThread(), 1.f) : FogSunThroughShare)), 0.02f, 1.f);
+		const float AmbK = HazeTrim * (1.f - FogGate) / FogSunShare;
+		const FLinearColor Ambient((float)A.R * AmbK, (float)A.G * AmbK, (float)A.B * AmbK, 1.0f);
 		if (!Ambient.Equals(FogAmbientShown, 0.01f))
 		{
 			FogAmbientShown = Ambient;
 			Fog->SetSkyAtmosphereAmbientContributionColorScale(Ambient);
+		}
+		const float EmK = FogGate * (CVarFogEmissive.GetValueOnGameThread() >= 0.f ? CVarFogEmissive.GetValueOnGameThread() : FogEmissiveShare) * (float)Budget.HazeLum * FMath::Max(CVarHazeTrim.GetValueOnGameThread(), 0.f);
+		const FLinearColor Emissive((float)Budget.HazeColour.R * EmK, (float)Budget.HazeColour.G * EmK, (float)Budget.HazeColour.B * EmK, 1.f);
+		if (!Emissive.Equals(FogEmissiveShown, 0.005f * FMath::Max(1.f, FogEmissiveShown.G)))
+		{
+			FogEmissiveShown = Emissive;
+			Fog->SetVolumetricFogEmissive(Emissive);
 		}
 	}
 	if (Atmo)
@@ -880,6 +922,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		{
 			SkyBackShown = 1.f;
 			Atmo->SetSkyLuminanceFactor(FLinearColor::White);
+		}
+		// (the fog's sun through the drawn cloud, set with the fog above)
+		if (FMath::Abs(FogSunShare - FogSunShown) > 0.01f)
+		{
+			FogSunShown = FogSunShare;
+			Atmo->SetHeightFogContribution(FogSunShare);
 		}
 		// [21 Dec, round 19] The strip is far ground and sea seen through the aerial perspective, lit by the cut
 		// beam. Under a closing deck the
