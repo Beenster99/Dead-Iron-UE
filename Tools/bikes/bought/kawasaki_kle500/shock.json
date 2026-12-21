@@ -1,0 +1,9 @@
+{
+ "_note": "Where the KLE500's rear shock is in Torque Shed's export (kawasaki_kle500.glb), measured by us on section renders of the model (7 Dec 2026 export, 21 Dec 2026): it sits inside the engine's black metal (s028), one long cylinder with its spring coil and seats, the bottom eye on the Uni-Trak linkage below the swingarm. Tools/bikes/split_bike.py carve_shock reads this. Points mm in the model frame (x forward from the rear axle, y left, z up from the ground); surfaces' spans and split_mm along the axis from the top mount.",
+ "top_mm": [541.5, 0.0, 634.5],
+ "bottom_mm": [452.0, 0.0, 342.0],
+ "radius_mm": 50.0,
+ "surfaces": {"s028": [-30.0, 345.0]},
+ "spring": {"inner_mm": 12.0, "outer_mm": 50.0},
+ "split_mm": 170.0
+}
