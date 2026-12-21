@@ -77,7 +77,7 @@ that can't be copied is warned about and keeps the game's own model. So does a s
 A kind with no scan keeps the game's own; far chunks keep the game's far models unless a scan has its own;
 a broadleaf scan with no bare model leaves winter to the game's bare one.
 
-Settings > Graphics > **Scanned trees and plants** (`di.ScannedPlants`, live) switches between the two sets;
+Settings > Graphics > **Scanned trees and plants** (`di.ScannedPlants`, live) switches between the two sets (a scan with no far model of its own draws itself in the far chunks too, `di.ScannedFar` 1, live; 0 gives them the game's light far models; before 21 Dec they always had those, so every distant wood was the game's own; the trees' load line in the log says which set draws and which models have no scan);
 the game's own are the lighter backup (the person, 8 Dec: measure fps in the densest spruce before making
 scans the default). Hawthorn, ash and holly have no free scan: until they are shaped in the Procedural
 Vegetation Editor, as the larch now is, the hawthorn stands in as Megaplants' elder and the ash as its hornbeam

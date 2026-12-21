@@ -82,7 +82,11 @@
     "rowan": {
       "find": [
         "rowan"
-      ]
+      ],
+      "allow": [
+        "sapling"
+      ],
+      "note": "Megaplants has rowan saplings only (Tree_Rowan_Sapling_01_A..D), fitted up to the rowan's height until a grown one is shaped from its PVE graph"
     },
     "larch": {
       "find": [
