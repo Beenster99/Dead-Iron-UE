@@ -94,6 +94,11 @@ An entry without a `why` is refused. `floating` should stay empty.
 6. **Write vehicle.json**: `python3 Tools/vehicles/rebuild/finish_vehicle.py <kind>`.
 7. **Check**: `python3 Tools/vehicles/rebuild/check_rebuild.py --kind <kind>`. Fix or, if the person asked
    for it, list the change in `changes.json`. CI runs the same on every pull request.
+   Tyres: a directional tread's chevrons point to the front on top of the tyre on BOTH sides (left and right
+   tyres are mirror images; the person, 20 Dec 2026): `python3 Tools/vehicles/rebuild/check_tread.py` (CI).
+   Rebuilding only the wheels: the script's `--only wheel0,...`, then finish_vehicle, bake_wear `--only`, and
+   rust_boxes. (A wheel's size is read from vehicle.json's box, which finish_vehicle re-measures from the mesh,
+   so each rebuild trims a few mm off a tyre unless its box is widened back first.)
 8. **Import and look** on the PC (Releases thread): import to `/Game/Vehicles/<Title>/` with Nanite on
    for opaque parts (off for any part with glass or lamp slots), capture in game lighting both sides, top,
    front, back and arm's-length close-ups, in the shed and outdoors, beside the old truck. The person

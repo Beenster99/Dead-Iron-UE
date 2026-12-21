@@ -1073,13 +1073,15 @@ def build_wheel(P, s):
             (0.591, 0.134), (0.595, 0.10), (0.597, 0.05), (0.597, -0.05), (0.595, -0.10), (0.591, -0.134), (0.582, -0.156),
             (0.562, -0.172), (0.53, -0.181), (0.47, -0.185), (0.40, -0.182), (0.345, -0.176), (0.305, -0.170)]
     P.sweep_ring(c, ax, prof, "rubber", n=96)
-    # Tread: 36 lugs a side, staggered, swept back from the centre to the shoulder, wrapping down it.
+    # Tread: 36 lugs a side, staggered, swept back from the centre to the shoulder, wrapping down it: the NDT
+    # chevrons' points face the front on top of the tyre, on both sides (t runs forward over the top, so the
+    # shoulder end is at t0 - 0.07; it was + 0.07, every tyre's points to the back, 20 Dec 2026).
     n = 36
     for k in (1, -1):
         for i in range(n):
             t0 = 2 * math.pi * (i + (0.5 if k < 0 else 0.0)) / n
             w = 0.05
-            ts, tc = t0 + 0.07, t0
+            ts, tc = t0 - 0.07, t0
             pts = []
             for (t, a, rb, rt) in ((tc, -k * 0.012, 0.592, 0.612), (ts, k * 0.150, 0.586, 0.607)):
                 for dt in (-w / 2, w / 2):

@@ -1136,10 +1136,10 @@
   },
   "upg_mudTyres": {
    "area_m2": 1.4301,
-   "cover": 0.302,
-   "glb": "56708f0c0ec563e6",
+   "cover": 0.301,
+   "glb": "fb2853349150490c",
    "res": 1024,
-   "src": "f925b3e090c67d61"
+   "src": "036d2ff8419c2cf0"
   },
   "upg_oilCooler": {
    "area_m2": 0.4252,
@@ -1366,18 +1366,18 @@
    "src": "8b172b84b32ed606"
   },
   "upg_twinRears": {
-   "area_m2": 8.72,
+   "area_m2": 8.7163,
    "cover": 0.451,
-   "glb": "53c48d854308e7c0",
+   "glb": "66852bc727555f9c",
    "res": 2048,
-   "src": "0f9efa9c464db32e"
+   "src": "e0665df7690b5d25"
   },
   "upg_twinRears_w3": {
-   "area_m2": 8.72,
+   "area_m2": 8.7163,
    "cover": 0.451,
-   "glb": "b6c88030601da279",
+   "glb": "02e0e1bbaa449144",
    "res": 2048,
-   "src": "a9e3bb88b6ece2db"
+   "src": "a2626711ef4d6b9e"
   },
   "upg_tyreChains": {
    "area_m2": 0.6695,
@@ -1443,32 +1443,32 @@
    "src": "195975328d3b7af9"
   },
   "wheel0": {
-   "area_m2": 8.4301,
+   "area_m2": 8.4264,
    "cover": 0.437,
-   "glb": "618ff5b144f1416f",
+   "glb": "b249453a546882aa",
    "res": 2048,
-   "src": "f5f5afbab2632de7"
+   "src": "60feb0063b622e21"
   },
   "wheel1": {
-   "area_m2": 8.4301,
-   "cover": 0.438,
-   "glb": "ebe7bdfdc3b7d61b",
+   "area_m2": 8.4264,
+   "cover": 0.437,
+   "glb": "d731336c24ef7958",
    "res": 2048,
-   "src": "b883b355ae9616e6"
+   "src": "c268fbfc9aafc763"
   },
   "wheel2": {
-   "area_m2": 8.4301,
-   "cover": 0.438,
-   "glb": "8f4aba15f9884ce9",
+   "area_m2": 8.4264,
+   "cover": 0.437,
+   "glb": "4267ddbac85d9087",
    "res": 2048,
-   "src": "7e0a7800b1a66db4"
+   "src": "2ab8f94f45192153"
   },
   "wheel3": {
-   "area_m2": 8.4301,
+   "area_m2": 8.4264,
    "cover": 0.437,
-   "glb": "030f72590ec93424",
+   "glb": "55a0435cf098b230",
    "res": 2048,
-   "src": "cf10c81d9e2d927d"
+   "src": "63759399d1a1dd00"
   },
   "wingL": {
    "area_m2": 3.3522,
