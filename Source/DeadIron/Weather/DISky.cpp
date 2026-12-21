@@ -769,7 +769,10 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// ShadeRatio (22% that night: what the moonlit sky and cloud base give the shade). As the night eye comes in,
 		// the shadow keeps the budget's shade share of the beam itself: never darker than the light that is there.
 		{
-			const double NightEye = 1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)));
+			// (21 Dec, round 5: gated by the light level alone, a bright moon's 0.2 lux left it half on: strength 0.93
+			// against the budget's 0.78, the valley still a stop dark. Full once the moon or the night floor is the light.)
+			double NightEye = 1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)));
+			if (bNightFloor || S.MoonTakeover > 0.5) NightEye = 1.0;
 			const float Keep = float(FMath::Clamp(Budget.ShadeRatio, 0.0, 1.0) * NightEye);
 			Strength = FMath::Min(Strength, 1.f - Keep);
 		}
