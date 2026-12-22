@@ -53,3 +53,22 @@ The worst frame at waypoint 297 was 19.93 ms and 19.81 ms on the two standard ri
 For repeatable comparisons use `Tools/graphics/ShippingKTM.ps1` with optional `-Experiment Visibility`, `Enhanced`, `Overlap` or `Combined`. Each experiment writes only a test-specific Engine.ini. The runner rejects mismatched overrides. Run `python Tools/graphics/shipping_report.py` to summarise the timing files. Inspect the individual preflight, engine samples and runtime settings before comparing. Diagnostic screenshot rides are excluded.
 
 Separate standard diagnostic rides at 135951 and 172612 produced 3840×2160 images at 5, 23, 45 and 61 seconds. Excluding 120 pixels above, 270 below and 150 on each side, mean 8-bit luma changed by at most 0.12 levels after rounding. The 99th percentile matched at all four points. This checks overall exposure on this daytime route only.
+
+## Estate terrain trial · 22 December 2026
+
+Use **Dead Iron - Phase 2 Terrain Trial** on this PC for manual testing. It launches the separate DX12 SM6 Shipping package under `Saved/Phase2/Terrain/Stage` with its own `Terrain/Play` profile. The Phase 2 Shipping Trial shortcut still points to the original control.
+
+For near and distant Estate ground, skip the three rotated hex samples when a layer has exactly zero weight. Compute UV derivatives before branching. Preserve the grass fallback for missing weights, the full blend for nonzero weights, and the existing colour calibration, roughness, wetness and lighting. The two materials each have 12 guarded nodes. The generator includes the change on future Estate builds. To upgrade existing unguarded assets, back up both Estate materials, run UnrealEditor-Cmd with `-run=PythonScript -script=<absolute path to Tools/graphics/ue_guard_terrain.py> -nullrhi -unattended` on the integration project once, then cook Estate+Baked and stage to the terrain directory. The commandlet rejects already guarded materials. The Baked material and rut patch function are unchanged. The old and new cooks both warn about SM5 sampler limits on M_EstateGround and M_BakedGround. Only DX12 SM6 was validated.
+
+Same executable hash, settings and route as above. Run `Tools/graphics/ShippingKTM.ps1 -Terrain` for the candidate or omit `-Terrain` for the control. Use `-Shots` separately. Maximum sampled competing 3D activity was zero for all four timed rides.
+
+| Start | Package | FPS | 1% low | Mean GPU ms | Frame p99 ms | Worst ms | Frames over budget | Seconds at 60+ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 190636 | Control | 56.70 | 48.47 | 17.03 | 20.11 | 22.58 | 93.7% | 0/65 |
+| 191245 | Terrain | 59.07 | 42.12 | 16.30 | 20.23 | 62.11 | 59.9% | 7/65 |
+| 191439 | Terrain | 59.61 | 47.75 | 16.16 | 19.50 | 27.05 | 51.1% | 24/65 |
+| 191621 | Control | 57.53 | 48.19 | 16.82 | 19.94 | 22.99 | 84.8% | 0/65 |
+
+Mean rendered FPS improved by about 3.9%. For each elapsed second from 5 to 70, average the two per-run GPU means for each package. The terrain package saved time in 65/65 windows, averaging 0.69 ms. Route progress varies slightly between rides. Neither 1% low improved. At 37.371 seconds on the first terrain ride, game thread time was 61.48 ms and reported GPU time was 16.42 ms. This suggests a game thread stall. Its cause remains unconfirmed. Even on the repeat, GPU p99 was 18.16 ms, above the entire 16.67 ms frame budget. No locked 60.
+
+Compared 4K diagnostic captures at 5, 23, 45 and 61 seconds from 172612 and 191802. The same cropped mean luma changed by less than 0.6 on a 0–255 scale. No obvious changes in terrain blending, ruts or lighting appeared in the comparison. These captures cover fair daytime only.

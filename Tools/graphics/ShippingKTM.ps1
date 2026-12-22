@@ -1,4 +1,4 @@
-param([switch]$Shots, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined')][string]$Experiment='Default')
+param([switch]$Shots, [switch]$Terrain, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -11,13 +11,16 @@ $busy=@(1..3|ForEach-Object {
 })
 if(($busy|Measure-Object -Average).Average -gt 20){throw "GPU busy before launch ($busy percent). Retry when idle."}
 $root="$PWD/Saved/Phase2"
-$exe="$root/Stage/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
+$package=if($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
+$exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
 if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
 $label=if($Shots){'Diagnostic'}else{'Shipping'}
 $dest=Join-Path $root ($label+'_'+(Get-Date -Format yyyyMMdd_HHmmss))
 New-Item -ItemType Directory -Path $dest|Out-Null
 Write-Output $dest
 $busy|Set-Content "$dest/preflight.txt"
+$index="$package/Windows/DeadIron/Content/Paks/DeadIron-Windows.utoc"
+@("Package=$package","IndexSHA256=$((Get-FileHash -LiteralPath $index).Hash)")|Set-Content "$dest/package.txt" -Encoding ascii
 $overrides=switch($Experiment){
     'Visibility' { 'r.Nanite.MaterialVisibility=1' }
     'Enhanced' { 'r.D3D12.PreferredBarrierImplementation=2' }

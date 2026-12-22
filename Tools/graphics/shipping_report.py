@@ -61,6 +61,9 @@ def report(folder):
         if samples:
             other = f"{stats.median(samples):.0f}% median other 3D (max {max(samples):.0f}%, {len(samples)} samples)"
     label = ", ".join(changes) or "standard"
+    manifest = folder / "package.txt"
+    if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Terrain/Stage"):
+        label = "terrain " + label
     windows = [[] for _ in range(65)]
     for row in data:
         if row[0] < 70:
