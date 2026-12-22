@@ -140,10 +140,11 @@ moments, DLSS, shadow cache, dark-patch catcher) and `Docs/Weather.md`.
   VSM) for an easier substitute. Quality-lowering trade-offs need the person's choice.
 - **Night is never pitch black**, whatever the moon is doing (night floor 0.01 lux; a moonless night is "just
   visible").
-- **Frame generation:** the person's plan answer was "if the top tier can't hold 60 fps at 4K, turn frame generation
-  on first", so it is on by default since 18 Dec (needs full screen and focus to engage; re-armed 3 s after
-  settings apply). It remains a player setting they can turn off, and the gate's 1% low must not lean on it
-  without the person agreeing: ask before changing either. Reflex is a player option.
+- **Frame generation is a player on/off option** (the person, 22 Dec: "an option I should be able to switch on or
+  off"). They usually switch it on only because of the frame-rate problems, so it is not a fix: the release gate
+  must pass with it off. Note the code still turns it on by default for saved settings since 18 Dec
+  (`FrameGenDefaulted` in the settings, dynamic resolution budget 16 ms with it on; `Docs/Lighting.md` "Lumen
+  quality by tier"); bring that in line with the person's rule and say so in your PR. Reflex is a player option too.
 - **Fab / Megascans assets are never committed** to the repo (they install on the PC from each copy's Fab folder
   via install_scans). Unreal content is built by the `Tools/` scripts; hand-made editor assets go in
   `Content/Authored` (Git LFS).
