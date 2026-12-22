@@ -18,4 +18,3 @@ $expected=if($Reference){4}else{19}
 $count=@(Get-ChildItem "Saved/$batch/*.png").Count
 if($count -ne $expected){throw "$count of $expected images, see Saved/$batch.log"}
 Write-Host "$batch complete, $count images"
-

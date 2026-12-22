@@ -14,4 +14,3 @@ $gpu=nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used --format=csv,n
 }
 Get-ChildItem Saved/Stress_*.csv|ForEach-Object {Move-Item -LiteralPath $_.FullName -Destination "$PWD/Saved/$phase/"}
 if(@(Get-ChildItem "Saved/$phase/Stress_*.csv").Count -ne 4){throw "Incomplete test, see Saved/$phase/run.log"}
-
