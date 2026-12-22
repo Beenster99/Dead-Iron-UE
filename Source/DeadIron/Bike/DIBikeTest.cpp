@@ -13,6 +13,7 @@
 #include "Engine/StaticMesh.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
+#include "UnrealClient.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -151,6 +152,17 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	// Optional sustained 40 mph ride replaces the short braking and bog checks.
 	if (Step == 3 && Road.Num())
 	{
+		// Separate diagnostic passes so readback and GPU timestamps never contaminate timing runs.
+		if (PC && int(In) != int(In - DeltaSeconds))
+		{
+			const int32 Second = int(In);
+			if ((Second == 8 || Second == 27 || Second == 48 || Second == 64) &&
+				FParse::Param(FCommandLine::Get(), TEXT("DIKTMGPU")))
+				PC->ConsoleCommand(TEXT("ProfileGPU"));
+			if ((Second == 5 || Second == 23 || Second == 45 || Second == 61) &&
+				FParse::Param(FCommandLine::Get(), TEXT("DIKTMShots")))
+				FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("KTM_%02d.png"), Second), false, false);
+		}
 		const FVector Pos = B->GetActorLocation();
 		while (RoadAt + 1 < Road.Num() && FVector::DistSquared2D(Road[RoadAt + 1], Pos) < FVector::DistSquared2D(Road[RoadAt], Pos))
 			++RoadAt;

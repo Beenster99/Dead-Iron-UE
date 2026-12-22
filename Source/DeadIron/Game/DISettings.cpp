@@ -321,6 +321,23 @@ void FDISettings::Apply(UWorld* InWorld) const
 		if (G->SupportsHDRDisplayOutput() && G->IsHDREnabled() != bHdr) G->EnableHDRDisplayOutput(bHdr);
 	}
 	const bool bDlss = Upscaler == 1 && HasDlss();
+	// 4K Epic, fixed DLSS Quality. Keep this independent of the map, camera and vehicle.
+	// Restore startup values on preset changes, especially the finer mesh at lower resolutions.
+	const FIntPoint Output = G ? G->GetScreenResolution() : FIntPoint::ZeroValue;
+	const bool bEpic4KQuality = bDlss && UpscaleMode == 1 && Quality == 3 && !bPerformance && !bHold60
+		&& Output.X >= 3840 && Output.Y >= 2160;
+	// Nanite displacement stays active. Four internal pixels per edge reduces the cost of tyre tracks.
+	SetCVarDefault(TEXT("r.Nanite.DicingRate"), bEpic4KQuality, TEXT("4"));
+	// Overlap independent work without reducing light, shadow or reflection samples.
+	for (const TCHAR* CVarName : {
+		TEXT("r.Nanite.AsyncRasterization.ShadowDepths"),
+		TEXT("r.Nanite.AsyncRasterization.LumenMeshCards"),
+		TEXT("r.VolumetricRenderTarget.PreferAsyncCompute"),
+		TEXT("r.RayTracing.AsyncBuild"),
+		TEXT("r.SceneDepthHZBAsyncCompute"),
+		TEXT("r.Forward.LightGridAsyncCompute"),
+		TEXT("r.Lumen.Reflections.AsyncCompute") })
+		SetCVarDefault(CVarName, bEpic4KQuality, TEXT("1"));
 	{
 		const Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
 		// (Q2) Hit-lit reflections from Epic up (the preset most play at), the surface cache below; MegaLights
