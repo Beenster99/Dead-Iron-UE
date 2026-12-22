@@ -310,6 +310,22 @@ def set_nanite(mesh, on, full_fallback=False):
         warn("couldn't set Nanite on %s: %s" % (mesh.get_name(), e))
 
 
+def ensure_estate_fallback(mesh):
+    ns = mesh.get_editor_property("nanite_settings")
+    target = unreal.NaniteFallbackTarget.PERCENT_TRIANGLES
+    def complete(n):
+        return (n.get_editor_property("fallback_target") == target
+                and n.get_editor_property("fallback_percent_triangles") == 1.0
+                and n.get_editor_property("fallback_relative_error") == 0.0)
+    if not complete(ns):
+        ns.set_editor_property("fallback_target", target)
+        ns.set_editor_property("fallback_percent_triangles", 1.0)
+        ns.set_editor_property("fallback_relative_error", 0.0)
+        mesh.set_editor_property("nanite_settings", ns)
+        if not complete(mesh.get_editor_property("nanite_settings")) or not eal.save_loaded_asset(mesh, False):
+            raise RuntimeError("Could not preserve the Estate ray tracing underlay")
+
+
 def setup_mesh(mesh, nanite, collision, full_fallback=False):
     set_nanite(mesh, nanite, full_fallback)
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
@@ -1649,6 +1665,11 @@ def build():
                                    setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
     check_weights(tiles)
     far, new_far = import_glbs(man["far"], DEST + "/Far", setup=lambda m: setup_mesh(m, nanite=True, collision=False))
+    # The automatically simplified underlay crossed the Estate shed floor
+    # in hardware Lumen and the path tracer. Also repair reused imports.
+    if "Far_Field_NE" in far:
+        ensure_estate_fallback(far["Far_Field_NE"])
+
     bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges", want_slot="BridgeMud",
                                        setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
     water, new_water = import_glbs(man.get("water", []), DEST + "/Water",
