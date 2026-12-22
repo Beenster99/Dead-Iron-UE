@@ -28,4 +28,5 @@ for kind in sorted(json.loads((root/"Data/Vehicles/index.json").read_text())["ki
     if not meshes or not slots:
         raise RuntimeError(kind)
     unreal.log("FLEET DETAIL %s %d meshes, %d slots" % (kind, meshes, slots))
+runpy.run_path(str(tools/"graphics/ue_splines.py"),run_name="__main__")
 unreal.log("INTEGRATION READY")
