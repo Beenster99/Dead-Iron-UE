@@ -18,7 +18,9 @@ Start **Dead Iron - Full Game Graphics Trial** on Simon’s desktop. This runs t
 - Both material builders now generate shared parents. The import counted 1,889 meshes and 4,974 slot assignments across 11 types. Shared bolt and screw geometry changes include the loose hardware. Ten extra model-specific trim meshes are still exclusive to the Scout. The other vehicles keep their original shapes and gain the shared shading and hardware.
 - The defaults apply on fresh settings and reset. Existing preferences still take precedence. Bloom stores 0.50 because the game squares values below unity. A 0.50 base was logged at 0.125 after multiplication. Hold 60 controls dynamic resolution. It is off. The separate FPS cap stays off.
 - The mirror guard keeps captures for near-plane crossings and for any mirror inside the viewport margin. Use `-DIAlwaysCaptureMirrors` for a control. The separate vehicle upgrade commit waits for the host’s initial list of missing parts. Retest saves, new contracts and multiplayer before accepting that commit independently.
-- The timed runs precede the final steel spline usage correction. The cable fix affects the steel parent on ropes. No lighting or quality changes were made to chase FPS.
+- The first two runs precede the daylight, motorcycle and rope changes. FinalEpic includes all of them. All three use Epic. No lighting quality settings were reduced to improve the frame rate.
+- Five installed bikes received shared material instances on 50 mesh groups and 480 slots. No bought geometry was added to Git. The normal bike import must already have run. The work-light lead, steel, canvas and rubber parents have spline support.
+- The daytime exposure blend uses the existing daylight factor. At full daylight the histogram upper percentile moves from 80 to 85, local highlight contrast from 0.60 to 0.36 and shadow contrast from 0.65 to 0.50. At zero daylight the previous model remains active. The 4/3 adaptation speeds are unchanged. Neither light intensities nor wall colours were changed for this adjustment.
 
 ## Reproduce from a separate worktree
 
@@ -36,12 +38,32 @@ The test scripts target this PC and branch. Use Python with NumPy. Archive old r
 ```powershell
 ./Tools/graphics/Benchmark.ps1 -Vehicle ranger -phase Fleet4K
 ./Tools/graphics/Benchmark.ps1 -Vehicle scout -phase FleetScout4K
-python Tools/graphics/stats.py Fleet4K FleetScout4K
+./Tools/graphics/Benchmark.ps1 -Vehicle ranger -phase FinalEpic
+python Tools/graphics/stats.py Fleet4K FleetScout4K FinalEpic
 python Tools/graphics/fleet_views.py
 ./Tools/graphics/Capture.ps1
 ./Tools/graphics/Capture.ps1 -Reference
 python Tools/graphics/report.py
 ```
+
+## Lighting checks
+
+All 19 checks rendered at 1920 × 1080. Each of the eight cab cameras uses its own seat coordinates. The earlier and final images were taken in separate runs. The table counts pixels with all three 8-bit channels above 249. This is an indicator of highlight loss and includes genuinely white objects. It does not measure scene luminance.
+
+| Cab | Earlier near-white area | Final near-white area |
+|---|---:|---:|
+| Carrier | 16.35% | 0.21% |
+| Colossus | 4.83% | 0.00% |
+| Drover | 2.14% | 0.01% |
+| Gunner | 3.64% | 0.46% |
+| Ranger | 7.32% | 0.48% |
+| Scout | 1.33% | 0.04% |
+| Surveyor | 18.54% | 0.53% |
+| Wayfarer | 1.58% | 0.68% |
+
+The median channel value below row 600 rose in seven cabs and went from 22 to 21 in the Wayfarer. The brightest spots and deep blacks still need judgement in motion. The Sixty trailer framing was widened between runs.
+
+Both shed views were compared with a 960 × 540 path-traced reference at 128 samples and eight bounces, with reference atmosphere disabled. Real-time Lumen gives a lighter back wall and corners. Distant terrain, sky and ground shading still differ. Path tracing is a diagnostic here. The desktop shortcut runs Lumen.
 
 ## Offscreen results on the RTX 4090
 
@@ -57,8 +79,14 @@ python Tools/graphics/report.py
 | Scout dry driving | 37.8 | 94.54% | 235.5 | 23.4 | 21.3 |
 | Scout day storm | 26.0 | 99.93% | 595.1 | 26.1 | 37.9 |
 | Scout night storm | 28.0 | 99.19% | 475.2 | 26.0 | 34.0 |
+| Final Ranger rapid turns | 56.0 | 58.99% | 101.8 | 16.9 | 9.3 |
+| Final Ranger dry driving | 39.0 | 95.30% | 232.2 | 23.2 | 20.2 |
+| Final Ranger day storm | 33.8 | 98.86% | 264.4 | 25.3 | 26.9 |
+| Final Ranger night storm | 31.9 | 99.67% | 362.2 | 26.0 | 29.3 |
 
-Route progress in the 100-second dry section reached 219.97 m and 299.96 m respectively, both short of the 300 m test threshold. Total route progress including storms reached 456 m and 612 m. The longest recorded Scout storm frame was 595 ms near a distant contract spawn and synchronous asset loading. The log alone cannot assign that entire stall to the spawn.
+In the initial Ranger and intermediate Scout runs, route progress in the 100-second dry section reached 219.97 m and 299.96 m respectively, both short of the 300 m test threshold. Total route progress including storms reached 456 m and 612 m. The longest recorded Scout storm frame was 595 ms near a distant contract spawn and synchronous asset loading. The log alone cannot assign that entire stall to the spawn.
+
+The final Ranger covered 219.97 m of the route during the dry leg and 452 m overall. The sessions report CommonUI viewport routing and missing Chaos Cloth editor nodes, also present in the earlier standalone trial. They are outside this graphics patch. Check menu input and canvas simulation during playtesting.
 
 ## Release decision
 
