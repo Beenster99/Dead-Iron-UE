@@ -34,3 +34,29 @@ Nanite still displaces terrain. Increasing the target edge size from two to four
 ## Repeat
 
 After building DeadIronEditor, run `Tools/graphics/KTM.ps1 -Mode Quality` from PowerShell for timing. Add `-ProfileGPU -Shots` on a separate ride to capture pass timings and images. The script prints the output folder. Close other game and editor instances first.
+
+## Terrain and foliage hitch follow-up
+
+The earlier KTM rides had a 46.60–47.54 ms frame at 68.51 seconds. The RideTrace CPU trace showed a 47.95 ms frame including 19.35 ms in static mesh compilation during World Partition streaming and 17.49 ms in the asset registry. Both are game-thread costs. The game logged a wait on T_19_08. At 35 mph with the previous synchronous policy, RideSlow reproduced the wait at 76.99 seconds and waypoint 297 (44.07 ms). That distinguishes a location trigger from a timer.
+
+The uncooked standalone game now lets distant meshes compile in the background while retaining Unreal's synchronous safeguard for collision near every pawn, scaled to 32 times the pawn's largest bounds extent. This can delay the first appearance of a distant mesh. It does not modify cooked builds or the editor's normal play mode. Asset registry settings remain unchanged. Nanite's rut update now reuses the centre of the padded texture sample and skips the hidden legacy patch's separate height upload. Switching to that patch requests a full refresh.
+
+A separate 67.49 ms frame near waypoint 260 included 36.44 ms adding foliage instances plus 18.88 ms of end-physics waiting. Registering all the bodies together still produced a 63.14 ms frame there. Distant foliage now starts preparing collision 60 metres ahead of the existing range in batches of up to 96 bodies per foliage actor per frame. Collision can therefore become active earlier. When the normal proximity check finds a pawn within range, it finishes any remaining bodies immediately. This preserves the original required range. Teleports or very dense chunks can still cause synchronous work. No multiplayer or deliberate collision-impact tests were run.
+
+### Validation
+
+All 40 mph timed runs keep the same 4K Epic profile and measure seconds 5–70. The earlier screenshot and profiler passes are excluded. Local results are under Saved in the directories named below.
+
+| Timed run | FPS | 1% low | Mean GPU | Worst frame | Max near waypoints 255–265 | Max 68–69 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GPUFinal (previous) | 52.67 | 32.51 | 18.25 ms | 74.56 ms | 74.56 ms | 46.60 ms |
+| RideRut | 52.88 | 33.08 | 18.11 ms | 65.81 ms | 65.81 ms | 22.35 ms |
+| RideStage | 49.92 | 25.32 | 18.98 ms | 88.77 ms | 22.62 ms | 22.53 ms |
+| RideStage2 | 52.78 | 36.67 | 18.18 ms | 41.68 ms | 23.21 ms | 26.04 ms |
+| RideStage3 | 52.65 | 26.68 | 18.08 ms | 63.44 ms | 22.78 ms | 37.48 ms |
+
+RideStage had a separate render-thread spike at 55.95 seconds. GPU utilisation dropped to 67% in the nearby two-second telemetry sample. The cause is unresolved. The repeat had no frame above 50 ms. The third run had its largest spike at 27.65 s. At waypoint 297 itself the three maxima were 20.67, 26.04 and 20.05 ms. No final run logged the T_19_08 wait. Overall 1% lows were worse in two of the three rides. Keep this experimental until further testing isolates those stalls.
+
+The 60 FPS target is still unmet. This follow-up leaves lighting, upscaling ratio, shadow quality and draw distance unchanged. Additional asynchronous scheduling, tile clearing, coarser Nanite geometry and forcing Ray Reconstruction preset E did not demonstrate a meaningful GPU saving in the trials. These exploratory runs included multiple changes, so they cannot isolate small differences. No generated frames are counted.
+
+To reproduce the slower location check add `-DIKTMSlow` to the KTM profile launch and use `Editor.AsyncStaticMeshPlayInEditorMode 0` in ExecCmds to restore the original mesh wait. The slow check lasts 82 seconds. For Insights captures use `-trace=cpu,frame,bookmark,gpu,log -statnamedevents -tracefile=<absolute-file-path>` on a separate ride.

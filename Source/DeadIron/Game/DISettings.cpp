@@ -321,6 +321,15 @@ void FDISettings::Apply(UWorld* InWorld) const
 		if (G->SupportsHDRDisplayOutput() && G->IsHDREnabled() != bHdr) G->EnableHDRDisplayOutput(bHdr);
 	}
 	const bool bDlss = Upscaler == 1 && HasDlss();
+#if WITH_EDITOR
+	// Only the standalone uncooked game. World Partition can otherwise stop a frame
+	// to finish a distant mesh. Keep the synchronous collision guard around every pawn.
+	if (FParse::Param(FCommandLine::Get(), TEXT("game")) && !GIsEditor && !IsRunningCommandlet())
+	{
+		SetCVar(TEXT("Editor.AsyncStaticMeshPlayInEditorDistance"), 32.f);
+		SetCVar(TEXT("Editor.AsyncStaticMeshPlayInEditorMode"), 2);
+	}
+#endif
 	// 4K Epic, fixed DLSS Quality. Keep this independent of the map, camera and vehicle.
 	// Restore startup values on preset changes, especially the finer mesh at lower resolutions.
 	const FIntPoint Output = G ? G->GetScreenResolution() : FIntPoint::ZeroValue;

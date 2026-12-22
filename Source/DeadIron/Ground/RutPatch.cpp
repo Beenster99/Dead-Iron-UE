@@ -151,14 +151,12 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 	const DeadIronSim::IGroundSurvey& Survey = Ground->Survey();
 	const double Cell = Map.Config().Cell;
 	const double Unit = Map.Config().Unit;
-	TArray<float> Change, Padded, Hollow;
+	TArray<float> Padded, Hollow;
 	const UDIWetSubsystem* Wet = GetWorld() ? GetWorld()->GetSubsystem<UDIWetSubsystem>() : nullptr;
 	const double Fill = Wet ? Wet->PuddleFill() : 0.0;
 	for (const DeadIronSim::FRutRegion& R : Regions)
 	{
 		const int32 Count = R.W * R.H;
-		Change.SetNumUninitialized(Count);
-		Map.SampleChange(R.I0, R.J0, R.W, R.H, Change.GetData());
 		// Puddles (Sim/Wet/Puddle.h, wetness thread): the hollow round each point, from the change a
 		// little way beyond the region.
 		const int32 Reach = DeadIronSim::Puddle::Reach;
@@ -173,6 +171,8 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 			for (int32 I = 0; I < R.W; ++I)
 			{
 				const int32 K = J * R.W + I;
+				// Reuse the centre of the padded sample already taken for puddles.
+				const float Change = Padded[(J + Reach) * (R.W + 2 * Reach) + I + Reach];
 				const double Px = (R.I0 + I + 0.5) * Cell, Pz = (R.J0 + J + 0.5) * Cell;
 				const bool bDrawn = Survey.Drawn(Px, Pz);
 				// The mud look (Sim/Ground/RutShade.h): softness is asked only where a wheel has pressed.
@@ -182,7 +182,7 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 				// Worked ground (Docs/Ground.md): churned over and over, it shows as wetter, darker mud.
 				if (Depth > 0) Soft += (1.0 - Soft) * 0.6 * Map.Worked(Px, Pz);
 				const double Shade = DeadIronSim::RutShade::Shade(Depth, Soft);
-				Half[4 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
+				Half[4 * K] = FFloat16(bDrawn ? Change : 0.0f);
 				// G: 1 + how well the ground holds water where drawn (so still above the mask's cut), 0 where not.
 				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f + static_cast<float>(HollowM > 0 ? DeadIronSim::Puddle::Holding(Soft) : 0.0) : 0.0f);
 				Half[4 * K + 2] = FFloat16(static_cast<float>(Shade));
@@ -190,10 +190,11 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 				// into the low places, level); further out each hollow a share full by the weather (Puddle.h).
 				double Water = 0.0;
 				if (bDrawn && !(Wet && Wet->PuddleWaterAt(R.I0 + I, R.J0 + J, Water)))
-					Water = HollowM > 0 ? DeadIronSim::Puddle::Depth(Change[K], HollowM, DeadIronSim::Puddle::Holding(Soft), Fill) : 0.0;
+					Water = HollowM > 0 ? DeadIronSim::Puddle::Depth(Change, HollowM, DeadIronSim::Puddle::Holding(Soft), Fill) : 0.0;
 				Half[4 * K + 3] = FFloat16(static_cast<float>(Water));
 			}
 		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), 4 * sizeof(FFloat16));
+		if (!bUploadSurvey) continue;
 		// The survey at the grid's corners (i x cell): where the patch's vertices stand.
 		float* Heights = static_cast<float*>(FMemory::Malloc(Count * sizeof(float)));
 		for (int32 J = 0; J < R.H; ++J)
@@ -233,6 +234,11 @@ void ARutPatch::Tick(float DeltaSeconds)
 		PlacerCell = BaseCell;
 		Ground->Map().bWiped = true;
 	}
+	// Nanite uses ChangeTex alone. Only the legacy mesh samples SurveyTex.
+	// Refill the entire wrapped window before showing it after a live mode switch.
+	const int32 Mode = CVarPatch.GetValueOnGameThread();
+	if (Mode == 1 && !bUploadSurvey) Ground->Map().bWiped = true;
+	bUploadSurvey = Mode == 1;
 	const std::vector<DeadIronSim::FRutRegion> Regions = Window.Follow(X, Z, Ground->Map());
 	if (!Regions.empty()) Upload(TArray<DeadIronSim::FRutRegion>(Regions.data(), static_cast<int32>(Regions.size())));
 	const DeadIronSim::FPatchPlace& Place = Placer->Follow(X, Z);
@@ -246,9 +252,8 @@ void ARutPatch::Tick(float DeltaSeconds)
 	// material drops out of its way (MF_GroundPatchHole), never on the default flat pad (a plain
 	// mesh in the same plane: z-fighting, the first PC run); and only where a wheel has pressed, so
 	// the base ground is whole wherever there are no ruts. While hidden, the hole is shut (-1).
-	const bool bWanted = Material && Ground->HasLevelSurvey() &&
+	const bool bWanted = Mode != 0 && Material && Ground->HasLevelSurvey() &&
 		Ground->Map().AnyIn(Place.CentreX - Place.Half, Place.CentreZ - Place.Half, Place.CentreX + Place.Half, Place.CentreZ + Place.Half);
-	const int32 Mode = CVarPatch.GetValueOnGameThread();
 	const bool bShown = bWanted && Mode == 1;
 	if (bShown != Mesh->IsVisible()) Mesh->SetVisibility(bShown);
 	SetCollection(Place, bShown || (bWanted && Mode == 2));

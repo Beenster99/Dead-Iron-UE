@@ -68,6 +68,7 @@ private:
 
 	bool ViewPoint(FVector& Out) const;
 	void BuildGrid();
+	bool bUploadSurvey = false;
 	void Upload(const TArray<DeadIronSim::FRutRegion>& Regions);
 	void SetCollection(const DeadIronSim::FPatchPlace& Place, bool bShown);
 };

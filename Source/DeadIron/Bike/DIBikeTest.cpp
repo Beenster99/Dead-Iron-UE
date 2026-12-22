@@ -167,12 +167,15 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		while (RoadAt + 1 < Road.Num() && FVector::DistSquared2D(Road[RoadAt + 1], Pos) < FVector::DistSquared2D(Road[RoadAt], Pos))
 			++RoadAt;
 		const double Speed = B->SpeedMs();
-		// Look six waypoints ahead (about 24 m), with a simple speed controller around 40 mph.
+		// Reach the same streamed cells at a different time to separate spatial from periodic hitches.
+		static const bool bSlowCheck = FParse::Param(FCommandLine::Get(), TEXT("DIKTMSlow"));
+		const double Target = bSlowCheck ? 15.65 : 17.88;
+		// Look six waypoints ahead (about 24 m).
 		const FVector To = Road[FMath::Min(RoadAt + 6, Road.Num() - 1)] - Pos;
 		const double Off = FMath::FindDeltaAngleDegrees((-B->GetActorRightVector()).Rotation().Yaw, To.Rotation().Yaw);
 		FDIBikeInput Input;
-		Input.Throttle = FMath::Clamp(float(0.19 + (17.88 - Speed) * 0.115), 0.f, 0.55f);
-		Input.Front = FMath::Clamp(float((Speed - 18.4) * 0.09), 0.f, 0.35f);
+		Input.Throttle = FMath::Clamp(float(0.19 + (Target - Speed) * 0.115), 0.f, 0.55f);
+		Input.Front = FMath::Clamp(float((Speed - (bSlowCheck ? 16.17 : 18.4)) * 0.09), 0.f, 0.35f);
 		Input.Lean = FMath::Clamp(float(Off / 23.), -0.55f, 0.55f);
 		B->TestInput(&Input);
 		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f\n"),
@@ -183,7 +186,7 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("KTM t %.1f mph %.1f road %d error %.1fm angle %.1f first %d"),
 				In, Speed * 2.23694, RoadAt, FVector::Dist2D(Pos, Road[RoadAt]) / 100., Off, B->InFirstPerson());
 		if (B->IsDown() || !B->HasRider()) { Fail(TEXT("road"), TEXT("fell")); return; }
-		if (In >= 70.) Quit();
+		if (In >= (bSlowCheck ? 82. : 70.)) Quit();
 		return;
 	}
 	if (Step >= 3 && Step <= 4)
