@@ -2,6 +2,23 @@
 
 Local branch `codex/graphics-integration` based on `6381919af`. Hold for Simon’s playtest. No merge or publication.
 
+## KTM follow-up · 22 December
+
+The full-game trial now includes a ground cover streaming fix. The original truck figures below predate it. The packaged release and older Scout projects are unchanged. The target remains 60 rendered FPS at 4K Epic.
+
+The third-person KTM 1390 test follows the Estate road near the yard at a target of 40 mph. It runs for 70 seconds at 11 am in dry weather. Statistics exclude the first five seconds. Frame timings are offscreen engine deltas. An overlay counting generated frames can show a different value. The unmodified packaged build’s short Corvano check is a separate functional test.
+
+| Mode | Mean FPS | Last 5s FPS | Slowest 1% FPS | Game ms | GPU ms | Worst ms | Frames over 100 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Before · Quality | 21.9 | 14.6 | 2.8 | 43.2 | 19.9 | 541.4 | 194 |
+| After · Quality | 47.8 | 47.9 | 33.6 | 10.8 | 20.2 | 44.7 | 0 |
+| After · Balanced | 53.3 | 52.7 | 34.4 | 10.6 | 18.0 | 44.9 | 0 |
+| After · Performance | 58.4 | 60.2 | 31.6 | 10.5 | 16.4 | 73.4 | 0 |
+
+The initial instrumented run averaged 29.19 ms per frame inside ground cover, rising to 49.45 ms over the last five seconds. With the patch, ground cover averaged 0.51 ms on the same instrumented test. Removed the temporary timers for final validation. The ground cover actor now asks for missing layers, settles plants on worker threads and reuses empty instanced components of the same species, variant and distance band. It clears the pool when graphics settings change. Density and draw distances stay unchanged. Peak spare component storage and longer rides across varied terrain still merit testing.
+
+Use Tools/graphics/KTM.ps1 -Mode Quality in PowerShell in this worktree. Balanced and Performance are alternate test values. The test uses the saved player options for other settings. Verify 200% draw distance, DLSS with Ray Reconstruction and Hold 60 off before comparing. Each test saves a CSV under Saved/KTM_<mode>_<timestamp>. The columns are seconds, frame milliseconds, metres per second, game, render and GPU milliseconds, road point index, X and Y centimetres and steering error in degrees. The local comparison generator ktm_report.py uses this PC’s archived run names. The earlier traces include temporary probe columns.
+
 ## What to test
 
 Start **Dead Iron - Full Game Graphics Trial** on Simon’s desktop. This runs the ordinary game menu in the separate project. Settings and saves stay in that project. Use the existing game launcher to return to main. The shortcut requests a 2048 MiB ray tracing geometry pool on this 24 GB card. The project does not force that pool size on other machines.
