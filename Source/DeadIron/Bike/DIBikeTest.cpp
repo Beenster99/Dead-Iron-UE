@@ -1,4 +1,9 @@
 #include "Bike/DIBikeTest.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Misc/FileHelper.h"
+#include "Misc/App.h"
+#include "RenderTimer.h"
+#include "RHI.h"
 
 #include "Bike/DIBike.h"
 #include "Bike/DIBikeSubsystem.h"
@@ -57,6 +62,7 @@ void ADIBikeTest::Quit()
 {
 	SetBog(false);
 	if (ADIBike* B = Bike.Get()) B->TestInput(nullptr);
+	if (!Samples.IsEmpty()) FFileHelper::SaveStringToFile(Samples, *(FPaths::ProjectSavedDir()/TEXT("BikeRide.csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	Step = 1000;
 	UE_LOG(LogDeadIron, Display, TEXT("BIKE TEST: %s"), bFailed ? TEXT("FAILED") : TEXT("PASS"));
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
@@ -142,6 +148,32 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	ADIBike* B = Bike.Get();
 	const double In = Age - StepAt;
 	if (Step > 0 && !B) { Fail(TEXT("bike"), TEXT("the bike went")); return; }
+	// Optional sustained 40 mph ride replaces the short braking and bog checks.
+	if (Step == 3 && Road.Num())
+	{
+		const FVector Pos = B->GetActorLocation();
+		while (RoadAt + 1 < Road.Num() && FVector::DistSquared2D(Road[RoadAt + 1], Pos) < FVector::DistSquared2D(Road[RoadAt], Pos))
+			++RoadAt;
+		const double Speed = B->SpeedMs();
+		// Look six waypoints ahead (about 24 m), with a simple speed controller around 40 mph.
+		const FVector To = Road[FMath::Min(RoadAt + 6, Road.Num() - 1)] - Pos;
+		const double Off = FMath::FindDeltaAngleDegrees((-B->GetActorRightVector()).Rotation().Yaw, To.Rotation().Yaw);
+		FDIBikeInput Input;
+		Input.Throttle = FMath::Clamp(float(0.19 + (17.88 - Speed) * 0.115), 0.f, 0.55f);
+		Input.Front = FMath::Clamp(float((Speed - 18.4) * 0.09), 0.f, 0.35f);
+		Input.Lean = FMath::Clamp(float(Off / 23.), -0.55f, 0.55f);
+		B->TestInput(&Input);
+		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f\n"),
+			In, FApp::GetDeltaTime() * 1000., Speed, FPlatformTime::ToMilliseconds(GGameThreadTime),
+			FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
+			RoadAt, Pos.X, Pos.Y, Off);
+		if (int(In) != int(In - DeltaSeconds))
+			UE_LOG(LogDeadIron, Display, TEXT("KTM t %.1f mph %.1f road %d error %.1fm angle %.1f first %d"),
+				In, Speed * 2.23694, RoadAt, FVector::Dist2D(Pos, Road[RoadAt]) / 100., Off, B->InFirstPerson());
+		if (B->IsDown() || !B->HasRider()) { Fail(TEXT("road"), TEXT("fell")); return; }
+		if (In >= 70.) Quit();
+		return;
+	}
 	if (Step >= 3 && Step <= 4)
 	{
 		RideTime += DeltaSeconds;
@@ -208,6 +240,34 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 				return;
 			}
 			Pass(TEXT("leanto"), Seen);
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")))
+		{
+			// Start beside the yard on the Estate road. Use the recorded ground elevation
+			// to place the bike, then use its own chassis simulation and rider controls.
+			DeadIronSim::Json Map;
+			std::string Error;
+			const FString Path = FPaths::ProjectDir() / TEXT("Data/Maps/Estate/features.json");
+			if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), Map, &Error))
+			{
+				if (const DeadIronSim::Json* Ways = Map.Get("ways"))
+				for (const auto& Way : Ways->A)
+				{
+					if (Way.Str("id") != "359814728") continue;
+					const auto* Points = Way.Get("line");
+					const auto* Heights = Way.Get("y");
+					if (!Points || !Heights || Points->Size() != Heights->Size()) break;
+					for (int32 I = 58; I < int32(Points->Size()); ++I)
+					{
+						const auto& XY = Points->A[I];
+						Road.Emplace(XY.At(0) * 100., XY.At(1) * 100., Heights->A[I].N * 100. + 150.);
+					}
+					break;
+				}
+			}
+			if (Road.Num() < 400) { Fail(TEXT("road"), TEXT("missing or short estate road")); return; }
+			First->PlaceAt(Road[0], (Road[2] - Road[0]).Rotation().Yaw);
+			Bike = First;
 		}
 		// A clear run of the estate near the player: 15 to 55 m out, any way round.
 		for (; Tried < 96 && !Bike.IsValid(); ++Tried)

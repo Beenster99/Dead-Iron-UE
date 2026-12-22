@@ -43,6 +43,9 @@ private:
 	TWeakObjectPtr<APawn> Walker;
 	double MostSpeed = 0.0, MostSink = 0.0, RideTime = 0.0;
 	int32 RideFrames = 0;
+	TArray<FVector> Road;
+	int32 RoadAt = 0;
+	FString Samples;
 	int64 BitsAtBog = 0;
 	bool bStoodUp = false, bAskedStart = false, bLookedAtLeanTo = false, bSlowing = false;
 	double SlowAt = 0.0;
