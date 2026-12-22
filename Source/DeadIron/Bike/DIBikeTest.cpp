@@ -4,6 +4,8 @@
 #include "Misc/App.h"
 #include "RenderTimer.h"
 #include "RHI.h"
+#include "HAL/IConsoleManager.h"
+#include "Game/DISettings.h"
 
 #include "Bike/DIBike.h"
 #include "Bike/DIBikeSubsystem.h"
@@ -63,6 +65,31 @@ void ADIBikeTest::Quit()
 {
 	SetBog(false);
 	if (ADIBike* B = Bike.Get()) B->TestInput(nullptr);
+	// Shipping has no console log. Record the live viewport and renderer settings
+	// after sampling, without any file I/O on timed frames.
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")))
+	{
+		int32 Width = 0, Height = 0;
+		if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
+			PC->GetViewportSize(Width, Height);
+		const FDISettings& Settings = FDISettings::Get();
+		FString Report = FString::Printf(TEXT("Shipping=%d\nPassed=%d\nViewport=%dx%d\nThirdPerson=%d\nQuality=%d\nUpscaleMode=%d\nRoadAt=%d\n"),
+			int32(UE_BUILD_SHIPPING), int32(!bFailed), Width, Height, int32(Bike.IsValid() && !Bike->InFirstPerson()),
+			Settings.Quality, Settings.UpscaleMode, RoadAt);
+		for (const TCHAR* Key : { TEXT("r.ScreenPercentage"), TEXT("r.DynamicRes.OperationMode"),
+			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
+			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
+			TEXT("r.Shadow.Virtual.Enable"), TEXT("r.ViewDistanceScale"), TEXT("r.Nanite.DicingRate"),
+			TEXT("r.Nanite.BinningTechnique"), TEXT("r.Nanite.AsyncRasterization.ShadowDepths"),
+			TEXT("r.RayTracing.ResidentGeometryMemoryPoolSizeInMB"), TEXT("sg.ShadowQuality"),
+			TEXT("sg.GlobalIlluminationQuality"), TEXT("sg.ReflectionQuality"), TEXT("sg.FoliageQuality"),
+			TEXT("sg.TextureQuality"), TEXT("sg.EffectsQuality"), TEXT("sg.PostProcessQuality") })
+		{
+			IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Key);
+			Report += FString(Key) + TEXT("=") + (V ? V->GetString() : FString(TEXT("missing"))) + TEXT("\n");
+		}
+		FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir()/TEXT("BikeSettings.txt")));
+	}
 	if (!Samples.IsEmpty()) FFileHelper::SaveStringToFile(Samples, *(FPaths::ProjectSavedDir()/TEXT("BikeRide.csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	Step = 1000;
 	UE_LOG(LogDeadIron, Display, TEXT("BIKE TEST: %s"), bFailed ? TEXT("FAILED") : TEXT("PASS"));

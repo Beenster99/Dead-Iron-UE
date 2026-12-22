@@ -135,6 +135,18 @@ void FDISettings::Load()
 	FParse::Value(FCommandLine::Get(), TEXT("DIResY="), Resolution.Y);
 	FParse::Value(FCommandLine::Get(), TEXT("DIWindowMode="), WindowMode);
 	Clamp(WindowMode, 0, 2);
+	// Mirror the editor road test without relying on Shipping console or ini overrides.
+	const bool bKTM4K = FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")) && FParse::Param(FCommandLine::Get(), TEXT("DIKTM4K"));
+	if (bKTM4K)
+	{
+		DrivingView = 1;
+		Upscaler = UpscaleMode = 1;
+		bRayRecon = bFrameGen = true;
+		bHold60 = bPerformance = false;
+		DrawDistance = 2.f;
+	}
+	if (bKTM4K || FParse::Param(FCommandLine::Get(), TEXT("DIGraphicsTrial")))
+		SetCVar(TEXT("r.RayTracing.ResidentGeometryMemoryPoolSizeInMB"), 2048, ECVF_SetByCode);
 	Clamp(UpscaleMode, 0, 4);
 	Clamp(FrameCap, 0, 1000);
 	Clamp(Brightness, 0.5f, 1.5f);

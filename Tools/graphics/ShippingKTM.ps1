@@ -1,0 +1,45 @@
+param([switch]$Shots)
+$ErrorActionPreference='Stop'
+Set-Location (Join-Path $PSScriptRoot '../..')
+if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
+if(Get-Process UnrealEditor*,DeadIron* -ErrorAction SilentlyContinue){throw 'Another game or editor is running'}
+$busy=@(1..3|ForEach-Object {
+    $sample=nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits|Select-Object -First 1
+    if($LASTEXITCODE -ne 0 -or "$sample" -notmatch '^\s*\d+\s*$'){throw 'Cannot verify GPU availability'}
+    [int]$sample
+    Start-Sleep -Seconds 1
+})
+if(($busy|Measure-Object -Average).Average -gt 20){throw "GPU busy before launch ($busy percent). Retry when idle."}
+$root="$PWD/Saved/Phase2"
+$exe="$root/Stage/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
+if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
+$label=if($Shots){'Diagnostic'}else{'Shipping'}
+$dest=Join-Path $root ($label+'_'+(Get-Date -Format yyyyMMdd_HHmmss))
+New-Item -ItemType Directory -Path $dest|Out-Null
+Write-Output $dest
+$busy|Set-Content "$dest/preflight.txt"
+$a=@('/Game/Maps/Estate','-d3d12','-sm6','-DIKTMProfile','-DIKTM4K','-DIBikeTest=ktm_1390sa','-DISettings','-DIQuality=3',
+    '-DIResX=3840','-DIResY=2160','-ResX=3840','-ResY=2160','-DIWindowMode=2','-ForceRes','-RenderOffScreen',
+    '-DIWeather=dry','-DIClock=11','-DIWeatherSeed=1','-DIConditionSeed=1977','-unattended','-nosplash','-DINoUpnp',
+    ('"-UserDir='+$dest+'"'))
+if($Shots){$a+='-DIKTMShots'}
+$p=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $a -WindowStyle Hidden -PassThru
+$checked=$false
+while(!$p.WaitForExit(2000)){
+    nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,power.draw --format=csv,noheader,nounits|Select-Object -First 1|Add-Content "$dest/gpu.csv"
+    if(!$checked -and ((Get-Date)-$p.StartTime).TotalSeconds -gt 45){
+        $p.Refresh()
+        (Get-Process -Id $p.Id).Modules.ModuleName|Where-Object {$_ -match 'nvngx|DLSS|D3D12|sl\.'}|Set-Content "$dest/modules.txt"
+        $checked=$true
+    }
+}
+if($p.ExitCode -ne 0){throw "Game exited with $($p.ExitCode)"}
+if(Test-Path "$dest/Saved/DarkPatches"){throw "DarkWatch ran during the ride. Exclude this sample."}
+$settings=Get-Content "$dest/Saved/BikeSettings.txt"
+$settings
+foreach($line in 'Shipping=1','Passed=1','Viewport=3840x2160','ThirdPerson=1','Quality=3','UpscaleMode=1','r.Nanite.BinningTechnique=0','r.ScreenPercentage=66.7','r.ViewDistanceScale=2','r.DynamicRes.OperationMode=0','r.NGX.DLSS.Enable=1','r.NGX.DLSS.DenoiserMode=1','r.Lumen.HardwareRayTracing.LightingMode=2'){
+    if($settings -notcontains $line){throw "Unverified setting $line"}
+}
+$last=Get-Content "$dest/Saved/BikeRide.csv" -Tail 1
+if([double]($last.Split(',')[0]) -lt 70){throw 'Ride incomplete'}
+Write-Output $last
