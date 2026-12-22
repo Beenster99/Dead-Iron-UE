@@ -337,6 +337,9 @@ def bare_material(kind):
     # (The detail's normal is worked out in the part's frame and sent to the world.)
     try_set(m, "tangent_space_normal", False)
     try_set(m, "used_with_static_lighting", True)
+    # The winch cable uses this parent on spline meshes (ue_import_ropes).
+    if kind == "Steel":
+        m.set_editor_property("used_with_spline_meshes", True)
     # Code can draw these on instanced meshes too (Vehicle/DIShapeLook; the leaks' puddles did until 0.10.1):
     # a cooked game can't add the instanced usage itself and draws the engine's grey checker instead (the person, 0.10.0: "the pool was a black and grey checkerboard").
     try_set(m, "used_with_instanced_static_meshes", True)
