@@ -93,7 +93,10 @@ if (Kind < 0.5)
     float4 scr = F.ND(float3(p.x * 0.12, p.y * 3.5, p.z * 3.5));
     rough = saturate(rough * (0.75 + 0.5 * scr.x * F.Fade(px, 3.5)));
     float4 pit = F.Fbm(p, 1.1, 2, px);
-    g = g + F.Grad(pit) * 0.025;
+    g += F.Grad(pit) * 0.047;
+    float scored = smoothstep(0.64,0.86,scr.x) * F.Fade(px,3.5);
+    rough = lerp(rough,0.26,scored * 0.63);
+    col *= 0.93 + 0.15 * pit.x + 0.16 * scored;
     float4 bloom = F.Fbm(p + float3(11.0, 5.0, 2.0), 0.06, 3, px);
     float r = saturate((bloom.x - 0.6) * 5.0) * 0.55;
     col = lerp(col, float3(0.20, 0.085, 0.035), r);
@@ -105,9 +108,10 @@ else if (Kind < 1.5)
     // Black metal (enamelled or blacked iron): an orange-peel skin, the sheen uneven, a little chalky
     // where it has weathered.
     float4 peel = F.Fbm(p, 1.4, 2, px);
-    g = g + F.Grad(peel) * 0.008;
+    g += F.Grad(peel) * 0.019;
+    col *= 0.83 + 0.34 * peel.x;
     float4 sheen = F.Fbm(p, 0.04, 2, px);
-    rough = saturate(rough * (0.8 + 0.4 * sheen.x));
+    rough = clamp(rough * (0.54 + 0.52 * sheen.x), 0.24, 0.71);
     float chalk = saturate((sheen.x - 0.62) * 4.0) * 0.4;
     col = lerp(col, col + float3(0.03, 0.03, 0.03), chalk);
     rough = lerp(rough, 0.85, chalk);
@@ -131,9 +135,11 @@ else if (Kind < 3.5)
     col = col * (0.85 + 0.3 * b.x);
     float bloomR = saturate(b.x * 2.0 - 0.9) * 0.4;
     col = lerp(col, float3(0.065, 0.058, 0.05), bloomR);
-    rough = clamp(rough + bloomR * 0.06 + (b.x - 0.5) * 0.06, 0.72, 0.96);
+    rough = clamp(rough * 0.91 + bloomR * 0.09 + (b.x - 0.5) * 0.12, 0.48, 0.92);
     metal = 0.0;
-    g = g + F.Grad(F.Fbm(p, 2.2, 2, px)) * 0.01;
+    float4 tooth = F.Fbm(p, 1.8, 2, px);
+    g += F.Grad(tooth) * 0.022;
+    col *= 0.78 + 0.32 * tooth.x;
     dustTake = 1.3;
 }
 else if (Kind < 4.5)
@@ -156,13 +162,13 @@ else if (Kind < 4.5)
     float hw = over > 0.5 ? su * (0.7 + 0.3 * sv) : sv * (0.7 + 0.3 * su);
     float dhu = over > 0.5 ? su * 0.3 * cv * 3.14159 : cv * 3.14159 * (0.7 + 0.3 * su);
     float dhv = over > 0.5 ? cu * 3.14159 * (0.7 + 0.3 * sv) : sv * 0.3 * cu * 3.14159;
-    float weave = 0.018 * F.Fade(px, 1.0 / pitch);
+    float weave = 0.027 * F.Fade(px, 1.0 / pitch);
     g = g + (eu * dhu + ev * dhv) * (weave / pitch);
     col = col * (0.9 + 0.12 * hw * F.Fade(px, 1.0 / pitch));
     float4 crease = F.Fbm(p, 0.05, 2, px);
     g = g + F.Grad(crease) * 0.9;
     float4 stain = F.Fbm(p + float3(3.0, 9.0, 1.0), 0.025, 3, px);
-    col = col * (0.78 + 0.38 * stain.x);
+    col *= (0.74 + 0.42 * stain.x) * (1.0 + 0.09 * saturate(n.z));
     rough = clamp(rough + (0.5 - hw) * 0.04, 0.85, 0.98);
     metal = 0.0;
 }
@@ -196,9 +202,9 @@ else if (Kind < 6.5)
     // white panels). Kept smooth too, and only thinly opaque (beenster: "make the glass more transparent").
     float4 dirt = F.Fbm(p, 0.035, 3, px);
     float d = saturate(dirt.x * 1.8 - 0.95);
-    col = lerp(col * 0.1, float3(0.22, 0.2, 0.16), d * 0.5);
-    alpha = lerp(Alpha, 0.4, d * 0.4);
-    rough = lerp(min(rough, 0.06), 0.45, d);
+    col = lerp(col * 0.06, float3(0.16, 0.15, 0.13), d * 0.27);
+    alpha = lerp(Alpha * 0.52, 0.24, d * 0.21);
+    rough = lerp(min(rough, 0.04), 0.22, d);
     metal = 0.0;
     g = g + F.Grad(F.ND(p * 0.05)) * 0.05 * 0.004;
     dustTake = 0.5;
@@ -213,14 +219,29 @@ else
     float bar = frac(p.z / 2.4) * 2.0 - 1.0;
     float bcap = sqrt(max(1.0 - bar * bar, 0.05));
     g = g + float3(-fl / cap * (2.0 / 0.7) * flute, 0.0, -bar / bcap * (2.0 / 2.4) * flute * 0.4);
-    float3 deep = col * 0.35;
+    float prismatic = saturate(0.56 * cap + 0.44 * bcap);
+    float3 deep = col * lerp(0.19,0.52,prismatic);
     col = deep;
-    rough = 0.06;
+    rough = lerp(0.15,0.045,prismatic);
     metal = 0.0;
     glow = Color * (Lit * (0.8 + 0.2 * cap));   // (Lit in nits since Q2: Vehicle/DITruckLamps.h)
     dustTake = 0.6;
 }
 
+// Distinct optical responses for the small fittings sharing the steel and rubber parents.
+if (FinishRole > 0.5)
+{
+    col = Color;
+    rough = Rough;
+    metal = Metal;
+    g *= 0.08;
+    dustTake = 0.55;
+    if (FinishRole < 1.5) { rough = clamp(Rough * 0.67, 0.09, 0.27); metal = 1.0; }
+    else if (FinishRole < 2.5) { rough = 0.39; metal = 0.89; g *= 3.0; }
+    else if (FinishRole < 3.5) { rough = max(0.16, Rough * 0.82); metal = 0.0; }
+    else if (FinishRole < 4.5) { rough = 0.15; metal = 0.0; }
+    else { g *= 0.0; metal = 0.0; }
+}
 // Dust settles on what faces up.
 float up = saturate(Nw.z);
 float4 dn = F.Fbm(p + float3(17.0, 1.0, 4.0), 0.05, 2, px);

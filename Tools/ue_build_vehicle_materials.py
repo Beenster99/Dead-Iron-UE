@@ -355,6 +355,7 @@ def bare_material(kind):
         ("Metal", num(m, "Metallic", -2200, 360, 0.0)), ("Rough", num(m, "Roughness", -2200, 460, 0.7)),
         ("Dust", mask(m, -2000, 560, dust, True, False, False, False)), ("Lit", num(m, "Lit", -2200, 660, 0.0)),
         ("Alpha", num(m, "Opacity", -2200, 760, 0.1)),
+        ("FinishRole", num(m, "FinishRole", -2200, 950, 0.0)),
         ("Kind", expr(m, unreal.MaterialExpressionConstant, -2200, 860, r=float(k))),
     ]
     code = read("bare.hlsl")
@@ -391,6 +392,8 @@ def bare_material(kind):
     if kind in ("Lens", "Glass"):
         mel.connect_material_property(mask(m, -900, 900, glow, True, True, True, False), "", M.MP_EMISSIVE_COLOR)
     if glass:
+        spec = expr(m, unreal.MaterialExpressionConstant, -420, -200, r=0.16)
+        mel.connect_material_property(spec, "", M.MP_SPECULAR)
         opacity = mask(m, -900, 1000, glow, False, False, False, True)
         if rain is not None:
             # (A drop is a little more solid than the clean glass round it, never milky: Docs/Glass.)
@@ -489,6 +492,12 @@ def kind_of(tag):
 _instances = {}
 
 
+def role_of(tag):
+    return {"chrome":1, "alu_plate":2, "bakelite":3, "bakelite_worn":3,
+            "knob_green":3, "knob_red":3, "ceramic":4, "label_white":5,
+            "label_faded":5, "paint_yellow":6}.get(tag, 0)
+
+
 def instance(tag, look, parents):
     """The instance of tag's material in this colour, metal and roughness (made once)."""
     rgba, metal, rough = look
@@ -508,6 +517,7 @@ def instance(tag, look, parents):
     mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(rgba[0], rgba[1], rgba[2], 1.0))
     mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metal)
     mel.set_material_instance_scalar_parameter_value(mi, "Roughness", rough)
+    mel.set_material_instance_scalar_parameter_value(mi, "FinishRole", role_of(tag))
     if kind in SCAN_SETS:
         mel.set_material_instance_scalar_parameter_value(mi, "ScanAmount", 0.0 if tag in NO_SCAN_TAGS else SCAN_AMOUNT[kind])
     if kind == "Glass":
@@ -546,10 +556,10 @@ def dress(mesh_path, glb, parents, old_glb=None):
     return done
 
 
-def dress_all(parents):
+def dress_all(parents, only=None):
     index = json.load(open(os.path.join(DATA, "index.json")))
     # (Every truck is the Blender rebuild: Docs/VehicleRebuild.md.)
-    jobs_from = [(DATA, "/Game/Vehicles", k) for k in sorted(index["kinds"])]
+    jobs_from = [(DATA, "/Game/Vehicles", k) for k in sorted(index["kinds"]) if only is None or k == only]
     slots = meshes = 0
     for data, root, kind in jobs_from:
         folder = os.path.join(data, kind)
@@ -573,6 +583,8 @@ def dress_all(parents):
                 # (A slot left at Blender's default takes the fleet's colour for its tag: rebuild_looks.)
                 n = dress(path, glb, parents)
             except Exception as e:
+                if only is not None:
+                    raise
                 warn("%s: %s" % (path, e))
                 continue
             slots += n

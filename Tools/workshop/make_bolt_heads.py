@@ -72,7 +72,12 @@ def bolt_head(m):
     t2 = ring(r_top * 0.58, top + 0.0004, seg)
     flat(m, t0, t1, top, True)
     side(m, t1, t2)
-    flat(m, t2, None, top + 0.0004, True)
+    # A recessed centre and rolled inner edge on the stamp.
+    t3 = ring(r_top * 0.50, top + 0.0004, seg)
+    t4 = ring(r_top * 0.46, top - 0.0002, seg)
+    flat(m, t2, t3, top + 0.0004, True)
+    side(m, t3, t4)
+    flat(m, t4, None, top - 0.0002, True)
 
 
 def thread(m, r, y0, y1, pitch, tip):
@@ -109,34 +114,33 @@ def bolt(m):
 
 
 def screw_head(m):
-    seg = 32
-    # The dome, in rings from the rim up.
-    steps = 6
-    rings = []
-    for k in range(steps + 1):
-        t = k / steps
-        r = S_R_HEAD * math.cos(t * math.pi / 2 * 0.92)
-        y = S_H_HEAD * (0.35 + 0.65 * math.sin(t * math.pi / 2 * 0.92)) if k else 0.0
-        rings.append(ring(max(r, 0.0006), y, seg))
-    flat(m, rings[0], None, 0.0, False)
-    for k in range(steps):
-        side(m, rings[k], rings[k + 1])
-    top_y = rings[-1][0][1]
-    flat(m, rings[-1], None, top_y, True)
-    # The cross cut: two dark-looking grooves, drawn as thin walls sunk into the dome (their floors
-    # below the dome's surface, so nothing is coplanar with it).
-    for ang in (0.0, math.pi / 2):
-        ca, sa = math.cos(ang), math.sin(ang)
-        L = S_R_HEAD * 0.62
-        w = S_SLOT_W / 2
-        y_top = S_H_HEAD * 1.02
-        y_bot = S_H_HEAD - S_SLOT_D
-        # The groove's floor and its two walls, facing up and in.
-        def p(u, v, y):
-            return (u * ca - v * sa, y, u * sa + v * ca)
-        m.quad(p(-L, -w, y_bot), p(L, -w, y_bot), p(L, w, y_bot), p(-L, w, y_bot), [0, 1, 0])
-        m.quad(p(-L, -w, y_bot), p(L, -w, y_bot), p(L, -w, y_top), p(-L, -w, y_top), [sa, 0, -ca])
-        m.quad(p(-L, w, y_bot), p(L, w, y_bot), p(L, w, y_top), p(-L, w, y_top), [-sa, 0, ca])
+    # Follow the cross outline up the dome so the drive is actually open.
+    # Include the shoulder and inside corner of each arm in the radial samples.
+    w, length = S_SLOT_W / 2, S_R_HEAD * 0.62
+    corner = math.atan2(w, length)
+    angles = sorted(i * math.pi / 2 + a for i in range(4)
+                    for a in (0, corner, 0.32, 0.55, math.pi/4, math.pi/2-0.55,
+                              math.pi/2-0.32, math.pi/2-corner))
+    rim, floor = [], []
+    arcs = [[] for _ in range(5)]
+    for angle in angles:
+        x, z = math.cos(angle), math.sin(angle)
+        radius = min(length/max(abs(x), abs(z)), w/max(1e-9, min(abs(x), abs(z))))
+        rim.append((S_R_HEAD*x, 0.0, S_R_HEAD*z))
+        for k, arc in enumerate(arcs):
+            r = S_R_HEAD + (radius-S_R_HEAD) * (k/4)**2
+            h = S_H_HEAD * (0.35 + 0.65*math.sqrt(max(0, 1-(r/S_R_HEAD)**2)))
+            arc.append((r*x, h, r*z))
+        floor.append((0.76*radius*x, S_H_HEAD-S_SLOT_D, 0.76*radius*z))
+    flat(m, rim, None, 0.0, False)
+    side(m, rim, arcs[0])
+    for low, high in zip(arcs, arcs[1:]):
+        side(m, low, high)
+    for i, a in enumerate(arcs[-1]):
+        j = (i+1) % len(angles)
+        b = arcs[-1][j]
+        m.quad(a, b, floor[j], floor[i], [a[2]-b[2], 0, b[0]-a[0]])
+    flat(m, floor, None, S_H_HEAD-S_SLOT_D, True)
 
 
 def screw(m):

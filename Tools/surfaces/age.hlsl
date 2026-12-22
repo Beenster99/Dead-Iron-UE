@@ -50,7 +50,7 @@ struct FDISurface
                float3 PRc, float4 PRa, float3 PRn, float3 PGc, float4 PGa, float3 PGn,
                float3 POc, float4 POa, float3 PON, float3 GRc, float4 GRa, float3 GRn,
                float3 MDc, float4 MDa, float3 MDn, float4 Hs0, float4 Hs1, float4 Hs2, float4 Hs3, float2 Hs4,
-               float4 MW, float4 MA, float4 Wear, float Cond, float3 Paint, float3 Primer,
+               float3 Grain, float3 GrainN, float4 Fleck, float3 PeelN, float4 MW, float4 MA, float4 Wear, float Cond, float3 Paint, float3 Primer,
                float4 Fin, float4 WFin, float3 WPaint, float4 Work,
                float2 UV, float Relief, int Mode)
     {
@@ -70,7 +70,16 @@ struct FDISurface
         edge = edge * (0.35 + 1.1 * chalk);
         float cut = c * 0.42 + edge * (0.15 + 0.75 * c) * sqrt(c) + low * 0.45 * c + dent * 0.12 * c
                     + edge * SS(0.05, 0.3, dent) * (0.6 + 0.2 * c + craze * (0.35 + 0.3 * c)) - cavity * 0.25 * c;
-        float d = cut - wear_r;
+        // Retain enamel in panel centres. Leave the dent and seam cuts intact.
+        float sheltered = (1.0 - saturate(max(edge, dent * 4.0))) * (1.0 - saturate(low));
+        // Let the scale spread unevenly from seams. Keep enough colour to identify the panel.
+        float active = SS(0.08, 0.48, c);
+        float grainValue = saturate(dot(Grain, float3(2.6, 2.0, 0.9)));
+        float fissure = saturate(Fleck.y + 0.75 * Fleck.z);
+        float d = cut - wear_r - sheltered * c * 0.058
+                  + active * (0.038 + 0.105 * (fissure - 0.35) + 0.085 * (grainValue - 0.42)
+                           + 0.085 * cavity + 0.07 * low + 0.045 * streak);
+        float tide = active * (1.0 - SS(0.01,0.095,abs(d))) * (0.3 + 0.7 * Fleck.x);
         float scr_on = scr * SS(0.15, 0.7, c);
         d = max(d, (scr_on - 0.7) * (0.04 + 0.15 * c));
         float top_gone = SS(0.0, 0.012, d);
@@ -99,6 +108,18 @@ struct FDISurface
         h = h + rust_l * (rl_h + 0.02); n = lerp(n, RLn, rust_l);
         col = lerp(col, RHc, rust_h); rough = lerp(rough, RHa.y, rust_h); metal = lerp(metal, RHa.z, rust_h);
         h = h + rust_h * (rh_h + 0.25 + 0.3 * c); n = lerp(n, RHn, rust_h);
+        // Dense scale stays dark at the bottom of pits, dry outer flakes catch the light.
+        float scaleDepth = saturate(0.5 * pits + 0.3 * cavity + 0.2 * low);
+        col *= lerp(float3(1,1,1), lerp(float3(1.17,0.94,0.73),float3(0.48,0.38,0.33),scaleDepth), rust_h);
+        h -= 0.19 * pits * rust_h;
+        rough = lerp(rough, 0.76 + 0.18 * scaleDepth, rust_h);
+        float oxide = saturate(rust_h + rust_l);
+        float3 flakeColour = Grain * float3(1.18,0.94,0.8);
+        col = lerp(col, flakeColour, oxide * (0.32 + 0.23 * rust_h));
+        col *= 1.0 - oxide * 0.36 * fissure;
+        rough = saturate(rough + oxide * (grainValue - 0.5) * 0.28);
+        n.xy += GrainN.xy * oxide * 0.86;
+        h += oxide * (0.38 * grainValue - 0.24 * fissure);
         float keep_pr = 1.0 - primer_gone;
         col = lerp(col, Primer * PRc, keep_pr); rough = lerp(rough, PRa.y, keep_pr); metal = lerp(metal, PRa.z, keep_pr);
         h = h + keep_pr * (pr_h + PRIMER_MM); n = lerp(n, PRn, keep_pr);
@@ -111,16 +132,31 @@ struct FDISurface
         float3 chalky = lerp(pc, (pc * 0.75 + mean * 0.25) * 1.15 + 0.012, fade * 0.8);
         pc = lerp(pc, chalky, fade);
         pc = pc * (1.0 - 0.35 * craze * oldness);
-        float pcr = lerp(PGa.y, POa.y, oldness) + fade * 0.2;
+        // Scout trial. Preserve gloss variation and let exposed edges polish before loss.
+        float polish = edge * (1.0 - cavity) * (1.0 - low);
+        float enamel = clamp(0.345 + (PGa.y - 0.35) * 0.5, 0.26, 0.48);
+        float oxidised = clamp(0.56 + (POa.y - 0.6) * 0.65, 0.42, 0.77);
+        float pcr = lerp(enamel, oxidised, oldness) + fade * 0.18
+                    + 0.085 * (chalk - 0.5) - 0.085 * polish;
+        pc *= (1.0 - cavity * (0.08 + 0.13 * c)) * (1.0 + 0.04 * polish);
+        pc = lerp(pc, pc * float3(1.12, 0.84, 0.66), under * oldness * 0.45);
         float ph = lerp(pg_h, po_h, oldness) - 0.01 * craze * oldness;
         pc = lerp(pc, RLc * 0.8, under * 0.55);
         col = lerp(col, pc, keep); rough = lerp(rough, clamp(pcr, 0.05, 0.95), keep); metal = lerp(metal, 0.0, keep);
         // A part the workshop has painted all over wears its finish (matte, gloss, metal flake), not the
         // library's enamel.
         float kf = keep * Fin.w;
+        float oldPaint = keep * (1.0 - Fin.w);
+        float streaking = SS(0.44,0.85,streak) * (0.18 + 0.82 * low);
+        float scuff = active * saturate(craze * 0.6 + Fleck.y * 0.5 + streaking * 0.5);
+        col *= 1.0 - oldPaint * (0.04 + 0.20 * scuff + 0.11 * cavity);
+        col = lerp(col, RLc * 0.62, oldPaint * saturate(0.72 * tide + 0.26 * scuff));
+        rough += oldPaint * (0.1 * (Fleck.x - 0.5) + 0.11 * scuff);
         col = lerp(col, col * Flake(UV, Fin.z), kf); rough = lerp(rough, FlakeRough(UV, Fin.x, Fin.z), kf); metal = lerp(metal, FlakeMetal(UV, Fin.y, Fin.z), kf);
         h = h + keep * (ph + PAINT_MM + under * 0.04 + bl * (0.35 + 0.2 * blis));
         n = lerp(n, lerp(PGn, PON, oldness), keep);
+        n.xy += PeelN.xy * oldPaint * (0.16 + 0.52 * active);
+        h += oldPaint * (0.15 * tide - 0.085 * scuff);
         col = lerp(col, RHc, burst * 0.85); rough = lerp(rough, RHa.y, burst);
         float runs = SS(0.55, 0.85, streak) * SS(0.35, 0.8, c) * (0.35 + 0.65 * low);
         col = lerp(col, RLc * 0.7, runs * 0.45 * keep); rough = lerp(rough, 0.8, runs * 0.4 * keep);
@@ -177,5 +213,5 @@ struct FDISurface
 };
 FDISurface S;
 return S.Run(SBc, SBa, SBn, SPc, SPa, SPn, RLc, RLa, RLn, RHc, RHa, RHn, PRc, PRa, PRn, PGc, PGa, PGn,
-             POc, POa, PON, GRc, GRa, GRn, MDc, MDa, MDn, Hs0, Hs1, Hs2, Hs3, Hs4, MW, MA, Wear, Cond,
+             POc, POa, PON, GRc, GRa, GRn, MDc, MDa, MDn, Hs0, Hs1, Hs2, Hs3, Hs4, Grain, GrainN, Fleck, PeelN, MW, MA, Wear, Cond,
              Paint, Primer, Fin, WFin, WPaint, Work, UV, Relief, Mode);
