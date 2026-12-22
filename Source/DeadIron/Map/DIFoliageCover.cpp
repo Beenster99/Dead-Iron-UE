@@ -1,4 +1,5 @@
 #include "Map/DIFoliageCover.h"
+#include "Bike/DIRideTiming.h"
 #include "Map/DIMaps.h"
 
 #include "Async/Async.h"
@@ -134,6 +135,7 @@ bool ADIFoliageCover::ScannedOn()
 
 void ADIFoliageCover::Tick(float DeltaSeconds)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Cover);
 	Super::Tick(DeltaSeconds);
 	if (bOff || !Cover) return;
 	// Settings > Graphics > Draw distance (di.FoliageCull) changed: the reaches again, and every built

@@ -37,6 +37,10 @@ def report(folder):
     if "r.Nanite.MaterialVisibility" in settings:
         expected.update({"r.Nanite.MaterialVisibility": "0", "r.D3D12.PreferredBarrierImplementation": "1",
                          "r.Nanite.AsyncRasterization.ShadowDepths": "1", "r.Nanite.BinningTechnique": "0"})
+    if "r.Nanite.MinPixelsPerEdgeHW" in settings:
+        expected.update({"r.Nanite.MinPixelsPerEdgeHW": "32", "r.Nanite.MaxPatchesPerGroup": "5",
+                         "r.Nanite.FastVisBufferClear": "1", "r.Nanite.DepthBucketing": "1",
+                         "r.Nanite.DicingRate": "4", "r.RayTracing.ResidentGeometryMemoryPoolSizeInMB": "2048"})
     if (folder / "experiment.txt").exists():
         for line in (folder / "experiment.txt").read_text().splitlines():
             k, v = line.split("=", 1)
@@ -64,6 +68,8 @@ def report(folder):
     manifest = folder / "package.txt"
     if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Terrain/Stage"):
         label = "terrain " + label
+    if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Peaks/Stage"):
+        label = "peaks " + label
     windows = [[] for _ in range(65)]
     for row in data:
         if row[0] < 70:

@@ -1,4 +1,5 @@
 #include "Wet/DIWetSubsystem.h"
+#include "Bike/DIRideTiming.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
@@ -689,6 +690,7 @@ void UDIWetSubsystem::Tracks(float Dt)
 			WornSet = Ground->Map().Worn();
 			WetTracks->SetWorn(WornSet);
 		}
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Tracks);
 	WetTracks->Follow(SimX(Eye), SimZ(Eye));
 	const double Now = ClockHour(), Dry = DryRate();
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))

@@ -1,4 +1,5 @@
 #include "Ground/RutPatch.h"
+#include "Bike/DIRideTiming.h"
 
 #include "Wet/DIWetSubsystem.h"
 
@@ -222,6 +223,7 @@ void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place, bool bShown
 
 void ARutPatch::Tick(float DeltaSeconds)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Rut);
 	Super::Tick(DeltaSeconds);
 	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
 	FVector Eye;

@@ -1,7 +1,9 @@
 #include "Bike/DIBikeTest.h"
+#include "Bike/DIRideTiming.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Misc/FileHelper.h"
 #include "Misc/App.h"
+#include "UObject/UObjectGlobals.h"
 #include "RenderTimer.h"
 #include "RHI.h"
 #include "HAL/IConsoleManager.h"
@@ -39,12 +41,59 @@ void ADIBikeTest::StartIfAsked(UWorld* World)
 	if (!World || World->GetNetMode() == NM_Client || TActorIterator<ADIBikeTest>(World)) return;
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	World->SpawnActor<ADIBikeTest>(ADIBikeTest::StaticClass(), FTransform::Identity, P);
+	ADIBikeTest* Probe = World->SpawnActor<ADIBikeTest>(ADIBikeTest::StaticClass(), FTransform::Identity, P);
+	if (Probe && FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile"))) Probe->WatchRide();
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: bike ride"));
+}
+
+void ADIBikeTest::WatchRide()
+{
+	// Snapshot completed intervals before this tick overwrites the timestamps.
+	// Outside includes GPU pacing and other waits. GC overlaps the intervals.
+	Samples.Reserve(1024 * 1024);
+	DIRideTiming::bActive = true;
+	FWorldDelegates::OnWorldTickStart.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{
+		if (W != GetWorld()) return;
+		const double Now = FPlatformTime::Seconds();
+		if (WorldStart > 0 && ActorsStart >= WorldStart && ActorsEnd >= ActorsStart && WorldEnd >= ActorsEnd)
+		{
+			BeforeMs = (ActorsStart - WorldStart) * 1000.;
+			ActorMs = (ActorsEnd - ActorsStart) * 1000.;
+			AfterMs = (WorldEnd - ActorsEnd) * 1000.;
+			OutsideMs = (Now - WorldEnd) * 1000.;
+		}
+		else BeforeMs = ActorMs = AfterMs = OutsideMs = -1;
+		GCMs = GCElapsed;
+		GCElapsed = 0;
+		WorldStart = Now;
+		DIRideTiming::Previous = DIRideTiming::Current;
+		DIRideTiming::Current = {};
+	});
+	FWorldDelegates::OnWorldPreActorTick.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{ if (W == GetWorld()) ActorsStart = FPlatformTime::Seconds(); });
+	FWorldDelegates::OnWorldPostActorTick.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{ if (W == GetWorld()) ActorsEnd = FPlatformTime::Seconds(); });
+	FWorldDelegates::OnWorldTickEnd.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{ if (W == GetWorld()) WorldEnd = FPlatformTime::Seconds(); });
+	FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddWeakLambda(this, [this]()
+	{ GCStart = FPlatformTime::Seconds(); });
+	FCoreUObjectDelegates::GetPostGarbageCollect().AddWeakLambda(this, [this]()
+	{
+		if (GCStart > 0) GCElapsed += (FPlatformTime::Seconds() - GCStart) * 1000.;
+		GCStart = 0;
+	});
 }
 
 void ADIBikeTest::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (WorldStart > 0) DIRideTiming::bActive = false;
+	FWorldDelegates::OnWorldTickStart.RemoveAll(this);
+	FWorldDelegates::OnWorldPreActorTick.RemoveAll(this);
+	FWorldDelegates::OnWorldPostActorTick.RemoveAll(this);
+	FWorldDelegates::OnWorldTickEnd.RemoveAll(this);
+	FCoreUObjectDelegates::GetPreGarbageCollectDelegate().RemoveAll(this);
+	FCoreUObjectDelegates::GetPostGarbageCollect().RemoveAll(this);
 	SetBog(false);
 	Super::EndPlay(Reason);
 }
@@ -80,6 +129,8 @@ void ADIBikeTest::Quit()
 			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
 			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
 			TEXT("r.Shadow.Virtual.Enable"), TEXT("r.ViewDistanceScale"), TEXT("r.Nanite.DicingRate"),
+			TEXT("r.Nanite.MinPixelsPerEdgeHW"), TEXT("r.Nanite.MaxPatchesPerGroup"),
+			TEXT("r.Nanite.DepthBucketing"), TEXT("r.Nanite.FastVisBufferClear"),
 			TEXT("r.Nanite.MaterialVisibility"), TEXT("r.D3D12.PreferredBarrierImplementation"),
 			TEXT("r.Nanite.AsyncRasterization"), TEXT("r.Nanite.AsyncRasterization.LumenMeshCards"),
 			TEXT("r.Nanite.BinningTechnique"), TEXT("r.Nanite.AsyncRasterization.ShadowDepths"),
@@ -207,10 +258,12 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		Input.Front = FMath::Clamp(float((Speed - (bSlowCheck ? 16.17 : 18.4)) * 0.09), 0.f, 0.35f);
 		Input.Lean = FMath::Clamp(float(Off / 23.), -0.55f, 0.55f);
 		B->TestInput(&Input);
-		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f\n"),
+		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n"),
 			In, FApp::GetDeltaTime() * 1000., Speed, FPlatformTime::ToMilliseconds(GGameThreadTime),
 			FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
-			RoadAt, Pos.X, Pos.Y, Off);
+			RoadAt, Pos.X, Pos.Y, Off, BeforeMs, ActorMs, AfterMs, OutsideMs, GCMs,
+			DIRideTiming::Previous.Visual, DIRideTiming::Previous.Build, DIRideTiming::Previous.Retire,
+			DIRideTiming::Previous.Append, DIRideTiming::Previous.Rut, DIRideTiming::Previous.Cover, DIRideTiming::Previous.Tracks);
 		if (int(In) != int(In - DeltaSeconds))
 			UE_LOG(LogDeadIron, Display, TEXT("KTM t %.1f mph %.1f road %d error %.1fm angle %.1f first %d"),
 				In, Speed * 2.23694, RoadAt, FVector::Dist2D(Pos, Road[RoadAt]) / 100., Off, B->InFirstPerson());

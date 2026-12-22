@@ -372,8 +372,16 @@ int FWornWays::Nearest(double X, double Z, double& T, double& C) const
 		const double Along = Px * Sg.Dx + Pz * Sg.Dz;
 		const double Across = Pz * Sg.Dx - Px * Sg.Dz;
 		const double Tc = std::clamp(Along, 0.0, Sg.Len);
-		const double Dist = Tc == Along ? std::fabs(Across) : std::hypot(Px - Sg.Dx * Tc, Pz - Sg.Dz * Tc);
 		const double Half = Ways[size_t(Sg.Way)].Half;
+		double Dist = std::fabs(Across);
+		if (Tc != Along)
+		{
+			// Most endpoint candidates in a road bucket are far outside its width.
+			// Reject by either axis before evaluating the same exact distance for survivors.
+			const double Ex = Px - Sg.Dx * Tc, Ez = Pz - Sg.Dz * Tc;
+			if (std::fabs(Ex) > Half + 0.3 || std::fabs(Ez) > Half + 0.3) continue;
+			Dist = std::hypot(Ex, Ez);
+		}
 		if (Dist > Half + 0.3) continue;
 		// (Where ways meet, the one whose middle is nearest, for its width.)
 		const double R = Dist / Half;

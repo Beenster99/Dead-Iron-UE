@@ -1,4 +1,4 @@
-param([switch]$Shots, [switch]$Terrain, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined')][string]$Experiment='Default')
+param([switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -11,17 +11,23 @@ $busy=@(1..3|ForEach-Object {
 })
 if(($busy|Measure-Object -Average).Average -gt 20){throw "GPU busy before launch ($busy percent). Retry when idle."}
 $root="$PWD/Saved/Phase2"
-$package=if($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
+if(!$Peaks -and $Experiment -in 'Hardware','Compute','Patches','Clear'){throw 'New Nanite experiments require -Peaks for runtime verification'}
+if($Terrain -and $Peaks){throw 'Select only one package'}
+$package=if($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
 $exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
 if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
-$label=if($Shots){'Diagnostic'}else{'Shipping'}
+$label=if($Slow){"SlowRide"}elseif($Shots){'Diagnostic'}else{'Shipping'}
 $dest=Join-Path $root ($label+'_'+(Get-Date -Format yyyyMMdd_HHmmss))
 New-Item -ItemType Directory -Path $dest|Out-Null
 Write-Output $dest
 $busy|Set-Content "$dest/preflight.txt"
 $index="$package/Windows/DeadIron/Content/Paks/DeadIron-Windows.utoc"
-@("Package=$package","IndexSHA256=$((Get-FileHash -LiteralPath $index).Hash)")|Set-Content "$dest/package.txt" -Encoding ascii
+@("Package=$package","IndexSHA256=$((Get-FileHash -LiteralPath $index).Hash)","ExeSHA256=$((Get-FileHash -LiteralPath $exe).Hash)")|Set-Content "$dest/package.txt" -Encoding ascii
 $overrides=switch($Experiment){
+    'Hardware' { 'r.Nanite.MinPixelsPerEdgeHW=12' }
+    'Compute' { 'r.Nanite.MinPixelsPerEdgeHW=64' }
+    'Patches' { 'r.Nanite.MaxPatchesPerGroup=4' }
+    'Clear' { 'r.Nanite.FastVisBufferClear=2' }
     'Visibility' { 'r.Nanite.MaterialVisibility=1' }
     'Enhanced' { 'r.D3D12.PreferredBarrierImplementation=2' }
     'Combined' { 'r.D3D12.PreferredBarrierImplementation=2'; 'r.Nanite.AsyncRasterization.ShadowDepths=0' }
@@ -37,6 +43,7 @@ $a=@('/Game/Maps/Estate','-d3d12','-sm6','-DIKTMProfile','-DIKTM4K','-DIBikeTest
     '-DIResX=3840','-DIResY=2160','-ResX=3840','-ResY=2160','-DIWindowMode=2','-ForceRes','-RenderOffScreen',
     '-DIWeather=dry','-DIClock=11','-DIWeatherSeed=1','-DIConditionSeed=1977','-unattended','-nosplash','-DINoUpnp',
     ('"-UserDir='+$dest+'"'))
+if($Slow){$a+="-DIKTMSlow"}
 if($Shots){$a+='-DIKTMShots'}
 $p=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $a -WindowStyle Hidden -PassThru
 $checked=$false
@@ -70,5 +77,6 @@ foreach($line in 'Shipping=1','Passed=1','Viewport=3840x2160','ThirdPerson=1','Q
     if($settings -notcontains $line){throw "Unverified setting $line"}
 }
 $last=Get-Content "$dest/Saved/BikeRide.csv" -Tail 1
-if([double]($last.Split(',')[0]) -lt 70){throw 'Ride incomplete'}
+$duration=if($Slow){82}else{70}
+if([double]($last.Split(',')[0]) -lt $duration){throw 'Ride incomplete'}
 Write-Output $last

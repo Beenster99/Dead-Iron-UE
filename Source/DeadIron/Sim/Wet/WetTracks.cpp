@@ -113,8 +113,10 @@ void FWetTracks::Wipe(int I0, int J0, int I1, int J1)
 void FWetTracks::Follow(double X, double Z)
 {
 	const int N = Cfg.Size;
-	// Moves in steps of an eighth of the window, so it isn't wiping a row every frame.
-	const int Step = std::max(1, N / 8);
+	// Bound a normal crossing to 16 columns (4 m at 25 cm per cell). The old
+	// 128-column batch regenerated 131072 tread cells in one game tick.
+	// Keep the small-window rule and handle large moves in full below.
+	const int Step = std::clamp(N / 8, 1, 16);
 	const int Ci = int(std::floor(X / Cfg.Cell)), Cj = int(std::floor(Z / Cfg.Cell));
 	int Ni = Ci - N / 2, Nj = Cj - N / 2;
 	Ni -= ((Ni % Step) + Step) % Step;

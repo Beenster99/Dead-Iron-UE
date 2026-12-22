@@ -46,6 +46,10 @@ private:
 	TArray<FVector> Road;
 	int32 RoadAt = 0;
 	FString Samples;
+	// Previous world tick, in milliseconds. Only populated for the Shipping ride probe.
+	double WorldStart = 0, ActorsStart = 0, ActorsEnd = 0, WorldEnd = 0, GCStart = 0, GCElapsed = 0;
+	double BeforeMs = 0, ActorMs = 0, AfterMs = 0, OutsideMs = 0, GCMs = 0;
+	void WatchRide();
 	int64 BitsAtBog = 0;
 	bool bStoodUp = false, bAskedStart = false, bLookedAtLeanTo = false, bSlowing = false;
 	double SlowAt = 0.0;

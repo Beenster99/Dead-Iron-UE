@@ -1,4 +1,5 @@
 #include "Map/DIFoliage.h"
+#include "Bike/DIRideTiming.h"
 #include "Map/DIMaps.h"
 
 #include "Async/Async.h"
@@ -327,6 +328,7 @@ void ADIFoliage::ClearChunk(FChunk& C)
 
 void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Visual);
 	const DeadIronSim::FEstateTrees& T = *TreesPtr;
 	FChunk& C = Chunks[J * T.ChunksX + I];
 	for (UInstancedStaticMeshComponent* P : C.Parts)
@@ -417,6 +419,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 
 int32 ADIFoliage::AppendBodies(FChunk& C, int32 Limit)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Append);
 	const int32 Count = FMath::Min(Limit, C.PendingBodies.Num() - C.NextBody);
 	if (Count <= 0 || !C.Colliders) return 0;
 	TArray<FTransform> Batch(C.PendingBodies.GetData() + C.NextBody, Count);
@@ -433,6 +436,7 @@ int32 ADIFoliage::AppendBodies(FChunk& C, int32 Limit)
 
 void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn, bool bPrepare)
 {
+	DIRideTiming::FMeasure Measure(bOn ? DIRideTiming::Current.Build : DIRideTiming::Current.Retire);
 	const DeadIronSim::FEstateTrees& T = *TreesPtr;
 	FChunk& C = Chunks[J * T.ChunksX + I];
 	if (C.Colliders)
