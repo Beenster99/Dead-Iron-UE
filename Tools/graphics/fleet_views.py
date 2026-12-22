@@ -10,7 +10,7 @@ for kind in sorted(json.loads((vehicles / "index.json").read_text())["kinds"]):
     truck = dict(kind=kind, frame="shed", at=[500, 1300, 0], yaw=0)
     common = dict(map="Estate", frame="truck", clock=13.3, day=254,
                   weather="dry 24", truck=truck, proves="Inspect material and exposure")
-    scale = 0.73 if kind in ("scout", "wayfarer", "sixty", "boxtrailer") else 1
+    scale = 0.73 if kind in ("scout", "wayfarer", "boxtrailer") else (1.75 if kind == "sixty" else 1)
     moments.append(dict(common, id=kind, title=kind, fov=70, wait=6, look=[0, -45, 112*scale],
                         **{"from": [-410*scale, -650*scale, 188*scale]}))
     if kind in cabs:

@@ -17,7 +17,7 @@ table{white-space:nowrap;width:100%;font-variant-numeric:tabular-nums;border-col
 th{color:#a2b2b2;font-size:13px}th:first-child,td:first-child{text-align:left}
 .scroll{overflow:auto}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
 img{display:block;width:100%;height:auto;background:#242e30}figure{margin:0}figcaption{margin:5px 0;color:#bccac5}
-select{background:#202a2c;padding:10px;font-size:16px;color:#fff;border:1px solid #536463}
+button,select{background:#202a2c;padding:10px;font-size:16px;color:#fff;border:1px solid #536463}
 article{border-top:1px solid #384546;padding-bottom:16px}article[hidden]{display:none}
 </style><body><small>Dead Iron &nbsp; / &nbsp; Local graphics integration &nbsp; / &nbsp; 22 December 2026</small>
 <h1>Epic at 4K</h1>
@@ -27,8 +27,11 @@ These timings measure rendered frames and cannot establish displayed FPS or inpu
 <nav><a href="#fleet">Fleet</a> &nbsp; <a href="#shed">Shed lighting</a></nav>
 <p>DLSS Quality with Ray Reconstruction, hardware Lumen, 200% draw distance, 90% brightness,
 75% sharpness and 0.25× bloom. Dynamic resolution, camera shake, bob and motion blur were off.
-The wall material matches main byte for byte.</p>''']
-for run, label in [('Fleet4K','Tarbert Ranger'),('FleetScout4K','Lochaber Scout')]:
+The red wall material matches main byte for byte. The daylight adjustment blends out at night.</p>''']
+runs = [('Fleet4K','Tarbert Ranger · initial'),('FleetScout4K','Lochaber Scout · intermediate')]
+if (root/'FinalEpic/measurements.json').exists():
+    runs.insert(0, ('FinalEpic','Tarbert Ranger · final build'))
+for run, label in runs:
     folder=root/run
     metrics=json.loads((folder/'measurements.json').read_text())
     log=(folder/'run.log').read_text(errors='replace')
@@ -40,8 +43,11 @@ for run, label in [('Fleet4K','Tarbert Ranger'),('FleetScout4K','Lochaber Scout'
         m=metrics[key]
         page.append(f'<tr><td><a href="{run}/Stress_{key}.csv">{title}</a></td>'+''.join(f'<td>{m[k]:.1f}'+('%' if k=='miss_pct' else '')+'</td>' for k in ('fps','low','miss_pct','worst','gpu','game','render'))+'</tr>')
     page.append(f'</table></div><p>{metres[1] if metres else "Unknown"} m of route progress. Camera rotation averaged {metrics["shed"]["degrees_sec"]:.0f}°/s. Another Unreal process was present in {shared} of {len(samples)} samples. <a href="{run}/run.log">Log</a> · <a href="{run}/measurements.json">Measurements</a></p>')
-page.append('''<p>Each run covered 70 seconds of rapid turns, 100 seconds of dry driving and two 60-second storms. The first three seconds of each phase were excluded. The slowest 1% column uses the mean duration of that group. CPU and GPU times overlap. Dry route progress was 219.97 m for the Ranger and 299.96 m for the Scout. Both fell short of 300 m. The timed runs preceded a steel cable material flag correction. The Scout run included a change to wait for the list of fitted parts before loading upgrades. Vehicle and run order also changed, so the two runs cannot isolate its effect.</p>
+page.append('''<p>Each run covered 70 seconds of rapid turns, 100 seconds of dry driving and two 60-second storms. The first three seconds of each phase were excluded. The slowest 1% column uses the mean duration of that group. CPU and GPU times overlap. Initial dry route progress was 219.97 m for the Ranger and 299.96 m for the Scout. Both fell short of 300 m. Only the final run includes the daylight adjustment, rope flags and motorcycle refresh. The Scout and final Ranger runs included a change to wait for the list of fitted parts before loading upgrades. Contract spawns and run order also changed, so these tests cannot isolate its effect.</p>
 <h2 id="fleet">Fleet inspection</h2><p>In-engine captures at 1920 × 1080. Open a picture for the original. These stills use the game's healthy vehicle setup. Damage depends on condition in play.</p>
+<p>The earlier lighting switch compares the same cameras before and after daylight tuning. Each capture is a separate run. Timing and vehicle condition can vary slightly.</p><p>Five motorcycle models also received the shared finishes. The gallery covers the trucks and trailers.</p>
+<p id="version">Showing the final daylight settings.</p>
+<button id="exposure" hidden type="button">Show earlier lighting</button>
 <label>Vehicle <select onchange="document.querySelectorAll('article').forEach(a=>a.hidden=this.value!==''&&a.id!==this.value)"><option value="">All vehicles</option>''')
 kinds=sorted(json.loads((project/'Data/Vehicles/index.json').read_text())['kinds'])
 names={k:escape(json.loads((project/f'Data/Vehicles/{k}/vehicle.json').read_text())['name'].split(':')[0]) for k in kinds}
@@ -61,4 +67,21 @@ for k in ('shed-from-yard','shed-inside-out'):
     photo(f'ShedCheck/{k}_game.png','Real-time Lumen')
     photo(f'ShedCheck/{k}_path.png','Path-traced reference')
     page.append('</div>')
+if (root/'BeforeDay/FleetCheck').exists():
+    page.append('''<script>
+const change=document.getElementById("exposure")
+change.hidden=false
+let earlier=false
+change.onclick=()=>{
+ earlier=!earlier
+ for(const a of document.querySelectorAll("figure a")){
+  const src=a.getAttribute("href").replace(/^BeforeDay[/]/,"")
+  if(src.includes("/sixty_game.png")) continue
+  a.setAttribute("href",(earlier?"BeforeDay/":"")+src)
+  a.querySelector("img").src=a.getAttribute("href")
+ }
+ change.textContent=earlier?"Show final lighting":"Show earlier lighting"
+ document.getElementById("version").textContent=earlier?"Showing the earlier lighting. The Sixty keeps its final, wider framing.":"Showing the final daylight settings."
+}
+</script>''')
 (root/'GraphicsReview.html').write_text('\n'.join(page)+'</body></html>',encoding='utf-8')
