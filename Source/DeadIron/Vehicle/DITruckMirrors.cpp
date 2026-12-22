@@ -235,9 +235,9 @@ void UDITruckMirrors::Show(FMirror& M, const FVector& Eye, bool bCapture)
 		for (const FProcMeshVertex& Vx : Sec->ProcVertexBuffer) Pos.Add(Vx.Position);
 	if (Pos.Num() == Uv.Num()) Q->UpdateMeshSection_LinearColor(0, Pos, TArray<FVector>(), Uv, TArray<FLinearColor>(), TArray<FProcMeshTangent>());
 	if (!bCapture) return;
-    // Trial only. Keep the original alternating cadence for visible mirrors.
+    // Keep the original alternating cadence for visible mirrors.
     // A near-plane crossing or an unavailable viewport always keeps the capture.
-    static const bool bTestVisibility = FParse::Param(FCommandLine::Get(), TEXT("DIScoutVisibleMirrors"));
+    static const bool bTestVisibility = !FParse::Param(FCommandLine::Get(), TEXT("DIAlwaysCaptureMirrors"));
     if (bTestVisibility)
     {
         APlayerController* Viewer = GetWorld()->GetFirstPlayerController();

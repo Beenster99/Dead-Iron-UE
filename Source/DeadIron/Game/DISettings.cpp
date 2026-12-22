@@ -396,7 +396,7 @@ void FDISettings::Apply(UWorld* InWorld) const
 	if (GEngine) GEngine->DisplayGamma = 2.2f * FMath::Clamp(Brightness, 0.5f, 1.5f);
 	SetCVarDefault(TEXT("r.Tonemapper.Sharpen"), Sharpness > 0.001f, FString::SanitizeFloat(FMath::Clamp(Sharpness, 0.0f, 1.0f)));
 	{
-		// Draw distance: the preset's, times the player's 50% .. 150%. It scales Unreal's own cull distances
+		// Draw distance: the preset's, times the player's 50% .. 200%. It scales Unreal's own cull distances
 		// (props, buildings, the trucks' small parts), how far the ground plants reach (Map/DIFoliageCover,
 		// live) and how far the trees keep their full models before the far ones (Map/DIFoliage).
 		static const float ByLevel[5] = {0.4f, 0.6f, 0.8f, 1.0f, 1.0f};
@@ -451,6 +451,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 			// same ("I turned bloom down and it's still bloomy"); 0.5 now spreads a quarter, 0.3 a tenth.
 			const float BloomK = FMath::Clamp(Bloom, 0.0f, 2.0f);
 			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * (BloomK <= 1.0f ? BloomK * BloomK : BloomK);
+			if (FParse::Param(FCommandLine::Get(), TEXT("DISettings")))
+				UE_LOG(LogDeadIron, Display, TEXT("Graphics volume %s bloom %.4f x %.3f = %.4f, brightness %.2f, sharpness %.2f, distance %.2f, blur %d, bob %.2f, shake %.2f"),
+					*Ppv->GetName(), GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn, BloomK <= 1.0f ? BloomK * BloomK : BloomK,
+					P.BloomIntensity, Brightness, Sharpness, DrawDistance, bMotionBlur, HeadMotion, CameraShake);
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;

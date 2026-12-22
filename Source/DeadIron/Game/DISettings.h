@@ -14,9 +14,7 @@ class ADIWeather;
 struct FDISettings
 {
 	// --- Graphics (Torque Shed's Graphics tab) ---
-	// The defaults hold 60 fps on the PC (RTX 4090 class) at 1440p and 4K on the estate: Epic, TSR at
-	// Quality (67%), with dynamic resolution aiming at 14 ms so the worst frames stay under 16.6 ms (the PC's
-	// estate run, 2026-11-28: 72.8 fps average but a 20.5 ms worst frame on a 16 ms budget).
+	// Epic with fixed upscaling by default. Saved player preferences take precedence.
 	int32 Quality = 3;          // Unreal's scalability: 0 low, 1 medium, 2 high, 3 epic, 4 cinematic
 	bool bPerformance = false;  // Torque Shed's Performance preset: High without Lumen (Quality 2 with it)
 	int32 WindowMode = 1;       // 0 fullscreen, 1 borderless window (the default: exclusive fullscreen can fail to
@@ -26,37 +24,37 @@ struct FDISettings
 	int32 Upscaler = 1;         // 0 TSR (Unreal's), 1 DLSS: the default, TSR wherever NVIDIA's plugin or an RTX card
 	                            // is missing (HasDlss)
 	int32 UpscaleMode = 1;      // 0 native, 1 quality, 2 balanced, 3 performance, 4 ultra performance
-	bool bHold60 = true;        // dynamic resolution: drop the render resolution to stay at 60 fps
+	bool bHold60 = false;        // dynamic resolution: drop the render resolution to stay at 60 fps
 	int32 FrameCap = 0;         // frames per second, 0 for no cap
 	bool bVSync = false;
 	bool bFrameGen = true, bReflex = false;   // NVIDIA's, only with its plugin in the build and an RTX 40/50 card (HasFrameGen);
 	                                          // frame generation on by default (lighting plan L2), Reflex with it
 	                                          // (60 fps holds without frame generation)
 	bool bRayRecon = true;      // DLSS ray reconstruction: denoises Lumen's ray-traced lighting and reflections (Q2)
-	float Brightness = 1.0f;    // 0.5 .. 1.5 (the display gamma, 2.2 at 1)
-	float Sharpness = 0.0f;     // 0 .. 1 (the tonemapper's sharpen)
+	float Brightness = 0.9f;    // 0.5 .. 1.5 (the display gamma, 2.2 at 1)
+	float Sharpness = 0.75f;     // 0 .. 1 (the tonemapper's sharpen)
 	int32 AntiAliasing = 0;     // 0 TSR, 1 TAA, 2 FXAA, 3 off (DLSS does its own when it's on)
 	// Unreal's scalability groups, each -1 for the quality preset's or 0 low .. 4 cinematic.
 	int32 Shadows = -1, Textures = -1, GlobalIllumination = -1, Reflections = -1, Effects = -1, Foliage = -1;
 	int32 PostProcess = -1, Shading = -1;
 	int32 Anisotropy = -1;      // -1 the preset's, 0 bilinear .. 4 16x
-	float DrawDistance = 1.0f;  // 0.5 .. 2.0, times the preset's: props, ground plants, the trees' full models
+	float DrawDistance = 2.0f;  // 0.5 .. 2.0, times the preset's: props, ground plants, the trees' full models
 	int32 Fog = -1;             // volumetric fog: -1 the preset's, 0 off, 1 low, 2 high
 	int32 Clouds = -1;          // volumetric clouds: -1 the preset's, 0 off, 1 low .. 4 ultra
 	int32 RainSnow = -1;        // falling rain and snow (Docs/Weather.md): -1 the effects level's, 0 low (a quarter of the drops) .. 3 epic (all)
 	bool bAmbientOcclusion = true;
 	bool bCharacterShadows = true;
 	bool bScannedPlants = true; // photo-scanned trees and ground plants (Megaplants) where the map has them; off: the game's own models (di.ScannedPlants)
-	float Bloom = 1.0f, FilmGrain = 1.0f, Vignette = 1.0f;   // 0 off .. 2, times the level's own
-	bool bMotionBlur = true, bDepthOfField = true, bLensFlares = true, bChromaticAberration = true;
+	float Bloom = 0.5f, FilmGrain = 1.0f, Vignette = 1.0f;   // 0 off .. 2, times the level's own
+	bool bMotionBlur = false, bDepthOfField = true, bLensFlares = true, bChromaticAberration = true;
 	bool bLightGlare = true;   // star spikes and a horizontal streak round every bright light (Lights/DIGlare)
 	bool bHdr = false;
 	bool bFpsCounter = true;    // the frame rate at the top left (Dead Iron UE has always shown it)
 	float Fov = 90.0f;          // field of view on foot, degrees; the cab's moves by as much
 	// The camera's feel (Docs/Camera.md), 0 off .. 1 full: the head's motion (the walk's bob, the head
 	// thrown about in the cab, the view widening at speed) and the engine's and the road's shake.
-	float HeadMotion = 1.0f;
-	float CameraShake = 1.0f;
+	float HeadMotion = 0.0f;
+	float CameraShake = 0.0f;
 
 	// --- Sound, 0 .. 1 ---
 	// Everything; the trucks' engines; the tools, the workshop, the winch; the weather and the world round.
