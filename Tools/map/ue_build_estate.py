@@ -1046,6 +1046,9 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
     set at run time (a baked map's ground, Tools/mapbaker/ue_build_baked.py, Source/DeadIron/MapBaker);
     name: the material's own name instead (M_BakedGround)."""
     m = fresh(name or ("M_EstateFieldFar" if far else "M_EstateGround"), MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    # Streamed Estate terrain can also be drawn as instanced static meshes.
+    if not far:
+        m.set_editor_property("used_with_instanced_static_meshes", True)
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_static_lighting", False)
     if far:
