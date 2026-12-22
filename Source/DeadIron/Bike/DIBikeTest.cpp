@@ -80,6 +80,8 @@ void ADIBikeTest::Quit()
 			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
 			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
 			TEXT("r.Shadow.Virtual.Enable"), TEXT("r.ViewDistanceScale"), TEXT("r.Nanite.DicingRate"),
+			TEXT("r.Nanite.MaterialVisibility"), TEXT("r.D3D12.PreferredBarrierImplementation"),
+			TEXT("r.Nanite.AsyncRasterization"), TEXT("r.Nanite.AsyncRasterization.LumenMeshCards"),
 			TEXT("r.Nanite.BinningTechnique"), TEXT("r.Nanite.AsyncRasterization.ShadowDepths"),
 			TEXT("r.RayTracing.ResidentGeometryMemoryPoolSizeInMB"), TEXT("sg.ShadowQuality"),
 			TEXT("sg.GlobalIlluminationQuality"), TEXT("sg.ReflectionQuality"), TEXT("sg.FoliageQuality"),

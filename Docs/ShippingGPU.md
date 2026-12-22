@@ -12,7 +12,7 @@ Open **Dead Iron - Phase 2 Shipping Trial** on the desktop for normal play. The 
 | Shipping 135753 | 57.07 | 30.95 | 16.79 ms | 22.53 ms | 145.73 ms | 84.9% |
 | Shipping 140140 | 57.03 | 46.06 | 16.92 ms | 20.56 ms | 29.30 ms | 88.6% |
 
-The final executable also completed a validation ride (140728) with the expected settings and normal Nanite binning. Its 25.32 FPS is excluded from the table. Another 3D application was active, with 59% GPU usage remaining after exit and Windows GPU counters identifying PioneerGame. The first two rides used the initial Shipping executable. The final revision adds extra diagnostic checks and the standalone trial launcher option for the same geometry pool. An idle-GPU timing of this exact revision is still outstanding. The runner now checks GPU usage before launch.
+The final executable also completed a validation ride (140728) with the expected settings and normal Nanite binning. Its 25.32 FPS is excluded from the table. Another 3D application was active, with 59% GPU usage remaining after exit and Windows GPU counters identifying PioneerGame. The first two rides used the initial Shipping executable. The final revision adds extra diagnostic checks and the standalone trial launcher option for the same geometry pool. See the monitored retest below. The runner now checks GPU usage before launch.
 
 Both initial Shipping rides covered about 1.16 km during the measured 65 seconds. The first run spiked at 8.56 seconds and the repeat did not. A cold cache is possible, but the available counters cannot assign the cause. The repeat's sustained cost exceeds the 60 FPS budget even without that spike. The packaging comparison is between separate launches, not a measurement of editor overhead alone.
 
@@ -29,3 +29,27 @@ An alternate Nanite shading bin size in an experimental binary produced a black 
 From the integration worktree run `Tools/graphics/ShippingKTM.ps1` after staging. Add `-Shots` only for a separate visual check. Each run gets its own timestamped user directory under `Saved/Phase2`. Inspect `Saved/BikeSettings.txt`, `Saved/BikeRide.csv`, `modules.txt` and `gpu.csv` inside it. The CSV columns are elapsed seconds, frame ms, speed in m/s, game ms, render ms, GPU ms, road index, X and Y in cm, and steering error in degrees.
 
 The build uses the Win64 Shipping game target with Estate and Baked cooked, staged with Pak and IoStore under `Saved/Phase2/Stage/Windows`. It is an internal test package. No release version or multiplayer build number was published.
+
+## Idle GPU retest and renderer experiments
+
+The original final Shipping executable passed the 170836 ride at 49.83 FPS after preflight samples of 16%, 13% and 7%. Background 3D load was present immediately after exit. Treat this result separately. For subsequent runs the only game code change was to record four extra runtime console variables when the benchmark exits. The updated executable is staged under the same shortcut. All experiment settings are isolated to individual test profiles.
+
+At 4K Epic with DLSS Quality the two monitored standard rides averaged 56.14 and 57.73 rendered FPS. The fastest experiment averaged 57.98. No full one-second interval averaged 60 FPS in any of the seven monitored rides. The second standard run needed 17.32 ms per frame on average and 19.73 ms at the 99th percentile. Reaching 16.67 ms requires saving about 0.65 ms on average and 3.06 ms at that percentile. GPU time alone reached 18.83 ms at the 99th percentile.
+
+| Start | Test | FPS | 1% low | Mean GPU ms | p99 frame ms | Worst ms | Over budget |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 171321 | Nanite material visibility | 55.96 | 44.96 | 17.10 | 21.31 | 25.73 | 94.3% |
+| 171515 | Standard | 56.14 | 45.11 | 17.16 | 20.44 | 27.96 | 93.3% |
+| 171707 | Enhanced DX12 barriers | 57.98 | 48.32 | 16.67 | 19.70 | 26.38 | 78.4% |
+| 171858 | Nanite shadow raster on graphics queue | 57.15 | 48.18 | 16.92 | 20.01 | 23.94 | 87.6% |
+| 172046 | Enhanced DX12 barriers | 57.02 | 48.31 | 16.98 | 19.92 | 22.14 | 91.1% |
+| 172235 | Enhanced barriers and shadow queue change | 57.36 | 48.53 | 16.87 | 19.93 | 22.98 | 87.4% |
+| 172423 | Standard | 57.73 | 48.43 | 16.76 | 19.73 | 23.11 | 82.0% |
+
+Windows 3D engine samples were collected approximately every two seconds. Across samples where the game's summed 3D counters exceeded 50, median other 3D activity was zero on every run. The maximum was 2 on 171321 and zero on the rest. These counters are summed across engines and can miss brief bursts or activity on other queues. Visibility and the two DX12 settings did not produce a gain larger than the variation between standard runs, so normal gameplay retains the original settings.
+
+The worst frame at waypoint 297 was 19.93 ms and 19.81 ms on the two standard rides. The prior 47 ms stall was absent there. The next material work worth measuring is in `Tools/map/ue_build_estate.py`. The terrain blends eight layers and uses smallest-mip samples for colour calibration. Testing precomputed layer calibration requires preserving the actual compressed mip values, wetness, colour and normal output. The current measurements do not establish the saving from such a change.
+
+For repeatable comparisons use `Tools/graphics/ShippingKTM.ps1` with optional `-Experiment Visibility`, `Enhanced`, `Overlap` or `Combined`. Each experiment writes only a test-specific Engine.ini. The runner rejects mismatched overrides. Run `python Tools/graphics/shipping_report.py` to summarise the timing files. Inspect the individual preflight, engine samples and runtime settings before comparing. Diagnostic screenshot rides are excluded.
+
+Separate standard diagnostic rides at 135951 and 172612 produced 3840×2160 images at 5, 23, 45 and 61 seconds. Excluding 120 pixels above, 270 below and 150 on each side, mean 8-bit luma changed by at most 0.12 levels after rounding. The 99th percentile matched at all four points. This checks overall exposure on this daytime route only.

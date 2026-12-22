@@ -1,4 +1,4 @@
-param([switch]$Shots)
+param([switch]$Shots, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -18,6 +18,18 @@ $dest=Join-Path $root ($label+'_'+(Get-Date -Format yyyyMMdd_HHmmss))
 New-Item -ItemType Directory -Path $dest|Out-Null
 Write-Output $dest
 $busy|Set-Content "$dest/preflight.txt"
+$overrides=switch($Experiment){
+    'Visibility' { 'r.Nanite.MaterialVisibility=1' }
+    'Enhanced' { 'r.D3D12.PreferredBarrierImplementation=2' }
+    'Combined' { 'r.D3D12.PreferredBarrierImplementation=2'; 'r.Nanite.AsyncRasterization.ShadowDepths=0' }
+    'Overlap' { 'r.Nanite.AsyncRasterization.ShadowDepths=0' }
+}
+if($overrides){
+    $overrides | Set-Content "$dest/experiment.txt" -Encoding ascii
+    $config="$dest/Saved/Config/Windows"
+    New-Item -ItemType Directory -Path $config -Force|Out-Null
+    @('[SystemSettings]') + @($overrides) | Set-Content "$config/Engine.ini" -Encoding ascii
+}
 $a=@('/Game/Maps/Estate','-d3d12','-sm6','-DIKTMProfile','-DIKTM4K','-DIBikeTest=ktm_1390sa','-DISettings','-DIQuality=3',
     '-DIResX=3840','-DIResY=2160','-ResX=3840','-ResY=2160','-DIWindowMode=2','-ForceRes','-RenderOffScreen',
     '-DIWeather=dry','-DIClock=11','-DIWeatherSeed=1','-DIConditionSeed=1977','-unattended','-nosplash','-DINoUpnp',
@@ -26,6 +38,17 @@ if($Shots){$a+='-DIKTMShots'}
 $p=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $a -WindowStyle Hidden -PassThru
 $checked=$false
 while(!$p.WaitForExit(2000)){
+    # Supplement whole-device utilisation with process-specific Windows 3D counters.
+    # Keep only aggregate numbers. Windows reports activity across adapters.
+    $gpu3d=Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -Filter "Name LIKE '%engtype_3D' AND UtilizationPercentage > 0" -ErrorAction SilentlyContinue
+    if($gpu3d){
+        $game=0; $others=0
+        foreach($engine in $gpu3d){
+            if($engine.Name.StartsWith("pid_$($p.Id)_")){$game+=[int]$engine.UtilizationPercentage}
+            else{$others+=[int]$engine.UtilizationPercentage}
+        }
+        "$([int]((Get-Date)-$p.StartTime).TotalSeconds),$game,$others"|Add-Content "$dest/engines.csv"
+    }
     nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,power.draw --format=csv,noheader,nounits|Select-Object -First 1|Add-Content "$dest/gpu.csv"
     if(!$checked -and ((Get-Date)-$p.StartTime).TotalSeconds -gt 45){
         $p.Refresh()
@@ -37,6 +60,9 @@ if($p.ExitCode -ne 0){throw "Game exited with $($p.ExitCode)"}
 if(Test-Path "$dest/Saved/DarkPatches"){throw "DarkWatch ran during the ride. Exclude this sample."}
 $settings=Get-Content "$dest/Saved/BikeSettings.txt"
 $settings
+foreach($setting in $overrides){
+    if($settings -notcontains $setting){throw "Experiment inactive: $setting"}
+}
 foreach($line in 'Shipping=1','Passed=1','Viewport=3840x2160','ThirdPerson=1','Quality=3','UpscaleMode=1','r.Nanite.BinningTechnique=0','r.ScreenPercentage=66.7','r.ViewDistanceScale=2','r.DynamicRes.OperationMode=0','r.NGX.DLSS.Enable=1','r.NGX.DLSS.DenoiserMode=1','r.Lumen.HardwareRayTracing.LightingMode=2'){
     if($settings -notcontains $line){throw "Unverified setting $line"}
 }
