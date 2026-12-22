@@ -2,7 +2,9 @@
 
 22 December 2026 Â· 0.22.0 graphics integration Â· UE 5.8 Â· RTX 4090
 
-Open **Dead Iron - Phase 2 Shipping Trial** on the desktop for normal play. The shortcut launches the packaged game directly with the 2048 MB ray-tracing geometry pool used by the integration trial. It uses a separate profile under `Saved/Phase2/Play`. Use 3840 Ã— 2160, Epic, DLSS Quality, ray reconstruction, 200% draw distance and Fixed 60 off. The earlier Full Game Graphics Trial shortcut launches the development build.
+For the latest package, use **Dead Iron - Phase 2 Visibility Trial** on the desktop. See the final section for the water and GPU results.
+
+The original **Dead Iron - Phase 2 Shipping Trial** is an earlier baseline. The shortcut launches the packaged game directly with the 2048 MB ray-tracing geometry pool used by the integration trial. It uses a separate profile under `Saved/Phase2/Play`. Use 3840 Ã— 2160, Epic, DLSS Quality, ray reconstruction, 200% draw distance and Fixed 60 off. The earlier Full Game Graphics Trial shortcut launches the development build.
 
 ## Results
 
@@ -56,7 +58,7 @@ Separate standard diagnostic rides at 135951 and 172612 produced 3840Ã—2160 imag
 
 ## Estate terrain trial Â· 22 December 2026
 
-Use **Dead Iron - Phase 2 Terrain Trial** on this PC for manual testing. It launches the separate DX12 SM6 Shipping package under `Saved/Phase2/Terrain/Stage` with its own `Terrain/Play` profile. The Phase 2 Shipping Trial shortcut still points to the original control.
+The earlier terrain baseline uses **Dead Iron - Phase 2 Terrain Trial**. It launches the separate DX12 SM6 Shipping package under `Saved/Phase2/Terrain/Stage` with its own `Terrain/Play` profile. The Phase 2 Shipping Trial shortcut still points to the original control.
 
 For near and distant Estate ground, skip the three rotated hex samples when a layer has exactly zero weight. Compute UV derivatives before branching. Preserve the grass fallback for missing weights, the full blend for nonzero weights, and the existing colour calibration, roughness, wetness and lighting. The two materials each have 12 guarded nodes. The generator includes the change on future Estate builds. To upgrade existing unguarded assets, back up both Estate materials, run UnrealEditor-Cmd with `-run=PythonScript -script=<absolute path to Tools/graphics/ue_guard_terrain.py> -nullrhi -unattended` on the integration project once, then cook Estate+Baked and stage to the terrain directory. The commandlet rejects already guarded materials. The Baked material and rut patch function are unchanged. The old and new cooks both warn about SM5 sampler limits on M_EstateGround and M_BakedGround. Only DX12 SM6 was validated.
 
@@ -111,3 +113,71 @@ Crossing median is the median of each waypoint's maximum game thread time at 42,
 The updated standard runs averaged 59.38 FPS vs 59.71 across the two instrumented controls. No demonstrated full-frame improvement. GPU p99 was 18.26â€“18.29 ms after the changes, about 1.6 ms above budget even before other frame costs. No alternative renderer scheduling setting showed a reliable gain beyond run variation. The manual trial retains standard Nanite settings. The highest-priority follow-up is a detailed actor and render thread trace around the locations above and a GPU pass capture around 44â€“48 s. No generated frames counted.
 
 The 200514 diagnostic passed with hardware Lumen hit lighting, virtual shadows and ray reconstruction. Compared with terrain diagnostic 191802 at 5, 23, 45 and 61 seconds, cropped mean 8-bit luma differed by less than 0.3 at every checkpoint. No obvious lighting or tread-detail regression was visible. Still images cannot verify temporal stability, and the route does not test heavy weather.
+
+## 22 December 2026 — Unreal Insights and water updates
+
+UE 5.8, 0.22.0 integration, RTX 4090. Third-person KTM 1390 at about 40 mph, dry 11 am Estate route. Each performance run uses offscreen packaged Shipping, seconds 5–70, 3840×2160 Epic, DLSS Quality with ray reconstruction, hardware Lumen hit lighting, virtual shadow maps, 200% draw distance and engine frames only. Frame generation is requested by the profile, with no generated frames counted. A lock requires every measured frame to meet 16.67 ms. Timing a dry ride alone cannot certify other conditions or display pacing.
+
+### Attribution
+
+Shipping compiles out the required trace channels. The staged Development diagnostics use the same cooked content index as Shipping. Compare by waypoint and one-second ride markers. Tracing adds overhead. Initial Development captures 211103 and 211343 used TSR despite the DLSS cvars. They are excluded from GPU comparisons. The diagnostic launcher now explicitly enables the plugins. Five ProfileGPU captures in GPU_20261222_211636 confirm DLSS-RR 2562×1441 to 3840×2160.
+
+Trace_20261222_211843 showed a water quadtree update and water info custom passes at all six spikes. Render graph transient allocation rose to 2.14–3.42 ms against 0.34–0.46 ms in neighbouring frames. Visibility query waits also occurred on ordinary frames. Doubling buffered queries left six over-budget render frames. HZB occlusion produced 53. Switching the water info update from UE method 2 to method 1 retained zone dimensions and resolution and removed the repeated stalls in Shipping. The settings change follows the existing 4K Epic Quality profile and restores the prior method elsewhere.
+
+Separately, the initial CPU capture showed DIWaterSound taking 29.12 ms at waypoint 156 during the first recorded sound load. Warming the existing cache at world start moves decode work into loading on non-dedicated worlds. Trace 211843 measured 0.525 ms maximum in this scope near 156. The different upscaler limits direct comparison.
+
+### GPU at 44–48 seconds
+
+Five separate ProfileGPU snapshots averaged 4.34 ms DLSS, 2.73 ms ShadowDepths, 2.48 ms Nanite visibility and 1.77 ms base pass. Async compute included 2.46 ms diffuse indirect and AO with 1.83 ms Lumen screen probes. Queues overlap and scopes nest. Do not sum them.
+
+Across 210 graphics frames starting in [44,48) in trace 211843, ShadowDepths averaged 2.85 ms, p95 3.95 ms, peak 4.65 ms. Virtual shadow map rendering averaged 3.37 ms on the slowest ten vs 2.07 ms on the fastest ten. DLSS was 4.34 vs 4.26 ms. Inspect shadow page invalidation by moving primitives next. The dynamic shadow HZB experiment alone still had six stalls and GPU p99 of 18.05 ms, so shadow settings stay unchanged.
+
+### Shipping results
+
+Run IDs under Saved/Phase2/Shipping_20261222_*. Render thread maxima are within three waypoints either side of each crossing. Times in ms.
+
+| Waypoint | Trace 211843 ride s | Shipping 212127 original method | Shipping 212706 method 1 override | Shipping 213141 integrated |
+|---|---:|---:|---:|---:|
+| 49 | 13.11 | 20.3 | 4.4 | 4.8 |
+| 94 | 23.05 | 21.2 | 4.9 | 4.3 |
+| 139 | 33.01 | 23.0 | 4.5 | 5.0 |
+| 184 | 43.06 | 21.6 | 4.4 | 4.3 |
+| 223 | 51.96 | 20.9 | 4.6 | 4.2 |
+| 266 | 61.56 | 21.0 | 4.4 | 4.4 |
+
+| Run | FPS | 1% low | GPU mean / p99 ms | Frame p99 ms | Frames over budget | RT over budget |
+|---|---:|---:|---:|---:|---:|---:|
+| 212127 audio warmed | 59.73 | 50.13 | 16.10 / 18.07 | 19.27 | 49.9% | 6 |
+| 212706 method 1 override | 59.77 | 50.24 | 16.09 / 18.02 | 19.14 | 48.9% | 0 |
+| 213141 integrated | 60.24 | 51.60 | 15.99 / 17.82 | 18.87 | 40.3% | 0 |
+
+The repeated render-thread spikes are resolved on both rides. Overall FPS gains are within run variation. Worst frame in 213141 was 21.50 ms at 32.30 s. GPU p99 still exceeds the entire frame budget by 1.15 ms. No locked 60.
+
+### Follow-up trace and caveats
+
+Trace_20261222_213509 retained all six quadtree updates. On those frames the custom pass and committed resource scopes disappeared. Transient allocation dropped to 0.55–1.28 ms. Instrumented Development still showed visibility waits and 20.7–21.8 ms local render-thread maxima, unlike the untraced Shipping result. DIWaterSound peaked at 0.373 ms around 156. Across another 210 graphics frames the shadow map spread repeated at 3.46 vs 1.91 ms, with DLSS at 4.23 ms in both groups. This supports prioritising virtual shadow maps without proving which objects are responsible.
+
+The traced Development processes returned 777003 after log closure, including after an explicit trace stop. The DLSS traces both passed the ride, provided 70 markers and exported the relevant windows. Use them for attribution only. Development also logged an invalid ShaderMap for an unnamed material at startup. No link to the six stalls was established. The Shipping tests exited cleanly.
+
+### Heavy rain and water check
+
+Development Ford_20261222_213320 used method 1. The stream bed, surface detail, water height at 76 points, spray, sound and visible ripple checks passed. Maximum height error was 0.50 cm. Frames with ripples enabled vs disabled differed around the truck by 20.6% of pixels, compared with 5.9% background change. Heavy rain failed the performance threshold at 47.7 FPS, 38.2 FPS 1% low and a 400 ms worst frame. The ford test uses inverse p99 for its low and includes screenshot work during the crossing. It cannot serve as a clean Shipping benchmark. The original method 2 control Ford_20261222_213726 also failed at 47.6 FPS, 38.2 FPS 1% low and a 400 ms worst frame. Both water surface checks passed. The wet-minus-bare detail metric differed (8.13 vs 22.72). The original bare-bed capture was visibly softer in a native-resolution crop. The metric is sensitive to that difference, so the comparison does not establish identical rendering.
+
+### Reproduction
+
+Use the isolated integration worktree. Stage the updated Shipping executable under Saved/Phase2/Visibility/Stage and Development under Saved/Phase2/Insights/Stage with identical cooked content. Run each command separately, waiting until the GPU is free. Substitute the actual trace and GPU folder names. Python analysis uses NumPy.
+
+```powershell
+./Tools/graphics/ShippingKTM.ps1 -VisibilityTrial -Experiment Control
+./Tools/graphics/ShippingKTM.ps1 -VisibilityTrial
+python Tools/graphics/shipping_report.py
+./Tools/graphics/ShippingKTM.ps1 -PeakGPU
+python Tools/graphics/peak_gpu.py Saved/Phase2/GPU_20261222_211636/run.log
+./Tools/graphics/ShippingKTM.ps1 -Insights
+$ride='Trace_20261222_213509'
+./Tools/graphics/ExportRide.ps1 -Ride $ride
+./Tools/graphics/ExportRide.ps1 -Ride $ride -Windows
+python Tools/graphics/ride_insights.py "Saved/Phase2/$ride"
+```
+
+Manual testing uses the desktop shortcut **Dead Iron - Phase 2 Visibility Trial**, with its own Visibility/Play user folder. Select 3840×2160 Epic, DLSS Quality, ray reconstruction and 200% distance. Leave Performance and Hold 60 off to engage the profile.

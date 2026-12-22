@@ -349,6 +349,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 		&& Output.X >= 3840 && Output.Y >= 2160;
 	// Nanite displacement stays active. Four internal pixels per edge reduces the cost of tyre tracks.
 	SetCVarDefault(TEXT("r.Nanite.DicingRate"), bEpic4KQuality, TEXT("4"));
+	// Updating the moving water map through CustomRenderPasses stalls the
+	// render thread at zone crossings. Use the main view's water info path
+	// with the same area and resolution. Restore the startup method elsewhere.
+	SetCVarDefault(TEXT("r.Water.WaterInfo.RenderMethod"), bEpic4KQuality, TEXT("1"));
 	// Overlap independent work without reducing light, shadow or reflection samples.
 	for (const TCHAR* CVarName : {
 		TEXT("r.Nanite.AsyncRasterization.ShadowDepths"),

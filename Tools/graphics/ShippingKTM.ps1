@@ -1,4 +1,4 @@
-param([switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear')][string]$Experiment='Default')
+param([switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -12,11 +12,16 @@ $busy=@(1..3|ForEach-Object {
 if(($busy|Measure-Object -Average).Average -gt 20){throw "GPU busy before launch ($busy percent). Retry when idle."}
 $root="$PWD/Saved/Phase2"
 if(!$Peaks -and $Experiment -in 'Hardware','Compute','Patches','Clear'){throw 'New Nanite experiments require -Peaks for runtime verification'}
+if($VisibilityTrial -and ($Terrain -or $Peaks -or $Insights -or $PeakGPU)){throw 'Select only the visibility package'}
+if(!$VisibilityTrial -and $Experiment -in 'Buffer','HZB','Dynamic','Control','Water','WaterDynamic'){throw 'Use -VisibilityTrial to check applied occlusion settings'}
 if($Terrain -and $Peaks){throw 'Select only one package'}
-$package=if($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
+$dev=$Insights -or $PeakGPU
+if($dev -and ($Terrain -or $Peaks -or $Shots -or $Slow -or $Experiment -ne 'Default' -or ($Insights -and $PeakGPU))){throw 'Run trace and GPU capture separately on the diagnostic package'}
+$package=if($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
 $exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
+if($dev){$exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron.exe"}
 if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
-$label=if($Slow){"SlowRide"}elseif($Shots){'Diagnostic'}else{'Shipping'}
+$label=if($Insights){'Trace'}elseif($PeakGPU){'GPU'}elseif($Slow){"SlowRide"}elseif($Shots){'Diagnostic'}else{'Shipping'}
 $dest=Join-Path $root ($label+'_'+(Get-Date -Format yyyyMMdd_HHmmss))
 New-Item -ItemType Directory -Path $dest|Out-Null
 Write-Output $dest
@@ -24,6 +29,12 @@ $busy|Set-Content "$dest/preflight.txt"
 $index="$package/Windows/DeadIron/Content/Paks/DeadIron-Windows.utoc"
 @("Package=$package","IndexSHA256=$((Get-FileHash -LiteralPath $index).Hash)","ExeSHA256=$((Get-FileHash -LiteralPath $exe).Hash)")|Set-Content "$dest/package.txt" -Encoding ascii
 $overrides=switch($Experiment){
+    'Control' { 'r.Water.WaterInfo.RenderMethod=2' }
+    'Water' { 'r.Water.WaterInfo.RenderMethod=1' }
+    'WaterDynamic' { 'r.Water.WaterInfo.RenderMethod=1'; 'r.Shadow.Virtual.DynamicHZB=1' }
+    'Dynamic' { 'r.Water.WaterInfo.RenderMethod=2'; 'r.Shadow.Virtual.DynamicHZB=1' }
+    'Buffer' { 'r.Water.WaterInfo.RenderMethod=2'; 'r.NumBufferedOcclusionQueries=2' }
+    'HZB' { 'r.Water.WaterInfo.RenderMethod=2'; 'r.HZBOcclusion=1' }
     'Hardware' { 'r.Nanite.MinPixelsPerEdgeHW=12' }
     'Compute' { 'r.Nanite.MinPixelsPerEdgeHW=64' }
     'Patches' { 'r.Nanite.MaxPatchesPerGroup=4' }
@@ -43,6 +54,13 @@ $a=@('/Game/Maps/Estate','-d3d12','-sm6','-DIKTMProfile','-DIKTM4K','-DIBikeTest
     '-DIResX=3840','-DIResY=2160','-ResX=3840','-ResY=2160','-DIWindowMode=2','-ForceRes','-RenderOffScreen',
     '-DIWeather=dry','-DIClock=11','-DIWeatherSeed=1','-DIConditionSeed=1977','-unattended','-nosplash','-DINoUpnp',
     ('"-UserDir='+$dest+'"'))
+if($dev){$a+=@("-ABSLOG=$dest/run.log",'-EnablePlugins=DLSS,StreamlineCore,StreamlineDLSSG,StreamlineReflex')}
+if($Insights){
+    $a+=@('-DIKTMTrace',"-tracefile=$dest/ride.utrace",'-trace=cpu,frame,gpu,bookmark,rendercommands,rhicommands')
+}
+if($PeakGPU){
+    $a+=@('-DIKTMPeakGPU','"-ExecCmds=r.ProfileGPU.ShowUI 0,r.ProfileGPU.ThresholdPercent 0.2,r.ProfileGPU.TableFormatting 0,r.ProfileGPU.Sort 1"')
+}
 if($Slow){$a+="-DIKTMSlow"}
 if($Shots){$a+='-DIKTMShots'}
 $p=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $a -WindowStyle Hidden -PassThru
@@ -73,7 +91,19 @@ $settings
 foreach($setting in $overrides){
     if($settings -notcontains $setting){throw "Experiment inactive: $setting"}
 }
-foreach($line in 'Shipping=1','Passed=1','Viewport=3840x2160','ThirdPerson=1','Quality=3','UpscaleMode=1','r.Nanite.BinningTechnique=0','r.ScreenPercentage=66.7','r.ViewDistanceScale=2','r.DynamicRes.OperationMode=0','r.NGX.DLSS.Enable=1','r.NGX.DLSS.DenoiserMode=1','r.Lumen.HardwareRayTracing.LightingMode=2'){
+if($dev -or $VisibilityTrial){
+    if($Experiment -eq 'Default' -and $settings -notcontains 'r.Water.WaterInfo.RenderMethod=1'){throw 'Water method inactive'}
+    $libraries=Get-Content "$dest/modules.txt"
+    foreach($lib in 'nvngx_dlss.dll','nvngx_dlssd.dll'){
+        if($libraries -notcontains $lib){throw "Missing $lib during DLSS Quality validation"}
+    }
+}
+if($dev -and !(Select-String -Path "$dest/run.log" -Pattern 'Mounting Project plugin DLSS$')){throw 'DLSS plugin not mounted'}
+if($PeakGPU -and @(Select-String 'LogRHI: Display:.*DLSS-RR' "$dest/run.log").Count -lt 5){throw 'DLSS RR passes missing'}
+if($Insights -and (!(Test-Path "$dest/ride.utrace") -or (Get-Item "$dest/ride.utrace").Length -lt 1MB)){throw 'Missing Insights capture'}
+if($PeakGPU -and @(Select-String 'LogRHI: Display:.*Nanite::VisBuffer' "$dest/run.log").Count -lt 5){throw 'Check GPU pass captures'}
+$shipping=if($dev){'Shipping=0'}else{'Shipping=1'}
+foreach($line in $shipping,'Passed=1','Viewport=3840x2160','ThirdPerson=1','Quality=3','UpscaleMode=1','r.Nanite.BinningTechnique=0','r.ScreenPercentage=66.7','r.ViewDistanceScale=2','r.DynamicRes.OperationMode=0','r.NGX.DLSS.Enable=1','r.NGX.DLSS.DenoiserMode=1','r.Lumen.HardwareRayTracing.LightingMode=2'){
     if($settings -notcontains $line){throw "Unverified setting $line"}
 }
 $last=Get-Content "$dest/Saved/BikeRide.csv" -Tail 1

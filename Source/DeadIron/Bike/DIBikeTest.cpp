@@ -3,6 +3,8 @@
 #include "Sim/Vehicle/SimJson.h"
 #include "Misc/FileHelper.h"
 #include "Misc/App.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "ProfilingDebugging/TraceAuxiliary.h"
 #include "UObject/UObjectGlobals.h"
 #include "RenderTimer.h"
 #include "RHI.h"
@@ -129,6 +131,7 @@ void ADIBikeTest::Quit()
 			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
 			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
 			TEXT("r.Shadow.Virtual.Enable"), TEXT("r.ViewDistanceScale"), TEXT("r.Nanite.DicingRate"),
+			TEXT("r.Water.WaterInfo.RenderMethod"), TEXT("r.Shadow.Virtual.DynamicHZB"), TEXT("r.NumBufferedOcclusionQueries"), TEXT("r.HZBOcclusion"),
 			TEXT("r.Nanite.MinPixelsPerEdgeHW"), TEXT("r.Nanite.MaxPatchesPerGroup"),
 			TEXT("r.Nanite.DepthBucketing"), TEXT("r.Nanite.FastVisBufferClear"),
 			TEXT("r.Nanite.MaterialVisibility"), TEXT("r.D3D12.PreferredBarrierImplementation"),
@@ -144,6 +147,10 @@ void ADIBikeTest::Quit()
 		FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir()/TEXT("BikeSettings.txt")));
 	}
 	if (!Samples.IsEmpty()) FFileHelper::SaveStringToFile(Samples, *(FPaths::ProjectSavedDir()/TEXT("BikeRide.csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+#if UE_TRACE_ENABLED
+	// Close a diagnostic file while the engine and plugins are still running.
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMTrace"))) FTraceAuxiliary::Stop();
+#endif
 	Step = 1000;
 	UE_LOG(LogDeadIron, Display, TEXT("BIKE TEST: %s"), bFailed ? TEXT("FAILED") : TEXT("PASS"));
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
@@ -236,6 +243,12 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		if (PC && int(In) != int(In - DeltaSeconds))
 		{
 			const int32 Second = int(In);
+#if CPUPROFILERTRACE_ENABLED
+			// Align Insights time with the actual crossing sample in BikeRide.csv.
+			TRACE_CPUPROFILER_EVENT_SCOPE_TEXT(*FString::Printf(TEXT("KTM_Ride_%02d"), Second));
+#endif
+			if (Second >= 44 && Second <= 48 && FParse::Param(FCommandLine::Get(), TEXT("DIKTMPeakGPU")))
+				PC->ConsoleCommand(TEXT("ProfileGPU"));
 			if ((Second == 8 || Second == 27 || Second == 48 || Second == 64) &&
 				FParse::Param(FCommandLine::Get(), TEXT("DIKTMGPU")))
 				PC->ConsoleCommand(TEXT("ProfileGPU"));

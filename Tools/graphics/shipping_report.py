@@ -70,6 +70,8 @@ def report(folder):
         label = "terrain " + label
     if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Peaks/Stage"):
         label = "peaks " + label
+    if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Visibility/Stage"):
+        label = "visibility trial " + label
     windows = [[] for _ in range(65)]
     for row in data:
         if row[0] < 70:
