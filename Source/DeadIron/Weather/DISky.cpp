@@ -412,6 +412,12 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("meter_centre"), V)) MeterCentre = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_low_percent"), V)) MeterLowPercent = float(FMath::Clamp(V, 0.0, 98.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_high_percent"), V)) MeterHighPercent = float(FMath::Clamp(V, double(MeterLowPercent) + 1.0, 100.0));
+		DayMeterHigh = MeterHighPercent;
+		DayHighlight = LocalHighlight;
+		DayShadow = LocalShadow;
+		if ((*Phys)->TryGetNumberField(TEXT("day_meter_high_percent"), V)) DayMeterHigh = float(FMath::Clamp(V, double(MeterLowPercent)+1.0, 100.0));
+		if ((*Phys)->TryGetNumberField(TEXT("day_local_highlight"), V)) DayHighlight = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("day_local_shadow"), V)) DayShadow = float(FMath::Clamp(V, 0.0, 1.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
 		{
 			const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -1338,8 +1344,11 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	PS.HistogramLogMax = EvRange[1] + 2.f;
 	PS.bOverride_AutoExposureLowPercent = PS.bOverride_AutoExposureHighPercent = true;
 	PS.AutoExposureLowPercent = MeterLowPercent;
+	// Keep more of the sunlit view through glass while retaining the dashboard.
+	// Use the same curve on foot. The original night response stays intact.
+	const float SunWeight = FMath::SmoothStep(0.f, 1.f, DayLight);
 	const float HighCvar = CVarMeterHigh.GetValueOnGameThread();
-	PS.AutoExposureHighPercent = HighCvar > 0.f ? FMath::Clamp(HighCvar, MeterLowPercent + 1.f, 100.f) : MeterHighPercent;
+	PS.AutoExposureHighPercent = HighCvar > 0.f ? FMath::Clamp(HighCvar, MeterLowPercent + 1.f, 100.f) : FMath::Lerp(MeterHighPercent, DayMeterHigh, SunWeight);
 	// Weighted to the middle of the view: what you look at, as the eye does.
 	if (UTexture2D* Mask = MeterMask())
 	{
@@ -1363,16 +1372,16 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	PS.AutoExposureSpeedDown = FMath::Clamp(AdaptToDark, 0.05f, 20.f);
 	static IConsoleVariable* Ease = IConsoleManager::Get().FindConsoleVariable(TEXT("r.EyeAdaptation.ExponentialTransitionDistance"));
 	if (Ease && !FMath::IsNearlyEqual(Ease->GetFloat(), AdaptEaseStops)) Ease->Set(AdaptEaseStops, ECVF_SetByGameSetting);
-	// Local exposure: the eye's range in one frame, the same everywhere and at every hour.
+	// Local exposure: the eye's range in one frame, shared by every camera.
 	const float HiCvar = CVarLocalHighlight.GetValueOnGameThread(), ShCvar = CVarLocalShadow.GetValueOnGameThread();
 	PS.bOverride_LocalExposureHighlightContrastScale = PS.bOverride_LocalExposureShadowContrastScale = true;
-	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : LocalHighlight;
+	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : FMath::Lerp(LocalHighlight, DayHighlight, SunWeight);
 	// [one picture, 19 Dec] In the dark the eye spans a wider range in one look (rods and cones both at work): the
 	// land past the headlamps' beam on a moonless night was all 0/0/0 while the beam set the exposure ("it must
 	// not be pitch black", whatever the moon). As the light budget's open-ground light falls from 1 lux (deep
 	// dusk) to the night floor, the shadow contrast eases to local_shadow_night, lifting what lies outside a lamp.
 	const float NightEye = Budget.GlobalLux > 0.0 ? float(1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)))) : 0.f;
-	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : FMath::Lerp(LocalShadow, FMath::Min(LocalShadowNight, LocalShadow), NightEye);
+	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : FMath::Lerp(FMath::Lerp(LocalShadow, DayShadow, SunWeight), FMath::Min(LocalShadowNight, LocalShadow), NightEye);
 	PS.bOverride_LocalExposureDetailStrength = true;
 	PS.LocalExposureDetailStrength = LocalDetail;
 	PS.bOverride_LocalExposureBlurredLuminanceBlend = true;

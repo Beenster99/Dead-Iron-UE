@@ -168,6 +168,7 @@ private:
 	float SunElevationNow = 45.f; // the sun's elevation at the last Apply (deg)
 	float WhiteAdapt = 0.75f;     // (physical.white_adapt) how far by day the eye takes the light budget's colour for white
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
+	float DayMeterHigh = 80.f, DayHighlight = 0.6f, DayShadow = 0.65f;
 	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
 	TArray<FVector2f> ExposureCurveKeys;
 	UPROPERTY(Transient) TObjectPtr<UCurveFloat> ExposureCurve = nullptr;
