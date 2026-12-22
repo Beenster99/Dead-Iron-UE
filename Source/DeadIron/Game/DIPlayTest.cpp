@@ -274,10 +274,12 @@ void ADIPlayTest::Drive(float DeltaSeconds, bool bLights)
 		if (Age > BackUntil) { BackUntil = -1.0; Gear = 1; ShiftAt = Age; }
 		return;
 	}
-	// A driver's changes: up near the top of the revs, down when she lugs.
+	// A driver's changes: up at 60% of the revs, down when she lugs. (Up at 85% she never left first: at the
+	// check's part throttle the Ranger's revs settled near 1,900, and every play drive got 224 m in 100 s at
+	// 7.5 km/h, 19 Dec, 0.20.2 and 0.21.0.)
 	if (S->Engine.Running && Age - ShiftAt > 1.5)
 	{
-		if (S->Engine.Rpm > 0.85 * Sp.Engine.MaxRpm && Gear < Top) { Gear++; ShiftAt = Age; }
+		if (S->Engine.Rpm > 0.6 * Sp.Engine.MaxRpm && Gear < Top) { Gear++; ShiftAt = Age; }
 		else if (S->Engine.Rpm < 1.15 * Sp.Engine.IdleRpm && Gear > 1) { Gear--; ShiftAt = Age; }
 	}
 	C.Gear = int8(S->Engine.Running ? Gear : 0);
