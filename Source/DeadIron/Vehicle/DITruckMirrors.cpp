@@ -12,6 +12,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
+#include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Serialization/JsonReader.h"
@@ -234,6 +235,39 @@ void UDITruckMirrors::Show(FMirror& M, const FVector& Eye, bool bCapture)
 		for (const FProcMeshVertex& Vx : Sec->ProcVertexBuffer) Pos.Add(Vx.Position);
 	if (Pos.Num() == Uv.Num()) Q->UpdateMeshSection_LinearColor(0, Pos, TArray<FVector>(), Uv, TArray<FLinearColor>(), TArray<FProcMeshTangent>());
 	if (!bCapture) return;
+    // Trial only. Keep the original alternating cadence for visible mirrors.
+    // A near-plane crossing or an unavailable viewport always keeps the capture.
+    static const bool bTestVisibility = FParse::Param(FCommandLine::Get(), TEXT("DIScoutVisibleMirrors"));
+    if (bTestVisibility)
+    {
+        APlayerController* Viewer = GetWorld()->GetFirstPlayerController();
+        int32 Width = 0, Height = 0;
+        if (Viewer) Viewer->GetViewportSize(Width, Height);
+        if (Viewer && Width > 0 && Height > 0)
+        {
+            bool Left = true, Right = true, Above = true, Below = true;
+            for (const FVector& Corner : Wc)
+            {
+                FVector2D Pixel;
+                if (!Viewer->ProjectWorldLocationToScreen(Corner, Pixel, true))
+                {
+                    Left = Right = Above = Below = false;
+                    break;
+                }
+                Left &= Pixel.X < -0.04 * Width;
+                Right &= Pixel.X > 1.04 * Width;
+                Above &= Pixel.Y < -0.04 * Height;
+                Below &= Pixel.Y > 1.04 * Height;
+            }
+            const bool bSkip = Left || Right || Above || Below;
+            static int32 Checked = 0, Skipped = 0;
+            Skipped += int32(bSkip);
+            if (++Checked % 500 == 0)
+                UE_LOG(LogDIMirrors, Display, TEXT("Scout mirror captures outside view: %d of %d"), Skipped, Checked);
+            if (bSkip) return;
+        }
+    }
+
 	Cap->SetWorldLocationAndRotation(Ep, Rot);
 	Cap->FOVAngle = float(FMath::RadiansToDegrees(2.0 * FMath::Atan(TanH)));
 	// (Nothing behind the glass: the mirror's own back, the door it stands off.)

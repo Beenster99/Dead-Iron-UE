@@ -1,4 +1,7 @@
 #include "Game/DIPlayTest.h"
+#include "Misc/FileHelper.h"
+#include "RenderTimer.h"
+#include "RHI.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -26,6 +29,7 @@ ADIPlayTest::ADIPlayTest()
 	PrimaryActorTick.TickGroup = TG_PrePhysics;
 	// (The sweep times the game paused: it goes on timing.)
 	PrimaryActorTick.bTickEvenWhenPaused = true;
+	bScoutRun = FParse::Param(FCommandLine::Get(), TEXT("DIScoutMotion"));
 	bSweep = FParse::Param(FCommandLine::Get(), TEXT("DIPlaySweep"));
 	bSpawnsOnly = bSweep && FParse::Param(FCommandLine::Get(), TEXT("DIPerfSpawnsOnly"));
 }
@@ -83,6 +87,14 @@ void ADIPlayTest::Measure(float DeltaSeconds)
 	{
 		FrameMs.Add(Ms);
 		FrameAt.Add(In);
+        if (bScoutRun)
+        if (auto* Controller = GetWorld()->GetFirstPlayerController())
+        {
+            FVector Eye; FRotator View;
+            Controller->GetPlayerViewPoint(Eye, View);
+            const auto* SimState = Truck.IsValid() ? Truck->SimState() : nullptr;
+            Samples += FString::Printf(TEXT("%.5f,%.4f,%.1f,%.1f,%.1f,%.2f,%.2f,%.3f,%.2f,%.3f,%.3f,%.3f\n"), In, Ms, Eye.X, Eye.Y, Eye.Z, View.Yaw, View.Pitch, SimState ? SimState->Speed : 0., RouteMetres, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
+        }
 		PartThreads.Add(Ms);
 	}
 	WindowMs += Ms;
@@ -106,6 +118,8 @@ void ADIPlayTest::EndPart()
 {
 	const FString Step = TEXT("play:") + Part;
 	const FString Name = Part;
+    if (bScoutRun) FFileHelper::SaveStringToFile(Samples, *(FPaths::ProjectSavedDir() / (TEXT("Stress_") + Name + TEXT(".csv"))), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    Samples.Reset();
 	TRACE_END_REGION(*Step);
 	Part.Reset();
 	if (FrameMs.Num() < 60)
@@ -309,7 +323,7 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 		// Playing: on his feet, the splash down (-DILoadTest has taken the title through Start Solo).
 		if (!Me || Me->IsA<ADITitlePawn>() || Me->IsA<ADITruck>() || UDILoadingScreen::IsUp(this) || !Trucks) { StageAt = Age; return; }
 		if (Age - StageAt < 2.0) return;
-		if (Wx) Wx->SetClockHour(11.0);
+		if (Wx) { Wx->SetClockHour(11.0); if (bScoutRun) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 6.0, false); }
 		Go(EStage::Shed);
 		BeginPart(TEXT("shed"));
 		return;
@@ -317,11 +331,11 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 	{
 		// Walking about and looking round: 4 s on, 2 s still, turning all the while.
 		const double In = Age - StageAt;
-		if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 25.f * DeltaSeconds, 0.f));
+		if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, (bScoutRun ? 240.f : 25.f) * DeltaSeconds, 0.f));
 		if (Me && FMath::Fmod(In, 6.0) < 4.0) Me->AddMovementInput(Me->GetActorForwardVector(), 0.6f);
 		if (In >= (bSpawnsOnly ? 3.0 : ShedFor))
 		{
-			// (Judged before the check stands its own Ranger out: a truck made from nothing is the check's doing.
+			// (Judged before the check stands its own truck out: a truck made from nothing is the check's doing.
 			// 0.20.2's 153 ms shed frame was that spawn.)
 			EndPart();
 			if (bSweep) CensusNow(TEXT("shed"));
@@ -342,13 +356,13 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 			for (int32 K = 0; K + 1 < Route.Num() && K < 12 && !Truck.IsValid(); ++K)
 			{
 				const float Yaw = float((Route[K + 1] - Route[K]).Rotation().Yaw);
-				if (!Trucks->ClearFor(TEXT("ranger"), Route[K], Yaw)) continue;
-				Truck = Trucks->Spawn(TEXT("ranger"), Route[K] + FVector(0, 0, 60.f), Yaw);
+				if (!Trucks->ClearFor((bScoutRun ? TEXT("scout") : TEXT("ranger")), Route[K], Yaw)) continue;
+				Truck = Trucks->Spawn((bScoutRun ? TEXT("scout") : TEXT("ranger")), Route[K] + FVector(0, 0, 60.f), Yaw);
 				RouteAt = K;
 			}
 			if (!Truck.IsValid())
 			{
-				Fail(TEXT("play:drive"), TEXT("no Ranger could be stood on the track near the yard"));
+				Fail(TEXT("play:drive"), TEXT("no truck could be stood on the track near the yard"));
 				Quit();
 				return;
 			}
@@ -397,7 +411,7 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 	{
 		if (!Truck.IsValid())
 		{
-			Fail(TEXT("play:") + Part, TEXT("the Ranger went"));
+			Fail(TEXT("play:") + Part, TEXT("the truck went"));
 			Quit();
 			return;
 		}
@@ -426,7 +440,7 @@ void ADIPlayTest::Tick(float DeltaSeconds)
 		}
 		else if (Stage == EStage::Rain && Age - PartAt >= RainFor)
 		{
-			if (Wx) Wx->SetClockHour(23.0);
+			if (Wx) { Wx->SetClockHour(23.0); if (bScoutRun) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 6.0, true); }
 			Go(EStage::Night);
 			BeginPart(TEXT("night"));
 		}
@@ -487,7 +501,7 @@ void ADIPlayTest::StartSweep()
 	// (Dry and held so: 19 Dec's sweep had the weather turn mid-sweep, and every try after it was against a
 	// different picture.)
 	if (ADIWeather* Wx = ADIWeather::Get(this)) Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 3.0, false);
-	UE_LOG(LogDeadIron, Display, TEXT("DI PERF sweep: the Ranger parked on the track at %s, the view from her seat"), *Truck->GetActorLocation().ToCompactString());
+	UE_LOG(LogDeadIron, Display, TEXT("DI PERF sweep: the truck parked on the track at %s, the view from her seat"), *Truck->GetActorLocation().ToCompactString());
 }
 
 void ADIPlayTest::TickSweep(float DeltaSeconds)
