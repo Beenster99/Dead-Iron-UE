@@ -145,6 +145,8 @@ void ADIBikeTest::Quit()
 			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
 			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
 			TEXT("r.Streaming.PoolSize"), TEXT("d3d12.ReservedResourceHeapSizeMB"),
+			TEXT("r.RHICmd.ParallelTranslate.BatchSubmissions"), TEXT("r.RHICmd.ParallelTranslate.MaxCommandsPerTranslate"),
+			TEXT("r.Nanite.MeshShaderRasterization"),
 			TEXT("r.GPUScene.InstanceDataTileSizeLog2"), TEXT("r.GPUScene.UseReservedResources"),
 			TEXT("r.Nanite.Streaming.ReservedResources"), TEXT("r.Nanite.StaticGeometryInstanceCull"), TEXT("r.LumenScene.SurfaceCache.Nanite.AsyncRasterization"),
 			TEXT("r.Lumen.RadianceCache.SortTraceTiles"), TEXT("r.Lumen.Reflections.AsyncCompute"),

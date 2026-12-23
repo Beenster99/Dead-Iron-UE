@@ -365,3 +365,47 @@ python Tools/graphics/shipping_report.py
 ```
 
 Use ExportRide -Stalls as well to correlate long commits with GPU scope boundaries. Pool1G reproduces UE's 1000 MiB setting. Pool2G sets 2048 MiB. Only the standard run verifies automatic selection.
+
+## 23 December 2026 — GPU submission at 44–48 seconds
+
+### Test setup
+
+UE 5.8 on G:, Dead Iron 0.22.0 graphics integration, RTX 4090. Dry Estate KTM third-person ride near 40 mph, 3840×2160 Epic, fixed DLSS Quality at 66.7%, hardware Lumen with hit lighting and ray reconstruction, virtual shadow maps, draw distance 200%, 2048 MiB streaming pool. No lighting or shadow settings were changed. Isolated offscreen Shipping profiles. Engine frames only, excluding the first 5 seconds of 70. Frame generation cannot be assessed from these timings. A lock requires every frame within 16.67 ms.
+
+The initial run used the previous executable. The rebuilt Shipping executable also records the settings for each experiment. Batch groups translated command lists until a GPU submission. Translate raises the translation job target from 256 to 1024 commands. VertexRaster switches off the Nanite mesh shader hardware path. BatchVertex tests Batch and VertexRaster together. Each experiment uses a private Engine.ini for that run.
+
+| Run | Mode | Ride FPS | 1% low | Ride frames late | 44–48 FPS | Window frame p99 ms | Window GPU mean / p99 ms | Window late |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 121815 | Initial | 59.71 | 51.53 | 50.1% | 57.12 | 19.93 | 16.93 / 19.20 | 90.4% |
+| 122303 | Batch | 60.21 | 52.13 | 41.8% | 58.71 | 19.19 | 16.54 / 18.47 | 68.5% |
+| 122446 | Translate | 59.54 | 51.19 | 55.0% | 57.91 | 19.11 | 16.74 / 19.02 | 85.3% |
+| 122629 | VertexRaster | 60.35 | 52.22 | 39.2% | 58.83 | 18.63 | 16.48 / 18.40 | 71.9% |
+| 122811 | Control | 59.29 | 51.32 | 59.5% | 57.90 | 19.04 | 16.72 / 18.62 | 85.3% |
+| 123031 | BatchVertex | 59.66 | 51.44 | 52.6% | 58.23 | 19.18 | 16.66 / 18.69 | 80.7% |
+
+**Decision.** No locked 60. The combined run peaked at 21.32 ms at 45.909 s, close to the initial peak at 45.935 s. Batch and VertexRaster individually exceeded 60 FPS on average but missed the deadline on most frames in the window. Single runs cannot establish a repeatable benefit. Keep the playable settings unchanged. No visual parity or input latency claims for the experimental paths. The next target is the changing Nanite shadow workload near waypoint 196. Correlate individual caster bounds and page invalidations there before changing cache behaviour. Heavy weather and night were outside this pass.
+
+### What the traces show
+
+Trace_20261223_122002 recorded 211 graphics frames starting between ride markers 44 and 48. The longest SubmissionQueue_Process took 1.320 ms across 13,197 calls. The 22,213 ExecuteCommandLists calls peaked at 1.008 ms. The 24 reserved-resource commits peaked at 1.111 ms. No comparable event to the earlier 100.675 ms stall at 9.61 s occurred here. There is no evidence that driver submission consistently blocked this section for multiple milliseconds at a time.
+
+The render thread waited for visibility for 12.979 ms per frame on average. The longest overlapping GPU occlusion query wait per visibility wait averaged 12.861 ms. Trace_20261223_095751 showed 12.938 ms overlap in a 13.040 ms wait. The game thread also waited on rendering for 11.147 ms on average in the new trace. These spans overlap work on other threads and queues. Adding them together would overstate the potential saving.
+
+On the graphics queue the ten slowest frames spent 3.492 ms in virtual shadow map rendering compared with 2.286 ms on the fastest ten. The earlier trace showed a 1.478 ms spread. The new trace showed smaller differences for Nanite visibility (0.197 ms), DLSS (0.216 ms) and base pass (0.044 ms). Lumen screen probes on the compute queue averaged 3.433 ms. Inclusive scopes can contain waits, and queue times overlap. Frame ranking shows association, not causality.
+
+Both Development traces returned 777003 after closing their logs. The rides passed and timing exports completed. Use these traces for diagnosis only. The Shipping benchmarks exited successfully.
+
+### Reproduction
+
+Run from the integration worktree with matching staged builds. Use fresh folder names for new captures.
+
+```powershell
+foreach ($mode in 'Default','Batch','Translate','VertexRaster','BatchVertex') {
+    ./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Experiment $mode
+}
+./Tools/graphics/ShippingKTM.ps1 -Insights
+$ride='Trace_20261223_122002'
+./Tools/graphics/ExportRide.ps1 -Ride $ride
+./Tools/graphics/ExportRide.ps1 -Ride $ride -Submission
+python Tools/graphics/submission_report.py "Saved/Phase2/$ride" Saved/Phase2/Shipping_20261223_122811
+```

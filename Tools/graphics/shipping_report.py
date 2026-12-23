@@ -56,10 +56,15 @@ def report(folder):
         expected.update({"r.GPUScene.InstanceDataTileSizeLog2": "12",
                          "r.GPUScene.UseReservedResources": "true",
                          "r.Nanite.Streaming.ReservedResources": "1"})
+    if "r.RHICmd.ParallelTranslate.BatchSubmissions" in settings:
+        expected.update({"r.RHICmd.ParallelTranslate.BatchSubmissions": "false",
+                         "r.RHICmd.ParallelTranslate.MaxCommandsPerTranslate": "256",
+                         "r.Nanite.MeshShaderRasterization": "1"})
     if (folder / "experiment.txt").exists():
         for line in (folder / "experiment.txt").read_text().splitlines():
             k, v = line.split("=", 1)
-            if k in ("r.Shadow.Virtual.UseReceiverMaskDirectional", "r.Nanite.StaticGeometryInstanceCull", "r.GPUScene.UseReservedResources"):
+            if k in ("r.Shadow.Virtual.UseReceiverMaskDirectional", "r.Nanite.StaticGeometryInstanceCull", "r.GPUScene.UseReservedResources",
+                     "r.RHICmd.ParallelTranslate.BatchSubmissions"):
                 v = {"0": "false", "1": "true"}[v]
             expected[k] = v
             changes.append(line)

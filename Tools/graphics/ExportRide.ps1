@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Ride, [switch]$Windows, [switch]$Stalls, [switch]$Memory)
+param([Parameter(Mandatory)][string]$Ride, [switch]$Windows, [switch]$Stalls, [switch]$Memory, [switch]$Submission)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the integration worktree'}
@@ -10,7 +10,22 @@ $exe="G:/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealInsights.exe"
 $cols='-columns=ThreadName,TimerName,StartTime,EndTime,Depth'
 $export='TimingInsights.ExportTimingEvents'
 if(($Windows -and $Stalls) -or ($Memory -and ($Windows -or $Stalls))){throw 'Export a single window set at a time'}
-if($Memory){
+if($Submission){
+    if($Memory -or $Windows -or $Stalls){throw 'Export submission separately'}
+    $name='submission'
+    $times=@{}
+    foreach($m in (Import-Csv "$d/markers.csv")){
+        if($m.TimerName -match '^KTM_Ride_(\d+)$'){$times[[int]$Matches[1]]=$m.StartTime}
+    }
+    if(!$times[43] -or !$times[49]){throw 'Run the index export first'}
+    $range="-startTime=$($times[43]) -endTime=$($times[49])"
+    $commands=@(
+        "$export $d/submission.csv $cols -threads=RHISubmissionThread,RHIInterruptThread $range",
+        "$export $d/pipeline.csv $cols -threads=RHIThread,RenderThread*,GameThread -timers=*Wait*,*Fence*,*Flush*,*Submit*,*Occlusion*,*Sync_RenderingThread* $range",
+        "$export $d/queries.csv $cols -threads=*Worker*,RenderThread* -timers=GPUBound_WaitingForGPUForOcclusionQueries_SeeGPUTrack,RHIGetRenderQueryResult_GPU_Wait $range",
+        "$export $d/queues.csv $cols -threads=GPU0* $range"
+    )
+}elseif($Memory){
     $name='memory'
     $commands=@(
         "$export $d/commits.csv $cols -threads=RHISubmissionThread,RHIThread,RenderThread* -timers=CommitReservedResource",

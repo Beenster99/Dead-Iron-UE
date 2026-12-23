@@ -1,4 +1,4 @@
-param([switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive')][string]$Experiment='Default')
+param([switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive','Batch','Translate','VertexRaster','BatchVertex')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -17,7 +17,7 @@ if(!$VisibilityTrial -and $Experiment -in 'Buffer','HZB','Dynamic','Control','Wa
 if($Terrain -and $Peaks){throw 'Select only one package'}
 $memoryExperiment=$Experiment -in 'Pool1G','Pool2G','Primitive','PoolPrimitive'
 if($memoryExperiment -and !($RenderTrial -or $Insights -or $Memory)){throw 'Select RenderTrial, Memory or Insights'}
-$renderExperiment=$memoryExperiment -or $Experiment -in 'StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
+$renderExperiment=$memoryExperiment -or $Experiment -in 'Batch','Translate','VertexRaster','BatchVertex','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
 if($NoPolling -and !$RenderTrial){throw 'NoPolling requires -RenderTrial'}
 if($renderExperiment -and !$RenderTrial -and !$memoryExperiment){throw 'Use -RenderTrial for rendering experiments'}
 if($RenderTrial -and ($ShadowTrial -or $VisibilityTrial -or $Peaks -or $Terrain -or $VSM -or $Insights -or $PeakGPU -or (!$renderExperiment -and $Experiment -ne 'Default'))){throw 'Select only the Render package'}
@@ -42,6 +42,10 @@ $overrides=switch($Experiment){
     'Pool2G' { 'r.Streaming.PoolSize=2048' }
     'Primitive' { 'r.Streaming.PoolSize=1000'; 'r.GPUScene.UseReservedResources=0' }
     'PoolPrimitive' { 'r.Streaming.PoolSize=2048'; 'r.GPUScene.UseReservedResources=0' }
+    'Batch' { 'r.RHICmd.ParallelTranslate.BatchSubmissions=1' }
+    'Translate' { 'r.RHICmd.ParallelTranslate.MaxCommandsPerTranslate=1024' }
+    'BatchVertex' { 'r.RHICmd.ParallelTranslate.BatchSubmissions=1'; 'r.Nanite.MeshShaderRasterization=0' }
+    'VertexRaster' { 'r.Nanite.MeshShaderRasterization=0' }
     'Pool1G' { 'r.Streaming.PoolSize=1000' }
     'SceneBuffers' { 'r.GPUScene.InstanceDataTileSizeLog2=-1'; 'r.GPUScene.UseReservedResources=0' }
     'NaniteBuffers' { 'r.Nanite.Streaming.ReservedResources=0' }
@@ -128,7 +132,7 @@ if(Test-Path "$dest/Saved/DarkPatches"){throw "DarkWatch ran during the ride. Ex
 $settings=Get-Content "$dest/Saved/BikeSettings.txt"
 $settings
 foreach($setting in $overrides){
-    if($setting -match '^(r\.Shadow\.Virtual\.UseReceiverMaskDirectional|r\.Nanite\.StaticGeometryInstanceCull|r\.GPUScene\.UseReservedResources)=([01])$'){
+    if($setting -match '^(r\.Shadow\.Virtual\.UseReceiverMaskDirectional|r\.Nanite\.StaticGeometryInstanceCull|r\.GPUScene\.UseReservedResources|r\.RHICmd\.ParallelTranslate\.BatchSubmissions)=([01])$'){
         $setting=$Matches[1]+'='+([bool][int]$Matches[2]).ToString().ToLowerInvariant()
     }
     if($settings -notcontains $setting){throw "Experiment inactive: $setting"}
