@@ -226,6 +226,9 @@ void ADISky::BeginPlay()
 		FlashLight->SetIntensityUnits(ELightUnits::Candelas);
 		FlashLight->SetAttenuationRadius(3000000.0f);   // 30 km
 		FlashLight->SetCastShadows(false);
+		// Keep the transient out of the history of the fog and indirect light.
+		FlashLight->SetVolumetricScatteringIntensity(0.f);
+		FlashLight->SetIndirectLightingIntensity(0.f);
 		FlashLight->SetLightColor(FLinearColor(0.82f, 0.86f, 1.0f));
 		FlashLight->SetIntensity(0.0f);
 		FlashLight->SetVisibility(false);
@@ -2039,7 +2042,10 @@ void ADISky::TickLightning(float DeltaSeconds)
 	for (const FFlash& F : Flashes)
 	{
 		const double B = TorqueStorm::FlashAt(F.S, Clock - F.S.At) * F.S.Power;
-		if (B > Glow) { Glow = B; GlowAt = &F; }
+		// Only the cloud retains a short afterglow.
+		const double Age = Clock - F.S.At;
+		const double Cloud = FMath::Max(B, Age >= 0.0 && Age < 0.18 ? 0.06 * F.S.Power * FMath::Exp(-Age / 0.026) : 0.0);
+		if (Cloud > Glow) { Glow = Cloud; GlowAt = &F; }
 		const double Near = B / FMath::Max(FMath::Square(F.Dist / 3000.0), 1.0);
 		if (Near > Land) { Land = Near; LandAt = &F; }
 	}
@@ -2052,7 +2058,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 	}
 	if (UPointLightComponent* L = FlashLight.Get())
 	{
-		const bool bLit = LandAt && Land > 0.005;
+		const bool bLit = LandAt && Land > 0.012;
 		if (L->IsVisible() != bLit) L->SetVisibility(bLit);
 		if (bLit)
 		{
@@ -2061,14 +2067,14 @@ void ADISky::TickLightning(float DeltaSeconds)
 			L->SetIntensity((float)(Looks.FlashLightCd * Peak * TunedLux / 75000.0) * LumScale());
 		}
 	}
-	Flashes.RemoveAll([Clock](const FFlash& F) { return Clock - F.S.At > 0.8; });
+	Flashes.RemoveAll([Clock](const FFlash& F) { return Clock < F.S.At || Clock - F.S.At >= 0.18; });
 	// The forks: stood up between the cloud base and the ground, facing the camera, flickering with their flash.
 	for (FBoltSlot& Slot : Bolts)
 	{
 		UStaticMeshComponent* M = Slot.Mesh.Get();
 		if (!M) continue;
 		const double Age = Clock - Slot.S.At;
-		if (Slot.bOn && Age > 0.7) Slot.bOn = false;
+		if (Slot.bOn && (Age < 0.0 || Age >= 0.18)) Slot.bOn = false;
 		const bool bShow = Slot.bOn;
 		if (M->IsVisible() != bShow) M->SetVisibility(bShow);
 		if (!bShow) continue;

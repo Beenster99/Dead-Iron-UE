@@ -80,7 +80,7 @@ bool UDITruckLamps::Setup()
 			const FBox Local = C->GetStaticMesh()->GetBoundingBox();
 			const FTransform Rel = C->GetRelativeTransform();
 			const FBox InTruck = Local.TransformBy(Rel);
-			const FVector At(InTruck.GetCenter().X, InTruck.Min.Y - 2.f, InTruck.GetCenter().Z);
+			const FVector At(InTruck.GetCenter().X, InTruck.Min.Y - 10.f, InTruck.GetCenter().Z);
 			USpotLightComponent* L = NewObject<USpotLightComponent>(T, *FString::Printf(TEXT("Beam_%s"), *P.Key.ToString()));
 			L->SetupAttachment(T->GetRootComponent());
 			// (Q2) A real 1970s sealed-beam headlamp, dipped for British roads: its IES profile (Data/Lights/
@@ -88,6 +88,10 @@ bool UDITruckLamps::Setup()
 			// straight along her nose, turned only as the profile needs. Both lamps cast their shadows (MegaLights).
 			L->SetRelativeLocationAndRotation(At, (FRotator(0.f, -90.f, 0.f).Quaternion() * DILightProfiles::Turn(HeadFixture())).Rotator());
 			DILightProfiles::Apply(L, HeadFixture(), -1.0, true);
+			// Clear the 8 cm emitter from the lens. Feather the outer spill while
+			// retaining the dipped IES cut-off and the shadowed central beam.
+			L->SetInnerConeAngle(19.f);
+			L->SetOuterConeAngle(55.f);
 			L->SetVisibility(false);
 			L->RegisterComponent();
 			Lights.Add(L);

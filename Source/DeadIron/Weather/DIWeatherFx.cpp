@@ -394,6 +394,8 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 	}
 
 	// The rain: as many drops in the air as the look wants (spawned at count / lifetime).
+	const ADIWeather* OwnerWeather = Cast<ADIWeather>(GetOwner());
+	const float Day = OwnerWeather ? OwnerWeather->GetDayLight() : 1.f;
 	const double RainNear = NearN * Look.Near * Q * Rainy, RainFar = FarN * Look.Far * Q * Rainy;
 	Wake(RainNs, RainNear + RainFar > 1.0, RainQuiet, Dt);
 	if (RainNs && RainNs->IsActive())
@@ -409,7 +411,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		RainNs->SetVariableVec3(TEXT("User.CabNose"), CabNose);
 		RainNs->SetVariableVec3(TEXT("User.CabUp"), CabUp);
 		RainNs->SetVariableVec4(TEXT("User.Gust"), FVector4(Gust, WindDirX, WindDirY, CurtainPhase));
-		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, 0.0, Look.Stretch, 80.0));
+		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, 0.0, Look.Stretch * FMath::Lerp(0.55f, 1.f, Day), FMath::Lerp(22.f, 80.f, Day)));
 		RainNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(Look.Alpha, Look.FarAlpha, 0.0, 0.0));
 		RainNs->SetVariableVec4(TEXT("User.Tint"), bTag ? FVector4(0.0, 3.0, 0.0, 1.0) : FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		RainNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Max(Look.Fall, 300.0));
@@ -468,7 +470,7 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		MistNs->SetVariableVec4(TEXT("User.Tint"), FVector4(MistTint.R, MistTint.G, MistTint.B, 1.0));
 		MistNs->SetVariableVec4(TEXT("User.Wind"), WindV);
 		// (Thinner and wider than 0.12's 0.14 and 9 m, which stood out as blobs: more of them overlap, none alone.)
-		MistNs->SetVariableVec4(TEXT("User.Mist"), FVector4(0.1, 60.0, 1100.0, 0.0));
+		MistNs->SetVariableVec4(TEXT("User.Mist"), FVector4(FMath::Lerp(0.018f, 0.1f, Day), 60.0, 1100.0, 0.0));
 		MistNs->SetVariableFloat(TEXT("User.MistRate"), (float)(Banks / 9.5));
 	}
 	// The runoff: streams off the edges while the roofs are wet (in the rain and a few minutes after).
