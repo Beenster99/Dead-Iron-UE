@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Ride, [switch]$Windows, [switch]$Stalls, [switch]$Memory, [switch]$Submission)
+param([Parameter(Mandatory)][string]$Ride, [switch]$Windows, [switch]$Stalls, [switch]$Memory, [switch]$Submission, [switch]$Late)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the integration worktree'}
@@ -10,6 +10,7 @@ $exe="G:/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealInsights.exe"
 $cols='-columns=ThreadName,TimerName,StartTime,EndTime,Depth'
 $export='TimingInsights.ExportTimingEvents'
 if(($Windows -and $Stalls) -or ($Memory -and ($Windows -or $Stalls))){throw 'Export a single window set at a time'}
+if($Late -and !$Submission){throw 'Use -Late with -Submission'}
 if($Submission){
     if($Memory -or $Windows -or $Stalls){throw 'Export submission separately'}
     $name='submission'
@@ -19,12 +20,24 @@ if($Submission){
     }
     if(!$times[43] -or !$times[49]){throw 'Run the index export first'}
     $range="-startTime=$($times[43]) -endTime=$($times[49])"
+    $prefix=''
+    if($Late){
+        # Include the original elapsed-time trigger and the same road at reduced speed.
+        $last=if(Test-Path "$d/pace.txt"){82}else{70}
+        if(!$times[65] -or !$times[$last]){throw 'Incomplete ride markers'}
+        $range="-startTime=$($times[65]) -endTime=$($times[$last])"
+        $prefix='late_'
+        $name='late'
+    }
     $commands=@(
-        "$export $d/submission.csv $cols -threads=RHISubmissionThread,RHIInterruptThread $range",
-        "$export $d/pipeline.csv $cols -threads=RHIThread,RenderThread*,GameThread -timers=*Wait*,*Fence*,*Flush*,*Submit*,*Occlusion*,*Sync_RenderingThread* $range",
-        "$export $d/queries.csv $cols -threads=*Worker*,RenderThread* -timers=GPUBound_WaitingForGPUForOcclusionQueries_SeeGPUTrack,RHIGetRenderQueryResult_GPU_Wait $range",
-        "$export $d/queues.csv $cols -threads=GPU0* $range"
+        "$export $d/${prefix}submission.csv $cols -threads=RHISubmissionThread,RHIInterruptThread $range",
+        "$export $d/${prefix}pipeline.csv $cols -threads=RHIThread,RenderThread*,GameThread -timers=*Wait*,*Fence*,*Flush*,*Submit*,*Occlusion*,*Sync_RenderingThread* $range",
+        "$export $d/${prefix}queries.csv $cols -threads=*Worker*,RenderThread* -timers=GPUBound_WaitingForGPUForOcclusionQueries_SeeGPUTrack,RHIGetRenderQueryResult_GPU_Wait $range",
+        "$export $d/${prefix}queues.csv $cols -threads=GPU0* $range"
     )
+    if($Late){
+        $commands+="$export $d/late_resources.csv $cols -threads=GameThread,*Worker*,RHI*,RenderThread* -timers=*Streaming*,*Cell*,*PipelineState*,*PSO*,*Reserved*,*CreateCommittedResource*,*Fence*,*PageUpload*,*StreamIn*,*StreamOut* $range"
+    }
 }elseif($Memory){
     $name='memory'
     $commands=@(

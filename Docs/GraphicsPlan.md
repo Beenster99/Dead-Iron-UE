@@ -2,7 +2,7 @@
 
 23 December 2026 · codex/graphics-integration · UE 5.8 · RTX 4090
 
-**Two phases remain before a merge decision.** Phase 2 identified two separate problems. The ride regularly exceeds the frame budget, especially around waypoint 196. Intermittent stalls can also take several frames' worth of time. The current build stays on the integration branch. Simon tests it before any merge and explicitly decides whether it is ready.
+**Phase 3 screening is complete. The performance target is still open.** [The six Shipping rides and two diagnostic traces](Phase3GPU.md) did not qualify a change for confirmation. Phase 4 release validation remains on hold. Phase 2 identified two separate problems. The ride regularly exceeds the frame budget, especially around waypoint 196. Intermittent stalls can also take several frames' worth of time. The current build stays on the integration branch. Simon tests it before any merge and explicitly decides whether it is ready.
 
 ## What counts as success
 
@@ -27,7 +27,7 @@ Keep current playable settings. Retire broad grass shadow changes, density cuts 
 
 ## Phase 4 — Validate the playable game and get sign-off
 
-Use the **Dead Iron - Phase 2 Render Trial** desktop shortcut for the current isolated build. Verify its target and version again before testing a new candidate. Keep the separate trial profile and preserve main saves.
+Use the **Dead Iron - Full Game Graphics Test** desktop shortcut for the current isolated build. Verify its target and version again before testing a new candidate. Keep the separate trial profile and preserve main saves.
 
 | Test | Coverage | Evidence |
 |---|---|---|

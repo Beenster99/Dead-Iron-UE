@@ -15,7 +15,7 @@ def p99(values):
 
 def shipping(folder):
     result = report(folder)
-    if not result.startswith("render trial"):
+    if " ms p99" not in result:
         raise ValueError(result)
     data = [row for row in rows(folder / "Saved/BikeRide.csv") if 44 <= row[0] < 48]
     frames = [row[1] for row in data]
