@@ -188,9 +188,7 @@ void UDIWetSubsystem::PuddleStep(float Dt)
 	WaterClock = 0.0;
 	const APlayerController* PC = World->GetFirstPlayerController();
 	if (!PC || !PC->IsLocalController()) return;
-	FVector Eye;
-	FRotator Rot;
-	PC->GetPlayerViewPoint(Eye, Rot);
+	const FVector Eye = DIGround::SurfaceCentre(*PC);
 	Water->Follow(DIGround::SimX(Eye), DIGround::SimZ(Eye), Map, Ground->Survey(), Fill);
 	// (The ground's softness follows the weather: how fast it soaks water away is asked again every 10 s.)
 	WaterSoakClock += 0.25;
@@ -654,9 +652,7 @@ void UDIWetSubsystem::Tracks(float Dt)
 	UWorld* World = GetWorld();
 	APlayerController* PC = World->GetFirstPlayerController();
 	if (!PC || !PC->IsLocalController()) return;
-	FVector Eye;
-	FRotator Rot;
-	PC->GetPlayerViewPoint(Eye, Rot);
+	const FVector Eye = DIGround::SurfaceCentre(*PC);
 	if (!WetTracks)
 	{
 		WetTracks = MakeUnique<FWetTracks>();

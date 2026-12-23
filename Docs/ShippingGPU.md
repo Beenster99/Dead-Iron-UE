@@ -548,3 +548,21 @@ In the merge runs, the rut window combines overlapping or adjacent rectangles on
 To reproduce, use a clean run folder without spaces for each run and launch the staged Shipping executable with these arguments. Local measurements are in Saved/Phase2/StormRun under the run names above.
 
     /Game/Maps/Estate -d3d12 -sm6 -DIStormBench -DISettings -DIQuality=3 -DIResX=3840 -DIResY=2160 -ResX=3840 -ResY=2160 -DIWindowMode=2 -ForceRes -RenderOffScreen -DIWeather=storm -DIClock=1 -DIWeatherSeed=1 -DIConditionSeed=1977 -unattended -nosplash -DINoUpnp -UserDir=<run-folder> -DIRainDrive=<run-folder> -DIRainDriveKind=ranger
+
+## Cab switch follow-up, 23 December 2026
+
+The same Ranger run now centres the rut, puddle and wet-track windows on the truck for attached cameras within 15 m. Resolution, update cadence and texture dimensions are unchanged. Free cameras still use the eye. A part label can wait while mesh data loads asynchronously.
+
+Insights showed two synchronous HUD shape reads of 32 and 26 ms in the original development test. Removing those exposed a second spike when the surface windows jumped from chase to cab. The scripted camera leaves the character on foot, so the HUD timings do not establish the cost of a possessed truck with mirrors.
+
+For Development traces include `-EnablePlugins=DLSS`. The first two traces used TSR despite the requested DLSS setting. In profile3 the NGX log confirmed Quality with ray reconstruction from 2562×1441 to 3840×2160. GPU graphics frames averaged 21.32 ms in the sampled window outside the switch. DLSS took 4.36 ms, shadow depths 2.75 ms, Nanite visibility 2.32 ms and deferred lighting 2.22 ms. Async compute overlaps graphics. Disabling software VRS for full-rate shading in fullRate1 gave 52.07 fps and was reverted.
+
+Shipping results use seconds 2–48 and the peak frame in the first 150 ms from the camera cut. These are rendered frames without generated frames.
+
+| Run | fps | Median GPU (ms) | p99 frame (ms) | Cut peak (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| beforeCab | 52.64 | 18.40 | 25.46 | 56.83 |
+| cab1 | 52.76 | 18.40 | 23.91 | 22.53 |
+| cab2 | 52.78 | 18.39 | 23.62 | 20.33 |
+
+The repeatable cut spike is gone in this test. Median GPU time still exceeds the 16.67 ms budget. A locked 60 fps remains unverified.

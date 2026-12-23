@@ -7,10 +7,26 @@
 #include "Ground/DIGroundLookTest.h"
 #include "Ground/RutPatch.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/Texture.h"
 #include "Materials/MaterialInstanceDynamic.h"
+
+FVector DIGround::SurfaceCentre(const APlayerController& PC)
+{
+	FVector Eye;
+	FRotator Rotation;
+	PC.GetPlayerViewPoint(Eye, Rotation);
+	// Keep the same high-resolution ground under the vehicle in chase and cab.
+	// Detached and distant cameras still need the surface at the viewer.
+	const AActor* Target = PC.GetViewTarget();
+	if (Target && !Target->IsA<ADITruck>()) Target = Target->GetAttachParentActor();
+	if (Target && Target->IsA<ADITruck>() && FVector::DistSquared(Eye, Target->GetActorLocation()) <= FMath::Square(1500.0))
+		return Target->GetActorLocation();
+	return Eye;
+}
 
 namespace
 {

@@ -135,8 +135,7 @@ bool ARutPatch::ViewPoint(FVector& Out) const
 {
 	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	if (!PC || !PC->IsLocalController()) return false;
-	FRotator Rot;
-	PC->GetPlayerViewPoint(Out, Rot);
+	Out = DIGround::SurfaceCentre(*PC);
 	return true;
 }
 

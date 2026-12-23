@@ -1,5 +1,6 @@
 #include "Weather/DIRainDrive.h"
 #include "Bike/DIRideTiming.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Weather/DIWeather.h"
 #include "Weather/DISky.h"
 #include "Game/DISettings.h"
@@ -298,6 +299,9 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 			if (!Sky) { Quit(); return; }
 			const bool Shots = FParse::Param(FCommandLine::Get(), TEXT("DIStormShots"));
 			const int32 V = (In < (Shots ? 17. : 24.) || (Shots && In > 22.)) ? 1 : 0;
+#if CPUPROFILERTRACE_ENABLED
+			TRACE_CPUPROFILER_EVENT_SCOPE_TEXT(*FString::Printf(TEXT("StormView_%d_%.4f"), V, In));
+#endif
 			Look(V);
 			const bool Regular = Frames < 24 && In > 1. + Frames * 0.85;
 			const bool Strike = In > 23. && Frames >= 24 && Frames < 28 && (Frames > 24 || Sky->IsFlashVisible());
@@ -323,7 +327,7 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 			PC->GetViewportSize(X,Y);
 			const FDISettings& S = FDISettings::Get();
 			FString Info = FString::Printf(TEXT("%dx%d Epic=%d mode=%d distance=%.1f\n"),X,Y,S.Quality,S.UpscaleMode,S.DrawDistance);
-			for (const TCHAR* Key : {TEXT("r.ScreenPercentage"),TEXT("r.NGX.DLSS.Enable"),TEXT("r.DynamicRes.OperationMode"),TEXT("r.Streamline.DLSSG.Enable"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.EffectsQuality"),TEXT("sg.FoliageQuality"),TEXT("sg.ReflectionQuality"),TEXT("r.NGX.DLSS.DenoiserMode"),TEXT("r.MegaLights.AsyncCompute.Volume"),TEXT("r.MegaLights.AsyncCompute.GenerateSamples"),TEXT("r.MegaLights.LightPowerDelta.AsyncCompute"),TEXT("r.RDG.AsyncCompute"),TEXT("r.Lumen.Reflections.TraceCompaction.GroupSizeInTraceTiles")})
+			for (const TCHAR* Key : {TEXT("r.ScreenPercentage"),TEXT("r.NGX.DLSS.Enable"),TEXT("r.DynamicRes.OperationMode"),TEXT("r.Streamline.DLSSG.Enable"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.EffectsQuality"),TEXT("sg.FoliageQuality"),TEXT("sg.ReflectionQuality"),TEXT("r.NGX.DLSS.DenoiserMode"),TEXT("r.VRS.EnableSoftware"),TEXT("r.NGX.Enable"),TEXT("r.TemporalAA.Upscaler"),TEXT("r.MegaLights.AsyncCompute.Volume"),TEXT("r.MegaLights.AsyncCompute.GenerateSamples"),TEXT("r.MegaLights.LightPowerDelta.AsyncCompute"),TEXT("r.RDG.AsyncCompute"),TEXT("r.Lumen.Reflections.TraceCompaction.GroupSizeInTraceTiles")})
 				if (IConsoleVariable* Cv = IConsoleManager::Get().FindConsoleVariable(Key)) Info += FString(Key)+TEXT("=")+Cv->GetString()+TEXT("\n");
 			TInlineComponentArray<USpotLightComponent*> Lights(T);
 			for (auto* L : Lights) if (L->IsVisible()) Info += L->GetName()+TEXT(" ")+L->GetForwardVector().ToString()+TEXT("\n");
