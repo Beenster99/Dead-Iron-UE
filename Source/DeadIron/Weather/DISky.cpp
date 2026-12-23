@@ -1966,6 +1966,8 @@ double ADISky::StormClock() const
 	return W ? W->GetTimeSeconds() : 0.0;
 }
 
+bool ADISky::IsFlashVisible() const { return FlashLight && FlashLight->IsVisible(); }
+
 void ADISky::TickLightning(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
@@ -2009,6 +2011,12 @@ void ADISky::TickLightning(float DeltaSeconds)
 			F.Where = FVector(Cam.X + E * 100.0, Cam.Y - N * 100.0, St.BaseAsl * 100.0);
 			const double Up = St.BaseAsl - Cam.Z / 100.0;
 			F.Dist = FMath::Sqrt(E * E + N * N + Up * Up);
+			// A full storm spans ~140 cells. Distant flashes lose contrast through rain
+			// before reaching the viewer. Keep the same strike for the cloud, land,
+			// fork and delayed thunder, independent of frame rate and iteration order.
+			const double Transmission = FMath::Exp(-FMath::Square(F.Dist / 10000.0));
+			if (Transmission * St.Power < 0.15) continue;
+			F.S.Power *= Transmission;
 			if (Flashes.Num() < 8) Flashes.Add(F);
 			++FlashCount;
 			// Its thunder, on its way at the speed of sound (a flash in the cloud rumbles softer).
@@ -2028,7 +2036,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 					if (!Slot.bOn && Slot.Mesh)
 					{
 						Slot.bOn = true;
-						Slot.S = St;
+						Slot.S = F.S;
 						Slot.Top = F.Where;
 						Slot.Ground = FVector(F.Where.X, F.Where.Y, (GroundAslNow - 80.0) * 100.0);
 						break;
@@ -2046,7 +2054,11 @@ void ADISky::TickLightning(float DeltaSeconds)
 		const double Near = B / FMath::Max(FMath::Square(F.Dist / 3000.0), 1.0);
 		if (Near > Land) { Land = Near; LandAt = &F; }
 	}
-	SetSkyMpc(TEXT("Flash"), (float)(Glow * Looks.FlashCloudGlow) * Scale);
+	// The volumetric cloud history retains emissive flashes across dark
+	// frames. At night use only the direct strike light and visible fork.
+	const ADIWeather* Wx = Weather();
+	const float CloudShare = Wx ? FMath::SmoothStep(0.f, 0.25f, Wx->GetDayLight()) : 0.f;
+	SetSkyMpc(TEXT("Flash"), (float)(Glow * Looks.FlashCloudGlow) * Scale * CloudShare);
 	if (GlowAt)
 	{
 		SetSkyMpc(TEXT("FlashX"), (float)((GlowAt->Where.X - Cam.X) / 100.0));

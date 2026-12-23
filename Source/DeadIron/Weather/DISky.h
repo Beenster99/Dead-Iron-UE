@@ -64,6 +64,8 @@ public:
 	// sun at this height.
 	float DayLightAt(double SunElevation) const;
 	double LightElevationAt(double SunElevation) const;
+	int32 StrikeCount() const { return FlashCount; }
+	bool IsFlashVisible() const;
 	const TorqueSky::Sky& Now() const { return Last; }
 	// [L4+ one picture] The moment's light worked out once from the cloud as drawn (Sim/Weather/LightBudget):
 	// the sun's beam, the sky's diffuse, the base's and the haze's luminance and colour, the shade ratio, the

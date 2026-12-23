@@ -137,7 +137,8 @@ void FDISettings::Load()
 	FParse::Value(FCommandLine::Get(), TEXT("DIWindowMode="), WindowMode);
 	Clamp(WindowMode, 0, 2);
 	// Mirror the editor road test without relying on Shipping console or ini overrides.
-	const bool bKTM4K = FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")) && FParse::Param(FCommandLine::Get(), TEXT("DIKTM4K"));
+	const bool bKTM4K = (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")) && FParse::Param(FCommandLine::Get(), TEXT("DIKTM4K")))
+		|| FParse::Param(FCommandLine::Get(), TEXT("DIStormBench"));
 	if (bKTM4K)
 	{
 		DrivingView = 1;

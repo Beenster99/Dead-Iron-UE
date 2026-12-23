@@ -1,4 +1,8 @@
 #include "Weather/DIRainDrive.h"
+#include "Weather/DIWeather.h"
+#include "Weather/DISky.h"
+#include "Game/DISettings.h"
+#include "Misc/FileHelper.h"
 
 #include "DeadIron.h"
 #include "Camera/CameraActor.h"
@@ -197,6 +201,15 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		return;
 	case 1:
 		if (In < 2.0 || !T->SimState()) return;
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIStormBench")))
+		{
+			ADIWeather* Wx = ADIWeather::Get(W);
+			if (!Wx) return;
+			Wx->SetSource(0);
+			Wx->SetDateTime(2026, 250, 1.0);
+			Wx->SetTimeScale(0.f);
+			Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 6.0, true);
+		}
 		Controls = FDITruckControls();
 		Controls.bMaster = Controls.bStarter = Controls.bHandbrake = true;
 		Controls.bLights = Controls.bCabLight = Controls.bWipers = true;
@@ -214,6 +227,17 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 3:
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIStormBench")))
+		{
+			Controls.bHandbrake = false;
+			Controls.bFourWD = true;
+			Controls.Range = Controls.Gear = 1;
+			Controls.Throttle = 1.f;
+			T->HostSetControls(Controls);
+			StormFrames = TEXT("s,ms,gpu,game,render,rhi,speed,rain,thunder,strikes,flash,day,hour\n");
+			Next();
+			return;
+		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveShow")))
 		{
 			PC->ConsoleCommand(TEXT("r.DynamicRes.OperationMode 2"));
@@ -245,6 +269,39 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 			Controls.Gear = Want;
 			Controls.Steer = In > 4.0 ? 0.3f : 0.f;
 			T->HostSetControls(Controls);
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIStormBench")))
+		{
+			ADIWeather* Wx = ADIWeather::Get(W);
+			ADISky* Sky = Wx ? Wx->GetSky() : nullptr;
+			if (!Sky) { Quit(); return; }
+			const bool Shots = FParse::Param(FCommandLine::Get(), TEXT("DIStormShots"));
+			const int32 V = (In < (Shots ? 17. : 24.) || (Shots && In > 22.)) ? 1 : 0;
+			Look(V);
+			const bool Regular = Frames < 24 && In > 1. + Frames * 0.85;
+			const bool Strike = In > 23. && Frames >= 24 && Frames < 28 && (Frames > 24 || Sky->IsFlashVisible());
+			if (Shots && (Regular || Strike))
+			{
+				FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("storm_%02d.png"),Frames++),false,false);
+			}
+			StormFrames += FString::Printf(TEXT("%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%.0f,%.3f,%.4f\n"),
+				double(In), FApp::GetDeltaTime()*1000., FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
+				FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime),
+				FPlatformTime::ToMilliseconds(GRHIThreadTime), T->ShownSnap().Vel.Size()/100., Wx->GetSkyWeather().Rain,
+				double(Sky->Now().Thunder), Sky->StrikeCount(), double(Sky->IsFlashVisible()), Wx->GetDayLight(), Wx->ClockHour());
+			if (Shots ? (In < 47. && Frames < 28) : In < 48.) return;
+			FFileHelper::SaveStringToFile(StormFrames, *(Folder / TEXT("storm.csv")));
+			int32 X=0,Y=0;
+			PC->GetViewportSize(X,Y);
+			const FDISettings& S = FDISettings::Get();
+			FString Info = FString::Printf(TEXT("%dx%d Epic=%d mode=%d distance=%.1f\n"),X,Y,S.Quality,S.UpscaleMode,S.DrawDistance);
+			for (const TCHAR* Key : {TEXT("r.ScreenPercentage"),TEXT("r.NGX.DLSS.Enable"),TEXT("r.DynamicRes.OperationMode"),TEXT("r.Streamline.DLSSG.Enable"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.EffectsQuality"),TEXT("sg.FoliageQuality"),TEXT("sg.ReflectionQuality"),TEXT("r.NGX.DLSS.DenoiserMode")})
+				if (IConsoleVariable* Cv = IConsoleManager::Get().FindConsoleVariable(Key)) Info += FString(Key)+TEXT("=")+Cv->GetString()+TEXT("\n");
+			TInlineComponentArray<USpotLightComponent*> Lights(T);
+			for (auto* L : Lights) if (L->IsVisible()) Info += L->GetName()+TEXT(" ")+L->GetForwardVector().ToString()+TEXT("\n");
+			FFileHelper::SaveStringToFile(Info, *(Folder / TEXT("settings.txt")));
+			Quit();
+			return;
 		}
 		if (In < 14.0) return;
 		Next();
