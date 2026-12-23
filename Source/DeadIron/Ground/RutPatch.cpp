@@ -153,6 +153,7 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 	const double Cell = Map.Config().Cell;
 	const double Unit = Map.Config().Unit;
 	TArray<float> Padded, Hollow;
+	TArray<int> DepthSteps;
 	const UDIWetSubsystem* Wet = GetWorld() ? GetWorld()->GetSubsystem<UDIWetSubsystem>() : nullptr;
 	const double Fill = Wet ? Wet->PuddleFill() : 0.0;
 	for (const DeadIronSim::FRutRegion& R : Regions)
@@ -162,7 +163,9 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 		// little way beyond the region.
 		const int32 Reach = DeadIronSim::Puddle::Reach;
 		Padded.SetNumUninitialized((R.W + 2 * Reach) * (R.H + 2 * Reach));
-		Map.SampleChange(R.I0 - Reach, R.J0 - Reach, R.W + 2 * Reach, R.H + 2 * Reach, Padded.GetData());
+		// Reuse the worn-way lookup and tile traversal for both displacement and shading.
+		DepthSteps.SetNumUninitialized(Padded.Num(), EAllowShrinking::No);
+		Map.SampleChange(R.I0 - Reach, R.J0 - Reach, R.W + 2 * Reach, R.H + 2 * Reach, Padded.GetData(), DepthSteps.GetData());
 		Hollow.SetNumUninitialized(Count);
 		DeadIronSim::Puddle::Hollows(Padded.GetData(), R.W, R.H, Hollow.GetData());
 		// Texel (i, j) is the point ((i + 0.5) x cell, (j + 0.5) x cell): also the middle of the patch's
@@ -173,11 +176,12 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 			{
 				const int32 K = J * R.W + I;
 				// Reuse the centre of the padded sample already taken for puddles.
-				const float Change = Padded[(J + Reach) * (R.W + 2 * Reach) + I + Reach];
+				const int32 Source = (J + Reach) * (R.W + 2 * Reach) + I + Reach;
+				const float Change = Padded[Source];
 				const double Px = (R.I0 + I + 0.5) * Cell, Pz = (R.J0 + J + 0.5) * Cell;
 				const bool bDrawn = Survey.Drawn(Px, Pz);
 				// The mud look (Sim/Ground/RutShade.h): softness is asked only where a wheel has pressed.
-				const double Depth = bDrawn ? Map.DepthSteps(R.I0 + I, R.J0 + J) * Unit : 0.0;
+				const double Depth = bDrawn ? DepthSteps[Source] * Unit : 0.0;
 				const float HollowM = bDrawn ? Hollow[K] : 0.0f;
 				double Soft = (Depth > 0 || HollowM > 0) ? Survey.Softness(Px, Pz) : 0.0;
 				// Worked ground (Docs/Ground.md): churned over and over, it shows as wetter, darker mud.

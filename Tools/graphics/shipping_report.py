@@ -48,10 +48,18 @@ def report(folder):
                          "r.Shadow.Virtual.SMRT.RayCountDirectional": "8",
                          "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": "4",
                          "r.Shadow.Virtual.MaxPhysicalPages": "4096"})
+    if "r.Nanite.StaticGeometryInstanceCull" in settings:
+        expected.update({"di.SunRayStep": "0", "r.Nanite.StaticGeometryInstanceCull": "false",
+                         "r.LumenScene.SurfaceCache.Nanite.AsyncRasterization": "0",
+                         "r.Lumen.RadianceCache.SortTraceTiles": "0"})
+    if "r.GPUScene.InstanceDataTileSizeLog2" in settings:
+        expected.update({"r.GPUScene.InstanceDataTileSizeLog2": "12",
+                         "r.GPUScene.UseReservedResources": "true",
+                         "r.Nanite.Streaming.ReservedResources": "1"})
     if (folder / "experiment.txt").exists():
         for line in (folder / "experiment.txt").read_text().splitlines():
             k, v = line.split("=", 1)
-            if k == "r.Shadow.Virtual.UseReceiverMaskDirectional":
+            if k in ("r.Shadow.Virtual.UseReceiverMaskDirectional", "r.Nanite.StaticGeometryInstanceCull", "r.GPUScene.UseReservedResources"):
                 v = {"0": "false", "1": "true"}[v]
             expected[k] = v
             changes.append(line)
@@ -83,6 +91,10 @@ def report(folder):
         label = "visibility trial " + label
     if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Shadows/Stage"):
         label = "shadow trial " + label
+    if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Render/Stage"):
+        label = "render trial " + label
+    if (folder / "no_polling.txt").exists():
+        label += " (no polling)"
     windows = [[] for _ in range(65)]
     for row in data:
         if row[0] < 70:

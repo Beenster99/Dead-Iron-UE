@@ -216,6 +216,14 @@ void SampleMatchesHeight()
 	const int I0 = D.GridOf(-10), J0 = D.GridOf(-10), W = 170, H = 165; // crosses tiles and zero
 	std::vector<float> Out(W * H, 99.f);
 	D.SampleChange(I0, J0, W, H, Out.data());
+	std::vector<int> Depth(W * H, -1);
+	std::vector<float> Both(W * H);
+	D.SampleChange(I0, J0, W, H, Both.data(), Depth.data());
+	bool Matches = Both == Out;
+	for (int J = 0; J < H; ++J)
+		for (int I = 0; I < W; ++I)
+			Matches &= Depth[J * W + I] == D.DepthSteps(I0 + I, J0 + J);
+	SIMTEST_CHECK(Matches, "batched shading depths and displacement match separate samples");
 	const double Cell = D.Config().Cell;
 	double Worst = 0;
 	int Dug = 0;
@@ -772,6 +780,14 @@ void WornWays()
 		const int I0 = Host.GridOf(0.25), J0 = Host.GridOf(7.0), W = 40, H = 4;
 		std::vector<float> Out(size_t(W) * H);
 		Host.SampleChange(I0, J0, W, H, Out.data());
+		std::vector<int> Depth(W * H, -1);
+		std::vector<float> Both(W * H);
+		Host.SampleChange(I0, J0, W, H, Both.data(), Depth.data());
+		bool Matches = Both == Out;
+		for (int J = 0; J < H; ++J)
+			for (int I = 0; I < W; ++I)
+				Matches &= Depth[J * W + I] == Host.DepthSteps(I0 + I, J0 + J);
+		SIMTEST_CHECK(Matches, "batched shading depths and displacement match separate samples");
 		double Worst = 0;
 		for (int J = 0; J < H; ++J)
 			for (int I = 0; I < W; ++I)

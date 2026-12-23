@@ -1,4 +1,4 @@
-param([switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull')][string]$Experiment='Default')
+param([switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -15,12 +15,16 @@ if(!$Peaks -and $Experiment -in 'Hardware','Compute','Patches','Clear'){throw 'N
 if($VisibilityTrial -and ($Terrain -or $Peaks -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the visibility package'}
 if(!$VisibilityTrial -and $Experiment -in 'Buffer','HZB','Dynamic','Control','Water','WaterDynamic'){throw 'Use -VisibilityTrial to check applied occlusion settings'}
 if($Terrain -and $Peaks){throw 'Select only one package'}
+$renderExperiment=$Experiment -in 'StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
+if($NoPolling -and !$RenderTrial){throw 'NoPolling requires -RenderTrial'}
+if($renderExperiment -and !$RenderTrial){throw 'Use -RenderTrial for rendering experiments'}
+if($RenderTrial -and ($ShadowTrial -or $VisibilityTrial -or $Peaks -or $Terrain -or $VSM -or $Insights -or $PeakGPU -or (!$renderExperiment -and $Experiment -ne 'Default'))){throw 'Select only the Render package'}
 $shadowExperiment=$Experiment -in 'FullPages','Masked','LegacySun','LegacyFull'
 if($shadowExperiment -and !($ShadowTrial -or $VSM)){throw 'Use -ShadowTrial or -VSM for shadow comparisons'}
 if($ShadowTrial -and ($Terrain -or $Peaks -or $VisibilityTrial -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the shadow trial package'}
 $dev=$Insights -or $PeakGPU -or $VSM
 if($dev -and ($Terrain -or $Peaks -or $Shots -or $Slow -or ($Experiment -ne 'Default' -and !($VSM -and $shadowExperiment)) -or ($Insights -and $PeakGPU) -or ($VSM -and ($Insights -or $PeakGPU)))){throw 'Run trace and GPU capture separately on the diagnostic package'}
-$package=if($ShadowTrial){"$root/Shadows/Stage"}elseif($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
+$package=if($RenderTrial){"$root/Render/Stage"}elseif($ShadowTrial){"$root/Shadows/Stage"}elseif($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
 $exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
 if($dev){$exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron.exe"}
 if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
@@ -32,6 +36,12 @@ $busy|Set-Content "$dest/preflight.txt"
 $index="$package/Windows/DeadIron/Content/Paks/DeadIron-Windows.utoc"
 @("Package=$package","IndexSHA256=$((Get-FileHash -LiteralPath $index).Hash)","ExeSHA256=$((Get-FileHash -LiteralPath $exe).Hash)")|Set-Content "$dest/package.txt" -Encoding ascii
 $overrides=switch($Experiment){
+    'SceneBuffers' { 'r.GPUScene.InstanceDataTileSizeLog2=-1'; 'r.GPUScene.UseReservedResources=0' }
+    'NaniteBuffers' { 'r.Nanite.Streaming.ReservedResources=0' }
+    'StaticCull' { 'r.Nanite.StaticGeometryInstanceCull=1' }
+    'Cards' { 'r.LumenScene.SurfaceCache.Nanite.AsyncRasterization=1' }
+    'SortTiles' { 'r.Lumen.RadianceCache.SortTraceTiles=1' }
+    'CombinedGPU' { 'r.Nanite.StaticGeometryInstanceCull=1'; 'r.LumenScene.SurfaceCache.Nanite.AsyncRasterization=1'; 'r.Lumen.RadianceCache.SortTraceTiles=1' }
     'FullPages' { 'r.Shadow.Virtual.UseReceiverMaskDirectional=0' }
     'Masked' { 'r.Shadow.Virtual.UseReceiverMaskDirectional=1' }
     'LegacySun' { 'di.SunRayStep=0' }
@@ -76,8 +86,17 @@ if($VSM){$a+='-DIKTMVSM'}
 if($Slow){$a+="-DIKTMSlow"}
 if($Shots){$a+='-DIKTMShots'}
 $p=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $a -WindowStyle Hidden -PassThru
+# Validate DLLs once during loading, then leave the measured ride alone.
+if($NoPolling){
+    'No periodic GPU queries'|Set-Content "$dest/no_polling.txt"
+    if(!$p.WaitForExit(17000)){
+        $p.Refresh()
+        (Get-Process -Id $p.Id).Modules.ModuleName|Where-Object {$_ -match 'nvngx|DLSS|D3D12|sl\.'}|Set-Content "$dest/modules.txt"
+        $p.WaitForExit()
+    }
+}
 $checked=$false
-while(!$p.WaitForExit(2000)){
+while(!$NoPolling -and !$p.WaitForExit(2000)){
     # Supplement whole-device utilisation with process-specific Windows 3D counters.
     # Keep only aggregate numbers. Windows reports activity across adapters.
     $gpu3d=Get-CimInstance -ClassName Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -Filter "Name LIKE '%engtype_3D' AND UtilizationPercentage > 0" -ErrorAction SilentlyContinue
@@ -101,12 +120,12 @@ if(Test-Path "$dest/Saved/DarkPatches"){throw "DarkWatch ran during the ride. Ex
 $settings=Get-Content "$dest/Saved/BikeSettings.txt"
 $settings
 foreach($setting in $overrides){
-    if($setting -match '^r\.Shadow\.Virtual\.UseReceiverMaskDirectional=([01])$'){
-        $setting='r.Shadow.Virtual.UseReceiverMaskDirectional='+([bool][int]$Matches[1]).ToString().ToLowerInvariant()
+    if($setting -match '^(r\.Shadow\.Virtual\.UseReceiverMaskDirectional|r\.Nanite\.StaticGeometryInstanceCull|r\.GPUScene\.UseReservedResources)=([01])$'){
+        $setting=$Matches[1]+'='+([bool][int]$Matches[2]).ToString().ToLowerInvariant()
     }
     if($settings -notcontains $setting){throw "Experiment inactive: $setting"}
 }
-if($dev -or $VisibilityTrial -or $ShadowTrial){
+if($dev -or $VisibilityTrial -or $ShadowTrial -or $RenderTrial){
     if($Experiment -eq 'Default' -and $settings -notcontains 'r.Water.WaterInfo.RenderMethod=1'){throw 'Water method inactive'}
     $libraries=Get-Content "$dest/modules.txt"
     foreach($lib in 'nvngx_dlss.dll','nvngx_dlssd.dll'){

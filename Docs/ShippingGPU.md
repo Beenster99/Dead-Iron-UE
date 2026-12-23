@@ -2,7 +2,7 @@
 
 22 December 2026 · 0.22.0 graphics integration · UE 5.8 · RTX 4090
 
-For the opt-in shadow experiment use **Dead Iron - Phase 2 Shadow Trial** on the desktop. **Dead Iron - Phase 2 Visibility Trial** retains the previous lighting behaviour. See the final section before comparing performance.
+For the latest standalone build open **Dead Iron - Phase 2 Render Trial** and use the settings in the final section. For the opt-in shadow experiment use **Dead Iron - Phase 2 Shadow Trial** on the desktop. **Dead Iron - Phase 2 Visibility Trial** retains the previous lighting behaviour. See the final section before comparing performance.
 
 The original **Dead Iron - Phase 2 Shipping Trial** is an earlier baseline. The shortcut launches the packaged game directly with the 2048 MB ray-tracing geometry pool used by the integration trial. It uses a separate profile under `Saved/Phase2/Play`. Use 3840 × 2160, Epic, DLSS Quality, ray reconstruction, 200% draw distance and Fixed 60 off. The earlier Full Game Graphics Trial shortcut launches the development build.
 
@@ -234,3 +234,72 @@ python Tools/graphics/shipping_report.py
 ```
 
 For manual testing open **Dead Iron - Phase 2 Shadow Trial**. Select 4K Epic with DLSS Quality, ray reconstruction, 200% distance, Performance and Fixed 60 off. This package uses its own Shadows/Play profile.
+
+## 23 December 2026 — Nanite, Lumen and long frames
+
+### Method
+
+Integration only, packaged 0.22.0, UE 5.8, RTX 4090. Each timed run uses an isolated profile on the same dry third-person KTM route, 5–70 s at roughly 40 mph. 3840×2160 output at 66.7% DLSS Quality with ray reconstruction, Epic, hardware Lumen hit lighting, 200% view distance, dynamic resolution off, original sun movement, 4096 VSM pages, directional bias +1 as configured by the game, 8 rays × 4 samples. No reduction to lighting, shadow resolution, terrain displacement or draw distance. Engine frames only. The offscreen test cannot validate displayed frame generation or input latency. Each FPS low uses the slowest 1% of frames. All timing columns use milliseconds.
+
+Runs 094401 through 094922 used the previous ground code with the new timers. The batched ground lookup starts at 095207. The final build also cleans up benchmark delegates and records allocation settings. Cooked content stayed identical. No screenshots in timed runs.
+
+| Run | Setup | FPS | 1% low | GPU mean / p99 | Frame p99 / worst | Rut mean / p99 | Frames ≥30 ms | Over budget |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 094401 | Standard | 58.22 | 34.19 | 16.37 / 20.60 | 22.04 / 81.97 | 1.50 / 6.33 | 6 | 64.9% |
+| 094553 | Static cull | 58.22 | 43.73 | 16.40 / 18.51 | 19.80 / 61.45 | 1.61 / 7.07 | 3 | 73.3% |
+| 094737 | Async cards | 57.91 | 48.34 | 16.48 / 18.61 | 19.81 / 22.39 | 1.71 / 7.38 | 0 | 78.3% |
+| 094922 | Sort tiles | 58.11 | 47.94 | 16.56 / 18.57 | 19.83 / 30.87 | 1.63 / 6.85 | 1 | 76.7% |
+| 095207 | Standard | 58.63 | 41.41 | 16.35 / 19.04 | 20.02 / 92.80 | 1.25 / 4.42 | 2 | 65.1% |
+| 095349 | Standard no polling | 58.38 | 34.02 | 16.36 / 18.23 | 22.58 / 59.83 | 1.48 / 5.25 | 14 | 68.6% |
+| 095535 | Combined | 58.11 | 48.87 | 16.58 / 18.81 | 19.65 / 23.07 | 1.33 / 4.71 | 0 | 76.9% |
+| 100122 | Scene buffers | 58.45 | 49.73 | 16.49 / 18.63 | 19.45 / 22.93 | 1.33 / 4.71 | 0 | 70.6% |
+| 100305 | Nanite buffers | 58.79 | 48.00 | 16.37 / 18.34 | 19.58 / 38.25 | 1.39 / 5.21 | 1 | 64.5% |
+| 100448 | Combined | 58.65 | 49.23 | 16.45 / 18.58 | 19.53 / 21.87 | 1.25 / 4.42 | 0 | 70.1% |
+| 100630 | Standard | 59.13 | 50.26 | 16.35 / 18.28 | 19.32 / 20.85 | 1.23 / 4.51 | 0 | 61.9% |
+| 100959 | Scene buffers | 58.36 | 48.53 | 16.54 / 18.75 | 19.68 / 34.21 | 1.26 / 4.34 | 1 | 72.7% |
+
+### What stalled
+
+The earlier 33.98 and 30.43 ms frames had 24.67 and 20.45 ms outside the world tick. Those captures lack stacks, so the exact cause of those two frames remains unknown. Further Shipping tests split outside time into world end to engine frame end, the gap, and the next frame start to world start. Timings on different threads overlap and may be reported one frame apart.
+
+* 094401 at 48.05 s took 81.97 ms. World end to frame end occupied 77.16 ms, render-thread waiting 78.90 ms, GPU 16.47 ms.
+* 094553 at 15.68 s took 33.02 ms with 29.52 ms in actor updates, including 11.78 ms foliage and 5.74 ms rut work.
+* 094922 at 46.55 s took 30.87 ms with 30.15 ms GPU time. This peak differs from the long CPU waits.
+* 095349 disabled periodic GPU queries and checked DLLs once before the measured interval. At 37.79 s it still took 59.83 ms, with 58.22 ms in actor updates. External 3D load was unmonitored. Polling cannot explain every stall.
+
+Trace_20261223_095751 recorded all 70 ride markers. At 9.74 s the Development frame took 114.79 ms. The D3D12 submission thread spent 100.67 ms in CommitReservedResource while an occlusion query worker waited 104.83 ms and the game thread waited 96.42 ms at Sync_RenderingThread. The trace does not identify the resource or establish that the same call delayed the separate Shipping runs. At 26.74 s, 26.39 ms of a 30.27 ms frame was in actor updates. The trace process returned 777003 after closing the log. Its ride passed and the five windows exported, but only clean Shipping runs count for performance.
+
+### Changes
+
+In the same Development trace at 44–48 s, 210 graphics frames averaged 2.44 ms for Nanite visibility (3.50 ms peak). The async compute queue recorded 210 Lumen screen probe gathers averaging 3.46 ms (4.52 ms peak). Nanite card rasterisation averaged 0.20 ms. These scopes overlap other work. Do not add their durations to predict FPS. Virtual shadow maps still varied by 1.48 ms between the ten slowest and ten fastest graphics frames, compared with 0.23 ms for Nanite visibility.
+
+The ground picture now obtains depth steps with its existing padded displacement sample. For a dug tile it reads the original depression separately from the berm. For untouched tracks it reuses the worn-way lookup. Tests compare the batched depths against individual DepthSteps and the displacement buffer against the old call on both dug and worn ground. All 183 ground checks and 6 road puddle checks passed.
+
+Static cull uses Nanite's specialised static instance path. Async cards allows Nanite to capture Lumen surface cards asynchronously. Sort tiles orders radiance-cache trace tiles by direction. Combined enables all three. Scene buffers uses untiled instance storage and turns off reserved GPU Scene buffers. Nanite buffers separately tests ordinary Nanite streaming allocations.
+
+
+### Decision
+
+Keep the single-pass depth lookup. The monitored standard rides after the change took 1.25 and 1.23 ms on average in the rut scope, p99 4.42 and 4.51 ms, against 1.50 ms and 6.33 ms in the instrumented control. This scope covers more than the lookup itself. The two monitored standard rides were 58.63 and 59.13 FPS with very different worst frames. The later ride still missed 16.67 ms on 61.9% of frames. At 44–48 seconds its GPU mean was 16.81 ms and p99 was 18.92 ms.
+
+Both combined runs avoided 30 ms frames, but their mean GPU costs were higher than both monitored standard runs with the same ground code. Standard 100630 finished with a better low and worst frame. Neither a reliable GPU saving nor a stall fix was established. Keep the normal allocator and all three renderer switches at their original settings. The two scene-buffer runs peaked at 13445 and 13378 MiB of total device memory, versus 13059 and 13006 MiB in the monitored revised standard runs. The second scene-buffer run still had a 34.21 ms frame with 31.16 ms of render-thread waiting. Avoiding those reserved resources alone did not eliminate stalls.
+
+The 100811 standard and 101140 combined diagnostics captured 3840×2160 at 5, 23, 45 and 61 seconds. Compared with the earlier 092202 diagnostic and each other, no obvious change in road detail, lighting or shadows was visible. Still frames cannot verify temporal stability. Heavy rain and night were not benchmarked this pass. The Development log also repeated the pre-existing unnamed invalid ShaderMap warning. The log does not connect it to a particular material or hitch.
+
+### Reproduction
+
+The desktop shortcut **Dead Iron - Phase 2 Render Trial** opens the packaged Shipping executable and uses Saved/Phase2/Render/Play. Set 3840×2160, Epic, DLSS Quality, ray reconstruction, 200% draw distance, Fixed 60 off and Performance off. Use a third-person KTM ride at around 40 mph. The benchmark package under Render/Stage and the diagnostic package under Insights/Stage use the same cooked content.
+
+```powershell
+./Tools/graphics/ShippingKTM.ps1 -RenderTrial
+./Tools/graphics/ShippingKTM.ps1 -RenderTrial -NoPolling
+./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Experiment CombinedGPU
+./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Shots
+python Tools/graphics/render_report.py Saved/Phase2/Shipping_20261223_100630 --threshold 20
+./Tools/graphics/ShippingKTM.ps1 -Insights
+$ride='Trace_20261223_095751'
+./Tools/graphics/ExportRide.ps1 -Ride $ride
+./Tools/graphics/ExportRide.ps1 -Ride $ride -Stalls
+```
+
+Other RenderTrial experiments are StaticCull, Cards, SortTiles, SceneBuffers and NaniteBuffers. Substitute the new trace name for a fresh export. Use the five stall CSVs with stall_times.txt. Benchmark-only CSV columns 23–31 are frame tail, inter-frame gap, lead, game-thread wait, render-thread wait, RHI work, swap, game critical path and render critical path. Readback counters can lag. A zero swap counter in an offscreen run provides no information about on-screen presentation.

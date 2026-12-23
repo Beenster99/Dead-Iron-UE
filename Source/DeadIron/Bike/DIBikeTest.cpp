@@ -54,6 +54,8 @@ void ADIBikeTest::WatchRide()
 	// Outside includes GPU pacing and other waits. GC overlaps the intervals.
 	Samples.Reserve(1024 * 1024);
 	DIRideTiming::bActive = true;
+	FCoreDelegates::OnBeginFrame.AddWeakLambda(this, [this]() { FrameBegin = FPlatformTime::Seconds(); });
+	FCoreDelegates::OnEndFrame.AddWeakLambda(this, [this]() { FrameEnd = FPlatformTime::Seconds(); });
 	FWorldDelegates::OnWorldTickStart.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
 	{
 		if (W != GetWorld()) return;
@@ -66,6 +68,15 @@ void ADIBikeTest::WatchRide()
 			OutsideMs = (Now - WorldEnd) * 1000.;
 		}
 		else BeforeMs = ActorMs = AfterMs = OutsideMs = -1;
+		// Split time outside the world into the previous frame tail, inter-frame
+		// gap and next frame lead. Thread counters are asynchronous samples.
+		TailMs = GapMs = LeadMs = -1;
+		if (WorldEnd > 0 && FrameEnd >= WorldEnd && FrameBegin >= FrameEnd && Now >= FrameBegin)
+		{
+			TailMs = (FrameEnd - WorldEnd) * 1000.;
+			GapMs = (FrameBegin - FrameEnd) * 1000.;
+			LeadMs = (Now - FrameBegin) * 1000.;
+		}
 		GCMs = GCElapsed;
 		GCElapsed = 0;
 		WorldStart = Now;
@@ -90,6 +101,8 @@ void ADIBikeTest::WatchRide()
 void ADIBikeTest::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (WorldStart > 0) DIRideTiming::bActive = false;
+	FCoreDelegates::OnBeginFrame.RemoveAll(this);
+	FCoreDelegates::OnEndFrame.RemoveAll(this);
 	FWorldDelegates::OnWorldTickStart.RemoveAll(this);
 	FWorldDelegates::OnWorldPreActorTick.RemoveAll(this);
 	FWorldDelegates::OnWorldPostActorTick.RemoveAll(this);
@@ -130,6 +143,10 @@ void ADIBikeTest::Quit()
 		for (const TCHAR* Key : { TEXT("r.ScreenPercentage"), TEXT("r.DynamicRes.OperationMode"),
 			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
 			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
+			TEXT("r.GPUScene.InstanceDataTileSizeLog2"), TEXT("r.GPUScene.UseReservedResources"),
+			TEXT("r.Nanite.Streaming.ReservedResources"), TEXT("r.Nanite.StaticGeometryInstanceCull"), TEXT("r.LumenScene.SurfaceCache.Nanite.AsyncRasterization"),
+			TEXT("r.Lumen.RadianceCache.SortTraceTiles"), TEXT("r.Lumen.Reflections.AsyncCompute"),
+			TEXT("r.Lumen.AsyncCompute"), TEXT("r.Lumen.HardwareRayTracing.ShaderExecutionReordering"),
 			TEXT("di.SunRayStep"), TEXT("di.SunStepDeg"), TEXT("r.Shadow.Virtual.UseReceiverMaskDirectional"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"),
 			TEXT("r.Shadow.Virtual.MaxPhysicalPages"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional"),
 			TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"),
@@ -278,12 +295,16 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		Input.Front = FMath::Clamp(float((Speed - (bSlowCheck ? 16.17 : 18.4)) * 0.09), 0.f, 0.35f);
 		Input.Lean = FMath::Clamp(float(Off / 23.), -0.55f, 0.55f);
 		B->TestInput(&Input);
-		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n"),
+		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n"),
 			In, FApp::GetDeltaTime() * 1000., Speed, FPlatformTime::ToMilliseconds(GGameThreadTime),
 			FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
 			RoadAt, Pos.X, Pos.Y, Off, BeforeMs, ActorMs, AfterMs, OutsideMs, GCMs,
 			DIRideTiming::Previous.Visual, DIRideTiming::Previous.Build, DIRideTiming::Previous.Retire,
-			DIRideTiming::Previous.Append, DIRideTiming::Previous.Rut, DIRideTiming::Previous.Cover, DIRideTiming::Previous.Tracks);
+			DIRideTiming::Previous.Append, DIRideTiming::Previous.Rut, DIRideTiming::Previous.Cover, DIRideTiming::Previous.Tracks,
+			TailMs, GapMs, LeadMs, FPlatformTime::ToMilliseconds(GGameThreadWaitTime),
+			FPlatformTime::ToMilliseconds(GRenderThreadWaitTime), FPlatformTime::ToMilliseconds(GRHIThreadTime),
+			FPlatformTime::ToMilliseconds(GSwapBufferTime), FPlatformTime::ToMilliseconds(GGameThreadTimeCriticalPath),
+			FPlatformTime::ToMilliseconds(GRenderThreadTimeCriticalPath));
 		if (int(In) != int(In - DeltaSeconds))
 			UE_LOG(LogDeadIron, Display, TEXT("KTM t %.1f mph %.1f road %d error %.1fm angle %.1f first %d"),
 				In, Speed * 2.23694, RoadAt, FVector::Dist2D(Pos, Road[RoadAt]) / 100., Off, B->InFirstPerson());
