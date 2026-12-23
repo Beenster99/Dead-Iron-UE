@@ -2,7 +2,7 @@
 
 22 December 2026 · 0.22.0 graphics integration · UE 5.8 · RTX 4090
 
-For the latest package, use **Dead Iron - Phase 2 Visibility Trial** on the desktop. See the final section for the water and GPU results.
+For the opt-in shadow experiment use **Dead Iron - Phase 2 Shadow Trial** on the desktop. **Dead Iron - Phase 2 Visibility Trial** retains the previous lighting behaviour. See the final section before comparing performance.
 
 The original **Dead Iron - Phase 2 Shipping Trial** is an earlier baseline. The shortcut launches the packaged game directly with the 2048 MB ray-tracing geometry pool used by the integration trial. It uses a separate profile under `Saved/Phase2/Play`. Use 3840 × 2160, Epic, DLSS Quality, ray reconstruction, 200% draw distance and Fixed 60 off. The earlier Full Game Graphics Trial shortcut launches the development build.
 
@@ -181,3 +181,56 @@ python Tools/graphics/ride_insights.py "Saved/Phase2/$ride"
 ```
 
 Manual testing uses the desktop shortcut **Dead Iron - Phase 2 Visibility Trial**, with its own Visibility/Play user folder. Select 3840�2160 Epic, DLSS Quality, ray reconstruction and 200% distance. Leave Performance and Hold 60 off to engage the profile.
+
+## 23 December 2026 — Directional shadow redraws
+
+The existing game Epic tier overrides UE 5.8's directional shadow resolution bias of −1.5 with +1 in Data/Lights/quality.json. Both Shipping runs retained the game's +1, 4096 physical pages, 8 directional rays with 4 samples per ray, directional receiver masks, hardware Lumen hit lighting, ray reconstruction and the same 0.1° sun step. No shadow quality, lighting, terrain, foliage or material settings were lowered. This is Dead Iron's Epic preset. It differs from stock UE Epic.
+
+### Why the spikes occur
+
+UE 5.8 FVirtualShadowMapPerLightCacheEntry::Update marks the first frame after a direction change uncached and invalidates again on the transition back to cached rendering. The existing sun controller compared entire orientations, including rotation around the light ray. At high elevation that overstates the change in illumination direction. The update compares the actual light vectors and still tracks the existing celestial model, clock and step threshold. This can change the timing of shadow movement, including for moonlight. Use di.SunRayStep=0 to compare the old calculation.
+
+The packaged Development diagnostic recorded r.Shadow.Virtual.AccumulateStats from 40 through 52 seconds. Full allocation means every requested page had to be allocated anew. No page pool overflow occurred.
+
+| Run | Setting | Frames | Full allocations | Mean requested | Mean new | Mean clears | Mean static invalidations |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 090910 | Original | 621 | 56 | 165.93 | 17.93 | 39.49 | 1.01 |
+| 091311 | Original, complete pages | 623 | 58 | 164.23 | 17.87 | 39.81 | 1.07 |
+| 091629 | Light direction | 621 | 46 | 165.47 | 15.05 | 34.83 | 1.01 |
+
+All 23 logged direction changes in 091629 matched the first frame of a double allocation. Full allocations fell 17.9% and mean page clears fell 11.8%. The complete-page test reduced dynamic invalidations from 131 to 13 per frame but increased non-Nanite instances drawn from 121 to 172, with no clear timing gain. Receiver masks remain on. The initial runner rejected the complete-page log because UE printed false for 0. The log and saved settings confirmed the override and the comparison now accounts for Boolean formatting.
+
+### Packaged Shipping results
+
+UE 5.8 on RTX 4090, dry 11 am KTM ride in third person at about 40 mph. 3840×2160, DLSS Quality with ray reconstruction, 200% draw distance, no dynamic resolution. Seconds 5–70, engine frames only. Low FPS uses the average duration of the slowest 1%. All times in ms.
+
+| Run | Sun | FPS | 1% low | Frame p99 | GPU mean / p99 | GPU 44–48 mean / p99 | Peak frame 37–40 | Over 16.67 ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 091815 | Original | 57.98 | 49.10 | 19.64 | 16.64 / 18.55 | 17.08 / 18.82 | 19.65 | 82.3% |
+| 092006 | Ray | 57.67 | 45.91 | 20.00 | 16.67 / 18.67 | 17.15 / 19.50 | 33.98 | 86.6% |
+| 092349 | Ray | 57.54 | 47.79 | 20.00 | 16.69 / 18.86 | 17.15 / 19.17 | 20.83 | 86.0% |
+| 092533 | Original | 57.69 | 48.58 | 19.82 | 16.69 / 18.72 | 17.22 / 19.24 | 21.23 | 86.2% |
+| 092823 | Ray | 57.42 | 47.47 | 19.97 | 16.76 / 18.67 | 17.26 / 19.43 | 20.34 | 87.3% |
+
+The first four rides used the same executable and cooked content, in original / ray / ray / original order. Run averages were 57.84 vs 57.61 FPS, with mean 1% lows of 48.84 vs 46.85 FPS. The ray runs had isolated 33.98 ms and 30.43 ms frames at 38.45 and 35.27 seconds respectively. The GPU reported only 16.18 and 17.02 ms at those samples. The cause is unresolved. No reliable frame-time win and no 60 FPS lock. The final row checks the rebuilt opt-in configuration separately.
+
+The integration branch keeps the original sun orientation check by default. The shadow benchmark and isolated Shadow Trial profile enable di.SunRayStep=1 through their own Engine.ini. The developer capture and complete-page control use the same cooked assets. Prioritise tracing the 35–39 second CPU/present timing and reducing sustained GPU work. Skipping the second VSM rebuild would risk using uninitialised static shadow data.
+
+The 092202 screenshot ride is excluded from timing. Compared with the earlier 200514 integration captures at 5, 23, 45 and 61 seconds, the mean brightness of the centre band on 400-pixel previews differed by under 0.5 on a 0–255 scale. No obvious loss of shadows was visible. These stills cannot verify step visibility over time. Night, heavy rain and multiplayer remain untested with this change.
+
+### Reproduction
+
+Use the Shadow Trial staged Shipping build and the Insights Development stage with matching cooked content. The following commands run individually on the integration worktree.
+
+```powershell
+./Tools/graphics/ShippingKTM.ps1 -VSM -Experiment LegacySun
+./Tools/graphics/ShippingKTM.ps1 -VSM -Experiment LegacyFull
+./Tools/graphics/ShippingKTM.ps1 -VSM
+python Tools/graphics/vsm_report.py Saved/Phase2/VSM_20261223_091629
+./Tools/graphics/ShippingKTM.ps1 -ShadowTrial -Experiment LegacySun
+./Tools/graphics/ShippingKTM.ps1 -ShadowTrial
+python Tools/graphics/shipping_report.py
+./Tools/graphics/ShippingKTM.ps1 -ShadowTrial -Shots
+```
+
+For manual testing open **Dead Iron - Phase 2 Shadow Trial**. Select 4K Epic with DLSS Quality, ray reconstruction, 200% distance, Performance and Fixed 60 off. This package uses its own Shadows/Play profile.

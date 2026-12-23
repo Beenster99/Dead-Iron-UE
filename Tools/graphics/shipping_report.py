@@ -41,9 +41,18 @@ def report(folder):
         expected.update({"r.Nanite.MinPixelsPerEdgeHW": "32", "r.Nanite.MaxPatchesPerGroup": "5",
                          "r.Nanite.FastVisBufferClear": "1", "r.Nanite.DepthBucketing": "1",
                          "r.Nanite.DicingRate": "4", "r.RayTracing.ResidentGeometryMemoryPoolSizeInMB": "2048"})
+    if "di.SunRayStep" in settings:
+        expected.update({"di.SunRayStep": "1", "di.SunStepDeg": "0.1",
+                         "r.Shadow.Virtual.UseReceiverMaskDirectional": "true",
+                         "r.Shadow.Virtual.ResolutionLodBiasDirectional": "1",
+                         "r.Shadow.Virtual.SMRT.RayCountDirectional": "8",
+                         "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": "4",
+                         "r.Shadow.Virtual.MaxPhysicalPages": "4096"})
     if (folder / "experiment.txt").exists():
         for line in (folder / "experiment.txt").read_text().splitlines():
             k, v = line.split("=", 1)
+            if k == "r.Shadow.Virtual.UseReceiverMaskDirectional":
+                v = {"0": "false", "1": "true"}[v]
             expected[k] = v
             changes.append(line)
     mismatch = [k for k, v in expected.items() if settings.get(k) != v]
@@ -72,6 +81,8 @@ def report(folder):
         label = "peaks " + label
     if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Visibility/Stage"):
         label = "visibility trial " + label
+    if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Shadows/Stage"):
+        label = "shadow trial " + label
     windows = [[] for _ in range(65)]
     for row in data:
         if row[0] < 70:

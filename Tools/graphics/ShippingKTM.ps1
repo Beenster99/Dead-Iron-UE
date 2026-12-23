@@ -1,4 +1,4 @@
-param([switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic')][string]$Experiment='Default')
+param([switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -12,16 +12,19 @@ $busy=@(1..3|ForEach-Object {
 if(($busy|Measure-Object -Average).Average -gt 20){throw "GPU busy before launch ($busy percent). Retry when idle."}
 $root="$PWD/Saved/Phase2"
 if(!$Peaks -and $Experiment -in 'Hardware','Compute','Patches','Clear'){throw 'New Nanite experiments require -Peaks for runtime verification'}
-if($VisibilityTrial -and ($Terrain -or $Peaks -or $Insights -or $PeakGPU)){throw 'Select only the visibility package'}
+if($VisibilityTrial -and ($Terrain -or $Peaks -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the visibility package'}
 if(!$VisibilityTrial -and $Experiment -in 'Buffer','HZB','Dynamic','Control','Water','WaterDynamic'){throw 'Use -VisibilityTrial to check applied occlusion settings'}
 if($Terrain -and $Peaks){throw 'Select only one package'}
-$dev=$Insights -or $PeakGPU
-if($dev -and ($Terrain -or $Peaks -or $Shots -or $Slow -or $Experiment -ne 'Default' -or ($Insights -and $PeakGPU))){throw 'Run trace and GPU capture separately on the diagnostic package'}
-$package=if($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
+$shadowExperiment=$Experiment -in 'FullPages','Masked','LegacySun','LegacyFull'
+if($shadowExperiment -and !($ShadowTrial -or $VSM)){throw 'Use -ShadowTrial or -VSM for shadow comparisons'}
+if($ShadowTrial -and ($Terrain -or $Peaks -or $VisibilityTrial -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the shadow trial package'}
+$dev=$Insights -or $PeakGPU -or $VSM
+if($dev -and ($Terrain -or $Peaks -or $Shots -or $Slow -or ($Experiment -ne 'Default' -and !($VSM -and $shadowExperiment)) -or ($Insights -and $PeakGPU) -or ($VSM -and ($Insights -or $PeakGPU)))){throw 'Run trace and GPU capture separately on the diagnostic package'}
+$package=if($ShadowTrial){"$root/Shadows/Stage"}elseif($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
 $exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
 if($dev){$exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron.exe"}
 if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
-$label=if($Insights){'Trace'}elseif($PeakGPU){'GPU'}elseif($Slow){"SlowRide"}elseif($Shots){'Diagnostic'}else{'Shipping'}
+$label=if($VSM){'VSM'}elseif($Insights){'Trace'}elseif($PeakGPU){'GPU'}elseif($Slow){"SlowRide"}elseif($Shots){'Diagnostic'}else{'Shipping'}
 $dest=Join-Path $root ($label+'_'+(Get-Date -Format yyyyMMdd_HHmmss))
 New-Item -ItemType Directory -Path $dest|Out-Null
 Write-Output $dest
@@ -29,6 +32,10 @@ $busy|Set-Content "$dest/preflight.txt"
 $index="$package/Windows/DeadIron/Content/Paks/DeadIron-Windows.utoc"
 @("Package=$package","IndexSHA256=$((Get-FileHash -LiteralPath $index).Hash)","ExeSHA256=$((Get-FileHash -LiteralPath $exe).Hash)")|Set-Content "$dest/package.txt" -Encoding ascii
 $overrides=switch($Experiment){
+    'FullPages' { 'r.Shadow.Virtual.UseReceiverMaskDirectional=0' }
+    'Masked' { 'r.Shadow.Virtual.UseReceiverMaskDirectional=1' }
+    'LegacySun' { 'di.SunRayStep=0' }
+    'LegacyFull' { 'di.SunRayStep=0'; 'r.Shadow.Virtual.UseReceiverMaskDirectional=0' }
     'Control' { 'r.Water.WaterInfo.RenderMethod=2' }
     'Water' { 'r.Water.WaterInfo.RenderMethod=1' }
     'WaterDynamic' { 'r.Water.WaterInfo.RenderMethod=1'; 'r.Shadow.Virtual.DynamicHZB=1' }
@@ -43,6 +50,10 @@ $overrides=switch($Experiment){
     'Enhanced' { 'r.D3D12.PreferredBarrierImplementation=2' }
     'Combined' { 'r.D3D12.PreferredBarrierImplementation=2'; 'r.Nanite.AsyncRasterization.ShadowDepths=0' }
     'Overlap' { 'r.Nanite.AsyncRasterization.ShadowDepths=0' }
+}
+# Keep the ray-angle experiment isolated from ordinary game launches.
+if(($ShadowTrial -or $VSM) -and $Experiment -notin 'LegacySun','LegacyFull'){
+    $overrides=@('di.SunRayStep=1') + @($overrides | Where-Object {$_})
 }
 if($overrides){
     $overrides | Set-Content "$dest/experiment.txt" -Encoding ascii
@@ -61,6 +72,7 @@ if($Insights){
 if($PeakGPU){
     $a+=@('-DIKTMPeakGPU','"-ExecCmds=r.ProfileGPU.ShowUI 0,r.ProfileGPU.ThresholdPercent 0.2,r.ProfileGPU.TableFormatting 0,r.ProfileGPU.Sort 1"')
 }
+if($VSM){$a+='-DIKTMVSM'}
 if($Slow){$a+="-DIKTMSlow"}
 if($Shots){$a+='-DIKTMShots'}
 $p=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $a -WindowStyle Hidden -PassThru
@@ -89,9 +101,12 @@ if(Test-Path "$dest/Saved/DarkPatches"){throw "DarkWatch ran during the ride. Ex
 $settings=Get-Content "$dest/Saved/BikeSettings.txt"
 $settings
 foreach($setting in $overrides){
+    if($setting -match '^r\.Shadow\.Virtual\.UseReceiverMaskDirectional=([01])$'){
+        $setting='r.Shadow.Virtual.UseReceiverMaskDirectional='+([bool][int]$Matches[1]).ToString().ToLowerInvariant()
+    }
     if($settings -notcontains $setting){throw "Experiment inactive: $setting"}
 }
-if($dev -or $VisibilityTrial){
+if($dev -or $VisibilityTrial -or $ShadowTrial){
     if($Experiment -eq 'Default' -and $settings -notcontains 'r.Water.WaterInfo.RenderMethod=1'){throw 'Water method inactive'}
     $libraries=Get-Content "$dest/modules.txt"
     foreach($lib in 'nvngx_dlss.dll','nvngx_dlssd.dll'){
@@ -100,6 +115,7 @@ if($dev -or $VisibilityTrial){
 }
 if($dev -and !(Select-String -Path "$dest/run.log" -Pattern 'Mounting Project plugin DLSS$')){throw 'DLSS plugin not mounted'}
 if($PeakGPU -and @(Select-String 'LogRHI: Display:.*DLSS-RR' "$dest/run.log").Count -lt 5){throw 'DLSS RR passes missing'}
+if($VSM -and @(Get-ChildItem "$dest/Saved/Profiling/VSMStats*.csv").Count -ne 1){throw 'Missing VSM page counters'}
 if($Insights -and (!(Test-Path "$dest/ride.utrace") -or (Get-Item "$dest/ride.utrace").Length -lt 1MB)){throw 'Missing Insights capture'}
 if($PeakGPU -and @(Select-String 'LogRHI: Display:.*Nanite::VisBuffer' "$dest/run.log").Count -lt 5){throw 'Check GPU pass captures'}
 $shipping=if($dev){'Shipping=0'}else{'Shipping=1'}

@@ -130,6 +130,9 @@ void ADIBikeTest::Quit()
 		for (const TCHAR* Key : { TEXT("r.ScreenPercentage"), TEXT("r.DynamicRes.OperationMode"),
 			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
 			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
+			TEXT("di.SunRayStep"), TEXT("di.SunStepDeg"), TEXT("r.Shadow.Virtual.UseReceiverMaskDirectional"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"),
+			TEXT("r.Shadow.Virtual.MaxPhysicalPages"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional"),
+			TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"),
 			TEXT("r.Shadow.Virtual.Enable"), TEXT("r.ViewDistanceScale"), TEXT("r.Nanite.DicingRate"),
 			TEXT("r.Water.WaterInfo.RenderMethod"), TEXT("r.Shadow.Virtual.DynamicHZB"), TEXT("r.NumBufferedOcclusionQueries"), TEXT("r.HZBOcclusion"),
 			TEXT("r.Nanite.MinPixelsPerEdgeHW"), TEXT("r.Nanite.MaxPatchesPerGroup"),
@@ -246,6 +249,10 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 #if CPUPROFILERTRACE_ENABLED
 			// Align Insights time with the actual crossing sample in BikeRide.csv.
 			TRACE_CPUPROFILER_EVENT_SCOPE_TEXT(*FString::Printf(TEXT("KTM_Ride_%02d"), Second));
+#endif
+#if !UE_BUILD_SHIPPING
+			if ((Second == 40 || Second == 52) && FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
+				PC->ConsoleCommand(Second == 40 ? TEXT("r.Shadow.Virtual.AccumulateStats -1") : TEXT("r.Shadow.Virtual.AccumulateStats 0"));
 #endif
 			if (Second >= 44 && Second <= 48 && FParse::Param(FCommandLine::Get(), TEXT("DIKTMPeakGPU")))
 				PC->ConsoleCommand(TEXT("ProfileGPU"));
