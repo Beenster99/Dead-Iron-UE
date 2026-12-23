@@ -573,7 +573,12 @@ void ADIWeather::ApplySun()
 	double Points = SkyActor ? SkyActor->LightElevationAt(SunE) : FMath::Max(SunE, 2.0);
 	double PointsBearing = SunB;
 	double MoonE = 0.0, MoonB = 0.0;
-	if (SkyActor && SkyActor->NightLightNow(SunE, MoonE, MoonB))
+	const bool bNight = SkyActor && SkyActor->NightLightNow(SunE, MoonE, MoonB);
+	// Direction is updated each frame but sky photometry normally runs at 10 Hz.
+	// Never point a daytime intensity at the night source or vice versa.
+	if (bNightDirection != bNight) ApplyIn = 0.0;
+	bNightDirection = bNight;
+	if (bNight)
 	{
 		Points = MoonE;
 		PointsBearing = MoonB;

@@ -165,6 +165,8 @@ private:
 	float LocalShadowNight = 0.35f;  // (physical.local_shadow_night) local exposure's shadow contrast in the dark (budget under 0.01 lux)
 	float WhiteTintSign = 1.f;    // (physical.white_tint_sign) Duv -> Unreal's WhiteTint direction; 0 turns the tint off
 	float WhiteTintMax = 0.1f;    // (physical.white_tint_max) the most white tint the eye's correction takes
+	double NextSkyTrace = 0.0, LastSkyHours = 0.0;
+	int32 LastSkySource = -1;
 	float SunElevationNow = 45.f; // the sun's elevation at the last Apply (deg)
 	float WhiteAdapt = 0.75f;     // (physical.white_adapt) how far by day the eye takes the light budget's colour for white
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white

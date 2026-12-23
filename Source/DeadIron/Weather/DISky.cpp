@@ -1,6 +1,8 @@
 // torque-shed-ue's ATorqueSky (Source/TorqueShedProto/Weather/TorqueSky.cpp at 456b80e), moved to Dead Iron
 // UE: see DISky.h for what changed.
 #include "Weather/DISky.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Game/DISettings.h"
 #include "Lights/DIGlare.h"
 #include "Lights/DILumenQuality.h"
@@ -207,6 +209,9 @@ void ADISky::BeginPlay()
 	{
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: looks from %s"), *LooksPath);
 	}
+	// Start night illumination when the last direct solar contribution fades out.
+	// A later handoff left a band with neither light at both dawn and dusk.
+	Looks.MoonTakesOverDeg = FMath::Max(Looks.MoonTakesOverDeg, Looks.SunFadeToDeg);
 	LoadPhysical(LooksPath);
 
 	// The light a lightning flash casts on the land, off until one does.
@@ -719,7 +724,27 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		float DeckCut = 1.f;
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
 			DeckCut = FMath::Clamp(1.f - BeamShut * DeckBeamCut, 0.02f, 1.f);
+		// The soft night floor illuminates the terrain only. Atmospheric scattering
+		// should follow a celestial source, never a stand-in light at 60 degrees.
+		Sun->SetAtmosphereSunLight(!bNightFloor);
 		Sun->SetIntensity(NightLux * DeckCut);
+		static const bool bTraceSky = FParse::Param(FCommandLine::Get(), TEXT("DIGraphicsTrial"));
+		if (bTraceSky && Wx)
+		{
+			const int32 SourceId = bNightFloor ? 2 : (S.MoonTakeover > 0.5 ? 1 : 0);
+			const double Now = FPlatformTime::Seconds();
+			if (Now >= NextSkyTrace || SourceId != LastSkySource || FMath::Abs(Wx->GetClock().Hours - LastSkyHours) > 0.1)
+			{
+				NextSkyTrace = Now + 2.0;
+				LastSkySource = SourceId;
+				LastSkyHours = Wx->GetClock().Hours;
+				const FString Line = FString::Printf(TEXT("%s hour=%.5f scale=%.6f sunDeg=%.4f moonDeg=%.4f source=%s lux=%.7f day=%.5f deck=%.4f\n"),
+					*FDateTime::Now().ToString(), Wx->ClockHour(), Wx->GetTimeScale(), SunElevation, MoonNow.Elevation,
+					bNightFloor ? TEXT("floor") : (SourceId == 1 ? TEXT("moon") : TEXT("sun")), NightLux * DeckCut, DayLight, DeckCut);
+				FFileHelper::SaveStringToFile(Line, *(FPaths::ProjectSavedDir() / TEXT("GraphicsSky.log")),
+					FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+			}
+		}
 		DeckCutNow = DeckCut;
 		{
 			// (19 Dec, puddles thread round 3: white glare on wet road, verge and water under a full overcast went away
