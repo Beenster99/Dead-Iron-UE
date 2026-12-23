@@ -617,10 +617,10 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 		Wx->SetChill(P.Chill);
 		Wx->SetSource(P.Source);   // ([L5] real records, live, or made up)
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
-		// The snow presets start with snow lying (a fresh fall: 6 cm, a blizzard's 15), deepening as it goes: chosen
-		// "Always snowing", the world should be white, not wait an hour of play for it to build.
-		if (P.bHeld && P.Chill <= -10.0) Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
-		else if (P.Source == DeadIronFront::WeatherMadeUp)
+		// Seed a new snowy game only. Cycling the live menu lets precipitation accumulate normally.
+		if (Changes == All && P.bHeld && P.Chill <= -10.0)
+			Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
+		if (!P.bHeld && P.Source == DeadIronFront::WeatherMadeUp)
 		{
 			// Back to Dead Iron's dealing: the spell now ends within the hour and the rest are dealt.
 			const DeadIronSim::FWeatherNow Now = Wx->GetNow();

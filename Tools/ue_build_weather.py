@@ -1111,9 +1111,8 @@ float thick = smoothstep(-0.02, 0.2, up);
 // The point on the sky in the stars' own frame (equatorial, fixed to them), for noise with no seam.
 float3 eq = float3(cos(dec) * cos(ra), cos(dec) * sin(ra), sin(dec));
 // Twinkling: each catalogue star's light flickers, the more the lower it is (more air in the way).
-float2 tc = floor(uv * float2(4096.0, 2048.0));
-float tw = frac(sin(dot(tc, float2(12.9898, 78.233))) * 43758.5453);
-float twinkle = 1.0 + (0.12 + 0.55 * pow(saturate(1.0 - up), 3.0)) * sin(Clock * (9.0 + 13.0 * tw) + tw * 40.0);
+float phaseSky = dot(eq, float3(113.0, 217.0, 67.0));
+float twinkle = 1.0 + (0.025 + 0.055 * pow(saturate(1.0 - up), 3.0)) * sin(Clock * 5.0 + phaseSky);
 // The Milky Way's grain: its glow broken by clouds of stars and dark dust lanes (value noise on the sky).
 float mwn = 0.0, mwa = 0.5;
 float3 mp = eq * 7.0;
@@ -1138,32 +1137,32 @@ float3 mp = eq * 7.0;
 float lanes = smoothstep(0.38, 0.62, mwn);
 float mw = pow(t.a, 2.2) * (0.35 + 0.95 * lanes) * (0.85 + 0.3 * mwn);
 float3 col = pow(t.rgb, 2.2) * Stars * thick * twinkle + mw * MilkyWay * float3(0.82, 0.84, 0.92) * thick;
-// The faint stars past the catalogue's (to about the eighth magnitude): a star or none in each small patch
-// of sky (equal-area cells of right ascension and sine of declination), thicker in the Milky Way, each a
-// point the size of a pixel, its own brightness and colour, twinkling as the rest.
-[branch] if (Stars > 0.0 && abs(eq.z) < 0.985)
+// Fixed celestial lattice. Evaluate all four corners so a star crosses cell borders intact.
+// Derivatives precede divergent control flow and measure one internal render pixel.
+float3 sx = ddx(eq), sy = ddy(eq);
+float px2 = max(0.5 * (dot(sx,sx) + dot(sy,sy)), 1e-10);
+[branch] if (Stars > 0.0 && thick > 0.0)
 {
-    float2 cells = float2(3600.0, 1150.0);
-    float2 cuv = float2(frac(ra / 6.28318530718), eq.z * 0.5 + 0.5) * cells;
-    float2 ci = floor(cuv);
-    float h1 = frac(sin(dot(ci, float2(41.37, 289.13))) * 43758.5453);
-    float h2 = frac(sin(dot(ci, float2(93.71, 17.29))) * 24634.6345);
-    float h3 = frac(sin(dot(ci, float2(15.17, 47.91))) * 35791.2468);
-    float keep = 0.10 + 0.55 * saturate(t.a * 2.2);
-    [branch] if (h1 < keep)
+    float2 grid = uv * float2(2048,1024);
+    float latitudeScale = cos(dec);
+    float poleFade = smoothstep(0.06,0.35,latitudeScale);
+    float width2 = 0.00032 * 0.00032 + 0.55 * px2;
+    float gain = min(1.0, 0.0000005 / width2);
+    [unroll] for (int k=0; k<4; ++k)
     {
-        float2 sc = ci + 0.25 + 0.5 * float2(h2, h3);
-        float sra = sc.x / cells.x * 6.28318530718;
-        float sz = clamp(sc.y / cells.y * 2.0 - 1.0, -1.0, 1.0);
-        float sdc = sqrt(1.0 - sz * sz);
-        float3 sp = float3(sdc * cos(sra), sdc * sin(sra), sz);
-        float pix = max(length(fwidth(eq)), 1e-5);
-        float dd = length(eq - sp) / pix;
-        float b = pow(h1 / keep, 3.0);
-        float tint = frac(h2 * 7.31 + h3 * 3.17);
-        float3 c = lerp(float3(0.75, 0.85, 1.0), float3(1.0, 0.82, 0.62), tint);
-        float fl = 1.0 + 0.3 * sin(Clock * (11.0 + 9.0 * h3) + h2 * 30.0);
-        col += Stars * thick * (0.002 + 0.03 * b) * exp(-dd * dd * 2.2) * c * fl;
+        float2 corner = floor(grid) + float2(k & 1, k >> 1);
+        uint key = (uint(corner.x) & 2047u) + 2048u * uint(corner.y);
+        key ^= key >> 16; key *= 0x7feb352du;
+        key ^= key >> 15; key *= 0x846ca68bu; key ^= key >> 16;
+        float2 jitter = float2(key & 255u,(key >> 8) & 255u) * (0.56 / 255.0) - 0.28;
+        float2 offset = grid - corner - jitter;
+        float2 deltaSky = offset * float2(latitudeScale,1.0) * (3.14159265 / 1024.0);
+        float support = 1.0 - smoothstep(0.54,0.72,max(abs(offset.x),abs(offset.y)));
+        float mag = float(key >> 16) / 65535.0;
+        float b = saturate(1.0 - mag / (0.08 + 0.27 * saturate(t.a * 2.2)));
+        float3 tint = lerp(float3(0.75,0.85,1),float3(1,0.82,0.62),jitter.y + 0.5);
+        col += Stars * thick * poleFade * gain * support * tint * (0.018*b*b*b)
+             * exp(-dot(deltaSky,deltaSky)/width2) * twinkle;
     }
 }
 // The airglow: the faint green of the high air, low all round on the darkest nights.

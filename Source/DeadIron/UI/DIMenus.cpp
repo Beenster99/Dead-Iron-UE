@@ -1174,7 +1174,14 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Setting(TEXT("Weather"), UTF8_TO_TCHAR(P[At].Label), FString(UTF8_TO_TCHAR(P[At].Hint)) + NowText, [&S, Wx, At](int32 D) {
 				const std::vector<FWeatherPreset>& P2 = WeatherPresets();
 				S.Weather = UTF8_TO_TCHAR(P2[Wrap(At + D, (int32)P2.size())].Key);
-				if (Wx) S.ApplyGameplay(Wx, FDISettings::WeatherKind);
+				if (Wx)
+				{
+					const FWeatherPreset& Next = P2[WeatherPresetIndex(TCHAR_TO_UTF8(*S.Weather))];
+					S.ApplyGameplay(Wx, FDISettings::WeatherKind);
+					// Only explicit host selection clears forced snow. Dry also recovers old snowy saves.
+					if (S.Weather == TEXT("dry") || (P2[At].Chill <= -10.0 && Next.Chill > -10.0))
+						Wx->LaySnow(0.0);
+				}
 			});
 			if (bClient) Disable(HostOnly);
 		}

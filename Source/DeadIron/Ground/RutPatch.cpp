@@ -1,4 +1,5 @@
 #include "Ground/RutPatch.h"
+#include "Game/DISettings.h"
 #include "Bike/DIRideTiming.h"
 
 #include "Wet/DIWetSubsystem.h"
@@ -40,9 +41,9 @@ void ZeroMips(UTexture2D* T)
 	}
 }
 
-UTexture2D* MakeTexture(EPixelFormat Format, TextureFilter Filter, const TCHAR* Name)
+UTexture2D* MakeTexture(EPixelFormat Format, TextureFilter Filter, int32 Side)
 {
-	UTexture2D* T = UTexture2D::CreateTransient(ARutPatch::TexSize, ARutPatch::TexSize, Format, FName(Name));
+	UTexture2D* T = UTexture2D::CreateTransient(Side, Side, Format);
 	T->AddressX = TA_Wrap;
 	T->AddressY = TA_Wrap;
 	T->Filter = Filter;
@@ -85,15 +86,10 @@ ARutPatch::ARutPatch()
 void ARutPatch::BeginPlay()
 {
 	Super::BeginPlay();
-	ChangeTex = MakeTexture(PF_FloatRGBA, TF_Bilinear, TEXT("RutChange")); // R change, G drawn (1 + holding), B shade, A hollow (RutPatch.h)
-	SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, TEXT("RutSurvey")); // (the vertices Load exact texels; the normals blend)
-	if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this)) Ground->SetRutTexture(ChangeTex);
 	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
 	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, PatchMaterialPath))
 	{
 		Material = UMaterialInstanceDynamic::Create(Base, this);
-		Material->SetTextureParameterValue(TEXT("ChangeTex"), ChangeTex);
-		Material->SetTextureParameterValue(TEXT("SurveyTex"), SurveyTex);
 		// (Registered like the base ground's, so it gets the wet tracks' "WetTex" too.)
 		if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this)) Ground->AddGroundMaterial(Material);
 	}
@@ -212,6 +208,7 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place, bool bShown)
 {
 	if (!Collection) return;
+	const int32 TexSize = Window.TexSize();
 	UWorld* World = GetWorld();
 	// PatchBox: middle (cm), half width (cm), the hole's half width (cm). PatchGrid: cell (cm), texels, fade (cm), drop (cm).
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("PatchBox"),
@@ -245,6 +242,27 @@ void ARutPatch::Tick(float DeltaSeconds)
 	const int32 Mode = CVarPatch.GetValueOnGameThread();
 	if (Mode == 1 && !bUploadSurvey) Ground->Map().bWiped = true;
 	bUploadSurvey = Mode == 1;
+	// Preserve 12.5 cm detail. Coalesce slider changes before refilling the wrapped texture.
+	const float Scale = FMath::Clamp(FDISettings::Get().DrawDistance, 0.5f, 2.f);
+	const int32 Wanted = FMath::RoundToInt(Scale * 16.f) * 128;
+	if (PendingSide != Wanted)
+	{
+		PendingSide = Wanted;
+		ResizeAt = FPlatformTime::Seconds() + 0.5;
+	}
+	if (!ChangeTex || (Window.TexSize() != Wanted && FPlatformTime::Seconds() >= ResizeAt))
+	{
+		Window = DeadIronSim::FRutWindow(Wanted);
+		ChangeTex = MakeTexture(PF_FloatRGBA, TF_Bilinear, Wanted);
+		Ground->SetRutTexture(ChangeTex);
+		if (Material) Material->SetTextureParameterValue(TEXT("ChangeTex"), ChangeTex);
+	}
+	// The Nanite path never reads the legacy height texture.
+	if (bUploadSurvey && (!SurveyTex || SurveyTex->GetSizeX() != Window.TexSize()))
+	{
+		SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, Window.TexSize());
+		if (Material) Material->SetTextureParameterValue(TEXT("SurveyTex"), SurveyTex);
+	}
 	const std::vector<DeadIronSim::FRutRegion> Regions = Window.Follow(X, Z, Ground->Map());
 	if (!Regions.empty()) Upload(TArray<DeadIronSim::FRutRegion>(Regions.data(), static_cast<int32>(Regions.size())));
 	const DeadIronSim::FPatchPlace& Place = Placer->Follow(X, Z);

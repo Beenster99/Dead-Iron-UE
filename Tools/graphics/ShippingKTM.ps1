@@ -1,7 +1,8 @@
-param([ValidateSet('Off','Full','SkipShadow','SkipDraw')][string]$CoverAudit='Off', [switch]$Casters, [switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive','Batch','Translate','VertexRaster','BatchVertex','NearBins','UnsortedMask')][string]$Experiment='Default')
+param([ValidateSet('Off','Full','SkipShadow','SkipDraw')][string]$CoverAudit='Off', [switch]$Casters, [switch]$Memory, [switch]$NoPolling, [switch]$NightPackage, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive','Batch','Translate','VertexRaster','BatchVertex','NearBins','UnsortedMask')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
+if($NightPackage){$RenderTrial=$true}
 if($CoverAudit -ne 'Off' -and (!$Insights -or $Experiment -ne 'Default')){throw 'Use an isolated -Insights capture for cover attribution'}
 if(Get-Process UnrealEditor*,DeadIron* -ErrorAction SilentlyContinue){throw 'Another game or editor is running'}
 $busy=@(1..3|ForEach-Object {
@@ -30,7 +31,7 @@ if($ShadowTrial -and ($Terrain -or $Peaks -or $VisibilityTrial -or $Insights -or
 if($Memory -and ($VisibilityTrial -or $ShadowTrial -or $RenderTrial -or $Insights -or $PeakGPU -or $VSM)){throw 'Run the memory diagnostic separately'}
 $dev=$Insights -or $PeakGPU -or $VSM -or $Memory
 if($dev -and ($Terrain -or $Peaks -or $Shots -or $Slow -or ($Experiment -ne 'Default' -and !$memoryExperiment -and !($VSM -and $shadowExperiment)) -or ($Insights -and $PeakGPU) -or ($VSM -and ($Insights -or $PeakGPU)))){throw 'Run trace and GPU capture separately on the diagnostic package'}
-$package=if($RenderTrial){"$root/Render/Stage"}elseif($ShadowTrial){"$root/Shadows/Stage"}elseif($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
+$package=if($NightPackage){"$root/Night/Stage"}elseif($RenderTrial){"$root/Render/Stage"}elseif($ShadowTrial){"$root/Shadows/Stage"}elseif($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
 $exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
 if($dev){$exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron.exe"}
 if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
