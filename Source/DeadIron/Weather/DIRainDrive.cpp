@@ -1,4 +1,5 @@
 #include "Weather/DIRainDrive.h"
+#include "Bike/DIRideTiming.h"
 #include "Weather/DIWeather.h"
 #include "Weather/DISky.h"
 #include "Game/DISettings.h"
@@ -234,7 +235,27 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 			Controls.Range = Controls.Gear = 1;
 			Controls.Throttle = 1.f;
 			T->HostSetControls(Controls);
-			StormFrames = TEXT("s,ms,gpu,game,render,rhi,speed,rain,thunder,strikes,flash,day,hour\n");
+			StormFrames.Reserve(512 * 1024);
+			DIRideTiming::bActive = true;
+			FWorldDelegates::OnWorldTickStart.AddWeakLambda(this, [this](UWorld* World, ELevelTick, float)
+			{
+				if (World != GetWorld()) return;
+				if (StormEnd > StormStart) StormTick = (StormEnd - StormStart) * 1000.;
+				StormStart = FPlatformTime::Seconds();
+				DIRideTiming::Previous = DIRideTiming::Current;
+				DIRideTiming::Current = {};
+			});
+			FWorldDelegates::OnWorldTickEnd.AddWeakLambda(this, [this](UWorld* World, ELevelTick, float)
+			{
+				if (World == GetWorld()) StormEnd = FPlatformTime::Seconds();
+			});
+			FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddWeakLambda(this, [this]() { StormGCStart = FPlatformTime::Seconds(); });
+			FCoreUObjectDelegates::GetPostGarbageCollect().AddWeakLambda(this, [this]()
+			{
+				if (StormGCStart > 0.) StormGCms += 1000. * (FPlatformTime::Seconds() - StormGCStart);
+				StormGCStart = 0.;
+			});
+			StormFrames = TEXT("s,ms,gpu,game,render,rhi,speed,rain,thunder,strikes,flash,day,hour,gc,view,world,rut,cover,tracks,foliage\n");
 			Next();
 			return;
 		}
@@ -284,18 +305,25 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 			{
 				FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("storm_%02d.png"),Frames++),false,false);
 			}
-			StormFrames += FString::Printf(TEXT("%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%.0f,%.3f,%.4f\n"),
+			const auto& Costs = DIRideTiming::Previous;
+			StormFrames += FString::Printf(TEXT("%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%.0f,%.3f,%.4f,%.3f,%d,%.3f,%.3f,%.3f,%.3f,%.3f\n"),
 				double(In), FApp::GetDeltaTime()*1000., FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
 				FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime),
 				FPlatformTime::ToMilliseconds(GRHIThreadTime), T->ShownSnap().Vel.Size()/100., Wx->GetSkyWeather().Rain,
-				double(Sky->Now().Thunder), Sky->StrikeCount(), double(Sky->IsFlashVisible()), Wx->GetDayLight(), Wx->ClockHour());
+				double(Sky->Now().Thunder), Sky->StrikeCount(), double(Sky->IsFlashVisible()), Wx->GetDayLight(), Wx->ClockHour(), StormGCms, V, StormTick, Costs.Rut, Costs.Cover, Costs.Tracks, Costs.Visual + Costs.Build + Costs.Retire);
+			StormGCms = 0.;
 			if (Shots ? (In < 47. && Frames < 28) : In < 48.) return;
+			DIRideTiming::bActive = false;
+			FWorldDelegates::OnWorldTickStart.RemoveAll(this);
+			FWorldDelegates::OnWorldTickEnd.RemoveAll(this);
+			FCoreUObjectDelegates::GetPreGarbageCollectDelegate().RemoveAll(this);
+			FCoreUObjectDelegates::GetPostGarbageCollect().RemoveAll(this);
 			FFileHelper::SaveStringToFile(StormFrames, *(Folder / TEXT("storm.csv")));
 			int32 X=0,Y=0;
 			PC->GetViewportSize(X,Y);
 			const FDISettings& S = FDISettings::Get();
 			FString Info = FString::Printf(TEXT("%dx%d Epic=%d mode=%d distance=%.1f\n"),X,Y,S.Quality,S.UpscaleMode,S.DrawDistance);
-			for (const TCHAR* Key : {TEXT("r.ScreenPercentage"),TEXT("r.NGX.DLSS.Enable"),TEXT("r.DynamicRes.OperationMode"),TEXT("r.Streamline.DLSSG.Enable"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.EffectsQuality"),TEXT("sg.FoliageQuality"),TEXT("sg.ReflectionQuality"),TEXT("r.NGX.DLSS.DenoiserMode")})
+			for (const TCHAR* Key : {TEXT("r.ScreenPercentage"),TEXT("r.NGX.DLSS.Enable"),TEXT("r.DynamicRes.OperationMode"),TEXT("r.Streamline.DLSSG.Enable"),TEXT("sg.ShadowQuality"),TEXT("sg.GlobalIlluminationQuality"),TEXT("sg.EffectsQuality"),TEXT("sg.FoliageQuality"),TEXT("sg.ReflectionQuality"),TEXT("r.NGX.DLSS.DenoiserMode"),TEXT("r.MegaLights.AsyncCompute.Volume"),TEXT("r.MegaLights.AsyncCompute.GenerateSamples"),TEXT("r.MegaLights.LightPowerDelta.AsyncCompute"),TEXT("r.RDG.AsyncCompute"),TEXT("r.Lumen.Reflections.TraceCompaction.GroupSizeInTraceTiles")})
 				if (IConsoleVariable* Cv = IConsoleManager::Get().FindConsoleVariable(Key)) Info += FString(Key)+TEXT("=")+Cv->GetString()+TEXT("\n");
 			TInlineComponentArray<USpotLightComponent*> Lights(T);
 			for (auto* L : Lights) if (L->IsVisible()) Info += L->GetName()+TEXT(" ")+L->GetForwardVector().ToString()+TEXT("\n");

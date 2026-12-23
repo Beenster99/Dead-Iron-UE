@@ -424,6 +424,17 @@ void Window()
 	D.Press(-2.0, 7.0, 0.2);
 	auto Dug = W.Follow(-2.3, 7.1, D);
 	SIMTEST_CHECK(!Dug.empty() && Area(Dug) < 40L * 40 && InTexture(Dug) && D.Touched.empty(), "a press: a small square round it");
+	// Duplicate wheel contacts across both wrap seams must touch each texel once.
+	D.Touched = {0., 0.};
+	const auto Single = W.Follow(-2.3, 7.1, D);
+	D.Touched = {0., 0., 0., 0., 0., 0.};
+	const auto Repeated = W.Follow(-2.3, 7.1, D);
+	SIMTEST_CHECK(Single.size() == 4 && Repeated.size() == Single.size() && Area(Repeated) == Area(Single)
+		&& InTexture(Repeated), "overlapping wheel contacts share uploads across the texture seams");
+	D.Touched = {0., 0., D.Config().Cell, 0.};
+	const auto Adjacent = W.Follow(-2.3, 7.1, D);
+	SIMTEST_CHECK(Area(Adjacent) == Area(Single) + long(std::sqrt(double(Area(Single)))) && InTexture(Adjacent),
+		"one grid step along a tread adds only the new column");
 	D.Clear();
 	SIMTEST_CHECK(Area(W.Follow(-2.3, 7.1, D)) == 256L * 256, "a new game: the whole window");
 	SIMTEST_CHECK(Area(W.Follow(500, 500, D)) == 256L * 256, "a jump: the whole window");

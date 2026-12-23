@@ -519,3 +519,32 @@ foreach ($mode in 'Default','NearBins','UnsortedMask') {
 }
 python Tools/graphics/submission_report.py Saved/Phase2/Shipping_20261223_160207 Saved/Phase2/Shipping_20261223_160405 Saved/Phase2/Shipping_20261223_160600
 ```
+
+## Ranger night thunderstorm, 23 December 2026
+
+The RTX 4090 missed the 16.67 ms deadline on most frames after Flowduro closed. Keep the track upload optimization for CPU cost. The two GPU experiments did not produce a repeatable gain.
+
+The packaged Estate run used 3840×2160 Epic, fixed DLSS Quality at 66.7%, ray reconstruction, 200% draw distance and no dynamic resolution. Frame generation was requested. Results count engine frames only. This offscreen test cannot measure monitor pacing. The 48-second drive starts after warm-up at 01:00 with both dipped lamps on. The camera follows the Ranger and switches to the driver position at 24 seconds. Timing includes the switch. The test camera does not possess the truck or exercise the full mirror path. No screenshots were taken during these runs.
+
+For consistency with the earlier storm run, the table covers seconds 2 through 48. The 1% low is 1000 divided by the mean duration of the slowest 1% of frames. Misses are frames above 1000/60 ms. The scripted input uses the same seeds, but the path can vary with frame timing. The Ranger stopped early in solo2 and merge3. Use the moving frames for rut comparisons.
+
+| Run | Rendered fps | 1% low | Median GPU ms | p99 ms | Worst ms | Misses / frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| solo1 | 52.88 | 35.59 | 18.33 | 24.29 | 57.97 | 2325/2432 |
+| solo2 | 53.05 | 35.61 | 18.18 | 24.33 | 66.16 | 2343/2441 |
+| solo3 | 51.74 | 35.89 | 18.69 | 24.78 | 53.67 | 2307/2380 |
+| async1 | 52.31 | 30.30 | 18.50 | 25.42 | 59.20 | 2303/2406 |
+| tiles4 | 53.54 | 36.44 | 18.13 | 23.77 | 53.37 | 2356/2463 |
+| tiles4b | 51.80 | 34.98 | 18.66 | 25.33 | 54.03 | 2301/2382 |
+| rut1 | 52.45 | 35.12 | 18.45 | 24.71 | 51.86 | 2321/2412 |
+| merge1 | 51.98 | 35.18 | 18.61 | 25.20 | 55.64 | 2303/2392 |
+| merge2 | 51.81 | 37.06 | 18.68 | 23.75 | 56.91 | 2322/2383 |
+| merge3 | 52.18 | 37.76 | 18.46 | 23.04 | 54.44 | 2353/2400 |
+
+The solo runs used the original rendering and upload paths. The async1 build scheduled MegaLights volume, sample generation and light power changes on async compute. The tiles4 builds used four Lumen reflection tiles per compaction group instead of sixteen. The rut1 build tried parallel ground survey reads. All three changes were removed.
+
+In the merge runs, the rut window combines overlapping or adjacent rectangles only if their union exactly fills the combined rectangle and they use the same wrap offset. All original depth, puddle and shading samples remain. Above 3 m/s median rut time was 1.46 ms in solo2 and 0.89, 0.92 and 0.95 ms in the three merge runs. The pooled render rate was 52.55 fps for the controls and 51.99 fps with merging. There was no overall fps improvement. Ground tests cover repeated contacts and texture seams. The recurring camera transition stall remains unresolved. A GPU and CPU trace covering seconds 23–25 is needed to attribute time outside world tick.
+
+To reproduce, use a clean run folder without spaces for each run and launch the staged Shipping executable with these arguments. Local measurements are in Saved/Phase2/StormRun under the run names above.
+
+    /Game/Maps/Estate -d3d12 -sm6 -DIStormBench -DISettings -DIQuality=3 -DIResX=3840 -DIResY=2160 -ResX=3840 -ResY=2160 -DIWindowMode=2 -ForceRes -RenderOffScreen -DIWeather=storm -DIClock=1 -DIWeatherSeed=1 -DIConditionSeed=1977 -unattended -nosplash -DINoUpnp -UserDir=<run-folder> -DIRainDrive=<run-folder> -DIRainDriveKind=ranger

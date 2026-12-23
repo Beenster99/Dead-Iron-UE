@@ -45,6 +45,8 @@ private:
 	float Worst = 0.f;       // -DIRainDriveShow's longest frame, this ten seconds
 	int32 Watching = -1;     // which try it watches (-1 none yet: as set)
 	FString StormFrames;
+	double StormStart = 0., StormEnd = 0., StormTick = 0.;
+	double StormGCStart = 0., StormGCms = 0.;
 	void SetTry(int32 I);
 	void EndTry(int32 I);
 	FName Kind = TEXT("ranger");
