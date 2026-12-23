@@ -1,4 +1,4 @@
-param([switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive','Batch','Translate','VertexRaster','BatchVertex')][string]$Experiment='Default')
+param([switch]$Casters, [switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive','Batch','Translate','VertexRaster','BatchVertex')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -17,12 +17,13 @@ if(!$VisibilityTrial -and $Experiment -in 'Buffer','HZB','Dynamic','Control','Wa
 if($Terrain -and $Peaks){throw 'Select only one package'}
 $memoryExperiment=$Experiment -in 'Pool1G','Pool2G','Primitive','PoolPrimitive'
 if($memoryExperiment -and !($RenderTrial -or $Insights -or $Memory)){throw 'Select RenderTrial, Memory or Insights'}
-$renderExperiment=$memoryExperiment -or $Experiment -in 'Batch','Translate','VertexRaster','BatchVertex','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
+$renderFullPages=$RenderTrial -and $Experiment -eq 'LegacyFull'
+$renderExperiment=$memoryExperiment -or $renderFullPages -or $Experiment -in 'Batch','Translate','VertexRaster','BatchVertex','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
 if($NoPolling -and !$RenderTrial){throw 'NoPolling requires -RenderTrial'}
 if($renderExperiment -and !$RenderTrial -and !$memoryExperiment){throw 'Use -RenderTrial for rendering experiments'}
 if($RenderTrial -and ($ShadowTrial -or $VisibilityTrial -or $Peaks -or $Terrain -or $VSM -or $Insights -or $PeakGPU -or (!$renderExperiment -and $Experiment -ne 'Default'))){throw 'Select only the Render package'}
 $shadowExperiment=$Experiment -in 'FullPages','Masked','LegacySun','LegacyFull'
-if($shadowExperiment -and !($ShadowTrial -or $VSM)){throw 'Use -ShadowTrial or -VSM for shadow comparisons'}
+if($shadowExperiment -and !($ShadowTrial -or $VSM -or $renderFullPages)){throw 'Use -ShadowTrial or -VSM for shadow comparisons'}
 if($ShadowTrial -and ($Terrain -or $Peaks -or $VisibilityTrial -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the shadow trial package'}
 if($Memory -and ($VisibilityTrial -or $ShadowTrial -or $RenderTrial -or $Insights -or $PeakGPU -or $VSM)){throw 'Run the memory diagnostic separately'}
 $dev=$Insights -or $PeakGPU -or $VSM -or $Memory
@@ -94,6 +95,10 @@ if($PeakGPU){
     $a+=@('-DIKTMPeakGPU','"-ExecCmds=r.ProfileGPU.ShowUI 0,r.ProfileGPU.ThresholdPercent 0.2,r.ProfileGPU.TableFormatting 0,r.ProfileGPU.Sort 1"')
 }
 if($Memory){$a+='-DIKTMMemory'}
+if($Casters){
+    if(!$VSM){throw 'Use -Casters with -VSM'}
+    $a+='-DIKTMCasters'
+}
 if($VSM){$a+='-DIKTMVSM'}
 if($Slow){$a+="-DIKTMSlow"}
 if($Shots){$a+='-DIKTMShots'}

@@ -1,4 +1,5 @@
 #include "Weather/DIWeather.h"
+#include "Bike/DIRideTiming.h"
 
 #include "Front/FrontRules.h"
 
@@ -591,6 +592,7 @@ void ADIWeather::ApplySun()
 	if (TurnDeg >= FMath::Max(0.001f, CVarSunStep.GetValueOnGameThread()))
 	{
 		Sun->SetActorRotation(Want);
+		if (DIRideTiming::bActive) DIRideTiming::Current.bSunTurned = true;
 #if !UE_BUILD_SHIPPING
 		if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
 			UE_LOG(LogDeadIron, Display, TEXT("KTM sun step %.5f elevation %.2f"), TurnDeg, Points);

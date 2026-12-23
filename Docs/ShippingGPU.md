@@ -409,3 +409,54 @@ $ride='Trace_20261223_122002'
 ./Tools/graphics/ExportRide.ps1 -Ride $ride -Submission
 python Tools/graphics/submission_report.py "Saved/Phase2/$ride" Saved/Phase2/Shipping_20261223_122811
 ```
+
+## 23 December 2026 — Shadow casters and page invalidation near waypoint 196
+
+**Scope.** UE 5.8 on RTX 4090. Estate, third-person KTM at roughly 40 mph in dry daylight, Epic 3840×2160, DLSS Quality with ray reconstruction, hardware Lumen, 200% view distance, 2048 MiB streaming budget. Sun orientation check 0 with the existing 0.1 degree step throughout. The VSM runner normally overrides this, so these runs explicitly specify LegacySun or LegacyFull. No shadow casters, resolution, ray counts or light movement were reduced.
+
+### Caster scan
+
+VSM_20261223_151804 used UE's non-Nanite overlap diagnostics at a deliberately low threshold of 4 for 44–48 seconds. The engine reported the KTM front hub (13), rider helmet (9), rider body (8) and KTM body (8). These values describe overlap across shadow levels. They are neither unique page counts nor GPU costs. UE limits the diagnostic slots and throttles repeat reports. The front hub had a 0.32 m bounds radius and the bike body 0.97 m. No evidence here warrants hiding parts or freezing their shadows.
+
+At 45.9 s, 8,852 registered dynamic-shadow-capable components had bounds within 300 m, including 8,665 ground cover components. This is a broad inventory. It includes components that can be culled. Zero dirty flags at tick time do not rule out animation or later updates. The Nanite counters in the VSM CSV returned zero even though the earlier GPU traces show Nanite rendering. The report cannot assign Nanite redraw cost to individual grass meshes. The scan delayed some log prefixes. Its timings are excluded and sun alignment uses independent runs without the scan.
+
+### Page results
+
+UE 5.8 VirtualShadowMapPhysicalPageManagement.usf marks dynamic pages uncached when a receiver mask is active because such pages can be incomplete. Dynamic invalidations alone overstate object-driven redraws. The following means exclude full allocation frames.
+
+| Development capture | Window | Samples | New pages | Static invalidations | Dynamic invalidations | Clears | Non-Nanite instances drawn |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 151950 masked | 44–48 s | 190 | 3.9 | 1.2 | 144.3 | 22.1 | 148.0 |
+| 152531 complete | 44–48 s | 193 | 3.3 | 1.2 | 14.0 | 20.8 | 181.1 |
+| 151950 masked | Waypoint 196 | 11 | 4.4 | 0.2 | 142.7 | 21.3 | 173.6 |
+| 152531 complete | Waypoint 196 | 12 | 2.4 | 0.1 | 9.6 | 13.8 | 151.0 |
+
+The masked frame at 45.89822 s allocated 5 of 169 requested pages. The complete-page frame at 45.90131 s allocated 2 of 165. Across 40–52 s both captures had 29 sun turns, each matching the start of a pair of full allocations. Neither had page overflow. Both showed 18 full allocations between 44 and 48 s, averaging 248.5 and 249.7 clears on those frames. UE's VirtualShadowMapCacheManager.cpp invalidates during the transition back to cached rendering because static pages may be uninitialised. Keep this protection intact.
+
+### Shipping results
+
+Engine frames from 5–70 seconds, excluding all scans, screenshots and traces. Offscreen timings exclude displayed frame generation and presentation latency. The short waypoint samples span just a fraction of a second and timing varies with the sun phase.
+
+| Run | Setup | Ride FPS | 1% low | 44–48 FPS | Waypoint 196 FPS | Ride frames late |
+|---|---|---:|---:|---:|---:|---:|
+| 152157 | Control | 59.16 | 48.31 | 58.44 | 59.02 | 61.2% |
+| 152344 | VertexRaster | 59.91 | 51.26 | 57.82 | 57.90 | 48.3% |
+| 152718 | Complete pages | 59.73 | 51.44 | 58.33 | 58.40 | 50.9% |
+
+Column 32 of BikeRide.csv now records whether the sun turned in the preceding world tick. Across 154 turns on the control ride, the mean frame rose from 16.82 ms at offset +3 to 17.49 and 18.01 ms at +4 and +5. The corresponding GPU samples were 16.21, 16.96 and 17.40 ms. The 45.9306 s frame came five ticks after a turn. The worst frame of the wider window came 13 ticks after one. This is an association across the pipeline, not a direct measurement of GPU latency. Excluding +4/+5 samples still leaves 58.66 FPS at 44–48 s on the control, with 77.1% of remaining frames late.
+
+**Decision.** No locked 60 FPS. Keep the existing shadow and Nanite settings. Both alternatives were slower at waypoint 196. The highest-value remaining measurement is GPU work by Nanite shadow draw and material on ordinary frames, ideally with the same camera and sun phase across repeats. This pass did not assess night, rain or temporal visual parity for experimental overrides.
+
+### Reproduction
+
+Run in the integration worktree with staged builds and substitute the new output directories. The caster scan and clean page captures are separate on purpose.
+
+```powershell
+./Tools/graphics/ShippingKTM.ps1 -VSM -Casters -Experiment LegacySun
+./Tools/graphics/ShippingKTM.ps1 -VSM -Experiment LegacySun
+./Tools/graphics/ShippingKTM.ps1 -VSM -Experiment LegacyFull
+foreach ($mode in 'Default','VertexRaster','LegacyFull') {
+    ./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Experiment $mode
+}
+python Tools/graphics/caster_report.py Saved/Phase2/VSM_20261223_151804 Saved/Phase2/VSM_20261223_151950 Saved/Phase2/VSM_20261223_152531 Saved/Phase2/Shipping_20261223_152157 Saved/Phase2/Shipping_20261223_152344 Saved/Phase2/Shipping_20261223_152718
+```

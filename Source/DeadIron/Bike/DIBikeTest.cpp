@@ -17,6 +17,7 @@
 #include "CollisionQueryParams.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -306,6 +307,46 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		const FVector Pos = B->GetActorLocation();
 		while (RoadAt + 1 < Road.Num() && FVector::DistSquared2D(Road[RoadAt + 1], Pos) < FVector::DistSquared2D(Road[RoadAt], Pos))
 			++RoadAt;
+#if !UE_BUILD_SHIPPING
+		if (In >= 40. && In < 52. && FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("KTM pages %.5f %d"), In, RoadAt);
+			if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMCasters")))
+			{
+				if (In >= 44. && In - DeltaSeconds < 44.)
+				{
+					PC->ConsoleCommand(TEXT("r.Shadow.Virtual.NonNanite.LargeInstancePageAreaThreshold 4"));
+					PC->ConsoleCommand(TEXT("r.Shadow.Virtual.NonNanite.NumPageAreaDiagSlots -1"));
+				}
+				if (In >= 48. && In - DeltaSeconds < 48.)
+					PC->ConsoleCommand(TEXT("r.Shadow.Virtual.NonNanite.NumPageAreaDiagSlots 0"));
+				// Component flags are candidates. Only the renderer knows actual page overlap.
+				for (const double At : {45.5, 45.9, 46.3})
+				{
+					if (In < At || In - DeltaSeconds >= At) continue;
+					for (TActorIterator<AActor> It(W); It; ++It)
+					{
+						TInlineComponentArray<UPrimitiveComponent*> Parts(*It);
+						for (const auto* Part : Parts)
+						{
+							if (!IsValid(Part) || !Part->IsRegistered() || !Part->CastShadow || !Part->bCastDynamicShadow ||
+								(!Part->IsVisible() && !Part->bCastHiddenShadow)) continue;
+							const double Dist = FMath::Sqrt(Part->Bounds.GetBox().ComputeSquaredDistanceToPoint(Pos));
+							if (Dist > 30000.) continue;
+							const auto* Mesh = Cast<UStaticMeshComponent>(Part);
+							const auto* ISM = Cast<UInstancedStaticMeshComponent>(Part);
+							UE_LOG(LogDeadIron, Display, TEXT("KTM caster %.1f %.2f %.2f %d %d %d %d %d %d %s %s %s %s"),
+								At, Dist / 100., Part->Bounds.SphereRadius / 100., Part->IsRenderTransformDirty() ? 1 : 0,
+								Part->IsRenderInstancesDirty() ? 1 : 0, Part->IsRenderStateDirty() ? 1 : 0,
+								int32(Part->ShadowCacheInvalidationBehavior), Mesh && Mesh->GetStaticMesh() && Mesh->GetStaticMesh()->HasValidNaniteData() ? 1 : 0,
+								ISM ? ISM->GetInstanceCount() : 1, *It->GetName(), *Part->GetName(), *Part->GetClass()->GetName(),
+								*GetNameSafe(Mesh ? Mesh->GetStaticMesh() : nullptr));
+						}
+					}
+				}
+			}
+		}
+#endif
 		const double Speed = B->SpeedMs();
 		// Reach the same streamed cells at a different time to separate spatial from periodic hitches.
 		static const bool bSlowCheck = FParse::Param(FCommandLine::Get(), TEXT("DIKTMSlow"));
@@ -318,7 +359,7 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 		Input.Front = FMath::Clamp(float((Speed - (bSlowCheck ? 16.17 : 18.4)) * 0.09), 0.f, 0.35f);
 		Input.Lean = FMath::Clamp(float(Off / 23.), -0.55f, 0.55f);
 		B->TestInput(&Input);
-		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n"),
+		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d\n"),
 			In, FApp::GetDeltaTime() * 1000., Speed, FPlatformTime::ToMilliseconds(GGameThreadTime),
 			FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
 			RoadAt, Pos.X, Pos.Y, Off, BeforeMs, ActorMs, AfterMs, OutsideMs, GCMs,
@@ -327,7 +368,8 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			TailMs, GapMs, LeadMs, FPlatformTime::ToMilliseconds(GGameThreadWaitTime),
 			FPlatformTime::ToMilliseconds(GRenderThreadWaitTime), FPlatformTime::ToMilliseconds(GRHIThreadTime),
 			FPlatformTime::ToMilliseconds(GSwapBufferTime), FPlatformTime::ToMilliseconds(GGameThreadTimeCriticalPath),
-			FPlatformTime::ToMilliseconds(GRenderThreadTimeCriticalPath));
+			FPlatformTime::ToMilliseconds(GRenderThreadTimeCriticalPath),
+			DIRideTiming::Previous.bSunTurned ? 1 : 0);
 		if (int(In) != int(In - DeltaSeconds))
 			UE_LOG(LogDeadIron, Display, TEXT("KTM t %.1f mph %.1f road %d error %.1fm angle %.1f first %d"),
 				In, Speed * 2.23694, RoadAt, FVector::Dist2D(Pos, Road[RoadAt]) / 100., Off, B->InFirstPerson());

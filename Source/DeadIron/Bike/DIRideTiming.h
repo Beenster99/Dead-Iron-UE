@@ -7,6 +7,7 @@ namespace DIRideTiming
 {
 	struct FIntervals
 	{
+		bool bSunTurned = false;
 		double Visual = 0, Build = 0, Retire = 0, Append = 0, Rut = 0, Cover = 0, Tracks = 0;
 	};
 	inline FIntervals Current, Previous;
