@@ -51,8 +51,8 @@ struct Strike
 };
 // The flashes in [FromUnix, ToUnix) of these cells, in time order.
 std::vector<Strike> StrikesBetween(const std::vector<Cell>& Cells, double FromUnix, double ToUnix, const TorqueSky::Looks& L);
-// How bright a flash is T seconds after it began, 0 .. 1 (each return stroke a sharp peak, 32-46 ms
-// apart, dying in a few tens of ms), and 0 after 180 ms.
+// One 28 ms square pulse and at most one weaker return after 80-110 ms.
+// All visual channels use this gate. Thunder timing stays tied to the original strike.
 double FlashAt(const Strike& S, double T);
 // When its thunder arrives (seconds after the flash) from this far away, and how loud, 0 .. 1 (0 unheard).
 double ThunderDelay(double DistanceM, const TorqueSky::Looks& L);

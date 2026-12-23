@@ -2042,10 +2042,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 	for (const FFlash& F : Flashes)
 	{
 		const double B = TorqueStorm::FlashAt(F.S, Clock - F.S.At) * F.S.Power;
-		// Only the cloud retains a short afterglow.
-		const double Age = Clock - F.S.At;
-		const double Cloud = FMath::Max(B, Age >= 0.0 && Age < 0.18 ? 0.06 * F.S.Power * FMath::Exp(-Age / 0.026) : 0.0);
-		if (Cloud > Glow) { Glow = Cloud; GlowAt = &F; }
+		if (B > Glow) { Glow = B; GlowAt = &F; }
 		const double Near = B / FMath::Max(FMath::Square(F.Dist / 3000.0), 1.0);
 		if (Near > Land) { Land = Near; LandAt = &F; }
 	}
@@ -2075,7 +2072,8 @@ void ADISky::TickLightning(float DeltaSeconds)
 		if (!M) continue;
 		const double Age = Clock - Slot.S.At;
 		if (Slot.bOn && (Age < 0.0 || Age >= 0.18)) Slot.bOn = false;
-		const bool bShow = Slot.bOn;
+		const double Pulse = Slot.bOn ? TorqueStorm::FlashAt(Slot.S, Age) : 0.0;
+		const bool bShow = Pulse > 0.0;
 		if (M->IsVisible() != bShow) M->SetVisibility(bShow);
 		if (!bShow) continue;
 		if (!Slot.Mid) Slot.Mid = M->CreateAndSetMaterialInstanceDynamic(0);
@@ -2088,7 +2086,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 		if (Slot.Mid)
 		{
 			Slot.Mid->SetScalarParameterValue(FName(TEXT("Seed")), (float)(Slot.S.Seed % 100000u));
-			Slot.Mid->SetScalarParameterValue(FName(TEXT("Strength")), (float)(TorqueStorm::FlashAt(Slot.S, Age) * Slot.S.Power * Looks.BoltNits) * Scale);
+			Slot.Mid->SetScalarParameterValue(FName(TEXT("Strength")), (float)(Pulse * Slot.S.Power * Looks.BoltNits) * Scale);
 		}
 	}
 	// The thunder, as it arrives; and those that have rolled away, stopped.
