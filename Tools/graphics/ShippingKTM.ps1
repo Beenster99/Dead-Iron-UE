@@ -1,7 +1,8 @@
-param([switch]$Casters, [switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive','Batch','Translate','VertexRaster','BatchVertex')][string]$Experiment='Default')
+param([ValidateSet('Off','Full','SkipShadow','SkipDraw')][string]$CoverAudit='Off', [switch]$Casters, [switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive','Batch','Translate','VertexRaster','BatchVertex','NearBins','UnsortedMask')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
+if($CoverAudit -ne 'Off' -and (!$Insights -or $Experiment -ne 'Default')){throw 'Use an isolated -Insights capture for cover attribution'}
 if(Get-Process UnrealEditor*,DeadIron* -ErrorAction SilentlyContinue){throw 'Another game or editor is running'}
 $busy=@(1..3|ForEach-Object {
     $sample=nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits|Select-Object -First 1
@@ -9,7 +10,8 @@ $busy=@(1..3|ForEach-Object {
     [int]$sample
     Start-Sleep -Seconds 1
 })
-if(($busy|Measure-Object -Average).Average -gt 20){throw "GPU busy before launch ($busy percent). Retry when idle."}
+$limit=if($CoverAudit -ne 'Off' -or $RenderTrial){10}else{20}
+if(($busy|Measure-Object -Average).Average -gt $limit){throw "GPU busy before launch ($busy percent). Retry when idle."}
 $root="$PWD/Saved/Phase2"
 if(!$Peaks -and $Experiment -in 'Hardware','Compute','Patches','Clear'){throw 'New Nanite experiments require -Peaks for runtime verification'}
 if($VisibilityTrial -and ($Terrain -or $Peaks -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the visibility package'}
@@ -18,7 +20,7 @@ if($Terrain -and $Peaks){throw 'Select only one package'}
 $memoryExperiment=$Experiment -in 'Pool1G','Pool2G','Primitive','PoolPrimitive'
 if($memoryExperiment -and !($RenderTrial -or $Insights -or $Memory)){throw 'Select RenderTrial, Memory or Insights'}
 $renderFullPages=$RenderTrial -and $Experiment -eq 'LegacyFull'
-$renderExperiment=$memoryExperiment -or $renderFullPages -or $Experiment -in 'Batch','Translate','VertexRaster','BatchVertex','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
+$renderExperiment=$memoryExperiment -or $renderFullPages -or $Experiment -in 'Batch','Translate','VertexRaster','BatchVertex','NearBins','UnsortedMask','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
 if($NoPolling -and !$RenderTrial){throw 'NoPolling requires -RenderTrial'}
 if($renderExperiment -and !$RenderTrial -and !$memoryExperiment){throw 'Use -RenderTrial for rendering experiments'}
 if($RenderTrial -and ($ShadowTrial -or $VisibilityTrial -or $Peaks -or $Terrain -or $VSM -or $Insights -or $PeakGPU -or (!$renderExperiment -and $Experiment -ne 'Default'))){throw 'Select only the Render package'}
@@ -45,6 +47,8 @@ $overrides=switch($Experiment){
     'PoolPrimitive' { 'r.Streaming.PoolSize=2048'; 'r.GPUScene.UseReservedResources=0' }
     'Batch' { 'r.RHICmd.ParallelTranslate.BatchSubmissions=1' }
     'Translate' { 'r.RHICmd.ParallelTranslate.MaxCommandsPerTranslate=1024' }
+    'NearBins' { 'r.Nanite.DepthBucketsMinZ=100'; 'r.Nanite.DepthBucketsMaxZ=25000' }
+    'UnsortedMask' { 'r.Nanite.DepthBucketPixelProgrammable=0' }
     'BatchVertex' { 'r.RHICmd.ParallelTranslate.BatchSubmissions=1'; 'r.Nanite.MeshShaderRasterization=0' }
     'VertexRaster' { 'r.Nanite.MeshShaderRasterization=0' }
     'Pool1G' { 'r.Streaming.PoolSize=1000' }
@@ -90,6 +94,11 @@ $a=@('/Game/Maps/Estate','-d3d12','-sm6','-DIKTMProfile','-DIKTM4K','-DIBikeTest
 if($dev){$a+=@("-ABSLOG=$dest/run.log",'-EnablePlugins=DLSS,StreamlineCore,StreamlineDLSSG,StreamlineReflex')}
 if($Insights){
     $a+=@('-DIKTMTrace',"-tracefile=$dest/ride.utrace",'-trace=cpu,frame,gpu,bookmark,rendercommands,rhicommands')
+}
+if($CoverAudit -ne 'Off'){
+    $CoverAudit|Set-Content "$dest/cover_mode.txt" -Encoding ascii
+    $a+='-DICoverAudit'
+    if($CoverAudit -ne 'Full'){$a+="-DICover$CoverAudit"}
 }
 if($PeakGPU){
     $a+=@('-DIKTMPeakGPU','"-ExecCmds=r.ProfileGPU.ShowUI 0,r.ProfileGPU.ThresholdPercent 0.2,r.ProfileGPU.TableFormatting 0,r.ProfileGPU.Sort 1"')

@@ -148,6 +148,8 @@ void ADIBikeTest::Quit()
 			TEXT("r.Streaming.PoolSize"), TEXT("d3d12.ReservedResourceHeapSizeMB"),
 			TEXT("r.RHICmd.ParallelTranslate.BatchSubmissions"), TEXT("r.RHICmd.ParallelTranslate.MaxCommandsPerTranslate"),
 			TEXT("r.Nanite.MeshShaderRasterization"),
+			TEXT("r.Nanite.DepthBucketsMinZ"), TEXT("r.Nanite.DepthBucketsMaxZ"), TEXT("r.Nanite.DepthBucketPixelProgrammable"),
+			TEXT("di.FoliageDensity"), TEXT("di.FoliageCull"), TEXT("di.ScannedPlants"),
 			TEXT("r.GPUScene.InstanceDataTileSizeLog2"), TEXT("r.GPUScene.UseReservedResources"),
 			TEXT("r.Nanite.Streaming.ReservedResources"), TEXT("r.Nanite.StaticGeometryInstanceCull"), TEXT("r.LumenScene.SurfaceCache.Nanite.AsyncRasterization"),
 			TEXT("r.Lumen.RadianceCache.SortTraceTiles"), TEXT("r.Lumen.Reflections.AsyncCompute"),

@@ -1,4 +1,4 @@
-"""Inspect the 31-column Shipping KTM telemetry. Thread counters can lag a frame."""
+"""Inspect the 31- or 32-column Shipping KTM telemetry. Thread counters can lag a frame."""
 import argparse
 from pathlib import Path
 from statistics import mean, quantiles
@@ -15,7 +15,7 @@ def describe(folder, threshold):
     if not summary.startswith("render trial "):
         raise ValueError(f"{folder.name} is not a verified render trial: {summary}")
     data = [r for r in rows(folder / "Saved/BikeRide.csv") if r[0] >= 5]
-    if any(len(r) != 31 for r in data):
+    if any(len(r) not in (31, 32) for r in data):
         raise ValueError("Expected the extended Shipping frame timing columns")
     if any(min(r[22:25]) < 0 or abs(sum(r[22:25])-r[13]) > .005 for r in data):
         raise ValueError("Outside-world timing split is incomplete")

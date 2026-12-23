@@ -13,6 +13,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Map/DIEstate.h"
 #include "Materials/MaterialInterface.h"
+#include "RHI.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -414,6 +415,38 @@ void ADIFoliageCover::Build(FResult& R)
 			Ism->WorldPositionOffsetDisableDistance = WpoDisableDistance;
 			Ism->SetCullDistances(int32(Cull * 0.85f), int32(Cull));
 			Ism->LDMaxDrawDistance = Cull * 1.05f;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+			// Offscreen cost attribution only. Keep the same scatter, transforms and streaming.
+			static const bool bAudit = FParse::Param(FCommandLine::Get(), TEXT("DIKTMTrace")) &&
+				FParse::Param(FCommandLine::Get(), TEXT("RenderOffScreen")) &&
+				FParse::Param(FCommandLine::Get(), TEXT("DICoverAudit"));
+			if (bAudit)
+			{
+				const bool bSkipDraw = FParse::Param(FCommandLine::Get(), TEXT("DICoverSkipDraw"));
+				const bool bSkipShadow = FParse::Param(FCommandLine::Get(), TEXT("DICoverSkipShadow"));
+				if (bSkipDraw || bSkipShadow) Ism->SetCastShadow(false);
+				if (bSkipDraw) Ism->SetVisibility(false);
+				static TSet<int32> Logged;
+				if (!Logged.Contains(V))
+				{
+					Logged.Add(V);
+					const UStaticMesh* Mesh = Ism->GetStaticMesh();
+					const bool bNanite = Mesh && Mesh->HasValidNaniteData();
+					for (int32 Slot = 0; Slot < Ism->GetNumMaterials(); ++Slot)
+					{
+						auto* Mat = Ism->GetMaterial(Slot);
+						if (!Mat) continue;
+						if (bNanite)
+							if (auto* Override = Mat->GetNaniteOverride()) Mat = Override;
+						UE_LOG(LogDIFoliageCover, Display, TEXT("CoverAudit %d %d %d %d %d %d %d %d %d %d %s %s %s"),
+							V, Slot, int32(Cull), WpoDisableDistance, int32(bNanite), int32(Ism->IsVisible()),
+							int32(Ism->CastShadow), int32(Mat->IsMasked()), int32(Mat->IsTwoSided()),
+							int32(Mat->IsUsingWorldPositionOffset_Concurrent(GMaxRHIShaderPlatform)),
+							UTF8_TO_TCHAR(S.Name.c_str()), *GetNameSafe(Mesh), *Mat->GetPathName());
+					}
+				}
+			}
+#endif
 			Ism->RegisterComponent();
 			AllComps.Add(Ism);
 		}

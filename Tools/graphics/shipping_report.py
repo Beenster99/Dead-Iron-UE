@@ -60,6 +60,10 @@ def report(folder):
         expected.update({"r.RHICmd.ParallelTranslate.BatchSubmissions": "false",
                          "r.RHICmd.ParallelTranslate.MaxCommandsPerTranslate": "256",
                          "r.Nanite.MeshShaderRasterization": "1"})
+    if "r.Nanite.DepthBucketsMinZ" in settings:
+        expected.update({"r.Nanite.DepthBucketsMinZ": "1000", "r.Nanite.DepthBucketsMaxZ": "100000",
+                         "r.Nanite.DepthBucketPixelProgrammable": "1", "di.FoliageDensity": "1",
+                         "di.FoliageCull": "2", "di.ScannedPlants": "1"})
     if (folder / "experiment.txt").exists():
         for line in (folder / "experiment.txt").read_text().splitlines():
             k, v = line.split("=", 1)

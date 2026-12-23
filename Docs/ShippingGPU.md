@@ -2,6 +2,8 @@
 
 22 December 2026 · 0.22.0 graphics integration · UE 5.8 · RTX 4090
 
+[Graphics plan and remaining tests](GraphicsPlan.md)
+
 For the latest standalone build open **Dead Iron - Phase 2 Render Trial** and use the settings in the final section. For the opt-in shadow experiment use **Dead Iron - Phase 2 Shadow Trial** on the desktop. **Dead Iron - Phase 2 Visibility Trial** retains the previous lighting behaviour. See the final section before comparing performance.
 
 The original **Dead Iron - Phase 2 Shipping Trial** is an earlier baseline. The shortcut launches the packaged game directly with the 2048 MB ray-tracing geometry pool used by the integration trial. It uses a separate profile under `Saved/Phase2/Play`. Use 3840 × 2160, Epic, DLSS Quality, ray reconstruction, 200% draw distance and Fixed 60 off. The earlier Full Game Graphics Trial shortcut launches the development build.
@@ -459,4 +461,61 @@ foreach ($mode in 'Default','VertexRaster','LegacyFull') {
     ./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Experiment $mode
 }
 python Tools/graphics/caster_report.py Saved/Phase2/VSM_20261223_151804 Saved/Phase2/VSM_20261223_151950 Saved/Phase2/VSM_20261223_152531 Saved/Phase2/Shipping_20261223_152157 Saved/Phase2/Shipping_20261223_152344 Saved/Phase2/Shipping_20261223_152718
+```
+
+## 23 December 2026 — Nanite ground cover and masked grass
+
+### What is drawn
+
+At 45.9 s the prior 151804 caster scan included 8,665 ground-cover instanced static mesh components containing 55,702 instances. All had Nanite mesh data. The scan includes only candidates capable of casting dynamic shadows with component bounds within 300 m. Some can be culled and some contain distant plants. It excludes non-shadowing species. It cannot count the blades visible on screen.
+
+Trace_20261223_154633 logged 40 cover species, 117 Nanite meshes and 42 assigned materials over the ride. Of those materials, 12 were masked, 31 two-sided and 16 flagged for world position offset (WPO). These categories overlap. Tundra grass on tussock_a/b and M_seEoW_tier_1 on bracken and ferns use all three features and cast shadows. Several smaller tuft and clover species have masked animated materials but already cast no cover shadows. M_DIHidden appears in billboard slots on 41 meshes. A slot assignment alone does not establish raster cost.
+
+Tools/map/ue_foliage.py builds scanned grass materials with a 0.33 opacity clip, a two-wave wind function with a slow gust, per-instance colour variation, ground blending, wetness and subsurface transmission. The component's wind displacement cutoff is 25 m. The opacity texture feeds the mask directly. Full base colour and lighting work cannot be charged to every shadow depth pixel. No texture, mask threshold, wind, scatter, lighting, shadow quality or distance setting was edited.
+
+### Diagnostic method
+
+CoverAudit requires an offscreen Development Insights run. Full logs material assignments on the existing ride. SkipShadow isolates the incremental ground-cover shadow cost by omitting only the cover shadow draws. SkipDraw also omits the cover from the main view. Scatter, placement and streaming code still run. Neither omission is compiled into Shipping. These comparisons include changes to occlusion, shading behind plants and GPU scheduling. They are estimates for the whole ground-cover actor, not exclusive costs of a particular grass shader. The graphics scopes nest and can overlap other queues. Never add them to predict FPS.
+
+The first shadow isolation (155114) had up to 23% competing 3D usage and is excluded. The report rejects captures above 5% sampled competing activity during busy frames. The Development trace processes returned 777003 on exit as in previous investigations. All 70 ride markers, the passed ride status and exported queue events were checked. Only separate successful Shipping runs count for FPS.
+
+| Development run | Cover diagnostic | Frames 44–48 s | Graphics ms | VSM ms | Nanite visibility ms | Base pass ms |
+|---|---|---:|---:|---:|---:|---:|
+| 154633 | Full | 208 | 19.207 | 2.821 | 2.371 | 1.832 |
+| 155459 | SkipDraw | 218 | 18.313 | 2.666 | 1.809 | 1.770 |
+| 155708 | Full | 201 | 19.848 | 2.929 | 2.453 | 1.895 |
+| 155934 | SkipShadow | 209 | 19.129 | 2.805 | 2.426 | 1.883 |
+
+Across the two controls the graphics delta for all cover ranged from 0.89 to 1.54 ms. The Nanite visibility delta was 0.56–0.64 ms. The isolated shadow run differed by 0.07 ms in VSM time compared with the average of the controls, smaller than the 0.108 ms spread between the controls. This offers little support for changing grass shadows. The full vs SkipDraw base pass difference averaged 0.094 ms. Comparing 0.894 and 1.535 ms against the whole frame misses the overlap between GPU queues, so this does not predict the gain from a production optimisation.
+
+### Full-detail Shipping runs
+
+RTX 4090, fixed 4K Epic DLSS Quality with ray reconstruction, hardware Lumen hit lighting, VSMs, third-person KTM, Estate at 11 am in dry weather. Both experiments change Nanite ordering globally for eligible draws, including masked grass. NearBins changes the depth interval from 10–1000 m to 1–250 m. UnsortedMask disables pixel-programmable depth bucketing. Both retain the same shader inputs and geometry. All runs verify foliage density 1, culling scale 2, scanned plants 1 and foliage quality 3. Offscreen engine frames only from 5–70 s. No generated frames counted.
+
+| Run | Setup | FPS | 1% low | GPU mean ms | Frame p99 ms | 44–48 FPS | 44–48 GPU mean ms | Ride late |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 160207 | Control | 58.80 | 47.76 | 16.42 | 19.11 | 57.22 | 16.91 | 69.6% |
+| 160405 | NearBins | 58.99 | 47.98 | 16.38 | 19.12 | 57.19 | 16.91 | 65.8% |
+| 160600 | UnsortedMask | 59.00 | 50.96 | 16.37 | 19.01 | 57.17 | 16.92 | 66.8% |
+
+**Decision.** No lock. The measured differences in the two ordering experiments were small, and neither improved the difficult section. Preserve the default renderer. No production content was modified. Single runs cannot demonstrate a reliable 0.2 FPS improvement. Night, rain, on-screen pacing and visual parity of the experiments were not tested here.
+
+The 160207 control had a 67.95 ms frame at 68.65 s. It recorded 65.17 ms render wait, 17.17 ms GPU and 0.01 ms CPU ground-cover update. Counters can lag. These readings do not identify the blocked resource. The earlier DX12 stall was at another time. See [the remaining plan](GraphicsPlan.md).
+
+### Reproduction
+
+Run from the integration worktree using staged builds. Replace the example filenames for fresh captures. Export the index before the submission data. Inspect trace shutdown and completeness independently of the Shipping results.
+
+```powershell
+./Tools/graphics/ShippingKTM.ps1 -Insights -CoverAudit Full
+# Repeat using SkipShadow and SkipDraw, then Full again.
+foreach ($ride in 'Trace_20261223_154633','Trace_20261223_155459','Trace_20261223_155708','Trace_20261223_155934') {
+    ./Tools/graphics/ExportRide.ps1 -Ride $ride
+    ./Tools/graphics/ExportRide.ps1 -Ride $ride -Submission
+}
+python Tools/graphics/cover_report.py Saved/Phase2/Trace_20261223_154633 Saved/Phase2/Trace_20261223_155459 Saved/Phase2/Trace_20261223_155708 Saved/Phase2/Trace_20261223_155934
+foreach ($mode in 'Default','NearBins','UnsortedMask') {
+    ./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Experiment $mode
+}
+python Tools/graphics/submission_report.py Saved/Phase2/Shipping_20261223_160207 Saved/Phase2/Shipping_20261223_160405 Saved/Phase2/Shipping_20261223_160600
 ```
