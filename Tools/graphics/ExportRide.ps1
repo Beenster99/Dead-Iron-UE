@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Ride, [switch]$Windows, [switch]$Stalls)
+param([Parameter(Mandatory)][string]$Ride, [switch]$Windows, [switch]$Stalls, [switch]$Memory)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the integration worktree'}
@@ -9,8 +9,14 @@ if(!(Test-Path $trace)){throw "Missing $trace"}
 $exe="G:/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealInsights.exe"
 $cols='-columns=ThreadName,TimerName,StartTime,EndTime,Depth'
 $export='TimingInsights.ExportTimingEvents'
-if($Windows -and $Stalls){throw 'Export a single window set at a time'}
-if(!$Windows -and !$Stalls){
+if(($Windows -and $Stalls) -or ($Memory -and ($Windows -or $Stalls))){throw 'Export a single window set at a time'}
+if($Memory){
+    $name='memory'
+    $commands=@(
+        "$export $d/commits.csv $cols -threads=RHISubmissionThread,RHIThread,RenderThread* -timers=CommitReservedResource",
+        "$export $d/stream.csv $cols -threads=GameThread,RenderThread*,RHISubmissionThread -timers=*Streaming*,*Resize*,*Reserved*,*CreateCommittedResource*,*PageUpload*,*StreamIn*,*StreamOut*"
+    )
+}elseif(!$Windows -and !$Stalls){
     $name='index'
     $commands=@("TimingInsights.ExportThreads $d/threads.csv","$export $d/markers.csv $cols -threads=GameThread -timers=KTM_Ride_*")
 }else{

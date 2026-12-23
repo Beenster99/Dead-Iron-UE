@@ -1,4 +1,4 @@
-param([switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers')][string]$Experiment='Default')
+param([switch]$Memory, [switch]$NoPolling, [switch]$RenderTrial, [switch]$ShadowTrial, [switch]$VSM, [switch]$VisibilityTrial, [switch]$Insights, [switch]$PeakGPU, [switch]$Shots, [switch]$Slow, [switch]$Terrain, [switch]$Peaks, [ValidateSet('Default','Visibility','Enhanced','Overlap','Combined','Hardware','Compute','Patches','Clear','Buffer','HZB','Dynamic','Control','Water','WaterDynamic','FullPages','Masked','LegacySun','LegacyFull','StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers','Pool1G','Pool2G','Primitive','PoolPrimitive')][string]$Experiment='Default')
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 if((git branch --show-current) -ne 'codex/graphics-integration'){throw 'Use the graphics integration worktree'}
@@ -15,20 +15,23 @@ if(!$Peaks -and $Experiment -in 'Hardware','Compute','Patches','Clear'){throw 'N
 if($VisibilityTrial -and ($Terrain -or $Peaks -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the visibility package'}
 if(!$VisibilityTrial -and $Experiment -in 'Buffer','HZB','Dynamic','Control','Water','WaterDynamic'){throw 'Use -VisibilityTrial to check applied occlusion settings'}
 if($Terrain -and $Peaks){throw 'Select only one package'}
-$renderExperiment=$Experiment -in 'StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
+$memoryExperiment=$Experiment -in 'Pool1G','Pool2G','Primitive','PoolPrimitive'
+if($memoryExperiment -and !($RenderTrial -or $Insights -or $Memory)){throw 'Select RenderTrial, Memory or Insights'}
+$renderExperiment=$memoryExperiment -or $Experiment -in 'StaticCull','Cards','SortTiles','CombinedGPU','SceneBuffers','NaniteBuffers'
 if($NoPolling -and !$RenderTrial){throw 'NoPolling requires -RenderTrial'}
-if($renderExperiment -and !$RenderTrial){throw 'Use -RenderTrial for rendering experiments'}
+if($renderExperiment -and !$RenderTrial -and !$memoryExperiment){throw 'Use -RenderTrial for rendering experiments'}
 if($RenderTrial -and ($ShadowTrial -or $VisibilityTrial -or $Peaks -or $Terrain -or $VSM -or $Insights -or $PeakGPU -or (!$renderExperiment -and $Experiment -ne 'Default'))){throw 'Select only the Render package'}
 $shadowExperiment=$Experiment -in 'FullPages','Masked','LegacySun','LegacyFull'
 if($shadowExperiment -and !($ShadowTrial -or $VSM)){throw 'Use -ShadowTrial or -VSM for shadow comparisons'}
 if($ShadowTrial -and ($Terrain -or $Peaks -or $VisibilityTrial -or $Insights -or $PeakGPU -or $VSM)){throw 'Select only the shadow trial package'}
-$dev=$Insights -or $PeakGPU -or $VSM
-if($dev -and ($Terrain -or $Peaks -or $Shots -or $Slow -or ($Experiment -ne 'Default' -and !($VSM -and $shadowExperiment)) -or ($Insights -and $PeakGPU) -or ($VSM -and ($Insights -or $PeakGPU)))){throw 'Run trace and GPU capture separately on the diagnostic package'}
+if($Memory -and ($VisibilityTrial -or $ShadowTrial -or $RenderTrial -or $Insights -or $PeakGPU -or $VSM)){throw 'Run the memory diagnostic separately'}
+$dev=$Insights -or $PeakGPU -or $VSM -or $Memory
+if($dev -and ($Terrain -or $Peaks -or $Shots -or $Slow -or ($Experiment -ne 'Default' -and !$memoryExperiment -and !($VSM -and $shadowExperiment)) -or ($Insights -and $PeakGPU) -or ($VSM -and ($Insights -or $PeakGPU)))){throw 'Run trace and GPU capture separately on the diagnostic package'}
 $package=if($RenderTrial){"$root/Render/Stage"}elseif($ShadowTrial){"$root/Shadows/Stage"}elseif($VisibilityTrial){"$root/Visibility/Stage"}elseif($dev){"$root/Insights/Stage"}elseif($Peaks){"$root/Peaks/Stage"}elseif($Terrain){"$root/Terrain/Stage"}else{"$root/Stage"}
 $exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron-Win64-Shipping.exe"
 if($dev){$exe="$package/Windows/DeadIron/Binaries/Win64/DeadIron.exe"}
 if(!(Test-Path -LiteralPath $exe)){throw "Missing $exe"}
-$label=if($VSM){'VSM'}elseif($Insights){'Trace'}elseif($PeakGPU){'GPU'}elseif($Slow){"SlowRide"}elseif($Shots){'Diagnostic'}else{'Shipping'}
+$label=if($Memory){'Memory'}elseif($VSM){'VSM'}elseif($Insights){'Trace'}elseif($PeakGPU){'GPU'}elseif($Slow){"SlowRide"}elseif($Shots){'Diagnostic'}else{'Shipping'}
 $dest=Join-Path $root ($label+'_'+(Get-Date -Format yyyyMMdd_HHmmss))
 New-Item -ItemType Directory -Path $dest|Out-Null
 Write-Output $dest
@@ -36,6 +39,10 @@ $busy|Set-Content "$dest/preflight.txt"
 $index="$package/Windows/DeadIron/Content/Paks/DeadIron-Windows.utoc"
 @("Package=$package","IndexSHA256=$((Get-FileHash -LiteralPath $index).Hash)","ExeSHA256=$((Get-FileHash -LiteralPath $exe).Hash)")|Set-Content "$dest/package.txt" -Encoding ascii
 $overrides=switch($Experiment){
+    'Pool2G' { 'r.Streaming.PoolSize=2048' }
+    'Primitive' { 'r.Streaming.PoolSize=1000'; 'r.GPUScene.UseReservedResources=0' }
+    'PoolPrimitive' { 'r.Streaming.PoolSize=2048'; 'r.GPUScene.UseReservedResources=0' }
+    'Pool1G' { 'r.Streaming.PoolSize=1000' }
     'SceneBuffers' { 'r.GPUScene.InstanceDataTileSizeLog2=-1'; 'r.GPUScene.UseReservedResources=0' }
     'NaniteBuffers' { 'r.Nanite.Streaming.ReservedResources=0' }
     'StaticCull' { 'r.Nanite.StaticGeometryInstanceCull=1' }
@@ -82,6 +89,7 @@ if($Insights){
 if($PeakGPU){
     $a+=@('-DIKTMPeakGPU','"-ExecCmds=r.ProfileGPU.ShowUI 0,r.ProfileGPU.ThresholdPercent 0.2,r.ProfileGPU.TableFormatting 0,r.ProfileGPU.Sort 1"')
 }
+if($Memory){$a+='-DIKTMMemory'}
 if($VSM){$a+='-DIKTMVSM'}
 if($Slow){$a+="-DIKTMSlow"}
 if($Shots){$a+='-DIKTMShots'}
@@ -134,6 +142,7 @@ if($dev -or $VisibilityTrial -or $ShadowTrial -or $RenderTrial){
 }
 if($dev -and !(Select-String -Path "$dest/run.log" -Pattern 'Mounting Project plugin DLSS$')){throw 'DLSS plugin not mounted'}
 if($PeakGPU -and @(Select-String 'LogRHI: Display:.*DLSS-RR' "$dest/run.log").Count -lt 5){throw 'DLSS RR passes missing'}
+if($Memory -and @(Select-String 'KTM pool [0-9]+ ' "$dest/run.log").Count -ne 70){throw 'Incomplete streaming pool snapshots'}
 if($VSM -and @(Get-ChildItem "$dest/Saved/Profiling/VSMStats*.csv").Count -ne 1){throw 'Missing VSM page counters'}
 if($Insights -and (!(Test-Path "$dest/ride.utrace") -or (Get-Item "$dest/ride.utrace").Length -lt 1MB)){throw 'Missing Insights capture'}
 if($PeakGPU -and @(Select-String 'LogRHI: Display:.*Nanite::VisBuffer' "$dest/run.log").Count -lt 5){throw 'Check GPU pass captures'}

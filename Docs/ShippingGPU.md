@@ -303,3 +303,65 @@ $ride='Trace_20261223_095751'
 ```
 
 Other RenderTrial experiments are StaticCull, Cards, SortTiles, SceneBuffers and NaniteBuffers. Substitute the new trace name for a fresh export. Use the five stall CSVs with stall_times.txt. Benchmark-only CSV columns 23–31 are frame tail, inter-frame gap, lead, game-thread wait, render-thread wait, RHI work, swap, game critical path and render critical path. Readback counters can lag. A zero swap counter in an offscreen run provides no information about on-screen presentation.
+
+## 23 December 2026 — DX12 stalls and the texture budget
+
+### Playable build
+
+Use **Dead Iron - Phase 2 Render Trial** on the desktop. Choose 3840×2160, Epic with Epic textures, fixed DLSS Quality, 200% draw distance and Hold 60 off. Use third-person on the KTM at about 40 mph during a dry daytime ride to compare. The shortcut points to Render/Stage and keeps a separate Render/Play profile. This work stays on codex/graphics-integration.
+
+On adapters reporting at least 20 GiB dedicated video memory, the 4K Epic fixed DLSS Quality preset now expands the stock 1000 MiB texture streaming budget to 2048 MiB. This is game-wide. The threshold is conservative and only the 4090 was tested. The change uses scalability priority after the quality refresh so explicit overrides take precedence and other presets can set their own budgets. No changes to lighting, shadow settings, material colours, DLSS mode or resolution. The allocator experiments remain opt-in.
+
+### Shipping measurements
+
+RTX 4090, D3D12 SM6, Estate. Each run used a separate user directory, the same cooked content, 70 seconds of riding, the first five seconds excluded, and no screenshots or Insights while timing. The numbers count offscreen engine frames. Frame generation was requested but the benchmark does not measure displayed frames or swap-chain pacing. Times in ms. VRAM is the highest sampled device-wide usage including other processes. Over budget means a frame exceeded 16.667 ms. The 1% low uses the mean duration of the slowest 1%.
+
+| Run | Setup | FPS | 1% low | GPU mean / p99 | Frame p99 / worst | VRAM MiB | Frames ≥30 ms | Over budget |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 102338 | Stock 1000 MiB | 57.49 | 48.89 | 16.75 / 18.87 | 19.90 / 21.84 | 12963 | 0 | 78.7% |
+| 102522 | 2 GiB | 57.41 | 49.38 | 16.80 / 18.84 | 19.64 / 23.29 | 13851 | 0 | 83.4% |
+| 102705 | Primitive | 58.06 | 49.04 | 16.62 / 18.65 | 19.63 / 23.29 | 12993 | 0 | 73.8% |
+| 102846 | Both | 56.96 | 48.41 | 16.91 / 19.17 | 19.84 / 22.41 | 13936 | 0 | 89.9% |
+| 103104 | Automatic 2 GiB | 58.52 | 48.72 | 16.49 / 18.82 | 19.58 / 23.05 | 13761 | 0 | 69.8% |
+
+The first four rides used one executable. Primitive disables reserved GPU Scene buffers with the stock texture budget. Tiled instance storage remains enabled independently. Both combines Primitive with 2048 MiB. The final run used the rebuilt executable with no overrides. Peak external 3D usage in sampled busy periods was at most 2%.
+
+**The build did not sustain 60 FPS.** The automatic run met 60 FPS in one of 65 one-second windows. GPU time alone exceeded 16.67 ms on 35.4% of frames. At 44–48 s the median GPU time was 16.76 ms and p99 was 19.51 ms. The stock and forced 2 GiB rides differed by 0.08 FPS. The faster final result is within observed run-to-run variation. None of these rides reproduced the earlier large hitches. They cannot establish a hitch fix.
+
+### Streaming and GPU scene memory
+
+Development snapshots at one-second intervals are excluded from timing because RHI resource enumeration locks shared data. Memory_20261223_101938 exceeded 1000 MiB in 55 of 70 samples, peaking at 1614.62 MiB required. Memory_20261223_102151 needed at most 1604.79 MiB and stayed inside 2048 MiB throughout. Both reported zero wanting resources at sample times. The measured benefit is headroom for texture residency. These counters do not prove visible mip loss, disk stalls or exhaustion of the 24 GB card.
+
+Both rides showed GPUScene.InstanceSceneData growing from 208 to 224 MiB at second 9 and GPUScene.PrimitiveData from 22 to 44 MiB at second 10. The Nanite cluster pool stayed at 592 MiB and the virtual shadow physical page pool at 512 MiB. Stable pool size does not exclude page traffic.
+
+### DX12 timing
+
+In Trace_20261223_095751, 120 reserved-resource commits started between markers 5 and 70. The longest took 100.675 ms near 9.61 s. In stall1.csv, 93.25 ms of that commit overlapped a gap between graphics scope boundaries for buffer uploads and GPUScene.Update. Compute had a similar 93.37 ms overlap. This is consistent with delayed submission. Scope boundaries alone cannot prove GPU idle time or identify which resource was committed. The last commit began near 25.73 s. On the same trace, the longest tracked resource-streaming update was 2.09 ms, virtual texture update 0.91 ms, Nanite streaming 0.64 ms and CreateCommittedResource 0.45 ms. Two earlier traces (211843 and 213509 on 22 December) peaked at 2.75 and 2.47 ms for reserved commits.
+
+Trace_20261223_103435 with both experiments recorded 7 commits, maximum 2.018 ms, last at about 8.41 s. ResizeIfNeeded::MemcpyResource occurred 113 times compared with 15 in the earlier trace. This suggests a shift in work. The two traces changed both pool size and allocation mode, so they cannot isolate causality. Both Development traces completed 70 markers and logged Passed=1 but returned 777003 after log closure. Only clean Shipping runs count toward performance.
+
+Keep the normal allocation path. A useful next capture would correlate a live displayed hitch with DX12 submission, queue activity and the exact allocation name. Separately, repeated GPU pass measurements around 44–48 s are needed to bring routine frames under budget.
+
+### Visual check and reproduction
+
+Compared Diagnostic_20261223_100811 with Diagnostic_20261223_103247 at 5, 23, 45 and 61 seconds. No obvious lighting or shadow regression in the paired stills. At 61 seconds a red vehicle was visible on the left only in the newer capture. Scene content can vary. These checks do not cover temporal flicker, heavy weather, night, or in-window presentation.
+
+Run from the integration root with the matching Development and Shipping stages. Use the actual output folder names for new captures.
+
+```powershell
+./Tools/graphics/ShippingKTM.ps1 -Memory -Experiment Pool1G
+./Tools/graphics/ShippingKTM.ps1 -Memory -Experiment Pool2G
+./Tools/graphics/ShippingKTM.ps1 -RenderTrial
+foreach ($test in 'Pool1G','Pool2G','Primitive','PoolPrimitive') {
+    ./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Experiment $test
+}
+./Tools/graphics/ShippingKTM.ps1 -RenderTrial -Shots
+./Tools/graphics/ShippingKTM.ps1 -Insights -Experiment PoolPrimitive
+$ride='Trace_20261223_103435'
+./Tools/graphics/ExportRide.ps1 -Ride $ride
+./Tools/graphics/ExportRide.ps1 -Ride $ride -Memory
+python Tools/graphics/memory_report.py Saved/Phase2/Memory_20261223_101938 Saved/Phase2/Memory_20261223_102151 "Saved/Phase2/$ride"
+python Tools/graphics/shipping_report.py
+```
+
+Use ExportRide -Stalls as well to correlate long commits with GPU scope boundaries. Pool1G reproduces UE's 1000 MiB setting. Pool2G sets 2048 MiB. Only the standard run verifies automatic selection.

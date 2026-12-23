@@ -8,6 +8,7 @@
 #include "UObject/UObjectGlobals.h"
 #include "RenderTimer.h"
 #include "RHI.h"
+#include "ContentStreaming.h"
 #include "HAL/IConsoleManager.h"
 #include "Game/DISettings.h"
 
@@ -143,6 +144,7 @@ void ADIBikeTest::Quit()
 		for (const TCHAR* Key : { TEXT("r.ScreenPercentage"), TEXT("r.DynamicRes.OperationMode"),
 			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
 			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
+			TEXT("r.Streaming.PoolSize"), TEXT("d3d12.ReservedResourceHeapSizeMB"),
 			TEXT("r.GPUScene.InstanceDataTileSizeLog2"), TEXT("r.GPUScene.UseReservedResources"),
 			TEXT("r.Nanite.Streaming.ReservedResources"), TEXT("r.Nanite.StaticGeometryInstanceCull"), TEXT("r.LumenScene.SurfaceCache.Nanite.AsyncRasterization"),
 			TEXT("r.Lumen.RadianceCache.SortTraceTiles"), TEXT("r.Lumen.Reflections.AsyncCompute"),
@@ -268,6 +270,25 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			TRACE_CPUPROFILER_EVENT_SCOPE_TEXT(*FString::Printf(TEXT("KTM_Ride_%02d"), Second));
 #endif
 #if !UE_BUILD_SHIPPING
+			if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMMemory")))
+			{
+				// Enumerating resources takes a global lock. Diagnostic rides only.
+				const auto& Stream = IStreamingManager::Get().GetRenderAssetStreamingManager();
+				UE_LOG(LogDeadIron, Display, TEXT("KTM pool %d %lld %lld %lld %d"), Second,
+					Stream.GetPoolSize(), Stream.GetRequiredPoolSize(), Stream.GetMemoryOverBudget(), Stream.GetNumWantingResources());
+#if RHI_ENABLE_RESOURCE_INFO
+				TArray<TSharedPtr<FRHIResourceStats>> Resources;
+				RHIGetTrackedResourceStats(Resources);
+				TMap<FName, uint64> ByName;
+				for (const auto& Resource : Resources)
+					if (Resource.IsValid() && !Resource->bMarkedForDelete &&
+						(Resource->Flags.Contains(TEXT("Reserved")) || Resource->Name.ToString().StartsWith(TEXT("GPUScene."))))
+						ByName.FindOrAdd(Resource->Name) += Resource->SizeInBytes;
+				for (const auto& Item : ByName)
+					if (Item.Value > 0)
+						UE_LOG(LogDeadIron, Display, TEXT("KTM memory %d %llu %s"), Second, Item.Value, *Item.Key.ToString());
+#endif
+			}
 			if ((Second == 40 || Second == 52) && FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
 				PC->ConsoleCommand(Second == 40 ? TEXT("r.Shadow.Virtual.AccumulateStats -1") : TEXT("r.Shadow.Virtual.AccumulateStats 0"));
 #endif

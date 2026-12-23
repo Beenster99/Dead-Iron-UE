@@ -82,6 +82,8 @@ def report(folder):
         if samples:
             other = f"{stats.median(samples):.0f}% median other 3D (max {max(samples):.0f}%, {len(samples)} samples)"
     label = ", ".join(changes) or "standard"
+    if "r.Streaming.PoolSize" in settings and "r.Streaming.PoolSize" not in expected:
+        label += f" (pool {settings['r.Streaming.PoolSize']} MiB)"
     manifest = folder / "package.txt"
     if manifest.exists() and manifest.read_text().splitlines()[0].endswith("/Terrain/Stage"):
         label = "terrain " + label

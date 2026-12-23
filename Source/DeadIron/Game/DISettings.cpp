@@ -27,6 +27,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
 #include "Scalability.h"
+#include "RHIGlobals.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundClass.h"
 #include "UObject/UObjectIterator.h"
@@ -347,6 +348,15 @@ void FDISettings::Apply(UWorld* InWorld) const
 	const FIntPoint Output = G ? G->GetScreenResolution() : FIntPoint::ZeroValue;
 	const bool bEpic4KQuality = bDlss && UpscaleMode == 1 && Quality == 3 && !bPerformance && !bHold60
 		&& Output.X >= 3840 && Output.Y >= 2160;
+	// Epic's 1000 MiB budget fell ~615 MiB short on the Estate ride. Only expand
+	// the stock preset with ample dedicated memory. Use scalability priority so
+	// the forced quality refresh above restores the budget on preset changes.
+	if (bEpic4KQuality && G->GetTextureQuality() == 3 && GRHIGlobals.GpuInfo.DedicatedVideoMemory >= 20ull * 1024 * 1024 * 1024)
+	{
+		IConsoleVariable* Pool = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"));
+		if (Pool && Pool->GetInt() == 1000 && (Pool->GetFlags() & ECVF_SetByMask) == ECVF_SetByScalability)
+			Pool->Set(2048, ECVF_SetByScalability);
+	}
 	// Nanite displacement stays active. Four internal pixels per edge reduces the cost of tyre tracks.
 	SetCVarDefault(TEXT("r.Nanite.DicingRate"), bEpic4KQuality, TEXT("4"));
 	// Updating the moving water map through CustomRenderPasses stalls the
