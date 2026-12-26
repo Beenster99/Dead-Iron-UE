@@ -16,7 +16,7 @@ float3 TyreWpo(float3 Rel, float4 TyreDown, float4 TyreAxle, float Defl, float B
 {
 #include "../../Tools/vehicle_look/tyre_squash.hlsl"
 }
-float4 Bare(float3 P, float3 N, float3 Nw, float3 Color, float Metal, float Rough, float Dust, float Lit, float Alpha, float Kind, float Mode)
+float4 Bare(float3 P, float3 N, float3 Nw, float3 Color, float Metal, float Rough, float Dust, float Lit, float Alpha, float Kind, float Mode, float FinishRole = 0.0f)
 {
 #include "../../Tools/vehicle_look/bare.hlsl"
 }
@@ -302,6 +302,32 @@ int main()
 			SIMTEST_CHECK(bVaries, What);
 			if (K == 7) SIMTEST_CHECK(bLit, "lamp lens: glows only when lit");
 			if (K == 6) SIMTEST_CHECK(bDark, "glass: dark of itself (the sky and what's behind make its look), not milky");
+		}
+	}
+	SIMTEST_SECTION("The small fittings' finishes");
+	{
+		// Tools/ue_build_vehicle_materials.py role_of: chrome, aluminium plate, bakelite, ceramic, label, yellow paint.
+		const char* Roles[] = {"", "chrome", "aluminium plate", "bakelite", "ceramic", "label", "yellow paint"};
+		const float3 Look(0.4, 0.38, 0.3);
+		for (int Role = 1; Role <= 6; Role++)
+		{
+			bool bOk = true, bMetal = true;
+			for (int i = 0; i < 400; i++)
+			{
+				HlslShim::PixelCm() = i % 4 == 0 ? 2.0f : 0.02f;
+				const float3 P(std::sin(i * 1.7) * 80, std::cos(i * 0.9) * 120, std::sin(i * 0.37) * 60 + i * 0.13);
+				const float3 N = HlslShim::normalize(float3(std::sin(i * 2.3), std::cos(i * 1.1), std::sin(i * 0.7 + 1)));
+				const float4 A = HlslShim::Bare(P, N, N, Look, 0.6f, 0.4f, 0.0f, 0.0f, 1.0f, Role == 3 ? 3.0f : 0.0f, 0.0f, float(Role));
+				const float4 B = HlslShim::Bare(P, N, N, Look, 0.6f, 0.4f, 0.0f, 0.0f, 1.0f, Role == 3 ? 3.0f : 0.0f, 1.0f, float(Role));
+				for (float v : {A.x, A.y, A.z, A.w, B.w}) bOk = bOk && std::isfinite(v) && v >= 0 && v <= 1;
+				bOk = bOk && A.w >= 0.02f && std::fabs(HlslShim::length(float3(B.x, B.y, B.z)) - 1) < 1e-3f;
+				bMetal = bMetal && (Role <= 2 ? B.w > 0.8f : B.w < 0.05f);
+			}
+			char What[160];
+			std::snprintf(What, sizeof What, "%s: finite, in range, its normal a unit", Roles[Role]);
+			SIMTEST_CHECK(bOk, What);
+			std::snprintf(What, sizeof What, "%s: %s", Roles[Role], Role <= 2 ? "metal" : "not metal");
+			SIMTEST_CHECK(bMetal, What);
 		}
 	}
 	SIMTEST_SECTION("Glass you can see through");
