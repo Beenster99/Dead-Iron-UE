@@ -600,7 +600,9 @@ void ADIWeather::ApplySun()
 		if (DIRideTiming::bActive) DIRideTiming::Current.bSunTurned = true;
 #if !UE_BUILD_SHIPPING
 		if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("KTM sun step %.5f elevation %.2f"), TurnDeg, Points);
+		}
 #endif
 	}
 }

@@ -263,7 +263,9 @@ void UDITruckMirrors::Show(FMirror& M, const FVector& Eye, bool bCapture)
             static int32 Checked = 0, Skipped = 0;
             Skipped += int32(bSkip);
             if (++Checked % 500 == 0)
+            {
                 UE_LOG(LogDIMirrors, Display, TEXT("Scout mirror captures outside view: %d of %d"), Skipped, Checked);
+            }
             if (bSkip) return;
         }
     }

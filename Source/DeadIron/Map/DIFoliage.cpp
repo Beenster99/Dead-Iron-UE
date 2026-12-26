@@ -498,7 +498,9 @@ void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn, bool bPrepare)
 	const FTransform ParentTransform = RootComponent->GetComponentTransform();
 	for (FTransform& Transform : Xf) Transform = Transform.GetRelativeTransform(ParentTransform);
 	if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")) && Xf.Num() > 96)
+	{
 		UE_LOG(LogDIFoliage, Display, TEXT("KTM collision chunk %d %d bodies %d preparing %d"), I, J, Xf.Num(), int32(bPrepare));
+	}
 	if (bPrepare) C.PendingBodies = MoveTemp(Xf);
 	else Ism->AddInstances(Xf, false, false, false);
 	Ism->RegisterComponent();

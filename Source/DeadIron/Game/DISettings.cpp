@@ -505,9 +505,11 @@ void FDISettings::Apply(UWorld* InWorld) const
 			const float BloomK = FMath::Clamp(Bloom, 0.0f, 2.0f);
 			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * (BloomK <= 1.0f ? BloomK * BloomK : BloomK);
 			if (FParse::Param(FCommandLine::Get(), TEXT("DISettings")))
+			{
 				UE_LOG(LogDeadIron, Display, TEXT("Graphics volume %s bloom %.4f x %.3f = %.4f, brightness %.2f, sharpness %.2f, distance %.2f, blur %d, bob %.2f, shake %.2f"),
 					*Ppv->GetName(), GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn, BloomK <= 1.0f ? BloomK * BloomK : BloomK,
 					P.BloomIntensity, Brightness, Sharpness, DrawDistance, bMotionBlur, HeadMotion, CameraShake);
+			}
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;

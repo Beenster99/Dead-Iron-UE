@@ -291,7 +291,9 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 						ByName.FindOrAdd(Resource->Name) += Resource->SizeInBytes;
 				for (const auto& Item : ByName)
 					if (Item.Value > 0)
+					{
 						UE_LOG(LogDeadIron, Display, TEXT("KTM memory %d %llu %s"), Second, Item.Value, *Item.Key.ToString());
+					}
 #endif
 			}
 			if ((Second == 40 || Second == 52) && FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
@@ -373,8 +375,10 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 			FPlatformTime::ToMilliseconds(GRenderThreadTimeCriticalPath),
 			DIRideTiming::Previous.bSunTurned ? 1 : 0);
 		if (int(In) != int(In - DeltaSeconds))
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("KTM t %.1f mph %.1f road %d error %.1fm angle %.1f first %d"),
 				In, Speed * 2.23694, RoadAt, FVector::Dist2D(Pos, Road[RoadAt]) / 100., Off, B->InFirstPerson());
+		}
 		if (B->IsDown() || !B->HasRider()) { Fail(TEXT("road"), TEXT("fell")); return; }
 		if (In >= (bSlowCheck ? 82. : 70.)) Quit();
 		return;

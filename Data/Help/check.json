@@ -1,6 +1,6 @@
 {
   "about": "Settings for Tools/help/check_help.py (Docs/Help.md).",
-  "docs_not_for_players": ["Docs/LAYOUT.md", "Docs/env.md", "Docs/Help.md", "Docs/Surfaces.md", "Docs/Authoring.md", "Docs/Tracks.md", "Docs/Releases.md", "Docs/Performance.md", "Docs/Codex-graphics-handover.md"],
+  "docs_not_for_players": ["Docs/LAYOUT.md", "Docs/env.md", "Docs/Help.md", "Docs/Surfaces.md", "Docs/Authoring.md", "Docs/Tracks.md", "Docs/Releases.md", "Docs/Performance.md", "Docs/Codex-graphics-handover.md", "Docs/GraphicsGPU.md", "Docs/GraphicsIntegration.md", "Docs/GraphicsPlan.md", "Docs/Phase3GPU.md", "Docs/ShippingGPU.md"],
   "keys_not_for_players": ["Mouse2D", "AnyKey"],
   "she_ok": ["cb-despatcher"],
   "key_names": {
