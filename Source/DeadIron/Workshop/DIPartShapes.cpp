@@ -124,9 +124,13 @@ const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 			}
 		}
 		if (D.Map != 0)
+		{
 			UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: %s's meshes aren't laid as glTF (x, z, y): using swap %d (off by %.1f cm)"), *Kind.ToString(), D.Map, Best);
+		}
 		else
+		{
 			UE_LOG(LogDIWorkshop, Log, TEXT("Workshop: %s's meshes are laid as glTF (x, z, y) (off by %.1f cm)"), *Kind.ToString(), Best);
+		}
 	}
 	for (const auto& P : Prims)
 	{
