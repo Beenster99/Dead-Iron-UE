@@ -1,6 +1,8 @@
 // torque-shed-ue's ATorqueSky (Source/TorqueShedProto/Weather/TorqueSky.cpp at 456b80e), moved to Dead Iron
 // UE: see DISky.h for what changed.
 #include "Weather/DISky.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Game/DISettings.h"
 #include "Lights/DIGlare.h"
 #include "Lights/DILumenQuality.h"
@@ -207,6 +209,9 @@ void ADISky::BeginPlay()
 	{
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: looks from %s"), *LooksPath);
 	}
+	// Start night illumination when the last direct solar contribution fades out.
+	// A later handoff left a band with neither light at both dawn and dusk.
+	Looks.MoonTakesOverDeg = FMath::Max(Looks.MoonTakesOverDeg, Looks.SunFadeToDeg);
 	LoadPhysical(LooksPath);
 
 	// The light a lightning flash casts on the land, off until one does.
@@ -221,6 +226,9 @@ void ADISky::BeginPlay()
 		FlashLight->SetIntensityUnits(ELightUnits::Candelas);
 		FlashLight->SetAttenuationRadius(3000000.0f);   // 30 km
 		FlashLight->SetCastShadows(false);
+		// Keep the transient out of the history of the fog and indirect light.
+		FlashLight->SetVolumetricScatteringIntensity(0.f);
+		FlashLight->SetIndirectLightingIntensity(0.f);
 		FlashLight->SetLightColor(FLinearColor(0.82f, 0.86f, 1.0f));
 		FlashLight->SetIntensity(0.0f);
 		FlashLight->SetVisibility(false);
@@ -412,6 +420,12 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("meter_centre"), V)) MeterCentre = float(FMath::Clamp(V, 0.0, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_low_percent"), V)) MeterLowPercent = float(FMath::Clamp(V, 0.0, 98.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_high_percent"), V)) MeterHighPercent = float(FMath::Clamp(V, double(MeterLowPercent) + 1.0, 100.0));
+		DayMeterHigh = MeterHighPercent;
+		DayHighlight = LocalHighlight;
+		DayShadow = LocalShadow;
+		if ((*Phys)->TryGetNumberField(TEXT("day_meter_high_percent"), V)) DayMeterHigh = float(FMath::Clamp(V, double(MeterLowPercent)+1.0, 100.0));
+		if ((*Phys)->TryGetNumberField(TEXT("day_local_highlight"), V)) DayHighlight = float(FMath::Clamp(V, 0.0, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("day_local_shadow"), V)) DayShadow = float(FMath::Clamp(V, 0.0, 1.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
 		{
 			const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -713,7 +727,27 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		float DeckCut = 1.f;
 		if (!bNightFloor && S.MoonTakeover <= 0.5)
 			DeckCut = FMath::Clamp(1.f - BeamShut * DeckBeamCut, 0.02f, 1.f);
+		// The soft night floor illuminates the terrain only. Atmospheric scattering
+		// should follow a celestial source, never a stand-in light at 60 degrees.
+		Sun->SetAtmosphereSunLight(!bNightFloor);
 		Sun->SetIntensity(NightLux * DeckCut);
+		static const bool bTraceSky = FParse::Param(FCommandLine::Get(), TEXT("DIGraphicsTrial"));
+		if (bTraceSky && Wx)
+		{
+			const int32 SourceId = bNightFloor ? 2 : (S.MoonTakeover > 0.5 ? 1 : 0);
+			const double Now = FPlatformTime::Seconds();
+			if (Now >= NextSkyTrace || SourceId != LastSkySource || FMath::Abs(Wx->GetClock().Hours - LastSkyHours) > 0.1)
+			{
+				NextSkyTrace = Now + 2.0;
+				LastSkySource = SourceId;
+				LastSkyHours = Wx->GetClock().Hours;
+				const FString Line = FString::Printf(TEXT("%s hour=%.5f scale=%.6f sunDeg=%.4f moonDeg=%.4f source=%s lux=%.7f day=%.5f deck=%.4f\n"),
+					*FDateTime::Now().ToString(), Wx->ClockHour(), Wx->GetTimeScale(), SunElevation, MoonNow.Elevation,
+					bNightFloor ? TEXT("floor") : (SourceId == 1 ? TEXT("moon") : TEXT("sun")), NightLux * DeckCut, DayLight, DeckCut);
+				FFileHelper::SaveStringToFile(Line, *(FPaths::ProjectSavedDir() / TEXT("GraphicsSky.log")),
+					FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+			}
+		}
 		DeckCutNow = DeckCut;
 		{
 			// (19 Dec, puddles thread round 3: white glare on wet road, verge and water under a full overcast went away
@@ -1338,8 +1372,11 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	PS.HistogramLogMax = EvRange[1] + 2.f;
 	PS.bOverride_AutoExposureLowPercent = PS.bOverride_AutoExposureHighPercent = true;
 	PS.AutoExposureLowPercent = MeterLowPercent;
+	// Keep more of the sunlit view through glass while retaining the dashboard.
+	// Use the same curve on foot. The original night response stays intact.
+	const float SunWeight = FMath::SmoothStep(0.f, 1.f, DayLight);
 	const float HighCvar = CVarMeterHigh.GetValueOnGameThread();
-	PS.AutoExposureHighPercent = HighCvar > 0.f ? FMath::Clamp(HighCvar, MeterLowPercent + 1.f, 100.f) : MeterHighPercent;
+	PS.AutoExposureHighPercent = HighCvar > 0.f ? FMath::Clamp(HighCvar, MeterLowPercent + 1.f, 100.f) : FMath::Lerp(MeterHighPercent, DayMeterHigh, SunWeight);
 	// Weighted to the middle of the view: what you look at, as the eye does.
 	if (UTexture2D* Mask = MeterMask())
 	{
@@ -1363,16 +1400,16 @@ void ADISky::ApplyExposure(FPostProcessSettings& PS, float DayLight)
 	PS.AutoExposureSpeedDown = FMath::Clamp(AdaptToDark, 0.05f, 20.f);
 	static IConsoleVariable* Ease = IConsoleManager::Get().FindConsoleVariable(TEXT("r.EyeAdaptation.ExponentialTransitionDistance"));
 	if (Ease && !FMath::IsNearlyEqual(Ease->GetFloat(), AdaptEaseStops)) Ease->Set(AdaptEaseStops, ECVF_SetByGameSetting);
-	// Local exposure: the eye's range in one frame, the same everywhere and at every hour.
+	// Local exposure: the eye's range in one frame, shared by every camera.
 	const float HiCvar = CVarLocalHighlight.GetValueOnGameThread(), ShCvar = CVarLocalShadow.GetValueOnGameThread();
 	PS.bOverride_LocalExposureHighlightContrastScale = PS.bOverride_LocalExposureShadowContrastScale = true;
-	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : LocalHighlight;
+	PS.LocalExposureHighlightContrastScale = HiCvar >= 0.f ? FMath::Min(HiCvar, 1.f) : FMath::Lerp(LocalHighlight, DayHighlight, SunWeight);
 	// [one picture, 19 Dec] In the dark the eye spans a wider range in one look (rods and cones both at work): the
 	// land past the headlamps' beam on a moonless night was all 0/0/0 while the beam set the exposure ("it must
 	// not be pitch black", whatever the moon). As the light budget's open-ground light falls from 1 lux (deep
 	// dusk) to the night floor, the shadow contrast eases to local_shadow_night, lifting what lies outside a lamp.
 	const float NightEye = Budget.GlobalLux > 0.0 ? float(1.0 - FMath::SmoothStep(-2.0, 0.0, FMath::LogX(10.0, FMath::Max(Budget.GlobalLux, 1e-6)))) : 0.f;
-	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : FMath::Lerp(LocalShadow, FMath::Min(LocalShadowNight, LocalShadow), NightEye);
+	PS.LocalExposureShadowContrastScale = ShCvar >= 0.f ? FMath::Min(ShCvar, 1.f) : FMath::Lerp(FMath::Lerp(LocalShadow, DayShadow, SunWeight), FMath::Min(LocalShadowNight, LocalShadow), NightEye);
 	PS.bOverride_LocalExposureDetailStrength = true;
 	PS.LocalExposureDetailStrength = LocalDetail;
 	PS.bOverride_LocalExposureBlurredLuminanceBlend = true;
@@ -1929,6 +1966,8 @@ double ADISky::StormClock() const
 	return W ? W->GetTimeSeconds() : 0.0;
 }
 
+bool ADISky::IsFlashVisible() const { return FlashLight && FlashLight->IsVisible(); }
+
 void ADISky::TickLightning(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
@@ -1972,6 +2011,12 @@ void ADISky::TickLightning(float DeltaSeconds)
 			F.Where = FVector(Cam.X + E * 100.0, Cam.Y - N * 100.0, St.BaseAsl * 100.0);
 			const double Up = St.BaseAsl - Cam.Z / 100.0;
 			F.Dist = FMath::Sqrt(E * E + N * N + Up * Up);
+			// A full storm spans ~140 cells. Distant flashes lose contrast through rain
+			// before reaching the viewer. Keep the same strike for the cloud, land,
+			// fork and delayed thunder, independent of frame rate and iteration order.
+			const double Transmission = FMath::Exp(-FMath::Square(F.Dist / 10000.0));
+			if (Transmission * St.Power < 0.15) continue;
+			F.S.Power *= Transmission;
 			if (Flashes.Num() < 8) Flashes.Add(F);
 			++FlashCount;
 			// Its thunder, on its way at the speed of sound (a flash in the cloud rumbles softer).
@@ -1991,7 +2036,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 					if (!Slot.bOn && Slot.Mesh)
 					{
 						Slot.bOn = true;
-						Slot.S = St;
+						Slot.S = F.S;
 						Slot.Top = F.Where;
 						Slot.Ground = FVector(F.Where.X, F.Where.Y, (GroundAslNow - 80.0) * 100.0);
 						break;
@@ -2009,7 +2054,11 @@ void ADISky::TickLightning(float DeltaSeconds)
 		const double Near = B / FMath::Max(FMath::Square(F.Dist / 3000.0), 1.0);
 		if (Near > Land) { Land = Near; LandAt = &F; }
 	}
-	SetSkyMpc(TEXT("Flash"), (float)(Glow * Looks.FlashCloudGlow) * Scale);
+	// The volumetric cloud history retains emissive flashes across dark
+	// frames. At night use only the direct strike light and visible fork.
+	const ADIWeather* Wx = Weather();
+	const float CloudShare = Wx ? FMath::SmoothStep(0.f, 0.25f, Wx->GetDayLight()) : 0.f;
+	SetSkyMpc(TEXT("Flash"), (float)(Glow * Looks.FlashCloudGlow) * Scale * CloudShare);
 	if (GlowAt)
 	{
 		SetSkyMpc(TEXT("FlashX"), (float)((GlowAt->Where.X - Cam.X) / 100.0));
@@ -2018,7 +2067,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 	}
 	if (UPointLightComponent* L = FlashLight.Get())
 	{
-		const bool bLit = LandAt && Land > 0.005;
+		const bool bLit = LandAt && Land > 0.012;
 		if (L->IsVisible() != bLit) L->SetVisibility(bLit);
 		if (bLit)
 		{
@@ -2027,15 +2076,16 @@ void ADISky::TickLightning(float DeltaSeconds)
 			L->SetIntensity((float)(Looks.FlashLightCd * Peak * TunedLux / 75000.0) * LumScale());
 		}
 	}
-	Flashes.RemoveAll([Clock](const FFlash& F) { return Clock - F.S.At > 0.8; });
+	Flashes.RemoveAll([Clock](const FFlash& F) { return Clock < F.S.At || Clock - F.S.At >= 0.18; });
 	// The forks: stood up between the cloud base and the ground, facing the camera, flickering with their flash.
 	for (FBoltSlot& Slot : Bolts)
 	{
 		UStaticMeshComponent* M = Slot.Mesh.Get();
 		if (!M) continue;
 		const double Age = Clock - Slot.S.At;
-		if (Slot.bOn && Age > 0.7) Slot.bOn = false;
-		const bool bShow = Slot.bOn;
+		if (Slot.bOn && (Age < 0.0 || Age >= 0.18)) Slot.bOn = false;
+		const double Pulse = Slot.bOn ? TorqueStorm::FlashAt(Slot.S, Age) : 0.0;
+		const bool bShow = Pulse > 0.0;
 		if (M->IsVisible() != bShow) M->SetVisibility(bShow);
 		if (!bShow) continue;
 		if (!Slot.Mid) Slot.Mid = M->CreateAndSetMaterialInstanceDynamic(0);
@@ -2048,7 +2098,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 		if (Slot.Mid)
 		{
 			Slot.Mid->SetScalarParameterValue(FName(TEXT("Seed")), (float)(Slot.S.Seed % 100000u));
-			Slot.Mid->SetScalarParameterValue(FName(TEXT("Strength")), (float)(TorqueStorm::FlashAt(Slot.S, Age) * Slot.S.Power * Looks.BoltNits) * Scale);
+			Slot.Mid->SetScalarParameterValue(FName(TEXT("Strength")), (float)(Pulse * Slot.S.Power * Looks.BoltNits) * Scale);
 		}
 	}
 	// The thunder, as it arrives; and those that have rolled away, stopped.

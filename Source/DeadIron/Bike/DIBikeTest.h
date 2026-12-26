@@ -43,6 +43,14 @@ private:
 	TWeakObjectPtr<APawn> Walker;
 	double MostSpeed = 0.0, MostSink = 0.0, RideTime = 0.0;
 	int32 RideFrames = 0;
+	TArray<FVector> Road;
+	int32 RoadAt = 0;
+	FString Samples;
+	// Previous world tick, in milliseconds. Only populated for the Shipping ride probe.
+	double WorldStart = 0, ActorsStart = 0, ActorsEnd = 0, WorldEnd = 0, GCStart = 0, GCElapsed = 0;
+	double FrameBegin = 0, FrameEnd = 0, TailMs = 0, GapMs = 0, LeadMs = 0;
+	double BeforeMs = 0, ActorMs = 0, AfterMs = 0, OutsideMs = 0, GCMs = 0;
+	void WatchRide();
 	int64 BitsAtBog = 0;
 	bool bStoodUp = false, bAskedStart = false, bLookedAtLeanTo = false, bSlowing = false;
 	double SlowAt = 0.0;

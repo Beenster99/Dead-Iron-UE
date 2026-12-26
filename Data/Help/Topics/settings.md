@@ -16,10 +16,10 @@ Pick a row with **Up** / **Down** or the mouse, change it with **Left** / **Righ
 - **Display**: window mode, resolution, which screen, VSync, a frame rate limit, HDR, brightness, **field of view**, and the frame rate counter. If driving looks uneven at speed while the frame rate holds steady, turn **VSync** on (or set the limit to your screen's rate): without G-Sync or FreeSync, frames that don't match the screen are shown for uneven lengths of time.
 - **Head motion** and **Camera shake** (0% to 100%): your head moving as you walk, thrown forward under braking and leaning out in bends in the cab, the view widening at speed; and the engine's shudder and the road's jolts through the cab. Turn either down if the motion bothers you; 0% on both holds the view still. A wider screen sees more at the sides.
 - **Upscaling**: the upscaler (Unreal's TSR, or NVIDIA DLSS when it's in the build), the render resolution, and **Hold 60 fps**: where the game would drop below 60 frames a second it draws fewer pixels for a moment instead.
-- **Quality**: a preset (Low to Cinematic, or Performance: High without Lumen's lighting) and each part on its own: shadows, textures, texture filtering, **draw distance** (50% to 150%: how far away plants, props and the trees' full detail are drawn; above 100% costs frames in the forest), shading, lighting, reflections, effects, foliage, fog, clouds, ambient occlusion, character shadows.
+- **Quality**: a preset (Low to Cinematic, or Performance: High without Lumen's lighting) and each part on its own: shadows, textures, texture filtering, **draw distance** (50% to 200%: how far away plants, props and the trees' full detail are drawn; above 100% costs frames in the forest), shading, lighting, reflections, effects, foliage, fog, clouds, ambient occlusion, character shadows.
 - **Post-processing**: bloom, motion blur, depth of field, lens flares, chromatic aberration, film grain, vignette.
 
-> The game starts at Epic with Hold 60 fps on, which keeps it at 60 or more on a fast PC. If it still drops, lower **Render resolution** first, then **Global illumination**.
+> The game starts at Epic with Hold 60 fps off. If the frame rate drops, turn **Hold 60 fps** on or lower **Render resolution** first, then **Draw distance** and **Global illumination**.
 
 ## Sound
 

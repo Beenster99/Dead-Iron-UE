@@ -1,13 +1,27 @@
 #include "Bike/DIBikeTest.h"
+#include "Bike/DIRideTiming.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Misc/FileHelper.h"
+#include "Misc/App.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "ProfilingDebugging/TraceAuxiliary.h"
+#include "UObject/UObjectGlobals.h"
+#include "RenderTimer.h"
+#include "RHI.h"
+#include "ContentStreaming.h"
+#include "HAL/IConsoleManager.h"
+#include "Game/DISettings.h"
 
 #include "Bike/DIBike.h"
 #include "Bike/DIBikeSubsystem.h"
 #include "CollisionQueryParams.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
+#include "UnrealClient.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -31,12 +45,72 @@ void ADIBikeTest::StartIfAsked(UWorld* World)
 	if (!World || World->GetNetMode() == NM_Client || TActorIterator<ADIBikeTest>(World)) return;
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	World->SpawnActor<ADIBikeTest>(ADIBikeTest::StaticClass(), FTransform::Identity, P);
+	ADIBikeTest* Probe = World->SpawnActor<ADIBikeTest>(ADIBikeTest::StaticClass(), FTransform::Identity, P);
+	if (Probe && FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile"))) Probe->WatchRide();
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: bike ride"));
+}
+
+void ADIBikeTest::WatchRide()
+{
+	// Snapshot completed intervals before this tick overwrites the timestamps.
+	// Outside includes GPU pacing and other waits. GC overlaps the intervals.
+	Samples.Reserve(1024 * 1024);
+	DIRideTiming::bActive = true;
+	FCoreDelegates::OnBeginFrame.AddWeakLambda(this, [this]() { FrameBegin = FPlatformTime::Seconds(); });
+	FCoreDelegates::OnEndFrame.AddWeakLambda(this, [this]() { FrameEnd = FPlatformTime::Seconds(); });
+	FWorldDelegates::OnWorldTickStart.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{
+		if (W != GetWorld()) return;
+		const double Now = FPlatformTime::Seconds();
+		if (WorldStart > 0 && ActorsStart >= WorldStart && ActorsEnd >= ActorsStart && WorldEnd >= ActorsEnd)
+		{
+			BeforeMs = (ActorsStart - WorldStart) * 1000.;
+			ActorMs = (ActorsEnd - ActorsStart) * 1000.;
+			AfterMs = (WorldEnd - ActorsEnd) * 1000.;
+			OutsideMs = (Now - WorldEnd) * 1000.;
+		}
+		else BeforeMs = ActorMs = AfterMs = OutsideMs = -1;
+		// Split time outside the world into the previous frame tail, inter-frame
+		// gap and next frame lead. Thread counters are asynchronous samples.
+		TailMs = GapMs = LeadMs = -1;
+		if (WorldEnd > 0 && FrameEnd >= WorldEnd && FrameBegin >= FrameEnd && Now >= FrameBegin)
+		{
+			TailMs = (FrameEnd - WorldEnd) * 1000.;
+			GapMs = (FrameBegin - FrameEnd) * 1000.;
+			LeadMs = (Now - FrameBegin) * 1000.;
+		}
+		GCMs = GCElapsed;
+		GCElapsed = 0;
+		WorldStart = Now;
+		DIRideTiming::Previous = DIRideTiming::Current;
+		DIRideTiming::Current = {};
+	});
+	FWorldDelegates::OnWorldPreActorTick.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{ if (W == GetWorld()) ActorsStart = FPlatformTime::Seconds(); });
+	FWorldDelegates::OnWorldPostActorTick.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{ if (W == GetWorld()) ActorsEnd = FPlatformTime::Seconds(); });
+	FWorldDelegates::OnWorldTickEnd.AddWeakLambda(this, [this](UWorld* W, ELevelTick, float)
+	{ if (W == GetWorld()) WorldEnd = FPlatformTime::Seconds(); });
+	FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddWeakLambda(this, [this]()
+	{ GCStart = FPlatformTime::Seconds(); });
+	FCoreUObjectDelegates::GetPostGarbageCollect().AddWeakLambda(this, [this]()
+	{
+		if (GCStart > 0) GCElapsed += (FPlatformTime::Seconds() - GCStart) * 1000.;
+		GCStart = 0;
+	});
 }
 
 void ADIBikeTest::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (WorldStart > 0) DIRideTiming::bActive = false;
+	FCoreDelegates::OnBeginFrame.RemoveAll(this);
+	FCoreDelegates::OnEndFrame.RemoveAll(this);
+	FWorldDelegates::OnWorldTickStart.RemoveAll(this);
+	FWorldDelegates::OnWorldPreActorTick.RemoveAll(this);
+	FWorldDelegates::OnWorldPostActorTick.RemoveAll(this);
+	FWorldDelegates::OnWorldTickEnd.RemoveAll(this);
+	FCoreUObjectDelegates::GetPreGarbageCollectDelegate().RemoveAll(this);
+	FCoreUObjectDelegates::GetPostGarbageCollect().RemoveAll(this);
 	SetBog(false);
 	Super::EndPlay(Reason);
 }
@@ -57,6 +131,53 @@ void ADIBikeTest::Quit()
 {
 	SetBog(false);
 	if (ADIBike* B = Bike.Get()) B->TestInput(nullptr);
+	// Shipping has no console log. Record the live viewport and renderer settings
+	// after sampling, without any file I/O on timed frames.
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")))
+	{
+		int32 Width = 0, Height = 0;
+		if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
+			PC->GetViewportSize(Width, Height);
+		const FDISettings& Settings = FDISettings::Get();
+		FString Report = FString::Printf(TEXT("Shipping=%d\nPassed=%d\nViewport=%dx%d\nThirdPerson=%d\nQuality=%d\nUpscaleMode=%d\nRoadAt=%d\n"),
+			int32(UE_BUILD_SHIPPING), int32(!bFailed), Width, Height, int32(Bike.IsValid() && !Bike->InFirstPerson()),
+			Settings.Quality, Settings.UpscaleMode, RoadAt);
+		for (const TCHAR* Key : { TEXT("r.ScreenPercentage"), TEXT("r.DynamicRes.OperationMode"),
+			TEXT("r.NGX.DLSS.Enable"), TEXT("r.NGX.DLSS.DenoiserMode"), TEXT("r.Streamline.DLSSG.Enable"),
+			TEXT("r.RayTracing"), TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.Lumen.HardwareRayTracing.LightingMode"),
+			TEXT("r.Streaming.PoolSize"), TEXT("d3d12.ReservedResourceHeapSizeMB"),
+			TEXT("r.RHICmd.ParallelTranslate.BatchSubmissions"), TEXT("r.RHICmd.ParallelTranslate.MaxCommandsPerTranslate"),
+			TEXT("r.Nanite.MeshShaderRasterization"),
+			TEXT("r.Nanite.DepthBucketsMinZ"), TEXT("r.Nanite.DepthBucketsMaxZ"), TEXT("r.Nanite.DepthBucketPixelProgrammable"),
+			TEXT("di.FoliageDensity"), TEXT("di.FoliageCull"), TEXT("di.ScannedPlants"),
+			TEXT("r.GPUScene.InstanceDataTileSizeLog2"), TEXT("r.GPUScene.UseReservedResources"),
+			TEXT("r.Nanite.Streaming.ReservedResources"), TEXT("r.Nanite.StaticGeometryInstanceCull"), TEXT("r.LumenScene.SurfaceCache.Nanite.AsyncRasterization"),
+			TEXT("r.Lumen.RadianceCache.SortTraceTiles"), TEXT("r.Lumen.Reflections.AsyncCompute"),
+			TEXT("r.Lumen.AsyncCompute"), TEXT("r.Lumen.HardwareRayTracing.ShaderExecutionReordering"),
+			TEXT("di.SunRayStep"), TEXT("di.SunStepDeg"), TEXT("r.Shadow.Virtual.UseReceiverMaskDirectional"), TEXT("r.Shadow.Virtual.Cache.FramesStaticThreshold"),
+			TEXT("r.Shadow.Virtual.MaxPhysicalPages"), TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional"),
+			TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"),
+			TEXT("r.Shadow.Virtual.Enable"), TEXT("r.ViewDistanceScale"), TEXT("r.Nanite.DicingRate"),
+			TEXT("r.Water.WaterInfo.RenderMethod"), TEXT("r.Shadow.Virtual.DynamicHZB"), TEXT("r.NumBufferedOcclusionQueries"), TEXT("r.HZBOcclusion"),
+			TEXT("r.Nanite.MinPixelsPerEdgeHW"), TEXT("r.Nanite.MaxPatchesPerGroup"),
+			TEXT("r.Nanite.DepthBucketing"), TEXT("r.Nanite.FastVisBufferClear"),
+			TEXT("r.Nanite.MaterialVisibility"), TEXT("r.D3D12.PreferredBarrierImplementation"),
+			TEXT("r.Nanite.AsyncRasterization"), TEXT("r.Nanite.AsyncRasterization.LumenMeshCards"),
+			TEXT("r.Nanite.BinningTechnique"), TEXT("r.Nanite.AsyncRasterization.ShadowDepths"),
+			TEXT("r.RayTracing.ResidentGeometryMemoryPoolSizeInMB"), TEXT("sg.ShadowQuality"),
+			TEXT("sg.GlobalIlluminationQuality"), TEXT("sg.ReflectionQuality"), TEXT("sg.FoliageQuality"),
+			TEXT("sg.TextureQuality"), TEXT("sg.EffectsQuality"), TEXT("sg.PostProcessQuality") })
+		{
+			IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Key);
+			Report += FString(Key) + TEXT("=") + (V ? V->GetString() : FString(TEXT("missing"))) + TEXT("\n");
+		}
+		FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir()/TEXT("BikeSettings.txt")));
+	}
+	if (!Samples.IsEmpty()) FFileHelper::SaveStringToFile(Samples, *(FPaths::ProjectSavedDir()/TEXT("BikeRide.csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+#if UE_TRACE_ENABLED
+	// Close a diagnostic file while the engine and plugins are still running.
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMTrace"))) FTraceAuxiliary::Stop();
+#endif
 	Step = 1000;
 	UE_LOG(LogDeadIron, Display, TEXT("BIKE TEST: %s"), bFailed ? TEXT("FAILED") : TEXT("PASS"));
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
@@ -142,6 +263,126 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 	ADIBike* B = Bike.Get();
 	const double In = Age - StepAt;
 	if (Step > 0 && !B) { Fail(TEXT("bike"), TEXT("the bike went")); return; }
+	// Optional sustained 40 mph ride replaces the short braking and bog checks.
+	if (Step == 3 && Road.Num())
+	{
+		// Separate diagnostic passes so readback and GPU timestamps never contaminate timing runs.
+		if (PC && int(In) != int(In - DeltaSeconds))
+		{
+			const int32 Second = int(In);
+#if CPUPROFILERTRACE_ENABLED
+			// Align Insights time with the actual crossing sample in BikeRide.csv.
+			TRACE_CPUPROFILER_EVENT_SCOPE_TEXT(*FString::Printf(TEXT("KTM_Ride_%02d"), Second));
+#endif
+#if !UE_BUILD_SHIPPING
+			if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMMemory")))
+			{
+				// Enumerating resources takes a global lock. Diagnostic rides only.
+				const auto& Stream = IStreamingManager::Get().GetRenderAssetStreamingManager();
+				UE_LOG(LogDeadIron, Display, TEXT("KTM pool %d %lld %lld %lld %d"), Second,
+					Stream.GetPoolSize(), Stream.GetRequiredPoolSize(), Stream.GetMemoryOverBudget(), Stream.GetNumWantingResources());
+#if RHI_ENABLE_RESOURCE_INFO
+				TArray<TSharedPtr<FRHIResourceStats>> Resources;
+				RHIGetTrackedResourceStats(Resources);
+				TMap<FName, uint64> ByName;
+				for (const auto& Resource : Resources)
+					if (Resource.IsValid() && !Resource->bMarkedForDelete &&
+						(Resource->Flags.Contains(TEXT("Reserved")) || Resource->Name.ToString().StartsWith(TEXT("GPUScene."))))
+						ByName.FindOrAdd(Resource->Name) += Resource->SizeInBytes;
+				for (const auto& Item : ByName)
+					if (Item.Value > 0)
+					{
+						UE_LOG(LogDeadIron, Display, TEXT("KTM memory %d %llu %s"), Second, Item.Value, *Item.Key.ToString());
+					}
+#endif
+			}
+			if ((Second == 40 || Second == 52) && FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
+				PC->ConsoleCommand(Second == 40 ? TEXT("r.Shadow.Virtual.AccumulateStats -1") : TEXT("r.Shadow.Virtual.AccumulateStats 0"));
+#endif
+			if (Second >= 44 && Second <= 48 && FParse::Param(FCommandLine::Get(), TEXT("DIKTMPeakGPU")))
+				PC->ConsoleCommand(TEXT("ProfileGPU"));
+			if ((Second == 8 || Second == 27 || Second == 48 || Second == 64) &&
+				FParse::Param(FCommandLine::Get(), TEXT("DIKTMGPU")))
+				PC->ConsoleCommand(TEXT("ProfileGPU"));
+			if ((Second == 5 || Second == 23 || Second == 45 || Second == 61) &&
+				FParse::Param(FCommandLine::Get(), TEXT("DIKTMShots")))
+				FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("KTM_%02d.png"), Second), false, false);
+		}
+		const FVector Pos = B->GetActorLocation();
+		while (RoadAt + 1 < Road.Num() && FVector::DistSquared2D(Road[RoadAt + 1], Pos) < FVector::DistSquared2D(Road[RoadAt], Pos))
+			++RoadAt;
+#if !UE_BUILD_SHIPPING
+		if (In >= 40. && In < 52. && FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("KTM pages %.5f %d"), In, RoadAt);
+			if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMCasters")))
+			{
+				if (In >= 44. && In - DeltaSeconds < 44.)
+				{
+					PC->ConsoleCommand(TEXT("r.Shadow.Virtual.NonNanite.LargeInstancePageAreaThreshold 4"));
+					PC->ConsoleCommand(TEXT("r.Shadow.Virtual.NonNanite.NumPageAreaDiagSlots -1"));
+				}
+				if (In >= 48. && In - DeltaSeconds < 48.)
+					PC->ConsoleCommand(TEXT("r.Shadow.Virtual.NonNanite.NumPageAreaDiagSlots 0"));
+				// Component flags are candidates. Only the renderer knows actual page overlap.
+				for (const double At : {45.5, 45.9, 46.3})
+				{
+					if (In < At || In - DeltaSeconds >= At) continue;
+					for (TActorIterator<AActor> It(W); It; ++It)
+					{
+						TInlineComponentArray<UPrimitiveComponent*> Parts(*It);
+						for (const auto* Part : Parts)
+						{
+							if (!IsValid(Part) || !Part->IsRegistered() || !Part->CastShadow || !Part->bCastDynamicShadow ||
+								(!Part->IsVisible() && !Part->bCastHiddenShadow)) continue;
+							const double Dist = FMath::Sqrt(Part->Bounds.GetBox().ComputeSquaredDistanceToPoint(Pos));
+							if (Dist > 30000.) continue;
+							const auto* Mesh = Cast<UStaticMeshComponent>(Part);
+							const auto* ISM = Cast<UInstancedStaticMeshComponent>(Part);
+							UE_LOG(LogDeadIron, Display, TEXT("KTM caster %.1f %.2f %.2f %d %d %d %d %d %d %s %s %s %s"),
+								At, Dist / 100., Part->Bounds.SphereRadius / 100., Part->IsRenderTransformDirty() ? 1 : 0,
+								Part->IsRenderInstancesDirty() ? 1 : 0, Part->IsRenderStateDirty() ? 1 : 0,
+								int32(Part->ShadowCacheInvalidationBehavior), Mesh && Mesh->GetStaticMesh() && Mesh->GetStaticMesh()->HasValidNaniteData() ? 1 : 0,
+								ISM ? ISM->GetInstanceCount() : 1, *It->GetName(), *Part->GetName(), *Part->GetClass()->GetName(),
+								*GetNameSafe(Mesh ? Mesh->GetStaticMesh() : nullptr));
+						}
+					}
+				}
+			}
+		}
+#endif
+		const double Speed = B->SpeedMs();
+		// Reach the same streamed cells at a different time to separate spatial from periodic hitches.
+		static const bool bSlowCheck = FParse::Param(FCommandLine::Get(), TEXT("DIKTMSlow"));
+		const double Target = bSlowCheck ? 15.65 : 17.88;
+		// Look six waypoints ahead (about 24 m).
+		const FVector To = Road[FMath::Min(RoadAt + 6, Road.Num() - 1)] - Pos;
+		const double Off = FMath::FindDeltaAngleDegrees((-B->GetActorRightVector()).Rotation().Yaw, To.Rotation().Yaw);
+		FDIBikeInput Input;
+		Input.Throttle = FMath::Clamp(float(0.19 + (Target - Speed) * 0.115), 0.f, 0.55f);
+		Input.Front = FMath::Clamp(float((Speed - (bSlowCheck ? 16.17 : 18.4)) * 0.09), 0.f, 0.35f);
+		Input.Lean = FMath::Clamp(float(Off / 23.), -0.55f, 0.55f);
+		B->TestInput(&Input);
+		Samples += FString::Printf(TEXT("%.4f,%.4f,%.3f,%.3f,%.3f,%.3f,%d,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d\n"),
+			In, FApp::GetDeltaTime() * 1000., Speed, FPlatformTime::ToMilliseconds(GGameThreadTime),
+			FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
+			RoadAt, Pos.X, Pos.Y, Off, BeforeMs, ActorMs, AfterMs, OutsideMs, GCMs,
+			DIRideTiming::Previous.Visual, DIRideTiming::Previous.Build, DIRideTiming::Previous.Retire,
+			DIRideTiming::Previous.Append, DIRideTiming::Previous.Rut, DIRideTiming::Previous.Cover, DIRideTiming::Previous.Tracks,
+			TailMs, GapMs, LeadMs, FPlatformTime::ToMilliseconds(GGameThreadWaitTime),
+			FPlatformTime::ToMilliseconds(GRenderThreadWaitTime), FPlatformTime::ToMilliseconds(GRHIThreadTime),
+			FPlatformTime::ToMilliseconds(GSwapBufferTime), FPlatformTime::ToMilliseconds(GGameThreadTimeCriticalPath),
+			FPlatformTime::ToMilliseconds(GRenderThreadTimeCriticalPath),
+			DIRideTiming::Previous.bSunTurned ? 1 : 0);
+		if (int(In) != int(In - DeltaSeconds))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("KTM t %.1f mph %.1f road %d error %.1fm angle %.1f first %d"),
+				In, Speed * 2.23694, RoadAt, FVector::Dist2D(Pos, Road[RoadAt]) / 100., Off, B->InFirstPerson());
+		}
+		if (B->IsDown() || !B->HasRider()) { Fail(TEXT("road"), TEXT("fell")); return; }
+		if (In >= (bSlowCheck ? 82. : 70.)) Quit();
+		return;
+	}
 	if (Step >= 3 && Step <= 4)
 	{
 		RideTime += DeltaSeconds;
@@ -208,6 +449,34 @@ void ADIBikeTest::Tick(float DeltaSeconds)
 				return;
 			}
 			Pass(TEXT("leanto"), Seen);
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")))
+		{
+			// Start beside the yard on the Estate road. Use the recorded ground elevation
+			// to place the bike, then use its own chassis simulation and rider controls.
+			DeadIronSim::Json Map;
+			std::string Error;
+			const FString Path = FPaths::ProjectDir() / TEXT("Data/Maps/Estate/features.json");
+			if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), Map, &Error))
+			{
+				if (const DeadIronSim::Json* Ways = Map.Get("ways"))
+				for (const auto& Way : Ways->A)
+				{
+					if (Way.Str("id") != "359814728") continue;
+					const auto* Points = Way.Get("line");
+					const auto* Heights = Way.Get("y");
+					if (!Points || !Heights || Points->Size() != Heights->Size()) break;
+					for (int32 I = 58; I < int32(Points->Size()); ++I)
+					{
+						const auto& XY = Points->A[I];
+						Road.Emplace(XY.At(0) * 100., XY.At(1) * 100., Heights->A[I].N * 100. + 150.);
+					}
+					break;
+				}
+			}
+			if (Road.Num() < 400) { Fail(TEXT("road"), TEXT("missing or short estate road")); return; }
+			First->PlaceAt(Road[0], (Road[2] - Road[0]).Rotation().Yaw);
+			Bike = First;
 		}
 		// A clear run of the estate near the player: 15 to 55 m out, any way round.
 		for (; Tried < 96 && !Bike.IsValid(); ++Tried)

@@ -40,7 +40,25 @@ void FRutWindow::AddRegion(int I0, int J0, int I1, int J1, std::vector<FRutRegio
 			R.Ty = Ty;
 			R.W = Iend - I + 1;
 			R.H = Jend - J + 1;
-			Out.push_back(R);
+			// Several wheel contacts can dirty the same texels before a frame.
+			// Join only exact rectangular unions in the same wrapped tile.
+			// Bound the search even on a large map redraw.
+			bool Merged = false;
+			for (size_t K = Out.size(), Left = 16; K && Left; --Left)
+			{
+				FRutRegion& A = Out[--K];
+				if (A.I0 - A.Tx != R.I0 - R.Tx || A.J0 - A.Ty != R.J0 - R.Ty) continue;
+				const int X = std::min(A.Tx, R.Tx), Y = std::min(A.Ty, R.Ty);
+				const int Right = std::max(A.Tx + A.W, R.Tx + R.W);
+				const int Bottom = std::max(A.Ty + A.H, R.Ty + R.H);
+				const int DX = std::min(A.Tx + A.W, R.Tx + R.W) - std::max(A.Tx, R.Tx);
+				const int DY = std::min(A.Ty + A.H, R.Ty + R.H) - std::max(A.Ty, R.Ty);
+				if (DX < 0 || DY < 0 || (Right - X) * (Bottom - Y) != A.W * A.H + R.W * R.H - DX * DY) continue;
+				A = {A.I0 - A.Tx + X, A.J0 - A.Ty + Y, X, Y, Right - X, Bottom - Y};
+				Merged = true;
+				break;
+			}
+			if (!Merged) Out.push_back(R);
 			I = Iend + 1;
 		}
 		J = Jend + 1;

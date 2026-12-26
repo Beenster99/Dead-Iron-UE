@@ -1,4 +1,5 @@
 #include "Map/DIFoliage.h"
+#include "Bike/DIRideTiming.h"
 #include "Map/DIMaps.h"
 
 #include "Async/Async.h"
@@ -165,6 +166,15 @@ void ADIFoliage::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (!TreesPtr) return;
 	if (!bObstaclesHooked) HookObstacles();
+	// Spread distant collision creation over frames. Nearby chunks are completed
+	// synchronously in Update, including after a teleport or a new pawn joining.
+	int32 Budget = 96;
+	for (FChunk& Chunk : Chunks)
+	{
+		if (Chunk.PendingBodies.IsEmpty()) continue;
+		Budget -= AppendBodies(Chunk, Budget);
+		if (!Budget) break;
+	}
 	UpdateClock += DeltaSeconds;
 	if (UpdateClock < 0.25f) return;
 	UpdateClock = 0.0f;
@@ -229,10 +239,14 @@ void ADIFoliage::Update()
 			// Colliders near any pawn.
 			if (CollisionReach > 0.0f && TrunkCollider)
 			{
-				bool bNear = false;
+				// Start 60 m early, inside the existing 200 m retention margin.
+				double DistanceSq = TNumericLimits<double>::Max();
 				for (const FVector& P : Pawns)
-					bNear |= FMath::Sqrt(Box.ComputeSquaredDistanceToPoint(FVector2D(P.X, P.Y))) < CollisionReach + (C.Colliders ? ChunkHysteresis : 0.0f);
-				if (bNear != (C.Colliders != nullptr)) BuildColliders(I, J, bNear);
+					DistanceSq = FMath::Min(DistanceSq, Box.ComputeSquaredDistanceToPoint(FVector2D(P.X, P.Y)));
+				const bool bRequired = DistanceSq < FMath::Square(double(CollisionReach));
+				const bool bNear = DistanceSq < FMath::Square(double(CollisionReach + (C.Colliders ? ChunkHysteresis : 6000.f)));
+				if (bNear != (C.Colliders != nullptr)) BuildColliders(I, J, bNear, !bRequired);
+				if (bRequired && !C.PendingBodies.IsEmpty()) AppendBodies(C, MAX_int32);
 			}
 			if (!bView) continue;
 			const float D = FMath::Sqrt(Box.ComputeSquaredDistanceToPoint(FVector2D(View.X, View.Y)));
@@ -306,12 +320,15 @@ void ADIFoliage::ClearChunk(FChunk& C)
 		AllParts.Remove(C.Colliders);
 		C.Colliders->DestroyComponent();
 		C.Colliders = nullptr;
+		C.PendingBodies.Empty();
+		C.NextBody = 0;
 	}
 	C.Look = EChunkLook::None;
 }
 
 void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Visual);
 	const DeadIronSim::FEstateTrees& T = *TreesPtr;
 	FChunk& C = Chunks[J * T.ChunksX + I];
 	for (UInstancedStaticMeshComponent* P : C.Parts)
@@ -400,8 +417,26 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 	}
 }
 
-void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn)
+int32 ADIFoliage::AppendBodies(FChunk& C, int32 Limit)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Append);
+	const int32 Count = FMath::Min(Limit, C.PendingBodies.Num() - C.NextBody);
+	if (Count <= 0 || !C.Colliders) return 0;
+	TArray<FTransform> Batch(C.PendingBodies.GetData() + C.NextBody, Count);
+	C.Colliders->AddInstances(Batch, false, false, false);
+	C.NextBody += Count;
+	ensure(C.Colliders->GetInstanceCount() == C.NextBody);
+	if (C.NextBody == C.PendingBodies.Num())
+	{
+		C.PendingBodies.Empty();
+		C.NextBody = 0;
+	}
+	return Count;
+}
+
+void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn, bool bPrepare)
+{
+	DIRideTiming::FMeasure Measure(bOn ? DIRideTiming::Current.Build : DIRideTiming::Current.Retire);
 	const DeadIronSim::FEstateTrees& T = *TreesPtr;
 	FChunk& C = Chunks[J * T.ChunksX + I];
 	if (C.Colliders)
@@ -409,6 +444,8 @@ void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn)
 		AllParts.Remove(C.Colliders);
 		C.Colliders->DestroyComponent();
 		C.Colliders = nullptr;
+		C.PendingBodies.Empty();
+		C.NextBody = 0;
 	}
 	if (!bOn || !TrunkCollider) return;
 	const auto R = T.Chunk(I, J);
@@ -455,8 +492,18 @@ void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn)
 	Ism->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
 	Ism->SetCanEverAffectNavigation(false);
 	Ism->SetGenerateOverlapEvents(false);
+	// Populate the unregistered component so Chaos creates the static bodies in one batch.
+	// Its relative transform is identity. Convert the world positions against the parent
+	// explicitly because the component does not yet have its registered world transform.
+	const FTransform ParentTransform = RootComponent->GetComponentTransform();
+	for (FTransform& Transform : Xf) Transform = Transform.GetRelativeTransform(ParentTransform);
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")) && Xf.Num() > 96)
+	{
+		UE_LOG(LogDIFoliage, Display, TEXT("KTM collision chunk %d %d bodies %d preparing %d"), I, J, Xf.Num(), int32(bPrepare));
+	}
+	if (bPrepare) C.PendingBodies = MoveTemp(Xf);
+	else Ism->AddInstances(Xf, false, false, false);
 	Ism->RegisterComponent();
-	Ism->AddInstances(Xf, false, true);
 	AddInstanceComponent(Ism);
 	C.Colliders = Ism;
 	AllParts.Add(Ism);

@@ -10,6 +10,7 @@
 #include "Sim/Ground/GroundSurvey.h"
 #include "GroundMemorySubsystem.generated.h"
 
+class APlayerController;
 class UGroundSyncComponent;
 class UMaterialInstanceDynamic;
 class UTexture;
@@ -17,6 +18,8 @@ class UTexture;
 /** Sim frame (m; x, z across, y up) to Unreal (cm; X, Y across, Z up), and back. Unreal's +Y is Dead Iron's +z (south). */
 namespace DIGround
 {
+// Shared centre for the rut, puddle and wet-track windows across truck camera cuts.
+FVector SurfaceCentre(const APlayerController& PC);
 inline FVector ToUnreal(double X, double Y, double Z) { return FVector(X * 100.0, Z * 100.0, Y * 100.0); }
 inline double SimX(const FVector& P) { return P.X / 100.0; }
 inline double SimZ(const FVector& P) { return P.Y / 100.0; }

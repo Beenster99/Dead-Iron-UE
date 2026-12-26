@@ -142,7 +142,7 @@ bool FDigMap::AnyIn(double X0, double Z0, double X1, double Z1) const
 	return false;
 }
 
-void FDigMap::SampleChange(int I0, int J0, int W, int H, float* Out) const
+void FDigMap::SampleChange(int I0, int J0, int W, int H, float* Out, int* OutDepthSteps) const
 {
 	const float Unit = static_cast<float>(Cfg.Unit);
 	// Tile by tile: one lookup per tile the window crosses, then straight reads.
@@ -157,17 +157,29 @@ void FDigMap::SampleChange(int I0, int J0, int W, int H, float* Out) const
 			const FTile* T = Find(Ti, Tj);
 			for (int J = Ja; J <= Jb; ++J)
 			{
-				float* Row = Out + static_cast<size_t>(J - J0) * W;
+				const size_t Offset = static_cast<size_t>(J - J0) * W;
+				float* Row = Out + Offset;
+				int* Depth = OutDepthSteps ? OutDepthSteps + Offset : nullptr;
 				if (!T)
 				{
 					// (Untouched: the worn ground, where a way crosses this tile.)
 					const bool bWorn = WornPtr && WornPtr->AnyIn(Ia * Cfg.Cell, J * Cfg.Cell, (Ib + 1) * Cfg.Cell, (J + 1) * Cfg.Cell);
-					for (int I = Ia; I <= Ib; ++I) Row[I - I0] = bWorn ? WornSteps(I, J, WornLevel) * Unit : 0.f;
+					for (int I = Ia; I <= Ib; ++I)
+					{
+						const int Steps = bWorn ? WornSteps(I, J, WornLevel) : 0;
+						Row[I - I0] = Steps * Unit;
+						if (Depth) Depth[I - I0] = std::max(0, -Steps);
+					}
 					continue;
 				}
-				const uint16_t* D = T->Data.data() + (J - Tj * N) * N - Ti * N;
+				const uint16_t* D = T->Data.data() + (J - Tj * N) * N;
 				const uint16_t* B = D + DigTilePoints;
-				for (int I = Ia; I <= Ib; ++I) Row[I - I0] = (static_cast<int>(B[I]) - static_cast<int>(D[I])) * Unit;
+				for (int I = Ia; I <= Ib; ++I)
+				{
+					const int K = I - Ti * N;
+					Row[I - I0] = (static_cast<int>(B[K]) - static_cast<int>(D[K])) * Unit;
+					if (Depth) Depth[I - I0] = D[K];
+				}
 			}
 		}
 	}

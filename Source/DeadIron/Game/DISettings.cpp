@@ -27,6 +27,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
 #include "Scalability.h"
+#include "RHIGlobals.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundClass.h"
 #include "UObject/UObjectIterator.h"
@@ -135,6 +136,19 @@ void FDISettings::Load()
 	FParse::Value(FCommandLine::Get(), TEXT("DIResY="), Resolution.Y);
 	FParse::Value(FCommandLine::Get(), TEXT("DIWindowMode="), WindowMode);
 	Clamp(WindowMode, 0, 2);
+	// Mirror the editor road test without relying on Shipping console or ini overrides.
+	const bool bKTM4K = (FParse::Param(FCommandLine::Get(), TEXT("DIKTMProfile")) && FParse::Param(FCommandLine::Get(), TEXT("DIKTM4K")))
+		|| FParse::Param(FCommandLine::Get(), TEXT("DIStormBench"));
+	if (bKTM4K)
+	{
+		DrivingView = 1;
+		Upscaler = UpscaleMode = 1;
+		bRayRecon = bFrameGen = true;
+		bHold60 = bPerformance = false;
+		DrawDistance = 2.f;
+	}
+	if (bKTM4K || FParse::Param(FCommandLine::Get(), TEXT("DIGraphicsTrial")))
+		SetCVar(TEXT("r.RayTracing.ResidentGeometryMemoryPoolSizeInMB"), 2048, ECVF_SetByCode);
 	Clamp(UpscaleMode, 0, 4);
 	Clamp(FrameCap, 0, 1000);
 	Clamp(Brightness, 0.5f, 1.5f);
@@ -321,6 +335,45 @@ void FDISettings::Apply(UWorld* InWorld) const
 		if (G->SupportsHDRDisplayOutput() && G->IsHDREnabled() != bHdr) G->EnableHDRDisplayOutput(bHdr);
 	}
 	const bool bDlss = Upscaler == 1 && HasDlss();
+#if WITH_EDITOR
+	// Only the standalone uncooked game. World Partition can otherwise stop a frame
+	// to finish a distant mesh. Keep the synchronous collision guard around every pawn.
+	if (FParse::Param(FCommandLine::Get(), TEXT("game")) && !GIsEditor && !IsRunningCommandlet())
+	{
+		SetCVar(TEXT("Editor.AsyncStaticMeshPlayInEditorDistance"), 32.f);
+		SetCVar(TEXT("Editor.AsyncStaticMeshPlayInEditorMode"), 2);
+	}
+#endif
+	// 4K Epic, fixed DLSS Quality. Keep this independent of the map, camera and vehicle.
+	// Restore startup values on preset changes, especially the finer mesh at lower resolutions.
+	const FIntPoint Output = G ? G->GetScreenResolution() : FIntPoint::ZeroValue;
+	const bool bEpic4KQuality = bDlss && UpscaleMode == 1 && Quality == 3 && !bPerformance && !bHold60
+		&& Output.X >= 3840 && Output.Y >= 2160;
+	// Epic's 1000 MiB budget fell ~615 MiB short on the Estate ride. Only expand
+	// the stock preset with ample dedicated memory. Use scalability priority so
+	// the forced quality refresh above restores the budget on preset changes.
+	if (bEpic4KQuality && G->GetTextureQuality() == 3 && GRHIGlobals.GpuInfo.DedicatedVideoMemory >= 20ull * 1024 * 1024 * 1024)
+	{
+		IConsoleVariable* Pool = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"));
+		if (Pool && Pool->GetInt() == 1000 && (Pool->GetFlags() & ECVF_SetByMask) == ECVF_SetByScalability)
+			Pool->Set(2048, ECVF_SetByScalability);
+	}
+	// Nanite displacement stays active. Four internal pixels per edge reduces the cost of tyre tracks.
+	SetCVarDefault(TEXT("r.Nanite.DicingRate"), bEpic4KQuality, TEXT("4"));
+	// Updating the moving water map through CustomRenderPasses stalls the
+	// render thread at zone crossings. Use the main view's water info path
+	// with the same area and resolution. Restore the startup method elsewhere.
+	SetCVarDefault(TEXT("r.Water.WaterInfo.RenderMethod"), bEpic4KQuality, TEXT("1"));
+	// Overlap independent work without reducing light, shadow or reflection samples.
+	for (const TCHAR* CVarName : {
+		TEXT("r.Nanite.AsyncRasterization.ShadowDepths"),
+		TEXT("r.Nanite.AsyncRasterization.LumenMeshCards"),
+		TEXT("r.VolumetricRenderTarget.PreferAsyncCompute"),
+		TEXT("r.RayTracing.AsyncBuild"),
+		TEXT("r.SceneDepthHZBAsyncCompute"),
+		TEXT("r.Forward.LightGridAsyncCompute"),
+		TEXT("r.Lumen.Reflections.AsyncCompute") })
+		SetCVarDefault(CVarName, bEpic4KQuality, TEXT("1"));
 	{
 		const Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
 		// (Q2) Hit-lit reflections from Epic up (the preset most play at), the surface cache below; MegaLights
@@ -396,7 +449,7 @@ void FDISettings::Apply(UWorld* InWorld) const
 	if (GEngine) GEngine->DisplayGamma = 2.2f * FMath::Clamp(Brightness, 0.5f, 1.5f);
 	SetCVarDefault(TEXT("r.Tonemapper.Sharpen"), Sharpness > 0.001f, FString::SanitizeFloat(FMath::Clamp(Sharpness, 0.0f, 1.0f)));
 	{
-		// Draw distance: the preset's, times the player's 50% .. 150%. It scales Unreal's own cull distances
+		// Draw distance: the preset's, times the player's 50% .. 200%. It scales Unreal's own cull distances
 		// (props, buildings, the trucks' small parts), how far the ground plants reach (Map/DIFoliageCover,
 		// live) and how far the trees keep their full models before the far ones (Map/DIFoliage).
 		static const float ByLevel[5] = {0.4f, 0.6f, 0.8f, 1.0f, 1.0f};
@@ -451,6 +504,12 @@ void FDISettings::Apply(UWorld* InWorld) const
 			// same ("I turned bloom down and it's still bloomy"); 0.5 now spreads a quarter, 0.3 a tenth.
 			const float BloomK = FMath::Clamp(Bloom, 0.0f, 2.0f);
 			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * (BloomK <= 1.0f ? BloomK * BloomK : BloomK);
+			if (FParse::Param(FCommandLine::Get(), TEXT("DISettings")))
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("Graphics volume %s bloom %.4f x %.3f = %.4f, brightness %.2f, sharpness %.2f, distance %.2f, blur %d, bob %.2f, shake %.2f"),
+					*Ppv->GetName(), GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn, BloomK <= 1.0f ? BloomK * BloomK : BloomK,
+					P.BloomIntensity, Brightness, Sharpness, DrawDistance, bMotionBlur, HeadMotion, CameraShake);
+			}
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;
@@ -561,10 +620,10 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 		Wx->SetChill(P.Chill);
 		Wx->SetSource(P.Source);   // ([L5] real records, live, or made up)
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
-		// The snow presets start with snow lying (a fresh fall: 6 cm, a blizzard's 15), deepening as it goes: chosen
-		// "Always snowing", the world should be white, not wait an hour of play for it to build.
-		if (P.bHeld && P.Chill <= -10.0) Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
-		else if (P.Source == DeadIronFront::WeatherMadeUp)
+		// Seed a new snowy game only. Cycling the live menu lets precipitation accumulate normally.
+		if (Changes == All && P.bHeld && P.Chill <= -10.0)
+			Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
+		if (!P.bHeld && P.Source == DeadIronFront::WeatherMadeUp)
 		{
 			// Back to Dead Iron's dealing: the spell now ends within the hour and the rest are dealt.
 			const DeadIronSim::FWeatherNow Now = Wx->GetNow();

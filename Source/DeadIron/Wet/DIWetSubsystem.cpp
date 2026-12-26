@@ -1,4 +1,5 @@
 #include "Wet/DIWetSubsystem.h"
+#include "Bike/DIRideTiming.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
@@ -187,9 +188,7 @@ void UDIWetSubsystem::PuddleStep(float Dt)
 	WaterClock = 0.0;
 	const APlayerController* PC = World->GetFirstPlayerController();
 	if (!PC || !PC->IsLocalController()) return;
-	FVector Eye;
-	FRotator Rot;
-	PC->GetPlayerViewPoint(Eye, Rot);
+	const FVector Eye = DIGround::SurfaceCentre(*PC);
 	Water->Follow(DIGround::SimX(Eye), DIGround::SimZ(Eye), Map, Ground->Survey(), Fill);
 	// (The ground's softness follows the weather: how fast it soaks water away is asked again every 10 s.)
 	WaterSoakClock += 0.25;
@@ -653,9 +652,7 @@ void UDIWetSubsystem::Tracks(float Dt)
 	UWorld* World = GetWorld();
 	APlayerController* PC = World->GetFirstPlayerController();
 	if (!PC || !PC->IsLocalController()) return;
-	FVector Eye;
-	FRotator Rot;
-	PC->GetPlayerViewPoint(Eye, Rot);
+	const FVector Eye = DIGround::SurfaceCentre(*PC);
 	if (!WetTracks)
 	{
 		WetTracks = MakeUnique<FWetTracks>();
@@ -689,6 +686,7 @@ void UDIWetSubsystem::Tracks(float Dt)
 			WornSet = Ground->Map().Worn();
 			WetTracks->SetWorn(WornSet);
 		}
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Tracks);
 	WetTracks->Follow(SimX(Eye), SimZ(Eye));
 	const double Now = ClockHour(), Dry = DryRate();
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))

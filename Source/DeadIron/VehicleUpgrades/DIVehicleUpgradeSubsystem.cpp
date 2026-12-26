@@ -300,6 +300,13 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 					}
 					PendingLoad.Remove(T->GetName());
 				}
+		// Until HostStart publishes Gone, every optional upgrade appears fitted.
+		// Leave pending load requests above intact, then wait for the actual parts
+		// before mounting a crane, loading its assets or rebuilding the truck sim.
+		// Guests use replicated parts and never run HostStart.
+		if (bHost)
+			if (const UDITeardownComponent* Parts = T->FindComponentByClass<UDITeardownComponent>())
+				if (Parts->Reg() && !Parts->HasStarted()) continue;
 		const DeadIronVehicleUpgrades::Fitted F = FittedOn(T);
 		// (The engine in her bay changes her tuning too: Docs/DieselConversion.md.)
 		const FName Engine = EngineIn(T);

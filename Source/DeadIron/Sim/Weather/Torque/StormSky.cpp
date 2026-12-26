@@ -158,23 +158,20 @@ std::vector<Strike> StrikesBetween(const std::vector<Cell>& Cells, double FromUn
 
 double FlashAt(const Strike& S, double T)
 {
-	if (T < 0.0 || T > 0.7) return 0.0;
-	double Lit = 0.0;
+	if (T < 0.0 || T >= 0.18) return 0.0;
 	uint32_t H = S.Seed;
 	double At = 0.0;
-	for (int K = 0; K < std::max(S.Strokes, 1); ++K)
+	for (int K = 0; K < std::clamp(S.Strokes, 1, 2); ++K)
 	{
 		if (K > 0)
 		{
 			H = Mix32(H + 0x9e3779b9U);
-			At += 0.04 + 0.08 * Unit(H);
+			At += 0.080 + 0.030 * Unit(H);
 		}
-		const double Peak = K == 0 ? 1.0 : 0.55 + 0.35 * Unit(Mix32(H));
-		if (T >= At) Lit = std::max(Lit, Peak * std::exp(-(T - At) / 0.035));
+		const double Peak = K == 0 ? 1.0 : 0.48 + 0.22 * Unit(Mix32(H));
+		if (T >= At && T < At + 0.028) return Peak;
 	}
-	// (the glow lingering in the cloud as it fades)
-	Lit = std::max(Lit, 0.12 * std::exp(-T / 0.15));
-	return Clamp01(Lit) * (1.0 - Smooth((T - 0.5) / 0.2));
+	return 0.0;
 }
 
 double ThunderDelay(double DistanceM, const TorqueSky::Looks& L) { return std::max(DistanceM, 0.0) / std::max(L.SoundMps, 1.0); }

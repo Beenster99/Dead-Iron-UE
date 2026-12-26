@@ -1,4 +1,6 @@
 #include "Ground/RutPatch.h"
+#include "Game/DISettings.h"
+#include "Bike/DIRideTiming.h"
 
 #include "Wet/DIWetSubsystem.h"
 
@@ -39,9 +41,9 @@ void ZeroMips(UTexture2D* T)
 	}
 }
 
-UTexture2D* MakeTexture(EPixelFormat Format, TextureFilter Filter, const TCHAR* Name)
+UTexture2D* MakeTexture(EPixelFormat Format, TextureFilter Filter, int32 Side)
 {
-	UTexture2D* T = UTexture2D::CreateTransient(ARutPatch::TexSize, ARutPatch::TexSize, Format, FName(Name));
+	UTexture2D* T = UTexture2D::CreateTransient(Side, Side, Format);
 	T->AddressX = TA_Wrap;
 	T->AddressY = TA_Wrap;
 	T->Filter = Filter;
@@ -84,15 +86,10 @@ ARutPatch::ARutPatch()
 void ARutPatch::BeginPlay()
 {
 	Super::BeginPlay();
-	ChangeTex = MakeTexture(PF_FloatRGBA, TF_Bilinear, TEXT("RutChange")); // R change, G drawn (1 + holding), B shade, A hollow (RutPatch.h)
-	SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, TEXT("RutSurvey")); // (the vertices Load exact texels; the normals blend)
-	if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this)) Ground->SetRutTexture(ChangeTex);
 	Collection = LoadObject<UMaterialParameterCollection>(nullptr, CollectionPath);
 	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, PatchMaterialPath))
 	{
 		Material = UMaterialInstanceDynamic::Create(Base, this);
-		Material->SetTextureParameterValue(TEXT("ChangeTex"), ChangeTex);
-		Material->SetTextureParameterValue(TEXT("SurveyTex"), SurveyTex);
 		// (Registered like the base ground's, so it gets the wet tracks' "WetTex" too.)
 		if (UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this)) Ground->AddGroundMaterial(Material);
 	}
@@ -138,8 +135,7 @@ bool ARutPatch::ViewPoint(FVector& Out) const
 {
 	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	if (!PC || !PC->IsLocalController()) return false;
-	FRotator Rot;
-	PC->GetPlayerViewPoint(Out, Rot);
+	Out = DIGround::SurfaceCentre(*PC);
 	return true;
 }
 
@@ -151,19 +147,20 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 	const DeadIronSim::IGroundSurvey& Survey = Ground->Survey();
 	const double Cell = Map.Config().Cell;
 	const double Unit = Map.Config().Unit;
-	TArray<float> Change, Padded, Hollow;
+	TArray<float> Padded, Hollow;
+	TArray<int> DepthSteps;
 	const UDIWetSubsystem* Wet = GetWorld() ? GetWorld()->GetSubsystem<UDIWetSubsystem>() : nullptr;
 	const double Fill = Wet ? Wet->PuddleFill() : 0.0;
 	for (const DeadIronSim::FRutRegion& R : Regions)
 	{
 		const int32 Count = R.W * R.H;
-		Change.SetNumUninitialized(Count);
-		Map.SampleChange(R.I0, R.J0, R.W, R.H, Change.GetData());
 		// Puddles (Sim/Wet/Puddle.h, wetness thread): the hollow round each point, from the change a
 		// little way beyond the region.
 		const int32 Reach = DeadIronSim::Puddle::Reach;
 		Padded.SetNumUninitialized((R.W + 2 * Reach) * (R.H + 2 * Reach));
-		Map.SampleChange(R.I0 - Reach, R.J0 - Reach, R.W + 2 * Reach, R.H + 2 * Reach, Padded.GetData());
+		// Reuse the worn-way lookup and tile traversal for both displacement and shading.
+		DepthSteps.SetNumUninitialized(Padded.Num(), EAllowShrinking::No);
+		Map.SampleChange(R.I0 - Reach, R.J0 - Reach, R.W + 2 * Reach, R.H + 2 * Reach, Padded.GetData(), DepthSteps.GetData());
 		Hollow.SetNumUninitialized(Count);
 		DeadIronSim::Puddle::Hollows(Padded.GetData(), R.W, R.H, Hollow.GetData());
 		// Texel (i, j) is the point ((i + 0.5) x cell, (j + 0.5) x cell): also the middle of the patch's
@@ -173,16 +170,19 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 			for (int32 I = 0; I < R.W; ++I)
 			{
 				const int32 K = J * R.W + I;
+				// Reuse the centre of the padded sample already taken for puddles.
+				const int32 Source = (J + Reach) * (R.W + 2 * Reach) + I + Reach;
+				const float Change = Padded[Source];
 				const double Px = (R.I0 + I + 0.5) * Cell, Pz = (R.J0 + J + 0.5) * Cell;
 				const bool bDrawn = Survey.Drawn(Px, Pz);
 				// The mud look (Sim/Ground/RutShade.h): softness is asked only where a wheel has pressed.
-				const double Depth = bDrawn ? Map.DepthSteps(R.I0 + I, R.J0 + J) * Unit : 0.0;
+				const double Depth = bDrawn ? DepthSteps[Source] * Unit : 0.0;
 				const float HollowM = bDrawn ? Hollow[K] : 0.0f;
 				double Soft = (Depth > 0 || HollowM > 0) ? Survey.Softness(Px, Pz) : 0.0;
 				// Worked ground (Docs/Ground.md): churned over and over, it shows as wetter, darker mud.
 				if (Depth > 0) Soft += (1.0 - Soft) * 0.6 * Map.Worked(Px, Pz);
 				const double Shade = DeadIronSim::RutShade::Shade(Depth, Soft);
-				Half[4 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
+				Half[4 * K] = FFloat16(bDrawn ? Change : 0.0f);
 				// G: 1 + how well the ground holds water where drawn (so still above the mask's cut), 0 where not.
 				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f + static_cast<float>(HollowM > 0 ? DeadIronSim::Puddle::Holding(Soft) : 0.0) : 0.0f);
 				Half[4 * K + 2] = FFloat16(static_cast<float>(Shade));
@@ -190,10 +190,11 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 				// into the low places, level); further out each hollow a share full by the weather (Puddle.h).
 				double Water = 0.0;
 				if (bDrawn && !(Wet && Wet->PuddleWaterAt(R.I0 + I, R.J0 + J, Water)))
-					Water = HollowM > 0 ? DeadIronSim::Puddle::Depth(Change[K], HollowM, DeadIronSim::Puddle::Holding(Soft), Fill) : 0.0;
+					Water = HollowM > 0 ? DeadIronSim::Puddle::Depth(Change, HollowM, DeadIronSim::Puddle::Holding(Soft), Fill) : 0.0;
 				Half[4 * K + 3] = FFloat16(static_cast<float>(Water));
 			}
 		UpdateRegion(ChangeTex, R, reinterpret_cast<uint8*>(Half), 4 * sizeof(FFloat16));
+		if (!bUploadSurvey) continue;
 		// The survey at the grid's corners (i x cell): where the patch's vertices stand.
 		float* Heights = static_cast<float*>(FMemory::Malloc(Count * sizeof(float)));
 		for (int32 J = 0; J < R.H; ++J)
@@ -206,6 +207,7 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place, bool bShown)
 {
 	if (!Collection) return;
+	const int32 TexSize = Window.TexSize();
 	UWorld* World = GetWorld();
 	// PatchBox: middle (cm), half width (cm), the hole's half width (cm). PatchGrid: cell (cm), texels, fade (cm), drop (cm).
 	UKismetMaterialLibrary::SetVectorParameterValue(World, Collection, TEXT("PatchBox"),
@@ -221,6 +223,7 @@ void ARutPatch::SetCollection(const DeadIronSim::FPatchPlace& Place, bool bShown
 
 void ARutPatch::Tick(float DeltaSeconds)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Rut);
 	Super::Tick(DeltaSeconds);
 	UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
 	FVector Eye;
@@ -232,6 +235,32 @@ void ARutPatch::Tick(float DeltaSeconds)
 		Placer = MakeUnique<DeadIronSim::FPatchPlacer>(BaseCell, SpanM, 4.0);
 		PlacerCell = BaseCell;
 		Ground->Map().bWiped = true;
+	}
+	// Nanite uses ChangeTex alone. Only the legacy mesh samples SurveyTex.
+	// Refill the entire wrapped window before showing it after a live mode switch.
+	const int32 Mode = CVarPatch.GetValueOnGameThread();
+	if (Mode == 1 && !bUploadSurvey) Ground->Map().bWiped = true;
+	bUploadSurvey = Mode == 1;
+	// Preserve 12.5 cm detail. Coalesce slider changes before refilling the wrapped texture.
+	const float Scale = FMath::Clamp(FDISettings::Get().DrawDistance, 0.5f, 2.f);
+	const int32 Wanted = FMath::RoundToInt(Scale * 16.f) * 128;
+	if (PendingSide != Wanted)
+	{
+		PendingSide = Wanted;
+		ResizeAt = FPlatformTime::Seconds() + 0.5;
+	}
+	if (!ChangeTex || (Window.TexSize() != Wanted && FPlatformTime::Seconds() >= ResizeAt))
+	{
+		Window = DeadIronSim::FRutWindow(Wanted);
+		ChangeTex = MakeTexture(PF_FloatRGBA, TF_Bilinear, Wanted);
+		Ground->SetRutTexture(ChangeTex);
+		if (Material) Material->SetTextureParameterValue(TEXT("ChangeTex"), ChangeTex);
+	}
+	// The Nanite path never reads the legacy height texture.
+	if (bUploadSurvey && (!SurveyTex || SurveyTex->GetSizeX() != Window.TexSize()))
+	{
+		SurveyTex = MakeTexture(PF_R32_FLOAT, TF_Bilinear, Window.TexSize());
+		if (Material) Material->SetTextureParameterValue(TEXT("SurveyTex"), SurveyTex);
 	}
 	const std::vector<DeadIronSim::FRutRegion> Regions = Window.Follow(X, Z, Ground->Map());
 	if (!Regions.empty()) Upload(TArray<DeadIronSim::FRutRegion>(Regions.data(), static_cast<int32>(Regions.size())));
@@ -246,9 +275,8 @@ void ARutPatch::Tick(float DeltaSeconds)
 	// material drops out of its way (MF_GroundPatchHole), never on the default flat pad (a plain
 	// mesh in the same plane: z-fighting, the first PC run); and only where a wheel has pressed, so
 	// the base ground is whole wherever there are no ruts. While hidden, the hole is shut (-1).
-	const bool bWanted = Material && Ground->HasLevelSurvey() &&
+	const bool bWanted = Mode != 0 && Material && Ground->HasLevelSurvey() &&
 		Ground->Map().AnyIn(Place.CentreX - Place.Half, Place.CentreZ - Place.Half, Place.CentreX + Place.Half, Place.CentreZ + Place.Half);
-	const int32 Mode = CVarPatch.GetValueOnGameThread();
 	const bool bShown = bWanted && Mode == 1;
 	if (bShown != Mesh->IsVisible()) Mesh->SetVisibility(bShown);
 	SetCollection(Place, bShown || (bWanted && Mode == 2));

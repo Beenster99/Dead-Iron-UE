@@ -1,4 +1,5 @@
 #include "Weather/DIWeather.h"
+#include "Bike/DIRideTiming.h"
 
 #include "Front/FrontRules.h"
 
@@ -540,6 +541,9 @@ void ADIWeather::Tick(float DeltaSeconds)
 static TAutoConsoleVariable<float> CVarSunStep(TEXT("di.SunStepDeg"), 0.1f,
 	TEXT("Dead Iron: the sun's light turns in steps of this many degrees (each turn redraws its whole virtual shadow map)."));
 
+static TAutoConsoleVariable<int32> CVarSunRayStep(TEXT("di.SunRayStep"), 0,
+	TEXT("Measure di.SunStepDeg between light rays. 0 uses the previous full orientation for comparison."));
+
 void ADIWeather::ApplySun()
 {
 	UWorld* World = GetWorld();
@@ -569,7 +573,12 @@ void ADIWeather::ApplySun()
 	double Points = SkyActor ? SkyActor->LightElevationAt(SunE) : FMath::Max(SunE, 2.0);
 	double PointsBearing = SunB;
 	double MoonE = 0.0, MoonB = 0.0;
-	if (SkyActor && SkyActor->NightLightNow(SunE, MoonE, MoonB))
+	const bool bNight = SkyActor && SkyActor->NightLightNow(SunE, MoonE, MoonB);
+	// Direction is updated each frame but sky photometry normally runs at 10 Hz.
+	// Never point a daytime intensity at the night source or vice versa.
+	if (bNightDirection != bNight) ApplyIn = 0.0;
+	bNightDirection = bNight;
+	if (bNight)
 	{
 		Points = MoonE;
 		PointsBearing = MoonB;
@@ -580,8 +589,22 @@ void ADIWeather::ApplySun()
 	// was ever cached (9-10 ms of shadows at 4K, dry or wet). A 0.1 deg step moves a 10 m tree's shadow tip
 	// about 5 cm, a fifth of the sun's disc: in a 30 minute day twice a second, in a real day every 24 s.
 	// (di.SunStepDeg: 0.01 was the old way, for comparing.)
-	const double TurnDeg = FMath::RadiansToDegrees(Sun->GetActorQuat().AngularDistance(Want.Quaternion()));
-	if (TurnDeg >= FMath::Max(0.001f, CVarSunStep.GetValueOnGameThread())) Sun->SetActorRotation(Want);
+	// A directional light is invariant under roll about its ray. At high elevations
+	// a change of azimuth can rotate the actor much farther than the light ray.
+	const double TurnDeg = FMath::RadiansToDegrees(CVarSunRayStep.GetValueOnGameThread()
+		? FMath::Acos(FVector::DotProduct(Sun->GetActorForwardVector(), Want.Vector()))
+		: Sun->GetActorQuat().AngularDistance(Want.Quaternion()));
+	if (TurnDeg >= FMath::Max(0.001f, CVarSunStep.GetValueOnGameThread()))
+	{
+		Sun->SetActorRotation(Want);
+		if (DIRideTiming::bActive) DIRideTiming::Current.bSunTurned = true;
+#if !UE_BUILD_SHIPPING
+		if (FParse::Param(FCommandLine::Get(), TEXT("DIKTMVSM")))
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("KTM sun step %.5f elevation %.2f"), TurnDeg, Points);
+		}
+#endif
+	}
 }
 
 // --- [L4] One weather over the map -------------------------------------------------------------------------

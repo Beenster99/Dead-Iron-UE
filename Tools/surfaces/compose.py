@@ -68,6 +68,10 @@ class Library:
         py = Y / m["tile_cm"] * n
         return [sample(t[..., i], px, py) for i in range(4)]
 
+# How often the flake and chip scans repeat per centimetre (Tools/ue_build_workshop.py oxide_uv, chip_uv).
+FLAKE_PER_CM = 4.35 / 100.0
+CHIP_PER_CM = 2.71 / 100.0
+
 
 def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"], primer=PRIMER["grey"],
         stage="aged"):
@@ -78,6 +82,12 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
     c = float(cond)
     wear_r, scr, streak, blis = lib.mask("masks_wear", X, Y)
     chalk, craze, pits, lace = lib.mask("masks_age", X, Y)
+    # The same scans again at the size of a flake and a chip: Grain and Fleck in
+    # age.hlsl. (Its GrainN and PeelN only bend the normal, which this recipe doesn't draw.)
+    fine = FLAKE_PER_CM * lib.meta["sets"]["rust_heavy"]["tile_cm"]
+    grain = lib.at("rust_heavy", X * fine, Y * fine)[0]
+    chip = CHIP_PER_CM * lib.meta["masks"]["masks_age"]["tile_cm"]
+    fleck = lib.mask("masks_age", X * chip, Y * chip)
 
     # How far wear has cut down through the coats here: deeper with age, on edges, where water lies, in
     # dents (and most of all along a dent's creases, where the folded paint cracks open). Compared with the chip noise so each cut has a ragged edge; the layers it passes through give
@@ -85,7 +95,15 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
     edge = edge * (0.35 + 1.1 * chalk)               # edge wear comes and goes along an edge
     cut = (c * 0.42 + edge * (0.15 + 0.75 * c) * c ** 0.5 + low * 0.45 * c + dent * 0.12 * c
            + edge * smoothstep(0.05, 0.3, dent) * (0.6 + 0.2 * c + craze * (0.35 + 0.3 * c)) - cavity * 0.25 * c)
-    d = cut - wear_r                                 # > 0: the topcoat is gone here
+    # Enamel holds in panel centres; scale spreads unevenly from the seams.
+    sheltered = (1.0 - np.clip(np.maximum(edge, dent * 4.0), 0, 1)) * (1.0 - np.clip(low, 0, 1))
+    active = smoothstep(0.08, 0.48, c)
+    grain_v = np.clip(grain[..., 0] * 2.6 + grain[..., 1] * 2.0 + grain[..., 2] * 0.9, 0, 1)
+    fissure = np.clip(fleck[1] + 0.75 * fleck[2], 0, 1)
+    d = (cut - wear_r - sheltered * c * 0.058        # > 0: the topcoat is gone here
+         + active * (0.038 + 0.105 * (fissure - 0.35) + 0.085 * (grain_v - 0.42)
+                     + 0.085 * cavity + 0.07 * low + 0.045 * streak))
+    tide = active * (1.0 - smoothstep(0.01, 0.095, np.abs(d))) * (0.3 + 0.7 * fleck[0])
     scr_on = scr * smoothstep(0.15, 0.7, c)
     d = np.maximum(d, (scr_on - 0.7) * (0.04 + 0.15 * c))   # most scratches reach primer only
     top_gone = smoothstep(0.0, 0.012, d)
@@ -136,6 +154,17 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
         rough = mix(rough, rh_r, rust_h)
         metal = mix(metal, rh_m, rust_h)
         h = h + rust_h * (rh_h + 0.25 + 0.3 * c)
+        # Dense scale stays dark at the bottom of pits, dry outer flakes catch the light.
+        depth = np.clip(0.5 * pits + 0.3 * cavity + 0.2 * low, 0, 1)
+        scale_c = mix(np.array([1.17, 0.94, 0.73]), np.array([0.48, 0.38, 0.33]), depth)
+        col = col * mix(np.ones(3), scale_c, rust_h)
+        h = h - 0.19 * pits * rust_h
+        rough = mix(rough, 0.76 + 0.18 * depth, rust_h)
+        oxide = np.clip(rust_h + rust_l, 0, 1)
+        col = mix(col, grain * np.array([1.18, 0.94, 0.8]), oxide * (0.32 + 0.23 * rust_h))
+        col = col * (1.0 - oxide * 0.36 * fissure)[..., None]
+        rough = np.clip(rough + oxide * (grain_v - 0.5) * 0.28, 0, 1)
+        h = h + oxide * (0.38 * grain_v - 0.24 * fissure)
         # Primer where it survives.
         keep_pr = 1.0 - primer_gone
         col = mix(col, primer[None, :] * pr_c, keep_pr)
@@ -151,14 +180,27 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
         chalky = mix(pc, (pc * 0.75 + np.mean(pc, -1, keepdims=True) * 0.25) * 1.15 + 0.012, fade * 0.8)
         pc = mix(pc, chalky, fade)
         pc = pc * (1.0 - 0.35 * craze * oldness)[..., None]
-        pcr = mix(pg_r, po_r, oldness) + fade * 0.2
+        # Gloss varies over the panel, and exposed edges polish before they wear through.
+        polish = edge * (1.0 - cavity) * (1.0 - low)
+        enamel = np.clip(0.345 + (pg_r - 0.35) * 0.5, 0.26, 0.48)
+        oxidised = np.clip(0.56 + (po_r - 0.6) * 0.65, 0.42, 0.77)
+        pcr = mix(enamel, oxidised, oldness) + fade * 0.18 + 0.085 * (chalk - 0.5) - 0.085 * polish
+        pc = pc * ((1.0 - cavity * (0.08 + 0.13 * c)) * (1.0 + 0.04 * polish))[..., None]
+        pc = mix(pc, pc * np.array([1.12, 0.84, 0.66]), under * oldness * 0.45)
         ph = mix(pg_h, po_h, oldness) - 0.01 * craze * oldness
         # Undercut rust stains the paint orange-brown at a chip's edge, blisters bulge.
         pc = mix(pc, rl_c * 0.8, under * 0.55)
         col = mix(col, pc, keep)
         rough = mix(rough, np.clip(pcr, 0.05, 0.95), keep)
         metal = mix(metal, 0.0, keep)
+        # Scuffs and rust-stained tide lines on the old paint (Fin.w = 0 in age.hlsl: not the workshop's finish).
+        streaking = smoothstep(0.44, 0.85, streak) * (0.18 + 0.82 * low)
+        scuff = active * np.clip(craze * 0.6 + fleck[1] * 0.5 + streaking * 0.5, 0, 1)
+        col = col * (1.0 - keep * (0.04 + 0.20 * scuff + 0.11 * cavity))[..., None]
+        col = mix(col, rl_c * 0.62, keep * np.clip(0.72 * tide + 0.26 * scuff, 0, 1))
+        rough = rough + keep * (0.1 * (fleck[0] - 0.5) + 0.11 * scuff)
         h = h + keep * (ph + PAINT_MM + under * 0.04 + bl * (0.35 + 0.2 * blis))
+        h = h + keep * (0.15 * tide - 0.085 * scuff)
         col = mix(col, rh_c, burst * 0.85)
         rough = mix(rough, rh_r, burst)
         # Rust runs streak down from rusty spots and the water line, onto the paint below.

@@ -163,6 +163,8 @@ void FDILookDescriber::Say(const APlayerController* PC)
 	const AActor* Seen = bHit ? Hit.GetActor() : nullptr;
 	FName Part = NAME_None;
 
+	// Do not label a farther part until all nearer candidates are ready.
+	bool bWaitingForShape = false;
 	// A truck's parts have no collision (her body's box is what is bumped into): her parts' own shapes.
 	for (TActorIterator<ADITruck> It(World); It; ++It)
 	{
@@ -174,6 +176,13 @@ void FDILookDescriber::Say(const APlayerController* PC)
 			if (!C || !ADITruck::PartShown(C) || C->bHiddenInGame) continue;
 			const FBox Box = C->Bounds.GetBox();
 			if (!Box.IsInside(Eye) && !FMath::LineBoxIntersection(Box, Eye, Eye + Dir * Nearest, Dir * Nearest)) continue;
+			// A new view may intersect several large GLBs. Queue their reads
+			// together rather than blocking HUD drawing on disk and mesh decoding.
+			if (!DIPartShapes::Ready(T->Kind, KV.Key, C->GetStaticMesh()))
+			{
+				bWaitingForShape = true;
+				continue;
+			}
 			const FDIPartShape* S = DIPartShapes::ShapeOf(T->Kind, KV.Key, C->GetStaticMesh());
 			double D = 0.0;
 			if (!S || !DIPartShapes::Trace(*S, C, Eye, Dir, Nearest, D) || D >= Nearest) continue;
@@ -182,7 +191,7 @@ void FDILookDescriber::Say(const APlayerController* PC)
 			Part = KV.Key;
 		}
 	}
-	if (!Seen) return;
+	if (bWaitingForShape || !Seen) return;
 	GLastSeen = Seen;
 	// A fixing pointed at with the torque wrench or screwdriver is named over its ring
 	// (Workshop/DIWorkshopHands::DrawBoltLights): not again down here.

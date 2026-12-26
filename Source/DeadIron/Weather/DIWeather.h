@@ -193,6 +193,7 @@ private:
 
 	TorqueWeather::State Sky;
 	double SunE = 30.0, SunB = 180.0;
+	bool bNightDirection = false;
 	float DayLight = 1.0f;
 	double ApplyIn = 0.0, GroundIn = 0.0, SendIn = 0.0;
 	double GroundAtHours = -1.0;

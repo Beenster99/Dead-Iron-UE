@@ -1,4 +1,5 @@
 #include "Fix/DIFixHands.h"
+#include "Bike/DIBike.h"
 #include "Recovery/DILiftBagHands.h"
 #include "Components/AudioComponent.h"
 #include "Fix/DIEngineAudio.h"
@@ -234,8 +235,12 @@ void UDIFixHands::BeginPlay()
 		HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIFixHands::DrawHud);
 		Torch = NewObject<USpotLightComponent>(GetOwner(), TEXT("Torch"));
 		Torch->SetupAttachment(GetOwner()->GetRootComponent());
-		// (Q2) A real 400 lm LED torch: hot spot and spill from its IES profile (Data/Lights/photometry.json torch).
-		DILightProfiles::Apply(Torch, FName(TEXT("torch")), 400.0, true);
+		// Keep the LED profile and feather the spill even when the IES asset is unavailable.
+		DILightProfiles::Apply(Torch, FName(TEXT("torch")), 200.0, true);
+		Torch->SetInnerConeAngle(8.f);
+		Torch->SetOuterConeAngle(40.f);
+		Torch->SetSourceRadius(2.f);
+		Torch->SetVolumetricScatteringIntensity(0.55f);
 		Torch->SetVisibility(false);
 		Torch->RegisterComponent();
 	}
@@ -274,7 +279,8 @@ void UDIFixHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 	// hand, low.
 	{
 		const UDIKitComponent* TK = Kit();
-		const bool bOn = TK && TK->TorchInLeft();
+		// The rider uses both grips. Keep the kit selection for dismount.
+		const bool bOn = TK && TK->TorchInLeft() && !Cast<ADIBike>(GetOwner()->GetAttachParentActor());
 		if (bOn != bTorch)
 		{
 			bTorch = bOn;

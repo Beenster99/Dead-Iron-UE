@@ -1,4 +1,5 @@
 #include "Map/DIFoliageCover.h"
+#include "Bike/DIRideTiming.h"
 #include "Map/DIMaps.h"
 
 #include "Async/Async.h"
@@ -12,6 +13,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Map/DIEstate.h"
 #include "Materials/MaterialInterface.h"
+#include "RHI.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -91,6 +93,7 @@ void ADIFoliageCover::EndPlay(const EEndPlayReason::Type Reason)
 {
 	for (auto& KV : Cells) Drop(KV.Value);
 	Cells.Reset();
+	ReleaseSpare();
 	{
 		FScopeLock Lock(&DoneLock);
 		Done.Reset();
@@ -133,36 +136,28 @@ bool ADIFoliageCover::ScannedOn()
 
 void ADIFoliageCover::Tick(float DeltaSeconds)
 {
+	DIRideTiming::FMeasure Measure(DIRideTiming::Current.Cover);
 	Super::Tick(DeltaSeconds);
 	if (bOff || !Cover) return;
 	// Settings > Graphics > Draw distance (di.FoliageCull) changed: the reaches again, and every built
 	// square dropped so it comes back with the new cull distances (nearest first, as on arrival).
 	const float Mul = FMath::Clamp(CullScale * CVarFoliageCull.GetValueOnGameThread(), 0.1f, 4.0f);
 	const bool bScan = ScannedOn();
-	if (bScan != bScannedShown)
+	if (bScan != bScannedShown || !FMath::IsNearlyEqual(Mul, CullMul, 0.01f))
 	{
-		// Scanned plants or the game's own (Settings > Graphics): every built square again.
-		UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: %s models"), bScan ? TEXT("scanned") : TEXT("the game's own"));
 		bScannedShown = bScan;
-		for (auto It = Cells.CreateIterator(); It; ++It)
-			if (!It.Value().bPending)
-			{
-				Drop(It.Value());
-				It.RemoveCurrent();
-			}
-	}
-	if (!FMath::IsNearlyEqual(Mul, CullMul, 0.01f))
-	{
-		UE_LOG(LogDIFoliageCover, Log, TEXT("[DeadIron] ground plants: draw distance x%.2f (was x%.2f)"), Mul, CullMul);
 		CullMul = Mul;
 		LayerReachM.Reset();
 		for (const DeadIronSim::FCoverLayer& L : Cover->Layers) LayerReachM.Add(float(L.Reach) * CullMul);
+		// Workers only hold plant data. Discard their results if a settings change
+		// invalidated a partially populated cell, then request its new layers.
 		for (auto It = Cells.CreateIterator(); It; ++It)
-			if (!It.Value().bPending)
-			{
-				Drop(It.Value());
-				It.RemoveCurrent();
-			}
+		{
+			Drop(It.Value());
+			if (It.Value().bPending) It.Value().bDiscardPending = true;
+			else It.RemoveCurrent();
+		}
+		ReleaseSpare();
 	}
 	Update();
 }
@@ -233,7 +228,7 @@ void ADIFoliageCover::Update()
 			if (!Need) continue;
 			const FCell* C = Cells.Find(FIntPoint(X, Z));
 			if (C && (C->bPending || (C->Layers & Need) == Need)) continue;
-			Want.Add({FIntPoint(X, Z), Need | (C ? C->Layers : 0), D});
+			Want.Add({FIntPoint(X, Z), Need & ~(C ? C->Layers : 0), D});
 		}
 	Want.Sort([](const FWant& A, const FWant& B) { return A.D < B.D; });
 	// For keeping plants out of the worn ways' wheel tracks (InWheelTrack, on the worker): the ground, and each
@@ -242,9 +237,9 @@ void ADIFoliageCover::Update()
 	// (Shared: a worker holds it while it scatters, whatever happens to the estate meanwhile.)
 	TSharedPtr<const DeadIronSim::FEstateGround> Ground;
 	if (Estate) Ground = Estate->GroundShared();
-	if (Ground && Ground->Worn.Empty()) Ground.Reset();
+	if (!Ground) return;
 	TArray<double> Reach;
-	if (Ground)
+	if (!Ground->Worn.Empty())
 	{
 		Reach.Init(0.25, int32(Cover->Species.size()));
 		for (int32 Si = 0; Si < Reach.Num() && Si < Species.Num(); ++Si)
@@ -280,10 +275,14 @@ void ADIFoliageCover::Update()
 			std::vector<DeadIronSim::FPlant> Out;
 			for (int32 L = 0; L < int32(Cv->Layers.size()); ++L)
 				if (WantLayers & (1 << L)) Cv->Scatter(L, X0, Z0, Cell, nullptr, Keep, Out);
-			if (Ground && Ground->Worn.AnyIn(X0 - 1.5, Z0 - 1.5, X0 + Cell + 1.5, Z0 + Cell + 1.5)) // (a patch reaches past its square)
+			if (Reach.Num() && Ground->Worn.AnyIn(X0 - 1.5, Z0 - 1.5, X0 + Cell + 1.5, Z0 + Cell + 1.5)) // (a patch reaches past its square)
 				Out.erase(std::remove_if(Out.begin(), Out.end(), [&Ground, &Reach](const DeadIronSim::FPlant& P) {
 					return InWheelTrack(*Ground, P, Reach.IsValidIndex(P.Species) ? Reach[P.Species] : 0.25);
 				}), Out.end());
+			// Ground and cover are held by the worker. SurveyHeight only reads the immutable survey.
+			const auto Height = [&Ground](double X, double Z) { return Ground->SurveyHeight(X, Z); };
+			for (auto& P : Out)
+				if (P.Species < Cv->Species.size()) Cv->Settle(P, Height);
 			R->Plants.Append(Out.data(), int32(Out.size()));
 			AsyncTask(ENamedThreads::GameThread, [Self, R, Flight]()
 			{
@@ -300,18 +299,28 @@ void ADIFoliageCover::Update()
 	if (Now - LastLog > 30.0)
 	{
 		LastLog = Now;
-		UE_LOG(LogDIFoliageCover, Verbose, TEXT("[DeadIron] ground plants: %d in %d components, %d squares"), Plants, Parts, Cells.Num());
+		UE_LOG(LogDIFoliageCover, Verbose, TEXT("[DeadIron] ground plants: %d in %d components, %d squares, %d spare"), Plants, Parts, Cells.Num(), AllComps.Num() - Parts);
 	}
 }
 
-void ADIFoliageCover::Drop(FCell& C)
+void ADIFoliageCover::ReleaseSpare()
 {
-	for (UInstancedStaticMeshComponent* P : C.Comps)
-		if (P)
+	for (auto& Group : Spare)
+		for (auto* P : Group.Value)
 		{
 			AllComps.Remove(P);
 			P->DestroyComponent();
 		}
+	Spare.Reset();
+}
+
+void ADIFoliageCover::Drop(FCell& C)
+{
+	for (auto& Entry : C.Comps)
+	{
+		Entry.Value->ClearInstances();
+		Spare.FindOrAdd(Entry.Key).Add(Entry.Value);
+	}
 	Parts -= C.Comps.Num();
 	Plants -= C.NumPlants;
 	C.Comps.Reset();
@@ -322,19 +331,16 @@ void ADIFoliageCover::Drop(FCell& C)
 void ADIFoliageCover::Build(FResult& R)
 {
 	FCell* C = Cells.Find(R.Key);
-	if (!C || !Cover) return;   // (dropped while it was being scattered)
-	ADIEstate* Estate = ADIEstate::Find(this);
-	const DeadIronSim::FEstateGround* Ground = Estate ? Estate->Ground() : nullptr;
-	if (!Ground)
+	if (!C || !Cover) return;
+	C->bPending = false;
+	if (C->bDiscardPending)
 	{
-		C->bPending = false;   // the ground isn't loaded yet: ask again
+		Cells.Remove(R.Key);
 		return;
 	}
-	Drop(*C);
-	C->bPending = false;
-	C->Layers = R.Layers;
+	// Keep earlier layers intact. Each scatter job contains only missing layers.
+	C->Layers |= R.Layers;
 	const DeadIronSim::FGroundCover& Cv = *Cover;
-	auto Height = [Ground](double X, double Z) { return Ground->SurveyHeight(X, Z); };
 	// Per species and distance band.
 	const int32 NS = int32(Cv.Species.size());
 	// Scanned plants (di.ScannedPlants, Settings > Graphics) where the species has one.
@@ -346,7 +352,6 @@ void ADIFoliageCover::Build(FResult& R)
 	for (DeadIronSim::FPlant& P : R.Plants)
 	{
 		if (P.Species >= NS) continue;
-		Cv.Settle(P, Height);
 		const DeadIronSim::FCoverSpecies& S = Cv.Species[P.Species];
 		const int32 Band = S.CullSpread > 1.01 ? FMath::Clamp(int32(P.Band * NumBands), 0, NumBands - 1) : 0;
 		const bool bScan = Scan(P.Species);
@@ -379,36 +384,77 @@ void ADIFoliageCover::Build(FResult& R)
 		// (15 Dec: three bands, half the plants at the first, drew a ring the person could see at 150%).
 		const float BandCull = 1.0f + (Spread - 1.0f) * float(Band + 1) / float(NumBands);
 		const float Cull = float(S.Cull) * 100.0f * CullMul * BandCull;
-		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
-		Ism->SetMobility(EComponentMobility::Static);
-		Ism->SetupAttachment(RootComponent);
-		if (Scan(Si) && Species[Si].ScannedAt(Var)) Ism->SetStaticMesh(Species[Si].ScannedAt(Var));   // (its own materials)
+		UInstancedStaticMeshComponent* Ism;
+		auto& Free = Spare.FindOrAdd(V);
+		if (!Free.IsEmpty())
+		{
+			Ism = Free.Pop(EAllowShrinking::No);
+		}
 		else
 		{
-			Ism->SetStaticMesh(Species[Si].Mesh);
-			if (Species[Si].Material) Ism->SetMaterial(0, Species[Si].Material);
+			Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+			Ism->SetMobility(EComponentMobility::Static);
+			Ism->SetupAttachment(RootComponent);
+			if (Scan(Si) && Species[Si].ScannedAt(Var)) Ism->SetStaticMesh(Species[Si].ScannedAt(Var));   // (its own materials)
+			else
+			{
+				Ism->SetStaticMesh(Species[Si].Mesh);
+				if (Species[Si].Material) Ism->SetMaterial(0, Species[Si].Material);
+			}
+			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Ism->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+			Ism->SetCanEverAffectNavigation(false);
+			Ism->SetGenerateOverlapEvents(false);
+			Ism->SetCastShadow(S.bShadow);
+			Ism->bCastContactShadow = S.bShadow;
+			Ism->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
+			Ism->bReceivesDecals = false;
+			Ism->bAffectDistanceFieldLighting = false;
+			Ism->bAffectDynamicIndirectLighting = false;
+			Ism->bVisibleInRayTracing = false;
+			Ism->WorldPositionOffsetDisableDistance = WpoDisableDistance;
+			Ism->SetCullDistances(int32(Cull * 0.85f), int32(Cull));
+			Ism->LDMaxDrawDistance = Cull * 1.05f;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+			// Offscreen cost attribution only. Keep the same scatter, transforms and streaming.
+			static const bool bAudit = FParse::Param(FCommandLine::Get(), TEXT("DIKTMTrace")) &&
+				FParse::Param(FCommandLine::Get(), TEXT("RenderOffScreen")) &&
+				FParse::Param(FCommandLine::Get(), TEXT("DICoverAudit"));
+			if (bAudit)
+			{
+				const bool bSkipDraw = FParse::Param(FCommandLine::Get(), TEXT("DICoverSkipDraw"));
+				const bool bSkipShadow = FParse::Param(FCommandLine::Get(), TEXT("DICoverSkipShadow"));
+				if (bSkipDraw || bSkipShadow) Ism->SetCastShadow(false);
+				if (bSkipDraw) Ism->SetVisibility(false);
+				static TSet<int32> Logged;
+				if (!Logged.Contains(V))
+				{
+					Logged.Add(V);
+					const UStaticMesh* Mesh = Ism->GetStaticMesh();
+					const bool bNanite = Mesh && Mesh->HasValidNaniteData();
+					for (int32 Slot = 0; Slot < Ism->GetNumMaterials(); ++Slot)
+					{
+						auto* Mat = Ism->GetMaterial(Slot);
+						if (!Mat) continue;
+						if (bNanite)
+							if (auto* Override = Mat->GetNaniteOverride()) Mat = Override;
+						UE_LOG(LogDIFoliageCover, Display, TEXT("CoverAudit %d %d %d %d %d %d %d %d %d %d %s %s %s"),
+							V, Slot, int32(Cull), WpoDisableDistance, int32(bNanite), int32(Ism->IsVisible()),
+							int32(Ism->CastShadow), int32(Mat->IsMasked()), int32(Mat->IsTwoSided()),
+							int32(Mat->IsUsingWorldPositionOffset_Concurrent(GMaxRHIShaderPlatform)),
+							UTF8_TO_TCHAR(S.Name.c_str()), *GetNameSafe(Mesh), *Mat->GetPathName());
+					}
+				}
+			}
+#endif
+			Ism->RegisterComponent();
+			AllComps.Add(Ism);
 		}
-		Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Ism->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
-		Ism->SetCanEverAffectNavigation(false);
-		Ism->SetGenerateOverlapEvents(false);
-		Ism->SetCastShadow(S.bShadow);
-		Ism->bCastContactShadow = S.bShadow;
-		Ism->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid;
-		Ism->bReceivesDecals = false;
-		Ism->bAffectDistanceFieldLighting = false;
-		Ism->bAffectDynamicIndirectLighting = false;
-		Ism->bVisibleInRayTracing = false;
-		Ism->WorldPositionOffsetDisableDistance = WpoDisableDistance;
-		Ism->SetCullDistances(int32(Cull * 0.85f), int32(Cull));
-		Ism->LDMaxDrawDistance = Cull * 1.05f;
-		Ism->RegisterComponent();
 		Ism->AddInstances(Xf[V], false, true);
-		AddInstanceComponent(Ism);
-		C->Comps.Add(Ism);
-		AllComps.Add(Ism);
+		C->Comps.Emplace(V, Ism);
+		++Parts;
+		Plants += Xf[V].Num();
 		C->NumPlants += Xf[V].Num();
 	}
-	Parts += C->Comps.Num();
-	Plants += C->NumPlants;
+
 }

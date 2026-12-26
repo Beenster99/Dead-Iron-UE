@@ -310,6 +310,22 @@ def set_nanite(mesh, on, full_fallback=False):
         warn("couldn't set Nanite on %s: %s" % (mesh.get_name(), e))
 
 
+def ensure_estate_fallback(mesh):
+    ns = mesh.get_editor_property("nanite_settings")
+    target = unreal.NaniteFallbackTarget.PERCENT_TRIANGLES
+    def complete(n):
+        return (n.get_editor_property("fallback_target") == target
+                and n.get_editor_property("fallback_percent_triangles") == 1.0
+                and n.get_editor_property("fallback_relative_error") == 0.0)
+    if not complete(ns):
+        ns.set_editor_property("fallback_target", target)
+        ns.set_editor_property("fallback_percent_triangles", 1.0)
+        ns.set_editor_property("fallback_relative_error", 0.0)
+        mesh.set_editor_property("nanite_settings", ns)
+        if not complete(mesh.get_editor_property("nanite_settings")) or not eal.save_loaded_asset(mesh, False):
+            raise RuntimeError("Could not preserve the Estate ray tracing underlay")
+
+
 def setup_mesh(mesh, nanite, collision, full_fallback=False):
     set_nanite(mesh, nanite, full_fallback)
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
@@ -586,7 +602,7 @@ class Graph:
         self.link(uv, e, "UVs")
         return e
 
-    def hex_sample(self, tex, uv, kind):
+    def hex_sample(self, tex, uv, kind, layer, weights):
         """(E1, 18 Dec) A scan sampled without its repeat showing: hex tiling (Mikkelsen 2022, "Practical
         Real-Time Hex-Tiling"). Each point blends three samples, one per corner of the hex cell round it, each
         turned and shifted at random, with weights sharpened so the blend keeps the scan's contrast. Gradients
@@ -601,7 +617,15 @@ class Graph:
                                    "acc += mul(transpose(R), n) * wk; }" if normal else
                                    "{ acc += Tex.SampleGrad(TexSampler, u, mul(R, dx), mul(R, dy))%s * wk; }" % channel,
                            "out": "return float3(acc, sqrt(saturate(1.0 - dot(acc, acc))));" if normal else "return acc;"}
-        e = self.custom(code, ["Tex", "UV"], F3, "Hex-tiled " + kind)
+        bindings = []
+        if weights is not None:
+            from terrain_hex import guarded_hex
+            code, bindings = guarded_hex(code, layer)
+        e = self.custom(code, ["Tex", "UV"] + [pin for pin, _ in bindings], F3, "Hex-tiled " + kind)
+        for pin, i in bindings:
+            src, out = weights[i]
+            if not self.link(src, e, pin, out):
+                raise RuntimeError("Missing hex weight " + pin)
         to = self.node(unreal.MaterialExpressionTextureObject, -1100, texture=tex)
         try_set(to, "sampler_type", sampler_for(tex, kind))
         self.link(to, e, "Tex")
@@ -731,7 +755,7 @@ def weather_mpc():
     return None, []
 
 
-def ground_layers(g, tex, spec):
+def ground_layers(g, tex, spec, weights):
     """(colour, normal, roughness) nodes of the eight layers, in layer order (a plain colour where a role is missing).
     Each layer's colour is held to its 'albedo' in textures.json (Docs/Map.md "The ground's colours"): the
     scan over its own average (its smallest mip, a 1 x 1 picture of the whole scan) times the albedo, so the
@@ -749,7 +773,7 @@ def ground_layers(g, tex, spec):
         maps = tex[role]
         uv = g.world_uv(r["tile_m"])
         hexed = r.get("hex", False)
-        col = g.hex_sample(maps["color"], uv, "color") if hexed else g.sample(maps["color"], uv, "color")
+        col = g.hex_sample(maps["color"], uv, "color", k, weights) if hexed else g.sample(maps["color"], uv, "color")
         # (Fab's packed _ORM: occlusion in R, roughness in G.)
         if "orm" in maps:
             maps = dict(maps)
@@ -765,14 +789,14 @@ def ground_layers(g, tex, spec):
         col = g.lerp(col, far, g.const(0.35))
         mean = g.mean(maps["color"], "color")
         if "ao" in maps and hexed:
-            col = g.mul(col, g.hex_sample(maps["ao"], uv, "ao"))
+            col = g.mul(col, g.hex_sample(maps["ao"], uv, "ao", k, weights))
             mean = g.mul(mean, g.mean(maps["ao"], "ao"), b_out="R")
         elif "ao" in maps:
             col = g.mul(col, g.sample(maps["ao"], uv, "ao"), b_out="R")
             mean = g.mul(mean, g.mean(maps["ao"], "ao"), b_out="R")
         col = g.calibrated(col, mean, r.get("albedo"), r.get("tint"))
         if "normal" in maps:
-            nrm = g.hex_sample(maps["normal"], uv, "normal") if hexed else g.sample(maps["normal"], uv, "normal")
+            nrm = g.hex_sample(maps["normal"], uv, "normal", k, weights) if hexed else g.sample(maps["normal"], uv, "normal")
         else:
             nrm = g.const((0.0, 0.0, 1.0))
         rough = g.sample(maps["rough"], uv, "rough") if "rough" in maps else g.const(0.85)
@@ -945,10 +969,10 @@ def macro_tint(g, colour, w):
     return e
 
 
-def ground_look(g, tex, spec, w, mpc, mpc_names):
+def ground_look(g, tex, spec, w, mpc, mpc_names, guard_hex=False):
     """The ground's look from the weights w: (base, base_out, rough, rough_out, normal_ts, colour, rough1),
     base and rough with the weather's wetness laid on. Shared by M_EstateGround and MF_GroundSurface."""
-    layers = ground_layers(g, tex, spec)
+    layers = ground_layers(g, tex, spec, w if guard_hex else None)
     colour = blend(g, layers, 0, w)
     colour = macro_tint(g, colour, w)
     normal_ts = blend(g, layers, 1, w)
@@ -1030,6 +1054,9 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
     set at run time (a baked map's ground, Tools/mapbaker/ue_build_baked.py, Source/DeadIron/MapBaker);
     name: the material's own name instead (M_BakedGround)."""
     m = fresh(name or ("M_EstateFieldFar" if far else "M_EstateGround"), MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    # Streamed Estate terrain can also be drawn as instanced static meshes.
+    if not far:
+        m.set_editor_property("used_with_instanced_static_meshes", True)
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_static_lighting", False)
     if far:
@@ -1048,7 +1075,7 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
         g.link(vc, vc4, "A")   # (its first output, RGB: UE 5.8 no longer names it "RGB")
         g.link(vc, vc4, "B", "A")
         w = [(vc4, ""), (uv1, ""), (uv2, "")]
-    base, base_out, r_, r_out, normal_ts, colour, rough1 = ground_look(g, tex, spec, w, mpc, mpc_names)
+    base, base_out, r_, r_out, normal_ts, colour, rough1 = ground_look(g, tex, spec, w, mpc, mpc_names, guard_hex=name is None)
     if rvt is not None:
         # Into the virtual texture: colour, roughness, and the normal in world space (the tile's own normal
         # bent by the layers' detail). Nothing reads it now (MF_GroundSurface works the look itself since
@@ -1649,6 +1676,11 @@ def build():
                                    setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
     check_weights(tiles)
     far, new_far = import_glbs(man["far"], DEST + "/Far", setup=lambda m: setup_mesh(m, nanite=True, collision=False))
+    # The automatically simplified underlay crossed the Estate shed floor
+    # in hardware Lumen and the path tracer. Also repair reused imports.
+    if "Far_Field_NE" in far:
+        ensure_estate_fallback(far["Far_Field_NE"])
+
     bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges", want_slot="BridgeMud",
                                        setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
     water, new_water = import_glbs(man.get("water", []), DEST + "/Water",

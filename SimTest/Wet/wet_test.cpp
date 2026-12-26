@@ -150,6 +150,33 @@ void Washing()
 	SIMTEST_CHECK(sizeof(FBodyWetWire) <= 12, "twelve bytes");
 }
 
+void TrackWindowWork()
+{
+	struct FCount : IWornGround
+	{
+		mutable int Calls = 0;
+		double Change(double, double, int) const override { return 0; }
+		bool AnyIn(double, double, double, double) const override { return true; }
+		int PrintsAt(double, double, double, FTreadPrint*, int) const override { ++Calls; return 0; }
+	} Count;
+	FWetTracks W;
+	W.SetWorn(&Count);
+	W.Follow(0, 0);
+	Count.Calls = 0;
+	for (int X = 1; X <= 32; ++X)
+	{
+		const int Before = Count.Calls;
+		W.Follow(X, 0);
+		SIMTEST_CHECK(Count.Calls - Before <= 16 * W.Size(), "small moves bound the print refresh");
+	}
+	SIMTEST_CHECK(Count.Calls == 128 * W.Size(), "all 32 m of entering ground refreshed");
+	Count.Calls = 0;
+	W.Follow(32, -4);
+	SIMTEST_CHECK(Count.Calls == 16 * W.Size(), "negative row crossing refreshes the same strip");
+	W.Follow(-400, 300);
+	SIMTEST_CHECK(Count.Calls == 16 * W.Size() + W.Size() * W.Size(), "a teleport refreshes the entire window");
+}
+
 void Tracks()
 {
 	SIMTEST_SECTION("Wet tyre tracks: dark on the far bank, fading along the ground and with time");
@@ -290,6 +317,7 @@ int main()
 {
 	WetLine();
 	Washing();
+	TrackWindowWork();
 	Tracks();
 	Puddles();
 	Spate();

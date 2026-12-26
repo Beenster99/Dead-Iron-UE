@@ -103,10 +103,11 @@ protected:
 private:
 	struct FCell
 	{
-		int32 Layers = 0;   // bit per layer: what it holds (or is being scattered with)
+		int32 Layers = 0;   // bit per layer already installed
 		bool bPending = false;
+		bool bDiscardPending = false;
 		int32 NumPlants = 0;
-		TArray<UInstancedStaticMeshComponent*> Comps;
+		TArray<TPair<int32, UInstancedStaticMeshComponent*>> Comps;
 	};
 	struct FResult
 	{
@@ -135,5 +136,8 @@ private:
 	int32 Plants = 0;
 	int32 Parts = 0;
 	double LastLog = 0.0;
-	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> AllComps;
+	// Empty, registered components by species/band/variant. AllComps owns active and spare entries.
+	TMap<int32, TArray<UInstancedStaticMeshComponent*>> Spare;
+	UPROPERTY(Transient) TSet<TObjectPtr<UInstancedStaticMeshComponent>> AllComps;
+	void ReleaseSpare();
 };

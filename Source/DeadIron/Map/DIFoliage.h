@@ -136,6 +136,8 @@ private:
 		EChunkLook Look = EChunkLook::None;
 		TArray<TObjectPtr<UInstancedStaticMeshComponent>> Parts;
 		TObjectPtr<UInstancedStaticMeshComponent> Colliders = nullptr;
+		TArray<FTransform> PendingBodies;
+		int32 NextBody = 0;
 		bool bTraced = false;   // (Q2) its trees in the ray tracer's scene and Lumen's (near the camera)
 	};
 	// (Q2) Sets a chunk's trees in or out of the ray-traced scene (Lumen's reflections, GI and MegaLights shadows).
@@ -145,7 +147,8 @@ private:
 	void Update();
 	void BuildChunk(int32 I, int32 J, EChunkLook Look);
 	void ClearChunk(FChunk& C);
-	void BuildColliders(int32 I, int32 J, bool bOn);
+	void BuildColliders(int32 I, int32 J, bool bOn, bool bPrepare);
+	int32 AppendBodies(FChunk& C, int32 Limit);
 	bool ViewPoint(FVector& Out) const;
 	UInstancedStaticMeshComponent* NewPart(UStaticMesh* Mesh, bool bShadow);
 

@@ -5,9 +5,13 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.22.0 (21 December 2026)
+## 0.23.0 (26 December 2026)
 
-New since 0.21.0 (build 44): the motorbikes grow up: air pitch control and tricks, the rider's view with a speedo and HUD, respawn on the bike and ragdoll falls, the recce job sheet with beacons on the map, point-to-point races, bikes that get muddy and a starter (#766); four bought bikes in the lean-to: Ducati Multistrada V4, KTM 1390 Super Adventure, Kawasaki KLR 650 and KLE 500, the Kawasakis' rear shocks moving (#769, #770); forest blocks laid out from the tracks and burns, with rides along the contour or fall line (#763); the paper map prints in the background, so no startup freeze (#765); tyre treads point forward on top on every truck (#768); the parts book and telephone glow no longer blow out white (#767); cloud fill, fog and sky light from one light budget (#771).
+New since 0.22.0 (build 45): Codex's graphics and performance work: smoother riding and driving at 4K Epic (ground cover, tree collision, ruts, wet tracks and part shapes no longer built in one frame, more texture memory on big cards, idle mirrors not drawn), steadier night skies and stars, short single lightning flashes, finer rust, paint chips and bolts on every truck, a softer torch and headlamp spill, night rain and mist toned down, and "Always dry" clearing the snow; the shed's own colours, fog, glare and moonlit night shadows (#774). A new setup starts with brightness 0.9, sharpness 0.75, bloom 0.5, draw distance 200%, and motion blur, head motion, camera shake and "Hold 60" off; saved settings are kept.
+
+## 0.22.0 (build 45, 21 December 2026)
+
+New since 0.21.0 (build 44): the motorbikes grow up: air pitch control and tricks, the rider's view with a speedo and HUD, respawn on the bike and ragdoll falls, the recce job sheet with beacons on the map, point-to-point races, bikes that get muddy and a starter (#766); four bought bikes in the lean-to: Ducati Multistrada V4, KTM 1390 Super Adventure, Kawasaki KLR 650 and KLE 500, the Kawasakis' rear shocks moving (#769, #770); forest blocks laid out from the tracks and burns, with rides along the contour or fall line (#763); the paper map prints in the background, so no startup freeze (#765); tyre treads point forward on top on every truck (#768); the parts book and telephone glow no longer blow out white (#767); cloud fill, fog and sky light from one light budget (#771). Known: 4K Epic 1% lows under 40 fps outdoors (drive 35, rain 28, night 27; averages 45, 42, 42), 18 hitches over 50 ms in the load check.
 
 ## 0.21.0 (build 44, 19 December 2026)
 

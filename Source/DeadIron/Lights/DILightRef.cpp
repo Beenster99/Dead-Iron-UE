@@ -109,7 +109,10 @@ FString ADILightRef::OutDir()
 TArray<ADILightRef::FMoment> ADILightRef::LoadMoments(TArray<FString>& OutErrors)
 {
 	TArray<FMoment> Out;
-	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Lights/moments.json"));
+	const FString Path = FPaths::ConvertRelativePathToFull(
+		FParse::Param(FCommandLine::Get(), TEXT("DIFleetRef"))
+		? FPaths::ProjectSavedDir() / TEXT("FleetMoments.json")
+		: FPaths::ProjectDir() / TEXT("Data/Lights/moments.json"));
 	FString Text;
 	if (!FFileHelper::LoadFileToString(Text, *Path))
 	{
@@ -270,7 +273,7 @@ FVector ADILightRef::ToWorld(EFrame F, const FVector& P) const
 
 void ADILightRef::StandTruck(const FMoment& M)
 {
-	if (Truck && (M.TruckKind.IsEmpty() || FVector::Dist2D(Truck->DesignFrame().GetLocation(), ToWorld(M.TruckFrame, M.TruckAt)) > 300.0))
+	if (Truck && (M.TruckKind.IsEmpty() || Truck->Kind != FName(*M.TruckKind) || FVector::Dist2D(Truck->DesignFrame().GetLocation(), ToWorld(M.TruckFrame, M.TruckAt)) > 300.0))
 	{
 		const FString Was = Truck->GetName();
 		const bool bGone = Truck->Destroy();

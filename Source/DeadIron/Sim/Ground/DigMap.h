@@ -102,7 +102,8 @@ public:
 	 * The change of height (berm less depth, in m) at grid points i0..i0+w-1, j0..j0+h-1, written row
 	 * by row (j outer) into `Out` (w * h floats). Tile by tile, so it is cheap for a whole patch.
 	 */
-	void SampleChange(int I0, int J0, int W, int H, float* Out) const;
+	// Optional W x H depth in steps, before adding the berm. Same values as DepthSteps.
+	void SampleChange(int I0, int J0, int W, int H, float* Out, int* OutDepthSteps = nullptr) const;
 
 	/** The grid point index holding world coordinate `X` (m): floor(x / cell). */
 	int GridOf(double X) const;

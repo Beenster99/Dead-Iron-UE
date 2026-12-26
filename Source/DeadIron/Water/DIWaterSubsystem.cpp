@@ -52,6 +52,9 @@ void UDIWaterSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (InWorld.GetNetMode() == NM_DedicatedServer) return;
 	InWorld.SpawnActor<ADIWaterRipples>(ADIWaterRipples::StaticClass(), FTransform::Identity, Params);
 	InWorld.SpawnActor<ADIWaterSpray>(ADIWaterSpray::StaticClass(), FTransform::Identity, Params);
+	// Populate the existing process-wide recording cache before the drive.
+	// First entering audible range otherwise decodes the files inside an actor tick.
+	UDIWaterVoice::Recorded();
 	InWorld.SpawnActor<ADIWaterSound>(ADIWaterSound::StaticClass(), FTransform::Identity, Params);
 	// The water's hands-off check (-DIWaterTest), alone on the estate.
 	if (ADIWaterTest::IsAsked() && InWorld.GetNetMode() != NM_Client) InWorld.SpawnActor<ADIWaterTest>(ADIWaterTest::StaticClass(), FTransform::Identity, Params);

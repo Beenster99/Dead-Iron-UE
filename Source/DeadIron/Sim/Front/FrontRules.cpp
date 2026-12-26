@@ -110,7 +110,7 @@ const std::vector<FWeatherPreset>& WeatherPresets()
 		{"changing", "Made up: changes by itself", "West-coast weather: spells of dry, showers, rain and fog dealt ahead, the forecast on the yard radio", false, K::Dry, false, D::Changeable},
 		{"settled", "Made up: settled", "A settled autumn: longer dry spells, the ground firmer", false, K::Dry, false, D::Settled},
 		{"wet", "Made up: wet", "A wet autumn: more rain, the burns up more often, soft ground", false, K::Dry, false, D::Wet},
-		{"dry", "Always dry", "A dry day held, the ground drying out", true, K::Dry, false, D::Changeable},
+		{"dry", "Always dry", "Clears lying snow when selected, then holds dry weather while the ground dries", true, K::Dry, false, D::Changeable},
 		{"showers", "Always showers", "Showers coming and going, held", true, K::Showers, false, D::Changeable},
 		{"steady", "Always steady rain", "Steady rain held: the ground softens and the burns rise", true, K::Steady, false, D::Changeable},
 		{"heavy", "Always heavy rain", "Heavy rain held: deep mud and the burns in spate", true, K::Heavy, false, D::Changeable},

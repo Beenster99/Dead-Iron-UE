@@ -968,10 +968,15 @@ edge = max(edge, chip);
 // but a part that had rusted through stays old underneath (pitted where the rust was).
 float a = saturate(Rust / 0.6);
 float cond = a < 0.6 ? a * (0.35 / 0.6) : (a < 0.85 ? 0.35 + (a - 0.6) * (0.25 / 0.25) : 0.6 + (a - 0.85) * (0.3 / 0.12));
-cond = min(max(cond, HoleCut > 0.0 ? 0.9 : 0.0), 0.95);
+// A single perforation should not age an entire door like a wreck.
+float nearRot = HoleCut > 0.0 ? 1.0 - smoothstep(0.0, 0.22, rf - HoleCut) : 0.0;
+cond = min(max(cond, 0.9 * nearRot), 0.95);
 if (Mode < 0.5) return float4(saturate(edge), saturate(cavity), saturate(low), saturate(dent));
 if (Mode < 1.5) return float4(bareHere, primedHere, paintedHere, cond);
-return float4(solid, putty, 0.0, 0.0);
+// Colour the surviving lip only. The red channel still uses the original opening.
+float lip = (Holey > 0.5 && OpenCut > 0.0) ? solid * (1.0 - smoothstep(0.0, 0.028, rf - OpenCut)) : 0.0;
+float untouched = 1.0 - saturate(max(bareHere, max(primedHere, paintedHere)));
+return float4(solid, putty, lip * untouched * (1.0 - putty) * saturate(Rust * 4.0), 0.0);
 """
 
 # Body filler over the library's look where a hole has been filled (as M_DIVehiclePaint).
@@ -981,6 +986,8 @@ VSURF_PUTTY_HLSL = """
 float sandHere = saturate(Sanded * 1.35 - 0.35 * Look.a);
 float3 col = lerp(Look.rgb, lerp(float3(0.36, 0.31, 0.27), float3(0.64, 0.62, 0.57), sandHere), Putty);
 float rough = lerp(Look.a, lerp(0.7, 0.96, sandHere), Putty);
+col = lerp(col, float3(0.075,0.026,0.011) + 0.14 * Look.rgb, Lip);
+rough = lerp(rough, 0.90, Lip);
 return float4(col, rough);
 """
 
@@ -1093,6 +1100,13 @@ def vehicle_surface_material():
     ins.append(("Hs4", expr(m, unreal.MaterialExpressionConstant2Vector, -1900, 2720, r=hs[16], g=hs[17]), ""))
     mw = uv0(100.0 / lib["masks"]["masks_wear"]["tile_cm"], -2400, 3000)
     ma = uv0(100.0 / lib["masks"]["masks_age"]["tile_cm"], -2400, 3150)
+    # Sample the existing scans again at the size of a flake or a chip.
+    oxide_uv = uv0(4.35, -2800, 3910)
+    chip_uv = uv0(2.71, -2800, 4250)
+    ins += [("Grain", mask(m, -2000, 3910, sample("FineOxide",libtex("T_rust_heavy_C"),oxide_uv,"color",-2250,3910),True,True,True,False),""),
+            ("GrainN", mask(m, -2000, 4070, sample("FineOxideN",libtex("T_rust_heavy_N"),oxide_uv,"normal",-2250,4070),True,True,True,False),""),
+            ("Fleck", sample("FineAge",libtex("T_masks_age_M"),chip_uv,"data",-2250,4250),"RGBA"),
+            ("PeelN", mask(m, -2000, 4420, sample("FinePeel",libtex("T_paint_old_N"),chip_uv,"normal",-2250,4420),True,True,True,False),"")]
     ins += [("MW", sample("T_masks_wear_M", libtex("T_masks_wear_M"), mw, "data", -2100, 3000), "RGBA"),
             ("MA", sample("T_masks_age_M", libtex("T_masks_age_M"), ma, "data", -2100, 3150), "RGBA"),
             ("Wear", wear, ""),
@@ -1118,6 +1132,7 @@ def vehicle_surface_material():
     look, bent, aorest = looks
     look = custom(m, -1100, 0, VSURF_PUTTY_HLSL,
                   [("Look", look, ""), ("Putty", mask(m, -1300, 200, rest, False, True, False, False), ""),
+                   ("Lip", mask(m, -1300, 300, rest, False, False, True, False), ""),
                    ("Sanded", dict((n, e) for n, e, _ in game)["Sanded"], "")])
     # Holes: the rules' rust-through only (what the welder finds).
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)

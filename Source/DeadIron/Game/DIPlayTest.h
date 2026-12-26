@@ -48,7 +48,9 @@ private:
 	EStage Stage = EStage::Wait;
 	double Age = 0, StageAt = 0, PartAt = 0, WindowAt = 0;
 	bool bAllOk = true;
-	FString Part;
+	FString Part, Samples;
+	bool bMotionRun = false; // -DIMotionVehicle=<kind> with -DIPlayTest only
+	FString MotionVehicle = TEXT("ranger");
 	TArray<float> FrameMs;
 	TArray<double> FrameAt;
 	double WindowMs = 0;

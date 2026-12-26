@@ -704,7 +704,11 @@ int main()
 		One.Strokes = 3;
 		double Second = 0.0;
 		for (double T = 0.03; T < 0.4; T += 0.002) Second = std::max(Second, FlashAt(One, T) > 0.4 && FlashAt(One, T - 0.03) < FlashAt(One, T) ? 1.0 : Second);
-		Check(FlashAt(One, 0.0) > 0.9 && FlashAt(One, 0.8) == 0.0 && Second > 0.0, "a flash flickers (return strokes) and is gone in under a second");
+		Check(FlashAt(One, 0.0) > 0.9 && FlashAt(One, 0.18) == 0.0 && Second > 0.0, "return strokes finish within 180 ms");
+		Check(FlashAt(One, 0.02799) == 1.0 && FlashAt(One, 0.028) == 0.0 &&
+			FlashAt(One, 0.079) == 0.0 && FlashAt(One, 0.139) == 0.0, "hard flash edges and dark interval");
+		One.Strokes = 1;
+		Check(FlashAt(One, 0.06) == 0.0 && FlashAt(One, 0.1) == 0.0, "no persistent light after a single stroke");
 		const std::vector<int16_t> NearT = ThunderSound(800.0, 0.9, 7u, 22050), FarT = ThunderSound(12000.0, 0.9, 7u, 22050);
 		auto Crossings = [](const std::vector<int16_t>& V, size_t Upto) {
 			size_t Z = 0;
