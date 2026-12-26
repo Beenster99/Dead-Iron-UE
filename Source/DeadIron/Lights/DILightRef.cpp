@@ -21,6 +21,10 @@
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightSubsystem.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Engine/PostProcessVolume.h"
 #include "Map/DIEstate.h"
 #include "Misc/App.h"
 #include "HAL/IConsoleManager.h"
@@ -37,6 +41,7 @@
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Weather/DISky.h"
 
 namespace
 {
@@ -477,6 +482,27 @@ void ADILightRef::Quit()
 	SetActorTickEnabled(false);
 }
 
+// TEMP one-picture sweep, not committed: what the lights and the white balance really are at each picture.
+static void TempLights(UWorld* W, const FString& Id)
+{
+	for (TActorIterator<ADISky> It(W); It; ++It)
+	{
+		const DILight::FLightBudget& B = It->GetLightBudget();
+		UE_LOG(LogDeadIron, Display, TEXT("lightref-beam:%s: SunThrough %.3f BeamClosed %.3f Closed %.3f cover %.3f tau %.2f sun %.0f lx sky %.0f lx"), *Id, B.SunThrough, B.BeamClosed, B.Closed, B.Cover, B.Tau, B.SunLux, B.SkyLux);
+	}
+	for (TObjectIterator<UDirectionalLightComponent> It; It; ++It)
+		if (It->GetWorld() == W) UE_LOG(LogDeadIron, Display, TEXT("lightref-width:%s: %s source angle %.2f spec %.3f on-surface %.2f"), *Id, *It->GetOwner()->GetName(), It->LightSourceAngle, It->SpecularScale, [&]{ const FFloatProperty* P = FindFProperty<FFloatProperty>(UDirectionalLightComponent::StaticClass(), TEXT("CloudShadowOnSurfaceStrength")); return P ? P->GetPropertyValue_InContainer(*It) : -1.f; }());
+	for (TObjectIterator<UDirectionalLightComponent> It; It; ++It)
+		if (It->GetWorld() == W) UE_LOG(LogDeadIron, Display, TEXT("lightref-sun:%s: %s intensity %.4f colour %s cloud-scale %s visible %d"), *Id, *It->GetOwner()->GetName(), It->Intensity, *It->GetLightColor().ToString(), *It->CloudScatteredLuminanceScale.ToString(), It->IsVisible());
+	for (TObjectIterator<USkyLightComponent> It; It; ++It)
+		if (It->GetWorld() == W) UE_LOG(LogDeadIron, Display, TEXT("lightref-sky:%s: %s intensity %.4f colour %s"), *Id, *It->GetOwner()->GetName(), It->Intensity, *It->GetLightColor().ToString());
+	auto Pp = [&Id](const FString& N, const FPostProcessSettings& P) {
+		if (P.bOverride_WhiteTemp || P.bOverride_WhiteTint) UE_LOG(LogDeadIron, Display, TEXT("lightref-white:%s: %s temp %.0f tint %.3f bias %.2f"), *Id, *N, P.WhiteTemp, P.WhiteTint, P.AutoExposureBias);
+	};
+	for (TObjectIterator<UPostProcessComponent> It; It; ++It) if (It->GetWorld() == W) Pp(It->GetName(), It->Settings);
+	for (TActorIterator<APostProcessVolume> It(W); It; ++It) Pp(It->GetName(), It->Settings);
+}
+
 void ADILightRef::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -566,6 +592,7 @@ void ADILightRef::Tick(float DeltaSeconds)
 		if (Age - PhaseAt < M->Wait) return;
 		if (M->bWalk)
 		{
+			UE_LOG(LogDeadIron, Display, TEXT("lightref-budget:%s"), *M->Id); Exec(TEXT("di.Forecast")); TempLights(World, M->Id);   // (TEMP one-picture sweep, not committed)
 			Phase = EPhase::Walk;
 			PhaseAt = Age;
 			WalkShot = 0;
@@ -613,6 +640,7 @@ void ADILightRef::Tick(float DeltaSeconds)
 				Current->SetStringField(TEXT("resolution"), FString::Printf(TEXT("%.0fx%.0f"), Size.X, Size.Y));
 			}
 		}
+		UE_LOG(LogDeadIron, Display, TEXT("lightref-budget:%s"), *M->Id); Exec(TEXT("di.Forecast")); TempLights(World, M->Id);   // (TEMP one-picture sweep, not committed)
 		Shot(M->Id + TEXT("_game.png"));
 		Phase = EPhase::GameWrite;
 		return;
@@ -716,7 +744,8 @@ void ADILightRef::Tick(float DeltaSeconds)
 		const FVector P = FMath::Lerp(M->From, M->WalkTo, A);
 		const FVector L = FMath::Lerp(M->Look, M->WalkLookTo, A);
 		PlaceCamera(ToWorld(M->Frame, P), ToWorld(M->Frame, L), M->Fov);
-		if (T >= NextWalkShot)
+		static const int32 Burst = [] { int32 B = 1; FParse::Value(FCommandLine::Get(), TEXT("DIWalkBurst="), B); return B; }();   // (TEMP moving test, not committed: consecutive frames)
+		if (T >= NextWalkShot || (WalkShot % Burst) != 0)
 		{
 			const FString Name = FString::Printf(TEXT("%s_walk_%03d.png"), *M->Id, WalkShot++);
 			Pending = OutDir() / Name;
@@ -728,7 +757,7 @@ void ADILightRef::Tick(float DeltaSeconds)
 			E->SetStringField(TEXT("file"), Name);
 			W.Add(MakeShared<FJsonValueObject>(E));
 			Current->SetArrayField(TEXT("walk"), W);
-			NextWalkShot += M->WalkEvery;
+			if ((WalkShot % Burst) == 0) NextWalkShot += M->WalkEvery;
 		}
 		if (T < 2 * S + 2 * H) return;
 		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS lightref:%s walk, %d pictures"), *M->Id, WalkShot);
