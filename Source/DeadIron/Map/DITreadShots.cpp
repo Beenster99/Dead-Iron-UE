@@ -39,6 +39,25 @@ void ADITreadShots::Quit()
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
+bool ADITreadShots::NextWeather()
+{
+	ADIWeather* Wx = ADIWeather::Get(this);
+	if (!Wx || Step >= Weathers.Num()) return false;
+	const TPair<FString, double>& To = Weathers[Step++];
+	DeadIronSim::EWeatherKind Kind = DeadIronSim::EWeatherKind::Dry;
+	if (!DeadIronSim::WeatherFromKey(TCHAR_TO_UTF8(*To.Key), Kind))
+	{
+		UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED treadshots: no weather called %s"), *To.Key);
+		return false;
+	}
+	Wx->SetWeatherNow(Kind, To.Value + 12.0);
+	// (The clock run on steps the weather and the ground as they would have gone; then back to 2 pm, they unchanged.)
+	for (double Left = To.Value; Left > 1e-6; Left -= 12.0) Wx->SetClockHour(Wx->ClockHour() + FMath::Min(Left, 12.0));
+	Wx->SetDateTime(Wx->GetClock().Year(DeadIronSim::EstateCalendar()), StartDay, 14.0);
+	Shot = -1;
+	return true;
+}
+
 void ADITreadShots::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -62,11 +81,23 @@ void ADITreadShots::Tick(float DeltaSeconds)
 				P.ParseIntoArray(N, TEXT(","));
 				if (N.Num() == 4) Spots.Add(FVector4d(FCString::Atod(*N[0]), FCString::Atod(*N[1]), FCString::Atod(*N[2]), FCString::Atod(*N[3])));
 			}
+			FString Wet;
+			if (FParse::Value(FCommandLine::Get(), TEXT("DITreadWeather="), Wet, false))
+			{
+				Wet.ReplaceInline(TEXT("\""), TEXT(""));
+				Wet.ParseIntoArray(Parts, TEXT(";"));
+				for (const FString& P : Parts)
+				{
+					FString Key, Hours;
+					if (P.Split(TEXT(":"), &Key, &Hours)) Weathers.Emplace(Key, FMath::Clamp(FCString::Atod(*Hours), 0.0, 72.0));
+				}
+			}
 			if (ADIWeather* Wx = ADIWeather::Get(this))
 			{
 				Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 6.0);
 				Wx->SetClockHour(14.0);
 				Wx->SetTimeScale(0.f);
+				StartDay = Wx->GetClock().DayOfYear(DeadIronSim::EstateCalendar());
 			}
 			Camera = World->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FTransform::Identity);
 			UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS treadshots:ready %d spots after %.0f s"), Spots.Num(), Age);
@@ -87,6 +118,7 @@ void ADITreadShots::Tick(float DeltaSeconds)
 	{
 		++Shot;
 		Stage = 0;
+		if (Shot >= Spots.Num() && NextWeather()) return;
 		if (Shot >= Spots.Num())
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS treadshots"));
@@ -106,13 +138,23 @@ void ADITreadShots::Tick(float DeltaSeconds)
 		if (APawn* Pawn = PC->GetPawn()) Pawn->SetActorLocation(FVector(Eye.X, Eye.Y, Estate->GroundZ(Eye) + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
 		PC->SetViewTarget(Camera);
 		StageAt = Age;
+		FrameSum = 0;
+		FrameN = 0;
 		return;
+	}
+	if (Stage == 0 && Age - StageAt > SettleS - 5.0)
+	{
+		FrameSum += DeltaSeconds;
+		++FrameN;
 	}
 	if (Stage == 0 && Age - StageAt > SettleS)
 	{
 		PC->SetViewTarget(Camera);
-		const FString File = FPaths::ProjectSavedDir() / TEXT("TreadShots") / FString::Printf(TEXT("shot_%d.png"), Shot);
+		const FString File = FPaths::ProjectSavedDir() / TEXT("TreadShots") / (Weathers.Num() ? FString::Printf(TEXT("shot_w%d_%d.png"), Step, Shot) : FString::Printf(TEXT("shot_%d.png"), Shot));
 		FScreenshotRequest::RequestScreenshot(File, false, false);
+		const ADIWeather* Wx = ADIWeather::Get(this);
+		UE_LOG(LogDeadIron, Display, TEXT("treadshots: weather step %d, spot %d: wetness %.2f, frame %.2f ms over %d frames"),
+			Step, Shot, Wx ? Wx->GetState().Open : 0.0, FrameN ? 1000.0 * FrameSum / FrameN : 0.0, FrameN);
 		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS treadshots:%d %s"), Shot, *File);
 		Stage = 1;
 		StageAt = Age;

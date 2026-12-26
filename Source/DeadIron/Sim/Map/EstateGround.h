@@ -236,6 +236,7 @@ public:
 	bool Drawn(double X, double Z) const override { return !Ground.InHole(X, Z); }
 	// Softness as the trucks feel it (weather included), off the bridges' decks: the ruts' look follows it.
 	double Softness(double X, double Z) const override { return Ground.Softness(X, Z); }
+	double DrySoftness(double X, double Z) const override { return Ground.DeckAt(X, Z) || Ground.InFirm(X, Z) ? 0.0 : Ground.DrySoftness(X, Z); }
 
 private:
 	const FEstateGround& Ground;

@@ -177,10 +177,19 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 				double Soft = (Depth > 0 || HollowM > 0) ? Survey.Softness(Px, Pz) : 0.0;
 				// Worked ground (Docs/Ground.md): churned over and over, it shows as wetter, darker mud.
 				if (Depth > 0) Soft += (1.0 - Soft) * 0.6 * Map.Worked(Px, Pz);
+				double Holds = 0.0;
+				if (HollowM > DeadIronSim::Puddle::Least)
+				{
+					// (Worked up by wheels, it holds water as softer ground does.)
+					double Dry = Survey.DrySoftness(Px, Pz);
+					if (Depth > 0) Dry += (1.0 - Dry) * 0.6 * Map.Worked(Px, Pz);
+					Holds = DeadIronSim::Puddle::HoldingOn(Dry, Survey.Grade(Px, Pz));
+				}
 				const double Shade = DeadIronSim::RutShade::Shade(Depth, Soft);
 				Half[4 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
-				// G: 1 + how well the ground holds water where drawn (so still above the mask's cut), 0 where not.
-				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f + static_cast<float>(HollowM > 0 ? DeadIronSim::Puddle::Holding(Soft) : 0.0) : 0.0f);
+				// G: 1 + how well the place holds water where drawn (so still above the mask's cut), 0 where not.
+				// (As the map was made: the rain's part is the materials', so nothing is drawn again as it rains.)
+				Half[4 * K + 1] = FFloat16(bDrawn ? 1.0f + static_cast<float>(HollowM > 0 ? Holds : 0.0) : 0.0f);
 				Half[4 * K + 2] = FFloat16(static_cast<float>(Shade));
 				Half[4 * K + 3] = FFloat16(HollowM);
 			}

@@ -59,6 +59,8 @@ di_sim_test(bake_progress_test bake_progress_test.cpp
 # crown, gulleys and potholes on every estate way, none in the yard, on decks or in fords, the same everywhere, and
 # a truck rides them bumpier than a smooth way, less so really wet.
 di_sim_test(worn_ways_test worn_ways_test.cpp
+  ${DI_SIM}/Weather/EstateWeather.cpp ${DI_SIM}/Weather/Torque/SkyModel.cpp ${DI_SIM}/Weather/Torque/StormSky.cpp
+  ${DI_SIM}/Weather/Torque/NightSky.cpp ${DI_SIM}/Weather/Torque/WeatherModel.cpp ${DI_SIM}/Weather/Torque/FitJson.cpp
   ${DI_SIM}/Wet/WetTracks.cpp
   ${DI_SIM}/Map/EstateGround.cpp
   ${DI_SIM}/Map/WornWays.cpp
@@ -68,6 +70,8 @@ di_sim_test(worn_ways_test worn_ways_test.cpp
   ${DI_SIM}/Vehicle/Driveline.cpp
   ${DI_SIM}/Vehicle/Engine.cpp
   ${DI_SIM}/Vehicle/Truck.cpp)
+
+target_include_directories(worn_ways_test PRIVATE ${DI_SIM}/Weather/Torque)
 
 # The ground types (environment plan E1, Docs/GroundTypes.md): the type map beside the ground, what each type
 # does to a tyre (softness, the rain, grip, lumps), and a truck feeling them.

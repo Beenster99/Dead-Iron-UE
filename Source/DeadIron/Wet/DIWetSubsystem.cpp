@@ -169,8 +169,12 @@ double UDIWetSubsystem::PuddleDepth(double X, double Z) const
 	float Hollow = 0.0f;
 	for (float C : Change) Hollow = FMath::Max(Hollow, -C);
 	const double Here = Change[R * (2 * R + 1) + R];
-	const double Soft = Ground->Survey().Softness((I + 0.5) * Cell, (J + 0.5) * Cell);
-	return Puddle::Depth(Here, Hollow, Puddle::Holding(Soft), Fill);
+	if (Hollow <= Puddle::Least) return 0.0;
+	// (The same sum as the rut picture and the ground's materials: RutPatch.cpp, Tools/ue_build_ground.py.)
+	const double Px = (I + 0.5) * Cell, Pz = (J + 0.5) * Cell;
+	double Dry = Ground->Survey().DrySoftness(Px, Pz);
+	if (Map.DepthSteps(I, J) > 0) Dry += (1.0 - Dry) * 0.6 * Map.Worked(Px, Pz);
+	return Puddle::Depth(Here, Hollow, Puddle::Held(Puddle::HoldingOn(Dry, Ground->Survey().Grade(Px, Pz)), Soaked), Fill);
 }
 
 void UDIWetSubsystem::Tick(float DeltaTime)
@@ -204,6 +208,7 @@ void UDIWetSubsystem::Tick(float DeltaTime)
 	{
 		const FWeatherNow N = Wx->GetNow();
 		Fill = Puddle::Fill(N.Open, N.Rain);
+		Soaked = Puddle::Soaked(WetLookOf(N.Open));
 	}
 
 	if (IsHost()) HostStep(Dt);

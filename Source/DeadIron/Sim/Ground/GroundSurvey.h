@@ -40,6 +40,14 @@ public:
 	 * that is both overrides both at once. Asked only where a wheel has pressed.
 	 */
 	virtual double Softness(double /*X*/, double /*Z*/) const { return 0.0; }
+	/** How soft it is as the map was made, whatever the weather: how well its ruts hold water (Sim/Wet/Puddle.h). */
+	virtual double DrySoftness(double X, double Z) const { return Softness(X, Z); }
+	/** How steep it is at (x, z), rise over run, over a cell either side. */
+	double Grade(double X, double Z) const
+	{
+		const double D = Cell();
+		return std::hypot(Height(X + D, Z) - Height(X - D, Z), Height(X, Z + D) - Height(X, Z - D)) / (2.0 * D);
+	}
 };
 
 /** Level ground (the grey-box yard until the map's terrain arrives). */

@@ -12,6 +12,8 @@
 #include "Ground/DigMap.h"
 #include "Map/EstateGround.h"
 #include "Vehicle/SimJson.h"
+#include "Weather/EstateWeather.h"
+#include "Wet/Puddle.h"
 #include "Wet/WetTracks.h"
 #include "Vehicle/Truck.h"
 #include "Vehicle/VehicleSpec.h"
@@ -307,6 +309,106 @@ int main()
 		const double Ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - T0).count() / N;
 		std::printf("  %.0f ns a point on the ways (%d points, %.1f)\n", Ns, N, Sum);
 		SIMTEST_CHECK(Ns < 3000, "under 3 us a point");
+	}
+
+	SIMTEST_SECTION("Puddles: after hours of rain water stands in the ways' ruts, in patches, and drains away after");
+	{
+		// Patches of way, 4 m square, all over the estate: how much of each is under water, as the rut picture and
+		// the ground's materials work it out (RutPatch.cpp, Tools/ue_build_ground.py).
+		constexpr int N = 32, R = Puddle::Reach, Pn = N + 2 * R;
+		const double Cell = 0.125;
+		const FEstateSurvey Survey(G);
+		struct FPatch { double X, Z, Grade; bool bLevel; };
+		std::vector<FPatch> Places;
+		for (const Json& W : Ws->A)
+		{
+			const Json* L = W.Get("line");
+			for (size_t K = 3; L && K + 3 < L->A.size(); K += 9)
+			{
+				const double X = L->A[K].At(0), Z = L->A[K].At(1), Gr = Survey.Grade(X, Z);
+				Places.push_back({X, Z, Gr, Gr < 0.04});
+			}
+		}
+		struct FSeen { double Level = 0, Slope = 0, Share = 0, Most = 0, Deepest = 0; };
+		auto See = [&](double Open, double Rain) {
+			FDigMap Map;
+			Map.SetWorn(&G.Worn);
+			Map.SetWornWet(FDigMap::WornLevelOf(Open, 0));
+			const double Fill = Puddle::Fill(Open, Rain), Soaked = Puddle::Soaked(WetLookOf(Open));
+			FSeen S;
+			std::vector<float> Pad(Pn * Pn), Hol(N * N);
+			int Lv = 0, Sl = 0, With = 0;
+			for (const FPatch& P : Places)
+			{
+				const int I0 = int(std::floor(P.X / Cell)) - N / 2, J0 = int(std::floor(P.Z / Cell)) - N / 2;
+				Map.SampleChange(I0 - R, J0 - R, Pn, Pn, Pad.data());
+				Puddle::Hollows(Pad.data(), N, N, Hol.data());
+				int Wet = 0;
+				for (int J = 0; J < N; ++J)
+					for (int I = 0; I < N; ++I)
+					{
+						const double H = Hol[size_t(J * N + I)];
+						if (H <= Puddle::Least) continue;
+						const double Px = (I0 + I + 0.5) * Cell, Pz = (J0 + J + 0.5) * Cell;
+						const double Holds = Puddle::HoldingOn(Survey.DrySoftness(Px, Pz), Survey.Grade(Px, Pz));
+						const double D = Puddle::Depth(Pad[size_t((J + R) * Pn + I + R)], H, Puddle::Held(Holds, Soaked), Fill);
+						Wet += Puddle::Look(D) > 0.5;
+						S.Deepest = std::max(S.Deepest, D);
+					}
+				const double Share = double(Wet) / (N * N);
+				(P.bLevel ? S.Level : S.Slope) += Share;
+				++(P.bLevel ? Lv : Sl);
+				With += P.bLevel && Share > 0.02;
+				S.Most = std::max(S.Most, Share);
+			}
+			S.Level /= std::max(1, Lv);
+			S.Slope /= std::max(1, Sl);
+			S.Share = double(With) / std::max(1, Lv);
+			return S;
+		};
+		// The weather itself, hour by hour: a spell of rain, then dry.
+		auto Open = [](EWeatherKind Kind, double Hours, double DryHours) {
+			FWeatherState W = NewWeather(1, EWeatherDifficulty::Changeable, EWeatherKind::Dry);
+			W.Hours = 0;
+			W.Spells = {{Kind, 0.0, Hours}, {EWeatherKind::Dry, Hours, Hours + 100.0}};
+			for (int I = 0; I < int((Hours + DryHours) * 60 + 0.5); ++I) StepWeather(W, 1.0 / 60);
+			return W.Open;
+		};
+		auto Say = [&](const char* What, double O, double Rain) {
+			const FSeen S = See(O, Rain);
+			std::printf("  %-28s wetness %.2f: %4.1f%% of level way under water, %4.1f%% of sloping; %3.0f%% of level places have a puddle; most %.0f%%, deepest %.1f cm\n",
+				What, O, 100 * S.Level, 100 * S.Slope, 100 * S.Share, 100 * S.Most, 100 * S.Deepest);
+			return S;
+		};
+		std::printf("  %zu places\n", Places.size());
+		const FSeen Usual = Say("as the map was made", 0.35, 0);
+		const FSeen Shower = Say("half an hour's heavy rain", Open(EWeatherKind::Heavy, 0.5, 0), 1);
+		Say("an hour's heavy rain", Open(EWeatherKind::Heavy, 1, 0), 1);
+		const FSeen Two = Say("two hours' heavy rain", Open(EWeatherKind::Heavy, 2, 0), 1);
+		const FSeen Four = Say("four hours' heavy rain", Open(EWeatherKind::Heavy, 4, 0), 1);
+		const FSeen Steady = Say("four hours' steady rain", Open(EWeatherKind::Steady, 4, 0), 0.45);
+		Say("four hours of showers", Open(EWeatherKind::Showers, 4, 0), 0);
+		const FSeen After1 = Say("an hour after the four", Open(EWeatherKind::Heavy, 4, 1), 0);
+		Say("four hours after", Open(EWeatherKind::Heavy, 4, 4), 0);
+		const FSeen After12 = Say("twelve hours after", Open(EWeatherKind::Heavy, 4, 12), 0);
+		SIMTEST_CHECK(Usual.Level < 0.01, "on an ordinary day the ways are dry");
+		SIMTEST_CHECK(Shower.Level < 0.07, "half an hour's rain mostly drains away");
+		SIMTEST_CHECK(Two.Level > 2.5 * Shower.Level && Two.Level > 0.12, "hours of heavy rain fill the ruts");
+		SIMTEST_CHECK(Steady.Level > 0.10, "and so do hours of steady rain");
+		SIMTEST_CHECK(Four.Level < 0.30 && Two.Level < 0.30, "in patches: never the whole way under water (build 9's mirror ground)");
+		SIMTEST_CHECK(Four.Slope < 0.25 * Four.Level, "on a slope it runs off");
+		SIMTEST_CHECK(After1.Level > 0.10, "they still stand an hour after the rain");
+		SIMTEST_CHECK(After12.Level < 0.03, "and are gone by the next day");
+		// What the rut picture pays for it, a point in a hollow (RutPatch.cpp Upload).
+		double Sum = 0;
+		int Asked = 0;
+		const auto T0 = std::chrono::steady_clock::now();
+		for (const FPatch& P : Places)
+			for (int I = 0; I < 256; ++I, ++Asked)
+				Sum += Puddle::HoldingOn(Survey.DrySoftness(P.X + 0.125 * (I & 15), P.Z + 0.125 * (I >> 4)), Survey.Grade(P.X + 0.125 * (I & 15), P.Z + 0.125 * (I >> 4)));
+		const double Ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - T0).count() / Asked;
+		std::printf("  %.0f ns a point for what it holds (%.1f)\n", Ns, Sum);
+		SIMTEST_CHECK(Ns < 1500, "cheap beside the wear itself");
 	}
 
 	SIMTEST_SECTION("Driving on them: bumpier than a smooth way, less so really wet; the wheel lines carry her in the wet");

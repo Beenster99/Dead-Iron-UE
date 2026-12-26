@@ -206,6 +206,17 @@ void Puddles()
 	SIMTEST_NEAR(Depth(-0.2, 0.3, Bog, 0.5) + (-0.2), Depth(-0.25, 0.3, Bog, 0.5) + (-0.25), 1e-12, "the surface is flat");
 	SIMTEST_NEAR(Depth(0.0, 0.0, Bog, 1.0), 0.0, 1e-12, "no hollow, no water");
 	SIMTEST_CHECK(Depth(-0.3, 0.3, Track, 1.0) < 0.07, "a track's rut after rain: a shallow skim");
+	// Hours of rain: packed ground that drains a shower holds its ruts' water once it is soaked.
+	const double Road = HoldingOn(0.2, 0.0), Stony = HoldingOn(0.1, 0.0);
+	SIMTEST_NEAR(Soaked(WetLookOf(0.35)), 0.0, 1e-12, "the ground as the map was made isn't soaked");
+	SIMTEST_NEAR(Soaked(WetLookOf(0.75)), 1.0, 1e-12, "hours of rain soak it");
+	SIMTEST_NEAR(Held(Road, 0.0), Road, 1e-12, "not soaked, a road holds what it did");
+	SIMTEST_CHECK(Held(Road, 1.0) > 2 * Road, "soaked, its ruts hold water");
+	SIMTEST_NEAR(Held(Stony, 1.0), Stony, 1e-12, "but a stony stretch still drains");
+	SIMTEST_NEAR(Held(Bog, 1.0), Bog, 1e-12, "and bog holds what it always did");
+	SIMTEST_CHECK(Held(HoldingOn(0.2, 0.1), 1.0) < 0.01, "a road's ruts on a hill run off");
+	SIMTEST_NEAR(HoldingOn(0.9, 0.1), Holding(0.9), 1e-12, "bog on a hill doesn't");
+	SIMTEST_CHECK(Depth(-0.06, 0.06, Held(Road, 0.0), 1.0) < 0.013 && Depth(-0.06, 0.06, Held(Road, 1.0), 1.0) > 0.025, "a 6 cm wheel line: a skim before, a puddle once soaked");
 	SIMTEST_NEAR(Look(0.0), 0.0, 1e-12, "no water, no look");
 	SIMTEST_NEAR(Look(0.002), 0.0, 1e-12, "a 2 mm film reads as wet mud, not water");
 	SIMTEST_NEAR(Look(0.012), 1.0, 1e-12, "12 mm reads as water");

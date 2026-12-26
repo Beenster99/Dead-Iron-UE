@@ -127,6 +127,7 @@ private:
 	double BodyClock = 0.0, BodyHours = 0.0;
 	bool bFloodsSet = false;
 	double Fill = 1.0 / 3.0;
+	double Soaked = 0.0; // (Puddle::Soaked: hours of rain, so firm ground's ruts hold water)
 	TArray<DeadIronSim::EFordLevel> FordLevels;
 	double FordClock = 0.0;
 	TMap<TWeakObjectPtr<ADITruck>, FHostTruck> Hosted;

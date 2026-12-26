@@ -85,6 +85,7 @@ void ADIEstate::BeginPlay()
 			double Cell() const override { return View.Cell(); }
 			bool Drawn(double X, double Z) const override { return View.Drawn(X, Z); }
 			double Softness(double X, double Z) const override { return View.Softness(X, Z); }
+			double DrySoftness(double X, double Z) const override { return View.DrySoftness(X, Z); }
 		};
 		Mem->SetSurvey(MakeShared<FHeldSurvey>(G));
 		// The ways as years of traffic wore them (Sim/Map/WornWays.h): the ruts start there, on every machine.
