@@ -123,8 +123,8 @@ def main():
     missing = sorted(nums - hnums)
     if missing:
         fail("age.hlsl lacks numbers compose.age() uses (change both together): " + ", ".join(missing))
-    cuts = re.findall(r"smoothstep\(([-\d.]+), ([-\d.]+),", body)
-    hcuts = re.findall(r"SS\(([-\d.]+), ([-\d.]+),", hlsl)
+    cuts = re.findall(r"smoothstep\(([-\d.]+),\s*([-\d.]+),", body)
+    hcuts = re.findall(r"SS\(([-\d.]+),\s*([-\d.]+),", hlsl)
     if sorted(set(cuts)) != sorted(set(hcuts)):
         fail("the smoothstep cuts differ: compose.py only %s, age.hlsl only %s"
              % (sorted(set(cuts) - set(hcuts)), sorted(set(hcuts) - set(cuts))))
