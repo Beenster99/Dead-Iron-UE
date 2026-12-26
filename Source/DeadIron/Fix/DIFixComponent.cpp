@@ -138,6 +138,7 @@ UDIFixComponent::UDIFixComponent()
 	SetIsReplicatedByDefault(true);
 }
 
+UDIFixComponent::UDIFixComponent(FVTableHelper& Helper) : Super(Helper) {}
 UDIFixComponent::~UDIFixComponent() = default;
 
 void UDIFixComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -215,8 +216,8 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 		const DeadIronSim::TruckSim& Sim = *T->Sim();
 		if (Wheel >= int32(Sim.Kit().Mounts.size())) return false;
 		const V3 Mount = Sim.Kit().Mounts[size_t(Wheel)].P;
-		const double Out = (Mount.x >= 0 ? 1.0 : -1.0) * (Sim.Spec().Wheel.Width * 0.5 + 0.02);
-		FVector Hub = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Mount.x + Out, Mount.y - Sim.RestLength(Mount.z < 0) * 0.0, Mount.z)));
+		const double Off = (Mount.x >= 0 ? 1.0 : -1.0) * (Sim.Spec().Wheel.Width * 0.5 + 0.02);
+		FVector Hub = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(Mount.x + Off, Mount.y - Sim.RestLength(Mount.z < 0) * 0.0, Mount.z)));
 		if (const UStaticMeshComponent* M = T->PartMesh(Id))
 		{
 			const FVector Side = T->GetActorTransform().TransformVectorNoScale(FVector(Mount.x >= 0 ? 1.0 : -1.0, 0.0, 0.0));

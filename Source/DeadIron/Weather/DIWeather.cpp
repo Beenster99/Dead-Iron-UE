@@ -22,6 +22,7 @@
 // actor is in the code.
 #if __has_include("Map/DIEstate.h")
 #include "Map/DIEstate.h"
+#include "Sim/Map/EstateGround.h"
 #define DI_WEATHER_HAS_ESTATE 1
 #else
 #define DI_WEATHER_HAS_ESTATE 0
@@ -155,9 +156,9 @@ void ADIWeather::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
-void ADIWeather::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void ADIWeather::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-	Super::GetLifetimeReplicatedProps(Out);
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADIWeather, Rep);
 }
 

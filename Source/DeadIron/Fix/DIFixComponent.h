@@ -37,6 +37,7 @@ class UDIFixComponent : public UActorComponent
 
 public:
 	UDIFixComponent();
+	UDIFixComponent(FVTableHelper& Helper);
 	~UDIFixComponent();
 
 	virtual void BeginPlay() override;

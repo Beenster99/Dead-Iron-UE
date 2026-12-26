@@ -353,9 +353,9 @@ void ADISky::Normalise()
 		if (ReadByteProperty(Atmo, TEXT("TransformMode"), 0) != (int32)ESkyAtmosphereTransformMode::PlanetTopAtComponentTransform)
 		{
 			SetByteProperty(Atmo, TEXT("TransformMode"), (int32)ESkyAtmosphereTransformMode::PlanetTopAtComponentTransform);
-			if (AActor* Owner = Atmo->GetOwner())
-				if (Owner->GetRootComponent() && Owner->GetRootComponent()->Mobility != EComponentMobility::Static)
-					Owner->SetActorLocation(FVector(Owner->GetActorLocation().X, Owner->GetActorLocation().Y, PlanetTopZ));
+			if (AActor* Wx = Atmo->GetOwner())
+				if (Wx->GetRootComponent() && Wx->GetRootComponent()->Mobility != EComponentMobility::Static)
+					Wx->SetActorLocation(FVector(Wx->GetActorLocation().X, Wx->GetActorLocation().Y, PlanetTopZ));
 		}
 		Atmo->SetMieScatteringScale(Mie);
 		Atmo->SetRayleighScatteringScale(Rayleigh);
@@ -453,7 +453,7 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	USkyAtmosphereComponent* Atmo = AtmoPtr.Get();
 	UVolumetricCloudComponent* Cloud = CloudPtr.Get();
 	APostProcessVolume* Ppv = PpvPtr.Get();
-	const ADIWeather* Owner = Weather();
+	const ADIWeather* Wx = Weather();
 
 	TorqueSky::Inputs In;
 	In.Weather = WeatherState;
@@ -472,14 +472,14 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	}
 	In.Lat = SkyLat;
 	In.Lon = SkyLon;
-	In.DayOfYear = Owner ? Owner->GetClock().DayOfYear(EstateCalendar()) : 250;
+	In.DayOfYear = Wx ? Wx->GetClock().DayOfYear(EstateCalendar()) : 250;
 	WeatherNow = WeatherState;
 	OpenNow = Open;
 	In.bClouds = CloudsDrawn();
 	const TorqueSky::Sky S = TorqueSky::Compute(In, Looks);
 	Last = S;
 	bApplied = true;
-	const float DayLight = Owner ? Owner->GetDayLight() : (float)S.DayLight;
+	const float DayLight = Wx ? Wx->GetDayLight() : (float)S.DayLight;
 
 	if (Sun)
 	{
@@ -696,9 +696,9 @@ void ADISky::TickRing()
 {
 	// Under a showery or a heavy spell, a ring of made-up showers round the estate (the same on every
 	// machine: from the spell's start), so the showers can be seen coming, with their shafts and storms.
-	const ADIWeather* Owner = Weather();
-	if (!Owner || !bApplied) return;
-	const FWeatherState& State = Owner->GetState();
+	const ADIWeather* Wx = Weather();
+	if (!Wx || !bApplied) return;
+	const FWeatherState& State = Wx->GetState();
 	const FSpell* Spell = SpellAt(State, State.Hours);
 	const bool bWant = Spell && (Spell->Kind == EWeatherKind::Showers || Spell->Kind == EWeatherKind::Heavy);
 	if (!bWant)
@@ -749,25 +749,25 @@ TorqueSky::MapGrids ADISky::Grids() const
 void ADISky::TickDrift(float DeltaSeconds)
 {
 	UWorld* W = GetWorld();
-	ADIWeather* Owner = Weather();
+	ADIWeather* Wx = Weather();
 	if (!W || !bApplied) return;
 	// Carried on the wind at each layer's height, every frame.
 	const double SpeedE[3] = {Last.LowDrawn.DriftE, Last.MidDrawn.DriftE, Last.HighDriftE};
 	const double SpeedN[3] = {Last.LowDrawn.DriftN, Last.MidDrawn.DriftN, Last.HighDriftN};
-	const bool bHost = Owner && Owner->HasAuthority();
+	const bool bHost = Wx && Wx->HasAuthority();
 	const bool bSend = bHost && W->GetTimeSeconds() - SentDriftAt > 2.0;   // to everyone every couple of seconds
 	if (bSend) SentDriftAt = W->GetTimeSeconds();
 	for (int32 Ly = 0; Ly < 3; ++Ly)
 	{
 		DriftE[Ly] += SpeedE[Ly] * DeltaSeconds;
 		DriftN[Ly] += SpeedN[Ly] * DeltaSeconds;
-		if (!Owner) continue;
+		if (!Wx) continue;
 		double SharedE = 0.0, SharedN = 0.0;
 		if (bHost)
 		{
-			if (bSend) Owner->ShareDrift(Ly, DriftE[Ly], DriftN[Ly]);
+			if (bSend) Wx->ShareDrift(Ly, DriftE[Ly], DriftN[Ly]);
 		}
-		else if (Owner->SharedDrift(Ly, SharedE, SharedN))
+		else if (Wx->SharedDrift(Ly, SharedE, SharedN))
 		{
 			// Joined: the host's at once; then eased towards it.
 			const double Off = FMath::Sqrt(FMath::Square(SharedE - DriftE[Ly]) + FMath::Square(SharedN - DriftN[Ly]));
@@ -1189,7 +1189,7 @@ void ADISky::TickMist()
 double ADISky::StormClock() const
 {
 	// The server's seconds: every machine sees the same flash at the same moment.
-	if (const ADIWeather* Owner = Weather()) return Owner->ServerSeconds();
+	if (const ADIWeather* Wx = Weather()) return Wx->ServerSeconds();
 	const UWorld* W = GetWorld();
 	return W ? W->GetTimeSeconds() : 0.0;
 }
