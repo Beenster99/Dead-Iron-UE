@@ -272,6 +272,13 @@ def surface_material(lib, tex):
     mw_uv = g.uv(0, 100.0 / lib["masks"]["masks_wear"]["tile_cm"], -3200, 3000)
     ma_uv = g.uv(0, 100.0 / lib["masks"]["masks_age"]["tile_cm"], -3200, 3150)
     inputs += [("Hs%d" % i, p) for i, p in enumerate(pack)]
+    # The same scans again at the size of a flake or a chip (as ue_build_workshop.py's oxide_uv and chip_uv).
+    oxide_uv = g.uv(0, 4.35, -3200, 4100)
+    chip_uv = g.uv(0, 2.71, -3200, 4420)
+    inputs += [("Grain", g.rgb(g.sample("FineOxide", tex["rust_heavy"][0], oxide_uv, "color", -2800, 4100), -2500, 4100)),
+               ("GrainN", g.rgb(g.sample("FineOxideN", tex["rust_heavy"][2], oxide_uv, "normal", -2800, 4260), -2500, 4260)),
+               ("Fleck", g.sample("FineAge", tex["masks_age"], chip_uv, "data", -2800, 4420)),
+               ("PeelN", g.rgb(g.sample("FinePeel", tex["paint_old"][2], chip_uv, "normal", -2800, 4580), -2500, 4580))]
     inputs += [("MW", g.sample("T_masks_wear_M", tex["masks_wear"], mw_uv, "data", -2800, 3000)),
                ("MA", g.sample("T_masks_age_M", tex["masks_age"], ma_uv, "data", -2800, 3150)),
                ("Wear", g.sample("WearMap", tex["none"], uv1, "data", -2800, 3300)),
