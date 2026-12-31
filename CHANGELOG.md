@@ -5,9 +5,9 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.24.0 (31 December 2026)
+## 0.24.0 (build 48, 31 December 2026)
 
-New since 0.23.0 (build 47): the Lochaber Scout is a short two-door hardtop and the Kintail Wayfarer a long station wagon with a raised safari roof, alpine windows and one wide rear window (#724). Checks: the 4K drive check changes up out of first gear, so it covers more of the estate (#764); the controller check uses the shipped look settings (#168).
+New since 0.23.0 (build 47): the Lochaber Scout is a short two-door hardtop and the Kintail Wayfarer a long station wagon with a raised safari roof, alpine windows and one wide rear window (#724). Checks: the 4K drive check changes up out of first gear, so it covers more of the estate (#764); the controller check uses the shipped look settings (#168). Known: short checks only (3 starts passed; sound, co-op, props, bikes and 4K play not run); 13 hitches over 50 ms in the load check; the freeze of 0.7 to 1.4 s just after a truck appears for a job is still there.
 
 ## 0.23.0 (build 47, 26 December 2026)
 
