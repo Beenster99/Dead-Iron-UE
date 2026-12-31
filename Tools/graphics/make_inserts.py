@@ -250,6 +250,9 @@ def save(name):
  j=json.dumps(g,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
  (out/(name+'.glb')).write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(j)+len(output),len(j),b'JSON')+j+struct.pack('<I4s',len(output),b'BIN\0')+output)
  print(name,count)
-for name in ('screenFrame','fixed','fixtures','grille','doorL','doorR','lampL','lampR','wingL','wingR'):
+# (The Series 3 remodel's grille and headlamps carry their own bezels and nameplate, and the lamps moved out to
+# the wings: the fittings drawn for the old ones would hang in the air. ue_scout.py takes every glb here.)
+for old in out.glob('*.glb'):old.unlink()
+for name in ('screenFrame','fixed','fixtures','doorL','doorR','wingL','wingR'):
  extra={}
  details(name);cabin(name);save(name)

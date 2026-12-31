@@ -36,7 +36,7 @@ for path in sorted((root/"Saved/ScoutInserts").glob("*.glb")):
     if new<old or not imp.has_fine_uvs(base):raise RuntimeError(str((pid,old,new,"geometry")))
     unreal.log("SCOUT INSERT "+pid+" "+str((old,new,orig,collisions)))
     pending.append(base)
-if len(pending)!=10:raise RuntimeError("mesh count")
+if len(pending)!=7:raise RuntimeError("mesh count")
 for mesh in pending:
     if not imp.eal.save_loaded_asset(mesh,False):raise RuntimeError(mesh.get_name())
 unreal.log("SCOUT FITTINGS READY")
