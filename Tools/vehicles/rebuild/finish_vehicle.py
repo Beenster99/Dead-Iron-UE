@@ -124,7 +124,10 @@ def main(kind):
             for t in mesh_tags(dst):
                 if t not in have and t in index and any(a.get("tag") == t and a.get("part") in (p["id"], "*") for a in adds):
                     surf = dict(index[t])
-                    col = (any_mats.get(t) or {}).get("pbrMetallicRoughness", {}).get("baseColorFactor")
+                    # A newly modelled slot may carry its own finish. Some
+                    # older GLBs still have Blender's grey as the first use.
+                    mat = mats.get(p["id"], {}).get(t) or any_mats.get(t) or {}
+                    col = mat.get("pbrMetallicRoughness", {}).get("baseColorFactor")
                     if col:
                         surf["color"] = [round(c, 4) for c in col[:3]]
                     p.setdefault("surfaces", []).append(surf)

@@ -5,6 +5,10 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
+## 0.24.0 (build 48, 31 December 2026)
+
+New since 0.23.0 (build 47): the Lochaber Scout is a short two-door hardtop and the Kintail Wayfarer a long station wagon with a raised safari roof, alpine windows and one wide rear window (#724). Checks: the 4K drive check changes up out of first gear, so it covers more of the estate (#764); the controller check uses the shipped look settings (#168). Known: short checks only (3 starts passed; sound, co-op, props, bikes and 4K play not run); 13 hitches over 50 ms in the load check; the freeze of 0.7 to 1.4 s just after a truck appears for a job is still there.
+
 ## 0.23.0 (build 47, 26 December 2026)
 
 New since 0.22.0 (build 45): Codex's graphics and performance work: smoother riding and driving at 4K Epic (ground cover, tree collision, ruts, wet tracks and part shapes no longer built in one frame, more texture memory on big cards, idle mirrors not drawn), steadier night skies and stars, short single lightning flashes, finer rust, paint chips and bolts on every truck, a softer torch and headlamp spill, night rain and mist toned down, and "Always dry" clearing the snow; the shed's own colours, fog, glare and moonlit night shadows (#774). A new setup starts with brightness 0.9, sharpness 0.75, bloom 0.5, draw distance 200%, and motion blur, head motion, camera shake and "Hold 60" off; saved settings are kept. Build 46 was the same version with a graphics card hang while the estate loads; build 47 fixes it (#778). Known: 4K Epic 1% lows under 40 fps outdoors (drive 37, rain 34, night 33; averages 50, 45, 49); a freeze of 0.7 to 1.4 s just after a truck appears for a job; a 0.28 s hitch in the shed; 11 hitches over 50 ms in the load check; one unexplained freeze at launch in a trial package, not seen in build 47's 16 starts.
